@@ -55,6 +55,10 @@ jobs:
         working-directory: neopbx-server
         run: go run ./cmd/repotool bump-version --verify
 
+      - name: The parity ledger is generated from its data and names tests that exist
+        working-directory: neopbx-server
+        run: go run ./cmd/repotool parity --check
+
   go:
     name: go vet and test
     runs-on: ubuntu-latest
