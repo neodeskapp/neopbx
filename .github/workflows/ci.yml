@@ -1,0 +1,121 @@
+# The checks of the repository in one workflow: the repo checks and the Go
+# server. Parts are added here as the product grows (the web app, the
+# console against a running server, calls through a real Asterisk).
+#
+# A pull request runs them, and a nightly run on main runs them again. A
+# failed nightly run opens an issue (or comments on the open one). Nothing
+# runs again on the push to main: the pull request was tested.
+#
+# "CI passed" is the one check that sums the run up. A merge waits for it.
+name: CI
+
+on:
+  pull_request:
+  schedule:
+    - cron: '23 2 * * *'
+  # By hand on any branch: gh workflow run ci.yml --ref <branch>
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request replaces a run that is still going
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: repo checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GITLEAKS_VERSION: 8.24.3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - name: Install Gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o "$RUNNER_TEMP/gitleaks.tar.gz"
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          sudo install -m 0755 "$RUNNER_TEMP/gitleaks" /usr/local/bin/gitleaks
+          gitleaks version
+
+      - name: Look for secrets in the files
+        run: gitleaks detect --source . --no-git --redact --config .github/gitleaks.toml --exit-code 1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: Every version file names the version in VERSION
+        working-directory: neopbx-server
+        run: go run ./cmd/repotool bump-version --verify
+
+  go:
+    name: go vet and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: gofmt
+        working-directory: neopbx-server
+        run: |
+          files=$(gofmt -l .)
+          if [ -n "$files" ]; then
+            echo "Not formatted with gofmt:"
+            echo "$files"
+            exit 1
+          fi
+
+      - name: go vet
+        working-directory: neopbx-server
+        run: go vet ./...
+
+      - name: go test
+        working-directory: neopbx-server
+        run: go test -race -count=1 ./...
+
+  passed:
+    needs: [checks, go]
+    if: always()
+    name: CI passed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue of a failed nightly run
+        if: github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Nightly CI failed"
+          n=$(gh issue list --state open --search "\"$title\" in:title" --json number,title -q ".[] | select(.title == \"$title\") | .number" | head -n1)
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body "Failed again: $RUN"
+          else
+            gh issue create --title "$title" --body "The nightly run of CI on main failed: $RUN"
+          fi
+
+      - name: Sum up the parts
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          case " $RESULTS " in
+            *" failure "*|*" cancelled "*) exit 1 ;;
+          esac

@@ -1,0 +1,24 @@
+# Gitleaks configuration for NeoPBX: the default rules plus NeoPBX's own
+# token format.
+
+title = "NeoPBX Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+  description = "Files that hold no secrets but look like it"
+  paths = [
+    '''\.github/gitleaks\.toml$''',
+    '''.*package-lock\.json$''',
+    '''.*go\.sum$''',
+    '''node_modules/''',
+  ]
+
+# API tokens of the console. A match is a live credential: revoke it under
+# API tokens in the console.
+[[rules]]
+id = "neopbx-api-token"
+description = "NeoPBX API token (npt_): revoke it in the console under API tokens"
+regex = '''\bnpt_[a-km-z2-9]{12}_[A-Za-z0-9]{40}\b'''
+tags = ["neopbx", "token"]

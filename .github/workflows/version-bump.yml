@@ -1,0 +1,66 @@
+# Every push to main (except the bump itself and a release commit) raises
+# the patch number of the product version in every file that names it,
+# through repotool bump-version. Releases come from v* tags, not from here.
+name: Version Bump
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: version-bump
+  cancel-in-progress: false
+
+jobs:
+  bump-patch:
+    # Skip by the subject line, not by a marker somewhere in the message
+    if: |
+      !startsWith(github.event.head_commit.message, 'chore: bump version') &&
+      !startsWith(github.event.head_commit.message, 'chore: release ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: Bump patch version
+        id: bump
+        run: |
+          go -C neopbx-server run ./cmd/repotool bump-version --patch
+          echo "version=$(tr -d '\n' < VERSION)" >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push version bump
+        env:
+          NEW_VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          go -C neopbx-server run ./cmd/repotool bump-version --list-paths | xargs git add --
+          if git diff --cached --quiet; then
+            echo "No version files changed, nothing to commit"
+            exit 0
+          fi
+          git commit -m "chore: bump version to ${NEW_VERSION} [version-bump]"
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:refs/heads/main; then
+              exit 0
+            fi
+            echo "Push failed (attempt ${attempt} of 5), rebasing and trying again"
+            if ! git pull --rebase origin refs/heads/main; then
+              git rebase --abort || true
+              echo "The bump does not rebase onto main without conflicts"
+              exit 1
+            fi
+          done
+          echo "The version bump could not be pushed"
+          exit 1
