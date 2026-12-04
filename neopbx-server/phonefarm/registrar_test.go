@@ -1,0 +1,195 @@
+package phonefarm
+
+import (
+	"context"
+	"fmt"
+	"net"
+	"strconv"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/emiago/sipgo"
+	"github.com/emiago/sipgo/sip"
+	"github.com/icholy/digest"
+)
+
+// testRegistrar is a small registrar with digest authentication for the
+// self-tests. It also accepts message-summary subscriptions and sends one
+// NOTIFY for each.
+type testRegistrar struct {
+	t      testing.TB
+	addr   string
+	realm  string
+	users  map[string]string
+	ua     *sipgo.UserAgent
+	client *sipgo.Client
+	conn   net.PacketConn
+	wg     sync.WaitGroup
+
+	mu       sync.Mutex
+	bindings map[string]string // user -> contact URI
+	nonce    int
+}
+
+// NewTestRegistrar starts a registrar for the self-tests. The external
+// test package reaches it through this exported name.
+func NewTestRegistrar(t testing.TB, users map[string]string) *testRegistrar {
+	t.Helper()
+	r := &testRegistrar{t: t, realm: "example.com", users: users, bindings: map[string]string{}}
+	ua, err := sipgo.NewUA(sipgo.WithUserAgent("test-registrar"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.ua = ua
+	srv, err := sipgo.NewServer(ua)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.conn = conn
+	r.addr = conn.LocalAddr().String()
+	r.client, err = sipgo.NewClient(ua, sipgo.WithClientHostname("127.0.0.1"),
+		sipgo.WithClientPort(conn.LocalAddr().(*net.UDPAddr).Port), sipgo.WithClientConnectionAddr(r.addr))
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.OnRegister(r.handleRegister)
+	srv.OnSubscribe(r.handleSubscribe)
+	r.wg.Add(1)
+	go func() {
+		defer r.wg.Done()
+		_ = srv.ServeUDP(conn)
+	}()
+	t.Cleanup(func() {
+		_ = r.ua.Close()
+		_ = r.conn.Close()
+		r.wg.Wait()
+	})
+	return r
+}
+
+// authorized checks the request's digest credentials and sends a challenge
+// when they are missing or wrong. It returns the user on success.
+func (r *testRegistrar) authorized(req *sip.Request, tx sip.ServerTransaction) (string, bool) {
+	r.mu.Lock()
+	r.nonce++
+	nonce := fmt.Sprintf("nonce%d", r.nonce)
+	r.mu.Unlock()
+	challenge := func() {
+		chal := digest.Challenge{Realm: r.realm, Nonce: nonce, Algorithm: "MD5", QOP: []string{"auth"}}
+		res := sip.NewResponseFromRequest(req, 401, "Unauthorized", nil)
+		res.AppendHeader(sip.NewHeader("WWW-Authenticate", chal.String()))
+		_ = tx.Respond(res)
+	}
+	h := req.GetHeader("Authorization")
+	if h == nil {
+		challenge()
+		return "", false
+	}
+	cred, err := digest.ParseCredentials(h.Value())
+	if err != nil {
+		respond(tx, req, 400, "Bad Authorization")
+		return "", false
+	}
+	pw, ok := r.users[cred.Username]
+	if !ok {
+		respond(tx, req, 403, "Forbidden")
+		return "", false
+	}
+	want, err := digest.Digest(&digest.Challenge{Realm: cred.Realm, Nonce: cred.Nonce, Algorithm: cred.Algorithm, QOP: []string{cred.QOP}, Opaque: cred.Opaque},
+		digest.Options{Method: string(req.Method), URI: cred.URI, Username: cred.Username, Password: pw, Count: cred.Nc, Cnonce: cred.Cnonce})
+	if err != nil || want.Response != cred.Response {
+		respond(tx, req, 403, "Forbidden")
+		return "", false
+	}
+	return cred.Username, true
+}
+
+func (r *testRegistrar) handleRegister(req *sip.Request, tx sip.ServerTransaction) {
+	user, ok := r.authorized(req, tx)
+	if !ok {
+		return
+	}
+	expires := 3600
+	if h := req.GetHeader("Expires"); h != nil {
+		expires, _ = strconv.Atoi(h.Value())
+	}
+	r.mu.Lock()
+	if expires == 0 {
+		delete(r.bindings, user)
+	} else if c := req.Contact(); c != nil {
+		r.bindings[user] = c.Address.String()
+	}
+	r.mu.Unlock()
+	res := sip.NewResponseFromRequest(req, 200, "OK", nil)
+	if c := req.Contact(); c != nil {
+		res.AppendHeader(c)
+	}
+	_ = tx.Respond(res)
+}
+
+// Addr is the registrar's host:port.
+func (r *testRegistrar) Addr() string { return r.addr }
+
+// Binding is the contact a user registered, or "".
+func (r *testRegistrar) Binding(user string) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.bindings[user]
+}
+
+func (r *testRegistrar) handleSubscribe(req *sip.Request, tx sip.ServerTransaction) {
+	if _, ok := r.authorized(req, tx); !ok {
+		return
+	}
+	if ev := req.GetHeader("Event"); ev == nil || ev.Value() != "message-summary" {
+		respond(tx, req, 489, "Bad Event")
+		return
+	}
+	expires := 600
+	if h := req.GetHeader("Expires"); h != nil {
+		expires, _ = strconv.Atoi(h.Value())
+	}
+	res := sip.NewResponseFromRequest(req, 200, "OK", nil)
+	tag := "reg" + strconv.Itoa(int(time.Now().UnixNano()%1e6))
+	if t, ok := req.To().Params.Get("tag"); ok {
+		tag = t
+	} else {
+		res.To().Params.Add("tag", tag)
+	}
+	res.AppendHeader(&sip.ContactHeader{Address: sip.Uri{Scheme: "sip", Host: "127.0.0.1", Port: r.conn.LocalAddr().(*net.UDPAddr).Port}})
+	res.AppendHeader(sip.NewHeader("Expires", strconv.Itoa(expires)))
+	_ = tx.Respond(res)
+
+	state := "active;expires=" + strconv.Itoa(expires)
+	if expires == 0 {
+		state = "terminated;reason=timeout"
+	}
+	notify := sip.NewRequest(sip.NOTIFY, req.Contact().Address)
+	from := req.To().AsFrom()
+	from.Params = sip.NewParams()
+	from.Params.Add("tag", tag)
+	to := req.From().AsTo()
+	callID := sip.CallIDHeader(req.CallID().Value())
+	notify.AppendHeader(&from)
+	notify.AppendHeader(&to)
+	notify.AppendHeader(&callID)
+	notify.AppendHeader(&sip.CSeqHeader{SeqNo: uint32(time.Now().UnixNano() % 1e6), MethodName: sip.NOTIFY})
+	notify.AppendHeader(sip.NewHeader("Event", "message-summary"))
+	notify.AppendHeader(sip.NewHeader("Subscription-State", state))
+	notify.AppendHeader(sip.NewHeader("Content-Type", "application/simple-message-summary"))
+	notify.SetBody([]byte("Messages-Waiting: yes\r\nMessage-Account: sip:mailbox@example.com\r\nVoice-Message: 2/1 (0/0)\r\n"))
+	r.wg.Add(1)
+	go func() {
+		defer r.wg.Done()
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if _, err := r.client.Do(ctx, notify); err != nil {
+			r.t.Logf("registrar: NOTIFY failed: %v", err)
+		}
+	}()
+}

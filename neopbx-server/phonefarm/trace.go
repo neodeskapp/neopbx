@@ -1,0 +1,149 @@
+package phonefarm
+
+import (
+	"bytes"
+	"context"
+	"io"
+	"log/slog"
+	"strings"
+	"sync"
+
+	"github.com/emiago/sipgo/sip"
+)
+
+// sipgo reports every SIP message it reads or writes to one process-wide
+// tracer. The farm installs a tracer that hands each message to the phone
+// it belongs to, so a failing test shows each phone's own SIP trace.
+//
+// A message belongs to the phone whose SIP socket address is the local
+// address of the connection. Outgoing TCP and TLS connections have a local
+// port of their own; the tracer learns it from the top Via of the first
+// request a phone writes on it.
+
+var (
+	traceMu   sync.Mutex
+	traceAddr = map[string]*Phone{}
+)
+
+// init turns on sipgo's message tracing for the whole process and
+// silences its process-wide fallback logger; each phone passes its own
+// logger to its sipgo parts instead. Both are plain variables in sipgo, so
+// they are set here, before any test starts a goroutine. Importing this
+// package therefore changes sipgo's logging for the whole test binary.
+func init() {
+	sip.SIPDebugTracer(farmTracer{})
+	sip.SIPDebug = true
+	sip.SetDefaultLogger(slog.New(slog.NewTextHandler(io.Discard, nil)))
+}
+
+func registerTrace(addr string, p *Phone) {
+	traceMu.Lock()
+	traceAddr[addr] = p
+	traceMu.Unlock()
+}
+
+func unregisterTrace(p *Phone) {
+	traceMu.Lock()
+	for a, q := range traceAddr {
+		if q == p {
+			delete(traceAddr, a)
+		}
+	}
+	traceMu.Unlock()
+}
+
+type farmTracer struct{}
+
+func (farmTracer) SIPTraceRead(transport, laddr, raddr string, msg []byte) {
+	if p := tracePhone(laddr, nil); p != nil {
+		p.logf("sip: received over %s from %s\n%s", transport, raddr, indent(msg))
+	}
+}
+
+func (farmTracer) SIPTraceWrite(transport, laddr, raddr string, msg []byte) {
+	if p := tracePhone(laddr, msg); p != nil {
+		p.logf("sip: sent over %s to %s\n%s", transport, raddr, indent(msg))
+	}
+}
+
+func tracePhone(laddr string, written []byte) *Phone {
+	traceMu.Lock()
+	defer traceMu.Unlock()
+	if p, ok := traceAddr[laddr]; ok {
+		return p
+	}
+	if written == nil {
+		return nil
+	}
+	sentBy := topVia(written)
+	if p, ok := traceAddr[sentBy]; ok && sentBy != "" {
+		traceAddr[laddr] = p
+		return p
+	}
+	return nil
+}
+
+// topVia returns the sent-by host:port of the first Via header of a raw
+// request, or "" for a response or a message without Via.
+func topVia(msg []byte) string {
+	if bytes.HasPrefix(msg, []byte("SIP/2.0 ")) {
+		return ""
+	}
+	for _, line := range strings.Split(string(msg), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			return ""
+		}
+		name, val, ok := strings.Cut(line, ":")
+		if !ok {
+			continue
+		}
+		name = strings.TrimSpace(name)
+		if !strings.EqualFold(name, "via") && !strings.EqualFold(name, "v") {
+			continue
+		}
+		f := strings.Fields(val)
+		if len(f) < 2 {
+			return ""
+		}
+		return strings.SplitN(f[1], ";", 2)[0]
+	}
+	return ""
+}
+
+func indent(msg []byte) string {
+	s := strings.TrimRight(strings.ReplaceAll(string(msg), "\r\n", "\n"), "\n")
+	return "    " + strings.ReplaceAll(s, "\n", "\n    ")
+}
+
+// logHandler sends sipgo's log records of warning level and above to a
+// phone's log.
+type logHandler struct {
+	p     *Phone
+	attrs []slog.Attr
+}
+
+func (h logHandler) Enabled(_ context.Context, l slog.Level) bool { return l >= slog.LevelWarn }
+
+func (h logHandler) Handle(_ context.Context, r slog.Record) error {
+	var b strings.Builder
+	b.WriteString("sipgo: ")
+	b.WriteString(r.Message)
+	add := func(a slog.Attr) bool {
+		b.WriteString(" ")
+		b.WriteString(a.String())
+		return true
+	}
+	for _, a := range h.attrs {
+		add(a)
+	}
+	r.Attrs(add)
+	h.p.logf("%s", b.String())
+	return nil
+}
+
+func (h logHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
+	return logHandler{p: h.p, attrs: append(append([]slog.Attr(nil), h.attrs...), attrs...)}
+}
+
+func (h logHandler) WithGroup(string) slog.Handler { return h }
