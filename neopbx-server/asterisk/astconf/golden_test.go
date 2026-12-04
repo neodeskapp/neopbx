@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"sort"
+	"strings"
 	"testing"
 )
 
@@ -23,11 +24,11 @@ func TestRenderMatchesGolden(t *testing.T) {
 		t.Fatal(err)
 	}
 	if *update {
-		if err := os.RemoveAll(goldenDir); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.MkdirAll(goldenDir, 0o755); err != nil {
-			t.Fatal(err)
+		old, _ := filepath.Glob(filepath.Join(goldenDir, "*.conf"))
+		for _, f := range old {
+			if err := os.Remove(f); err != nil {
+				t.Fatal(err)
+			}
 		}
 		for name, b := range files {
 			if err := os.WriteFile(filepath.Join(goldenDir, name), b, 0o644); err != nil {
@@ -41,7 +42,9 @@ func TestRenderMatchesGolden(t *testing.T) {
 	}
 	var golden []string
 	for _, e := range entries {
-		golden = append(golden, e.Name())
+		if !strings.HasPrefix(e.Name(), ".") {
+			golden = append(golden, e.Name())
+		}
 	}
 	sort.Strings(golden)
 	if !reflect.DeepEqual(golden, files.Names()) {
