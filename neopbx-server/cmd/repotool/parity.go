@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"io"
 	"io/fs"
 	"os"
@@ -455,17 +458,39 @@ func inE2EFolder(rel string) bool {
 	return false
 }
 
-var reGoTestFunc = regexp.MustCompile(`(?m)^func\s+(Test\w*)\s*\(`)
-
-// goTestFuncs are the names of the test functions declared in a Go file.
+// goTestFuncs are the names of the test functions declared in a Go file:
+// functions without a receiver whose one parameter is *testing.T. A file
+// that does not parse declares none.
 func goTestFuncs(src string) []string {
+	file, err := parser.ParseFile(token.NewFileSet(), "", src, parser.SkipObjectResolution)
+	if err != nil {
+		return nil
+	}
 	var names []string
-	for _, m := range reGoTestFunc.FindAllStringSubmatch(src, -1) {
-		if isGoTestName(m[1]) {
-			names = append(names, m[1])
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Recv != nil || !isGoTestName(fn.Name.Name) || fn.Type.TypeParams != nil {
+			continue
+		}
+		if params := fn.Type.Params.List; len(params) == 1 && len(params[0].Names) <= 1 && isTestingT(params[0].Type) {
+			names = append(names, fn.Name.Name)
 		}
 	}
 	return names
+}
+
+// isTestingT says whether a parameter's type is *testing.T.
+func isTestingT(expr ast.Expr) bool {
+	star, ok := expr.(*ast.StarExpr)
+	if !ok {
+		return false
+	}
+	sel, ok := star.X.(*ast.SelectorExpr)
+	if !ok || sel.Sel.Name != "T" {
+		return false
+	}
+	pkg, ok := sel.X.(*ast.Ident)
+	return ok && pkg.Name == "testing"
 }
 
 // reJSTestCall is the start of a test(...) or it(...) call, with the
@@ -474,15 +499,63 @@ func goTestFuncs(src string) []string {
 var reJSTestCall = regexp.MustCompile(`(?:^|[^\w$.])(?:it|test)(?:\.(?:only|concurrent|sequential))?\s*\(\s*`)
 
 // jsTestTitles are the titles of the tests declared in a JavaScript or
-// TypeScript file, where the title is a single string literal.
+// TypeScript file, where the title is a single string literal. Calls in
+// comments and in strings do not count.
 func jsTestTitles(src string) []string {
 	var titles []string
-	for _, m := range reJSTestCall.FindAllStringIndex(src, -1) {
+	for _, m := range reJSTestCall.FindAllStringIndex(jsCodeOnly(src), -1) {
 		if title, ok := jsStringLiteral(src[m[1]:]); ok {
 			titles = append(titles, title)
 		}
 	}
 	return titles
+}
+
+// jsCodeOnly is src with every byte of a comment, and every byte inside a
+// string or template literal, replaced by a space. Quotes and line breaks
+// stay, so offsets match src. It does not know regular expression
+// literals: a quote or "//" in one can hide the tests after it on that
+// line, so the check then fails rather than finding a test that is not
+// there.
+func jsCodeOnly(src string) string {
+	b := []byte(src)
+	blank := func(from, to int) {
+		for k := from; k < to && k < len(b); k++ {
+			if b[k] != '\n' {
+				b[k] = ' '
+			}
+		}
+	}
+	for i := 0; i < len(b); i++ {
+		switch c := b[i]; {
+		case c == '/' && i+1 < len(b) && b[i+1] == '/':
+			end := strings.IndexByte(src[i:], '\n')
+			if end < 0 {
+				end = len(src) - i
+			}
+			blank(i, i+end)
+			i += end
+		case c == '/' && i+1 < len(b) && b[i+1] == '*':
+			end := strings.Index(src[i+2:], "*/")
+			if end < 0 {
+				end = len(src) - i - 2
+			}
+			blank(i, i+2+end+2)
+			i += 2 + end + 1
+		case c == '\'' || c == '"' || c == '`':
+			j := i + 1
+			for ; j < len(b) && src[j] != c; j++ {
+				if src[j] == '\\' {
+					j++
+				} else if src[j] == '\n' && c != '`' {
+					break
+				}
+			}
+			blank(i+1, j)
+			i = j
+		}
+	}
+	return string(b)
 }
 
 // jsStringLiteral reads the string literal at the start of s. A template

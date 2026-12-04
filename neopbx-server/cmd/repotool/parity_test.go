@@ -29,9 +29,9 @@ func parityFixture() parityData {
 // parityTestFiles are the tests the fixture's rows name, plus decoys that
 // must not count.
 var parityTestFiles = map[string]string{
-	"neopbx-server/engine/hold_test.go":       "package engine\n\nimport \"testing\"\n\nfunc TestHold(t *testing.T) {}\n\nfunc Testhelper(t *testing.T) {}\n",
+	"neopbx-server/engine/hold_test.go":       "package engine\n\nimport \"testing\"\n\nfunc TestHold(t *testing.T) {}\n\nfunc Testhelper(t *testing.T) {}\n\n/*\nfunc TestCommentedOut(t *testing.T) {}\n*/\n",
 	"neopbx-server/engine/testdata/x_test.go": "package x\n\nfunc TestOnlyInTestdata(t *testing.T) {}\n",
-	"web-ui/tests/unit/calls.test.ts":         "import { it } from 'vitest';\n\nit('lists the calls', () => {});\nit.skip('is skipped', () => {});\n",
+	"web-ui/tests/unit/calls.test.ts":         "import { it } from 'vitest';\n\nit('lists the calls', () => {});\nit.skip('is skipped', () => {});\n// it('is commented out', () => {});\n",
 	"web-ui/e2e/live.spec.ts":                 "import { test } from '@playwright/test';\n\ntest.describe('live', () => {\n\ttest(\"shows the live calls\", async () => {});\n});\n",
 	"web-ui/node_modules/pkg/dep.test.ts":     "it('from a dependency', () => {});\n",
 	"web-ui/e2e/helpers.test.ts":              "it('in the e2e folder', () => {});\n",
@@ -136,6 +136,10 @@ func TestParityCheckFindsBadRows(t *testing.T) {
 			`AB-03: test "web:lists the parked calls" does not exist in the repository`},
 		{"skipped web test", func(d *parityData) { d.Features[2].Tests = []string{"web:is skipped"} },
 			`AB-03: test "web:is skipped" does not exist in the repository`},
+		{"commented out web test", func(d *parityData) { d.Features[2].Tests = []string{"web:is commented out"} },
+			`AB-03: test "web:is commented out" does not exist in the repository`},
+		{"Go test in a comment", func(d *parityData) { d.Features[1].Tests = []string{"go:TestCommentedOut"} },
+			`AB-02: test "go:TestCommentedOut" does not exist in the repository`},
 		{"web test of a dependency", func(d *parityData) { d.Features[2].Tests = []string{"web:from a dependency"} },
 			`AB-03: test "web:from a dependency" does not exist in the repository`},
 		{"Playwright title named as a web test", func(d *parityData) { d.Features[2].Tests = []string{"web:shows the live calls"} },
@@ -313,8 +317,15 @@ func TestJSTestTitles(t *testing.T) {
 		`latest('a function', 1);`,
 		`$test('dollar', 1);`,
 		`test(name, () => {});`,
+		`// it('commented out', () => {});`,
+		`/* test('in a block comment', () => {});`,
+		`   it('still in the block comment', () => {}); */`,
+		`const s = "it('in a string')";`,
+		"const t = `\ntest('in a template')\n`;",
+		`it('after a string with // in it', () => {}); // it('trailing comment')`,
 	}, "\n")
-	want := []string{"single quoted", "double quoted", "template", "only", "concurrent", "on the next line", "it's escaped"}
+	want := []string{"single quoted", "double quoted", "template", "only", "concurrent", "on the next line", "it's escaped",
+		"after a string with // in it"}
 	if got := jsTestTitles(src); !reflect.DeepEqual(got, want) {
 		t.Errorf("titles %q, want %q", got, want)
 	}
@@ -323,7 +334,10 @@ func TestJSTestTitles(t *testing.T) {
 func TestGoTestFuncs(t *testing.T) {
 	src := "package x\n\nfunc TestA(t *testing.T) {}\nfunc Test(t *testing.T) {}\nfunc Test_b(t *testing.T) {}\n" +
 		"func Testlower(t *testing.T) {}\nfunc helper() {}\nfunc (s *suite) TestMethod(t *testing.T) {}\n  func TestIndented() {}\n" +
-		"func BenchmarkA(b *testing.B) {}\n"
+		"func BenchmarkA(b *testing.B) {}\n" +
+		"/*\nfunc TestInBlockComment(t *testing.T) {}\n*/\n" +
+		"var s = `\nfunc TestInRawString(t *testing.T) {}\n`\n" +
+		"func TestMain(m *testing.M) {}\nfunc TestNoParam() {}\nfunc TestTwo(t *testing.T, n int) {}\n"
 	want := []string{"TestA", "Test", "Test_b"}
 	if got := goTestFuncs(src); !reflect.DeepEqual(got, want) {
 		t.Errorf("functions %q, want %q", got, want)

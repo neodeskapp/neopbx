@@ -66,6 +66,8 @@ Rules for the lookup:
 - The title must be one string literal: `'...'`, `"..."` or a template literal without `${}`.
   Titles built from variables or with `+` are not found.
 - Skipped tests (`.skip`, `.todo`, `.fixme`) don't count. `.only`, `.concurrent` and `.sequential` do.
+- Tests in comments or inside strings don't count. A Go test counts only as a function without a
+  receiver whose one parameter is `*testing.T`, so `TestMain` is not one.
 - Folders named `node_modules`, `vendor`, `testdata`, `build`, `dist`, `test-results` and
   `playwright-report`, and hidden folders, are not searched.
 - The lookup goes by name only. Pick a name no other test has, so the row points at the test that
