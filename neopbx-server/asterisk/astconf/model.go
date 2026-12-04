@@ -1,0 +1,321 @@
+// Package astconf turns NeoPBX's view of the phone system into Asterisk's
+// configuration files and applies them.
+//
+// Asterisk's configuration belongs to NeoPBX: Render writes every file from a
+// Config, and Apply replaces the files that changed and reloads only the
+// Asterisk modules that read them. Nobody edits the files by hand. The
+// custom/ folder next to them is included at fixed places for the cases that
+// need it, and Apply never touches it.
+//
+// The names shared with the call engine follow decision P8: a device's PJSIP
+// endpoint, aor and auth are "dev-<id>", a trunk's are "trk-<id>", devices
+// enter the dialplan in "neopbx-devices" and trunks in "neopbx-trunks", the
+// ARI application and user are both "neopbx".
+package astconf
+
+// Names shared with the call engine and the tests (decision P8).
+const (
+	// ARIApplication is the Stasis application every call enters.
+	ARIApplication = "neopbx"
+	// ARIUser is the ARI user the server signs in with.
+	ARIUser = "neopbx"
+	// DeviceContext is the dialplan context of every device endpoint.
+	DeviceContext = "neopbx-devices"
+	// TrunkContext is the dialplan context of every trunk endpoint.
+	TrunkContext = "neopbx-trunks"
+	// HintContext holds the hints that phones subscribe to for BLF and
+	// presence.
+	HintContext = "neopbx-hints"
+	// FailsafeDeviceContext takes calls from devices when Stasis fails.
+	FailsafeDeviceContext = "neopbx-failsafe-devices"
+	// FailsafeEmergencyContext sends emergency calls to the emergency trunk.
+	FailsafeEmergencyContext = "neopbx-failsafe-emergency"
+	// FailsafeInboundContext rings the fallback destination for inbound
+	// calls when Stasis fails.
+	FailsafeInboundContext = "neopbx-failsafe-inbound"
+	// EmergencyCallerIDVar is the channel variable a device endpoint sets
+	// with the caller ID that its emergency calls carry.
+	EmergencyCallerIDVar = "NEOPBX_EMERGENCY_CALLERID"
+	// MailboxContext is the context part of every mailbox name
+	// ("<extension>@neopbx").
+	MailboxContext = "neopbx"
+)
+
+// DeviceEndpoint returns the PJSIP endpoint, aor and auth name of a device.
+// It is also the SIP user name the device registers with.
+func DeviceEndpoint(id string) string { return "dev-" + id }
+
+// TrunkEndpoint returns the PJSIP endpoint, aor, auth, registration and
+// identify name of a trunk.
+func TrunkEndpoint(id string) string { return "trk-" + id }
+
+// TransportName returns the name of the PJSIP transport for a protocol.
+func TransportName(t Transport) string { return "transport-" + string(t) }
+
+// Transport is a SIP transport protocol.
+type Transport string
+
+// The transports NeoPBX offers. WebSocket is plain "ws" because the server
+// terminates TLS on its own HTTPS port and proxies the WebSocket to
+// Asterisk's HTTP server on the loopback address.
+const (
+	TransportUDP Transport = "udp"
+	TransportTCP Transport = "tcp"
+	TransportTLS Transport = "tls"
+	TransportWS  Transport = "ws"
+)
+
+// Config is everything the configuration files are written from. The store
+// fills it; Render checks it with Validate first.
+type Config struct {
+	System          System
+	Devices         []Device
+	Trunks          []Trunk
+	Emergency       Emergency
+	InboundFallback InboundFallback
+	Hints           []Hint
+	MusicOnHold     []MusicOnHoldClass
+	// Modules lists the Asterisk modules to load, with or without ".so".
+	// modules.conf turns autoload off and loads exactly these. The modules
+	// the generated files need are written as "require", so Asterisk stops
+	// at start when one of them cannot load.
+	Modules []string
+}
+
+// System holds the server-wide settings.
+type System struct {
+	// Directories go into asterisk.conf. Empty fields keep the paths
+	// compiled into the Asterisk build.
+	Directories Directories
+	// RunUser and RunGroup are the user and group Asterisk drops to after
+	// start. Empty means Asterisk does not change user.
+	RunUser  string
+	RunGroup string
+
+	// SIP listeners. A disabled listener has no transport.
+	UDP Listener
+	TCP Listener
+	TLS Listener
+	// WebSocket adds the "ws" transport for web calling. It runs on
+	// Asterisk's HTTP server (see HTTP); the server proxies it.
+	WebSocket bool
+
+	// RTP port range, both ends included.
+	RTPPortStart int
+	RTPPortEnd   int
+	// STUNServer is an optional "host" or "host:port" that Asterisk asks
+	// for its public address for ICE.
+	STUNServer string
+
+	// NAT. ExternalAddress is the public IP address or host name phones
+	// outside LocalNetworks reach the server on. LocalNetworks are CIDR
+	// networks that need no address rewriting.
+	ExternalAddress string
+	LocalNetworks   []string
+
+	// TLS certificate files for the TLS transport. CAFile is optional.
+	TLSCertFile string
+	TLSKeyFile  string
+	TLSCAFile   string
+
+	// ARIPassword is the password of the ARI user "neopbx".
+	ARIPassword string
+	// HTTP is Asterisk's own HTTP server that carries ARI and the
+	// WebSocket transport. It stays on the loopback address.
+	HTTP HTTPServer
+
+	// UserAgent goes into the User-Agent and Server headers. Empty means
+	// "NeoPBX".
+	UserAgent string
+	// Realm is the digest realm of Asterisk's challenges. Empty means
+	// "neopbx".
+	Realm string
+}
+
+// Directories are the paths of asterisk.conf's [directories] section.
+type Directories struct {
+	Config  string // astetcdir: where these files live
+	Modules string // astmoddir
+	VarLib  string // astvarlibdir
+	DB      string // astdbdir
+	Keys    string // astkeydir
+	Data    string // astdatadir
+	AGI     string // astagidir
+	Spool   string // astspooldir
+	Run     string // astrundir
+	Log     string // astlogdir
+	Sbin    string // astsbindir
+	Cache   string // astcachedir
+}
+
+// Listener is a SIP listener: an IP address and a port.
+type Listener struct {
+	Enabled bool
+	// Address is the IP address to bind to: "0.0.0.0" for every IPv4
+	// address, "::" for every address.
+	Address string
+	Port    int
+}
+
+// HTTPServer is Asterisk's HTTP server.
+type HTTPServer struct {
+	Address string
+	Port    int
+}
+
+// Device is a phone, a web caller or an app: one PJSIP endpoint of its own.
+type Device struct {
+	// ID is the store's id, lowercase letters and digits. The endpoint is
+	// "dev-<ID>", and that is also the SIP user name the device uses.
+	ID string
+	// Extension is the extension number the device belongs to. It is the
+	// caller ID number of the device's calls.
+	Extension string
+	// DisplayName is the caller ID name.
+	DisplayName string
+	// Password is the SIP digest password.
+	Password string
+	// Transport the device uses. WebRTC devices use TransportWS.
+	Transport Transport
+	// Codecs in order of preference, as Asterisk names them ("g722",
+	// "alaw", "opus").
+	Codecs []string
+	// SRTP turns on SDES-SRTP. It needs the TLS transport, because the
+	// keys travel in the SDP.
+	SRTP bool
+	// WebRTC turns on everything a browser needs: ICE, DTLS-SRTP, AVPF
+	// and RTCP multiplexing.
+	WebRTC bool
+	// MaxContacts is how many registrations the device may hold. Zero means
+	// one; a newer registration replaces the old one.
+	MaxContacts int
+	// EmergencyCallerID is the number the failsafe sends with this device's
+	// emergency calls, in the format the emergency trunk expects. Empty
+	// means Emergency.CallerID.
+	EmergencyCallerID string
+	// Mailbox is the mailbox whose message lamp the device shows,
+	// "<extension>@neopbx". Empty means none.
+	Mailbox string
+	// MusicOnHold is the class callers hear when this device holds a call.
+	// Empty means "default".
+	MusicOnHold string
+}
+
+// TrunkMode says how a trunk finds the provider.
+type TrunkMode string
+
+// The trunk modes.
+const (
+	// TrunkRegister registers with the provider's registrar.
+	TrunkRegister TrunkMode = "register"
+	// TrunkAddress is an address-based trunk: the provider is known by its
+	// address, nothing registers.
+	TrunkAddress TrunkMode = "address"
+)
+
+// Trunk is a connection to a phone provider or another PBX.
+type Trunk struct {
+	// ID is the store's id, lowercase letters and digits. Its PJSIP
+	// objects are "trk-<ID>".
+	ID   string
+	Mode TrunkMode
+	// Host is the registrar or peer: a host name or an IP address.
+	Host string
+	// Port is the provider's port. Zero means the transport's default (or
+	// DNS SRV for host names).
+	Port      int
+	Transport Transport
+	// Username and Password are the credentials. A registration trunk needs
+	// both; an address-based trunk uses them only to answer challenges.
+	Username string
+	Password string
+	// AuthUsername is the digest user name when it differs from Username.
+	AuthUsername string
+	// FromUser and FromDomain set the From header of outgoing requests
+	// when the provider asks for them.
+	FromUser   string
+	FromDomain string
+	// ContactUser is the user part of the Contact the trunk registers.
+	// Empty means Asterisk's default "s".
+	ContactUser string
+	// Match lists more addresses (IP, CIDR network or host name) the
+	// provider's calls come from. Host always counts.
+	Match []string
+	// Codecs in order of preference.
+	Codecs []string
+	// SRTP turns on SDES-SRTP. It needs the TLS transport.
+	SRTP bool
+	// SendPAI sends the caller ID in a P-Asserted-Identity header.
+	SendPAI bool
+	// RegistrationSeconds is the registration interval the trunk asks for.
+	// Zero keeps Asterisk's default (3600).
+	RegistrationSeconds int
+	// DIDs are the provider's numbers that reach this trunk, in E.164
+	// form. The call engine routes them; the config writer checks them.
+	DIDs []string
+}
+
+// Emergency is what the failsafe needs to pass emergency calls.
+type Emergency struct {
+	// Countries whose emergency numbers apply, ISO 3166-1 alpha-2 ("DE").
+	// The numbers come from emergency_numbers.json.
+	Countries []string
+	// Numbers are more emergency numbers on top of the countries' lists.
+	Numbers []string
+	// TrunkID is the trunk emergency calls go out through. Empty means the
+	// failsafe has no emergency route.
+	TrunkID string
+	// CallerID is the number sent with emergency calls from devices that
+	// have no EmergencyCallerID, in the format the trunk expects.
+	CallerID string
+}
+
+// InboundFallback is where inbound calls ring when the call engine is down.
+type InboundFallback struct {
+	// DeviceIDs ring together.
+	DeviceIDs []string
+	// Number is an outside number that rings along, dialled through
+	// TrunkID. Both or neither must be set.
+	Number  string
+	TrunkID string
+	// RingSeconds is how long the fallback rings. Zero means 60.
+	RingSeconds int
+}
+
+// Hint is a dialplan hint: the state of an extension for BLF keys.
+type Hint struct {
+	Extension string
+	// DeviceIDs whose state makes up the extension's state.
+	DeviceIDs []string
+	// Presence adds the custom presence state "CustomPresence:<extension>"
+	// that the call engine sets.
+	Presence bool
+}
+
+// MusicOnHoldClass is a music on hold class that plays files from a folder.
+type MusicOnHoldClass struct {
+	Name      string
+	Directory string
+	// Sort is "random" or "alpha". Empty means "random".
+	Sort string
+}
+
+// Defaults returns a Config with NeoPBX's default ports and settings and no
+// devices or trunks. The store starts from it.
+func Defaults() Config {
+	return Config{
+		System: System{
+			UDP:          Listener{Enabled: true, Address: "0.0.0.0", Port: 5060},
+			TCP:          Listener{Enabled: true, Address: "0.0.0.0", Port: 5060},
+			TLS:          Listener{Enabled: false, Address: "0.0.0.0", Port: 5061},
+			WebSocket:    true,
+			RTPPortStart: 10000,
+			RTPPortEnd:   10999,
+			HTTP:         HTTPServer{Address: "127.0.0.1", Port: 8088},
+		},
+		Emergency: Emergency{Countries: []string{"DE"}},
+		MusicOnHold: []MusicOnHoldClass{
+			{Name: "default", Directory: "/var/lib/asterisk/moh", Sort: "random"},
+		},
+	}
+}

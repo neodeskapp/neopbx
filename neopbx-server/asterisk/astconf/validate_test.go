@@ -1,0 +1,154 @@
+package astconf
+
+import (
+	"errors"
+	"reflect"
+	"sort"
+	"strings"
+	"testing"
+)
+
+func TestSampleIsValid(t *testing.T) {
+	if err := Validate(sampleConfig()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestValidateRefuses breaks one rule at a time and expects an error on
+// the field that breaks it.
+func TestValidateRefuses(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		field string
+		edit  func(*Config)
+	}{
+		{"WebRTC device on UDP", "devices[0].webrtc", func(c *Config) { c.Devices[0].Transport = TransportUDP }},
+		{"ws device without WebRTC", "devices[1].webrtc", func(c *Config) { c.Devices[1].Transport = TransportWS }},
+		{"SRTP over UDP", "devices[1].srtp", func(c *Config) { c.Devices[1].SRTP = true }},
+		{"SRTP on a WebRTC device", "devices[0].srtp", func(c *Config) { c.Devices[0].SRTP = true }},
+		{"device on a turned-off transport", "devices[2].transport", func(c *Config) { c.System.TLS.Enabled = false }},
+		{"ws device without the WebSocket", "devices[0].transport", func(c *Config) { c.System.WebSocket = false }},
+		{"two devices with one id", "devices[1].id", func(c *Config) { c.Devices[1].ID = c.Devices[0].ID }},
+		{"short device password", "devices[1].password", func(c *Config) { c.Devices[1].Password = "short" }},
+		{"no codecs", "devices[1].codecs", func(c *Config) { c.Devices[1].Codecs = nil }},
+		{"unknown codec", "devices[1].codecs[0]", func(c *Config) { c.Devices[1].Codecs[0] = "mp3" }},
+		{"codec twice", "devices[1].codecs[1]", func(c *Config) { c.Devices[1].Codecs[1] = c.Devices[1].Codecs[0] }},
+		{"too many contacts", "devices[1].max_contacts", func(c *Config) { c.Devices[1].MaxContacts = 11 }},
+		{"unknown hold music", "devices[1].music_on_hold", func(c *Config) { c.Devices[1].MusicOnHold = "rock" }},
+		{"display name with a quote", "devices[1].display_name", func(c *Config) { c.Devices[1].DisplayName = `Anna "A" Example` }},
+		{"long display name", "devices[1].display_name", func(c *Config) { c.Devices[1].DisplayName = strings.Repeat("a", 81) }},
+		{"registration trunk without password", "trunks[1]", func(c *Config) { c.Trunks[1].Password = "" }},
+		{"trunk on ws", "trunks[1].transport", func(c *Config) { c.Trunks[1].Transport = TransportWS }},
+		{"trunk SRTP over UDP", "trunks[1].srtp", func(c *Config) { c.Trunks[1].SRTP = true }},
+		{"address trunk with a registration interval", "trunks[0].registration_seconds", func(c *Config) { c.Trunks[0].RegistrationSeconds = 600 }},
+		{"trunk port out of range", "trunks[0].port", func(c *Config) { c.Trunks[0].Port = 70000 }},
+		{"auth user without password", "trunks[0].auth_username", func(c *Config) { c.Trunks[0].AuthUsername = "user" }},
+		{"DID twice", "trunks[1].dids[1]", func(c *Config) { c.Trunks[1].DIDs[1] = c.Trunks[1].DIDs[0] }},
+		{"unknown emergency trunk", "emergency.trunk_id", func(c *Config) { c.Emergency.TrunkID = "nope" }},
+		{"emergency trunk without caller ID", "emergency.caller_id", func(c *Config) { c.Emergency.CallerID = "" }},
+		{"unknown country", "emergency.countries[0]", func(c *Config) { c.Emergency.Countries = []string{"XX"} }},
+		{"fallback to an unknown device", "inbound_fallback.device_ids[0]", func(c *Config) { c.InboundFallback.DeviceIDs[0] = "nope" }},
+		{"fallback number without trunk", "inbound_fallback", func(c *Config) { c.InboundFallback.TrunkID = "" }},
+		{"fallback rings too long", "inbound_fallback.ring_seconds", func(c *Config) { c.InboundFallback.RingSeconds = 601 }},
+		{"two hints for one extension", "hints[1].extension", func(c *Config) { c.Hints[1].Extension = c.Hints[0].Extension }},
+		{"hint without devices", "hints[0].device_ids", func(c *Config) { c.Hints[0].DeviceIDs = nil }},
+		{"hint to an unknown device", "hints[0].device_ids[0]", func(c *Config) { c.Hints[0].DeviceIDs[0] = "nope" }},
+		{"no default hold music", "music_on_hold", func(c *Config) { c.MusicOnHold = c.MusicOnHold[:1] }},
+		{"hold music named general", "music_on_hold[0].name", func(c *Config) { c.MusicOnHold[0].Name = "general" }},
+		{"relative hold music folder", "music_on_hold[0].directory", func(c *Config) { c.MusicOnHold[0].Directory = "moh/jazz" }},
+		{"unclean hold music folder", "music_on_hold[0].directory", func(c *Config) { c.MusicOnHold[0].Directory = "/var/lib/../moh" }},
+		{"module twice", "modules[1]", func(c *Config) { c.Modules[1] = c.Modules[0] + ".so" }},
+		{"required module missing", "modules", func(c *Config) { c.Modules = c.Modules[1:] }},
+		{"no ARI password", "system.ari_password", func(c *Config) { c.System.ARIPassword = "" }},
+		{"short ARI password", "system.ari_password", func(c *Config) { c.System.ARIPassword = "short-password" }},
+		{"TLS without files", "system.tls", func(c *Config) { c.System.TLSKeyFile = "" }},
+		{"TCP and TLS on one port", "system.tls.port", func(c *Config) { c.System.TLS.Port = 5060 }},
+		{"RTP range upside down", "system.rtp_port_start", func(c *Config) { c.System.RTPPortStart = 20000 }},
+		{"RTP below 1024", "system.rtp_port_start", func(c *Config) { c.System.RTPPortStart = 80 }},
+		{"local network without mask", "system.local_networks[0]", func(c *Config) { c.System.LocalNetworks[0] = "10.0.0.1" }},
+		{"listener on a host name", "system.udp.address", func(c *Config) { c.System.UDP.Address = "pbx.example.com" }},
+		{"HTTP port zero", "system.http.port", func(c *Config) { c.System.HTTP.Port = 0 }},
+		{"STUN with a bad port", "system.stun_server", func(c *Config) { c.System.STUNServer = "stun.example.com:99999" }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := sampleConfig()
+			tc.edit(&cfg)
+			err := Validate(cfg)
+			var ve ValidationError
+			if !errors.As(err, &ve) {
+				t.Fatalf("got %v, want a ValidationError", err)
+			}
+			for _, e := range ve {
+				if e.Field == tc.field {
+					return
+				}
+			}
+			t.Fatalf("no error on %s; got %v", tc.field, ve)
+		})
+	}
+}
+
+func TestRequiredModulesFollowTheConfig(t *testing.T) {
+	cfg := Defaults()
+	cfg.System.ARIPassword = "test-only-ari-password"
+	base := requiredModules(cfg)
+	has := func(list []string, m string) bool {
+		for _, x := range list {
+			if x == m {
+				return true
+			}
+		}
+		return false
+	}
+	for _, m := range []string{"res_pjsip_outbound_registration", "res_srtp", "func_presencestate", "res_mwi_external"} {
+		if has(base, m) {
+			t.Errorf("a config without trunks, SRTP, presence or mailboxes requires %s", m)
+		}
+	}
+	all := requiredModules(sampleConfig())
+	if !reflect.DeepEqual(all, sortedCopy(sampleRequiredModules())) {
+		t.Errorf("required modules of the sample:\n got %v\nwant %v", all, sortedCopy(sampleRequiredModules()))
+	}
+	cfg.System.WebSocket = false
+	if has(requiredModules(cfg), "res_pjsip_transport_websocket") {
+		t.Error("the WebSocket module is required with the WebSocket turned off")
+	}
+}
+
+func sortedCopy(s []string) []string {
+	out := append([]string(nil), s...)
+	sort.Strings(out)
+	return out
+}
+
+func TestParseModuleList(t *testing.T) {
+	in := "# comment\nres_pjsip\n\n  chan_pjsip.so  # trailing\nres_pjsip\n"
+	got, err := ParseModuleList(strings.NewReader(in))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"res_pjsip", "chan_pjsip"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	if _, err := ParseModuleList(strings.NewReader("res_pjsip\nbad name\n")); err == nil {
+		t.Fatal("a line with a space was taken as a module")
+	}
+}
+
+func TestEmergencyNumbers(t *testing.T) {
+	if got := EmergencyNumbersFor("DE"); !reflect.DeepEqual(got, []string{"110", "112"}) {
+		t.Fatalf("DE: %v", got)
+	}
+	if got := EmergencyNumbersFor("XX"); got != nil {
+		t.Fatalf("XX: %v", got)
+	}
+	got := emergencyNumberSet(Emergency{Countries: []string{"DE"}, Numbers: []string{"112", "19222"}})
+	if want := []string{"110", "112", "19222"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("set: %v, want %v", got, want)
+	}
+	for _, bad := range []string{`{"de": ["112"]}`, `{"DE": []}`, `{"DE": ["11a"]}`, `[`} {
+		if _, err := parseEmergencyNumbers([]byte(bad)); err == nil {
+			t.Errorf("%s was accepted", bad)
+		}
+	}
+}
