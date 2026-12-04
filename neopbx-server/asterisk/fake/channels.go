@@ -1,0 +1,358 @@
+package fake
+
+import (
+	"context"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+)
+
+// Originate makes an outgoing channel. The channel enters the application
+// at once; then it dials. A PJSIP endpoint that is a phone of the fake
+// rings, answers or fails as its Behaviour says. An endpoint that is not
+// a phone, or a phone that is offline, fails like Asterisk does: the
+// request returns an error with status 500 and no channel is made.
+func (f *Fake) Originate(ctx context.Context, req asterisk.OriginateRequest) (asterisk.Channel, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	const op = "originate"
+	if err := f.checkLocked(ctx, op); err != nil {
+		return asterisk.Channel{}, err
+	}
+	if req.ID == "" || req.Endpoint == "" {
+		return asterisk.Channel{}, &asterisk.Error{Op: op, Kind: asterisk.ErrInvalid, Status: 400, Message: "id and endpoint are required"}
+	}
+	if _, ok := f.channels[req.ID]; ok {
+		return asterisk.Channel{}, &asterisk.Error{Op: op, Kind: asterisk.ErrConflict, Status: 409, Message: "Channel with given unique ID already exists"}
+	}
+	f.recordLocked("originate %s %s", req.ID, req.Endpoint)
+	ph := f.phoneForLocked(req.Endpoint)
+	if ph == nil || !ph.online {
+		return asterisk.Channel{}, &asterisk.Error{Op: op, Kind: asterisk.ErrFailed, Status: 500, Message: "Allocation failed"}
+	}
+	c := &channel{
+		Channel: asterisk.Channel{
+			ID:        req.ID,
+			Name:      f.channelNameLocked(req.Endpoint),
+			State:     asterisk.StateDown,
+			Caller:    req.CallerID,
+			Dialplan:  asterisk.DialplanLocation{Context: "default", Extension: "s", Priority: 1},
+			Language:  "en",
+			CreatedAt: f.clock.Now(),
+		},
+		inApp:    true,
+		phone:    ph,
+		outgoing: true,
+		caller:   req.Caller,
+		vars:     map[string]string{},
+	}
+	for k, v := range req.Variables {
+		c.vars[k] = v
+		switch k {
+		case "CALLERID(num)":
+			c.Caller.Number = v
+		case "CALLERID(name)":
+			c.Caller.Name = v
+		}
+	}
+	if caller := f.channels[req.Caller]; caller != nil {
+		c.Connected = caller.Caller
+	}
+	f.channels[c.ID] = c
+	ph.channels = append(ph.channels, c.ID)
+	f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel, Args: append([]string(nil), req.AppArgs...)})
+	snap := c.Channel
+	f.dialLocked(c, req.Timeout)
+	return snap, nil
+}
+
+// dialLocked rings the phone behind an outgoing channel.
+func (f *Fake) dialLocked(c *channel, timeout time.Duration) {
+	ph := c.phone
+	c.dialing = true
+	f.emitLocked(asterisk.Dial{At: f.at(), Caller: f.snapshotLocked(c.caller), Peer: c.Channel, Status: asterisk.DialStarted, DialString: strings.TrimPrefix(ph.endpoint(), "PJSIP/")})
+	b := ph.behaviour
+	switch {
+	case b.Busy:
+		f.afterLocked(c, b.RespondAfter, func() { f.hangupLocked(c, asterisk.CauseBusy, false) })
+		return
+	case b.Unreachable:
+		wait := b.UnreachableAfter
+		if wait <= 0 {
+			wait = 32 * time.Second
+		}
+		f.afterLocked(c, wait, func() { f.hangupLocked(c, asterisk.CauseNoUserResponse, false) })
+	default:
+		f.afterLocked(c, b.RespondAfter, func() {
+			f.setStateLocked(c, asterisk.StateRinging)
+			f.emitLocked(asterisk.Dial{At: f.at(), Caller: f.snapshotLocked(c.caller), Peer: c.Channel, Status: asterisk.DialRinging})
+			if b.AnswerAfter > 0 {
+				f.afterLocked(c, b.AnswerAfter, func() { f.answerByPhoneLocked(c) })
+			}
+		})
+	}
+	if timeout > 0 {
+		f.afterLocked(c, timeout, func() {
+			if c.dialing {
+				f.hangupLocked(c, asterisk.CauseNoAnswer, false)
+			}
+		})
+	}
+}
+
+// answerByPhoneLocked is the far end of an outgoing channel picking up.
+func (f *Fake) answerByPhoneLocked(c *channel) {
+	if c.destroyed || c.State == asterisk.StateUp {
+		return
+	}
+	c.dialing = false
+	f.setStateLocked(c, asterisk.StateUp)
+	f.emitLocked(asterisk.Dial{At: f.at(), Caller: f.snapshotLocked(c.caller), Peer: c.Channel, Status: asterisk.DialAnswer})
+	if c.phone != nil {
+		f.afterAnswerLocked(c, c.phone.behaviour)
+	}
+}
+
+// afterAnswerLocked starts what a phone does once its call is up.
+func (f *Fake) afterAnswerLocked(c *channel, b Behaviour) {
+	if b.DTMF != "" {
+		f.afterLocked(c, b.DTMFAfter, func() { f.sendDigitsLocked(c, b.DTMF) })
+	}
+	if b.HangUpAfter > 0 {
+		f.afterLocked(c, b.HangUpAfter, func() { f.hangupLocked(c, asterisk.CauseNormal, false) })
+	}
+}
+
+func (f *Fake) sendDigitsLocked(c *channel, digits string) {
+	for _, d := range digits {
+		f.emitLocked(asterisk.ChannelDTMF{At: f.at(), Channel: c.Channel, Digit: string(d), Duration: 100 * time.Millisecond})
+	}
+}
+
+// Channel returns a channel.
+func (f *Fake) Channel(ctx context.Context, id asterisk.ChannelID) (asterisk.Channel, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.checkLocked(ctx, "get channel"); err != nil {
+		return asterisk.Channel{}, err
+	}
+	c, ok := f.channels[id]
+	if !ok {
+		return asterisk.Channel{}, &asterisk.Error{Op: "get channel", Kind: asterisk.ErrNotFound, Status: 404, Message: "Channel not found"}
+	}
+	return c.Channel, nil
+}
+
+// Answer answers a channel.
+func (f *Fake) Answer(ctx context.Context, id asterisk.ChannelID) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c, err := f.controlLocked(ctx, "answer channel", id)
+	if err != nil {
+		return err
+	}
+	f.recordLocked("answer %s", id)
+	c.ringing = false
+	f.setStateLocked(c, asterisk.StateUp)
+	return nil
+}
+
+// Ring sends ringing to a channel's far end.
+func (f *Fake) Ring(ctx context.Context, id asterisk.ChannelID) error {
+	return f.channelOp(ctx, "ring channel", id, "ring %s", func(c *channel) { c.ringing = true })
+}
+
+// StopRing stops ringing.
+func (f *Fake) StopRing(ctx context.Context, id asterisk.ChannelID) error {
+	return f.channelOp(ctx, "stop ringing channel", id, "stop-ring %s", func(c *channel) { c.ringing = false })
+}
+
+// Progress sends call progress.
+func (f *Fake) Progress(ctx context.Context, id asterisk.ChannelID) error {
+	return f.channelOp(ctx, "send progress", id, "progress %s", func(*channel) {})
+}
+
+// Hold puts the far end on hold.
+func (f *Fake) Hold(ctx context.Context, id asterisk.ChannelID) error {
+	return f.channelOp(ctx, "hold channel", id, "hold %s", func(c *channel) { c.held = true })
+}
+
+// Unhold takes the far end off hold.
+func (f *Fake) Unhold(ctx context.Context, id asterisk.ChannelID) error {
+	return f.channelOp(ctx, "unhold channel", id, "unhold %s", func(c *channel) { c.held = false })
+}
+
+// StopMOH stops music on hold on a channel.
+func (f *Fake) StopMOH(ctx context.Context, id asterisk.ChannelID) error {
+	return f.channelOp(ctx, "stop music on hold", id, "stop-moh %s", func(c *channel) { c.moh = "" })
+}
+
+func (f *Fake) channelOp(ctx context.Context, op string, id asterisk.ChannelID, format string, fn func(*channel)) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c, err := f.controlLocked(ctx, op, id)
+	if err != nil {
+		return err
+	}
+	f.recordLocked(format, id)
+	fn(c)
+	return nil
+}
+
+// Hangup hangs a channel up.
+func (f *Fake) Hangup(ctx context.Context, id asterisk.ChannelID, cause asterisk.Cause) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	const op = "hang up channel"
+	if err := f.checkLocked(ctx, op); err != nil {
+		return err
+	}
+	c, ok := f.channels[id]
+	if !ok {
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrNotFound, Status: 404, Message: "Channel not found"}
+	}
+	f.recordLocked("hangup %s %s", id, cause)
+	f.hangupLocked(c, cause, true)
+	return nil
+}
+
+// Mute mutes a channel.
+func (f *Fake) Mute(ctx context.Context, id asterisk.ChannelID, dir asterisk.Direction) error {
+	return f.channelOp(ctx, "mute channel", id, "mute %s "+string(dir), func(c *channel) { c.muted = dir })
+}
+
+// Unmute unmutes a channel.
+func (f *Fake) Unmute(ctx context.Context, id asterisk.ChannelID, dir asterisk.Direction) error {
+	return f.channelOp(ctx, "unmute channel", id, "unmute %s "+string(dir), func(c *channel) { c.muted = "" })
+}
+
+// SendDTMF sends digits to a channel's phone.
+func (f *Fake) SendDTMF(ctx context.Context, id asterisk.ChannelID, dtmf asterisk.DTMF) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c, err := f.controlLocked(ctx, "send dtmf", id)
+	if err != nil {
+		return err
+	}
+	if dtmf.Digits == "" {
+		return &asterisk.Error{Op: "send dtmf", Kind: asterisk.ErrInvalid, Status: 400, Message: "DTMF is required"}
+	}
+	f.recordLocked("dtmf %s %s", id, dtmf.Digits)
+	if c.phone != nil {
+		c.phone.received += dtmf.Digits
+	}
+	return nil
+}
+
+// Variable reads a channel variable.
+func (f *Fake) Variable(ctx context.Context, id asterisk.ChannelID, name string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c, err := f.controlLocked(ctx, "get channel variable", id)
+	if err != nil {
+		return "", err
+	}
+	v, ok := c.vars[name]
+	if !ok {
+		return "", &asterisk.Error{Op: "get channel variable", Kind: asterisk.ErrNotFound, Status: 404, Message: "Provided variable was not found"}
+	}
+	return v, nil
+}
+
+// SetVariable sets a channel variable.
+func (f *Fake) SetVariable(ctx context.Context, id asterisk.ChannelID, name, value string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c, err := f.controlLocked(ctx, "set channel variable", id)
+	if err != nil {
+		return err
+	}
+	f.recordLocked("set %s %s=%s", id, name, value)
+	c.vars[name] = value
+	return nil
+}
+
+// Redirect is not modelled by the fake.
+func (f *Fake) Redirect(ctx context.Context, id asterisk.ChannelID, endpoint string) error {
+	return asterisk.NotImplemented("redirect channel")
+}
+
+// Continue sends the channel out of the application. The fake has no
+// dialplan: the channel stays alive outside the application until its
+// phone hangs up.
+func (f *Fake) Continue(ctx context.Context, id asterisk.ChannelID, to asterisk.DialplanTarget) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c, err := f.controlLocked(ctx, "continue in dialplan", id)
+	if err != nil {
+		return err
+	}
+	f.recordLocked("continue %s %s,%s,%d", id, to.Context, to.Extension, to.Priority)
+	if c.bridge != "" {
+		f.leaveBridgeLocked(c)
+	}
+	c.inApp = false
+	c.dialplan = to
+	f.emitLocked(asterisk.StasisEnd{At: f.at(), Channel: c.Channel})
+	return nil
+}
+
+// StartMOH plays music on hold to a channel.
+func (f *Fake) StartMOH(ctx context.Context, id asterisk.ChannelID, class string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c, err := f.controlLocked(ctx, "start music on hold", id)
+	if err != nil {
+		return err
+	}
+	if class == "" {
+		class = "default"
+	}
+	f.recordLocked("moh %s %s", id, class)
+	c.moh = class
+	return nil
+}
+
+// Snoop makes a snoop channel on another channel.
+func (f *Fake) Snoop(ctx context.Context, req asterisk.SnoopRequest) (asterisk.Channel, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	const op = "snoop channel"
+	if err := f.checkLocked(ctx, op); err != nil {
+		return asterisk.Channel{}, err
+	}
+	target, ok := f.channels[req.Channel]
+	if !ok {
+		return asterisk.Channel{}, &asterisk.Error{Op: op, Kind: asterisk.ErrNotFound, Status: 404, Message: "Channel not found"}
+	}
+	if req.ID == "" {
+		req.ID = f.newIDLocked()
+	}
+	if _, ok := f.channels[req.ID]; ok {
+		return asterisk.Channel{}, &asterisk.Error{Op: op, Kind: asterisk.ErrConflict, Status: 409, Message: "Channel with given unique ID already exists"}
+	}
+	f.recordLocked("snoop %s on %s spy=%s whisper=%s", req.ID, req.Channel, req.Spy, req.Whisper)
+	c := &channel{
+		Channel: asterisk.Channel{
+			ID:        req.ID,
+			Name:      f.channelNameLocked("Snoop/" + string(target.ID)),
+			State:     asterisk.StateUp,
+			CreatedAt: f.clock.Now(),
+			Language:  "en",
+		},
+		inApp:   true,
+		snoopOf: target.ID,
+		spy:     req.Spy,
+		whisper: req.Whisper,
+		vars:    map[string]string{},
+	}
+	f.channels[c.ID] = c
+	f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel, Args: append([]string(nil), req.AppArgs...)})
+	return c.Channel, nil
+}
+
+// ExternalMedia is not modelled by the fake.
+func (f *Fake) ExternalMedia(ctx context.Context, req asterisk.ExternalMediaRequest) (asterisk.Channel, error) {
+	return asterisk.Channel{}, asterisk.NotImplemented("external media")
+}

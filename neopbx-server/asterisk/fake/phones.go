@@ -1,0 +1,331 @@
+package fake
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+)
+
+// Behaviour scripts how a phone answers calls the engine sends it.
+// The zero value rings until the call ends or the test calls Answer.
+type Behaviour struct {
+	// RespondAfter is how long the phone takes to start ringing or to
+	// say it is busy.
+	RespondAfter time.Duration
+	// AnswerAfter makes the phone answer after ringing this long.
+	AnswerAfter time.Duration
+	// Busy makes the phone refuse every call as busy (SIP 486).
+	Busy bool
+	// Unreachable makes the phone never respond: no ringing, and after
+	// UnreachableAfter (32 seconds by default, SIP timer B) the dial
+	// fails as unavailable.
+	Unreachable      bool
+	UnreachableAfter time.Duration
+	// HangUpAfter makes the phone hang up this long after the call is up.
+	HangUpAfter time.Duration
+	// DTMF is sent DTMFAfter after the call is up.
+	DTMF      string
+	DTMFAfter time.Duration
+}
+
+// Phone is a SIP phone registered at an endpoint of the fake.
+type Phone struct {
+	f         *Fake
+	resource  string
+	callerID  asterisk.Party
+	behaviour Behaviour
+	online    bool
+	channels  []asterisk.ChannelID
+	received  string
+}
+
+// AddPhone registers a phone at the PJSIP endpoint named resource (for
+// example "dev-ab12", decision P8). It is online and shows callerID when
+// it calls. It panics when the endpoint has a phone already.
+func (f *Fake) AddPhone(resource string, callerID asterisk.Party, b Behaviour) *Phone {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if _, ok := f.phones[resource]; ok {
+		panic("fake: phone " + resource + " exists")
+	}
+	ph := &Phone{f: f, resource: resource, callerID: callerID, behaviour: b, online: true}
+	f.phones[resource] = ph
+	return ph
+}
+
+// Phone returns the phone at an endpoint, or nil.
+func (f *Fake) Phone(resource string) *Phone {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.phones[resource]
+}
+
+// phoneForLocked finds the phone behind a dial string such as
+// PJSIP/dev-ab12.
+func (f *Fake) phoneForLocked(endpoint string) *Phone {
+	tech, resource, ok := strings.Cut(endpoint, "/")
+	if !ok || tech != "PJSIP" {
+		return nil
+	}
+	return f.phones[resource]
+}
+
+func (p *Phone) endpoint() string { return "PJSIP/" + p.resource }
+
+func (p *Phone) endpointLocked() asterisk.Endpoint {
+	e := asterisk.Endpoint{Tech: "PJSIP", Resource: p.resource, State: asterisk.EndpointOffline}
+	if p.online {
+		e.State = asterisk.EndpointOnline
+	}
+	e.Channels = append(e.Channels, p.channels...)
+	return e
+}
+
+func (p *Phone) dropLocked(id asterisk.ChannelID) {
+	for i, c := range p.channels {
+		if c == id {
+			p.channels = append(p.channels[:i:i], p.channels[i+1:]...)
+			return
+		}
+	}
+}
+
+// Endpoint returns the phone's endpoint, such as PJSIP/dev-ab12.
+func (p *Phone) Endpoint() string { return p.endpoint() }
+
+// SetBehaviour changes how the phone answers the next calls.
+func (p *Phone) SetBehaviour(b Behaviour) {
+	p.f.mu.Lock()
+	defer p.f.mu.Unlock()
+	p.behaviour = b
+}
+
+// SetOnline registers or unregisters the phone. The stream gets
+// ContactStatusChange and EndpointStateChange.
+func (p *Phone) SetOnline(online bool) {
+	f := p.f
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if p.online == online {
+		return
+	}
+	p.online = online
+	status := asterisk.ContactReachable
+	if !online {
+		status = asterisk.ContactRemoved
+	}
+	ep := p.endpointLocked()
+	f.emitLocked(asterisk.ContactStatusChange{At: f.at(), Endpoint: ep, Contact: asterisk.Contact{
+		URI:    fmt.Sprintf("sip:%s@203.0.113.10:5060", p.resource),
+		AOR:    p.resource,
+		Status: status,
+	}})
+	f.emitLocked(asterisk.EndpointStateChange{At: f.at(), Endpoint: ep})
+}
+
+// Dial makes the phone call number. The call enters the application as
+// a call from a device (StasisStart with the argument "device", in the
+// context neopbx-devices). It returns the new channel's id.
+func (p *Phone) Dial(number string) asterisk.ChannelID {
+	f := p.f
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c := &channel{
+		Channel: asterisk.Channel{
+			ID:        f.newIDLocked(),
+			Name:      f.channelNameLocked(p.endpoint()),
+			State:     asterisk.StateRing,
+			Caller:    p.callerID,
+			Dialplan:  asterisk.DialplanLocation{Context: "neopbx-devices", Extension: number, Priority: 2},
+			Language:  "en",
+			CreatedAt: f.clock.Now(),
+		},
+		inApp: true,
+		phone: p,
+		vars:  map[string]string{},
+	}
+	f.channels[c.ID] = c
+	p.channels = append(p.channels, c.ID)
+	f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel, Args: []string{"device"}})
+	return c.ID
+}
+
+// current returns the phone's newest channel.
+func (p *Phone) currentLocked() *channel {
+	if len(p.channels) == 0 {
+		return nil
+	}
+	return p.f.channels[p.channels[len(p.channels)-1]]
+}
+
+// Answer picks up the phone's ringing call. It reports false when nothing
+// rings.
+func (p *Phone) Answer() bool {
+	f := p.f
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, id := range p.channels {
+		c := f.channels[id]
+		if c != nil && c.outgoing && c.State == asterisk.StateRinging {
+			f.answerByPhoneLocked(c)
+			return true
+		}
+	}
+	return false
+}
+
+// HangUp hangs up the phone's newest call, the way a phone sends BYE or
+// CANCEL. A call that rings and is not answered yet is declined (SIP 603,
+// cause 21). It reports false when the phone has no call.
+func (p *Phone) HangUp() bool {
+	f := p.f
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c := p.currentLocked()
+	if c == nil {
+		return false
+	}
+	cause := asterisk.CauseNormal
+	if c.dialing {
+		cause = asterisk.CauseRejected
+	}
+	f.hangupLocked(c, cause, false)
+	return true
+}
+
+// SendDTMF sends digits on the phone's newest call.
+func (p *Phone) SendDTMF(digits string) bool {
+	f := p.f
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c := p.currentLocked()
+	if c == nil {
+		return false
+	}
+	f.sendDigitsLocked(c, digits)
+	return true
+}
+
+// Hold puts the phone's newest call on hold from the phone's side.
+func (p *Phone) Hold() bool {
+	f := p.f
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c := p.currentLocked()
+	if c == nil {
+		return false
+	}
+	f.emitLocked(asterisk.ChannelHold{At: f.at(), Channel: c.Channel})
+	return true
+}
+
+// Ringing reports whether the phone rings.
+func (p *Phone) Ringing() bool {
+	f := p.f
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, id := range p.channels {
+		if c := f.channels[id]; c != nil && c.outgoing && c.State == asterisk.StateRinging {
+			return true
+		}
+	}
+	return false
+}
+
+// Calls returns the number of calls the phone has.
+func (p *Phone) Calls() int {
+	p.f.mu.Lock()
+	defer p.f.mu.Unlock()
+	return len(p.channels)
+}
+
+// ShownCaller returns the caller id the phone shows for its newest call.
+func (p *Phone) ShownCaller() asterisk.Party {
+	p.f.mu.Lock()
+	defer p.f.mu.Unlock()
+	if c := p.currentLocked(); c != nil {
+		return c.Caller
+	}
+	return asterisk.Party{}
+}
+
+// ReceivedDTMF returns the digits the engine sent to the phone.
+func (p *Phone) ReceivedDTMF() string {
+	p.f.mu.Lock()
+	defer p.f.mu.Unlock()
+	return p.received
+}
+
+// Hears says what the phone's newest call hears: "ringback" while the
+// engine sends ringing, "moh" for music on hold, the other phone's
+// endpoint when the two talk, or "silence".
+func (p *Phone) Hears() string {
+	f := p.f
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c := p.currentLocked()
+	if c == nil {
+		return "silence"
+	}
+	switch {
+	case c.moh != "":
+		return "moh"
+	case c.ringing:
+		return "ringback"
+	}
+	if c.bridge != "" {
+		if b := f.bridges[c.bridge]; b != nil && b.moh != "" {
+			return "moh"
+		}
+		if peer := f.peerLocked(c); peer != nil && peer.phone != nil {
+			return peer.phone.endpoint()
+		}
+	}
+	return "silence"
+}
+
+// TalksTo reports whether the phones have a call with audio both ways:
+// both channels are up, in the same mixing bridge, not muted and not on
+// hold.
+func (p *Phone) TalksTo(other *Phone) bool {
+	f := p.f
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, a := range p.channels {
+		ca := f.channels[a]
+		if ca == nil || !talking(ca) {
+			continue
+		}
+		b := f.bridges[ca.bridge]
+		if b == nil || b.Type != asterisk.BridgeMixing || b.moh != "" {
+			continue
+		}
+		for _, id := range b.Channels {
+			cb := f.channels[id]
+			if cb != nil && cb != ca && cb.phone == other && talking(cb) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func talking(c *channel) bool {
+	return c.State == asterisk.StateUp && c.bridge != "" && c.muted == "" && !c.held && c.moh == ""
+}
+
+// peerLocked returns the one other channel in c's bridge, or nil.
+func (f *Fake) peerLocked(c *channel) *channel {
+	b := f.bridges[c.bridge]
+	if b == nil || len(b.Channels) != 2 {
+		return nil
+	}
+	for _, id := range b.Channels {
+		if id != c.ID {
+			return f.channels[id]
+		}
+	}
+	return nil
+}
