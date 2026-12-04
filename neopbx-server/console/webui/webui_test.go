@@ -1,0 +1,148 @@
+package webui
+
+import (
+	"compress/gzip"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"testing/fstest"
+	"time"
+)
+
+var built = time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC)
+
+func testBuild() fstest.MapFS {
+	return fstest.MapFS{
+		"index.html":                              {Data: []byte(`<html><head><meta http-equiv="content-security-policy" content="script-src &#39;self&#39; &#39;sha256-abc&#39;; frame-ancestors &#39;self&#39;"></head><body>app</body></html>`), ModTime: built},
+		"_app/immutable/entry/start.abc123.js":    {Data: []byte("console.log(1)"), ModTime: built},
+		"_app/immutable/entry/start.abc123.js.gz": {Data: gzipped("console.log(1)"), ModTime: built},
+		"favicon.svg":                             {Data: []byte("<svg/>"), ModTime: built},
+		"version.json":                            {Data: []byte(`{"v":1}`), ModTime: built},
+		"other.html":                              {Data: []byte("x"), ModTime: built},
+	}
+}
+
+func gzipped(s string) []byte {
+	var b strings.Builder
+	zw := gzip.NewWriter(&b)
+	_, _ = zw.Write([]byte(s))
+	_ = zw.Close()
+	return []byte(b.String())
+}
+
+func serve(h *Host, method, target string, headers map[string]string) (*http.Response, bool) {
+	r := httptest.NewRequest(method, target, nil)
+	for k, v := range headers {
+		r.Header.Set(k, v)
+	}
+	rec := httptest.NewRecorder()
+	ok := h.Handle(rec, r)
+	return rec.Result(), ok
+}
+
+func TestPagesGetTheAppWithItsPolicy(t *testing.T) {
+	h := NewFS(testBuild(), true)
+	for _, target := range []string{"/", "/extensions", "/extensions/101/devices", "/other"} {
+		res, ok := serve(h, "GET", target, nil)
+		body, _ := io.ReadAll(res.Body)
+		if !ok || res.StatusCode != 200 || !strings.Contains(string(body), "<body>app</body>") {
+			t.Errorf("%s: handled %v, status %d, body %q", target, ok, res.StatusCode, body)
+			continue
+		}
+		if res.Header.Get("Cache-Control") != "no-store" {
+			t.Errorf("%s: Cache-Control %q", target, res.Header.Get("Cache-Control"))
+		}
+		want := "script-src 'self' 'sha256-abc'; frame-ancestors 'none'; upgrade-insecure-requests"
+		if got := res.Header.Get("Content-Security-Policy"); got != want {
+			t.Errorf("%s: policy %q, want %q", target, got, want)
+		}
+	}
+}
+
+func TestServerPathsAndMissingFilesAreNotTheApp(t *testing.T) {
+	h := NewFS(testBuild(), false)
+	for _, target := range []string{"/api/health", "/api", "/ws/live", "/metrics", "/missing.png", "/other.html"} {
+		if _, ok := serve(h, "GET", target, nil); ok && target != "/other.html" {
+			t.Errorf("%s was answered by the web app", target)
+		}
+	}
+	if _, ok := serve(h, "POST", "/extensions", nil); ok {
+		t.Error("a POST got the page")
+	}
+	// An .html file of the build is never sent as a file: the address is a page
+	res, ok := serve(h, "GET", "/other.html", nil)
+	if ok {
+		body, _ := io.ReadAll(res.Body)
+		if string(body) == "x" {
+			t.Error("other.html went out as a file")
+		}
+	}
+}
+
+func TestFilesAreCachedAndRevalidated(t *testing.T) {
+	h := NewFS(testBuild(), false)
+	res, ok := serve(h, "GET", "/_app/immutable/entry/start.abc123.js", nil)
+	body, _ := io.ReadAll(res.Body)
+	if !ok || res.StatusCode != 200 || string(body) != "console.log(1)" {
+		t.Fatalf("immutable file: %v %d %q", ok, res.StatusCode, body)
+	}
+	if res.Header.Get("Cache-Control") != "public, max-age=31536000, immutable" || res.Header.Get("Content-Type") != "text/javascript; charset=utf-8" {
+		t.Errorf("headers %v", res.Header)
+	}
+	if res.Header.Get("Last-Modified") != built.Format(http.TimeFormat) {
+		t.Errorf("Last-Modified %q", res.Header.Get("Last-Modified"))
+	}
+	tag := res.Header.Get("ETag")
+	again, _ := serve(h, "GET", "/_app/immutable/entry/start.abc123.js", map[string]string{"If-None-Match": tag})
+	if again.StatusCode != http.StatusNotModified {
+		t.Errorf("with its tag: %d", again.StatusCode)
+	}
+	other, _ := serve(h, "GET", "/favicon.svg", nil)
+	if other.Header.Get("Cache-Control") != "public, max-age=3600" || other.Header.Get("Content-Type") != "image/svg+xml" {
+		t.Errorf("plain file headers %v", other.Header)
+	}
+}
+
+func TestGzipVariantGoesToClientsThatTakeIt(t *testing.T) {
+	h := NewFS(testBuild(), false)
+	res, _ := serve(h, "GET", "/_app/immutable/entry/start.abc123.js", map[string]string{"Accept-Encoding": "gzip"})
+	if res.Header.Get("Content-Encoding") != "gzip" {
+		t.Fatalf("Content-Encoding %q", res.Header.Get("Content-Encoding"))
+	}
+	zr, err := gzip.NewReader(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain, _ := io.ReadAll(zr)
+	if string(plain) != "console.log(1)" {
+		t.Errorf("unzipped %q", plain)
+	}
+}
+
+func TestWithoutABuildOnlyTheRootSaysSo(t *testing.T) {
+	h := &Host{}
+	res, ok := serve(h, "GET", "/", nil)
+	body, _ := io.ReadAll(res.Body)
+	if !ok || res.StatusCode != 200 || !strings.Contains(string(body), "built without its web console") {
+		t.Errorf("root: %v %d %q", ok, res.StatusCode, body)
+	}
+	if _, ok := serve(h, "GET", "/extensions", nil); ok {
+		t.Error("a page address was answered without a build")
+	}
+}
+
+func TestTheBinaryWithoutTheEmbedStepHasNoBuild(t *testing.T) {
+	h, err := New(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	build, _ := embedded()
+	if h.HasBuild() == build.Empty() {
+		t.Errorf("HasBuild %v for an embedded build that is empty: %v", h.HasBuild(), build.Empty())
+	}
+	if _, err := New(Options{Dir: "/no/such/build"}); err == nil {
+		t.Error("a missing build folder was taken")
+	}
+}

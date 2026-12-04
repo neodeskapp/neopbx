@@ -206,3 +206,22 @@ func TestDateTimeZone(t *testing.T) {
 		t.Errorf("system: %q", got)
 	}
 }
+
+func TestPluralCategory(t *testing.T) {
+	for _, c := range []struct {
+		lang string
+		n    int64
+		want string
+	}{
+		{"en", 1, "one"}, {"en", 0, "other"}, {"en", 2, "other"},
+		{"de", 1, "one"}, {"de", 5, "other"},
+		{"pl", 1, "one"}, {"pl", 3, "few"}, {"pl", 5, "many"}, {"pl", 22, "few"},
+		{"ar", 0, "zero"}, {"ar", 2, "two"},
+		{"ja", 1, "other"},
+		{"en", -1, "one"},
+	} {
+		if got := PluralCategory(c.lang, c.n); got != c.want {
+			t.Errorf("PluralCategory(%s, %d) = %s, want %s", c.lang, c.n, got, c.want)
+		}
+	}
+}

@@ -178,3 +178,13 @@ func (p pluralRules) category(intPart, frac string) string {
 	}
 	return "other"
 }
+
+// PluralCategory is the CLDR plural category of the whole number n in a
+// language ("de", "pl", "zh-TW"): zero, one, two, few, many or other.
+// The console's language files pick a count text's form by it.
+func PluralCategory(language string, n int64) string {
+	if n < 0 {
+		n = -n
+	}
+	return New(Prefs{Language: language}).loc.plurals.category(strconv.FormatInt(n, 10), "")
+}

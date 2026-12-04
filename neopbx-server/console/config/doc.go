@@ -1,0 +1,71 @@
+// Package config reads the server's settings from the environment and
+// from the settings saved in the store.
+//
+// # Settings
+//
+//	Variable                     Default             Meaning
+//	NEOPBX_ENV_FILE              (none)              File of KEY=value lines read first thing at the start. A variable
+//	                                                 that is set keeps its value. A start adds the settings of a newer
+//	                                                 release the file lacks, as commented-out lines.
+//	NEOPBX_HOST                  127.0.0.1           Address of the one listener for the console, the API and the web
+//	                                                 caller. The installers set 0.0.0.0.
+//	NEOPBX_PORT                  3376                Its port.
+//	NEOPBX_DATA_DIR              /var/lib/neopbx     Folder the server writes to: the SQLite file, the secret, later
+//	                                                 recordings and voicemail. For a user other than root the default
+//	                                                 is $XDG_DATA_HOME/neopbx or ~/.local/share/neopbx.
+//	NEOPBX_DATABASE_URL          (SQLite file)       A postgres:// or postgresql:// address is PostgreSQL; anything
+//	                                                 else is the path of a SQLite file (sqlite:// or sqlite: before it
+//	                                                 is dropped). Without it: NEOPBX_DATA_DIR/neopbx.db.
+//	NEOPBX_LOG_FORMAT            text                text or json; times are UTC, RFC 3339 with milliseconds.
+//	NEOPBX_LOG_LEVEL             info                error, warn, info or debug.
+//	NEOPBX_TRUST_PROXY           off                 Which proxies in front of the server may name the client and the
+//	                                                 scheme: off, on (one hop), a hop count, or loopback, linklocal,
+//	                                                 uniquelocal, addresses and ranges, comma separated.
+//	NEOPBX_HSTS                  off                 On sends Strict-Transport-Security on answers to requests that
+//	                                                 came over HTTPS.
+//	NEOPBX_CORS_ORIGINS          (none)              Origins that may call /api from another site. They get no
+//	                                                 credentials: such calls carry an API token.
+//	NEOPBX_WS_ALLOWED_ORIGINS    (none)              Origins besides the server's own host whose pages may open its
+//	                                                 sockets.
+//	NEOPBX_BODY_LIMIT_BYTES      1048576             Largest JSON body a route takes; a route may set its own.
+//	NEOPBX_SECRET                (file)              Signs the CSRF tokens. Without it the secret is read from
+//	                                                 NEOPBX_DATA_DIR/secret, which is made on the first start.
+//	NEOPBX_WEB_UI_DIR            (the binary's)      A build of the web app on disk, for development. A binary built
+//	                                                 without cmd/embed-webui has no web app and says so on /.
+//	NEOPBX_STATIC_DIR            (the binary's)      The console's own files on disk in the shape of
+//	                                                 console/static/files (lang/, themes/), for development.
+//	NEOPBX_DEFAULT_LANGUAGE      en                  Language of a request that names none. Saved: default_language.
+//	NEOPBX_TIMEZONE              UTC                 The server's time zone, an IANA name such as Europe/Berlin.
+//	                                                 Saved: timezone.
+//	NEOPBX_TIMESYNC              on                  Off stops the hourly clock check against NTP.
+//	NEOPBX_NTP_SERVERS           pool.ntp.org,...    NTP servers of the clock check, comma separated.
+//	                                                 Saved: timesync.servers.
+//	NEOPBX_NTP_MAX_SKEW_MS       2000                Largest clock offset that still counts as synced.
+//	NEOPBX_METRICS               on                  Off removes GET /metrics.
+//	NEOPBX_METRICS_PUBLIC        off                 On lets everyone read GET /metrics.
+//	NEOPBX_METRICS_IP_ALLOWLIST  (none)              Addresses and ranges that may read GET /metrics without signing
+//	                                                 in, comma separated.
+//	NEOPBX_METRICS_TOKEN         (none)              Bearer token that may read GET /metrics without signing in.
+//	NEOPBX_METRICS_RUNTIME       on                  go_* and process_* metrics.
+//	NEOPBX_METRICS_HTTP          on                  neopbx_http_*: requests by route pattern and status class.
+//	NEOPBX_METRICS_DB            on                  neopbx_db_*: the store's connections.
+//	NEOPBX_METRICS_AUTH          on                  neopbx_auth_*: sign-ins.
+//	NEOPBX_METRICS_EVENTS        on                  neopbx_events_*: the event bus.
+//	NEOPBX_METRICS_JOBS          on                  neopbx_job_*: background jobs.
+//	NEOPBX_RATE_LIMIT_API        300                 Requests to /api per minute and address without a sign-in.
+//	NEOPBX_RATE_LIMIT_READ       600                 Reads per minute and signed-in person.
+//	NEOPBX_RATE_LIMIT_WRITE      120                 Writes per minute and signed-in person.
+//	NEOPBX_RATE_LIMIT_LOGIN      10                  Sign-in attempts per 15 minutes and address.
+//
+// A setting marked "Saved" can be saved in the console: the saved value
+// (a row of server_config under that key) wins over the variable. The
+// variable is then only the first default.
+//
+// On and off are 1/0, true/false, yes/no, y/n and on/off in any letter
+// case (envvar.Switch). A value that does not read is named in the error
+// of Load, and the start stops: a typo never turns a setting off
+// silently.
+//
+// The command line flags of the server (main.go) set the same values and
+// win over the variables.
+package config

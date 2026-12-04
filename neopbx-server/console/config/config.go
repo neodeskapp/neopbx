@@ -1,0 +1,330 @@
+package config
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/envfile"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/envvar"
+	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
+)
+
+// Setting is one row of the settings table: a variable, its default as
+// text, what it does, and the server_config key under which the console
+// can save it ("" for a setting only the environment gives).
+type Setting struct {
+	Env     string
+	Default string
+	About   string
+	// Saved is the server_config key whose value wins over the variable.
+	Saved string
+}
+
+// Settings is every variable the server reads, in the order of the table
+// in the package comment. TestTheDocNamesEverySetting keeps the two in
+// step; the env file template is made from it.
+var Settings = []Setting{
+	{Env: "NEOPBX_ENV_FILE", About: "File of KEY=value lines read at the start; set variables win."},
+	{Env: "NEOPBX_HOST", Default: "127.0.0.1", About: "Address the console, API and web caller listen on."},
+	{Env: "NEOPBX_PORT", Default: "3376", About: "Port of that listener."},
+	{Env: "NEOPBX_DATA_DIR", Default: "/var/lib/neopbx", About: "Folder the server writes to (as root; else ~/.local/share/neopbx)."},
+	{Env: envvar.DatabaseVar, About: "postgres:// address for PostgreSQL, else a SQLite file (default DATA_DIR/neopbx.db)."},
+	{Env: "NEOPBX_LOG_FORMAT", Default: "text", About: "text or json."},
+	{Env: "NEOPBX_LOG_LEVEL", Default: "info", About: "error, warn, info or debug."},
+	{Env: "NEOPBX_TRUST_PROXY", Default: "off", About: "Proxies that may name the client: off, on, a hop count, or addresses and ranges."},
+	{Env: "NEOPBX_HSTS", Default: "off", About: "On sends Strict-Transport-Security on answers that went over HTTPS."},
+	{Env: "NEOPBX_CORS_ORIGINS", About: "Comma-separated origins that may call /api from another site, without cookies."},
+	{Env: "NEOPBX_WS_ALLOWED_ORIGINS", About: "Comma-separated origins besides the server's own that may open its sockets."},
+	{Env: "NEOPBX_BODY_LIMIT_BYTES", Default: "1048576", About: "Largest JSON body a route takes."},
+	{Env: "NEOPBX_SECRET", About: "Signs the CSRF tokens; without it DATA_DIR/secret is made and used."},
+	{Env: "NEOPBX_WEB_UI_DIR", About: "A web app build on disk, served instead of the one in the binary."},
+	{Env: "NEOPBX_STATIC_DIR", About: "The console's own files on disk (lang/, themes/) instead of the binary's."},
+	{Env: "NEOPBX_DEFAULT_LANGUAGE", Default: "en", About: "Language of a request that names none.", Saved: "default_language"},
+	{Env: serverzone.EnvVar, Default: "UTC", About: "The server's time zone, an IANA name.", Saved: "timezone"},
+	{Env: "NEOPBX_TIMESYNC", Default: "on", About: "Off stops the clock check against NTP."},
+	{Env: "NEOPBX_NTP_SERVERS", Default: "pool.ntp.org,time.google.com,time.cloudflare.com", About: "NTP servers of the clock check.", Saved: "timesync.servers"},
+	{Env: "NEOPBX_NTP_MAX_SKEW_MS", Default: "2000", About: "Largest clock offset that still counts as synced."},
+	{Env: "NEOPBX_METRICS", Default: "on", About: "Off removes GET /metrics."},
+	{Env: "NEOPBX_METRICS_PUBLIC", Default: "off", About: "On lets everyone read GET /metrics."},
+	{Env: "NEOPBX_METRICS_IP_ALLOWLIST", About: "Addresses and ranges that may read GET /metrics without signing in."},
+	{Env: "NEOPBX_METRICS_TOKEN", About: "Bearer token that may read GET /metrics without signing in."},
+	{Env: "NEOPBX_METRICS_RUNTIME", Default: "on", About: "Go runtime and process metrics (go_*, process_*)."},
+	{Env: "NEOPBX_METRICS_HTTP", Default: "on", About: "Requests by route and status (neopbx_http_*)."},
+	{Env: "NEOPBX_METRICS_DB", Default: "on", About: "The store's connections (neopbx_db_*)."},
+	{Env: "NEOPBX_METRICS_AUTH", Default: "on", About: "Sign-ins (neopbx_auth_*)."},
+	{Env: "NEOPBX_METRICS_EVENTS", Default: "on", About: "The event bus (neopbx_events_*)."},
+	{Env: "NEOPBX_METRICS_JOBS", Default: "on", About: "Background jobs (neopbx_job_*)."},
+	{Env: "NEOPBX_RATE_LIMIT_API", Default: "300", About: "API requests per minute and address without a sign-in."},
+	{Env: "NEOPBX_RATE_LIMIT_READ", Default: "600", About: "Reads per minute and signed-in person."},
+	{Env: "NEOPBX_RATE_LIMIT_WRITE", Default: "120", About: "Writes per minute and signed-in person."},
+	{Env: "NEOPBX_RATE_LIMIT_LOGIN", Default: "10", About: "Sign-in attempts per 15 minutes and address."},
+}
+
+// Config is the server's configuration for one start.
+type Config struct {
+	Host string
+	Port int
+	// DataDir is the folder the server writes to.
+	DataDir string
+	// Database is NEOPBX_DATABASE_URL read; DatabasePath is the SQLite
+	// file used when it names none.
+	Database     envvar.Database
+	DatabasePath string
+	LogFormat    string
+	LogLevel     string
+	TrustProxy   httpx.TrustProxy
+	HSTS         bool
+	// CORSOrigins may call /api from another site; WSAllowedOrigins may
+	// open the server's sockets besides its own host.
+	CORSOrigins      []string
+	WSAllowedOrigins []string
+	BodyLimitBytes   int64
+	// Secret is NEOPBX_SECRET, "" when it is not set (LoadSecret then
+	// reads or makes the file).
+	Secret    string
+	WebUIDir  string
+	StaticDir string
+
+	DefaultLanguage string
+	TimeZone        *time.Location
+
+	TimeSync     bool
+	NTPServers   []string
+	NTPMaxSkewMS int64
+
+	Metrics          bool
+	MetricsPublic    bool
+	MetricsAllowlist []string
+	MetricsToken     string
+	MetricsRuntime   bool
+	MetricsHTTP      bool
+	MetricsDB        bool
+	MetricsAuth      bool
+	MetricsEvents    bool
+	MetricsJobs      bool
+
+	RateLimitAPI   int64
+	RateLimitRead  int64
+	RateLimitWrite int64
+	RateLimitLogin int64
+}
+
+// reader reads settings: a saved value first, where the setting can be
+// saved, then the environment, then the default. It collects every error
+// so a start names all wrong values at once.
+type reader struct {
+	getenv func(string) string
+	saved  map[string]string
+	errs   []error
+}
+
+func setting(env string) Setting {
+	for _, s := range Settings {
+		if s.Env == env {
+			return s
+		}
+	}
+	panic("config: no setting " + env)
+}
+
+func (r *reader) text(env string) string {
+	s := setting(env)
+	if s.Saved != "" {
+		if v, ok := r.saved[s.Saved]; ok && strings.TrimSpace(v) != "" {
+			return strings.TrimSpace(v)
+		}
+	}
+	if v := strings.TrimSpace(r.getenv(env)); v != "" {
+		return v
+	}
+	return s.Default
+}
+
+func (r *reader) fail(env, format string, args ...any) {
+	r.errs = append(r.errs, fmt.Errorf("%s: "+format, append([]any{env}, args...)...))
+}
+
+func (r *reader) on(env string) bool {
+	v := r.text(env)
+	on, ok := envvar.Switch(v)
+	if !ok {
+		r.fail(env, "%q is not an on/off value: use %s", v, envvar.SwitchValues)
+		on, _ = envvar.Switch(setting(env).Default)
+	}
+	return on
+}
+
+func (r *reader) number(env string, min, max int64) int64 {
+	v := r.text(env)
+	n, err := strconv.ParseInt(v, 10, 64)
+	if err != nil || n < min || n > max {
+		r.fail(env, "%q is not a whole number from %d to %d", v, min, max)
+		n, _ = strconv.ParseInt(setting(env).Default, 10, 64)
+	}
+	return n
+}
+
+func list(v string) []string {
+	var out []string
+	for _, part := range strings.Split(v, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, part)
+		}
+	}
+	return out
+}
+
+// Load reads the configuration from the environment (getenv) and the
+// settings saved in the store (saved, the server_config rows; nil before
+// the store is open). A saved value wins over the variable. Every value
+// that is wrong is named in the error; the Config then holds the defaults
+// in their place.
+func Load(getenv func(string) string, saved map[string]string) (*Config, error) {
+	r := &reader{getenv: getenv, saved: saved}
+	c := &Config{
+		Host:             r.text("NEOPBX_HOST"),
+		Port:             int(r.number("NEOPBX_PORT", 1, 65535)),
+		DataDir:          r.text("NEOPBX_DATA_DIR"),
+		Database:         envvar.DatabaseFrom(getenv),
+		LogFormat:        strings.ToLower(r.text("NEOPBX_LOG_FORMAT")),
+		LogLevel:         strings.ToLower(r.text("NEOPBX_LOG_LEVEL")),
+		HSTS:             r.on("NEOPBX_HSTS"),
+		CORSOrigins:      list(r.text("NEOPBX_CORS_ORIGINS")),
+		WSAllowedOrigins: list(r.text("NEOPBX_WS_ALLOWED_ORIGINS")),
+		BodyLimitBytes:   r.number("NEOPBX_BODY_LIMIT_BYTES", 1024, 1<<30),
+		Secret:           r.text("NEOPBX_SECRET"),
+		WebUIDir:         r.text("NEOPBX_WEB_UI_DIR"),
+		StaticDir:        r.text("NEOPBX_STATIC_DIR"),
+		DefaultLanguage:  r.text("NEOPBX_DEFAULT_LANGUAGE"),
+		TimeSync:         r.on("NEOPBX_TIMESYNC"),
+		NTPServers:       list(r.text("NEOPBX_NTP_SERVERS")),
+		NTPMaxSkewMS:     r.number("NEOPBX_NTP_MAX_SKEW_MS", 1, 600000),
+		Metrics:          r.on("NEOPBX_METRICS"),
+		MetricsPublic:    r.on("NEOPBX_METRICS_PUBLIC"),
+		MetricsAllowlist: list(r.text("NEOPBX_METRICS_IP_ALLOWLIST")),
+		MetricsToken:     r.text("NEOPBX_METRICS_TOKEN"),
+		MetricsRuntime:   r.on("NEOPBX_METRICS_RUNTIME"),
+		MetricsHTTP:      r.on("NEOPBX_METRICS_HTTP"),
+		MetricsDB:        r.on("NEOPBX_METRICS_DB"),
+		MetricsAuth:      r.on("NEOPBX_METRICS_AUTH"),
+		MetricsEvents:    r.on("NEOPBX_METRICS_EVENTS"),
+		MetricsJobs:      r.on("NEOPBX_METRICS_JOBS"),
+		RateLimitAPI:     r.number("NEOPBX_RATE_LIMIT_API", 1, 1_000_000),
+		RateLimitRead:    r.number("NEOPBX_RATE_LIMIT_READ", 1, 1_000_000),
+		RateLimitWrite:   r.number("NEOPBX_RATE_LIMIT_WRITE", 1, 1_000_000),
+		RateLimitLogin:   r.number("NEOPBX_RATE_LIMIT_LOGIN", 1, 1_000_000),
+	}
+	if strings.TrimSpace(getenv("NEOPBX_DATA_DIR")) == "" {
+		c.DataDir = defaultDataDir(os.Geteuid(), getenv, os.UserHomeDir)
+	}
+	c.DatabasePath = filepath.Join(c.DataDir, "neopbx.db")
+	if c.LogFormat != "text" && c.LogFormat != "json" {
+		r.fail("NEOPBX_LOG_FORMAT", "%q is neither text nor json", c.LogFormat)
+		c.LogFormat = "text"
+	}
+	switch c.LogLevel {
+	case "error", "warn", "info", "debug":
+	default:
+		r.fail("NEOPBX_LOG_LEVEL", "%q is none of error, warn, info and debug", c.LogLevel)
+		c.LogLevel = "info"
+	}
+	var err error
+	if c.TrustProxy, err = httpx.ParseTrustProxy(r.text("NEOPBX_TRUST_PROXY")); err != nil {
+		r.fail("NEOPBX_TRUST_PROXY", "%v", err)
+	}
+	if c.TimeZone, err = serverzone.Load(r.text(serverzone.EnvVar)); err != nil {
+		r.errs = append(r.errs, err)
+		c.TimeZone = time.UTC
+	}
+	if strings.TrimSpace(c.DefaultLanguage) == "" {
+		c.DefaultLanguage = "en"
+	}
+	return c, errors.Join(r.errs...)
+}
+
+// defaultDataDir is /var/lib/neopbx for root and the user's data folder
+// for anyone else, so a developer can start the server without root.
+func defaultDataDir(euid int, getenv func(string) string, home func() (string, error)) string {
+	if euid == 0 {
+		return "/var/lib/neopbx"
+	}
+	if xdg := strings.TrimSpace(getenv("XDG_DATA_HOME")); xdg != "" {
+		return filepath.Join(xdg, "neopbx")
+	}
+	if h, err := home(); err == nil && h != "" {
+		return filepath.Join(h, ".local", "share", "neopbx")
+	}
+	return "/var/lib/neopbx"
+}
+
+// Addr is the listener's address, host and port.
+func (c *Config) Addr() string {
+	return net.JoinHostPort(c.Host, strconv.Itoa(c.Port))
+}
+
+// Template is the env file template: every setting with its explanation
+// and default, for "neopbx-server env template" and for the lines a new
+// release adds to an existing env file.
+func Template() []envfile.Entry {
+	var out []envfile.Entry
+	for _, s := range Settings {
+		if s.Env == "NEOPBX_ENV_FILE" {
+			continue
+		}
+		about := []string{s.About}
+		if s.Saved != "" {
+			about = append(about, "A value saved in the console wins over this one.")
+		}
+		out = append(out, envfile.Entry{Key: s.Env, Default: s.Default, About: about})
+	}
+	return out
+}
+
+// SecretFile is the file in DataDir that holds the secret when
+// NEOPBX_SECRET is not set.
+const SecretFile = "secret"
+
+// LoadSecret is the secret that signs the CSRF tokens: NEOPBX_SECRET, or
+// the one in DataDir/secret, which is made (64 hex characters, mode 0600)
+// when it does not exist yet. The data folder must exist.
+func (c *Config) LoadSecret() (string, error) {
+	if c.Secret != "" {
+		return c.Secret, nil
+	}
+	path := filepath.Join(c.DataDir, SecretFile)
+	if b, err := os.ReadFile(path); err == nil {
+		if s := strings.TrimSpace(string(b)); len(s) >= 32 {
+			return s, nil
+		}
+		return "", fmt.Errorf("%s holds less than 32 characters: remove it and a new secret is made", path)
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return "", err
+	}
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		return "", err
+	}
+	secret := hex.EncodeToString(raw)
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		if errors.Is(err, fs.ErrExist) {
+			return c.LoadSecret()
+		}
+		return "", err
+	}
+	if _, err := f.WriteString(secret + "\n"); err != nil {
+		f.Close()
+		return "", err
+	}
+	return secret, f.Close()
+}
