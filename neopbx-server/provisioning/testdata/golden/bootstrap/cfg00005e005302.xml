@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gs_provision version="1">
+  <mac>00005e005302</mac>
+  <config version="2">
+    <item name="provisioning.config.protocol">HTTPS</item>
+    <item name="provisioning.config.serverPath">https://pbx.example.com/provisioning/7/TOKEN/</item>
+    <item name="provisioning.override.dhcp.allowCommonOptions">No</item>
+    <item name="provisioning.config.processAll.enable">No</item>
+    <item name="provisioning.validateHostnameInCertificate">Yes</item>
+    <item name="security.validate.serverCertificate">Yes</item>
+  </config>
+</gs_provision>

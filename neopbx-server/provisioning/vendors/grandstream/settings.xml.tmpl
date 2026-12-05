@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+{{- /* SIP Device Provisioning Guide, 2026-03-12, XML provisioning. */}}
+<gs_provision version="1">
+  <mac>{{x .MAC}}</mac>
+{{- if .Numbered}}
+  <config version="1">
+{{- range .Settings}}
+    <{{.Name}}>{{x .Value}}</{{.Name}}>
+{{- end}}
+{{- else}}
+  <config version="2">
+{{- range .Settings}}
+    <item name="{{x .Name}}">{{x .Value}}</item>
+{{- end}}
+{{- end}}
+  </config>
+</gs_provision>

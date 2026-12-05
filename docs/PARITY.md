@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 480 |
-| done | 0 |
+| planned | 470 |
+| done | 10 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -21,9 +21,9 @@ it names exist and pass.
 | Phase | Name | Rows | Done |
 |---:|---|---:|---:|
 | 0 | Foundation | 20 | 0 |
-| 1 | Core calling | 78 | 0 |
+| 1 | Core calling | 78 | 9 |
 | 2 | Web caller | 22 | 0 |
-| 3 | Groups and call centre | 73 | 0 |
+| 3 | Groups and call centre | 73 | 1 |
 | 4 | Voicemail, recording, fax | 31 | 0 |
 | 5 | Desk phones | 34 | 0 |
 | 6 | Reports and logs | 29 | 0 |
@@ -47,30 +47,30 @@ it names exist and pass.
 | EXT-03 | Assigned DIDs per user | planned | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices` | DIDs point at extensions through typed destinations; console page to come. |
 | EXT-04 | Outbound caller ID per user | planned | 1 | `go:TestOutboundCallPresentsTheCallerIDInTheTrunksFormat` | Presented when it is one of the trunk's DIDs, else the trunk's main number; console page to come. |
 | EXT-05 | User picks outbound number | planned | 1 |  |  |
-| EXT-06 | Statuses (profiles) | planned | 1 |  |  |
-| EXT-07 | Custom status message | planned | 1 |  |  |
-| EXT-08 | Temporary status | planned | 1 |  |  |
-| EXT-09 | Forwarding rules per status | planned | 1 |  |  |
-| EXT-10 | No-answer timeout per status | planned | 1 |  |  |
-| EXT-11 | Ring my mobile simultaneously | planned | 1 |  |  |
-| EXT-12 | Confirm forwarded calls on the mobile | planned | 1 |  |  |
-| EXT-13 | Accept multiple calls | planned | 1 |  |  |
-| EXT-14 | Push per status | planned | 2 |  |  |
-| EXT-15 | Ignore ring group calls per status | planned | 3 |  |  |
-| EXT-16 | Queue logout per status | planned | 3 |  |  |
-| EXT-17 | Forwarding exceptions | planned | 3 |  |  |
-| EXT-18 | Exception destinations | planned | 3 |  |  |
+| EXT-06 | Statuses (profiles) | done | 1 | `go:TestStatusesAreSavedAndTemporaryOnesRevert`<br>`go:TestStatusAndForwardingRoutesFollowOwnershipAndDepartments`<br>`web:shows busy on a call, the own name of a custom status, and no form without the right to change`<br>`e2e:sets a status with a message for a while, and back`<br>`e2e:the list filters by status and opens an extension with its rules` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-07 | Custom status message | done | 1 | `go:TestStatusesAreSavedAndTemporaryOnesRevert`<br>`web:sets a temporary status with a message and says so`<br>`e2e:sets a status with a message for a while, and back` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-08 | Temporary status | done | 1 | `go:TestTemporaryStatusRevertsAtItsEnd`<br>`go:TestStatusesAreSavedAndTemporaryOnesRevert`<br>`web:sets a temporary status with a message and says so`<br>`e2e:sets a status with a message for a while, and back` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-09 | Forwarding rules per status | done | 1 | `go:TestInternalAndExternalCallersTakeTheirOwnRule`<br>`go:TestBusyRuleWhenTheExtensionTakesNoSecondCall`<br>`go:TestUnregisteredRuleWhenNoDeviceIsOnline`<br>`go:TestForwardToAnOutsideNumberKeepsTheRules`<br>`go:TestNoAnswerForwardsToAnotherExtensionWithAudio`<br>`go:TestDoNotDisturbForwardsAnOutsideCallerToAnOutsideNumber`<br>`web:"same for all callers" copies the internal target to external callers`<br>`e2e:forwards unanswered calls to my mobile, saved and still there after a reload` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-10 | No-answer timeout per status | done | 1 | `go:TestNoAnswerForwardsAfterTheStatusTime`<br>`go:TestNoAnswerForwardsToAnotherExtensionWithAudio`<br>`e2e:forwards unanswered calls to my mobile, saved and still there after a reload` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-11 | Ring my mobile simultaneously | done | 1 | `go:TestMobileRingsTogetherWithTheDevices`<br>`go:TestMyMobileRingsTooAndAcceptsWithOne`<br>`e2e:forwards unanswered calls to my mobile, saved and still there after a reload` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-12 | Confirm forwarded calls on the mobile | done | 1 | `go:TestMobileConfirmsWithOne`<br>`go:TestMyMobileRingsTooAndAcceptsWithOne`<br>`go:TestForwardingSettingsRoundTrip` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-13 | Accept multiple calls | done | 1 | `go:TestAcceptMultipleCallsRingsWhileOnACall`<br>`go:TestBusyRuleWhenTheExtensionTakesNoSecondCall`<br>`go:TestExtensionOnCallSeesAnsweredAndPlacedCalls` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-14 | Push per status | planned | 2 | `go:TestForwardingSettingsRoundTrip` | Stored per status in API, CLI and console (push); the phone apps read it in phase 12. |
+| EXT-15 | Ignore ring group calls per status | planned | 3 | `go:TestForwardingSettingsRoundTrip` | Stored per status (ignore_ring_group_calls) with State.IgnoresRingGroups; ring groups apply it. |
+| EXT-16 | Queue logout per status | planned | 3 | `go:TestForwardingSettingsRoundTrip` | Stored per status (queues keep, log_in, log_out); queues apply it on extension_status_changed. |
+| EXT-17 | Forwarding exceptions | planned | 3 | `go:TestExceptionsByCallerAndHours`<br>`e2e:adds an exception and a schedule time, and deletes both` | Exceptions by caller, DID, days and hours done; office hours, holidays, breaks and rebound to the extension come with office hours. |
+| EXT-18 | Exception destinations | planned | 3 | `go:TestExceptionsAreKeptInOrder` | Targets extension, my mobile and external number now; queue, ring group, IVR, voicemail and fax follow with their kinds. |
 | EXT-19 | Personal office hours | planned | 3 |  |  |
-| EXT-20 | Auto status switching | planned | 3 |  |  |
+| EXT-20 | Auto status switching | planned | 3 | `go:TestScheduleChangesTheStatusInTheDepartmentsZone` | A status schedule per extension is done; switching by office hours and breaks comes with office hours. |
 | EXT-21 | Boss and secretary screening | planned | 3 |  |  |
-| EXT-22 | Forwarding evaluation order | planned | 3 |  |  |
+| EXT-22 | Forwarding evaluation order | planned | 3 | `go:TestExceptionsByCallerAndHours` | Exceptions come before the status rules now; Boss-Secretary and allowed direct callers come with EXT-21. |
 | EXT-23 | Missed call email | planned | 1 |  |  |
 | EXT-24 | Per-user language and prompt set | planned | 7 |  |  |
 | EXT-25 | Per-user recording mode | planned | 4 |  |  |
 | EXT-26 | Recording rights per user | planned | 4 |  |  |
 | EXT-27 | Recording protection | planned | 4 |  |  |
 | EXT-28 | Per-user transcription | planned | 10 |  |  |
-| EXT-29 | View rights per user | planned | 3 |  |  |
+| EXT-29 | View rights per user | planned | 3 | `go:TestAnExtensionSeesItsDepartmentThePublishedAndTheSharedOnes` | Presence visibility follows presence.view, published departments and per-department shares. |
 | EXT-30 | Hide in phonebook | planned | 2 |  |  |
 | EXT-31 | Enable/disable extension | planned | 1 |  |  |
 | EXT-32 | SRTP mode per extension | planned | 1 |  |  |
@@ -94,7 +94,7 @@ it names exist and pass.
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
 | ROLE-01 | Departments | planned | 0 |  |  |
-| ROLE-02 | Publish department to all | planned | 0 |  |  |
+| ROLE-02 | Publish department to all | planned | 0 | `go:TestMultiCompanyModeKeepsEveryCompanyToItself` | Published departments and presence shares decide BLF subscriptions and the presence API. |
 | ROLE-03 | Department call routing | planned | 3 |  |  |
 | ROLE-04 | Role: User | planned | 0 |  |  |
 | ROLE-05 | Role: Receptionist | planned | 0 |  |  |
@@ -133,9 +133,9 @@ it names exist and pass.
 | PHN-19 | Phone logo | planned | 5 |  |  |
 | PHN-20 | Directory refresh interval | planned | 5 |  |  |
 | PHN-21 | Queue ringtones | planned | 5 |  |  |
-| PHN-22 | DND key remap | planned | 5 |  |  |
-| PHN-23 | BLF keys | planned | 5 | `go:TestAChangeOfModelChangesTheFiles` | Line, BLF, speed dial, DTMF, intercom, voicemail and park keys, expansion modules. |
-| PHN-24 | Default BLF transfer method | planned | 5 |  |  |
+| PHN-22 | DND key remap | planned | 5 |  | Not built yet: needs the status part; status keys (kind status) exist. |
+| PHN-23 | BLF keys | planned | 5 | `e2e:adds a BLF key, moves it up and removes it again`<br>`go:TestAChangeOfModelChangesTheFiles`<br>`go:TestDeviceKeysBelongToTheirPersonAndShowOnlyWhatTheyMaySee`<br>`go:TestKeysAreCheckedNumberedAndKeptInOrder` | Line, BLF, speed dial, DTMF, intercom, voicemail and park keys, expansion modules. Keys per device in the store, API, CLI and console; provisioning still renders its own keys. |
+| PHN-24 | Default BLF transfer method | planned | 5 |  | Not built yet: the key data has no transfer method; provisioning adds it with the phone templates. |
 | PHN-25 | Hot desking phones | planned | 5 |  |  |
 | PHN-26 | Hot desking admin | planned | 5 |  |  |
 | PHN-27 | DECT | planned | 5 |  |  |
@@ -176,11 +176,11 @@ it names exist and pass.
 | TRK-21 | WhatsApp voice trunk | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
 | TRK-22 | VoIP gateways | planned | 5 |  |  |
 | TRK-23 | Bridges between two servers | planned | 1 |  |  |
-| TRK-24 | Presence over bridges | planned | 1 |  |  |
-| TRK-25 | Inbound DID routing | planned | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices`<br>`go:TestDIDCallFromTheSimulatorRingsTheExtension` | DIDs to typed destinations in the engine; console page to come. |
+| TRK-24 | Presence over bridges | planned | 1 |  | Not built: presence stays on one server until bridges exist. |
+| TRK-25 | Inbound DID routing | planned | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices`<br>`go:TestDIDCallFromTheSimulatorRingsTheExtension`<br>`go:TestATrunkCannotReachTheDIDOfAnotherTrunk` | DIDs to typed destinations in the engine, only through their own trunk; console page to come. |
 | TRK-26 | Inbound rules with hours | planned | 3 |  |  |
 | TRK-27 | Caller ID rules | planned | 1 | `go:TestInboundRulesPickByTheCallersNumber` | Inbound rules by caller pattern per DID; office hours in phase 3. |
-| TRK-28 | Outbound rules | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments`<br>`go:TestDryRunShowsTheRuleTrunkAndCallerID` | Ordered rules on prefix, length, extensions and department, with a dry run. |
+| TRK-28 | Outbound rules | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments`<br>`go:TestDryRunShowsTheRuleTrunkAndCallerID`<br>`go:TestARuleWithoutUsableTrunksPassesToTheNext`<br>`go:TestAnE164NumberMatchesRulesWrittenAsDialled` | Ordered rules on prefix, length, extensions and department, with a dry run; a rule without a usable trunk passes to the next. |
 | TRK-29 | Five routes per rule | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments` | Up to five trunks per rule, strip and prepend. |
 | TRK-30 | Route failover logic | planned | 1 | `go:TestOutboundFailsOverOn503ButNotOn486`<br>`go:TestOutboundFailsOverOn503AndNotOn486` | Failover on 5xx, 408 and no answer, not on busy or refused; skips unregistered trunks. |
 | TRK-31 | Caller ID reformatting | planned | 1 |  |  |
@@ -189,7 +189,7 @@ it names exist and pass.
 | TRK-34 | Hide caller ID per call | planned | 1 | `go:TestAnonymousCallHidesTheCallerID`<br>`go:TestAnonymousCallHidesTheNumberAtTheSimulator` | #31# from the country data, or anonymous per call through the API. |
 | TRK-35 | Number blacklist | planned | 1 | `go:TestBlockedCallerNeverRings`<br>`go:TestBlockedNumberNeverReachesATrunk` | Blocked numbers and patterns, inbound, outbound or both, per server or department. |
 | TRK-36 | Allowed country codes | planned | 1 | `go:TestBlockedRefusedAndBarredNumbersNeverReachATrunk` | Refused ranges (premium rate by default) and national-only barring per extension. |
-| TRK-37 | Emergency numbers | planned | 1 | `go:TestEmergencyCallFromABarredExtensionTakesTheEmergencyRoute`<br>`go:TestEmergencyCallFromABarredDeviceThroughTheEngine` | Emergency calls skip every rule and limit, per-department trunk and caller ID, failsafe from the same data. |
+| TRK-37 | Emergency numbers | planned | 1 | `go:TestEmergencyCallFromABarredExtensionTakesTheEmergencyRoute`<br>`go:TestEmergencyCallFromABarredDeviceThroughTheEngine`<br>`go:TestFailsafeFromTheStorePlacesEmergencyCalls`<br>`go:TestPartRoutesEmergencyCallsWithoutAServerTrunk`<br>`go:TestAnEmergencyCallGoesOutWhileTheStoreHangs`<br>`go:TestACallWithoutDirectoryGoesToTheFailsafe` | Emergency calls skip every rule and limit, per-department trunk and caller ID; the failsafe tries every trunk in the engine's order, also without a server trunk. |
 | TRK-38 | Emergency notifications | planned | 8 |  |  |
 | TRK-39 | E911 geolocation | planned | 1 |  |  |
 | TRK-40 | Outbound calls out of hours | planned | 3 |  |  |
@@ -200,36 +200,36 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| CALL-01 | Blind transfer | planned | 1 |  |  |
-| CALL-02 | Attended transfer | planned | 1 |  |  |
-| CALL-03 | Transfer back on busy | planned | 1 |  |  |
+| CALL-01 | Blind transfer | planned | 1 | `go:TestBlindTransferByThePhone`<br>`go:TestBlindTransferByTheCaller`<br>`go:TestBlindTransferFollowsTheTransferrersRights`<br>`go:TestBlindTransferByAPhone`<br>`go:TestInboundCallTransferredToAnOutsideNumber`<br>`go:TestCallControlRoutes` | Engine, API, CLI and audit done (docs/transfers.md); console actions wait for the live call list page, dial codes for CALL-23. |
+| CALL-02 | Attended transfer | planned | 1 | `go:TestAttendedTransferByThePhone`<br>`go:TestJoinCallsThroughTheAPI`<br>`go:TestJoinWithARingingCallTransfersBlind`<br>`go:TestAttendedTransferByAPhone` | Engine, API (transfer with call_id), CLI and audit done (docs/transfers.md); console actions wait for the live call list page. |
+| CALL-03 | Transfer back on busy | planned | 1 | `go:TestBlindTransferRingsTheTransferrerBack`<br>`go:TestBlindTransferWithoutRingBackEndsTheCall`<br>`go:TestCallHandlingSettings` | Ring back after no answer, busy or unavailable, with the transfer ring time in the call handling settings; settings page not built. |
 | CALL-04 | Divert | planned | 1 |  |  |
-| CALL-05 | Hold and music on hold | planned | 1 |  |  |
-| CALL-06 | New call / second line | planned | 1 |  |  |
+| CALL-05 | Hold and music on hold | planned | 1 | `go:TestPhoneHoldIsJournalledAsSegments`<br>`go:TestHoldThroughTheAPI`<br>`go:TestHoldPlaysMusicToTheOtherSide`<br>`go:TestMusicPartSetsTheDevicesClass` | Hold from phones and the API with the settings' class; department and queue classes and MOH management belong to CALL-22 and CALL-10. |
+| CALL-06 | New call / second line | planned | 1 | `go:TestCallWaitingAndSwitchingBetweenCalls` | A device takes several calls and switches with hold; the web caller's second line is phase 2. |
 | CALL-07 | Park orbits | planned | 3 |  |  |
 | CALL-08 | Shared parking | planned | 3 |  |  |
 | CALL-09 | Park auto-pickup | planned | 3 |  |  |
 | CALL-10 | Parking MOH per department | planned | 3 |  |  |
 | CALL-11 | Max parked calls | planned | 3 |  |  |
-| CALL-12 | Directed and group pickup | planned | 3 |  |  |
+| CALL-12 | Directed and group pickup | done | 3 | `go:TestDirectedPickupTakesTheCallThatRingsAtTheExtension`<br>`go:TestGroupPickupTakesTheCallThatRangLongest`<br>`go:TestDirectedPickupAcrossDepartmentsIsRefused`<br>`go:TestPickupFollowsTheDepartmentsRuleAndCallControl`<br>`go:TestDirectedPickupFromABLFKeyConnectsTheCaller`<br>`go:TestGroupPickupByCodeConnectsTheCaller`<br>`go:TestPickupFromAnotherDepartmentIsRefused`<br>`web:saves the pickup rule, and the shares only when they changed`<br>`e2e:Support’s pickup rule changes and goes back, and axe finds nothing` | *20*&lt;ext> and *20* in the engine; who may pick up is a rule per department (presence.md). |
 | CALL-13 | Intercom | planned | 3 | `go:TestIntercomCodeCallsTheExtensionWithAutoAnswerAndTalksBothWays`<br>`go:TestIntercomFollowsTheScope`<br>`go:TestIntercomToAnExtensionInAnEmergencyCallIsBusy`<br>`go:TestIntercomAsksThePhoneToAnswerAndTalksBothWays`<br>`e2e:changes the intercom code and who may call whom, then back` | Intercom code (*9 by default) and an extension, auto-answer headers per vendor from ringgroups/autoanswer.json, scope off, department or everyone; never reaches an emergency call. |
 | CALL-14 | Paging group | planned | 3 | `go:TestPagePutsEveryDeviceIntoOneBridgeListenOnly`<br>`go:TestPageNeverReachesAMemberInAnEmergencyCall`<br>`go:TestPageRefusesCallersWhoMayNotPage`<br>`go:TestPageCarriesTheCallersVoiceOneWayToEveryPhone`<br>`e2e:adds a paging group that only listed people may page` | Paging groups: one-way audio to every member device through one bridge, senders everyone, department or listed, busy devices left out unless set, never an emergency call. |
 | CALL-15 | Multicast paging | planned | 3 |  | Multicast paging is configured on the phones by provisioning (PHN-33); the server side pages over SIP (CALL-14). |
-| CALL-16 | Ad hoc conference in call | planned | 2 |  |  |
+| CALL-16 | Ad hoc conference in call | planned | 2 | `go:TestMergeMakesAConferenceOfThree` | Merge of two calls into a call of three through the API and CLI; adding a party directly and the console are open. |
 | CALL-17 | Conference shortcut | planned | 3 |  |  |
 | CALL-18 | Scheduled audio conference | planned | 3 |  |  |
 | CALL-19 | Conference DTMF relay | planned | 3 |  |  |
 | CALL-20 | On-demand recording | planned | 4 |  |  |
 | CALL-21 | Stereo recording | planned | 4 |  |  |
 | CALL-22 | Music on hold files and playlists | planned | 1 | `go:TestMusicOnHoldLinksTheMusicPack` | A default music pack (CC0) and a chime fallback are in place (docs/prompts.md); uploads and playlists are open. |
-| CALL-23 | Dial codes | planned | 3 |  |  |
+| CALL-23 | Dial codes | planned | 3 | `go:TestFeatureCodesRunTheirHandler`<br>`go:TestStatusDialCodeSetsDoNotDisturb` | Feature code table and engine.Features; status codes *30 to *35 done; park, pickup and the rest add their codes. |
 | CALL-24 | Call control by dial codes from the mobile | planned | 3 |  |  |
 | CALL-25 | Echo test | planned | 1 |  |  |
 | CALL-26 | Operator extension | planned | 1 |  |  |
 | CALL-27 | Barge, listen, whisper | planned | 3 |  |  |
 | CALL-28 | Call takeover | planned | 1 |  |  |
 | CALL-29 | Max call duration | planned | 1 |  |  |
-| CALL-30 | Loop protection | planned | 1 |  |  |
+| CALL-30 | Loop protection | done | 1 | `go:TestForwardLoopsEnd`<br>`go:TestForwardChainsEndAfterTheLimit`<br>`go:TestForwardRefusesLoopsAndEndsAfterMaxForwards` | Forwards refuse a destination the call was at and end after 5 (engine.MaxForwards); queues use the same count later. |
 | CALL-31 | Codec priority for apps | planned | 12 |  |  |
 | CALL-32 | Video calls | planned | 2 |  |  |
 
@@ -326,7 +326,7 @@ it names exist and pass.
 | VM-09 | Minimum length | planned | 4 |  |  |
 | VM-10 | Quota and cleanup | planned | 4 |  |  |
 | VM-11 | Remote storage | planned | 4 |  |  |
-| VM-12 | MWI | planned | 4 |  |  |
+| VM-12 | MWI | planned | 4 | `go:TestTheMessageLampFollowsTheMailbox`<br>`go:TestSetMessagesSetsTheMailboxOfTheExtension` | Lamp plumbing done (presence.Mailboxes, SetMessages); the voicemail part feeds it. |
 | VM-13 | Voicemail transcription | planned | 10 |  |  |
 | VM-14 | Shared voicemail | planned | 4 |  |  |
 | VM-15 | Self-identification name | planned | 4 |  |  |
@@ -346,14 +346,14 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| CLI-01 | Web caller | planned | 2 | `e2e:the browser calls a phone and both hear each other`<br>`e2e:a phone calls the browser and both hear each other`<br>`go:TestTheSIPSocketFollowsTheSession`<br>`e2e:two tabs: only one registers and rings, the other takes over when it closes` | The softphone core, the SIP socket and the browser call tests are built; the pages come next. |
+| CLI-01 | Web caller | planned | 2 | `e2e:the browser calls a phone and both hear each other`<br>`e2e:a phone calls the browser and both hear each other`<br>`go:TestTheSIPSocketFollowsTheSession`<br>`e2e:two tabs: only one registers and rings, the other takes over when it closes`<br>`go:TestWebCredentialsExpireAndAreRenewed` | The softphone core, the SIP socket and the browser call tests are built; the pages come next. |
 | CLI-02 | Install the web caller as an app | planned | 2 |  |  |
 | CLI-03 | Login | planned | 2 |  |  |
-| CLI-04 | Team view | planned | 2 |  |  |
+| CLI-04 | Team view | planned | 2 |  | GET /api/presence and the presence_changed event are the feed for the team view. |
 | CLI-05 | Dialer | planned | 2 |  |  |
 | CLI-06 | In-call actions | planned | 2 | `e2e:the browser holds and resumes, and so does the phone`<br>`e2e:keys go both ways: RFC 4733 from the browser, tones from the phone`<br>`e2e:mute sends silence`<br>`web:a blind transfer refers the call and ends it as transferred` | Hold, switch, mute, keys and transfers are in the softphone core; the call controls page comes next. |
 | CLI-07 | Pop-out dialer | planned | 2 |  |  |
-| CLI-08 | BLF panel | planned | 2 |  |  |
+| CLI-08 | BLF panel | planned | 2 |  | GET /api/presence and the presence_changed event are the feed for the web caller's BLF panel. |
 | CLI-09 | Call history | planned | 2 |  |  |
 | CLI-10 | Contacts view | planned | 2 |  |  |
 | CLI-11 | Recordings view | planned | 4 |  |  |
@@ -586,13 +586,13 @@ it names exist and pass.
 | SYS-22 | Parameters | planned | 7 |  |  |
 | SYS-23 | Network settings | planned | 1 |  |  |
 | SYS-24 | Codecs | planned | 1 |  |  |
-| SYS-25 | Dial code settings | planned | 3 |  |  |
+| SYS-25 | Dial code settings | planned | 3 | `go:TestFeatureCodesAreDataAndStayUnique` | Codes are changed and switched off through the API and CLI (PATCH /api/feature-codes); a console page is to come. |
 | SYS-26 | Phonebook options | planned | 2 |  |  |
 | SYS-27 | Company and department phonebooks | planned | 2 |  |  |
 | SYS-28 | Logging | planned | 7 |  |  |
 | SYS-29 | Remote syslog | planned | 7 |  |  |
 | SYS-30 | Scheduler | planned | 7 |  |  |
-| SYS-31 | General options | planned | 7 |  |  |
+| SYS-31 | General options | planned | 7 |  | Limit call pickup: the pickup rule per department (presence.md). |
 | SYS-32 | Templates admin | planned | 7 |  |  |
 | SYS-33 | Licence page | planned | 7 |  | An about page with version and licence; there is no licence key. |
 | SYS-34 | Configuration at install | planned | 7 |  |  |

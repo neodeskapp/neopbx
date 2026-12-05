@@ -133,9 +133,6 @@ func Validate(cfg Config) error {
 		if d.MaxContacts < 0 || d.MaxContacts > 10 {
 			c.add(f+".max_contacts", "must be 0 to 10")
 		}
-		if d.EmergencyCallerID != "" && !reNumber.MatchString(d.EmergencyCallerID) {
-			c.add(f+".emergency_caller_id", "must be digits with an optional leading +")
-		}
 		if d.Mailbox != "" && !reMailbox.MatchString(d.Mailbox) {
 			c.add(f+".mailbox", "must be <extension>@%s", MailboxContext)
 		}
@@ -291,48 +288,19 @@ func Validate(cfg Config) error {
 			c.add(fmt.Sprintf("emergency.numbers[%d]", i), "must be 1 to 15 digits")
 		}
 	}
-	if e.TrunkID != "" {
-		if !trunks[e.TrunkID] {
-			c.add("emergency.trunk_id", "no trunk %q", e.TrunkID)
-		}
-		if e.CallerID == "" {
-			c.add("emergency.caller_id", "is needed when there is an emergency trunk")
-		}
-		if len(emergencyNumberSet(e)) == 0 {
-			c.add("emergency.countries", "an emergency trunk needs at least one country or number")
-		}
+	routes := len(e.Route) > 0
+	checkRoute(c, "emergency.route", e.Route, trunks, cfg.Trunks)
+	for i, d := range cfg.Devices {
+		routes = routes || len(d.EmergencyRoute) > 0
+		checkRoute(c, fmt.Sprintf("devices[%d].emergency_route", i), d.EmergencyRoute, trunks, cfg.Trunks)
+	}
+	if routes && len(emergencyNumberSet(e)) == 0 {
+		c.add("emergency.countries", "an emergency route needs at least one country or number")
 	}
 	for _, a := range sortedKeys(e.Aliases) {
 		n := e.Aliases[a]
 		if !reEmergencyNumber.MatchString(a) || !reEmergencyNumber.MatchString(n) {
 			c.add("emergency.aliases", "%q and %q must be 1 to 15 digits", a, n)
-		}
-	}
-	for i, d := range cfg.Devices {
-		if d.EmergencyTrunkID == "" {
-			continue
-		}
-		f := fmt.Sprintf("devices[%d].emergency_trunk_id", i)
-		if !trunks[d.EmergencyTrunkID] {
-			c.add(f, "no trunk %q", d.EmergencyTrunkID)
-		}
-		if e.TrunkID == "" {
-			c.add(f, "needs the server's emergency trunk, which every other device falls back to")
-		}
-		for _, t := range cfg.Trunks {
-			if t.ID == d.EmergencyTrunkID && t.FromUser != "" && !t.SendPAI {
-				c.add(f, "the trunk sets from_user, so it needs send_pai to carry the emergency caller ID")
-			}
-		}
-	}
-	if e.CallerID != "" && !reNumber.MatchString(e.CallerID) {
-		c.add("emergency.caller_id", "must be digits with an optional leading +")
-	}
-	for _, t := range cfg.Trunks {
-		if t.ID == e.TrunkID && t.FromUser != "" && !t.SendPAI {
-			// from_user replaces the caller ID in From, so the emergency
-			// caller ID would reach the provider nowhere.
-			c.add("emergency.trunk_id", "the trunk sets from_user, so it needs send_pai to carry the emergency caller ID")
 		}
 	}
 
@@ -374,17 +342,45 @@ func Validate(cfg Config) error {
 		c.add("inbound_fallback.ring_seconds", "must be 0 to 600")
 	}
 
+	scopes := map[string]bool{}
+	for i, s := range cfg.SubscribeScopes {
+		f := fmt.Sprintf("subscribe_scopes[%d]", i)
+		if !reID.MatchString(s.ID) {
+			c.add(f+".id", "must be 1 to 40 lowercase letters and digits")
+		} else if scopes[s.ID] {
+			c.add(f+".id", "%q is used twice", s.ID)
+		}
+		scopes[s.ID] = true
+		seen := map[string]bool{}
+		for j, d := range s.Departments {
+			if !reID.MatchString(d) {
+				c.add(fmt.Sprintf("%s.departments[%d]", f, j), "must be 1 to 40 lowercase letters and digits")
+			} else if seen[d] {
+				c.add(fmt.Sprintf("%s.departments[%d]", f, j), "%q is listed twice", d)
+			}
+			seen[d] = true
+		}
+	}
+	for i, d := range cfg.Devices {
+		if d.SubscribeScope != "" && !scopes[d.SubscribeScope] {
+			c.add(fmt.Sprintf("devices[%d].subscribe_scope", i), "no subscribe scope %q", d.SubscribeScope)
+		}
+	}
+
 	hints := map[string]bool{}
 	for i, h := range cfg.Hints {
 		f := fmt.Sprintf("hints[%d]", i)
+		if h.Department != "" && !reID.MatchString(h.Department) {
+			c.add(f+".department", "must be 1 to 40 lowercase letters and digits")
+		}
 		if !reExtension.MatchString(h.Extension) {
 			c.add(f+".extension", "must be 1 to 20 digits")
 		} else if hints[h.Extension] {
 			c.add(f+".extension", "%q has two hints", h.Extension)
 		}
 		hints[h.Extension] = true
-		if len(h.DeviceIDs) == 0 {
-			c.add(f+".device_ids", "needs at least one device")
+		if len(h.DeviceIDs) == 0 && !h.CustomState {
+			c.add(f+".device_ids", "needs at least one device or the custom state")
 		} else if len(h.DeviceIDs) > MaxRingDevices {
 			c.add(f+".device_ids", "follows at most %d devices", MaxRingDevices)
 		}
@@ -776,4 +772,37 @@ func sortedKeys(m map[string]string) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// checkRoute checks an emergency route: known trunks, each once, caller
+// IDs that are numbers, and chosen trunks that can carry the caller ID.
+func checkRoute(c *checker, field string, route []EmergencyHop, trunks map[string]bool, all []Trunk) {
+	if len(route) > MaxEmergencyHops {
+		c.add(field, "names at most %d trunks", MaxEmergencyHops)
+	}
+	byID := map[string]Trunk{}
+	for _, t := range all {
+		byID[t.ID] = t
+	}
+	seen := map[string]bool{}
+	for i, hop := range route {
+		f := fmt.Sprintf("%s[%d]", field, i)
+		if !trunks[hop.TrunkID] {
+			c.add(f+".trunk_id", "no trunk %q", hop.TrunkID)
+		} else if seen[hop.TrunkID] {
+			c.add(f+".trunk_id", "%q is listed twice", hop.TrunkID)
+		}
+		seen[hop.TrunkID] = true
+		if hop.CallerID != "" && !reNumber.MatchString(hop.CallerID) {
+			c.add(f+".caller_id", "must be digits with an optional leading +")
+		}
+		// from_user replaces the caller ID in From, so the emergency
+		// caller ID would reach the provider nowhere. Only a trunk an
+		// admin chose is refused: the trunks a route adds by itself are
+		// tried anyway, last, because a call with the trunk's own number
+		// beats none (decision P42).
+		if t, ok := byID[hop.TrunkID]; ok && hop.Chosen && !t.CarriesCallerID() {
+			c.add(f+".trunk_id", "the trunk sets from_user, so it needs send_pai to carry the emergency caller ID")
+		}
+	}
 }

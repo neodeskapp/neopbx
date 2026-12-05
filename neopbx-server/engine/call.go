@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 )
 
 // LegRole says what a leg is in its call.
@@ -20,9 +21,14 @@ const (
 	RoleCaller LegRole = "caller"
 	// RoleCallee is a channel the engine dialled.
 	RoleCallee LegRole = "callee"
-	// RoleTransfer is a channel Asterisk put into the call in place of
-	// another leg when a phone transferred the call (SIP REFER).
+	// RoleTransfer is a channel that joined the call from another call: a
+	// party an attended transfer or a merge brought in, or a channel
+	// Asterisk put into the call in place of another leg when it carried
+	// out a phone's transfer itself (SIP REFER).
 	RoleTransfer LegRole = "transfer"
+	// RolePickup is a device's channel that picked up the call while it
+	// rang somewhere else (a pickup code).
+	RolePickup LegRole = "pickup"
 )
 
 // LegState is how far a leg got.
@@ -75,6 +81,12 @@ type Leg struct {
 	// hangupAsked is set when something other than the engine hung a
 	// callee leg up softly (see apply).
 	hangupAsked bool
+	// held is set while the leg's phone holds the call (SIP re-INVITE
+	// with sendonly or inactive, ChannelHold).
+	held bool
+	// who is how the leg shows to the other parties, filled when it is
+	// first needed.
+	who *Party
 }
 
 // apply updates the leg from an event.
@@ -131,6 +143,10 @@ func (l *Leg) apply(ev asterisk.Event, now time.Time) {
 		if l.bridge == ev.Bridge.ID {
 			l.bridge = ""
 		}
+	case asterisk.ChannelHold:
+		l.held = true
+	case asterisk.ChannelUnhold:
+		l.held = false
 	}
 	c.syncLeg(l)
 }
@@ -227,10 +243,35 @@ type Call struct {
 	// fired.
 	forget    *timer
 	forgetDue bool
+	// values are what features keep on the call (Value, SetValue);
+	// visited and forwards are its forwards so far (Forward).
+	values   map[string]any
+	visited  map[Ref]bool
+	forwards int
 	// retry runs the clean-up again when a hang-up or the bridge's removal
 	// failed (see Call.retryCleanup); retries counts the runs.
 	retry   *timer
 	retries int
+	// pickedUp is set when a pickup code took the call while it rang: the
+	// devices that still ring stop as answered elsewhere.
+	pickedUp bool
+
+	// parties are the legs that talk once the call is answered: the
+	// caller's (or whoever took its place) and one other, or three in a
+	// conference of three.
+	parties []*Leg
+	// shown is how the call's anchor (the caller leg) shows to devices the
+	// engine dials, once a transfer changed who that is.
+	shown *asterisk.Party
+	// bridgeMOH is set while music on hold plays into the bridge, to a
+	// party that waits for a transfer target.
+	bridgeMOH bool
+	// holder is the leg that put the call on hold through the API: it is
+	// out of the bridge and the others hear music.
+	holder *Leg
+	// afterGiveUp is asked when an application gives up after a blind
+	// transfer, before the call ends: it rings the transferrer again.
+	afterGiveUp func(outcome Outcome) Application
 }
 
 // newCall starts a call for a channel that entered the application.
@@ -253,6 +294,9 @@ func (e *Engine) newCall(ev asterisk.StasisStart) {
 	if len(ev.Args) > 0 {
 		kind = ev.Args[0]
 	}
+	if kind == "device" || kind == "trunk" {
+		c.takeTransfers(caller)
+	}
 	switch kind {
 	case "device":
 		e.routeDeviceCall(c, ev.Channel)
@@ -272,6 +316,12 @@ func (e *Engine) routeDeviceCall(c *Call, ch asterisk.Channel) {
 	dev, err := dir.DeviceByResource(ctx, resource)
 	if err != nil {
 		cancel()
+		if !errors.Is(err, ErrUnknown) {
+			// No directory to route with (the store could not be read
+			// yet): the failsafe still passes emergency calls.
+			c.toFailsafe(ch.Dialplan.Extension, err)
+			return
+		}
 		e.log.Warn("call from an endpoint that is no known device", "call", c.ID, "endpoint", ch.Endpoint(), "err", err)
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseRejected)
 		return
@@ -282,6 +332,13 @@ func (e *Engine) routeDeviceCall(c *Call, ch asterisk.Channel) {
 		from = Extension{ID: dev.ExtensionID}
 	}
 	c.setCaller(dev, from)
+	pctx, pcancel := e.command()
+	code := e.pickupCode(pctx)
+	pcancel()
+	if code != "" && strings.HasPrefix(ch.Dialplan.Extension, code) {
+		e.pickup(c, from, ch.Dialplan.Extension, strings.TrimPrefix(ch.Dialplan.Extension, code))
+		return
+	}
 	c.publish(LiveCallStarted)
 	e.routeNumber(c, dev, from, ch.Dialplan.Extension, false)
 }
@@ -304,19 +361,22 @@ func (c *Call) setCaller(dev Device, from Extension) {
 // number, an emergency number or an outside number, as Decide says.
 func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string, anonymous bool) {
 	c.rec.To = Party{Number: number}
+	if !anonymous && e.featureCall(c, dev, from, number) {
+		return
+	}
 	ctx, cancel := e.command()
 	routing, err := e.routing(ctx)
 	if err != nil {
 		cancel()
 		e.log.Error("routing data failed", "call", c.ID, "err", err)
-		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+		c.toFailsafe(number, err)
 		return
 	}
 	d, err := Decide(ctx, e.cfg.Directory, routing, from, dev, number, anonymous)
 	cancel()
 	if err != nil {
 		e.log.Error("directory failed", "call", c.ID, "number", number, "err", err)
-		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+		c.toFailsafe(number, err)
 		return
 	}
 	c.rec.Anonymous = d.Anonymous
@@ -367,6 +427,29 @@ func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string,
 	}
 	c.save()
 	c.Enter(app)
+}
+
+// toFailsafe hands the caller's channel to Asterisk's failsafe dialplan
+// for the dialled number, because the engine has no data to route it
+// with. The failsafe sends emergency numbers out through the emergency
+// route and refuses every other number, so no emergency call is lost to a
+// database that cannot be read. The call ends here for the engine.
+func (c *Call) toFailsafe(number string, why error) {
+	c.Logger().Warn("no data to route with, the failsafe takes the call", "number", number, "err", why)
+	ch := c.caller.Channel
+	err := c.Do("continue in the failsafe", func(ctx context.Context, p asterisk.Port) error {
+		return p.Continue(ctx, ch, asterisk.DialplanTarget{Context: astconf.FailsafeDeviceContext, Extension: number, Priority: 1})
+	})
+	if err != nil {
+		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	c.caller.Result = LegFailsafe
+	c.caller.gone(c.e.now())
+	c.caller.left = true
+	c.syncLeg(c.caller)
+	c.rec.To = Party{Number: number}
+	c.End(OutcomeFailsafe, EndedBySystem, 0)
 }
 
 // routing returns the current routing data; nil without a RoutingSource.
@@ -457,6 +540,12 @@ func (c *Call) Dial(dev Device, timeout time.Duration) (*Leg, error) {
 func (c *Call) DialWith(dev Device, timeout time.Duration, vars map[string]string) (*Leg, error) {
 	c.seq++
 	now := c.e.now()
+	// The engine carries out the phone's transfers (REFER); the caller's
+	// variables come on top.
+	dialVars := map[string]string{asterisk.TransferHandlingVar: asterisk.TransferHandlingARI}
+	for k, v := range vars {
+		dialVars[k] = v
+	}
 	l := &Leg{
 		Channel:   asterisk.ChannelID(fmt.Sprintf("%s-%d", c.ID, c.seq)),
 		Role:      RoleCallee,
@@ -476,6 +565,9 @@ func (c *Call) DialWith(dev Device, timeout time.Duration, vars map[string]strin
 	if shown.Number == "" {
 		shown.Number = from.Number
 	}
+	if c.shown != nil {
+		shown = *c.shown
+	}
 	backstop := time.Duration(0)
 	if timeout > 0 {
 		backstop = timeout + 5*time.Second
@@ -492,7 +584,7 @@ func (c *Call) DialWith(dev Device, timeout time.Duration, vars map[string]strin
 			CallerID:  shown,
 			Timeout:   backstop,
 			AppArgs:   []string{"leg", c.ID},
-			Variables: vars,
+			Variables: dialVars,
 		})
 		return err
 	})
@@ -665,6 +757,13 @@ func (c *Call) GiveUp(outcome Outcome, cause asterisk.Cause) {
 			return
 		}
 	}
+	if f := c.afterGiveUp; f != nil {
+		c.afterGiveUp = nil
+		if next := f(outcome); next != nil {
+			c.Enter(next)
+			return
+		}
+	}
 	c.End(outcome, EndedBySystem, cause)
 }
 
@@ -689,17 +788,18 @@ func (c *Call) Connect(leg *Leg) {
 	now := c.e.now()
 	leg.Result = LegAnswered
 	c.syncLeg(leg)
-	c.closeSegment("answered")
+	if c.pickedUp {
+		c.closeSegment("picked_up")
+	} else {
+		c.closeSegment("answered")
+	}
 	if err := c.ensureBridge(); err != nil {
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
 		return
 	}
-	add := func(l *Leg) error {
-		return c.Do("add to bridge", func(ctx context.Context, p asterisk.Port) error {
-			return p.AddToBridge(ctx, c.bridge, l.Channel, asterisk.BridgeOptions{})
-		})
-	}
-	if err := add(leg); err != nil {
+	c.stopBridgeMOH()
+	c.presentAs(leg)
+	if err := c.addToBridge(leg); err != nil {
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
 		return
 	}
@@ -707,25 +807,35 @@ func (c *Call) Connect(leg *Leg) {
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
 		return
 	}
-	if err := add(c.caller); err != nil {
+	if err := c.addToBridge(c.caller); err != nil {
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
 		return
 	}
-	c.rec.AnsweredAt = now
-	c.rec.AnsweredBy = &Party{ExtensionID: leg.Device.ExtensionID, DeviceID: leg.Device.ID, TrunkID: leg.Trunk, Number: leg.Number}
-	if leg.Device.ExtensionID != "" {
-		ctx, cancel := c.e.command()
-		u, err := c.Directory().Extension(ctx, leg.Device.ExtensionID)
-		cancel()
-		if err == nil {
-			c.rec.AnsweredBy.Extension = u.Number
-			c.rec.AnsweredBy.Name = u.Name
+	// A call answered before keeps its first answer: a transfer target
+	// that answers is a new talk segment, not a new answer.
+	again := !c.rec.AnsweredAt.IsZero()
+	if !again {
+		c.rec.AnsweredAt = now
+		c.rec.AnsweredBy = &Party{ExtensionID: leg.Device.ExtensionID, DeviceID: leg.Device.ID, TrunkID: leg.Trunk, Number: leg.Number}
+		if leg.Device.ExtensionID != "" {
+			ctx, cancel := c.e.command()
+			u, err := c.Directory().Extension(ctx, leg.Device.ExtensionID)
+			cancel()
+			if err == nil {
+				c.rec.AnsweredBy.Extension = u.Number
+				c.rec.AnsweredBy.Name = u.Name
+			}
 		}
 	}
 	c.state = CallTalking
-	c.openSegment("talk", leg.Device.ExtensionID, leg.Device.ID)
-	c.rec.Segments[c.segment].TrunkID = leg.Trunk
+	c.afterGiveUp = nil
+	c.parties = []*Leg{c.caller, leg}
+	c.openTalk()
 	c.dirty = true
+	if again {
+		// Both sides learn who they talk to now.
+		c.showEachOther()
+	}
 	c.publish(LiveCallAnswered)
 	c.app = &Talk{Callee: leg}
 	c.app.Enter(c)
@@ -751,6 +861,21 @@ func (c *Call) ensureBridge() error {
 	c.bridgeAlive = true
 	c.e.bridges[id] = c
 	return nil
+}
+
+// addToBridge puts a leg into the call's bridge unless it is there.
+func (c *Call) addToBridge(l *Leg) error {
+	if l.bridge == c.bridge && c.bridge != "" {
+		return nil
+	}
+	id := l.Channel
+	err := c.Do("add to bridge", func(ctx context.Context, p asterisk.Port) error {
+		return p.AddToBridge(ctx, c.bridge, id, asterisk.BridgeOptions{})
+	})
+	if err == nil {
+		l.bridge = c.bridge
+	}
+	return err
 }
 
 func (c *Call) bridgeGone() {
@@ -784,6 +909,11 @@ func (c *Call) End(outcome Outcome, by EndedBy, cause asterisk.Cause) {
 	c.cancelTimers()
 	now := c.e.now()
 	c.closeSegment(string(outcome))
+	if !c.rec.AnsweredAt.IsZero() {
+		// A call that was answered stays answered, also when a transfer
+		// target did not answer afterwards; the segment says that.
+		outcome = OutcomeAnswered
+	}
 	c.state = CallEnded
 	c.rec.Outcome = outcome
 	c.rec.EndedBy = by
@@ -894,6 +1024,28 @@ func (c *Call) retryCleanup() {
 	})
 }
 
+// openTalk opens the segment of the answered call: "talk" with the party
+// that is not the caller (its extension, device or trunk), or
+// "conference" for three parties.
+func (c *Call) openTalk() {
+	if len(c.parties) > 2 {
+		c.openSegment("conference", "", "")
+		return
+	}
+	var other *Leg
+	for _, l := range c.parties {
+		if l != c.caller {
+			other = l
+		}
+	}
+	if other == nil {
+		c.openSegment("talk", "", "")
+		return
+	}
+	c.openSegment("talk", other.Device.ExtensionID, other.Device.ID)
+	c.rec.Segments[c.segment].TrunkID = other.Trunk
+}
+
 func (c *Call) openSegment(kind, extensionID, deviceID string) {
 	c.closeSegment("")
 	c.rec.Segments = append(c.rec.Segments, Segment{Kind: kind, ExtensionID: extensionID, DeviceID: deviceID, StartedAt: c.e.now()})
@@ -943,6 +1095,15 @@ func (c *Call) snapshot() CallSnapshot {
 			if l.Role == RoleCallee && !l.Gone {
 				s.Ringing = append(s.Ringing, l.Device.ID)
 			}
+		}
+	}
+	if c.state == CallTalking {
+		for _, l := range c.parties {
+			s.Parties = append(s.Parties, c.partyOf(l))
+		}
+		if h := c.holdingLeg(); h != nil {
+			p := c.partyOf(h)
+			s.Held, s.HeldBy = true, &p
 		}
 	}
 	return s

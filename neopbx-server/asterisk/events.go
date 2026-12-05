@@ -83,6 +83,59 @@ type ChannelUnhold struct {
 	Channel Channel
 }
 
+// ChannelTransfer says a phone asked to transfer a call with a SIP REFER on
+// a channel whose transfer handling is "ari-only" (TransferHandlingVar).
+// Asterisk then does nothing itself: it accepts the REFER and waits for
+// the application to carry the transfer out and to report how it went
+// with Port.TransferProgress, which it passes on to the phone in NOTIFY.
+//
+// A blind transfer names the number in Destination. An attended transfer
+// names the dialog to replace (ReplacesCallID, a SIP Call-ID); when that
+// dialog is a call of the same Asterisk, Replaced is its channel and
+// ReplacedPeer the channel bridged with it.
+type ChannelTransfer struct {
+	At
+	// State is what Asterisk says about the transfer request.
+	State string
+	// Channel is the channel the REFER came in on; Peer is the channel
+	// bridged with it, if any.
+	Channel Channel
+	Peer    *Channel
+	// Destination is the user part of Refer-To in a blind transfer.
+	Destination string
+	// ReplacesCallID is the SIP Call-ID of the dialog an attended transfer
+	// replaces.
+	ReplacesCallID string
+	// Replaced is the channel of that dialog, ReplacedPeer the channel
+	// bridged with it.
+	Replaced     *Channel
+	ReplacedPeer *Channel
+	// Params are the protocol's further parameters of Refer-To.
+	Params map[string]string
+}
+
+// TransferHandlingVar is the dialplan function that decides who carries
+// out a phone's transfers on a PJSIP channel. Written with the value
+// TransferHandlingARI, Asterisk sends ChannelTransfer to the application
+// instead of moving the channels itself (Asterisk 22.3 and later).
+const (
+	TransferHandlingVar = "PJSIP_TRANSFER_HANDLING()"
+	TransferHandlingARI = "ari-only"
+)
+
+// TransferState is how a transfer the application carries out went, for
+// Port.TransferProgress. Asterisk turns it into the sipfrag of the NOTIFY
+// the transferring phone gets.
+type TransferState string
+
+// The transfer states ARI knows.
+const (
+	TransferProgress    TransferState = "channel_progress"
+	TransferAnswered    TransferState = "channel_answered"
+	TransferUnavailable TransferState = "channel_unavailable"
+	TransferDeclined    TransferState = "channel_declined"
+)
+
 // ChannelVarset says a channel variable changed. Asterisk sends it only
 // for variables set with events turned on.
 type ChannelVarset struct {
@@ -204,6 +257,7 @@ func (ChannelDTMF) Kind() string          { return "ChannelDtmfReceived" }
 func (ChannelHold) Kind() string          { return "ChannelHold" }
 func (ChannelUnhold) Kind() string        { return "ChannelUnhold" }
 func (ChannelVarset) Kind() string        { return "ChannelVarset" }
+func (ChannelTransfer) Kind() string      { return "ChannelTransfer" }
 func (PlaybackStarted) Kind() string      { return "PlaybackStarted" }
 func (PlaybackFinished) Kind() string     { return "PlaybackFinished" }
 func (RecordingStarted) Kind() string     { return "RecordingStarted" }
@@ -239,6 +293,8 @@ func ChannelOf(e Event) (Channel, bool) {
 	case ChannelHold:
 		return e.Channel, true
 	case ChannelUnhold:
+		return e.Channel, true
+	case ChannelTransfer:
 		return e.Channel, true
 	case ChannelVarset:
 		if e.Channel != nil {

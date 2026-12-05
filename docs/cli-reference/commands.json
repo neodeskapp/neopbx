@@ -872,6 +872,79 @@
           ]
         },
         {
+          "name": "departments presence",
+          "action": "presence",
+          "summary": "Show who may pick up a department's calls and who else sees its presence.",
+          "usage": "neopbx departments presence \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/departments/{id}/presence",
+          "args": [
+            {
+              "name": "id",
+              "help": "the department's id, from neopbx departments list"
+            }
+          ],
+          "flags": [],
+          "permission": "department.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx departments presence 2"
+          ]
+        },
+        {
+          "name": "departments set-presence",
+          "action": "set-presence",
+          "summary": "Change a department's presence rules. Give only what changes.",
+          "usage": "neopbx departments set-presence \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/departments/{id}/presence",
+          "args": [
+            {
+              "name": "id",
+              "help": "the department's id, from neopbx departments list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "pickup",
+              "in": "body",
+              "type": "string",
+              "help": "who may pick up its calls",
+              "enum": [
+                "department",
+                "permission"
+              ]
+            },
+            {
+              "name": "shared-with",
+              "in": "body",
+              "type": "list",
+              "help": "ids of the departments that also see its presence",
+              "field": "shared_with"
+            }
+          ],
+          "permission": "department.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": [
+            "neopbx departments set-presence 2 --pickup permission",
+            "neopbx departments set-presence 2 --shared-with 3,4"
+          ]
+        },
+        {
           "name": "departments show",
           "action": "show",
           "summary": "Show one department.",
@@ -6083,6 +6156,67 @@
           ]
         },
         {
+          "name": "devices key-targets",
+          "action": "key-targets",
+          "summary": "List the extensions a device's keys may show.",
+          "usage": "neopbx devices key-targets \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/devices/{id}/keys/targets",
+          "args": [
+            {
+              "name": "id",
+              "help": "the device's id, from neopbx devices list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "part of the number or the name"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx devices key-targets 9 --search ben"
+          ]
+        },
+        {
+          "name": "devices keys",
+          "action": "keys",
+          "summary": "Show a device's programmable keys in order.",
+          "usage": "neopbx devices keys \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/devices/{id}/keys",
+          "args": [
+            {
+              "name": "id",
+              "help": "the device's id, from neopbx devices list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx devices keys 9"
+          ]
+        },
+        {
           "name": "devices list",
           "action": "list",
           "summary": "List devices, without their passwords.",
@@ -6164,6 +6298,42 @@
           "asks_first": false,
           "examples": [
             "neopbx devices password 9 --value sip_password"
+          ]
+        },
+        {
+          "name": "devices set-keys",
+          "action": "set-keys",
+          "summary": "Replace a device's programmable keys.",
+          "description": "The list replaces every key and its order sets the positions. BLF and intercom keys may only show extensions the device's person may see.",
+          "usage": "neopbx devices set-keys \u003cid\u003e --keys JSON [flags]",
+          "method": "PUT",
+          "path": "/api/devices/{id}/keys",
+          "args": [
+            {
+              "name": "id",
+              "help": "the device's id, from neopbx devices list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "keys",
+              "in": "body",
+              "type": "json",
+              "help": "the keys as a JSON list: [{\"kind\":\"blf\",\"extension_id\":\"5\",\"label\":\"Ben\"},{\"kind\":\"speed_dial\",\"value\":\"+493023125000\"}]",
+              "required": true
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx devices set-keys 9 --keys '[{\"kind\":\"line\"},{\"kind\":\"blf\",\"extension_id\":\"5\"}]'"
           ]
         },
         {
@@ -7909,8 +8079,30 @@
     },
     {
       "name": "calls",
-      "summary": "The call journal, the calls up now, and making and ending calls.",
+      "summary": "The call journal, the calls up now, and making, holding, transferring, merging and ending calls.",
       "commands": [
+        {
+          "name": "calls handling",
+          "action": "handling",
+          "summary": "Show the call handling settings: music on hold class, transfer ring time, ring back.",
+          "usage": "neopbx calls handling [flags]",
+          "method": "GET",
+          "path": "/api/calling/call-handling",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx calls handling"
+          ]
+        },
         {
           "name": "calls hangup",
           "action": "hangup",
@@ -7936,6 +8128,42 @@
           "asks_first": true,
           "examples": [
             "neopbx calls hangup 3f2a9c1e0b7d4a55 --yes"
+          ]
+        },
+        {
+          "name": "calls hold",
+          "action": "hold",
+          "summary": "Put a call on hold: the other party hears music on hold.",
+          "description": "Only in an answered call of two. The extension's device hears nothing until neopbx calls resume. Acting for another extension needs call.control in its department.",
+          "usage": "neopbx calls hold \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/calls/{id}/hold",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx calls live"
+            }
+          ],
+          "flags": [
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension whose part of the call acts; your own when left out",
+              "field": "extension_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx calls hold 3f2a9c1e0b7d4a55"
           ]
         },
         {
@@ -8078,6 +8306,85 @@
           ]
         },
         {
+          "name": "calls merge",
+          "action": "merge",
+          "summary": "Merge two calls of the extension into a conference of three.",
+          "description": "The other party of the call named with --call joins this call, and that call ends. The three talk until fewer than two are left.",
+          "usage": "neopbx calls merge \u003cid\u003e --call CALL [flags]",
+          "method": "POST",
+          "path": "/api/calls/{id}/merge",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx calls live"
+            }
+          ],
+          "flags": [
+            {
+              "name": "call",
+              "in": "body",
+              "type": "string",
+              "help": "the extension's other call",
+              "required": true,
+              "field": "call_id"
+            },
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension whose part of the call acts; your own when left out",
+              "field": "extension_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx calls merge 3f2a9c1e0b7d4a55 --call 9b1d0e7c2a4f6e81"
+          ]
+        },
+        {
+          "name": "calls resume",
+          "action": "resume",
+          "summary": "Take a call off the hold neopbx calls hold put it on.",
+          "usage": "neopbx calls resume \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/calls/{id}/resume",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx calls live"
+            }
+          ],
+          "flags": [
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension whose part of the call acts; your own when left out",
+              "field": "extension_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx calls resume 3f2a9c1e0b7d4a55"
+          ]
+        },
+        {
           "name": "calls show",
           "action": "show",
           "summary": "Show a call of the journal with its legs.",
@@ -8102,6 +8409,100 @@
           "asks_first": false,
           "examples": [
             "neopbx calls show 3f2a9c1e0b7d4a55"
+          ]
+        },
+        {
+          "name": "calls transfer",
+          "action": "transfer",
+          "summary": "Transfer a call to a number, or join it with another call of the extension.",
+          "description": "With --number the other party is handed to the number, which is dialled with the extension's rights, and the extension leaves the call; when nobody answers, the extension rings again if the call handling settings say so. With --call the other parties of the two calls talk to each other and the extension leaves both (an attended transfer). Give one of the two.",
+          "usage": "neopbx calls transfer \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/calls/{id}/transfer",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx calls live"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the number to hand the call to"
+            },
+            {
+              "name": "call",
+              "in": "body",
+              "type": "string",
+              "help": "the extension's other call, whose other party takes this one",
+              "field": "call_id"
+            },
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension whose part of the call acts; your own when left out",
+              "field": "extension_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx calls transfer 3f2a9c1e0b7d4a55 --number 203",
+            "neopbx calls transfer 3f2a9c1e0b7d4a55 --call 9b1d0e7c2a4f6e81"
+          ]
+        },
+        {
+          "name": "calls update-handling",
+          "action": "update-handling",
+          "summary": "Change the call handling settings. Give only what changes.",
+          "usage": "neopbx calls update-handling [flags]",
+          "method": "PATCH",
+          "path": "/api/calling/call-handling",
+          "args": [],
+          "flags": [
+            {
+              "name": "music-class",
+              "in": "body",
+              "type": "string",
+              "help": "the music on hold class held parties hear",
+              "field": "music_on_hold_class"
+            },
+            {
+              "name": "transfer-ring-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long the target of a blind transfer rings; 0 for its own ring time",
+              "field": "transfer_ring_seconds"
+            },
+            {
+              "name": "transfer-ring-back",
+              "in": "body",
+              "type": "bool",
+              "help": "ring the transferring extension again when nobody answers",
+              "field": "transfer_ring_back"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx calls update-handling --transfer-ring-seconds 25 --transfer-ring-back=false"
           ]
         }
       ]
@@ -8696,6 +9097,770 @@
           ]
         }
       ]
+    },
+    {
+      "name": "statuses",
+      "summary": "Statuses of extensions: available, away, do not disturb and two of your own, with a message and an end.",
+      "commands": [
+        {
+          "name": "statuses get",
+          "action": "get",
+          "summary": "Show an extension's status.",
+          "usage": "neopbx statuses get \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/extensions/{id}/status",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx statuses get 5"
+          ]
+        },
+        {
+          "name": "statuses list",
+          "action": "list",
+          "summary": "List the statuses of the extensions you may see.",
+          "usage": "neopbx statuses list [flags]",
+          "method": "GET",
+          "path": "/api/statuses",
+          "args": [],
+          "flags": [
+            {
+              "name": "status",
+              "in": "query",
+              "type": "string",
+              "help": "only extensions with this status",
+              "enum": [
+                "available",
+                "away",
+                "dnd",
+                "custom_1",
+                "custom_2"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx statuses list",
+            "neopbx statuses list --status dnd --value number"
+          ]
+        },
+        {
+          "name": "statuses mine",
+          "action": "mine",
+          "summary": "Show the status of your own extension.",
+          "usage": "neopbx statuses mine [flags]",
+          "method": "GET",
+          "path": "/api/me/status",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx statuses mine",
+            "neopbx statuses mine --value extension_id"
+          ]
+        },
+        {
+          "name": "statuses names",
+          "action": "names",
+          "summary": "Show the server's names of the two custom statuses.",
+          "usage": "neopbx statuses names [flags]",
+          "method": "GET",
+          "path": "/api/status-settings",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx statuses names"
+          ]
+        },
+        {
+          "name": "statuses set",
+          "action": "set",
+          "summary": "Set an extension's status.",
+          "description": "With --until or --duration-seconds the status is temporary and then becomes --revert-to, by default the status before.",
+          "usage": "neopbx statuses set \u003cid\u003e --status available|away|dnd|custom_1|custom_2 [flags]",
+          "method": "PUT",
+          "path": "/api/extensions/{id}/status",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            }
+          ],
+          "flags": [
+            {
+              "name": "status",
+              "in": "body",
+              "type": "string",
+              "help": "the new status",
+              "required": true,
+              "enum": [
+                "available",
+                "away",
+                "dnd",
+                "custom_1",
+                "custom_2"
+              ]
+            },
+            {
+              "name": "message",
+              "in": "body",
+              "type": "string",
+              "help": "a message people see with the status, up to 120 characters"
+            },
+            {
+              "name": "until",
+              "in": "body",
+              "type": "string",
+              "help": "when the status ends, RFC 3339"
+            },
+            {
+              "name": "duration-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long the status lasts, at least 60",
+              "field": "duration_seconds"
+            },
+            {
+              "name": "revert-to",
+              "in": "body",
+              "type": "string",
+              "help": "the status after a temporary one",
+              "enum": [
+                "available",
+                "away",
+                "dnd",
+                "custom_1",
+                "custom_2"
+              ],
+              "field": "revert_to"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx statuses set 5 --status dnd",
+            "neopbx statuses set 5 --status custom_1 --message \"Back at 1 pm\" --duration-seconds 3600"
+          ]
+        },
+        {
+          "name": "statuses set-names",
+          "action": "set-names",
+          "summary": "Rename the two custom statuses for the whole server.",
+          "usage": "neopbx statuses set-names [flags]",
+          "method": "PATCH",
+          "path": "/api/status-settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "custom-1",
+              "in": "body",
+              "type": "string",
+              "help": "the name of the first; empty for Lunch",
+              "field": "custom_1"
+            },
+            {
+              "name": "custom-2",
+              "in": "body",
+              "type": "string",
+              "help": "the name of the second; empty for Business trip",
+              "field": "custom_2"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx statuses set-names --custom-1 \"Lunch break\" --custom-2 \"At a customer\""
+          ]
+        }
+      ]
+    },
+    {
+      "name": "forwarding",
+      "summary": "Where an extension's calls go per status on no answer, busy and not registered, its exceptions and its status schedule.",
+      "commands": [
+        {
+          "name": "forwarding add-exception",
+          "action": "add-exception",
+          "summary": "Add a forwarding exception at the end of the list.",
+          "usage": "neopbx forwarding add-exception \u003cid\u003e --destination JSON [flags]",
+          "method": "POST",
+          "path": "/api/extensions/{id}/forwarding/exceptions",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name people see"
+            },
+            {
+              "name": "caller-pattern",
+              "in": "body",
+              "type": "string",
+              "help": "the callers it takes: a number, anonymous, *, or digits with * at the start or end",
+              "field": "caller_pattern"
+            },
+            {
+              "name": "did",
+              "in": "body",
+              "type": "string",
+              "help": "only calls to this number (E.164)"
+            },
+            {
+              "name": "hours",
+              "in": "body",
+              "type": "json",
+              "help": "days and times as JSON: {\"days\":[1,2,3,4,5],\"from\":\"09:00\",\"to\":\"17:00\"}"
+            },
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where the calls go as JSON: {\"kind\":\"extension\",\"id\":\"7\"}",
+              "required": true
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx forwarding add-exception 5 --caller-pattern \"+4940*\" --destination '{\"kind\":\"extension\",\"id\":\"7\"}'"
+          ]
+        },
+        {
+          "name": "forwarding add-schedule",
+          "action": "add-schedule",
+          "summary": "Set an extension's status at a time of the week.",
+          "usage": "neopbx forwarding add-schedule \u003cid\u003e --time TIME --status available|away|dnd|custom_1|custom_2 [flags]",
+          "method": "POST",
+          "path": "/api/extensions/{id}/status-schedule",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            }
+          ],
+          "flags": [
+            {
+              "name": "days",
+              "in": "body",
+              "type": "json",
+              "help": "ISO weekdays as a JSON list, [1,2,3,4,5] for Monday to Friday; [] for every day"
+            },
+            {
+              "name": "time",
+              "in": "body",
+              "type": "string",
+              "help": "HH:MM in the zone of the extension's department",
+              "required": true
+            },
+            {
+              "name": "status",
+              "in": "body",
+              "type": "string",
+              "help": "the status it sets",
+              "required": true,
+              "enum": [
+                "available",
+                "away",
+                "dnd",
+                "custom_1",
+                "custom_2"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx forwarding add-schedule 5 --days '[1,2,3,4,5]' --time 12:00 --status custom_1"
+          ]
+        },
+        {
+          "name": "forwarding change-exception",
+          "action": "change-exception",
+          "summary": "Change a forwarding exception.",
+          "usage": "neopbx forwarding change-exception \u003cid\u003e \u003cexception_id\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/extensions/{id}/forwarding/exceptions/{exception_id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            },
+            {
+              "name": "exception_id",
+              "help": "the exception's id, from neopbx forwarding exceptions"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name people see"
+            },
+            {
+              "name": "position",
+              "in": "body",
+              "type": "int",
+              "help": "its place in the list, 1 for the first"
+            },
+            {
+              "name": "caller-pattern",
+              "in": "body",
+              "type": "string",
+              "help": "the callers it takes",
+              "field": "caller_pattern"
+            },
+            {
+              "name": "did",
+              "in": "body",
+              "type": "string",
+              "help": "only calls to this number (E.164)"
+            },
+            {
+              "name": "hours",
+              "in": "body",
+              "type": "json",
+              "help": "days and times as JSON"
+            },
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where the calls go as JSON"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx forwarding change-exception 5 3 --position 1"
+          ]
+        },
+        {
+          "name": "forwarding delete-exception",
+          "action": "delete-exception",
+          "summary": "Delete a forwarding exception.",
+          "usage": "neopbx forwarding delete-exception \u003cid\u003e \u003cexception_id\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/extensions/{id}/forwarding/exceptions/{exception_id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            },
+            {
+              "name": "exception_id",
+              "help": "the exception's id, from neopbx forwarding exceptions"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx forwarding delete-exception 5 3 --yes"
+          ]
+        },
+        {
+          "name": "forwarding delete-schedule",
+          "action": "delete-schedule",
+          "summary": "Delete an entry of an extension's status schedule.",
+          "usage": "neopbx forwarding delete-schedule \u003cid\u003e \u003centry_id\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/extensions/{id}/status-schedule/{entry_id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            },
+            {
+              "name": "entry_id",
+              "help": "the entry's id, from neopbx forwarding schedule"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx forwarding delete-schedule 5 2 --yes"
+          ]
+        },
+        {
+          "name": "forwarding exceptions",
+          "action": "exceptions",
+          "summary": "List an extension's forwarding exceptions in order.",
+          "usage": "neopbx forwarding exceptions \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/extensions/{id}/forwarding/exceptions",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx forwarding exceptions 5"
+          ]
+        },
+        {
+          "name": "forwarding get",
+          "action": "get",
+          "summary": "Show an extension's forwarding settings for every status.",
+          "usage": "neopbx forwarding get \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/extensions/{id}/forwarding",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx forwarding get 5 --json"
+          ]
+        },
+        {
+          "name": "forwarding schedule",
+          "action": "schedule",
+          "summary": "List an extension's status schedule.",
+          "usage": "neopbx forwarding schedule \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/extensions/{id}/status-schedule",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx forwarding schedule 5"
+          ]
+        },
+        {
+          "name": "forwarding set",
+          "action": "set",
+          "summary": "Change an extension's mobile number, custom status names or status profiles.",
+          "description": "Each profile sent replaces that status's profile; get the current ones with neopbx forwarding get ID --json first.",
+          "usage": "neopbx forwarding set \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/extensions/{id}/forwarding",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            }
+          ],
+          "flags": [
+            {
+              "name": "mobile-number",
+              "in": "body",
+              "type": "string",
+              "help": "the mobile number \"my mobile\" rings; empty for none",
+              "field": "mobile_number"
+            },
+            {
+              "name": "mobile-confirm",
+              "in": "body",
+              "type": "bool",
+              "help": "the mobile must accept a call with 1 first",
+              "field": "mobile_confirm"
+            },
+            {
+              "name": "custom-1-name",
+              "in": "body",
+              "type": "string",
+              "help": "this extension's name of the first custom status",
+              "field": "custom_1_name"
+            },
+            {
+              "name": "custom-2-name",
+              "in": "body",
+              "type": "string",
+              "help": "this extension's name of the second custom status",
+              "field": "custom_2_name"
+            },
+            {
+              "name": "profiles",
+              "in": "body",
+              "type": "json",
+              "help": "status profiles as a JSON list, as forwarding get shows them"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx forwarding set 5 --mobile-number \"030 23125090\" --mobile-confirm true"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dial-codes",
+      "summary": "The dial codes phones use to start features, such as *32 for do not disturb.",
+      "commands": [
+        {
+          "name": "dial-codes list",
+          "action": "list",
+          "summary": "List the dial codes.",
+          "usage": "neopbx dial-codes list [flags]",
+          "method": "GET",
+          "path": "/api/feature-codes",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx dial-codes list"
+          ]
+        },
+        {
+          "name": "dial-codes set",
+          "action": "set",
+          "summary": "Change a dial code or switch it on or off.",
+          "usage": "neopbx dial-codes set \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/feature-codes/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the code's id, from neopbx dial-codes list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "code",
+              "in": "body",
+              "type": "string",
+              "help": "what phones dial: * or # and up to seven more of 0-9, * and #"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "false switches the code off"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx dial-codes set 3 --code \"*78\"",
+            "neopbx dial-codes set 6 --enabled false"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "presence",
+      "summary": "BLF and presence: what extensions are doing right now.",
+      "commands": [
+        {
+          "name": "presence list",
+          "action": "list",
+          "summary": "List what the extensions you may see are doing.",
+          "usage": "neopbx presence list [flags]",
+          "method": "GET",
+          "path": "/api/presence",
+          "args": [],
+          "flags": [
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department's",
+              "field": "department_id"
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "part of the number or the name"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx presence list",
+            "neopbx presence list --search 20 --value number --value line"
+          ]
+        },
+        {
+          "name": "presence show",
+          "action": "show",
+          "summary": "Show what one extension is doing.",
+          "usage": "neopbx presence show \u003cextension_id\u003e [flags]",
+          "method": "GET",
+          "path": "/api/presence/{extension_id}",
+          "args": [
+            {
+              "name": "extension_id",
+              "help": "the extension's id, from neopbx extensions list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx presence show 5"
+          ]
+        }
+      ]
     }
   ],
   "excluded": [
@@ -8909,8 +10074,8 @@
     }
   ],
   "counts": {
-    "commands": 199,
+    "commands": 229,
     "excluded": 52,
-    "groups": 30
+    "groups": 34
   }
 }

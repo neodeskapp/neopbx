@@ -127,6 +127,7 @@
     "json": {
      "data": {
       "anonymous": false,
+      "caller_id_warning": false,
       "destination": null,
       "dialled": "040 66969123",
       "emergency": false,
@@ -137,6 +138,7 @@
        {
         "caller_id": "",
         "caller_id_e164": "",
+        "carries_caller_id": true,
         "number": "",
         "skipped": "disabled",
         "trunk_id": "{ext200}",
@@ -174,6 +176,7 @@
     "json": {
      "data": {
       "anonymous": false,
+      "caller_id_warning": false,
       "destination": null,
       "dialled": "040 66969123",
       "emergency": false,
@@ -184,6 +187,7 @@
        {
         "caller_id": "",
         "caller_id_e164": "",
+        "carries_caller_id": true,
         "number": "",
         "skipped": "disabled",
         "trunk_id": "{ext200}",

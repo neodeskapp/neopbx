@@ -1,0 +1,406 @@
+package presence
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+)
+
+const testSecret = "test-only-server-secret-of-some-length"
+
+// office is Fernhill IT (main) with Support and Sales. Ben (200) and Ada
+// (201) are in main, Ben with an account; Mira (300) in Support with an
+// account; 400 in Sales without one. Every extension but 201 has a desk
+// phone.
+type office struct {
+	t                    *testing.T
+	ctx                  context.Context
+	db                   *store.DB
+	calls                *calling.Store
+	main, support, sales int64
+	ben, ada, mira, x400 int64
+	benAcct, miraAcct    int64
+	dev                  map[int64]int64 // extension -> device
+}
+
+func newOffice(t *testing.T, db *store.DB) *office {
+	t.Helper()
+	o := &office{t: t, ctx: context.Background(), db: db, dev: map[int64]int64{}}
+	if _, err := db.Migrate(o.ctx); err != nil {
+		t.Fatal(err)
+	}
+	var err error
+	if o.calls, err = calling.New(db, testSecret); err != nil {
+		t.Fatal(err)
+	}
+	if o.main, err = access.DefaultDepartment(o.ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	o.tx(func(tx *store.Tx) error {
+		if o.support, err = access.CreateDepartment(o.ctx, tx, access.Department{Name: "Support", NumberRangeStart: "300", NumberRangeEnd: "399"}); err != nil {
+			return err
+		}
+		o.sales, err = access.CreateDepartment(o.ctx, tx, access.Department{Name: "Sales", NumberRangeStart: "400", NumberRangeEnd: "499"})
+		return err
+	})
+	o.benAcct = o.account("ben", o.main, "user")
+	o.miraAcct = o.account("mira", o.support, "user")
+	o.ben = o.extension("200", o.main, &o.benAcct, true)
+	o.ada = o.extension("201", o.main, nil, false)
+	o.mira = o.extension("300", o.support, &o.miraAcct, true)
+	o.x400 = o.extension("400", o.sales, nil, true)
+	return o
+}
+
+func (o *office) tx(fn func(tx *store.Tx) error) {
+	o.t.Helper()
+	if err := o.db.InTx(o.ctx, fn); err != nil {
+		o.t.Fatal(err)
+	}
+}
+
+func (o *office) account(name string, dept int64, role string) int64 {
+	o.t.Helper()
+	var id int64
+	o.tx(func(tx *store.Tx) error {
+		now := store.TimeValue(time.Now())
+		var err error
+		if id, err = tx.Insert(o.ctx, `INSERT INTO accounts (username, created_at, updated_at) VALUES (?, ?, ?)`, name, now, now); err != nil {
+			return err
+		}
+		_, err = tx.Exec(o.ctx, `INSERT INTO memberships (account_id, department_id, role, created_at) VALUES (?, ?, ?, ?)`, id, dept, role, now)
+		return err
+	})
+	return id
+}
+
+func (o *office) extension(number string, dept int64, account *int64, device bool) int64 {
+	o.t.Helper()
+	var id int64
+	o.tx(func(tx *store.Tx) error {
+		var err error
+		if id, err = o.calls.CreateExtension(o.ctx, tx, calling.Extension{Number: number, DepartmentID: dept, AccountID: account, Name: "Ext " + number, Enabled: true}); err != nil {
+			return err
+		}
+		if device {
+			d, _, err := o.calls.CreateDevice(o.ctx, tx, calling.Device{ExtensionID: id, Name: "Desk " + number, Kind: calling.DeviceDeskPhone, Transport: "udp", Enabled: true})
+			o.dev[id] = d
+			return err
+		}
+		return nil
+	})
+	return id
+}
+
+func (o *office) world() *World {
+	o.t.Helper()
+	w, err := Load(o.ctx, o.db)
+	if err != nil {
+		o.t.Fatal(err)
+	}
+	return w
+}
+
+func (o *office) setRules(r Rules) error {
+	return o.db.InTx(o.ctx, func(tx *store.Tx) error { return SetRules(o.ctx, tx, r, time.Now()) })
+}
+
+func (o *office) publish(dept int64) {
+	o.tx(func(tx *store.Tx) error {
+		_, err := tx.Exec(o.ctx, `UPDATE departments SET published = 1 WHERE id = ?`, dept)
+		return err
+	})
+}
+
+func ids(s Seen) []int64 { return s.IDs }
+
+func TestAnExtensionSeesItsDepartmentThePublishedAndTheSharedOnes(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		o := newOffice(t, db)
+		if got := ids(o.world().SeenFrom(o.ben)); !slices.Equal(got, []int64{o.main}) {
+			t.Fatalf("ben sees %v, want only main %d", got, o.main)
+		}
+		if got := ids(o.world().SeenFrom(o.x400)); !slices.Equal(got, []int64{o.sales}) {
+			t.Fatalf("400 sees %v, want only sales", got)
+		}
+		o.publish(o.sales)
+		if err := o.setRules(Rules{DepartmentID: o.support, Pickup: PickupDepartment, SharedWith: IDs{o.main}}); err != nil {
+			t.Fatal(err)
+		}
+		w := o.world()
+		if got := ids(w.SeenFrom(o.ben)); !slices.Equal(got, []int64{o.main, o.support, o.sales}) {
+			t.Errorf("ben sees %v after the share and the publish", got)
+		}
+		if got := ids(w.SeenFrom(o.ada)); !slices.Equal(got, []int64{o.main, o.support, o.sales}) {
+			t.Errorf("ada (no account) sees %v", got)
+		}
+		if got := ids(w.SeenFrom(o.mira)); !slices.Equal(got, []int64{o.support, o.sales}) {
+			t.Errorf("mira sees %v; the share goes one way", got)
+		}
+	})
+}
+
+func TestMultiCompanyModeKeepsEveryCompanyToItself(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		o := newOffice(t, db)
+		if err := o.setRules(Rules{DepartmentID: o.support, Pickup: PickupDepartment, SharedWith: IDs{o.main}}); err != nil {
+			t.Fatal(err)
+		}
+		o.publish(o.sales)
+		o.tx(func(tx *store.Tx) error { return access.SetMultiCompany(o.ctx, tx, true) })
+		w := o.world()
+		if got := ids(w.SeenFrom(o.ben)); !slices.Equal(got, []int64{o.main}) {
+			t.Errorf("in multi-company mode ben sees %v, want only main", got)
+		}
+		if w.MayPickUp(o.mira, o.ben) {
+			t.Error("a phone of another company may pick up")
+		}
+		err := o.setRules(Rules{DepartmentID: o.sales, Pickup: PickupDepartment, SharedWith: IDs{o.main}})
+		if !errors.Is(err, ErrShareCompanies) {
+			t.Errorf("a share in multi-company mode: %v", err)
+		}
+	})
+}
+
+func TestPickupFollowsTheDepartmentsRuleAndCallControl(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		o := newOffice(t, db)
+		w := o.world()
+		if !w.MayPickUp(o.ada, o.ben) || w.MayPickUp(o.mira, o.ben) {
+			t.Fatal("by default a colleague of the department may pick up, nobody else")
+		}
+		if err := o.setRules(Rules{DepartmentID: o.main, Pickup: PickupPermission}); err != nil {
+			t.Fatal(err)
+		}
+		if o.world().MayPickUp(o.ada, o.ben) {
+			t.Error("with the rule permission a colleague without call.control picked up")
+		}
+		// Mira becomes manager in main, which brings call.control there.
+		o.tx(func(tx *store.Tx) error {
+			_, err := tx.Exec(o.ctx, `INSERT INTO memberships (account_id, department_id, role, created_at) VALUES (?, ?, 'manager', ?)`,
+				o.miraAcct, o.main, store.TimeValue(time.Now()))
+			return err
+		})
+		if !o.world().MayPickUp(o.mira, o.ben) {
+			t.Error("a manager of main may not pick up there")
+		}
+		if err := o.setRules(Rules{DepartmentID: o.main, Pickup: "everyone"}); !errors.Is(err, ErrPickupInvalid) {
+			t.Errorf("an unknown rule: %v", err)
+		}
+	})
+}
+
+func (o *office) model() pbx.Model {
+	o.t.Helper()
+	cfg := astconf.Defaults()
+	cfg.System.ARIPassword = "test-only-ari-password"
+	cfg.Modules = pbx.Modules()
+	m := pbx.Model{Asterisk: cfg}
+	if err := o.calls.Part().Fill(o.ctx, &m); err != nil {
+		o.t.Fatal(err)
+	}
+	s := New(Options{DB: o.db, Mailboxes: mailboxes{o.ben: true}})
+	if err := s.Part().Fill(o.ctx, &m); err != nil {
+		o.t.Fatal(err)
+	}
+	return m
+}
+
+type mailboxes map[int64]bool
+
+func (m mailboxes) Mailboxes(context.Context) (map[int64]bool, error) { return m, nil }
+
+func TestThePartGivesEveryDeviceTheScopeOfItsPerson(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		o := newOffice(t, db)
+		m := o.model()
+		files, err := astconf.Render(m.Asterisk)
+		if err != nil {
+			t.Fatalf("render: %v", err)
+		}
+		dialplan := string(files[astconf.FileExtensions])
+		devices := string(files[astconf.FilePJSIPDevices])
+		main, support := strconv.FormatInt(o.main, 10), strconv.FormatInt(o.support, 10)
+		for _, want := range []string{
+			"[neopbx-hints-d" + main + "]\nexten => 200,hint,PJSIP/dev-" + strconv.FormatInt(o.dev[o.ben], 10) + "&Stasis:ext-200,CustomPresence:200\nexten => 201,hint,Stasis:ext-201,CustomPresence:201\n",
+			"[neopbx-hints-d" + support + "]\nexten => 300,hint,",
+		} {
+			if !strings.Contains(dialplan, want) {
+				t.Errorf("extensions.conf lacks %q:\n%s", want, dialplan)
+			}
+		}
+		scope := func(dev int64) astconf.SubscribeScope {
+			for _, d := range m.Asterisk.Devices {
+				if d.ID == strconv.FormatInt(dev, 10) {
+					for _, s := range m.Asterisk.SubscribeScopes {
+						if s.ID == d.SubscribeScope {
+							return s
+						}
+					}
+				}
+			}
+			t.Fatalf("device %d has no scope", dev)
+			return astconf.SubscribeScope{}
+		}
+		if s := scope(o.dev[o.ben]); !slices.Equal(s.Departments, []string{main}) {
+			t.Errorf("ben's phone subscribes in %v", s.Departments)
+		}
+		if s := scope(o.dev[o.mira]); !slices.Equal(s.Departments, []string{support}) {
+			t.Errorf("mira's phone subscribes in %v", s.Departments)
+		}
+		if !strings.Contains(devices, "mailboxes = 200@neopbx") || strings.Contains(devices, "mailboxes = 300@neopbx") {
+			t.Errorf("the message lamps are wrong:\n%s", devices)
+		}
+	})
+}
+
+// link stands in for the link to Asterisk.
+type link struct {
+	port    *fake.Fake
+	online  map[string]bool
+	changed int
+}
+
+func (l *link) Port() asterisk.Port            { return l.port }
+func (l *link) OnlineDevices() map[string]bool { return l.online }
+func (l *link) Changed()                       { l.changed++ }
+
+type statuses map[int64]Status
+
+func (s statuses) Statuses(context.Context) (map[int64]Status, error) { return s, nil }
+
+func TestTheServicePushesDoNotDisturbAndAwayToAsterisk(t *testing.T) {
+	db := storetest.SQLite(t)
+	o := newOffice(t, db)
+	bus := events.NewBus()
+	sub := bus.Subscribe(TypeChanged)
+	defer bus.Unsubscribe(sub)
+	st := statuses{o.ben: {State: StatusDND}, o.mira: {State: "lunch", Message: "Back at one"}}
+	s := New(Options{DB: db, Bus: bus, Statuses: st})
+	l := &link{port: fake.New(clock.NewManual(time.Now()), fake.Options{}), online: map[string]bool{"dev-" + strconv.FormatInt(o.dev[o.ben], 10): true}}
+	s.Attach(l)
+	s.step(o.ctx)
+	if got := l.port.DeviceState("ext-200"); got != asterisk.DeviceBusy {
+		t.Errorf("200 in do not disturb has the state %q, want BUSY", got)
+	}
+	if got := l.port.DeviceState("ext-300"); got != asterisk.DeviceUnavailable {
+		t.Errorf("300 has the state %q, want UNAVAILABLE", got)
+	}
+	if p, _ := l.port.Presence("200"); p.State != asterisk.PresenceDND {
+		t.Errorf("200 presence %+v", p)
+	}
+	if p, _ := l.port.Presence("300"); p.State != asterisk.PresenceAway || p.Subtype != "lunch" || p.Message != "Back at one" {
+		t.Errorf("300 presence %+v", p)
+	}
+	if p, _ := l.port.Presence("201"); p.State != asterisk.PresenceAvailable {
+		t.Errorf("201 presence %+v", p)
+	}
+
+	// Ben's DND ends: the state follows, and the bus says so.
+	delete(st, o.ben)
+	s.StatusChanged()
+	s.step(o.ctx)
+	if got := l.port.DeviceState("ext-200"); got != asterisk.DeviceUnavailable {
+		t.Errorf("after do not disturb 200 has the state %q", got)
+	}
+	select {
+	case ev := <-sub.Ch:
+		if ev.Data["number"] != "200" || ev.Data["status"] != StatusAvailable || ev.Data["line"] != LineIdle {
+			t.Errorf("event %+v", ev)
+		}
+	default:
+		t.Error("no presence_changed event")
+	}
+}
+
+func TestEntriesFollowTheCallsAndTheRegistrations(t *testing.T) {
+	db := storetest.SQLite(t)
+	o := newOffice(t, db)
+	w := o.world()
+	dev := func(x int64) string { return strconv.FormatInt(o.dev[x], 10) }
+	ext := func(x int64) string { return strconv.FormatInt(x, 10) }
+	online := map[string]bool{"dev-" + dev(o.ben): true, "dev-" + dev(o.mira): true, "dev-" + dev(o.x400): true}
+	calls := []engine.CallSnapshot{
+		// 400 calls Ben, Ben's phone rings.
+		{ID: "c1", State: engine.CallRinging, From: engine.Party{ExtensionID: ext(o.x400)}, Ringing: []string{dev(o.ben)}},
+		// Mira talks to someone outside and holds the call.
+		{ID: "c2", State: engine.CallTalking, From: engine.Party{ExtensionID: ext(o.mira)}, AnsweredBy: &engine.Party{TrunkID: "1"}, Held: true, HeldBy: &engine.Party{ExtensionID: ext(o.mira), DeviceID: dev(o.mira)}},
+	}
+	got := map[string]Entry{}
+	for _, e := range entries(w, nil, calls, online, nil) {
+		got[e.Number] = e
+	}
+	check := func(number, line string, ringing bool) {
+		t.Helper()
+		if e := got[number]; e.Line != line || e.Ringing != ringing {
+			t.Errorf("%s: line %q ringing %v, want %q %v", number, e.Line, e.Ringing, line, ringing)
+		}
+	}
+	check("200", LineRinging, true)
+	check("400", LineCalling, false)
+	check("300", LineOnHold, false)
+	check("201", LineOffline, false)
+	calls[0].State, calls[0].Ringing, calls[0].AnsweredBy = engine.CallTalking, nil, &engine.Party{ExtensionID: ext(o.ben)}
+	calls[1].Held, calls[1].HeldBy = false, nil
+	got = map[string]Entry{}
+	for _, e := range entries(w, nil, calls, online, nil) {
+		got[e.Number] = e
+	}
+	check("200", LineInCall, false)
+	check("400", LineInCall, false)
+	check("300", LineInCall, false)
+}
+
+func TestSetMessagesSetsTheMailboxOfTheExtension(t *testing.T) {
+	db := storetest.SQLite(t)
+	o := newOffice(t, db)
+	s := New(Options{DB: db})
+	if err := s.SetMessages(o.ctx, o.ben, 2, 1); err != nil {
+		t.Fatalf("without Asterisk: %v", err)
+	}
+	l := &link{port: fake.New(clock.NewManual(time.Now()), fake.Options{})}
+	s.Attach(l)
+	if err := s.SetMessages(o.ctx, o.ben, 2, 1); err != nil {
+		t.Fatal(err)
+	}
+	if m, ok := l.port.Mailbox("200@neopbx"); !ok || m.New != 2 || m.Old != 1 {
+		t.Errorf("mailbox %+v %v", m, ok)
+	}
+	if err := s.SetMessages(o.ctx, 99999, 1, 0); !errors.Is(err, ErrNoExtension) {
+		t.Errorf("an unknown extension: %v", err)
+	}
+}
+
+func TestARoleChangeThatChangesTheScopesTellsTheLink(t *testing.T) {
+	db := storetest.SQLite(t)
+	o := newOffice(t, db)
+	s := New(Options{DB: db})
+	l := &link{port: fake.New(clock.NewManual(time.Now()), fake.Options{})}
+	s.Attach(l)
+	s.refresh(o.ctx)
+	s.refresh(o.ctx)
+	if l.changed != 0 {
+		t.Fatalf("the link was told %d times without a change", l.changed)
+	}
+	o.publish(o.sales)
+	s.refresh(o.ctx)
+	if l.changed != 1 {
+		t.Errorf("the link was told %d times after a publish", l.changed)
+	}
+}

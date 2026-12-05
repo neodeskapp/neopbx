@@ -62,8 +62,9 @@ type Device struct {
 }
 
 // Devices is where the web caller's devices and their credentials live.
-// The phase 1 store implements it over its devices table (kind "web",
-// credential_expires_at); until then MemoryDevices does.
+// Core calling's store implements it over its devices table (kind "web",
+// credential_expires_at); the console wires it in. MemoryDevices stands
+// in for tests.
 //
 // What an implementation must do:
 //
@@ -88,9 +89,8 @@ type Devices interface {
 	Device(ctx context.Context, accountID int64, deviceID string) (Device, error)
 }
 
-// MemoryDevices is Devices in memory: the server's until the phase 1
-// store exists (nobody has an extension there), and the browser call
-// tests'. Passwords are fixed by Add, because the tests write them into
+// MemoryDevices is Devices in memory, for the browser call tests and a
+// console without a store. Passwords are fixed by Add, because the tests write them into
 // Asterisk's configuration themselves.
 type MemoryDevices struct {
 	mu       sync.Mutex

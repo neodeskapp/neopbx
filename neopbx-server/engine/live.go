@@ -33,7 +33,14 @@ type CallSnapshot struct {
 	To           Party
 	AnsweredBy   *Party
 	// Ringing lists the ids of the devices that ring now.
-	Ringing    []string
+	Ringing []string
+	// Parties are who talk in the answered call now: two, or three in a
+	// conference of three. A transfer changes them.
+	Parties []Party
+	// Held is set while a party holds the call, from its phone or through
+	// the API; HeldBy names that party.
+	Held       bool
+	HeldBy     *Party
 	StartedAt  time.Time
 	AnsweredAt time.Time
 	EndedAt    time.Time
@@ -49,6 +56,12 @@ const (
 	LiveCallRinging  LiveEventType = "call.ringing"
 	LiveCallAnswered LiveEventType = "call.answered"
 	LiveCallEnded    LiveEventType = "call.ended"
+	// LiveCallHeld and LiveCallResumed follow hold; LiveCallChanged says
+	// the parties changed (a transfer, a merge, a party that left a
+	// conference).
+	LiveCallHeld    LiveEventType = "call.held"
+	LiveCallResumed LiveEventType = "call.resumed"
+	LiveCallChanged LiveEventType = "call.changed"
 	// LiveAsteriskLost and LiveAsteriskRestored carry no call.
 	LiveAsteriskLost     LiveEventType = "asterisk.lost"
 	LiveAsteriskRestored LiveEventType = "asterisk.restored"

@@ -62,6 +62,9 @@ var steps = []step{
 	{"trunks", "two sample trunks from templates, both off, with DIDs from +49 30 23125", seedTrunks},
 	{"call-rules", "DID destinations, inbound and outbound rules, a blocked range, refused ranges, the emergency route", seedCallRules},
 	{"calls", "some calls in the call journal", seedCalls},
+	{"transfers", "calls that were held, transferred blind and attended, and a conference of three, and the call handling settings", seedTransfers},
+	{"presence", "BLF and speed dial keys on two desk phones, a shared department and a pickup rule", seedPresence},
+	{"statuses", "statuses of some people, and forwarding rules, exceptions and a status schedule for extension 200", seedStatuses},
 	{"ring-groups", "two ring groups, a paging group and a DID that rings the support line", seedRingGroups},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 }

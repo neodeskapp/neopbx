@@ -186,7 +186,7 @@ func (a *ringGroupApp) skip(c *engine.Call, id, result string) {
 	if result == resultInCall {
 		a.busy++
 	}
-	c.AddSegment(engine.Segment{Kind: segmentMember, ExtensionID: id, StartedAt: now, EndedAt: now, Result: result})
+	c.AppendSegment(engine.Segment{Kind: segmentMember, ExtensionID: id, StartedAt: now, EndedAt: now, Result: result})
 }
 
 // ring dials the registered devices of a member. It reports false, after
@@ -209,7 +209,7 @@ func (a *ringGroupApp) ring(c *engine.Call, id string, timeout time.Duration) bo
 	}
 	if !m.alive() {
 		m.closed = true
-		c.AddSegment(engine.Segment{Kind: segmentMember, ExtensionID: id, StartedAt: m.start, EndedAt: c.Now(), Result: resultUnavailable})
+		c.AppendSegment(engine.Segment{Kind: segmentMember, ExtensionID: id, StartedAt: m.start, EndedAt: c.Now(), Result: resultUnavailable})
 		return false
 	}
 	a.rings = append(a.rings, m)
@@ -252,7 +252,7 @@ func (a *ringGroupApp) finish(c *engine.Call, m *memberRing, result string) {
 	if result == resultBusy {
 		a.busy++
 	}
-	c.AddSegment(engine.Segment{Kind: segmentMember, ExtensionID: m.id, StartedAt: m.start, EndedAt: c.Now(), Result: result})
+	c.AppendSegment(engine.Segment{Kind: segmentMember, ExtensionID: m.id, StartedAt: m.start, EndedAt: c.Now(), Result: result})
 }
 
 func (a *ringGroupApp) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
@@ -343,7 +343,7 @@ func (a *ringGroupApp) noAnswer(c *engine.Call) {
 		ref := engine.Ref{Kind: engine.DestinationKind(d.Kind), ID: d.ID}
 		app, err := a.rt.next(c, ref, a.hops)
 		if err == nil && app != nil {
-			c.CloseSegment(string(outcome))
+			c.EndRinging(string(outcome))
 			c.Enter(app)
 			return
 		}

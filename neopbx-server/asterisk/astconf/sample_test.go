@@ -25,24 +25,24 @@ func sampleConfig() Config {
 
 	cfg.Devices = []Device{
 		{
-			ID:                "w9c8",
-			Extension:         "100",
-			DisplayName:       "Anna Example (web)",
-			Password:          "test-only-device-password-3",
-			Transport:         TransportWS,
-			Codecs:            []string{"opus", "alaw", "ulaw"},
-			WebRTC:            true,
-			EmergencyCallerID: "+49305550101",
+			ID:             "w9c8",
+			Extension:      "100",
+			DisplayName:    "Anna Example (web)",
+			Password:       "test-only-device-password-3",
+			Transport:      TransportWS,
+			Codecs:         []string{"opus", "alaw", "ulaw"},
+			WebRTC:         true,
+			EmergencyRoute: []EmergencyHop{{TrunkID: "t1", CallerID: "+49305550101"}},
 		},
 		{
-			ID:                "d1a2",
-			Extension:         "100",
-			DisplayName:       "Anna Example",
-			Password:          "test-only;device#password-1",
-			Transport:         TransportUDP,
-			Codecs:            []string{"g722", "alaw", "ulaw"},
-			EmergencyCallerID: "+49305550101",
-			Mailbox:           "100@neopbx",
+			ID:             "d1a2",
+			Extension:      "100",
+			DisplayName:    "Anna Example",
+			Password:       "test-only;device#password-1",
+			Transport:      TransportUDP,
+			Codecs:         []string{"g722", "alaw", "ulaw"},
+			EmergencyRoute: []EmergencyHop{{TrunkID: "t1", CallerID: "+49305550101"}},
+			Mailbox:        "100@neopbx",
 		},
 		{
 			ID:          "d2b3",
@@ -54,9 +54,9 @@ func sampleConfig() Config {
 			SRTP:        true,
 			MaxContacts: 2,
 			MusicOnHold: "jazz",
-			// Its department sends emergency calls through its own trunk.
-			EmergencyTrunkID:  "t4",
-			EmergencyCallerID: "+493023125001",
+			// Its department sends emergency calls through its own trunk
+			// first, then through the server's.
+			EmergencyRoute: []EmergencyHop{{TrunkID: "t4", CallerID: "+493023125001"}, {TrunkID: "t1", CallerID: "+493023125001"}},
 		},
 	}
 	cfg.Trunks = []Trunk{
@@ -120,8 +120,7 @@ func sampleConfig() Config {
 	}
 	cfg.Emergency = Emergency{
 		Countries: []string{"DE"},
-		TrunkID:   "t1",
-		CallerID:  "+49305550100",
+		Route:     []EmergencyHop{{TrunkID: "t1", CallerID: "+49305550100", Chosen: true}, {TrunkID: "t2"}},
 		Aliases:   map[string]string{"0110": "110", "0112": "112"},
 	}
 	cfg.InboundFallback = InboundFallback{
@@ -132,7 +131,13 @@ func sampleConfig() Config {
 	}
 	cfg.Hints = []Hint{
 		{Extension: "101", DeviceIDs: []string{"d2b3"}},
-		{Extension: "100", DeviceIDs: []string{"d1a2", "w9c8"}, Presence: true},
+		{Extension: "100", DeviceIDs: []string{"d1a2", "w9c8"}, Presence: true, CustomState: true, Department: "2"},
+	}
+	cfg.SubscribeScopes = []SubscribeScope{{ID: "s1", Departments: []string{"3", "2"}}}
+	for i := range cfg.Devices {
+		if cfg.Devices[i].ID == "d1a2" {
+			cfg.Devices[i].SubscribeScope = "s1"
+		}
 	}
 	cfg.MusicOnHold = []MusicOnHoldClass{
 		{Name: "jazz", Directory: "/var/lib/neopbx/moh/jazz", Sort: "alpha"},
@@ -154,6 +159,6 @@ func sampleRequiredModules() []string {
 		"res_pjsip_outbound_authenticator_digest", "res_pjsip_outbound_registration",
 		"res_pjsip_pidf_body_generator", "res_pjsip_pubsub", "res_pjsip_registrar",
 		"res_pjsip_sdp_rtp", "res_pjsip_session", "res_pjsip_t38",
-		"res_pjsip_transport_websocket", "res_rtp_asterisk", "res_srtp", "res_stasis",
+		"res_pjsip_transport_websocket", "res_rtp_asterisk", "res_srtp", "res_stasis", "res_stasis_device_state",
 	}
 }

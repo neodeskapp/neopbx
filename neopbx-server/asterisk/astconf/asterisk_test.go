@@ -226,7 +226,7 @@ func TestRealAsterisk(t *testing.T) {
 	// certificate while the test checks that loading was clean.
 	cfg.Trunks = append(cfg.Trunks, Trunk{ID: "t3", Mode: TrunkAddress, Host: provA2.String(), Port: 5061,
 		Transport: TransportTLS, Codecs: []string{"alaw"}, QualifySeconds: -1})
-	cfg.Emergency.TrunkID = "t2"
+	cfg.Emergency.Route = []EmergencyHop{{TrunkID: "t2", CallerID: "+49305550100"}}
 	cfg.InboundFallback.TrunkID = "t2"
 	cfg.System.TLSCAFile = "/etc/neopbx/tls/ca.pem"
 	// ARI is reached from the host on the container's address on network
@@ -401,8 +401,11 @@ func TestRealAsterisk(t *testing.T) {
 	}
 	mustContain(t, "HTTP", c.cli("http show status"), astA.String()+":8088", "/ari", "/ws")
 	mustContain(t, "music on hold", c.cli("moh show classes"), "Class: default", "Class: jazz")
-	mustContain(t, "hints", c.cli("core show hints"), "100@neopbx-hints", "101@neopbx-hints",
-		"CustomPresence:100")
+	mustContain(t, "hints", c.cli("core show hints"), "100@neopbx-hints-d2", "101@neopbx-hints ",
+		"Stasis:ext-100", "CustomPresence:")
+	mustContain(t, "hint 100", c.cli("dialplan show 100@neopbx-hints-d2"), "CustomPresence:100")
+	mustContain(t, "subscribe scope", c.cli("dialplan show neopbx-blf-s1"),
+		"Include =>        'neopbx-hints-d2'", "Include =>        'neopbx-hints-d3'")
 	for _, ctx := range []string{DeviceContext, TrunkContext, HintContext, FailsafeDeviceContext,
 		FailsafeEmergencyContext, FailsafeInboundContext} {
 		mustContain(t, "dialplan "+ctx, c.cli("dialplan show "+ctx), "'"+ctx+"' created by 'pbx_config'")
@@ -483,11 +486,11 @@ func TestRealAsterisk(t *testing.T) {
 	full := c.file("/var/log/asterisk/full.log")
 	for _, want := range []*regexp.Regexp{
 		regexp.MustCompile(`Executing \[110@neopbx-devices:1\] Stasis\(.*"neopbx,device"\)`),
-		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:4\] Set\(.*"CALLERID\(num\)=\+49305550100"\)`),
-		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:6\] Dial\(.*"PJSIP/110@trk-t2"\)`),
+		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:\d+\] Set\(.*"CALLERID\(num\)=\+49305550100"\)`),
+		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:\d+\] Dial\(.*"PJSIP/110@trk-t2"\)`),
 		// An outside-line 0 before 112 goes out as 112.
 		regexp.MustCompile(`Executing \[0112@neopbx-failsafe-devices:1\] Goto\(.*"neopbx-failsafe-emergency,112,1"\)`),
-		regexp.MustCompile(`Executing \[112@neopbx-failsafe-emergency:6\] Dial\(.*"PJSIP/112@trk-t2"\)`),
+		regexp.MustCompile(`Executing \[112@neopbx-failsafe-emergency:\d+\] Dial\(.*"PJSIP/112@trk-t2"\)`),
 		regexp.MustCompile(`Executing \[4930555@neopbx-trunks:1\] Stasis\(.*"neopbx,trunk"\)`),
 		regexp.MustCompile(`Executing \[inbound-calls@neopbx-trunks:1\] Stasis\(.*"neopbx,trunk"\)`),
 		regexp.MustCompile(`Executing \[inbound-calls@neopbx-trunks:2\] GotoIf\(.*\?neopbx-failsafe-inbound,s,1"\)`),

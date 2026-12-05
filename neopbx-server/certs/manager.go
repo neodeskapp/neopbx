@@ -155,6 +155,11 @@ type acmeState struct {
 	// after a failure or the end of a rate limit.
 	NotBefore   time.Time `json:"not_before"`
 	RateLimited bool      `json:"rate_limited"`
+	// Directory is the URL of the directory that issued the ACME
+	// certificate on disk. When the setting names another directory (from
+	// Let's Encrypt's staging to its production), that certificate is
+	// replaced. "" for a certificate from before this field: it stays.
+	Directory string `json:"directory,omitempty"`
 }
 
 // NewManager makes a manager. Start loads the certificates and runs it.

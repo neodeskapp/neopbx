@@ -101,10 +101,10 @@ func (c *Call) MarkAnswered(leg *Leg, segment string) {
 	c.publish(LiveCallAnswered)
 }
 
-// AddSegment adds a finished stretch to the journal record, such as one
-// member of a ring group that rang and did not answer. It leaves the open
-// segment alone.
-func (c *Call) AddSegment(s Segment) {
+// AppendSegment adds a finished stretch to the journal record, such as
+// one member of a ring group that rang and did not answer. It leaves the
+// open segment alone.
+func (c *Call) AppendSegment(s Segment) {
 	c.rec.Segments = append(c.rec.Segments, s)
 	c.dirty = true
 }
@@ -122,11 +122,11 @@ func (c *Call) NameCallee(name string) {
 // for a call from a device, the number for a call from outside.
 func (c *Call) From() Party { return c.rec.From }
 
-// CloseSegment closes the open journal segment with a result and leaves
+// EndRinging closes the open journal segment with a result and leaves
 // the ringing state, so the application the call enters next opens its
 // own segments: a ring group hands an unanswered call to its no-answer
 // destination this way.
-func (c *Call) CloseSegment(result string) {
+func (c *Call) EndRinging(result string) {
 	c.closeSegment(result)
 	if c.state == CallRinging {
 		c.state = CallRouting

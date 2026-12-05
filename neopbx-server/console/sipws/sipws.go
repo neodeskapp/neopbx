@@ -8,8 +8,8 @@
 //
 // The route POST /api/webcaller/credentials hands a signed-in person the
 // SIP user and password of their own web device, which expire
-// (CredentialTTL). Devices is where they come from; the phase 1 store
-// provides it, MemoryDevices stands in until then.
+// (CredentialTTL). Devices is where they come from; core calling's store
+// provides it, MemoryDevices stands in for tests.
 //
 // What the socket enforces:
 //

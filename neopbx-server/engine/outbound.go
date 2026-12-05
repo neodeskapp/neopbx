@@ -36,8 +36,10 @@ func (o *OutboundDial) Name() string { return "outbound_dial" }
 
 // Enter tries the first trunk.
 func (o *OutboundDial) Enter(c *Call) {
-	caller := c.Caller().Channel
-	c.Do("ring caller", func(ctx context.Context, p asterisk.Port) error { return p.Ring(ctx, caller) })
+	if !c.bridgeMOH {
+		caller := c.Caller().Channel
+		c.Do("ring caller", func(ctx context.Context, p asterisk.Port) error { return p.Ring(ctx, caller) })
+	}
 	o.tryNext(c)
 }
 
@@ -196,6 +198,7 @@ func (c *Call) DialTrunk(choice TrunkChoice, anonymous bool) (*Leg, error) {
 		}
 	}
 	vars["CALLERID(pres)"], vars["CONNECTEDLINE(pres)"] = pres, pres
+	vars[asterisk.TransferHandlingVar] = asterisk.TransferHandlingARI
 	if choice.CallerID == "" {
 		delete(vars, "CONNECTEDLINE(num)")
 	}
