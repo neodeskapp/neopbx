@@ -35,13 +35,16 @@ var staticFiles = map[string]struct {
 	comment  string
 	sections []staticSection
 }{
-	"acl.conf":              {comment: "No named ACLs. Endpoints and ARI carry their own rules."},
-	"ccss.conf":             {comment: "Call completion keeps Asterisk's defaults.", sections: []staticSection{{name: "general"}}},
-	"chan_websocket.conf":   {comment: "No WebSocket media channels are configured."},
-	"features.conf":         {comment: "The call engine does transfers, parking and pickup; Asterisk's feature codes keep their defaults.", sections: []staticSection{{name: "general"}}},
-	"manager.conf":          {comment: "The manager interface (AMI) is off. NeoPBX uses ARI.", sections: []staticSection{{name: "general", options: [][2]string{{"enabled", "no"}, {"webenabled", "no"}}}}},
-	"pjproject.conf":        {comment: "PJPROJECT keeps its defaults."},
-	"pjsip_notify.conf":     {comment: "No NOTIFY types yet. Phone provisioning adds them."},
+	"acl.conf":            {comment: "No named ACLs. Endpoints and ARI carry their own rules."},
+	"ccss.conf":           {comment: "Call completion keeps Asterisk's defaults.", sections: []staticSection{{name: "general"}}},
+	"chan_websocket.conf": {comment: "No WebSocket media channels are configured."},
+	"features.conf":       {comment: "The call engine does transfers, parking and pickup; Asterisk's feature codes keep their defaults.", sections: []staticSection{{name: "general"}}},
+	"manager.conf":        {comment: "The manager interface (AMI) is off. NeoPBX uses ARI.", sections: []staticSection{{name: "general", options: [][2]string{{"enabled", "no"}, {"webenabled", "no"}}}}},
+	"pjproject.conf":      {comment: "PJPROJECT keeps its defaults."},
+	"pjsip_notify.conf": {comment: "NOTIFY types for desk phones (docs/provisioning.md).", sections: []staticSection{
+		{name: "neopbx-check-sync", options: [][2]string{{"Event", "check-sync;reboot=false"}}},
+		{name: "neopbx-reboot", options: [][2]string{{"Event", "check-sync;reboot=true"}}},
+	}},
 	"res_fax.conf":          {comment: "Fax keeps Asterisk's defaults.", sections: []staticSection{{name: "general"}}},
 	"res_stun_monitor.conf": {comment: "No STUN monitor. The STUN server for ICE is in rtp.conf.", sections: []staticSection{{name: "general"}}},
 	"stasis.conf":           {comment: "Stasis keeps Asterisk's defaults."},
