@@ -21,6 +21,7 @@ type testRegistrar struct {
 	t      testing.TB
 	addr   string
 	realm  string
+	alg    string // digest algorithm of the challenges, MD5 unless set
 	users  map[string]string
 	ua     *sipgo.UserAgent
 	client *sipgo.Client
@@ -80,7 +81,7 @@ func (r *testRegistrar) authorized(req *sip.Request, tx sip.ServerTransaction) (
 	nonce := fmt.Sprintf("nonce%d", r.nonce)
 	r.mu.Unlock()
 	challenge := func() {
-		chal := digest.Challenge{Realm: r.realm, Nonce: nonce, Algorithm: "MD5", QOP: []string{"auth"}}
+		chal := digest.Challenge{Realm: r.realm, Nonce: nonce, Algorithm: r.algorithm(), QOP: []string{"auth"}}
 		res := sip.NewResponseFromRequest(req, 401, "Unauthorized", nil)
 		res.AppendHeader(sip.NewHeader("WWW-Authenticate", chal.String()))
 		_ = tx.Respond(res)
@@ -93,6 +94,10 @@ func (r *testRegistrar) authorized(req *sip.Request, tx sip.ServerTransaction) (
 	cred, err := digest.ParseCredentials(h.Value())
 	if err != nil {
 		respond(tx, req, 400, "Bad Authorization")
+		return "", false
+	}
+	if cred.Algorithm != r.algorithm() {
+		respond(tx, req, 400, "Wrong Digest Algorithm")
 		return "", false
 	}
 	pw, ok := r.users[cred.Username]
@@ -130,6 +135,23 @@ func (r *testRegistrar) handleRegister(req *sip.Request, tx sip.ServerTransactio
 		res.AppendHeader(c)
 	}
 	_ = tx.Respond(res)
+}
+
+// ChallengeWith sets the digest algorithm of the registrar's challenges,
+// such as SHA-256.
+func (r *testRegistrar) ChallengeWith(alg string) {
+	r.mu.Lock()
+	r.alg = alg
+	r.mu.Unlock()
+}
+
+func (r *testRegistrar) algorithm() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.alg == "" {
+		return "MD5"
+	}
+	return r.alg
 }
 
 // Addr is the registrar's host:port.

@@ -433,6 +433,24 @@ func TestRegister(t *testing.T) {
 	}
 }
 
+func TestRegisterSHA256(t *testing.T) {
+	t.Parallel()
+	reg := phonefarm.NewTestRegistrar(t, map[string]string{"alice": "secret-a"})
+	reg.ChallengeWith("SHA-256")
+	f := phonefarm.New(t, phonefarm.WithRegistrar(reg.Addr()))
+	ctx := f.Context()
+	alice := f.Phone("alice", phonefarm.Password("secret-a"))
+	must(t, alice.Register(ctx))
+	if got := reg.Binding("alice"); got != alice.URI() {
+		t.Fatalf("binding is %q, want %q", got, alice.URI())
+	}
+	wrong := f.Phone("alice", phonefarm.Password("wrong"))
+	var se *phonefarm.StatusError
+	if err := wrong.Register(ctx); !errors.As(err, &se) || se.Code != 403 {
+		t.Fatalf("wrong password gives %v, want 403", err)
+	}
+}
+
 func TestSubscribeMWI(t *testing.T) {
 	t.Parallel()
 	reg := phonefarm.NewTestRegistrar(t, map[string]string{"alice": "secret-a"})
