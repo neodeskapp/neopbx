@@ -257,6 +257,14 @@ func TestProviderAccountRulesLinkByEmailRefuseCollisionsAndWithoutProvisioning(t
 		if a := s.client("192.0.2.62").do("POST", "/api/auth/login", map[string]any{"username": "ben", "password": "ben-password"}); a.status != 401 {
 			t.Errorf("password after linking: %d", a.status)
 		}
+		// An account with a system role is never linked by its address
+		adminID := s.addUser(owner, "sina", dept, "user")
+		owner.do("PATCH", "/api/users/"+adminID, map[string]any{"email": "sina.berg@fernhill.test"}).want(t, 200, "admin email")
+		owner.do("PUT", "/api/users/"+adminID+"/system-role", map[string]any{"role": "system_admin"}).want(t, 200, "system admin")
+		sina := fakeoidc.Person{Subject: "sub-sina", Username: "sina.berg", Email: "sina.berg@fernhill.test", EmailVerified: true, Name: "Sina Berg"}
+		if a := providerSignIn(t, s.client("192.0.2.66"), p, id, sina); a.header.Get("Location") != "/login?error=no_account" {
+			t.Errorf("a system admin's address linked: %s", a.header.Get("Location"))
+		}
 		// Provisioning on, but the name belongs to a local account
 		owner.do("PATCH", "/api/settings/oidc/providers/"+id, map[string]any{"auto_provision": true, "link_by_email": false}).want(t, 200, "provision")
 		s.addUser(owner, "mira.novak", dept, "user")
@@ -336,6 +344,11 @@ func TestProviderSettingsCheckPermissionsAndSystemRoleRules(t *testing.T) {
 		if a := sina.do("PATCH", "/api/settings/oidc/providers/"+id, map[string]any{"group_map": rules}); a.status != 403 || a.code() != "only_owner_assigns" {
 			t.Errorf("a system admin maps a system role: %d %s", a.status, a.raw)
 		}
+		created := map[string]any{"name": "Second Login", "issuer_url": p.URL, "client_id": p.ClientID, "allowed_networks": []string{"127.0.0.1"},
+			"group_map": rules}
+		if a := sina.do("POST", "/api/settings/oidc/providers", created); a.status != 403 || a.code() != "only_owner_assigns" {
+			t.Errorf("a system admin adds a provider that maps a system role: %d %s", a.status, a.raw)
+		}
 		owner.do("PATCH", "/api/settings/oidc/providers/"+id, map[string]any{"group_map": rules}).want(t, 200, "the owner maps it")
 		// The system admin may still change other things, and keeps the rule
 		sina.do("PATCH", "/api/settings/oidc/providers/"+id, map[string]any{"name": "Renamed"}).want(t, 200, "rename")
@@ -411,7 +424,9 @@ func TestProviderSignOutAndStepUp(t *testing.T) {
 		if at == nil {
 			t.Error("no step-up stored")
 		}
-		// Someone else at the provider does not step this session up
+		// Someone else at the provider does not step this session up, not
+		// even one with an account of their own here
+		providerSignIn(t, s.client("192.0.2.91"), p, id, ben)
 		a = c.do("GET", "/api/auth/oidc/step-up?return_to=/account", nil)
 		p.Next(ben)
 		back = browse(t, a.header.Get("Location"))
