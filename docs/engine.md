@@ -68,6 +68,23 @@ client dials again with a growing pause. After each connect it subscribes the ap
 `endpoint:PJSIP` again (for registration events) and sends `ConnectionRestored`, also after the
 first connect.
 
+What Asterisk 24.0.0 does, checked with the integration tests and the samples in
+`asterisk/ari/testdata/asterisk-24.0.0`, and what the fake does the same way:
+
+- `Originate` to an endpoint that does not exist or has no registered contact fails at once with
+  status 500 ("Allocation failed"), which is `ErrFailed`. No channel is made.
+- A dial that fails or is cancelled sends no final `Dial` event. The cause of
+  `ChannelHangupRequest` and `ChannelDestroyed` says why (17 busy, 18 no response, 21 declined).
+- A hang-up through ARI sends `ChannelHangupRequest` with `soft` set and cause 32; only
+  `ChannelDestroyed` carries the cause that was asked for.
+- Hanging up a channel in a bridge sends `ChannelHangupRequest`, `ChannelLeftBridge`, `StasisEnd`
+  and `ChannelDestroyed`, in that order (with a `ChannelVarset` for `STASISSTATUS` before the
+  last).
+- ARI takes the media of a playback as one comma-separated parameter, so a media URI must not
+  contain a comma. The client refuses one with `ErrInvalid`.
+- Channels stay in the application while no client is connected, and are still there after the
+  reconnect.
+
 What happens to calls while the connection is down:
 
 - Asterisk keeps every channel and bridge of the application. Answered calls go on talking.
