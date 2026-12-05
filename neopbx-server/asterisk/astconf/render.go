@@ -407,11 +407,11 @@ func renderDevices(cfg Config) *confWriter {
 			w.set("mailboxes", d.Mailbox)
 			w.setBool("mwi_subscribe_replaces_unsolicited", true)
 		}
-		if ecid := orDefault(d.EmergencyCallerID, cfg.Emergency.CallerID); ecid != "" {
-			w.set("set_var", EmergencyCallerIDVar+"="+ecid)
-		}
-		if d.EmergencyTrunkID != "" {
-			w.set("set_var", EmergencyTrunkVar+"="+TrunkEndpoint(d.EmergencyTrunkID))
+		for i, hop := range d.EmergencyRoute {
+			w.set("set_var", fmt.Sprintf("%s%d=%s", EmergencyTrunkVar, i+1, TrunkEndpoint(hop.TrunkID)))
+			if hop.CallerID != "" {
+				w.set("set_var", fmt.Sprintf("%s%d=%s", EmergencyCallerIDVar, i+1, hop.CallerID))
+			}
 		}
 
 		w.section(name)

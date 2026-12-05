@@ -144,6 +144,10 @@ func TestFirstDeviceToAnswerWins(t *testing.T) {
    listener on 5061 with a throwaway certificate that names Asterisk's and the test process's
    addresses and is its own authority.
 
+`Setup.Configure` changes the configuration before Asterisk starts, once the simulator runs. A
+test that takes the configuration from the store puts calling.Part's output in there; its devices
+carry the store's passwords in `Device.Password`, and its trunks must still point at the simulator.
+
 What a test can do with the `*calls.PBX`:
 
 | Method | What it does |
@@ -198,7 +202,7 @@ form; the simulator turns them into E.164 before it looks at them, and records t
 
 | Number | Behaviour | Helper |
 |---|---|---|
-| `110`, `112` | the emergency sink: answers, plays `EmergencyTone` (2800 Hz) and records the caller; with `Options.EmergencyOperator` it rings that phone instead of the tone | |
+| `110`, `112` | the emergency sink: answers, plays `EmergencyTone` (2800 Hz) and records the caller; with `Options.EmergencyOperator` it rings that phone instead of the tone; with `Options.RefuseEmergency` it refuses calls through that trunk with `RefuseEmergencyCode` (503 by default) | |
 | `+49 30 555 1 hhhh` | answers and plays a tone of `hhhh` Hz (one of the phone farm's tones) | `ToneNumber(hz)` |
 | `+49 30 555 2 xxx` | rings until the caller gives up | `RingingNumber(n)` |
 | `+49 30 555 3 xxx` | busy (486) | `BusyNumber(n)` |
@@ -244,6 +248,7 @@ result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Record
 | `calls/connection_test.go` | the engine loses ARI during a call and gets it back (the call goes on, new calls take the failsafe), a call that ended meanwhile is cleaned up, a new engine clears calls it does not know, registrations reach the engine once the first device exists |
 | `calls/routing_test.go` | with `Setup.Routing` (`calls.SimRouting`): a DID call with audio both ways, an outbound call with the caller ID in the trunk's format, an anonymous call, failover on 503 and none on 486, a blocked number, an emergency call from a barred device, the trunk call limit ([calling.md](calling.md)) |
 | `calls/failsafe_test.go` | with the engine stopped: an emergency call reaches the emergency trunk with the device's or the server's caller ID and audio both ways, other numbers are refused, inbound calls through either trunk ring the fallback with audio |
+| `calls/store_failsafe_test.go` | with the engine stopped and the configuration calling.Part writes from a store: an emergency call through a department's own trunk on a server without one (in the 0112 form), the next trunk after a 503, and the server's trunk once it has one |
 | `calls/sandbox_test.go` | the guard |
 | `calls/browsercalls` | the web caller in Chromium: calls both ways, hold, keys, mute, two tabs, a dropped socket, sign-out ([web-caller.md](web-caller.md)) |
 | `carriersim/sim_test.go` | the simulator: tone, ringing, busy and failing numbers, number formats, the emergency sink with and without operator, phones calling each other, both trunks and every caller ID format |

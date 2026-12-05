@@ -59,6 +59,12 @@ type Trunk struct {
 	// "to" or "header" (InboundHeader names it).
 	InboundSource string
 	InboundHeader string
+	// HidesCallerID is true when the trunk sets the From user to its own
+	// login and sends no P-Asserted-Identity (from_user without send_pai):
+	// the provider sees the trunk's number whatever caller ID a call asks
+	// for. Emergency calls try such a trunk after the others (decision
+	// P42).
+	HidesCallerID bool
 	// Default is where calls to a number of the trunk that no DID knows
 	// go; empty refuses them with RefuseCause (default 1, unallocated,
 	// which Asterisk sends as 404).

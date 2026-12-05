@@ -341,7 +341,10 @@ func TestTrunksDIDsAndRules(t *testing.T) {
 		wantProblem(t, f.try(func(tx *store.Tx) error { return f.s.DeleteTrunk(f.ctx, tx, a) }), ErrTrunkInUse)
 
 		// A department's outbound rule may use only the trunks the
-		// department may use.
+		// department may use: not one assigned to another department.
+		f.tx(func(tx *store.Tx) error {
+			return f.s.SetTrunkDepartments(f.ctx, tx, a, []TrunkDepartment{{DepartmentID: f.main}})
+		})
 		rule := OutboundRule{DepartmentID: &f.sales, Name: "Sales out", TrunkIDs: []string{idText(a)}}
 		wantProblem(t, f.try(func(tx *store.Tx) error { _, err := f.s.CreateOutboundRule(f.ctx, tx, rule); return err }), ErrTrunkNotAssigned)
 		f.tx(func(tx *store.Tx) error {
@@ -357,8 +360,10 @@ func TestTrunksDIDsAndRules(t *testing.T) {
 		if len(mainRules) != 1 || mainRules[0].Name != "All" || len(salesRules) != 2 {
 			t.Fatalf("main sees %v, sales sees %v", mainRules, salesRules)
 		}
+		// Sales sees its own trunk and Plusnet, which is assigned to no
+		// department.
 		trunks, _, _ := ListTrunks(f.ctx, db, access.Scope{IDs: []int64{f.sales}}, 10, 0)
-		if len(trunks) != 1 || trunks[0].ID != a || trunks[0].Departments[0].CallLimit != 2 {
+		if len(trunks) != 2 || trunks[0].ID != a || trunks[0].Departments[0].CallLimit != 2 || trunks[1].ID != plus {
 			t.Fatalf("sales trunks %+v", trunks)
 		}
 		// Deleting a DID and then the trunk takes the trunk out of the
@@ -414,5 +419,66 @@ func TestRefusedRangesAndEmergencySettings(t *testing.T) {
 		}
 		// The emergency trunk cannot go.
 		wantProblem(t, f.try(func(tx *store.Tx) error { return f.s.DeleteTrunk(f.ctx, tx, trunk) }), ErrTrunkInUse)
+	})
+}
+
+// One rule decides which department may use a trunk, and the lists, the
+// reads, the checks and the engine all follow it (#241): a trunk assigned
+// to no department is open to every department in single-company mode and
+// to none in multi-company mode.
+func TestTrunkAccessFollowsOneRule(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		open := f.genericTrunk("Unassigned")
+		mainOnly := f.genericTrunk("Main only")
+		f.tx(func(tx *store.Tx) error {
+			return f.s.SetTrunkDepartments(f.ctx, tx, mainOnly, []TrunkDepartment{{DepartmentID: f.main}})
+		})
+		sales := access.Scope{IDs: []int64{f.sales}}
+		check := func(multi bool, wantOpen bool) {
+			t.Helper()
+			f.tx(func(tx *store.Tx) error { return access.SetMultiCompany(f.ctx, tx, multi) })
+			list, total, err := ListTrunks(f.ctx, db, sales, 10, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			sees := total == 1 && len(list) == 1 && list[0].ID == open
+			if wantOpen != sees || (!wantOpen && total != 0) {
+				t.Errorf("multi %v: sales lists %+v (%d)", multi, list, total)
+			}
+			tr, _ := GetTrunk(f.ctx, db, open)
+			if TrunkVisible(tr, sales, multi) != wantOpen {
+				t.Errorf("multi %v: visible %v", multi, !wantOpen)
+			}
+			if err := TrunkUsableBy(f.ctx, db, open, f.sales); (err == nil) != wantOpen {
+				t.Errorf("multi %v: usable %v", multi, err)
+			}
+			rule := OutboundRule{DepartmentID: &f.sales, Name: "Sales out", TrunkIDs: []string{idText(open)}}
+			err = f.try(func(tx *store.Tx) error { _, err := f.s.CreateOutboundRule(f.ctx, tx, rule); return err })
+			if (err == nil) != wantOpen {
+				t.Errorf("multi %v: sales rule on the unassigned trunk: %v", multi, err)
+			}
+			// The engine takes the same view from the directory.
+			r, err := f.s.Directory().Routing(f.ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r.MultiCompany != multi || len(r.Trunks[idText(open)].Departments) != 0 {
+				t.Errorf("multi %v: routing %v %+v", multi, r.MultiCompany, r.Trunks[idText(open)])
+			}
+			// The other department's trunk is never open to Sales.
+			if err := TrunkUsableBy(f.ctx, db, mainOnly, f.sales); !errors.Is(err, ErrTrunkNotAssigned) {
+				t.Errorf("multi %v: Main's trunk usable by Sales: %v", multi, err)
+			}
+			f.s.Changed()
+		}
+		check(false, true)
+		// Multi-company mode needs separate number ranges for Main.
+		f.tx(func(tx *store.Tx) error {
+			d, _, _ := access.GetDepartment(f.ctx, tx, f.main)
+			d.NumberRangeStart, d.NumberRangeEnd = "200", "299"
+			return access.UpdateDepartment(f.ctx, tx, d)
+		})
+		check(true, false)
 	})
 }
