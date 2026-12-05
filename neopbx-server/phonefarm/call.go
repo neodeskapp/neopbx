@@ -902,6 +902,30 @@ func (c *Call) HoldInactive(ctx context.Context) error { return c.reinvite(ctx, 
 func (c *Call) Resume(ctx context.Context) error { return c.reinvite(ctx, SendRecv) }
 
 func (c *Call) reinvite(ctx context.Context, dir Direction) error {
+	// Both sides may send a re-INVITE at once, as when Asterisk updates
+	// the connected line just as the phone holds; the far side then
+	// answers 491. A phone tries again after a random pause (RFC 3261
+	// section 14.1): 2.1 to 4 s when it made the dialog, else up to 2 s.
+	for attempt := 0; ; attempt++ {
+		err := c.reinviteOnce(ctx, dir)
+		var se *StatusError
+		if attempt >= 3 || !errors.As(err, &se) || se.Code != 491 {
+			return err
+		}
+		pause := time.Duration(rand.Int64N(int64(2 * time.Second)))
+		if !c.incoming {
+			pause += 2100 * time.Millisecond
+		}
+		c.logf("re-INVITE got 491, again in %v", pause.Round(time.Millisecond))
+		select {
+		case <-ctx.Done():
+			return err
+		case <-time.After(pause):
+		}
+	}
+}
+
+func (c *Call) reinviteOnce(ctx context.Context, dir Direction) error {
 	if err := c.established(); err != nil {
 		return err
 	}
@@ -992,6 +1016,11 @@ func (p *Phone) handleReInvite(req *sip.Request, tx sip.ServerTransaction) {
 	c.mu.Lock()
 	media := c.media
 	busy := c.reinviting
+	if p.pending.Add(-1) >= 0 {
+		busy = true
+	} else {
+		p.pending.Store(0)
+	}
 	c.mu.Unlock()
 	if busy {
 		respond(tx, req, 491, "Request Pending")

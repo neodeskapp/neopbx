@@ -172,8 +172,10 @@ check "the build's layout passes" yes "$(yes_no check_tarball "$evil/t.tar.gz")"
 echo nope >"$evil/n.tar.gz"
 check "a file that is no tarball is refused" no "$(yes_no check_tarball "$evil/n.tar.gz")"
 
+# main pins a build after every publish (native-pins.yml): clear the pin
+# for this check (#288).
 FROM="" DOWNLOAD=true
-out=$( (get_build) 2>&1)
+out=$( (PIN_VERSION=""; get_build) 2>&1)
 check "--download without a pinned build is refused" yes "$(grep -q 'pins no build to download yet' <<<"$out" && echo yes || echo no)"
 
 # registry_get with a registry that answers from files

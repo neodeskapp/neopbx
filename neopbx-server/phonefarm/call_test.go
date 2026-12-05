@@ -180,6 +180,20 @@ func TestHoldAndResume(t *testing.T) {
 	}
 }
 
+// A re-INVITE that crosses one of the far side's gets 491; the phone tries
+// again after a pause, as RFC 3261 says, and the hold goes through.
+func TestHoldIsSentAgainAfterRequestPending(t *testing.T) {
+	t.Parallel()
+	f := phonefarm.New(t)
+	ctx := f.Context()
+	alice := f.Phone("alice")
+	bob := f.Phone("bob", phonefarm.Configure(func(c *phonefarm.Config) { c.PendingReInvites = 1 }))
+	out, in := connect(t, ctx, alice, bob)
+	must(t, out.Hold(ctx))
+	must(t, in.WaitRemoteHold(ctx, true))
+	must(t, in.HearsSilence(ctx))
+}
+
 // TestFailedHoldKeepsAudio checks that a hold whose re-INVITE fails leaves
 // the call as it was: the phone keeps sending and can hold again.
 func TestFailedHoldKeepsAudio(t *testing.T) {
