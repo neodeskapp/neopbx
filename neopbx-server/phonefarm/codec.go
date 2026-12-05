@@ -1,14 +1,18 @@
 package phonefarm
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/audio"
+)
 
 // Codec names an audio codec as it appears in SDP (the encoding name of an
 // rtpmap line).
 type Codec string
 
-// Codecs the farm knows. PCMU and PCMA work now. G722 and Opus are named so
-// options can already list them; a phone configured with them fails to start
-// until they are built.
+// Codecs the farm knows. PCMU, PCMA and G722 work. Opus is named so options
+// can already list it; a phone configured with it fails to start until it
+// is built.
 const (
 	PCMU Codec = "PCMU"
 	PCMA Codec = "PCMA"
@@ -37,7 +41,9 @@ func newAudioCodec(c Codec) (audioCodec, error) {
 		return g711{name: PCMU, pt: 0, enc: linearToULaw, dec: &ulawTable}, nil
 	case PCMA:
 		return g711{name: PCMA, pt: 8, enc: linearToALaw, dec: &alawTable}, nil
-	case G722, Opus:
+	case G722:
+		return &g722{enc: audio.NewG722Encoder(), dec: audio.NewG722Decoder()}, nil
+	case Opus:
 		return nil, fmt.Errorf("phonefarm: codec %s is not built yet", c)
 	}
 	return nil, fmt.Errorf("phonefarm: unknown codec %q", c)
@@ -161,4 +167,39 @@ func alawToLinear(a byte) int16 {
 		return int16(t)
 	}
 	return int16(-t)
+}
+
+// g722 is G.722 at 64 kbit/s (package audio, the spandsp algorithm). The
+// farm makes and analyses audio at 8 kHz, so it sends each 8 kHz sample
+// twice as two 16 kHz samples, halfway between its neighbours, and
+// receives the average of each pair: enough for tones and the level of
+// speech, which is what the farm checks. An instance keeps the state of
+// one stream in each direction.
+type g722 struct {
+	enc  *audio.G722Encoder
+	dec  *audio.G722Decoder
+	prev int16
+	wide []int16
+}
+
+func (g *g722) codec() Codec       { return G722 }
+func (g *g722) payloadType() uint8 { return 9 }
+func (g *g722) clockRate() int     { return 8000 }
+func (g *g722) sampleRate() int    { return 16000 }
+
+func (g *g722) encode(dst []byte, pcm []int16) []byte {
+	g.wide = g.wide[:0]
+	for _, s := range pcm {
+		g.wide = append(g.wide, int16((int32(g.prev)+int32(s))/2), s)
+		g.prev = s
+	}
+	return g.enc.Encode(dst, g.wide)
+}
+
+func (g *g722) decode(dst []int16, payload []byte) []int16 {
+	g.wide = g.dec.Decode(g.wide[:0], payload)
+	for i := 0; i+1 < len(g.wide); i += 2 {
+		dst = append(dst, int16((int32(g.wide[i])+int32(g.wide[i+1]))/2))
+	}
+	return dst
 }

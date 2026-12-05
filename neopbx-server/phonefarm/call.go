@@ -1091,6 +1091,30 @@ func (c *Call) HearsOtherAudio(ctx context.Context) error {
 	return m.an.hearsUnknown(ctx, c.who())
 }
 
+// Level is the loudness of one 20 ms block the phone received.
+type Level struct {
+	At time.Time
+	// RMS is the block's root mean square in 16-bit sample units.
+	RMS float64
+}
+
+// Levels returns the level of every 20 ms block of the last five seconds
+// the phone received in this call, oldest first. A test compares them with
+// the file a prompt was played from.
+func (c *Call) Levels() []Level {
+	m := c.currentMedia()
+	if m == nil {
+		return nil
+	}
+	m.an.mu.Lock()
+	defer m.an.mu.Unlock()
+	out := make([]Level, len(m.an.frames))
+	for i, f := range m.an.frames {
+		out[i] = Level{At: f.at, RMS: f.level}
+	}
+	return out
+}
+
 // SetTone changes the frequency this phone plays in this call.
 func (c *Call) SetTone(freq float64) { c.PlayTones(freq) }
 

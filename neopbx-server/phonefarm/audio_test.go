@@ -65,7 +65,7 @@ func TestToneTable(t *testing.T) {
 }
 
 func TestToneSurvivesG711(t *testing.T) {
-	for _, name := range []Codec{PCMU, PCMA} {
+	for _, name := range []Codec{PCMU, PCMA, G722} {
 		codec, err := newAudioCodec(name)
 		if err != nil {
 			t.Fatal(err)
@@ -73,8 +73,12 @@ func TestToneSurvivesG711(t *testing.T) {
 		for _, f := range Tones {
 			o := oscillator{rate: 8000}
 			pcm := make([]int16, 160)
-			o.fill(pcm, f)
-			got := codec.decode(nil, codec.encode(nil, pcm))
+			// G.722's filters and predictors need a few blocks to settle
+			var got []int16
+			for range 5 {
+				o.fill(pcm, f)
+				got = codec.decode(nil, codec.encode(nil, pcm))
+			}
 			if s := toneShare(got, 8000, f); s < 0.95 {
 				t.Errorf("%s: %.0f Hz keeps only %.2f of the energy", name, f, s)
 			}

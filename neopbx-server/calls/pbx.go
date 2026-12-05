@@ -66,6 +66,10 @@ type Device struct {
 	// EmergencyCallerID is the number the failsafe sends with this
 	// device's emergency calls; empty means Setup.EmergencyCallerID.
 	EmergencyCallerID string
+	// Codecs are the device's codecs in Asterisk's names, best first: the
+	// endpoint allows them and the phone offers them. Empty means ulaw
+	// and alaw.
+	Codecs []string
 }
 
 // Setup describes the phone system of one test.
@@ -90,7 +94,31 @@ type Setup struct {
 	// PhoneTimeout is how long the contexts from Context last; zero means
 	// 15 seconds.
 	PhoneTimeout time.Duration
+	// Resolve answers numbers before the directory does, for destinations
+	// a test brings along with its Route.
+	Resolve func(number string) (engine.Destination, bool)
+	// Route picks the application for a destination; nil is the
+	// engine's default.
+	Route engine.Route
+	// Uploads are more files for the Asterisk container, such as prompts.
+	Uploads []sandbox.Upload
 }
+
+// resolver is the directory of a test with Setup.Resolve in front.
+type resolver struct {
+	*engine.MemoryDirectory
+	resolve func(number string) (engine.Destination, bool)
+}
+
+func (r resolver) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
+	if d, ok := r.resolve(number); ok {
+		return d, nil
+	}
+	return r.MemoryDirectory.ResolveNumber(ctx, number)
+}
+
+// farmCodecs maps Asterisk's codec names to the phone farm's.
+var farmCodecs = map[string]phonefarm.Codec{"ulaw": phonefarm.PCMU, "alaw": phonefarm.PCMA, "g722": phonefarm.G722}
 
 // DefaultEmergencyCallerID is the server's emergency caller ID when the
 // setup names none.
@@ -208,10 +236,10 @@ func Start(t *testing.T, s Setup) *PBX {
 	music := sandbox.ToneWAV(MusicOnHoldTones, 10*time.Second)
 	p.Asterisk = sandbox.StartAsterisk(t, sandbox.AsteriskSpec{
 		Role: "pbx",
-		Uploads: []sandbox.Upload{
+		Uploads: append([]sandbox.Upload{
 			{Dir: sandbox.ConfigDir, Files: conf},
 			{Dir: "/var/lib", Files: map[string][]byte{"neopbx/moh/default/music.wav": music}},
-		},
+		}, s.Uploads...),
 		LogFiles: []string{"full.log"},
 		IP:       p.ip,
 	})
@@ -246,9 +274,15 @@ func Start(t *testing.T, s Setup) *PBX {
 		phonefarm.WithTimeout(s.PhoneTimeout))
 	for _, u := range s.Users {
 		for _, d := range u.Devices {
-			ph := p.Farm.Phone(astconf.DeviceEndpoint(d.ID),
-				phonefarm.Password(p.devicePassword(d.ID)),
-				phonefarm.DisplayName(u.Name))
+			opts := []phonefarm.PhoneOption{phonefarm.Password(p.devicePassword(d.ID)), phonefarm.DisplayName(u.Name)}
+			if len(d.Codecs) > 0 {
+				var cs []phonefarm.Codec
+				for _, c := range d.Codecs {
+					cs = append(cs, farmCodecs[c])
+				}
+				opts = append(opts, phonefarm.Codecs(cs...))
+			}
+			ph := p.Farm.Phone(astconf.DeviceEndpoint(d.ID), opts...)
 			p.phones[d.ID] = ph
 			if d.Offline {
 				continue
@@ -337,7 +371,7 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 			cfg.Devices = append(cfg.Devices, astconf.Device{
 				ID: d.ID, Extension: u.Extension, DisplayName: u.Name,
 				Password: p.devicePassword(d.ID), Transport: astconf.TransportUDP,
-				Codecs: []string{"ulaw", "alaw"}, EmergencyCallerID: d.EmergencyCallerID,
+				Codecs: codecsOf(d), EmergencyCallerID: d.EmergencyCallerID,
 			})
 			hint.DeviceIDs = append(hint.DeviceIDs, d.ID)
 		}
@@ -374,6 +408,13 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 		return cfg, err
 	}
 	return cfg, nil
+}
+
+func codecsOf(d Device) []string {
+	if len(d.Codecs) > 0 {
+		return append([]string(nil), d.Codecs...)
+	}
+	return []string{"ulaw", "alaw"}
 }
 
 // CheckTrunkHosts makes sure every trunk and every extra address a trunk
@@ -428,9 +469,14 @@ func (p *PBX) StartEngine() {
 	}
 	port := newTracingPort(client, p.trace)
 	p.port = port
+	var directory engine.Directory = p.Directory
+	if p.setup.Resolve != nil {
+		directory = resolver{p.Directory, p.setup.Resolve}
+	}
 	eng, err := engine.New(engine.Config{
 		Asterisk:    port,
-		Directory:   p.Directory,
+		Directory:   directory,
+		Route:       p.setup.Route,
 		Journal:     p.Journal,
 		Sink:        p.live,
 		Logger:      logger,
