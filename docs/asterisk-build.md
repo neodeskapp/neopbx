@@ -120,11 +120,15 @@ The tarball holds no sounds and no music on hold. NeoPBX renders its own prompts
 its data folder; ARI plays a file by absolute path, so `astdatadir` can stay at its default.
 
 The tarball carries its own OpenSSL (Ubuntu 22.04's 3.0.2 with Ubuntu's fixes up to the snapshot
-date) and the other libraries listed in `libraries.txt`. Both the native install and the image
-start Asterisk through `sbin/asterisk`. This launcher resolves its own path and sets
-`OPENSSL_CONF` and `OPENSSL_MODULES` inside the unpacked tree, so the settings follow the tarball
-if it moves. The config enables the built-in default provider. The modules directory is empty.
-For TLS to trunks NeoPBX still names the system CA file explicitly
+date) and the other libraries listed in `libraries.txt`. `sbin/asterisk` is a launcher: it
+resolves its own path, sets `OPENSSL_CONF` and `OPENSSL_MODULES` inside the unpacked tree, so the
+settings follow the tarball if it moves, and starts `sbin/asterisk.bin`. The image's entrypoint
+and health check use it, `rasterisk` links to it, and the native install's service unit must
+start Asterisk through it too; `asterisk.bin` started directly reads the host's `openssl.cnf`.
+The config enables the built-in default provider and sets TLS 1.2 as the lowest TLS version
+(`MinProtocol`). The modules directory is empty. A PJSIP transport with `method = sslv23` takes
+TLS 1.2 and 1.3 and refuses 1.0 and 1.1. A transport without `method` still speaks only TLS 1.0
+(#58). For TLS to trunks NeoPBX still names the system CA file explicitly
 (`ca_list_file=/etc/ssl/certs/ca-certificates.crt`).
 
 ## The image
@@ -167,8 +171,10 @@ in `test/etc` and a `modules.conf` that loads exactly the listed modules (`autol
 
 The distro check installs a host `/usr/lib/ssl/openssl.cnf` with diagnostics enabled, a TLS option
 the bundled OpenSSL does not recognise and only the null provider active. The distro and image
-checks use the host's `openssl s_client` to complete a SIP TLS 1.2 handshake and verify a freshly
-generated test certificate. Install the `openssl` command on the machine that runs the checks.
+checks use the host's `openssl s_client` against the test transport (`method = sslv23`): TLS 1.2
+and 1.3 handshakes complete and verify a freshly generated test certificate, and TLS 1.0 and 1.1
+get the server's protocol version alert. Install the `openssl` command on the machine that runs
+the checks.
 
 The files in `test/etc` are also the list of configuration files NeoPBX has to write so that every
 module loads without errors: `asterisk.conf`, `modules.conf`, `logger.conf`, `http.conf`,
