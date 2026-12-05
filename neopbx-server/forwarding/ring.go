@@ -246,7 +246,7 @@ func (r *ringer) mobileEvent(c *engine.Call, leg *engine.Leg, ev asterisk.Event)
 		}
 		if !r.confirming {
 			r.confirming = true
-			r.announce, _ = c.Play(leg, "tone:2400")
+			r.announce, _ = c.Play(leg, toneMedia(AnnounceTone))
 			c.After("confirm", r.o.confirmTime)
 			return
 		}

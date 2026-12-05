@@ -2,6 +2,7 @@ package forwarding
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
@@ -75,7 +76,7 @@ func (a *ack) Enter(c *engine.Call) {
 		c.End(engine.OutcomeFeature, engine.EndedBySystem, asterisk.CauseNormal)
 		return
 	}
-	_, _ = c.Play(c.Caller(), "tone:1400")
+	_, _ = c.Play(c.Caller(), toneMedia(AckTone))
 	c.After("done", 1500*time.Millisecond)
 }
 func (a *ack) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
@@ -89,3 +90,6 @@ func (a *ack) Timer(c *engine.Call, name string) {
 	}
 }
 func (a *ack) Leave(*engine.Call) {}
+
+// toneMedia is the media URI of a tone of one frequency.
+func toneMedia(hz float64) string { return "tone:" + strconv.Itoa(int(hz)) }

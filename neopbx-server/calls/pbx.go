@@ -101,6 +101,11 @@ type Setup struct {
 	// once the carrier simulator runs. Nil means internal calls only.
 	// SimRouting is the routing of the simulator's two trunks.
 	Routing func(p *PBX) *engine.Routing
+	// Destinations makes the engine's registry of destination kinds, and
+	// Features its dial codes; both are called once, after Routing. Nil
+	// means the engine's defaults.
+	Destinations func(p *PBX) *engine.Destinations
+	Features     func(p *PBX) *engine.Features
 }
 
 // DefaultEmergencyCallerID is the server's emergency caller ID when the
@@ -143,8 +148,10 @@ type PBX struct {
 	run    *engineRun
 	ariURL string
 	// routing is what Setup.Routing gave.
-	routing *engine.Routing
-	port    *tracingPort
+	routing  *engine.Routing
+	dests    *engine.Destinations
+	features *engine.Features
+	port     *tracingPort
 }
 
 type engineRun struct {
@@ -251,6 +258,12 @@ func Start(t *testing.T, s Setup) *PBX {
 	t.Cleanup(p.report)
 	if s.Routing != nil {
 		p.routing = s.Routing(p)
+	}
+	if s.Destinations != nil {
+		p.dests = s.Destinations(p)
+	}
+	if s.Features != nil {
+		p.features = s.Features(p)
 	}
 	if !s.NoEngine {
 		p.StartEngine()
@@ -451,14 +464,16 @@ func (p *PBX) StartEngine() {
 		routing = engine.StaticRouting{R: p.routing}
 	}
 	eng, err := engine.New(engine.Config{
-		Routing:     routing,
-		Asterisk:    port,
-		Directory:   p.Directory,
-		Journal:     p.Journal,
-		Sink:        p.live,
-		Logger:      logger,
-		RingTimeout: p.setup.RingTimeout,
-		NewID:       func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
+		Routing:      routing,
+		Asterisk:     port,
+		Directory:    p.Directory,
+		Journal:      p.Journal,
+		Sink:         p.live,
+		Logger:       logger,
+		RingTimeout:  p.setup.RingTimeout,
+		Destinations: p.dests,
+		Features:     p.features,
+		NewID:        func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
 	})
 	if err != nil {
 		p.mu.Unlock()
