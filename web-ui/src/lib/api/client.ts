@@ -8,8 +8,8 @@
  * - 401: the session is gone; go to the login page with a return path.
  * - 403 second_factor_enrolment_required: the session must set up a second
  *   factor first; go to the login page, which does it, with a return path.
- * - 403: a plain sentence ("You don't have permission ..."), with the
- *   permission key kept on the error.
+ * - 403: the server's sentence, or a plain one ("You don't have
+ *   permission ...") when it sends none.
  * - Answers come in one envelope: `{ success: true, data }`, or
  *   `{ success: false, error, code? }` with a translated sentence in
  *   `error` (API-NEEDS.md, openapi.json).
@@ -24,18 +24,12 @@ import { tf } from '#lib/i18n/i18n.svelte.ts';
 export class ApiError extends Error {
 	readonly status: number;
 	readonly code: string | null;
-	readonly permission: string | null;
 	readonly data: unknown;
-	constructor(
-		message: string,
-		status: number,
-		opts: { code?: string | null; permission?: string | null; data?: unknown } = {}
-	) {
+	constructor(message: string, status: number, opts: { code?: string | null; data?: unknown } = {}) {
 		super(message);
 		this.name = 'ApiError';
 		this.status = status;
 		this.code = opts.code ?? null;
-		this.permission = opts.permission ?? null;
 		this.data = opts.data;
 	}
 	get isPermission(): boolean {
@@ -156,19 +150,15 @@ function safePath(path: string, query?: RequestOptions['query']): string {
 	return url.pathname + url.search;
 }
 
-function errorMessage(
-	status: number,
-	data: unknown
-): { message: string; code: string | null; permission: string | null } {
+function errorMessage(status: number, data: unknown): { message: string; code: string | null } {
 	const obj = data && typeof data === 'object' ? (data as Record<string, unknown>) : null;
 	let message = obj && typeof obj.error === 'string' ? obj.error : '';
 	const code = obj && typeof obj.code === 'string' ? obj.code : null;
-	const permission = obj && typeof obj.permission === 'string' ? obj.permission : null;
 	// The server refused the page's CSRF token: the session changed since the page loaded
 	if (code === 'csrf_invalid') message = clientMessages.stale;
 	else if (status === 403 && !message) message = clientMessages.permission;
 	if (!message) message = clientMessages.failed.replace('{status}', String(status));
-	return { message, code, permission };
+	return { message, code };
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -233,8 +223,8 @@ export async function request(path: string, opts: RequestOptions = {}): Promise<
 			opts.onHeaders?.(res.headers);
 			return data;
 		}
-		const { message, code, permission } = errorMessage(res.status, data);
-		last = new ApiError(message, res.status, { code, permission, data });
+		const { message, code } = errorMessage(res.status, data);
+		last = new ApiError(message, res.status, { code, data });
 		if (code === 'impersonation_ended') {
 			onViewingEnded();
 			throw last;

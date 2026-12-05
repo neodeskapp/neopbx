@@ -101,23 +101,21 @@ describe('request', () => {
 		expect(calls[0]!.url).toBe('/api/extensions?q=a+b&offset=50');
 	});
 
-	test('403 without a sentence becomes a plain sentence and keeps the permission key', async () => {
-		replies.push(() => json({ success: false, code: 'permission_denied', permission: 'trunk.edit' }, 403));
+	test('403 without a sentence becomes a plain sentence and keeps the code', async () => {
+		replies.push(() => json({ success: false, code: 'permission_denied' }, 403));
 		const err = await request('/api/trunks/1', { method: 'PUT' }).catch((e: unknown) => e);
 		expect(err).toBeInstanceOf(ApiError);
 		expect((err as ApiError).message).toBe(clientMessages.permission);
-		expect((err as ApiError).permission).toBe('trunk.edit');
 		expect((err as ApiError).code).toBe('permission_denied');
 		expect((err as ApiError).isPermission).toBe(true);
 	});
 
 	test("403 with the server's sentence keeps the sentence", async () => {
 		replies.push(() =>
-			json({ success: false, error: 'Only the owner may do this.', permission: 'owner' }, 403)
+			json({ success: false, error: 'Only the owner may do this.', code: 'permission_denied' }, 403)
 		);
 		const err = await request('/api/x', { method: 'POST' }).catch((e: unknown) => e);
 		expect((err as ApiError).message).toBe('Only the owner may do this.');
-		expect((err as ApiError).permission).toBe('owner');
 	});
 
 	test('401 calls the sign-in handler with the reason', async () => {
