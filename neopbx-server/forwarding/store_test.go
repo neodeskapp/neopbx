@@ -11,6 +11,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 )
@@ -273,13 +274,16 @@ func TestFeatureCodesAreDataAndStayUnique(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		f := newFixture(t, db)
 		codes, err := f.s.FeatureCodes(f.ctx)
-		if err != nil || len(codes) != 6 || codes[0].Code != "*30" || codes[0].Feature != forwarding.FeatureAvailable {
+		// The status codes and call pickup's (presence.md), by code.
+		if err != nil || len(codes) != 7 || codes[0].Code != "*20*" || codes[0].Feature != engine.FeaturePickup ||
+			codes[1].Code != "*30" || codes[1].Feature != forwarding.FeatureAvailable {
 			t.Fatalf("codes %+v %v", codes, err)
 		}
 		rows, _ := forwarding.ListFeatureCodes(f.ctx, db)
-		row := rows[2] // *32, do not disturb
+		row := rows[3] // *32, do not disturb
 		for code, want := range map[string]error{"*31": forwarding.ErrFeatureCodeTaken, "*3": forwarding.ErrFeatureCodeInvalid,
-			"30": forwarding.ErrFeatureCodeInvalid, "*301": forwarding.ErrFeatureCodeInvalid} {
+			"30": forwarding.ErrFeatureCodeInvalid, "*301": forwarding.ErrFeatureCodeInvalid, "*2": forwarding.ErrFeatureCodeInvalid,
+			"*20*": forwarding.ErrFeatureCodeTaken} {
 			r := row
 			r.Code = code
 			if err := f.try(func(tx *store.Tx) error { return f.s.UpdateFeatureCode(f.ctx, tx, r) }); !errors.Is(err, want) {

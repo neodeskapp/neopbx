@@ -101,4 +101,5 @@ INSERT INTO feature_codes (feature, code, enabled, updated_at) VALUES
     ('status.dnd', '*32', 1, '2026-12-05T00:00:00.000Z'),
     ('status.custom_1', '*33', 1, '2026-12-05T00:00:00.000Z'),
     ('status.custom_2', '*34', 1, '2026-12-05T00:00:00.000Z'),
-    ('status.dnd_toggle', '*35', 1, '2026-12-05T00:00:00.000Z');
+    ('status.dnd_toggle', '*35', 1, '2026-12-05T00:00:00.000Z'),
+    ('pickup', '*20*', 1, '2026-12-05T00:00:00.000Z');

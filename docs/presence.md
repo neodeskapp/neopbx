@@ -85,7 +85,9 @@ What a phone sees, as the call tests check it through Asterisk 24:
 
 ## Pickup
 
-Pickup is a feature code of the call engine (`engine.Pickup`), `*20*` (`presence.PickupCode`):
+Pickup is a feature code of the call engine (`engine.Pickup`), `*20*` by default. Its code is the
+`pickup` row of the dial code table ([forwarding.md](forwarding.md#dial-codes)), so an admin can
+change it; without that row pickup is off. `presence.PickupCode` is the default the seed's keys use:
 
 - `*20*202` picks up the call that has rung longest at extension 202 (directed pickup). A BLF key
   dials it when a phone is set to pick up with that code.

@@ -139,6 +139,7 @@ number and a number with the anonymous prefix are never dial codes.
 | `*33` | `status.custom_1` |
 | `*34` | `status.custom_2` |
 | `*35` | `status.dnd_toggle`: do not disturb on, or back to available |
+| `*20*` | `pickup`: call pickup, followed by an extension's number or alone ([presence.md](presence.md)); the engine runs it itself |
 
 A status code answers, plays a short tone (1400 Hz) and hangs up; the call is journalled with the
 outcome `feature`. An admin changes a code or switches it off (`PATCH /api/feature-codes/{id}`,

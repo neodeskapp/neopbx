@@ -332,7 +332,10 @@ func (e *Engine) routeDeviceCall(c *Call, ch asterisk.Channel) {
 		from = Extension{ID: dev.ExtensionID}
 	}
 	c.setCaller(dev, from)
-	if code := e.cfg.Pickup.Code; code != "" && strings.HasPrefix(ch.Dialplan.Extension, code) {
+	pctx, pcancel := e.command()
+	code := e.pickupCode(pctx)
+	pcancel()
+	if code != "" && strings.HasPrefix(ch.Dialplan.Extension, code) {
 		e.pickup(c, from, ch.Dialplan.Extension, strings.TrimPrefix(ch.Dialplan.Extension, code))
 		return
 	}

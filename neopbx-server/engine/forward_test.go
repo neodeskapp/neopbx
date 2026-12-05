@@ -23,12 +23,12 @@ func (a endNow) Leave(*Call)                       {}
 func TestFeatureCodesRunTheirHandler(t *testing.T) {
 	ran := 0
 	var got FeatureCall
-	features := NewDialCodes(StaticDialCodes{{Code: "*30", Feature: "status.available"}, {Code: "*8", Feature: "pickup"}})
+	features := NewDialCodes(StaticDialCodes{{Code: "*30", Feature: "status.available"}, {Code: "*8", Feature: "test.with_arg"}})
 	features.Handle("status.available", false, func(c *Call, fc FeatureCall) Application {
 		got = fc
 		return endNow{&ran}
 	})
-	features.Handle("pickup", true, func(c *Call, fc FeatureCall) Application {
+	features.Handle("test.with_arg", true, func(c *Call, fc FeatureCall) Application {
 		got = fc
 		return endNow{&ran}
 	})
@@ -46,7 +46,7 @@ func TestFeatureCodesRunTheirHandler(t *testing.T) {
 	// A feature that takes an argument gets what followed its code.
 	a1.Dial("*8202")
 	h.settle()
-	if ran != 2 || got.Code.Feature != "pickup" || got.Arg != "202" {
+	if ran != 2 || got.Code.Feature != "test.with_arg" || got.Arg != "202" {
 		t.Fatalf("ran %d, got %+v", ran, got)
 	}
 	// A code with no handler, or one that takes no argument followed by

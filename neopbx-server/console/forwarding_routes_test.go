@@ -114,10 +114,10 @@ func TestStatusAndForwardingRoutesFollowOwnershipAndDepartments(t *testing.T) {
 
 		// Dial codes: everyone reads, only server.config changes.
 		codes := u.do("GET", "/api/feature-codes", nil).want(t, 200, "codes").items()
-		if len(codes) != 6 {
+		if len(codes) != 7 {
 			t.Fatalf("codes %v", codes)
 		}
-		id := codes[0].(map[string]any)["id"].(string)
+		id := codes[1].(map[string]any)["id"].(string)
 		if a := r.do("PATCH", "/api/feature-codes/"+id, map[string]any{"code": "*70"}); a.status != 403 {
 			t.Errorf("receptionist changes a dial code: %d", a.status)
 		}

@@ -84,6 +84,29 @@ func (f *DialCodes) Names() []string {
 	return out
 }
 
+// FeaturePickup is the dial code feature of call pickup (Pickup): its
+// code, followed by an extension's number or nothing, picks up a ringing
+// call. The engine runs it itself, so it has no handler.
+const FeaturePickup = "pickup"
+
+// Code returns the code of a feature that is switched on, "" and false
+// when the table has none.
+func (f *DialCodes) Code(ctx context.Context, feature string) (string, bool) {
+	if f == nil || f.src == nil {
+		return "", false
+	}
+	codes, err := f.src.FeatureCodes(ctx)
+	if err != nil {
+		return "", false
+	}
+	for _, c := range codes {
+		if c.Feature == feature && c.Code != "" {
+			return c.Code, true
+		}
+	}
+	return "", false
+}
+
 // Lookup finds the feature a dialled number starts: a code that equals
 // it, else the longest code of a feature that takes an argument and that
 // the number starts with. Codes start with * or #; anything else is

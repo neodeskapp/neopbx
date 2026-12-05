@@ -19,7 +19,9 @@ import (
 // allowed, is a call of its own that ends at once with the outcome
 // nothing_to_pick_up or pickup_refused.
 type Pickup struct {
-	// Code starts a pickup, such as "*20*". Empty turns pickup off.
+	// Code starts a pickup, such as "*20*". Empty turns pickup off. With
+	// Config.DialCodes the code is the table's (FeaturePickup) instead,
+	// and a table without it turns pickup off.
 	Code string
 	// Allowed says whether picker may pick up a call that rings at target.
 	// Nil allows extensions of the same department.
@@ -31,6 +33,16 @@ func (p Pickup) allowed(ctx context.Context, picker, target Extension) bool {
 		return picker.DepartmentID != "" && picker.DepartmentID == target.DepartmentID
 	}
 	return p.Allowed(ctx, picker, target)
+}
+
+// pickupCode returns the code that starts a pickup: the dial code
+// table's when the engine has one, else Pickup.Code.
+func (e *Engine) pickupCode(ctx context.Context) string {
+	if e.cfg.DialCodes == nil {
+		return e.cfg.Pickup.Code
+	}
+	code, _ := e.cfg.DialCodes.Code(ctx, FeaturePickup)
+	return code
 }
 
 // pickup handles a call c of a device that dialled a pickup code. rest is
