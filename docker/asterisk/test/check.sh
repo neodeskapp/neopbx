@@ -49,6 +49,19 @@ if ! rx 'core waitfullybooted' | grep -q 'fully booted'; then
 	exit 1
 fi
 
+# The launcher runs Asterisk in UTC, whatever TZ it was started with (#19):
+# logger.conf writes times with a trailing Z.
+tz_ok=0
+for p in /proc/[0-9]*; do
+	if [ "$(cat "$p/comm" 2>/dev/null)" = asterisk.bin ] &&
+		tr '\0' '\n' <"$p/environ" 2>/dev/null | grep -qx 'TZ=UTC'; then
+		tz_ok=1
+	fi
+done
+if [ "$tz_ok" != 1 ]; then
+	fail "Asterisk does not run with TZ=UTC"
+fi
+
 # sources.txt records the manifest rules that matched the installed ELF files.
 # The first source is the library's own package, before any Built-Using entries.
 lgpl_libraries=$(awk '/[ (]LGPL-/ {

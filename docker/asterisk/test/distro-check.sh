@@ -34,6 +34,7 @@ for image in "${images[@]}"; do
 		-v "$here/check.sh:/neopbx/check.sh:ro" \
 		-v "$here/host-openssl.cnf:/neopbx/host-openssl.cnf:ro" \
 		-p 127.0.0.1::5061 \
+		-e TZ=Europe/Berlin \
 		"$image" bash -ec '
 			tar -xzf /neopbx/asterisk.tar.gz -C /
 			mkdir -p /var/lib/asterisk /var/spool/asterisk /var/log/asterisk /run/asterisk /var/cache/asterisk
