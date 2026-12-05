@@ -157,11 +157,11 @@ func TestCSRFGateAndBearerWrites(t *testing.T) {
 	if res := h.do("POST", "/api/test/echo", `{"text":"hi"}`, headers); res.StatusCode != 200 || decode(t, res)["data"] != "hi" {
 		t.Errorf("a write with the token: %d", res.StatusCode)
 	}
-	bearer := map[string]string{"Content-Type": "application/json", "Authorization": "Bearer npt_x"}
+	bearer := map[string]string{"Content-Type": "application/json", "Authorization": "Bearer x"}
 	if res := h.do("POST", "/api/test/echo", `{"text":"hi"}`, bearer); res.StatusCode != 200 {
 		t.Errorf("a bearer write: %d", res.StatusCode)
 	}
-	form := map[string]string{"Content-Type": "text/plain", "Authorization": "Bearer npt_x"}
+	form := map[string]string{"Content-Type": "text/plain", "Authorization": "Bearer x"}
 	if res := h.do("POST", "/api/test/echo", `text`, form); res.StatusCode != 415 {
 		t.Errorf("a body that is not JSON: %d", res.StatusCode)
 	}

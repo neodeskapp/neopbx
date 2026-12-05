@@ -1,0 +1,211 @@
+// Package authn signs people in and says who a request speaks for.
+//
+// # Sign-in
+//
+// A local account signs in with its username and password
+// (auth.VerifyPassword, PBKDF2-SHA256). Before the password is checked,
+// the lockout is: Settings.MaxFailures failures for one account from one
+// address since its last success there lock that account for that address
+// for Settings.Lockout; Settings.AddressMaxFailures failures from one
+// address within Settings.Lockout block the address for any account. An
+// IPv6 address counts as its /64. The Login rate limiter of console/limits
+// counts attempts per address on top.
+//
+// An account with a second factor gets a challenge after the right
+// password: a token that, with a code from the factor or a recovery code,
+// gives the session. While the setting "second factor required" is on, an
+// account without one gets a session that may only enrol one.
+//
+// # Who a request speaks for
+//
+// Identify (the pipeline's sign-in step) reads the bearer token or the
+// session cookie and puts a Principal into the request; Access (after the
+// CSRF token) loads its grants and refuses what the account may not do at
+// all. Permitted answers the permission guards from the grants. Routes ask
+// From(r) for the principal and its grants.
+package authn
+
+import (
+	"context"
+	"net/netip"
+	"strconv"
+	"sync"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/admintoken"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/allowfrom"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/session"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// Options are what New needs.
+type Options struct {
+	Store  *store.DB
+	Config *config.Config
+	// Secret is the server's secret; it seals the second-factor secrets.
+	Secret string
+	// Now is the clock; nil is time.Now.
+	Now func() time.Time
+}
+
+// Service is the sign-in part.
+type Service struct {
+	db       *store.DB
+	cfg      *config.Config
+	now      func() time.Time
+	sessions *session.Store
+	tokens   *admintoken.Store
+	sealer   *auth.Sealer
+	factors  map[string]Factor
+
+	mu       sync.Mutex
+	cached   Settings
+	cachedAt time.Time
+}
+
+// New builds the service.
+func New(o Options) (*Service, error) {
+	now := o.Now
+	if now == nil {
+		now = time.Now
+	}
+	sealer, err := auth.NewSealer(o.Secret)
+	if err != nil {
+		return nil, err
+	}
+	s := &Service{
+		db: o.Store, cfg: o.Config, now: now,
+		sessions: session.NewStore(o.Store, now),
+		tokens:   admintoken.NewStore(o.Store, now),
+		sealer:   sealer,
+	}
+	s.factors = map[string]Factor{auth.MethodTOTP: totpFactor{s: s}}
+	return s, nil
+}
+
+// Store is the database.
+func (s *Service) Store() *store.DB { return s.db }
+
+// Sessions is the session store.
+func (s *Service) Sessions() *session.Store { return s.sessions }
+
+// Tokens is the API token store.
+func (s *Service) Tokens() *admintoken.Store { return s.tokens }
+
+// Sealer seals second-factor secrets.
+func (s *Service) Sealer() *auth.Sealer { return s.sealer }
+
+// Now is the service's clock.
+func (s *Service) Now() time.Time { return s.now() }
+
+// Settings are the sign-in settings in force. Each is a saved setting
+// (the key in its comment) over the environment's value.
+type Settings struct {
+	// Session is the session policy (session.idle_seconds,
+	// session.max_age_seconds, session.remember_seconds,
+	// session.max_per_account).
+	Session session.Policy
+	// MaxFailures locks an account for an address (login.max_failures).
+	MaxFailures int
+	// Lockout is how long, and the window failures count in
+	// (login.lockout_seconds).
+	Lockout time.Duration
+	// AddressMaxFailures blocks an address (login.address_max_failures).
+	AddressMaxFailures int
+	// RequireSecondFactor makes a second factor mandatory for local
+	// accounts (auth.require_second_factor).
+	RequireSecondFactor bool
+	// AllowFrom is the console's network allow list (console.allow_from).
+	AllowFrom []netip.Prefix
+}
+
+// The saved settings' keys.
+const (
+	KeySessionIdle        = "session.idle_seconds"
+	KeySessionMaxAge      = "session.max_age_seconds"
+	KeySessionRemember    = "session.remember_seconds"
+	KeySessionMax         = "session.max_per_account"
+	KeyLoginMaxFailures   = "login.max_failures"
+	KeyLoginLockout       = "login.lockout_seconds"
+	KeyAddressMaxFailures = "login.address_max_failures"
+	KeyRequireSecond      = "auth.require_second_factor"
+)
+
+// settingsTTL is how long the settings are read from memory.
+const settingsTTL = 3 * time.Second
+
+// Settings reads the settings in force.
+func (s *Service) Settings(ctx context.Context) (Settings, error) {
+	s.mu.Lock()
+	if !s.cachedAt.IsZero() && time.Since(s.cachedAt) < settingsTTL {
+		c := s.cached
+		s.mu.Unlock()
+		return c, nil
+	}
+	s.mu.Unlock()
+	saved, err := s.db.AllConfig(ctx)
+	if err != nil {
+		return Settings{}, err
+	}
+	num := func(key string, def int64) int64 {
+		if v, ok := saved[key]; ok {
+			if n, err := strconv.ParseInt(v, 10, 64); err == nil && n >= 0 {
+				return n
+			}
+		}
+		return def
+	}
+	c := s.cfg
+	out := Settings{
+		Session: session.Policy{
+			Idle:           time.Duration(num(KeySessionIdle, c.SessionIdleSeconds)) * time.Second,
+			MaxAge:         time.Duration(num(KeySessionMaxAge, c.SessionMaxAgeSeconds)) * time.Second,
+			RememberMaxAge: time.Duration(num(KeySessionRemember, c.SessionRememberSeconds)) * time.Second,
+			MaxPerAccount:  int(num(KeySessionMax, c.SessionMaxPerAccount)),
+		},
+		MaxFailures:         int(num(KeyLoginMaxFailures, c.LoginMaxFailures)),
+		Lockout:             time.Duration(num(KeyLoginLockout, c.LoginLockoutSeconds)) * time.Second,
+		AddressMaxFailures:  int(num(KeyAddressMaxFailures, c.LoginAddressMaxFailures)),
+		RequireSecondFactor: saved[KeyRequireSecond] == "1",
+	}
+	if list, err := allowfrom.Parse(saved[allowfrom.Key]); err == nil {
+		out.AllowFrom = list
+	}
+	s.mu.Lock()
+	s.cached, s.cachedAt = out, time.Now()
+	s.mu.Unlock()
+	return out, nil
+}
+
+// SettingsChanged drops the settings read into memory, so the next
+// request reads the saved ones.
+func (s *Service) SettingsChanged() {
+	s.mu.Lock()
+	s.cachedAt = time.Time{}
+	s.mu.Unlock()
+}
+
+// Housekeeping registers the deletion of the part's old rows: ended
+// sessions, challenges and password links, sign-in attempts after a day
+// (or the lockout window when it is longer), audit entries after
+// auditlog.RetentionDays.
+func (s *Service) Housekeeping(h *housekeeping.Service) {
+	gone := func(context.Context) time.Duration { return time.Millisecond }
+	h.Add(housekeeping.Rule{Name: "ended sessions", Table: "sessions", Column: "expires_at", Keep: gone})
+	h.Add(housekeeping.Rule{Name: "sign-in challenges", Table: "sign_in_challenges", Column: "expires_at", Keep: gone})
+	h.Add(housekeeping.Rule{Name: "password links", Table: "password_links", Column: "expires_at",
+		Keep: func(context.Context) time.Duration { return 30 * 24 * time.Hour }})
+	h.Add(housekeeping.Rule{Name: "sign-in attempts", Table: "sign_in_attempts", Column: "at", Keep: func(ctx context.Context) time.Duration {
+		set, err := s.Settings(ctx)
+		if err != nil || set.Lockout < 24*time.Hour {
+			return 24 * time.Hour
+		}
+		return set.Lockout
+	}})
+	h.Add(housekeeping.Rule{Name: "audit log", Table: "audit_log", Column: "at",
+		Keep: func(context.Context) time.Duration { return auditlog.RetentionDays * 24 * time.Hour }})
+}

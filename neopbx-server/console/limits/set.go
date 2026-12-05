@@ -10,8 +10,12 @@
 //	API     /api requests without a sign-in, per address, per minute
 //	Read    GET and HEAD of a signed-in person, per person, per minute
 //	Write   other methods of a signed-in person, per person, per minute
-//	Login   sign-in attempts, per address, per 15 minutes; on the sign-in
-//	        routes with Login.Middleware
+//	Login   sign-in attempts, per address, per 15 minutes; on the sign-in,
+//	        setup and password link routes with Login.Middleware
+//	SecondFactor
+//	        second-factor codes and step-ups, 10 per address per 5 minutes
+//	PasswordChange
+//	        password changes, 3 per person (else address) per 5 minutes
 //
 // Set.AppLevel puts API, Read and Write in front of every route.
 package limits
@@ -44,8 +48,9 @@ type Options struct {
 
 // Set is the server's limiters.
 type Set struct {
-	API, Read, Write, Login *Limiter
-	userKey                 func(r *http.Request) string
+	API, Read, Write, Login      *Limiter
+	SecondFactor, PasswordChange *Limiter
+	userKey                      func(r *http.Request) string
 }
 
 // NewSet builds the limiters.
@@ -68,6 +73,16 @@ func NewSet(o Options) *Set {
 		Write:   New(Config{Name: "write", WindowMs: minute, Max: o.Write, Key: userKey, Now: o.Now}),
 		Login: New(Config{Name: "login", WindowMs: (15 * time.Minute).Milliseconds(), Max: o.Login, Key: ip, Now: o.Now,
 			Message: refusal{Error: "Too many sign-in attempts. Wait 15 minutes and try again.", Code: "login_rate_limited"}}),
+		SecondFactor: New(Config{Name: "second_factor", WindowMs: (5 * time.Minute).Milliseconds(), Max: 10, Key: ip, Now: o.Now,
+			Message: refusal{Error: "Too many codes. Wait 5 minutes and try again.", Code: "second_factor_rate_limited"}}),
+		PasswordChange: New(Config{Name: "password_change", WindowMs: (5 * time.Minute).Milliseconds(), Max: 3, Now: o.Now,
+			Key: func(r *http.Request) string {
+				if u := userKey(r); u != "" {
+					return "user:" + u
+				}
+				return ip(r)
+			},
+			Message: refusal{Error: "Too many password changes. Wait 5 minutes and try again.", Code: "password_change_rate_limited"}}),
 	}
 }
 
