@@ -2,6 +2,7 @@ package live
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -10,7 +11,7 @@ import (
 )
 
 // lookup is a directory of two extensions in department 7 with a device
-// each, and a trunk.
+// each, a trunk of departments 7 and 9 and one of no department.
 type lookup struct{}
 
 func (lookup) DeviceByResource(_ context.Context, r string) (engine.Device, error) {
@@ -34,7 +35,10 @@ func (lookup) Extension(_ context.Context, id string) (engine.Extension, error) 
 }
 
 func (lookup) Routing(context.Context) (*engine.Routing, error) {
-	return &engine.Routing{Trunks: map[string]engine.Trunk{"3": {ID: "3", Name: "Main line"}}}, nil
+	return &engine.Routing{Trunks: map[string]engine.Trunk{
+		"3": {ID: "3", Name: "Main line", Departments: map[string]int{"7": 0, "9": 2}},
+		"4": {ID: "4", Name: "Spare line"},
+	}}, nil
 }
 
 type hubTest struct {
@@ -212,8 +216,12 @@ func TestTrunkStatesComeFromTheRegistrationOrTheReach(t *testing.T) {
 	up, down := true, false
 	ht.hub.TrunksRegistered(map[string]Registration{"trk-3": {Status: "Registered"}})
 	ms := ht.messages()
-	if len(ms) != 1 || ms[0].Trunk.State != TrunkUp || ms[0].Trunk.Name != "Main line" || !ms[0].Audience.Anywhere {
+	if len(ms) != 1 || ms[0].Trunk.State != TrunkUp || ms[0].Trunk.Name != "Main line" {
 		t.Fatalf("registered: %+v", ms)
+	}
+	// Seen in the trunk's departments, as GET /api/trunks lists it
+	if a := ms[0].Audience; a.Permission != "trunk.view" || !slices.Equal(a.Departments, []int64{7, 9}) || a.Department != 0 {
+		t.Errorf("audience of trunk 3: %+v", a)
 	}
 	ht.hub.TrunksRegistered(map[string]Registration{"trk-3": {Status: "Registered"}})
 	if ms := ht.messages(); len(ms) != 0 {
@@ -226,6 +234,9 @@ func TestTrunkStatesComeFromTheRegistrationOrTheReach(t *testing.T) {
 	ht.hub.TrunksRegistered(map[string]Registration{"trk-4": {Reachable: &down}, "dev-1": {Status: "Registered"}})
 	if ms := ht.messages(); len(ms) != 1 || ms[0].Trunk.ID != "4" || ms[0].Trunk.State != TrunkDown {
 		t.Errorf("unreachable trunk without registration: %+v", ms)
+	} else if a := ms[0].Audience; len(a.Departments) != 0 || a.Department != 0 {
+		// No department: only system roles see it
+		t.Errorf("audience of trunk 4: %+v", a)
 	}
 	if st, ok := ht.hub.TrunkOf("3"); !ok || st.State != TrunkDown {
 		t.Errorf("state of trunk 3: %+v %v", st, ok)

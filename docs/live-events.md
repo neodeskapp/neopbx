@@ -67,7 +67,7 @@ is about.
 |---|---|---|
 | `call.started`, `call.ringing`, `call.answered`, `call.held`, `call.resumed`, `call.transferred`, `call.ended` | `call` | `call.view` in the call's department, and the people whose extension takes part |
 | `device.registration` | `device` | `device.view` in the device's department, and the owner of its extension |
-| `trunk.state` | `trunk` | `trunk.view` in any department |
+| `trunk.state` | `trunk` | `trunk.view` in a department the trunk is assigned to, as `GET /api/trunks` lists it; a trunk without departments only for system roles |
 | `extension.presence` | `extension` | `presence.view` in the extension's department, and its owner |
 | `pbx.link` | `link` | everyone signed in |
 

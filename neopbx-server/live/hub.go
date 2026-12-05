@@ -2,6 +2,7 @@ package live
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -298,9 +299,19 @@ func (h *Hub) trunk(resource string, reg Registration) {
 	ctx, cancel := context.WithTimeout(context.Background(), lookupTimeout)
 	defer cancel()
 	t := Trunk{ID: id, State: trunkState(reg), Registration: reg.Status, Reachable: reg.Reachable}
+	// A trunk is seen by trunk.view in the departments it is assigned to,
+	// as GET /api/trunks lists it; one without departments (or a routing
+	// that does not answer) only by system roles.
+	var depts []int64
 	if h.look != nil {
 		if r, err := h.look.Routing(ctx); err == nil && r != nil {
 			t.Name = r.Trunks[id].Name
+			for d := range r.Trunks[id].Departments {
+				if n := parseID(d); n > 0 {
+					depts = append(depts, n)
+				}
+			}
+			slices.Sort(depts)
 		}
 	}
 	h.mu.Lock()
@@ -310,7 +321,7 @@ func (h *Hub) trunk(resource string, reg Registration) {
 	if had && sameTrunk(before, t) {
 		return
 	}
-	h.publish(&Message{Type: TypeTrunk, Trunk: &t, Audience: Audience{Permission: "trunk.view", Anywhere: true}})
+	h.publish(&Message{Type: TypeTrunk, Trunk: &t, Audience: Audience{Permission: "trunk.view", Departments: depts}})
 }
 
 func trunkState(reg Registration) string {

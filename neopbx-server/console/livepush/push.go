@@ -126,8 +126,13 @@ func Sees(a live.Audience, g *access.Grants, extension string) bool {
 	if extension != "" && slices.Contains(a.Extensions, extension) {
 		return true
 	}
-	if a.Anywhere {
-		return g.Has(a.Permission)
+	if len(a.Departments) > 0 {
+		for _, d := range a.Departments {
+			if g.HasIn(a.Permission, d) {
+				return true
+			}
+		}
+		return false
 	}
 	return g.HasIn(a.Permission, a.Department)
 }

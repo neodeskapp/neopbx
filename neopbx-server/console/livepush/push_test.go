@@ -33,8 +33,9 @@ func TestSeesByPermissionDepartmentOrOwnExtension(t *testing.T) {
 		{"other department, own extension", live.Audience{Permission: "call.view", Department: 8, Extensions: []string{"5"}}, "5", true},
 		{"other department, someone else's extension", live.Audience{Permission: "call.view", Department: 8, Extensions: []string{"6"}}, "5", false},
 		{"no department", live.Audience{Permission: "call.view"}, "", false},
-		{"anywhere, held", live.Audience{Permission: "call.view", Anywhere: true}, "", true},
-		{"anywhere, not held", live.Audience{Permission: "trunk.view", Anywhere: true}, "", false},
+		{"one of the departments", live.Audience{Permission: "call.view", Department: 8, Departments: []int64{9, 7}}, "", true},
+		{"none of the departments", live.Audience{Permission: "call.view", Department: 7, Departments: []int64{8, 9}}, "", false},
+		{"one of the departments, not held", live.Audience{Permission: "trunk.view", Departments: []int64{7}}, "", false},
 		{"everyone", live.Audience{}, "", true},
 	}
 	for _, c := range cases {

@@ -65,15 +65,17 @@ func (m *Message) Key() string {
 }
 
 // Audience says who may get a message. A person gets it when they hold
-// Permission in Department (in any department when Anywhere is set), or
+// Permission in Department (in one of Departments when that is set), or
 // their own extension is one of Extensions. An empty Permission is for
 // everyone signed in.
 type Audience struct {
 	Permission string
 	// Department 0 is reached only by a permission of a system role.
 	Department int64
-	Anywhere   bool
-	Extensions []string
+	// Departments, when set, replace Department: holding Permission in any
+	// of them is enough (a trunk's departments).
+	Departments []int64
+	Extensions  []string
 }
 
 // Party is one side of a live call.
