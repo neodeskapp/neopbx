@@ -717,6 +717,415 @@
       ]
     },
     {
+      "name": "ldap",
+      "summary": "Sign-in with the password of an LDAP directory or Active Directory: its settings and a connection test.",
+      "commands": [
+        {
+          "name": "ldap change",
+          "action": "change",
+          "summary": "Change the directory's settings; only the flags given change.",
+          "description": "Certificates are verified unless --skip-verify true is given. Rules that give a system role need the owner's token.",
+          "usage": "neopbx ldap change [flags]",
+          "method": "PATCH",
+          "path": "/api/settings/ldap",
+          "args": [],
+          "flags": [
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "whether people sign in with their directory password"
+            },
+            {
+              "name": "host",
+              "in": "body",
+              "type": "string",
+              "help": "host name or address of the directory"
+            },
+            {
+              "name": "port",
+              "in": "body",
+              "type": "int",
+              "help": "389 for none and StartTLS, 636 for LDAPS by default"
+            },
+            {
+              "name": "security",
+              "in": "body",
+              "type": "string",
+              "help": "how the connection is secured",
+              "enum": [
+                "none",
+                "starttls",
+                "ldaps"
+              ]
+            },
+            {
+              "name": "skip-verify",
+              "in": "body",
+              "type": "bool",
+              "help": "turn certificate verification off (not recommended)",
+              "field": "skip_verify"
+            },
+            {
+              "name": "ca-certificate",
+              "in": "body",
+              "type": "string",
+              "help": "PEM certificate of an authority the directory's certificate chains to",
+              "field": "ca_certificate"
+            },
+            {
+              "name": "bind-dn",
+              "in": "body",
+              "type": "string",
+              "help": "the service account's DN",
+              "field": "bind_dn"
+            },
+            {
+              "name": "bind-password",
+              "in": "body",
+              "type": "string",
+              "help": "the service account's password; \"\" removes it",
+              "field": "bind_password",
+              "secret": true
+            },
+            {
+              "name": "base-dn",
+              "in": "body",
+              "type": "string",
+              "help": "where people are searched",
+              "field": "base_dn"
+            },
+            {
+              "name": "user-filter",
+              "in": "body",
+              "type": "string",
+              "help": "finds a person; {username} stands for the typed name",
+              "field": "user_filter"
+            },
+            {
+              "name": "direct-bind-dn",
+              "in": "body",
+              "type": "string",
+              "help": "a DN with {username} bound directly, without a search",
+              "field": "direct_bind_dn"
+            },
+            {
+              "name": "attr-username",
+              "in": "body",
+              "type": "string",
+              "help": "the attribute of the username",
+              "field": "attr_username"
+            },
+            {
+              "name": "attr-email",
+              "in": "body",
+              "type": "string",
+              "help": "the attribute of the e-mail address",
+              "field": "attr_email"
+            },
+            {
+              "name": "attr-name",
+              "in": "body",
+              "type": "string",
+              "help": "the attribute of the display name",
+              "field": "attr_name"
+            },
+            {
+              "name": "group-base-dn",
+              "in": "body",
+              "type": "string",
+              "help": "where groups are searched",
+              "field": "group_base_dn"
+            },
+            {
+              "name": "group-filter",
+              "in": "body",
+              "type": "string",
+              "help": "finds a person's groups; {dn} and {username} stand for the person",
+              "field": "group_filter"
+            },
+            {
+              "name": "attr-group-name",
+              "in": "body",
+              "type": "string",
+              "help": "the attribute of a group's name",
+              "field": "attr_group_name"
+            },
+            {
+              "name": "timeout-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "connect and request timeout, 1 to 60",
+              "field": "timeout_seconds"
+            },
+            {
+              "name": "allowed-networks",
+              "in": "body",
+              "type": "list",
+              "help": "private addresses and networks the server may reach the directory in",
+              "field": "allowed_networks"
+            },
+            {
+              "name": "auto-create",
+              "in": "body",
+              "type": "bool",
+              "help": "make an account at the first sign-in",
+              "field": "auto_create"
+            },
+            {
+              "name": "default-department",
+              "in": "body",
+              "type": "string",
+              "help": "the department id of people no rule matches",
+              "field": "default_department_id"
+            },
+            {
+              "name": "default-role",
+              "in": "body",
+              "type": "string",
+              "help": "the department role of people no rule matches",
+              "field": "default_role"
+            },
+            {
+              "name": "group-map",
+              "in": "body",
+              "type": "json",
+              "help": "rules as JSON: [{\"group\":\"...\",\"role\":\"...\",\"department_id\":\"...\"}]",
+              "field": "group_map"
+            }
+          ],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": [
+            "printf '%s' \"$BIND\" | neopbx ldap change --host dc1.fernhill.example --base-dn 'ou=people,dc=fernhill,dc=example' --bind-dn 'cn=neopbx,ou=service,dc=fernhill,dc=example' --bind-password-stdin --enabled true"
+          ]
+        },
+        {
+          "name": "ldap show",
+          "action": "show",
+          "summary": "Show the directory's settings; the bind password is never shown.",
+          "usage": "neopbx ldap show [flags]",
+          "method": "GET",
+          "path": "/api/settings/ldap",
+          "args": [],
+          "flags": [],
+          "permission": "integration.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx ldap show",
+            "neopbx ldap show --value enabled"
+          ]
+        },
+        {
+          "name": "ldap test",
+          "action": "test",
+          "summary": "Connect to the directory, bind the service account and look a person up, without saving anything.",
+          "description": "The flags given are tried over the saved settings, so a change can be tested before it is saved.",
+          "usage": "neopbx ldap test [flags]",
+          "method": "POST",
+          "path": "/api/settings/ldap/test",
+          "args": [],
+          "flags": [
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "whether people sign in with their directory password"
+            },
+            {
+              "name": "host",
+              "in": "body",
+              "type": "string",
+              "help": "host name or address of the directory"
+            },
+            {
+              "name": "port",
+              "in": "body",
+              "type": "int",
+              "help": "389 for none and StartTLS, 636 for LDAPS by default"
+            },
+            {
+              "name": "security",
+              "in": "body",
+              "type": "string",
+              "help": "how the connection is secured",
+              "enum": [
+                "none",
+                "starttls",
+                "ldaps"
+              ]
+            },
+            {
+              "name": "skip-verify",
+              "in": "body",
+              "type": "bool",
+              "help": "turn certificate verification off (not recommended)",
+              "field": "skip_verify"
+            },
+            {
+              "name": "ca-certificate",
+              "in": "body",
+              "type": "string",
+              "help": "PEM certificate of an authority the directory's certificate chains to",
+              "field": "ca_certificate"
+            },
+            {
+              "name": "bind-dn",
+              "in": "body",
+              "type": "string",
+              "help": "the service account's DN",
+              "field": "bind_dn"
+            },
+            {
+              "name": "bind-password",
+              "in": "body",
+              "type": "string",
+              "help": "the service account's password; \"\" removes it",
+              "field": "bind_password",
+              "secret": true
+            },
+            {
+              "name": "base-dn",
+              "in": "body",
+              "type": "string",
+              "help": "where people are searched",
+              "field": "base_dn"
+            },
+            {
+              "name": "user-filter",
+              "in": "body",
+              "type": "string",
+              "help": "finds a person; {username} stands for the typed name",
+              "field": "user_filter"
+            },
+            {
+              "name": "direct-bind-dn",
+              "in": "body",
+              "type": "string",
+              "help": "a DN with {username} bound directly, without a search",
+              "field": "direct_bind_dn"
+            },
+            {
+              "name": "attr-username",
+              "in": "body",
+              "type": "string",
+              "help": "the attribute of the username",
+              "field": "attr_username"
+            },
+            {
+              "name": "attr-email",
+              "in": "body",
+              "type": "string",
+              "help": "the attribute of the e-mail address",
+              "field": "attr_email"
+            },
+            {
+              "name": "attr-name",
+              "in": "body",
+              "type": "string",
+              "help": "the attribute of the display name",
+              "field": "attr_name"
+            },
+            {
+              "name": "group-base-dn",
+              "in": "body",
+              "type": "string",
+              "help": "where groups are searched",
+              "field": "group_base_dn"
+            },
+            {
+              "name": "group-filter",
+              "in": "body",
+              "type": "string",
+              "help": "finds a person's groups; {dn} and {username} stand for the person",
+              "field": "group_filter"
+            },
+            {
+              "name": "attr-group-name",
+              "in": "body",
+              "type": "string",
+              "help": "the attribute of a group's name",
+              "field": "attr_group_name"
+            },
+            {
+              "name": "timeout-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "connect and request timeout, 1 to 60",
+              "field": "timeout_seconds"
+            },
+            {
+              "name": "allowed-networks",
+              "in": "body",
+              "type": "list",
+              "help": "private addresses and networks the server may reach the directory in",
+              "field": "allowed_networks"
+            },
+            {
+              "name": "auto-create",
+              "in": "body",
+              "type": "bool",
+              "help": "make an account at the first sign-in",
+              "field": "auto_create"
+            },
+            {
+              "name": "default-department",
+              "in": "body",
+              "type": "string",
+              "help": "the department id of people no rule matches",
+              "field": "default_department_id"
+            },
+            {
+              "name": "default-role",
+              "in": "body",
+              "type": "string",
+              "help": "the department role of people no rule matches",
+              "field": "default_role"
+            },
+            {
+              "name": "group-map",
+              "in": "body",
+              "type": "json",
+              "help": "rules as JSON: [{\"group\":\"...\",\"role\":\"...\",\"department_id\":\"...\"}]",
+              "field": "group_map"
+            },
+            {
+              "name": "username",
+              "in": "body",
+              "type": "string",
+              "help": "a person to look up, without a password"
+            }
+          ],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx ldap test --username lea"
+          ]
+        }
+      ]
+    },
+    {
       "name": "notifications",
       "summary": "The notifications of the account the token acts as.",
       "commands": [
@@ -790,6 +1199,572 @@
           "asks_first": false,
           "examples": [
             "neopbx notifications read-all"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "oidc",
+      "summary": "Sign-in through OpenID Connect identity providers: the providers and their settings.",
+      "commands": [
+        {
+          "name": "oidc add",
+          "action": "add",
+          "summary": "Add an OpenID Connect provider.",
+          "description": "PKCE is on unless --use-pkce false is given. Rules that give a system role need the owner's token.",
+          "usage": "neopbx oidc add --name NAME --issuer-url ISSUER_URL --client-id CLIENT_ID [flags]",
+          "method": "POST",
+          "path": "/api/settings/oidc/providers",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the text of the sign-in button",
+              "required": true
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "whether the sign-in page offers the provider"
+            },
+            {
+              "name": "position",
+              "in": "body",
+              "type": "int",
+              "help": "order of the sign-in buttons, lowest first"
+            },
+            {
+              "name": "issuer-url",
+              "in": "body",
+              "type": "string",
+              "help": "the provider's issuer; https, or http when private networks are allowed",
+              "required": true,
+              "field": "issuer_url"
+            },
+            {
+              "name": "client-id",
+              "in": "body",
+              "type": "string",
+              "help": "the client ID the provider gave",
+              "required": true,
+              "field": "client_id"
+            },
+            {
+              "name": "client-secret",
+              "in": "body",
+              "type": "string",
+              "help": "the client secret the provider gave; \"\" removes it",
+              "field": "client_secret",
+              "secret": true
+            },
+            {
+              "name": "scopes",
+              "in": "body",
+              "type": "string",
+              "help": "scopes separated by spaces; openid is always sent"
+            },
+            {
+              "name": "use-pkce",
+              "in": "body",
+              "type": "bool",
+              "help": "PKCE with S256 (on by default)",
+              "field": "use_pkce"
+            },
+            {
+              "name": "authorization-url",
+              "in": "body",
+              "type": "string",
+              "help": "an authorization endpoint that wins over discovery",
+              "field": "authorization_url"
+            },
+            {
+              "name": "token-url",
+              "in": "body",
+              "type": "string",
+              "help": "a token endpoint that wins over discovery",
+              "field": "token_url"
+            },
+            {
+              "name": "userinfo-url",
+              "in": "body",
+              "type": "string",
+              "help": "a userinfo endpoint that wins over discovery",
+              "field": "userinfo_url"
+            },
+            {
+              "name": "jwks-url",
+              "in": "body",
+              "type": "string",
+              "help": "a key set address that wins over discovery",
+              "field": "jwks_url"
+            },
+            {
+              "name": "end-session-url",
+              "in": "body",
+              "type": "string",
+              "help": "a sign-out endpoint that wins over discovery",
+              "field": "end_session_url"
+            },
+            {
+              "name": "allowed-networks",
+              "in": "body",
+              "type": "list",
+              "help": "private addresses and networks the server may reach the provider in",
+              "field": "allowed_networks"
+            },
+            {
+              "name": "claim-username",
+              "in": "body",
+              "type": "string",
+              "help": "the claim of the username",
+              "field": "claim_username"
+            },
+            {
+              "name": "claim-email",
+              "in": "body",
+              "type": "string",
+              "help": "the claim of the e-mail address",
+              "field": "claim_email"
+            },
+            {
+              "name": "claim-name",
+              "in": "body",
+              "type": "string",
+              "help": "the claim of the display name",
+              "field": "claim_name"
+            },
+            {
+              "name": "claim-groups",
+              "in": "body",
+              "type": "string",
+              "help": "the claim of the groups",
+              "field": "claim_groups"
+            },
+            {
+              "name": "auto-provision",
+              "in": "body",
+              "type": "bool",
+              "help": "make an account at the first sign-in",
+              "field": "auto_provision"
+            },
+            {
+              "name": "link-by-email",
+              "in": "body",
+              "type": "bool",
+              "help": "link the local account with the person's verified e-mail address",
+              "field": "link_by_email"
+            },
+            {
+              "name": "default-department",
+              "in": "body",
+              "type": "string",
+              "help": "the department id of people no rule matches",
+              "field": "default_department_id"
+            },
+            {
+              "name": "default-role",
+              "in": "body",
+              "type": "string",
+              "help": "the department role of people no rule matches",
+              "field": "default_role"
+            },
+            {
+              "name": "group-map",
+              "in": "body",
+              "type": "json",
+              "help": "rules as JSON: [{\"group\":\"...\",\"role\":\"...\",\"department_id\":\"...\"}]",
+              "field": "group_map"
+            },
+            {
+              "name": "sign-out-at-provider",
+              "in": "body",
+              "type": "bool",
+              "help": "send the browser to the provider's sign-out after the console's",
+              "field": "sign_out_at_provider"
+            }
+          ],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": [
+            "printf '%s' \"$SECRET\" | neopbx oidc add --name 'Fernhill Login' --issuer-url https://login.example.com/realms/fernhill --client-id neopbx --client-secret-stdin --enabled true"
+          ]
+        },
+        {
+          "name": "oidc change",
+          "action": "change",
+          "summary": "Change an OpenID Connect provider; only the flags given change.",
+          "usage": "neopbx oidc change \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/settings/oidc/providers/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the provider's id, from neopbx oidc list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the text of the sign-in button"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "whether the sign-in page offers the provider"
+            },
+            {
+              "name": "position",
+              "in": "body",
+              "type": "int",
+              "help": "order of the sign-in buttons, lowest first"
+            },
+            {
+              "name": "issuer-url",
+              "in": "body",
+              "type": "string",
+              "help": "the provider's issuer; https, or http when private networks are allowed",
+              "field": "issuer_url"
+            },
+            {
+              "name": "client-id",
+              "in": "body",
+              "type": "string",
+              "help": "the client ID the provider gave",
+              "field": "client_id"
+            },
+            {
+              "name": "client-secret",
+              "in": "body",
+              "type": "string",
+              "help": "the client secret the provider gave; \"\" removes it",
+              "field": "client_secret",
+              "secret": true
+            },
+            {
+              "name": "scopes",
+              "in": "body",
+              "type": "string",
+              "help": "scopes separated by spaces; openid is always sent"
+            },
+            {
+              "name": "use-pkce",
+              "in": "body",
+              "type": "bool",
+              "help": "PKCE with S256 (on by default)",
+              "field": "use_pkce"
+            },
+            {
+              "name": "authorization-url",
+              "in": "body",
+              "type": "string",
+              "help": "an authorization endpoint that wins over discovery",
+              "field": "authorization_url"
+            },
+            {
+              "name": "token-url",
+              "in": "body",
+              "type": "string",
+              "help": "a token endpoint that wins over discovery",
+              "field": "token_url"
+            },
+            {
+              "name": "userinfo-url",
+              "in": "body",
+              "type": "string",
+              "help": "a userinfo endpoint that wins over discovery",
+              "field": "userinfo_url"
+            },
+            {
+              "name": "jwks-url",
+              "in": "body",
+              "type": "string",
+              "help": "a key set address that wins over discovery",
+              "field": "jwks_url"
+            },
+            {
+              "name": "end-session-url",
+              "in": "body",
+              "type": "string",
+              "help": "a sign-out endpoint that wins over discovery",
+              "field": "end_session_url"
+            },
+            {
+              "name": "allowed-networks",
+              "in": "body",
+              "type": "list",
+              "help": "private addresses and networks the server may reach the provider in",
+              "field": "allowed_networks"
+            },
+            {
+              "name": "claim-username",
+              "in": "body",
+              "type": "string",
+              "help": "the claim of the username",
+              "field": "claim_username"
+            },
+            {
+              "name": "claim-email",
+              "in": "body",
+              "type": "string",
+              "help": "the claim of the e-mail address",
+              "field": "claim_email"
+            },
+            {
+              "name": "claim-name",
+              "in": "body",
+              "type": "string",
+              "help": "the claim of the display name",
+              "field": "claim_name"
+            },
+            {
+              "name": "claim-groups",
+              "in": "body",
+              "type": "string",
+              "help": "the claim of the groups",
+              "field": "claim_groups"
+            },
+            {
+              "name": "auto-provision",
+              "in": "body",
+              "type": "bool",
+              "help": "make an account at the first sign-in",
+              "field": "auto_provision"
+            },
+            {
+              "name": "link-by-email",
+              "in": "body",
+              "type": "bool",
+              "help": "link the local account with the person's verified e-mail address",
+              "field": "link_by_email"
+            },
+            {
+              "name": "default-department",
+              "in": "body",
+              "type": "string",
+              "help": "the department id of people no rule matches",
+              "field": "default_department_id"
+            },
+            {
+              "name": "default-role",
+              "in": "body",
+              "type": "string",
+              "help": "the department role of people no rule matches",
+              "field": "default_role"
+            },
+            {
+              "name": "group-map",
+              "in": "body",
+              "type": "json",
+              "help": "rules as JSON: [{\"group\":\"...\",\"role\":\"...\",\"department_id\":\"...\"}]",
+              "field": "group_map"
+            },
+            {
+              "name": "sign-out-at-provider",
+              "in": "body",
+              "type": "bool",
+              "help": "send the browser to the provider's sign-out after the console's",
+              "field": "sign_out_at_provider"
+            }
+          ],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": [
+            "neopbx oidc change 1 --enabled false",
+            "neopbx oidc change 1 --group-map '[{\"group\":\"phone-admins\",\"role\":\"manager\",\"department_id\":\"1\"}]'"
+          ]
+        },
+        {
+          "name": "oidc discover",
+          "action": "discover",
+          "summary": "Read a provider's discovery document and keys without saving anything.",
+          "usage": "neopbx oidc discover --issuer-url ISSUER_URL [flags]",
+          "method": "POST",
+          "path": "/api/settings/oidc/discover",
+          "args": [],
+          "flags": [
+            {
+              "name": "issuer-url",
+              "in": "body",
+              "type": "string",
+              "help": "the provider's issuer; https, or http when private networks are allowed",
+              "required": true,
+              "field": "issuer_url"
+            },
+            {
+              "name": "authorization-url",
+              "in": "body",
+              "type": "string",
+              "help": "an authorization endpoint that wins over discovery",
+              "field": "authorization_url"
+            },
+            {
+              "name": "token-url",
+              "in": "body",
+              "type": "string",
+              "help": "a token endpoint that wins over discovery",
+              "field": "token_url"
+            },
+            {
+              "name": "userinfo-url",
+              "in": "body",
+              "type": "string",
+              "help": "a userinfo endpoint that wins over discovery",
+              "field": "userinfo_url"
+            },
+            {
+              "name": "jwks-url",
+              "in": "body",
+              "type": "string",
+              "help": "a key set address that wins over discovery",
+              "field": "jwks_url"
+            },
+            {
+              "name": "end-session-url",
+              "in": "body",
+              "type": "string",
+              "help": "a sign-out endpoint that wins over discovery",
+              "field": "end_session_url"
+            },
+            {
+              "name": "allowed-networks",
+              "in": "body",
+              "type": "list",
+              "help": "private addresses and networks the server may reach the provider in",
+              "field": "allowed_networks"
+            }
+          ],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx oidc discover --issuer-url https://login.example.com/realms/fernhill"
+          ]
+        },
+        {
+          "name": "oidc get",
+          "action": "get",
+          "summary": "Show one OpenID Connect provider with the callback address to register at the provider.",
+          "usage": "neopbx oidc get \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/settings/oidc/providers/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the provider's id, from neopbx oidc list"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx oidc get 1",
+            "neopbx oidc get 1 --value redirect_url"
+          ]
+        },
+        {
+          "name": "oidc list",
+          "action": "list",
+          "summary": "List the OpenID Connect providers in sign-in button order.",
+          "description": "Client secrets are never shown, only whether one is set.",
+          "usage": "neopbx oidc list [flags]",
+          "method": "GET",
+          "path": "/api/settings/oidc/providers",
+          "args": [],
+          "flags": [],
+          "permission": "integration.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx oidc list",
+            "neopbx oidc list --value redirect_url"
+          ]
+        },
+        {
+          "name": "oidc options",
+          "action": "options",
+          "summary": "Show what the sign-in page offers: the enabled providers and whether the directory signs in.",
+          "usage": "neopbx oidc options [flags]",
+          "method": "GET",
+          "path": "/api/auth/sign-in-options",
+          "args": [],
+          "flags": [],
+          "permission": "nothing",
+          "public": true,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx oidc options"
+          ]
+        },
+        {
+          "name": "oidc remove",
+          "action": "remove",
+          "summary": "Remove an OpenID Connect provider no account signs in through.",
+          "usage": "neopbx oidc remove \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/settings/oidc/providers/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the provider's id, from neopbx oidc list"
+            }
+          ],
+          "flags": [],
+          "permission": "integration.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": [
+            "neopbx oidc remove 2 --yes"
           ]
         }
       ]
@@ -1462,7 +2437,7 @@
     },
     {
       "name": "settings",
-      "summary": "Server settings: sign-in, sessions and the lockout.",
+      "summary": "Server settings: general, network for calls, appearance, sign-in.",
       "commands": [
         {
           "name": "settings accounts",
@@ -1486,6 +2461,550 @@
           "examples": [
             "neopbx settings accounts",
             "neopbx settings accounts --value session_idle_seconds"
+          ]
+        },
+        {
+          "name": "settings appearance",
+          "action": "appearance",
+          "summary": "Show the console's appearance: product name, theme, accents, pictures and themes.",
+          "usage": "neopbx settings appearance [flags]",
+          "method": "GET",
+          "path": "/api/settings/appearance",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings appearance",
+            "neopbx settings appearance --value themes"
+          ]
+        },
+        {
+          "name": "settings appearance-set",
+          "action": "appearance-set",
+          "summary": "Change the console's appearance. Give only what changes.",
+          "description": "Colours that break the console's contrast rule are refused with the pair that fails.",
+          "usage": "neopbx settings appearance-set [flags]",
+          "method": "PATCH",
+          "path": "/api/settings/appearance",
+          "args": [],
+          "flags": [
+            {
+              "name": "app-name",
+              "in": "body",
+              "type": "string",
+              "help": "the product name; empty for NeoPBX",
+              "field": "app_name"
+            },
+            {
+              "name": "app-description",
+              "in": "body",
+              "type": "string",
+              "help": "a short description of the console",
+              "field": "app_description"
+            },
+            {
+              "name": "footer-text",
+              "in": "body",
+              "type": "string",
+              "help": "the line under the navigation",
+              "field": "footer_text"
+            },
+            {
+              "name": "theme-mode",
+              "in": "body",
+              "type": "string",
+              "help": "the console's default theme",
+              "enum": [
+                "light",
+                "dark",
+                "system"
+              ],
+              "field": "theme_mode"
+            },
+            {
+              "name": "theme-id",
+              "in": "body",
+              "type": "string",
+              "help": "the theme in use, from neopbx settings appearance; empty for the built-in one",
+              "field": "theme_id"
+            },
+            {
+              "name": "accent-light",
+              "in": "body",
+              "type": "string",
+              "help": "the accent on the light theme, #rrggbb; empty for the theme's own",
+              "field": "accent_light"
+            },
+            {
+              "name": "accent-dark",
+              "in": "body",
+              "type": "string",
+              "help": "the accent on the dark theme, #rrggbb; empty for the theme's own",
+              "field": "accent_dark"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings appearance-set --app-name 'Fernhill Phone' --accent-light '#0b5c2e'"
+          ]
+        },
+        {
+          "name": "settings general",
+          "action": "general",
+          "summary": "Show the general settings: server name, default language, time zone, formats.",
+          "usage": "neopbx settings general [flags]",
+          "method": "GET",
+          "path": "/api/settings/general",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings general",
+            "neopbx settings general --value time_zone"
+          ]
+        },
+        {
+          "name": "settings general-set",
+          "action": "general-set",
+          "summary": "Change the general settings. Give only what changes; each applies right away.",
+          "usage": "neopbx settings general-set [flags]",
+          "method": "PATCH",
+          "path": "/api/settings/general",
+          "args": [],
+          "flags": [
+            {
+              "name": "server-name",
+              "in": "body",
+              "type": "string",
+              "help": "a name for this server, shown on the sign-in page",
+              "field": "server_name"
+            },
+            {
+              "name": "default-language",
+              "in": "body",
+              "type": "string",
+              "help": "the language of a request that names none (de, en)",
+              "field": "default_language"
+            },
+            {
+              "name": "time-zone",
+              "in": "body",
+              "type": "string",
+              "help": "the server's time zone (Europe/Berlin)",
+              "field": "time_zone"
+            },
+            {
+              "name": "default-formats",
+              "in": "body",
+              "type": "string",
+              "help": "the locale for dates and numbers of accounts that chose none (de-DE); empty for the language's",
+              "field": "default_formats"
+            },
+            {
+              "name": "default-clock",
+              "in": "body",
+              "type": "string",
+              "help": "12h, 24h, or empty for what the formats say",
+              "field": "default_clock"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings general-set --time-zone Europe/Berlin --default-language de"
+          ]
+        },
+        {
+          "name": "settings mail",
+          "action": "mail",
+          "summary": "Show the mail settings: server, connection, sender and which security notices go out.",
+          "description": "The password is never shown; password_set says whether one is stored. Changing the settings needs a step-up in the browser (Settings, Mail), which API tokens cannot do.",
+          "usage": "neopbx settings mail [flags]",
+          "method": "GET",
+          "path": "/api/settings/mail",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings mail",
+            "neopbx settings mail --value configured"
+          ]
+        },
+        {
+          "name": "settings mail-outbox",
+          "action": "mail-outbox",
+          "summary": "List the mail queue, newest first: what was sent, what waits and what failed.",
+          "description": "A mail is tried up to eight times over about a day. Rows stay 30 days.",
+          "usage": "neopbx settings mail-outbox [flags]",
+          "method": "GET",
+          "path": "/api/settings/mail/outbox",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings mail-outbox",
+            "neopbx settings mail-outbox --all --json"
+          ]
+        },
+        {
+          "name": "settings mail-test",
+          "action": "mail-test",
+          "summary": "Send a test mail now and show the mail server's refusal if there is one.",
+          "description": "Without --to the mail goes to the address of the account the token acts as.",
+          "usage": "neopbx settings mail-test [flags]",
+          "method": "POST",
+          "path": "/api/settings/mail/test",
+          "args": [],
+          "flags": [
+            {
+              "name": "to",
+              "in": "body",
+              "type": "string",
+              "help": "the address to send the test mail to"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings mail-test --to it@example.com"
+          ]
+        },
+        {
+          "name": "settings network",
+          "action": "network",
+          "summary": "Show the network settings for calls: SIP ports, audio ports, external address, local networks.",
+          "usage": "neopbx settings network [flags]",
+          "method": "GET",
+          "path": "/api/settings/network",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings network"
+          ]
+        },
+        {
+          "name": "settings network-set",
+          "action": "network-set",
+          "summary": "Change the network settings for calls. Give only what changes.",
+          "description": "The server checks the values, saves them and applies Asterisk's configuration at once. The SIP ports, the external address and the local networks take effect after a restart of Asterisk: the answer's apply.restart_needed says so; run neopbx pbx restart.",
+          "usage": "neopbx settings network-set [flags]",
+          "method": "PATCH",
+          "path": "/api/settings/network",
+          "args": [],
+          "flags": [
+            {
+              "name": "sip-port",
+              "in": "body",
+              "type": "int",
+              "help": "SIP over UDP and TCP",
+              "field": "sip_port"
+            },
+            {
+              "name": "sip-tls-port",
+              "in": "body",
+              "type": "int",
+              "help": "SIP over TLS",
+              "field": "sip_tls_port"
+            },
+            {
+              "name": "rtp-port-start",
+              "in": "body",
+              "type": "int",
+              "help": "the first UDP port for audio",
+              "field": "rtp_port_start"
+            },
+            {
+              "name": "rtp-port-end",
+              "in": "body",
+              "type": "int",
+              "help": "the last UDP port for audio",
+              "field": "rtp_port_end"
+            },
+            {
+              "name": "external-address",
+              "in": "body",
+              "type": "string",
+              "help": "the public IP address or host name; empty for none",
+              "field": "external_address"
+            },
+            {
+              "name": "local-networks",
+              "in": "body",
+              "type": "list",
+              "help": "networks in CIDR form that reach the server without NAT",
+              "field": "local_networks"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings network-set --external-address 203.0.113.10 --local-networks 192.168.10.0/24,10.0.0.0/8"
+          ]
+        },
+        {
+          "name": "settings picture-remove",
+          "action": "picture-remove",
+          "summary": "Remove an uploaded logo or the favicon; the console shows NeoPBX's again.",
+          "usage": "neopbx settings picture-remove \u003ckind\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/settings/appearance/files/{kind}",
+          "args": [
+            {
+              "name": "kind",
+              "help": "logo, logo_dark or favicon"
+            }
+          ],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx settings picture-remove logo_dark --yes"
+          ]
+        },
+        {
+          "name": "settings picture-upload",
+          "action": "picture-upload",
+          "summary": "Upload a logo or the favicon.",
+          "description": "Logos: SVG, PNG, JPEG or WebP up to 512 KiB. The favicon: SVG or PNG up to 128 KiB. SVG files with scripts or outside links are refused with those parts named.",
+          "usage": "neopbx settings picture-upload \u003ckind\u003e --content-type image/svg+xml|image/png|image/jpeg|image/webp --data-base64 DATA_BASE64 [flags]",
+          "method": "PUT",
+          "path": "/api/settings/appearance/files/{kind}",
+          "args": [
+            {
+              "name": "kind",
+              "help": "logo, logo_dark or favicon"
+            }
+          ],
+          "flags": [
+            {
+              "name": "content-type",
+              "in": "body",
+              "type": "string",
+              "help": "the file's type",
+              "required": true,
+              "enum": [
+                "image/svg+xml",
+                "image/png",
+                "image/jpeg",
+                "image/webp"
+              ],
+              "field": "content_type"
+            },
+            {
+              "name": "data-base64",
+              "in": "body",
+              "type": "string",
+              "help": "the file in base64",
+              "required": true,
+              "field": "data_base64"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings picture-upload logo --content-type image/svg+xml --data-base64 \"$(base64 -w0 logo.svg)\""
+          ]
+        },
+        {
+          "name": "settings theme-create",
+          "action": "theme-create",
+          "summary": "Make a theme from the colours of a light and a dark palette.",
+          "description": "Every colour of both palettes as #rrggbb; neopbx settings appearance --value builtin shows the built-in ones to start from.",
+          "usage": "neopbx settings theme-create --name NAME --light JSON --dark JSON [flags]",
+          "method": "POST",
+          "path": "/api/settings/appearance/themes",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the theme's name",
+              "required": true
+            },
+            {
+              "name": "light",
+              "in": "body",
+              "type": "json",
+              "help": "the light palette as JSON",
+              "required": true
+            },
+            {
+              "name": "dark",
+              "in": "body",
+              "type": "json",
+              "help": "the dark palette as JSON",
+              "required": true
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings theme-create --name Fernhill --light \"$(cat light.json)\" --dark \"$(cat dark.json)\""
+          ]
+        },
+        {
+          "name": "settings theme-delete",
+          "action": "theme-delete",
+          "summary": "Delete a theme that is not in use.",
+          "usage": "neopbx settings theme-delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/settings/appearance/themes/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the theme's id, from neopbx settings appearance"
+            }
+          ],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx settings theme-delete 3 --yes"
+          ]
+        },
+        {
+          "name": "settings theme-update",
+          "action": "theme-update",
+          "summary": "Change a theme's name or colours.",
+          "usage": "neopbx settings theme-update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/settings/appearance/themes/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the theme's id, from neopbx settings appearance"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the theme's name"
+            },
+            {
+              "name": "light",
+              "in": "body",
+              "type": "json",
+              "help": "the light palette as JSON"
+            },
+            {
+              "name": "dark",
+              "in": "body",
+              "type": "json",
+              "help": "the dark palette as JSON"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings theme-update 3 --name 'Fernhill green'"
           ]
         }
       ]
@@ -1547,7 +3066,7 @@
           "name": "users create",
           "action": "create",
           "summary": "Add an account to a department with a role.",
-          "description": "Without --password the answer holds a one-time link (72 hours) with which the person sets a password; pass it on. The password takes 8 to 128 characters. You may give only roles below your own rank.",
+          "description": "Without --password the answer holds a one-time link (72 hours) with which the person sets a password. When the server can send mail and the account has an address, the link also goes there by mail (mail_queued); --send-mail=false only answers it. The password takes 8 to 128 characters. You may give only roles below your own rank.",
           "usage": "neopbx users create --username USERNAME [flags]",
           "method": "POST",
           "path": "/api/users",
@@ -1612,6 +3131,13 @@
               "type": "string",
               "help": "the time zone (Europe/Berlin)",
               "field": "time_zone"
+            },
+            {
+              "name": "send-mail",
+              "in": "body",
+              "type": "bool",
+              "help": "mail the password link to the account's address (default true)",
+              "field": "send_mail"
             }
           ],
           "permission": "account.create",
@@ -1762,7 +3288,7 @@
           "name": "users password-link",
           "action": "password-link",
           "summary": "Make a one-time link with which the account sets a new password.",
-          "description": "The link works once, for 72 hours; older links of the account end. Pass it on to the person.",
+          "description": "The link works once, for 72 hours; older links of the account end. With --send-mail it also goes to the account's address by mail; else pass it on.",
           "usage": "neopbx users password-link \u003cid\u003e [flags]",
           "method": "POST",
           "path": "/api/users/{id}/password-link",
@@ -1772,7 +3298,15 @@
               "help": "the account's id, from neopbx users list"
             }
           ],
-          "flags": [],
+          "flags": [
+            {
+              "name": "send-mail",
+              "in": "body",
+              "type": "bool",
+              "help": "mail the link to the account's address",
+              "field": "send_mail"
+            }
+          ],
           "permission": "account.edit",
           "public": false,
           "list": false,
@@ -1783,7 +3317,8 @@
           "changes_access": true,
           "asks_first": true,
           "examples": [
-            "neopbx users password-link 15 --value url"
+            "neopbx users password-link 15 --value url",
+            "neopbx users password-link 15 --send-mail"
           ]
         },
         {
@@ -4508,11 +6043,71 @@
     {
       "route": "PATCH /api/settings/accounts",
       "reason": "Changing the sign-in settings needs a step-up in the browser; API tokens cannot use it. neopbx settings accounts shows them; on the server, neopbx local console-allow-from clear empties the allow list."
+    },
+    {
+      "route": "PUT /api/settings/mail",
+      "reason": "Changing the mail settings needs a step-up in the browser, because they hold a password; API tokens cannot use it. neopbx settings mail shows them."
+    },
+    {
+      "route": "POST /api/auth/password-reset",
+      "reason": "\"Forgot password\" on the sign-in page, for a person who cannot sign in; the command line signs in with a token. neopbx users password-link --send-mail sends a link for someone else."
+    },
+    {
+      "route": "POST /api/auth/passkey/options",
+      "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
+    },
+    {
+      "route": "POST /api/auth/passkey",
+      "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
+    },
+    {
+      "route": "POST /api/auth/step-up/passkey",
+      "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
+    },
+    {
+      "route": "GET /api/me/passkeys",
+      "reason": "Your own passkeys are sign-in data: API tokens cannot read or change them, and adding one needs the browser's authenticator. Manage them under Your account in the console."
+    },
+    {
+      "route": "POST /api/me/passkeys/options",
+      "reason": "Your own passkeys are sign-in data: API tokens cannot read or change them, and adding one needs the browser's authenticator. Manage them under Your account in the console."
+    },
+    {
+      "route": "POST /api/me/passkeys",
+      "reason": "Your own passkeys are sign-in data: API tokens cannot read or change them, and adding one needs the browser's authenticator. Manage them under Your account in the console."
+    },
+    {
+      "route": "PATCH /api/me/passkeys/{id}",
+      "reason": "Your own passkeys are sign-in data: API tokens cannot read or change them, and adding one needs the browser's authenticator. Manage them under Your account in the console."
+    },
+    {
+      "route": "DELETE /api/me/passkeys/{id}",
+      "reason": "Your own passkeys are sign-in data: API tokens cannot read or change them, and adding one needs the browser's authenticator. Manage them under Your account in the console."
+    },
+    {
+      "route": "GET /branding/logo",
+      "reason": "The console's colours and icon, which every page of the web console loads in the browser."
+    },
+    {
+      "route": "GET /branding/logo-dark",
+      "reason": "The console's colours and icon, which every page of the web console loads in the browser."
+    },
+    {
+      "route": "GET /api/auth/oidc/{id}/start",
+      "reason": "Starts a sign-in through a provider in the browser; neopbx oidc options lists the providers."
+    },
+    {
+      "route": "GET /api/auth/oidc/callback",
+      "reason": "The identity provider calls it during a browser sign-in; nobody calls it by hand."
+    },
+    {
+      "route": "GET /api/auth/oidc/step-up",
+      "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
     }
   ],
   "counts": {
-    "commands": 107,
-    "excluded": 33,
-    "groups": 20
+    "commands": 131,
+    "excluded": 48,
+    "groups": 22
   }
 }

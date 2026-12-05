@@ -2,6 +2,7 @@ package kit
 
 import (
 	"context"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"net/http"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
@@ -39,6 +40,9 @@ type Deps struct {
 	// Metrics is nil when NEOPBX_METRICS is off.
 	Metrics *metrics.Collector
 
+	// Mail is the mail service, nil without a store.
+	Mail *mail.Service
+
 	// PBX is the link to Asterisk, nil when NEOPBX_ASTERISK is off. Its
 	// methods answer as "off" on nil.
 	PBX *pbx.Service
@@ -58,6 +62,20 @@ type Deps struct {
 	// Restart asks the process to stop and exit with status 3, which the
 	// service manager answers with a start. nil in tests.
 	Restart func()
+}
+
+// DefaultLanguage is the language of a request that names none: the one
+// Settings › General saved, else the start's.
+func (d *Deps) DefaultLanguage() string {
+	if d.I18n != nil {
+		if def := d.I18n.Default(); def != "" {
+			return def
+		}
+	}
+	if d.Config != nil && d.Config.DefaultLanguage != "" {
+		return d.Config.DefaultLanguage
+	}
+	return "en"
 }
 
 // Job adds background work that runs while the server does. run must

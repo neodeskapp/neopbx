@@ -18,13 +18,15 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [api-tokens](api-tokens.md) | API tokens for scripts, this command line and AI agents. | 3 |
 | [audit](audit.md) | The audit log: who changed what, when and from where. | 1 |
 | [departments](departments.md) | Departments and their members, with each member's role. | 8 |
+| [ldap](ldap.md) | Sign-in with the password of an LDAP directory or Active Directory: its settings and a connection test. | 3 |
 | [notifications](notifications.md) | The notifications of the account the token acts as. | 3 |
+| [oidc](oidc.md) | Sign-in through OpenID Connect identity providers: the providers and their settings. | 7 |
 | [panel-access](panel-access.md) | Which console sections a role or an account may read or change. | 4 |
 | [pbx](pbx.md) | Asterisk under the server: the link's state, writing its configuration and restarting it. | 3 |
 | [roles](roles.md) | Built-in and custom roles with their permissions. | 7 |
 | [server](server.md) | The server itself: whether it runs, its version, its API description, its languages and its metrics. | 4 |
 | [sessions](sessions.md) | Console sign-ins: the browsers an account is signed in on. | 3 |
-| [settings](settings.md) | Server settings: sign-in, sessions and the lockout. | 1 |
+| [settings](settings.md) | Server settings: general, network for calls, appearance, sign-in. | 15 |
 | [users](users.md) | Accounts: create, change, disable, delete, and their system role. | 11 |
 | [extensions](extensions.md) | Extensions: the internal numbers of people, with their departments and accounts. | 6 |
 | [devices](devices.md) | Devices of extensions: phones, web callers and apps, each with its own SIP login. | 7 |

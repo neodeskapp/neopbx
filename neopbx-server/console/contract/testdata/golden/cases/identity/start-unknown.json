@@ -1,0 +1,38 @@
+{
+ "id": "identity/start-unknown",
+ "request": {
+  "method": "GET",
+  "path": "/api/auth/oidc/999999999/start"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 302,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "text/html; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "location": "/login?error=provider_unavailable",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=900",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "bytes",
+    "type": "text/html",
+    "length": 56,
+    "sha256": "3ba3211ca295362eb6a324d5d1135d51aee9c273c736fe22e00ff636a9b7a3f4",
+    "head": "<a href=\"/login?error=provider_unavailable\">Found</a>.\n\n"
+   }
+  }
+ ]
+}

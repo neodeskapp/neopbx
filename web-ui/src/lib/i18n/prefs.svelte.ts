@@ -18,6 +18,10 @@ class FormatPrefs {
 	clock = $state<Clock>('auto');
 	/** The account's IANA zone, '' for the browser's */
 	timeZone = $state('');
+	/** The server's default Formats locale for accounts on Automatic, '' for none (Settings › General) */
+	serverFormats = $state('');
+	/** The server's default clock for accounts on Automatic, 'auto' for none */
+	serverClock = $state<Clock>('auto');
 	/** SERVER_TIMEZONE, for the times the server schedules */
 	serverTimeZone = $state('UTC');
 	/** The Formats locales the server offers (bootstrap formats_locales) */
@@ -33,6 +37,8 @@ export interface FormatPrefsInput {
 	clock?: string;
 	timeZone?: string;
 	serverTimeZone?: string;
+	serverFormats?: string;
+	serverClock?: string;
 	offered?: readonly string[];
 }
 
@@ -42,6 +48,11 @@ export function setFormatPrefs(p: FormatPrefsInput): void {
 	if (p.clock !== undefined)
 		formatPrefs.clock = (CLOCKS as readonly string[]).includes(p.clock) ? (p.clock as Clock) : 'auto';
 	if (p.timeZone !== undefined) formatPrefs.timeZone = p.timeZone;
+	if (p.serverFormats !== undefined) formatPrefs.serverFormats = p.serverFormats;
+	if (p.serverClock !== undefined)
+		formatPrefs.serverClock = (CLOCKS as readonly string[]).includes(p.serverClock)
+			? (p.serverClock as Clock)
+			: 'auto';
 	if (p.serverTimeZone !== undefined) formatPrefs.serverTimeZone = p.serverTimeZone || 'UTC';
 	if (p.offered !== undefined) formatPrefs.offered = p.offered;
 }

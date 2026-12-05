@@ -357,3 +357,40 @@ describe('the mandatory second factor', () => {
 		await waitFor(() => expect(screen.getByText('JBSWY3DPEHPK3PXP')).toBeInTheDocument());
 	});
 });
+
+describe('the providers and the directory', () => {
+	test('one button per provider, carrying the return path and Remember me', async () => {
+		server.reply('GET /api/auth/state', authState());
+		server.reply(
+			'GET /api/auth/sign-in-options',
+			ok({
+				providers: [
+					{ id: '1', name: 'Fernhill Login' },
+					{ id: '2', name: 'Partner Login' }
+				],
+				directory: true
+			})
+		);
+		await ready('?return=%2Fusers');
+		const buttons = await screen.findAllByRole('link', { name: 'identity.login_with' });
+		expect(buttons).toHaveLength(2);
+		const button = buttons[0]!;
+		expect(button).toHaveAttribute('href', '/api/auth/oidc/1/start?return_to=%2Fusers');
+		await userEvent.click(screen.getByRole('checkbox', { name: 'auth.remember_me' }));
+		expect(button).toHaveAttribute('href', '/api/auth/oidc/1/start?return_to=%2Fusers&remember=1');
+		expect(screen.getByText('identity.login_directory_note')).toBeInTheDocument();
+	});
+
+	test('without providers there are no buttons and no directory line', async () => {
+		server.reply('GET /api/auth/state', authState());
+		await ready();
+		expect(screen.queryByRole('link', { name: 'identity.login_with' })).toBeNull();
+		expect(screen.queryByText('identity.login_directory_note')).toBeNull();
+	});
+
+	test("a provider's refusal is shown above the form", async () => {
+		server.reply('GET /api/auth/state', authState());
+		await ready('?error=no_account');
+		expect(screen.getByRole('alert')).toHaveTextContent('identity.error_no_account');
+	});
+});

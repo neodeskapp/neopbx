@@ -177,6 +177,10 @@ func (c *client) send(method, path string, body any, csrfToken string) answer {
 		r.Header.Set("Authorization", "Bearer "+c.bearer)
 	}
 	for k, v := range c.headers {
+		if k == "Host" {
+			r.Host = v
+			continue
+		}
 		r.Header.Set(k, v)
 	}
 	rec := httptest.NewRecorder()

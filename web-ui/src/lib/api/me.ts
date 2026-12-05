@@ -3,19 +3,28 @@
  * language and formats, password, second factor, sessions, sign out
  * everywhere, and the step-up that sensitive changes ask for. Shapes as
  * in openapi.json (Me, PasswordChanged, TOTPStart, RecoveryCodes,
- * SessionPage, Ended, StepUp).
+ * SessionPage, Ended, StepUp, PasskeyOptions).
  */
 
 import * as v from 'valibot';
 import { Ok, api, wrapped } from './client.ts';
+import { PasskeyOptions, browserGet } from './passkeys.ts';
 import { Ended, SessionPage, User, type Session, type UserChange } from './users.ts';
 
 export const Me = v.object({
 	...User.entries,
+	/** The account's own theme: '' follows the console's default */
+	theme: v.string(),
 	/** Recovery codes not used yet */
 	recovery_codes_left: v.number(),
 	/** The server asks for a second factor and the account has none yet */
-	must_enrol: v.boolean()
+	must_enrol: v.boolean(),
+	/** The second-factor methods that are on, besides recovery codes */
+	second_factor_methods: v.array(v.picklist(['totp', 'passkey'])),
+	/** Passkeys work at this address (a host name with HTTPS, or localhost) */
+	passkeys_available: v.boolean(),
+	/** The domain passkeys are made for here; '' when they do not work */
+	passkey_rp_id: v.string()
 });
 export type Me = v.InferOutput<typeof Me>;
 
@@ -32,7 +41,12 @@ export function getMe(signal?: AbortSignal): Promise<Me> {
 	return api(wrapped(Me), '/api/me', { signal });
 }
 
-export function updateMe(body: UserChange): Promise<Me> {
+/** A change of the own account: the profile, and the theme ('' follows the console) */
+export interface MeChange extends UserChange {
+	theme?: '' | 'light' | 'dark' | 'system';
+}
+
+export function updateMe(body: MeChange): Promise<Me> {
 	return api(wrapped(Me), '/api/me', { method: 'PATCH', body });
 }
 
@@ -88,4 +102,21 @@ export function stepUp(password: string, code?: string): Promise<string> {
 		method: 'POST',
 		body: code ? { password, code } : { password }
 	}).then((r) => r.step_up_until);
+}
+
+/**
+ * Steps up with one of the account's passkeys: the options, the browser's
+ * passkey dialog, the answer. A passkey that verified the person needs no
+ * password; one that did not (a security key without a PIN) needs it.
+ */
+export async function stepUpWithPasskey(password = ''): Promise<string> {
+	const { ceremony, options } = await api(wrapped(PasskeyOptions), '/api/auth/step-up/passkey', {
+		method: 'POST'
+	});
+	const credential = await browserGet(options);
+	const out = await api(wrapped(StepUp), '/api/auth/step-up', {
+		method: 'POST',
+		body: { ...(password ? { password } : {}), passkey: { ceremony, credential } }
+	});
+	return out.step_up_until;
 }

@@ -1,7 +1,9 @@
 <!--
   The frame of the pages without a session (sign-in, setup, password
   link): one narrow column in the middle of the page, a little above its
-  centre, with the logo, the page's heading and which server this is; at
+  centre, with the logo (an uploaded one, else NeoPBX's), the page's
+  heading and which server this is (its name from Settings › General, else
+  its address); at
   the bottom on the same edge the language menu and the accessibility
   panel, which work before sign-in too.
 
@@ -19,6 +21,8 @@
 	import BrandLogo from '#lib/shell/BrandLogo.svelte';
 	import LanguageMenu from '#lib/shell/LanguageMenu.svelte';
 	import { a11y } from '#lib/shell/a11y.svelte.ts';
+	import { logoAddress, logoPicture } from '#lib/shell/logo.ts';
+	import { theme } from '#lib/state/theme.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import { bootObject } from './boot.svelte.ts';
 
@@ -33,9 +37,11 @@
 
 	let { title, subtitle, heading = $bindable(null), children }: Props = $props();
 
-	const appName = bootObject()?.app_name ?? 'NeoPBX';
+	const boot = bootObject();
+	const appName = boot?.app_name ?? 'NeoPBX';
+	const logo = logoAddress(boot?.logo_url);
 	/** Which server this is, for people who sign in to more than one */
-	const host = typeof location !== 'undefined' ? location.host : '';
+	const host = boot?.server_name || (typeof location !== 'undefined' ? location.host : '');
 	let languageError = $state('');
 
 	onMount(() => {
@@ -65,7 +71,17 @@
 <div class="public-root">
 	<main class="public-main" id="main">
 		<div class="public-box">
-			<div class="public-brand"><BrandLogo name={appName} /></div>
+			<div class="public-brand">
+				{#if logo}
+					<img
+						class="public-logo"
+						src={logoPicture(logo, boot?.logo_dark_url, theme.shown === 'dark')}
+						alt={appName}
+					/>
+				{:else}
+					<BrandLogo name={appName} />
+				{/if}
+			</div>
 			<h1 class="public-title" bind:this={heading} tabindex="-1">{title}</h1>
 			<p class="public-subtitle">{subtitle ?? host}</p>
 			{@render children()}
@@ -111,6 +127,11 @@
 	.public-brand {
 		width: 148px;
 		margin-block-end: calc(var(--space-6) + var(--space-2));
+	}
+	.public-logo {
+		display: block;
+		max-width: 100%;
+		max-height: 48px;
 	}
 	.public-title {
 		margin: 0 0 var(--space-1);

@@ -31,7 +31,10 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "set-cookie": "neopbx.sid=<value>; Path=/; HttpOnly; SameSite=Lax",
+    "set-cookie": [
+     "neopbx.sid=<value>; Path=/; HttpOnly; SameSite=Lax",
+     "neopbx_browser=<value>; Path=/; Max-Age=<n>; HttpOnly; SameSite=Lax"
+    ],
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },

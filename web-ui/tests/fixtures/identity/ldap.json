@@ -1,0 +1,35 @@
+{
+	"success": true,
+	"data": {
+		"enabled": true,
+		"host": "dc1.fernhill.example",
+		"port": 389,
+		"security": "starttls",
+		"skip_verify": false,
+		"ca_certificate": "",
+		"bind_dn": "cn=neopbx,ou=service,dc=fernhill,dc=example",
+		"bind_password_set": true,
+		"base_dn": "ou=people,dc=fernhill,dc=example",
+		"user_filter": "(&(objectClass=person)(uid={username}))",
+		"direct_bind_dn": "",
+		"attr_username": "uid",
+		"attr_email": "mail",
+		"attr_name": "displayName",
+		"group_base_dn": "",
+		"group_filter": "(member={dn})",
+		"attr_group_name": "cn",
+		"timeout_seconds": 10,
+		"allowed_networks": ["10.20.0.0/16"],
+		"auto_create": true,
+		"default_department_id": "1",
+		"default_role": "user",
+		"group_map": [
+			{
+				"group": "reception",
+				"role": "receptionist",
+				"department_id": "1"
+			}
+		],
+		"linked_accounts": 0
+	}
+}

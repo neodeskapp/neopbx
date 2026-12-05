@@ -20,7 +20,9 @@ behaviour:
 
 - `LoginView.svelte`: the password step, the second step with the authenticator code or a recovery
   code (the sixth digit sends it), the set-up of a required second factor with its recovery codes,
-  the notice why a session ended, the way back to `?return=`. Cut: passkeys, OIDC and SAML, the
+  the notice why a session ended, the way back to `?return=`, and (added back for NeoPBX's
+  identity part) one button per OpenID Connect provider and the provider's refusal from
+  `?error=`. Cut: passkeys, SAML, the
   promo panel and wallpaper classes, the desktop mode, `?username=`, the required password change,
   the attestation badge, the client fingerprint, the demo mode. New: the page asks
   `GET /api/auth/state` itself and goes on to the setup or the console.

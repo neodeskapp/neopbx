@@ -1,0 +1,328 @@
+// Package identity holds the routes of sign-in through an OpenID Connect
+// provider or an LDAP directory: the sign-in page's choices, the start
+// and the callback of a provider's sign-in, a step-up through the
+// provider, and the settings of providers and the directory.
+package identity
+
+import (
+	"errors"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/identity"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+type handlers struct {
+	d  *kit.Deps
+	a  *authn.Service
+	id *identity.Service
+}
+
+// Register adds the group's routes and plugs the directory and the
+// provider's sign-out into the sign-in service.
+func Register(d *kit.Deps, a *authn.Service) {
+	id := identity.New(a)
+	if d.Housekeeping != nil {
+		id.Housekeeping(d.Housekeeping)
+	}
+	h := &handlers{d: d, a: a, id: id}
+	a.SetProviderSignOut(h.signOutURL)
+	login := d.Limits.Login.Middleware
+	d.Router.Get("/api/auth/sign-in-options", h.options)
+	d.Router.Get("/api/auth/oidc/{id}/start", h.start, login)
+	d.Router.Get("/api/auth/oidc/callback", h.callback, login)
+	d.Router.Get("/api/auth/oidc/step-up", h.stepUp, d.RequireAuth, a.SessionOnly)
+
+	view, edit := d.RequirePermission("integration.view"), d.RequirePermission("integration.edit")
+	d.Router.Get("/api/settings/oidc/providers", h.listProviders, view)
+	d.Router.Post("/api/settings/oidc/providers", h.createProvider, edit, a.StepUpForSessions)
+	d.Router.Post("/api/settings/oidc/discover", h.discover, edit)
+	d.Router.Get("/api/settings/oidc/providers/{id}", h.getProvider, view)
+	d.Router.Patch("/api/settings/oidc/providers/{id}", h.updateProvider, edit, a.StepUpForSessions)
+	d.Router.Delete("/api/settings/oidc/providers/{id}", h.deleteProvider, edit, a.StepUpForSessions)
+	d.Router.Get("/api/settings/ldap", h.getDirectory, view)
+	d.Router.Patch("/api/settings/ldap", h.saveDirectory, edit, a.StepUpForSessions)
+	d.Router.Post("/api/settings/ldap/test", h.testDirectory, edit)
+}
+
+// cookieName holds the state of a provider's sign-in in the browser that
+// started it, so a callback in another browser does nothing.
+const (
+	cookieName = "neopbx_oidc"
+	cookiePath = "/api/auth/oidc"
+	// CallbackPath is where providers send the browser back to.
+	CallbackPath = "/api/auth/oidc/callback"
+)
+
+func (h *handlers) setCookie(w http.ResponseWriter, r *http.Request, state string) {
+	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: state, Path: cookiePath, HttpOnly: true, Secure: kit.Secure(r),
+		SameSite: http.SameSiteLaxMode, MaxAge: int(identity.SignInLifetime / time.Second)})
+}
+
+func (h *handlers) clearCookie(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: "", Path: cookiePath, HttpOnly: true, Secure: kit.Secure(r),
+		SameSite: http.SameSiteLaxMode, MaxAge: -1, Expires: time.Unix(0, 0)})
+}
+
+// redirectURL is the callback address on the host the browser used.
+func redirectURL(r *http.Request) string {
+	scheme := "http"
+	if kit.Secure(r) {
+		scheme = "https"
+	}
+	return scheme + "://" + kit.Host(r) + CallbackPath
+}
+
+// registeredRedirectURL is the callback address to register at a
+// provider, which the provider settings show: on the console address when
+// one is set (NEOPBX_PUBLIC_URL or the saved setting, the address mails
+// link to), else on the host the browser used. A sign-in itself comes back
+// to the host it started on (redirectURL), where its cookie is.
+func (h *handlers) registeredRedirectURL(r *http.Request) string {
+	if set, err := h.a.Settings(r.Context()); err == nil && set.PublicURL != "" {
+		return strings.TrimSuffix(set.PublicURL, "/") + CallbackPath
+	}
+	return redirectURL(r)
+}
+
+// SafeReturn is a path on this server to send the browser to after the
+// sign-in: it starts with one slash, has no scheme or host and no
+// backslash or control character. Anything else is "/".
+func SafeReturn(raw string) string {
+	if raw == "" || len(raw) > 1000 || !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") ||
+		strings.ContainsAny(raw, "\\\r\n\t\x00") {
+		return "/"
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "" || u.Host != "" || u.User != nil {
+		return "/"
+	}
+	return raw
+}
+
+type providerChoice struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type signInOptions struct {
+	Providers []providerChoice `json:"providers"`
+	Directory bool             `json:"directory"`
+}
+
+// options answers what the sign-in page offers besides the password: the
+// enabled providers in their order, and whether the directory signs in.
+func (h *handlers) options(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	list, _, err := identity.ListProviders(ctx, h.d.Store, 100, 0)
+	if err != nil {
+		routeutil.Internal(w, r, "providers", err)
+		return
+	}
+	out := signInOptions{Providers: []providerChoice{}}
+	for _, p := range list {
+		if p.Enabled {
+			out.Providers = append(out.Providers, providerChoice{ID: routeutil.IDText(p.ID), Name: p.Name})
+		}
+	}
+	dir, err := identity.LoadDirectory(ctx, h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "directory", err)
+		return
+	}
+	out.Directory = dir.Enabled
+	kit.OK(w, r, out)
+}
+
+// failPage sends the browser to the sign-in page with the reason.
+func failPage(w http.ResponseWriter, r *http.Request, code string) {
+	http.Redirect(w, r, "/login?error="+url.QueryEscape(code), http.StatusFound)
+}
+
+// start sends the browser to the provider. ?return_to= is the path to
+// open after the sign-in, ?remember=1 makes it a remembered session.
+func (h *handlers) start(w http.ResponseWriter, r *http.Request) {
+	id, ok := routeutil.ParseID(r.PathValue("id"))
+	if !ok {
+		failPage(w, r, identity.ErrProviderOff.Error())
+		return
+	}
+	q := r.URL.Query()
+	target, state, err := h.id.Start(r.Context(), identity.StartRequest{
+		ProviderID: id, Purpose: identity.PurposeSignIn, ReturnTo: SafeReturn(q.Get("return_to")),
+		RedirectURL: redirectURL(r), Remember: q.Get("remember") == "1",
+	})
+	if err != nil {
+		if !errors.Is(err, identity.ErrProviderOff) {
+			routeutil.Internal(w, r, "start", err)
+			return
+		}
+		failPage(w, r, identity.ErrProviderOff.Error())
+		return
+	}
+	h.setCookie(w, r, state)
+	http.Redirect(w, r, target, http.StatusFound)
+}
+
+// stepUp sends a provider account to its provider to sign in again; the
+// callback then counts as a step-up of this session.
+func (h *handlers) stepUp(w http.ResponseWriter, r *http.Request) {
+	p := authn.From(r)
+	returnTo := SafeReturn(r.URL.Query().Get("return_to"))
+	if p.Account.IdentitySource != authn.SourceOIDC {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.not_provider_account", "not_provider_account")
+		return
+	}
+	target, state, err := h.id.Start(r.Context(), identity.StartRequest{
+		ProviderID: p.Account.IdentityProviderID, Purpose: identity.PurposeStepUp, SessionID: p.Session.ID,
+		ReturnTo: returnTo, RedirectURL: redirectURL(r),
+	})
+	if errors.Is(err, identity.ErrProviderOff) {
+		routeutil.Fail(w, r, http.StatusServiceUnavailable, "api_errors.provider_unavailable", "provider_unavailable")
+		return
+	}
+	if err != nil {
+		routeutil.Internal(w, r, "step-up", err)
+		return
+	}
+	h.setCookie(w, r, state)
+	http.Redirect(w, r, target, http.StatusFound)
+}
+
+// withQuery adds name=value to a path.
+func withQuery(path, name, value string) string {
+	sep := "?"
+	if strings.Contains(path, "?") {
+		sep = "&"
+	}
+	return path + sep + name + "=" + url.QueryEscape(value)
+}
+
+// callback takes the provider's answer. It works only in the browser
+// whose cookie holds the state; any other goes back to the sign-in page.
+func (h *handlers) callback(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	state := q.Get("state")
+	held, _ := r.Cookie(cookieName)
+	h.clearCookie(w, r)
+	ctx := r.Context()
+	actor := auditlog.Actor{Via: auditlog.ViaSession, IP: kit.ClientIP(r)}
+	refuse := func(code string, providerID int64) {
+		_ = auditlog.Write(ctx, h.d.Store, actor, auditlog.Entry{Action: "auth.provider_sign_in_failed", TargetType: "oidc_provider",
+			TargetID: idOrEmpty(providerID), Details: map[string]any{"reason": code}})
+		failPage(w, r, code)
+	}
+	if state == "" || held == nil || held.Value != state {
+		refuse(identity.ErrSignInEnded.Error(), 0)
+		return
+	}
+	if q.Get("error") != "" || q.Get("code") == "" {
+		// The provider said no; the stored sign-in is used up all the same
+		h.id.Drop(ctx, state)
+		refuse(identity.ErrRefused.Error(), 0)
+		return
+	}
+	f, err := h.id.Finish(ctx, state, q.Get("code"), kit.ClientIP(r))
+	if f.Purpose == identity.PurposeStepUp {
+		h.finishStepUp(w, r, f, err)
+		return
+	}
+	switch {
+	case err == nil:
+	case errors.Is(err, authn.ErrDisabled):
+		refuse("account_disabled", f.Provider.ID)
+		return
+	case errors.Is(err, authn.ErrNoAccount):
+		refuse("no_account", f.Provider.ID)
+		return
+	case errors.Is(err, authn.ErrCollision):
+		refuse("account_signs_in_otherwise", f.Provider.ID)
+		return
+	case errors.Is(err, identity.ErrSignInEnded), errors.Is(err, identity.ErrProviderOff),
+		errors.Is(err, identity.ErrRefused), errors.Is(err, identity.ErrUnusableName):
+		code := identity.ErrRefused.Error()
+		for _, e := range []error{identity.ErrSignInEnded, identity.ErrProviderOff, identity.ErrUnusableName} {
+			if errors.Is(err, e) {
+				code = e.Error()
+			}
+		}
+		refuse(code, f.Provider.ID)
+		return
+	default:
+		routeutil.Internal(w, r, "provider sign-in", err)
+		return
+	}
+	a := f.Account
+	sess, err := h.a.StartSession(w, r, a, f.Remember, false)
+	if err != nil {
+		routeutil.Internal(w, r, "session", err)
+		return
+	}
+	actor.ID, actor.Name = a.ID, a.Username
+	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE sessions SET identity_provider_id = ? WHERE id = ?`, f.Provider.ID, sess.ID); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "auth.signed_in", TargetType: "session", TargetID: routeutil.IDText(sess.ID),
+			Details: map[string]any{"remember": f.Remember, "identity_source": authn.SourceOIDC, "provider_id": routeutil.IDText(f.Provider.ID),
+				"account_created": f.Outcome.Created, "account_linked": f.Outcome.Linked}})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "session", err)
+		return
+	}
+	http.Redirect(w, r, f.ReturnTo, http.StatusFound)
+}
+
+func (h *handlers) finishStepUp(w http.ResponseWriter, r *http.Request, f identity.Finished, err error) {
+	back := SafeReturn(f.ReturnTo)
+	p := authn.From(r)
+	if err == nil && (p == nil || p.Session == nil || p.Session.ID != f.SessionID) {
+		err = identity.ErrNotYours
+	}
+	if err != nil {
+		if !errors.Is(err, identity.ErrNotYours) && !errors.Is(err, identity.ErrRefused) && !errors.Is(err, identity.ErrProviderOff) &&
+			!errors.Is(err, identity.ErrSignInEnded) && !errors.Is(err, identity.ErrUnusableName) {
+			routeutil.Internal(w, r, "provider step-up", err)
+			return
+		}
+		http.Redirect(w, r, withQuery(back, "step_up", "failed"), http.StatusFound)
+		return
+	}
+	ctx := r.Context()
+	if err := h.a.Sessions().SetStepUp(ctx, f.SessionID); err != nil {
+		routeutil.Internal(w, r, "step-up", err)
+		return
+	}
+	_ = auditlog.Write(ctx, h.d.Store, authn.Actor(r), auditlog.Entry{Action: "auth.stepped_up", TargetType: "session",
+		TargetID: routeutil.IDText(f.SessionID), Details: map[string]any{"identity_source": authn.SourceOIDC}})
+	http.Redirect(w, r, withQuery(back, "step_up", "done"), http.StatusFound)
+}
+
+func idOrEmpty(id int64) string {
+	if id == 0 {
+		return ""
+	}
+	return routeutil.IDText(id)
+}
+
+// signOutURL is the provider's sign-out address of a session signed in
+// through a provider that signs out there too.
+func (h *handlers) signOutURL(r *http.Request, sessionID int64) string {
+	var provider *int64
+	if err := h.d.Store.QueryRow(r.Context(), `SELECT identity_provider_id FROM sessions WHERE id = ?`, sessionID).Scan(&provider); err != nil || provider == nil {
+		return ""
+	}
+	scheme := "http"
+	if kit.Secure(r) {
+		scheme = "https"
+	}
+	return h.id.SignOutURL(r.Context(), *provider, scheme+"://"+kit.Host(r)+"/login")
+}

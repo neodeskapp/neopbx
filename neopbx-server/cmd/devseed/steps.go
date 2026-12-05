@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,7 +15,11 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/branding"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/passwordlinks"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/serversettings"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/static"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
@@ -50,6 +55,9 @@ var steps = []step{
 	{"second-factor", "an e2e account with TOTP and recovery codes", seedSecondFactor},
 	{"colleagues", "people of Fernhill IT who have not set a password yet, and one disabled", seedColleagues},
 	{"password-links", "an expired password link of a colleague", seedPasswordLinks},
+	{"settings", "the server's name, its time zone and formats, the office network, and a theme of Fernhill's own", seedSettings},
+	{"identity", "the OpenID Connect provider Fernhill Login and the directory, at devseed fake-idp when it runs", seedIdentity},
+	{"mail", "mail settings for a made-up mail server of Fernhill IT (the test stack writes mails into a folder) and an outbox", seedMail},
 	{"extensions", "extensions and devices for the seeded people", seedExtensions},
 	{"trunks", "two sample trunks from templates, both off, with DIDs from +49 30 23125", seedTrunks},
 	{"call-rules", "DID destinations, inbound and outbound rules, a blocked range, refused ranges, the emergency route", seedCallRules},
@@ -330,4 +338,87 @@ func seedPasswordLinks(ctx context.Context, s *seeder, tx *store.Tx) (string, er
 		return "", err
 	}
 	return fmt.Sprintf("an expired link of %s in %s", a.Username, ExpiredLinkFile), nil
+}
+
+// seedSettings names the server, sets the office's time zone and formats
+// and its network for calls (addresses of the documentation ranges), and
+// makes a theme of Fernhill's own from the built-in colours with a green
+// accent, not in use.
+func seedSettings(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
+	for k, v := range map[string]string{
+		serversettings.KeyServerName:     "Fernhill IT head office",
+		serversettings.KeyTimeZone:       "Europe/Berlin",
+		serversettings.KeyDefaultFormats: "de-DE",
+		"nat.external_address":           "203.0.113.10",
+		"nat.local_networks":             "192.168.10.0/24,10.20.0.0/16",
+	} {
+		if err := branding.SetConfig(ctx, tx, k, v, s.now); err != nil {
+			return "", err
+		}
+	}
+	tree, err := static.Files("")
+	if err != nil {
+		return "", err
+	}
+	raw, err := fs.ReadFile(static.Sub(tree, "config"), "theme-palettes.json")
+	if err != nil {
+		return "", err
+	}
+	base, err := branding.ParsePalettes(raw)
+	if err != nil {
+		return "", err
+	}
+	light, dark := base.Light.Editable(), base.Dark.Editable()
+	light["accentBlue"], dark["accentBlue"] = "#0b5c2e", "#72c98c"
+	id, err := branding.SaveTheme(ctx, tx, branding.Theme{Name: "Fernhill green", Light: light, Dark: dark}, s.now)
+	if err != nil {
+		return "", err
+	}
+	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "devseed.settings_seeded", TargetType: "theme",
+		TargetID: fmt.Sprint(id)}); err != nil {
+		return "", err
+	}
+	return "server name, Europe/Berlin, de-DE, office network, theme Fernhill green", nil
+}
+
+// SeedMailHost is the mail server the mail step names. It does not exist:
+// the test stack sets NEOPBX_MAIL_SINK_DIR, so mails go into a folder.
+const SeedMailHost = "smtp.fernhill.example"
+
+func seedMail(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
+	set, err := mail.Check(mail.Settings{Host: SeedMailHost, Security: mail.SecurityStartTLS,
+		FromAddress: "telefonanlage@fernhill.example", FromName: "Fernhill IT"})
+	if err != nil {
+		return "", err
+	}
+	if err := mail.Store(ctx, tx, s.sealer, set, s.now); err != nil {
+		return "", err
+	}
+	// The outbox the mail settings page lists: mails sent before the start
+	outbox := []struct {
+		kind, to, subject, status, lastError string
+		ago                                  time.Duration
+		attempts                             int
+	}{
+		{"welcome", "lukas.meyer@fernhill.example", "Your NeoPBX account", mail.StatusSent, "", 26 * time.Hour, 1},
+		{"password_link", "katrin.berger@fernhill.example", "Choose a new password", mail.StatusSent, "", 5 * time.Hour, 1},
+		{"test", "it-alt@fernhill.example", "Test mail from NeoPBX", mail.StatusFailed, "550 5.1.1 <it-alt@fernhill.example>: Recipient address rejected", 3 * time.Hour, mail.MaxAttempts},
+	}
+	for _, o := range outbox {
+		at := s.now.Add(-o.ago)
+		var sent any
+		if o.status == mail.StatusSent {
+			sent = store.TimeValue(at.Add(time.Second))
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO mail_queue (kind, recipient, language, subject, body, status, attempts, next_attempt_at, last_error,
+			created_at, sent_at, updated_at) VALUES (?, ?, 'en', ?, '', ?, ?, ?, ?, ?, ?, ?)`, o.kind, o.to, o.subject, o.status, o.attempts,
+			store.TimeValue(at), o.lastError, store.TimeValue(at), sent, store.TimeValue(at)); err != nil {
+			return "", err
+		}
+	}
+	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "devseed.mail_seeded", TargetType: "settings", TargetID: "mail",
+		Details: map[string]any{"host": set.Host, "outbox": len(outbox)}}); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("mail settings for %s, %d mails in the outbox", SeedMailHost, len(outbox)), nil
 }

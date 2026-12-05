@@ -115,6 +115,24 @@ type Bundle struct {
 
 	mu    sync.RWMutex
 	langs map[string]*language
+	// def is the language of a request that names none (SetDefault)
+	def string
+}
+
+// SetDefault sets the language of a request that names none: the server's
+// default language, which Settings › General can change while the server
+// runs.
+func (b *Bundle) SetDefault(code string) {
+	b.mu.Lock()
+	b.def = code
+	b.mu.Unlock()
+}
+
+// Default is the language SetDefault set, "" before.
+func (b *Bundle) Default() string {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	return b.def
 }
 
 // New returns a bundle that reads <code>.json files from fsys. Call Load.

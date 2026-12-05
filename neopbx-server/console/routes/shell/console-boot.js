@@ -11,29 +11,12 @@
 // when storage is blocked. API-NEEDS.md lists the boot object's members.
 (function (boot) {
     var root = document.documentElement;
-    var VARS = {
-        bgPrimary: '--bg-primary', bgSecondary: '--bg-secondary', bgTertiary: '--bg-tertiary',
-        bgElevated: '--bg-elevated', textPrimary: '--text-primary', textSecondary: '--text-secondary',
-        accentBlue: '--accent-blue', accentBlueHover: '--accent-blue-hover', accentBlueMuted: '--accent-blue-muted',
-        accentGreen: '--accent-green', accentGreenHover: '--accent-green-hover', accentGreenMuted: '--accent-green-muted',
-        accentRed: '--accent-red', accentRedHover: '--accent-red-hover', accentRedMuted: '--accent-red-muted',
-        accentYellow: '--accent-yellow', accentYellowHover: '--accent-yellow-hover', accentYellowMuted: '--accent-yellow-muted',
-        accentPurple: '--accent-purple', accentPurpleHover: '--accent-purple-hover', accentPurpleMuted: '--accent-purple-muted',
-        borderPrimary: '--border-primary', borderSecondary: '--border-secondary'
-    };
     function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     root.lang = boot.lang;
     root.dir = boot.dir;
-    root.setAttribute('data-theme-mode', boot.theme_mode);
-    var choice = get('neopbx_theme_choice');
+    // The theme the server resolved: the account's own, else the console's default
     var mode = boot.theme_mode;
-    if ((choice === 'light' || choice === 'dark') && boot.palettes[choice]) {
-        root.setAttribute('data-theme-default', boot.theme_mode);
-        root.setAttribute('data-theme-mode', choice);
-        mode = choice;
-        var p = boot.palettes[choice];
-        for (var k in VARS) { if (p[k]) root.style.setProperty(VARS[k], p[k]); }
-    }
+    root.setAttribute('data-theme-mode', mode);
     var theme = mode === 'dark' ? 'dark' : 'light';
     if (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark';
     root.setAttribute('data-theme', theme);

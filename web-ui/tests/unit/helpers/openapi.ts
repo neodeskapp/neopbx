@@ -1,7 +1,9 @@
 /**
- * neopbx-server/openapi/openapi.json for the unit tests: its schemas, and a
- * check of a JSON value against one. The server's contract suite holds
- * the real answers against the same file (neopbx-server/console/contract).
+ * neopbx-server/openapi/openapi.json for the unit tests: its schemas, a
+ * check of a JSON value against one, and the recorded fixtures the tests
+ * compare with it (people/api-fixtures.test.ts,
+ * settings/api-fixtures.test.ts). The server's contract suite holds the
+ * real answers against the same file (neopbx-server/console/contract).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,6 +15,12 @@ const root = path.resolve(__dirname, '../../..');
 export const openapi = JSON.parse(
 	fs.readFileSync(path.join(root, '../neopbx-server/openapi/openapi.json'), 'utf8')
 ) as Schema;
+
+/** A fixture file of a folder of tests/fixtures */
+export const fixtureOf =
+	(folder: string) =>
+	(name: string): Json =>
+		JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures', folder, `${name}.json`), 'utf8')) as Json;
 
 export function resolveRef(ref: string): Schema {
 	let node: Json = openapi;
@@ -76,7 +84,7 @@ const typeOf = (x: Json): string =>
 
 /**
  * The JSON Schema the OpenAPI file uses: $ref, allOf, oneOf, type (one or
- * a list), enum, const, required, properties, additionalProperties and
+ * a list), pattern, enum, const, required, properties, additionalProperties and
  * unevaluatedProperties (false or a schema), items. Answers the problems,
  * empty when it fits.
  */
@@ -88,6 +96,8 @@ export function check(schema: Schema, value: Json, at = '$'): string[] {
 	}
 	const out: string[] = [];
 	if ('const' in s && value !== s.const) out.push(`${at}: not ${JSON.stringify(s.const)}`);
+	if (typeof s.pattern === 'string' && typeof value === 'string' && !new RegExp(s.pattern).test(value))
+		out.push(`${at}: string does not match ${s.pattern}`);
 	if (Array.isArray(s.enum) && !s.enum.includes(value as never))
 		out.push(`${at}: ${JSON.stringify(value)} not in enum`);
 	if (s.type !== undefined) {
