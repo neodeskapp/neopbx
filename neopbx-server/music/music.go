@@ -38,6 +38,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	consolemedia "github.com/neodeskapp/neopbx/neopbx-server/console/media"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/prompts/pack"
 )
 
 // The play orders of a class.
@@ -162,7 +163,11 @@ func (s *Service) classDir(id int64) string {
 // every other music pack is a class named after it without "music-".
 func (s *Service) packClasses() []Class {
 	out := []Class{{Name: "default", Source: SourcePack, Sort: SortRandom, Pack: consolemedia.DefaultMusic, dir: s.Media.MusicOnHoldDir()}}
-	for _, p := range s.Media.Library().Music() {
+	var packs []*pack.Installed
+	if lib := s.Media.Library(); lib != nil {
+		packs = lib.Music()
+	}
+	for _, p := range packs {
 		if p.Manifest.Name == consolemedia.DefaultMusic {
 			continue
 		}

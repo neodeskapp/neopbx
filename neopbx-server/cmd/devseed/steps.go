@@ -65,6 +65,9 @@ var steps = []step{
 	{"transfers", "calls that were held, transferred blind and attended, and a conference of three, and the call handling settings", seedTransfers},
 	{"presence", "BLF and speed dial keys on two desk phones, a shared department and a pickup rule", seedPresence},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
+	{"bridges", "a bridge the Hamburg office registers at and one by address to a Munich branch, off", seedBridges},
+	{"media", "desk phones that offer SRTP over TLS, a STUN server and one desk phone with DTMF over SIP INFO", seedMedia},
+	{"music", "two music on hold classes with sample files, and Sales playing its own", seedMusic},
 }
 
 // seeder is what the steps share.
