@@ -294,6 +294,50 @@ func TestBlockedRefusedAndBarredNumbersNeverReachATrunk(t *testing.T) {
 	h.assertClean()
 }
 
+// A rule that rewrites the number (an outside-line 0, a prefix for
+// another country) is checked again with the number that goes out.
+func TestRewrittenNumbersAreCheckedAgain(t *testing.T) {
+	h := newRoutingHarness(t, func(r *Routing) {
+		r.AreaCode = "30"
+		r.Blocked = []Block{{Pattern: "+494066969666", Direction: "outbound"}}
+		r.Refused = []string{"+49900"}
+		r.Outbound = []OutboundRule{
+			{ID: "uk", Prefix: "8", StripDigits: 1, Prepend: "0044", TrunkIDs: []string{"1"}},
+			{ID: "outside", Prefix: "0", StripDigits: 1, TrunkIDs: []string{"1", "2"}},
+		}
+	})
+	alice := h.alice
+	alice.OutboundCalls = OutboundNational
+	h.dir.AddUser(alice)
+	ctx := context.Background()
+	// Bob may call everything, Alice only numbers of the country.
+	for _, c := range []struct {
+		user, dialled string
+		want          DecisionKind
+		number        string
+	}{
+		{"bob", "0 0900 1234567", DecideRefused, "+499001234567"},
+		{"bob", "0 040 66969666", DecideBlocked, "+494066969666"},
+		{"bob", "0 040 66969123", DecideOutbound, "+494066969123"},
+		{"alice", "820 7946 0000", DecideBarred, "+442079460000"},
+		{"alice", "0 040 66969123", DecideOutbound, "+494066969123"},
+	} {
+		d, err := h.eng.Route(ctx, c.user, "", c.dialled, false)
+		if err != nil || d.Kind != c.want || d.Number != c.number {
+			t.Errorf("%s dials %s: %s %s, want %s %s (%v)", c.user, c.dialled, d.Kind, d.Number, c.want, c.number, err)
+		}
+	}
+	h.b1.Dial("009001234567")
+	h.settle()
+	if rec := h.call("c1"); rec.Outcome != OutcomeBlocked {
+		t.Errorf("a refused range behind an outside-line 0: %s", rec.Outcome)
+	}
+	if len(h.carrierA.Dials())+len(h.carrierB.Dials()) != 0 {
+		t.Fatal("a trunk was dialled")
+	}
+	h.assertClean()
+}
+
 func TestAnonymousCallHidesTheCallerID(t *testing.T) {
 	h := newRoutingHarness(t)
 	h.a1.Dial("#31#04066969123")

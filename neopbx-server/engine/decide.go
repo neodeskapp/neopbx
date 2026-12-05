@@ -105,17 +105,6 @@ func Decide(ctx context.Context, dir Directory, r *Routing, u User, dev Device, 
 		return d, nil
 	}
 	d.Number = e164
-	switch {
-	case u.OutboundCalls == OutboundInternal, u.OutboundCalls == OutboundNational && !r.Plan.Domestic(e164):
-		d.Kind = DecideBarred
-		return d, nil
-	case r.blocked(e164, "outbound", u.DepartmentID):
-		d.Kind = DecideBlocked
-		return d, nil
-	case r.refused(e164):
-		d.Kind = DecideRefused
-		return d, nil
-	}
 	d.Kind = DecideNoRoute
 	for _, rule := range r.Outbound {
 		if !rule.matches(d.Dialled, u) {
@@ -134,6 +123,13 @@ func Decide(ctx context.Context, dir Directory, r *Routing, u User, dev Device, 
 			}
 			number = n
 			d.Number = n
+		}
+		// Barring, blocks and refused ranges look at the number that goes
+		// out: a rule that strips an outside-line 0 or prepends a country
+		// must not open what they close.
+		if k := r.screen(number, u); k != "" {
+			d.Kind = k
+			return d, nil
 		}
 		usable := 0
 		for _, id := range rule.TrunkIDs {
@@ -163,7 +159,24 @@ func Decide(ctx context.Context, dir Directory, r *Routing, u User, dev Device, 
 		}
 		return d, nil
 	}
+	if k := r.screen(e164, u); k != "" {
+		d.Kind = k
+	}
 	return d, nil
+}
+
+// screen says whether u may call an outside number (E.164): "" when it
+// may, else barred, blocked or refused.
+func (r *Routing) screen(e164 string, u User) DecisionKind {
+	switch {
+	case u.OutboundCalls == OutboundInternal, u.OutboundCalls == OutboundNational && !r.Plan.Domestic(e164):
+		return DecideBarred
+	case r.blocked(e164, "outbound", u.DepartmentID):
+		return DecideBlocked
+	case r.refused(e164):
+		return DecideRefused
+	}
+	return ""
 }
 
 // presentedNumber is the number an outside call of u presents on t: the

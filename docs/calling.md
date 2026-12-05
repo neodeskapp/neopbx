@@ -136,6 +136,8 @@ from a device with it, and the dry runs of the API answer with it, so both alway
 3. An internal number goes to its destination.
 4. Anything else must be a phone number (else `unknown_number`). The extension's barring
    (`barred`), the block list (`blocked`) and the refused ranges (`refused`) come before any trunk.
+   They look at the number that goes out, after the matching rule took and added digits, so a
+   rule that strips an outside-line 0 cannot reach a refused range.
 5. The first outbound rule that matches wins. A rule matches on the number as dialled (prefix,
    length), the calling extension (`200-299,301`) and its department (a rule of a department
    applies only to its calls; a rule without one to all). It strips digits and prepends some, and
