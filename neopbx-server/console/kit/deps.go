@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/certs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
@@ -40,6 +41,10 @@ type Deps struct {
 	// PBX is the link to Asterisk, nil when NEOPBX_ASTERISK is off. Its
 	// methods answer as "off" on nil.
 	PBX *pbx.Service
+
+	// Certs holds the server's certificate (package certs). nil in tests
+	// that do not need it.
+	Certs *certs.Manager
 
 	// Version, Commit and BuildDate describe the running build.
 	Version, Commit, BuildDate string

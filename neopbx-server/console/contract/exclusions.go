@@ -34,7 +34,14 @@ var matrixVolatile = map[string][]string{
 	"GET /api/console/strings/{lang}": {"$"},
 	// The metrics change with every request; cases/system/metrics reads them
 	"GET /metrics": {"$"},
+	// Each server makes its own self-signed certificate at the first start
+	"GET /api/certificates": certificateVolatile,
 }
+
+// certificateVolatile are the parts of a certificate status that differ
+// between two servers: the certificates themselves (serial, fingerprint,
+// dates, days left).
+var certificateVolatile = []string{"data.active", "data.sources"}
 
 // matrixVolatileHeaders are headers of a matrix route that only have to
 // be present.

@@ -15,6 +15,7 @@ import { wrapped } from '../../../src/lib/api/client.ts';
 import { answerSchema, check, type Json } from '../helpers/openapi.ts';
 import { AccountSettings } from '../../../src/lib/api/accountSettings.ts';
 import { AuditPage } from '../../../src/lib/api/audit.ts';
+import { CertificateStatus } from '../../../src/lib/api/certificates.ts';
 import { Department, DepartmentPage, MemberPage, MemberSet } from '../../../src/lib/api/departments.ts';
 import { Me, StepUp, TotpStart } from '../../../src/lib/api/me.ts';
 import { PermissionCatalog, Role, RolePage } from '../../../src/lib/api/roles.ts';
@@ -54,7 +55,9 @@ const CASES: [string, string, string, v.GenericSchema][] = [
 	['me-sessions', 'get', '/api/me/sessions', SessionPage],
 	['totp-start', 'post', '/api/me/second-factor/totp', TotpStart],
 	['step-up', 'post', '/api/auth/step-up', StepUp],
-	['account-settings', 'get', '/api/settings/accounts', AccountSettings]
+	['account-settings', 'get', '/api/settings/accounts', AccountSettings],
+	['certificates-self-signed', 'get', '/api/certificates', CertificateStatus],
+	['certificates-uploaded', 'post', '/api/certificates/upload', CertificateStatus]
 ];
 
 const root = path.resolve(__dirname, '../../..');

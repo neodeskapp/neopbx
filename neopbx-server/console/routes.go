@@ -3,6 +3,7 @@ package console
 import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/certificates"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/departments"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/languages"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/me"
@@ -27,6 +28,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service) {
 		return
 	}
 	signin.Register(d, a)
+	certificates.Register(d, a)
 	shell.Register(d, a)
 	users.Register(d, a)
 	departments.Register(d, a)

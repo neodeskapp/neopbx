@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"net"
+	"net/mail"
 	"net/netip"
 	"net/url"
 	"os"
@@ -15,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/certs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/envfile"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/envvar"
@@ -67,6 +69,7 @@ var Settings = []Setting{
 	{Env: "NEOPBX_METRICS_EVENTS", Default: "on", About: "The event bus (neopbx_events_*)."},
 	{Env: "NEOPBX_METRICS_JOBS", Default: "on", About: "Background jobs (neopbx_job_*)."},
 	{Env: "NEOPBX_METRICS_ASTERISK", Default: "on", About: "The link to Asterisk (neopbx_asterisk_*)."},
+	{Env: "NEOPBX_METRICS_TLS", Default: "on", About: "The certificate in use and the ACME orders (neopbx_tls_*, neopbx_acme_*)."},
 	{Env: "NEOPBX_RATE_LIMIT_API", Default: "300", About: "API requests per minute and address without a sign-in."},
 	{Env: "NEOPBX_RATE_LIMIT_READ", Default: "600", About: "Reads per minute and signed-in person."},
 	{Env: "NEOPBX_RATE_LIMIT_WRITE", Default: "120", About: "Writes per minute and signed-in person."},
@@ -82,6 +85,19 @@ var Settings = []Setting{
 	{Env: "NEOPBX_RTP_PORT_END", Default: "10999", About: "Last UDP port for audio and video.", Saved: "rtp.port_end"},
 	{Env: "NEOPBX_EXTERNAL_ADDRESS", About: "Public IP address or host name for phones outside the local networks.", Saved: "nat.external_address"},
 	{Env: "NEOPBX_LOCAL_NETWORKS", About: "Networks (CIDR, comma separated) whose phones reach the server without NAT.", Saved: "nat.local_networks"},
+	{Env: "NEOPBX_SIP_TLS", Default: "on", About: "SIP over TLS on NEOPBX_SIP_TLS_PORT with the server's certificate.", Saved: "sip.tls"},
+	{Env: "NEOPBX_PUBLIC_HOST", About: "The host name phones and browsers reach the server by; the certificate is made for it.", Saved: "server.public_host"},
+	{Env: "NEOPBX_HTTPS", Default: "off", About: "On serves the console, the API and the web caller over HTTPS with the server's certificate."},
+	{Env: "NEOPBX_HTTPS_PORT", Default: "443", About: "Port of the HTTPS listener."},
+	{Env: "NEOPBX_HTTP_PORT", Default: "80", About: "Port that answers ACME's challenges and sends the rest to HTTPS; 0 for none."},
+	{Env: "NEOPBX_CERT_SOURCE", Default: "self_signed", About: "Where the certificate comes from: acme, uploaded, files or self_signed.", Saved: "certs.source"},
+	{Env: "NEOPBX_CERT_FILE", About: "Certificate file (PEM, with its chain) of the source files.", Saved: "certs.cert_file"},
+	{Env: "NEOPBX_CERT_KEY_FILE", About: "Private key file (PEM) of the source files.", Saved: "certs.key_file"},
+	{Env: "NEOPBX_CERT_WARN_DAYS", Default: "21", About: "Days before its end that the certificate in use raises a warning; 0 never.", Saved: "certs.warn_days"},
+	{Env: "NEOPBX_ACME_DIRECTORY", Default: "letsencrypt", About: "ACME directory: letsencrypt, letsencrypt-staging or an https:// address.", Saved: "acme.directory"},
+	{Env: "NEOPBX_ACME_EMAIL", About: "Mail address of the ACME account, for the directory's notices.", Saved: "acme.email"},
+	{Env: "NEOPBX_ACME_CHALLENGE", Default: "auto", About: "ACME challenge: auto, http-01 (port 80) or tls-alpn-01 (port 443).", Saved: "acme.challenge"},
+	{Env: "NEOPBX_ACME_CA_FILE", About: "Extra authorities (PEM) to trust for the ACME directory, for a private directory."},
 	{Env: "NEOPBX_SESSION_IDLE_SECONDS", Default: "1800", About: "A session without activity ends after this; 0 never.", Saved: "session.idle_seconds"},
 	{Env: "NEOPBX_SESSION_MAX_SECONDS", Default: "43200", About: "A session ends this long after sign-in; 0 never.", Saved: "session.max_age_seconds"},
 	{Env: "NEOPBX_REMEMBER_ME_SECONDS", Default: "2592000", About: "A remember-me session ends this long after sign-in.", Saved: "session.remember_seconds"},
@@ -134,6 +150,7 @@ type Config struct {
 	MetricsEvents    bool
 	MetricsJobs      bool
 	MetricsAsterisk  bool
+	MetricsTLS       bool
 
 	RateLimitAPI   int64
 	RateLimitRead  int64
@@ -160,6 +177,23 @@ type Config struct {
 	RTPPortEnd      int
 	ExternalAddress string
 	LocalNetworks   []string
+	// SIPTLS turns on Asterisk's TLS transport with the certificate.
+	SIPTLS bool
+
+	// Certificates and HTTPS (package certs). PublicHost is "" or a
+	// checked host name in lower case; ACMEDirectory is a URL.
+	PublicHost    string
+	HTTPS         bool
+	HTTPSPort     int
+	HTTPPort      int
+	CertSource    string
+	CertFile      string
+	CertKeyFile   string
+	CertWarnDays  int
+	ACMEDirectory string
+	ACMEEmail     string
+	ACMEChallenge string
+	ACMECAFile    string
 	// Sign-in and sessions (console/authn reads the saved values again
 	// at use, so a change in the console applies at once).
 	SessionIdleSeconds      int64
@@ -169,6 +203,20 @@ type Config struct {
 	LoginMaxFailures        int64
 	LoginLockoutSeconds     int64
 	LoginAddressMaxFailures int64
+
+	// getenv is the environment Load read, for Reload.
+	getenv func(string) string
+}
+
+// Reload reads the configuration again from the same environment with
+// other saved settings: what the server runs with after a change in the
+// console.
+func (c *Config) Reload(saved map[string]string) (*Config, error) {
+	getenv := c.getenv
+	if getenv == nil {
+		getenv = func(string) string { return "" }
+	}
+	return Load(getenv, saved)
 }
 
 // reader reads settings: a saved value first, where the setting can be
@@ -280,6 +328,67 @@ func (r *reader) ariURL(env string) (string, string, int) {
 	return "http://" + net.JoinHostPort(ip.String(), strconv.Itoa(port)), ip.String(), port
 }
 
+// certSettings reads the certificate settings that need more than a
+// number or a switch.
+func (r *reader) certSettings(c *Config) {
+	var err error
+	if c.PublicHost, err = certs.CheckHost(r.text("NEOPBX_PUBLIC_HOST")); err != nil {
+		r.fail("NEOPBX_PUBLIC_HOST", "%v", err)
+	}
+	c.CertSource = r.text("NEOPBX_CERT_SOURCE")
+	if !certs.Source(c.CertSource).Valid() {
+		r.fail("NEOPBX_CERT_SOURCE", "%q is none of acme, uploaded, files and self_signed", c.CertSource)
+		c.CertSource = string(certs.SourceSelfSigned)
+	}
+	for _, p := range []struct {
+		env string
+		to  *string
+	}{{"NEOPBX_CERT_FILE", &c.CertFile}, {"NEOPBX_CERT_KEY_FILE", &c.CertKeyFile}} {
+		v := r.text(p.env)
+		if v != "" && !filepath.IsAbs(v) {
+			r.fail(p.env, "%q is not an absolute path", v)
+			v = ""
+		}
+		if v != "" {
+			v = filepath.Clean(v)
+		}
+		*p.to = v
+	}
+	if c.ACMEDirectory, err = certs.DirectoryURL(r.text("NEOPBX_ACME_DIRECTORY")); err != nil {
+		r.fail("NEOPBX_ACME_DIRECTORY", "%v", err)
+		c.ACMEDirectory = certs.LetsEncryptURL
+	}
+	if c.ACMEEmail != "" {
+		if a, err := mail.ParseAddress(c.ACMEEmail); err != nil || a.Address != c.ACMEEmail {
+			r.fail("NEOPBX_ACME_EMAIL", "%q is not a mail address such as admin@example.com", c.ACMEEmail)
+			c.ACMEEmail = ""
+		}
+	}
+	c.ACMEChallenge = strings.ToLower(r.text("NEOPBX_ACME_CHALLENGE"))
+	if err := certs.CheckChallenge(c.ACMEChallenge); err != nil {
+		r.fail("NEOPBX_ACME_CHALLENGE", "%v", err)
+		c.ACMEChallenge = certs.ChallengeAuto
+	}
+	if c.ACMECAFile != "" && !filepath.IsAbs(c.ACMECAFile) {
+		r.fail("NEOPBX_ACME_CA_FILE", "%q is not an absolute path", c.ACMECAFile)
+		c.ACMECAFile = ""
+	}
+	if c.HTTPS && c.HTTPPort == c.HTTPSPort {
+		r.fail("NEOPBX_HTTP_PORT", "%d is also NEOPBX_HTTPS_PORT", c.HTTPPort)
+	}
+}
+
+// CertSettings are the certificate settings in the form package certs
+// takes them.
+func (c *Config) CertSettings() certs.Settings {
+	return certs.Settings{
+		Source: certs.Source(c.CertSource), PublicHost: c.PublicHost,
+		CertFile: c.CertFile, KeyFile: c.CertKeyFile, WarnDays: c.CertWarnDays,
+		ACMEDirectory: c.ACMEDirectory, ACMEEmail: c.ACMEEmail, ACMEChallenge: c.ACMEChallenge,
+		SIPTLS: c.SIPTLS,
+	}
+}
+
 func list(v string) []string {
 	var out []string
 	for _, part := range strings.Split(v, ",") {
@@ -298,6 +407,7 @@ func list(v string) []string {
 func Load(getenv func(string) string, saved map[string]string) (*Config, error) {
 	r := &reader{getenv: getenv, saved: saved}
 	c := &Config{
+		getenv:           getenv,
 		Host:             r.text("NEOPBX_HOST"),
 		Port:             int(r.number("NEOPBX_PORT", 1, 65535)),
 		DataDir:          r.text("NEOPBX_DATA_DIR"),
@@ -326,6 +436,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		MetricsEvents:    r.on("NEOPBX_METRICS_EVENTS"),
 		MetricsJobs:      r.on("NEOPBX_METRICS_JOBS"),
 		MetricsAsterisk:  r.on("NEOPBX_METRICS_ASTERISK"),
+		MetricsTLS:       r.on("NEOPBX_METRICS_TLS"),
 		RateLimitAPI:     r.number("NEOPBX_RATE_LIMIT_API", 1, 1_000_000),
 		RateLimitRead:    r.number("NEOPBX_RATE_LIMIT_READ", 1, 1_000_000),
 		RateLimitWrite:   r.number("NEOPBX_RATE_LIMIT_WRITE", 1, 1_000_000),
@@ -341,6 +452,14 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		RTPPortEnd:        int(r.number("NEOPBX_RTP_PORT_END", 1024, 65535)),
 		ExternalAddress:   r.text("NEOPBX_EXTERNAL_ADDRESS"),
 		LocalNetworks:     r.networks("NEOPBX_LOCAL_NETWORKS"),
+		SIPTLS:            r.on("NEOPBX_SIP_TLS"),
+
+		HTTPS:        r.on("NEOPBX_HTTPS"),
+		HTTPSPort:    int(r.number("NEOPBX_HTTPS_PORT", 1, 65535)),
+		HTTPPort:     int(r.number("NEOPBX_HTTP_PORT", 0, 65535)),
+		CertWarnDays: int(r.number("NEOPBX_CERT_WARN_DAYS", 0, 365)),
+		ACMEEmail:    r.text("NEOPBX_ACME_EMAIL"),
+		ACMECAFile:   r.text("NEOPBX_ACME_CA_FILE"),
 
 		SessionIdleSeconds:      r.number("NEOPBX_SESSION_IDLE_SECONDS", 0, 366*86400),
 		SessionMaxAgeSeconds:    r.number("NEOPBX_SESSION_MAX_SECONDS", 0, 366*86400),
@@ -351,6 +470,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		LoginAddressMaxFailures: r.number("NEOPBX_ADDRESS_MAX_FAILURES", 1, 100000),
 	}
 	c.AsteriskARIURL, c.ARIHost, c.ARIPort = r.ariURL("NEOPBX_ASTERISK_ARI_URL")
+	r.certSettings(c)
 	if c.RTPPortStart >= c.RTPPortEnd {
 		r.fail("NEOPBX_RTP_PORT_START", "%d is not below NEOPBX_RTP_PORT_END (%d)", c.RTPPortStart, c.RTPPortEnd)
 	}

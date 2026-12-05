@@ -59,7 +59,7 @@ FROM ${RUN_BASE} AS image
 ARG UID=5061
 ARG GID=5061
 ARG ASTERISK_GID=5060
-RUN apk add --no-cache ca-certificates tzdata su-exec \
+RUN apk add --no-cache ca-certificates tzdata su-exec setpriv \
 	&& addgroup -S -g "$ASTERISK_GID" asterisk \
 	&& addgroup -S -g "$GID" neopbx \
 	&& adduser -S -D -H -u "$UID" -G neopbx -h /var/lib/neopbx -s /sbin/nologin neopbx \
@@ -87,7 +87,7 @@ LABEL org.opencontainers.image.title="neopbx" \
 ENV NEOPBX_HOST=0.0.0.0 \
 	NEOPBX_DATA_DIR=/var/lib/neopbx
 WORKDIR /var/lib/neopbx
-EXPOSE 3376/tcp
+EXPOSE 3376/tcp 443/tcp 80/tcp
 HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --start-interval=2s --retries=3 \
 	CMD ["/usr/local/bin/neopbx-health"]
 # The entrypoint starts as root, gives the data folder and Asterisk's
