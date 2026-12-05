@@ -191,7 +191,6 @@ tool's behaviour; NeoPBX's own behaviour is never dialplan.
 |---|---|---|
 | Registration | registers as `neopbx-reg` with a password the simulator makes | the user `neopbx-reg` in From |
 | Address-based | sends to the simulator's address, port 5060, no login | any address of the sandbox network that is not known by its user, from the start; `ConnectPBX` sets where the simulator sends its calls |
-
 | Provider (`Options.Provider`) | registers as the provider's login at its SIP domain (`ProviderDomain`, `sip.provider.invalid`), which resolves nowhere, with the simulator's address as the outbound proxy | the login in From, or the login it answers a challenge with; the address of record is `<login>@<domain>`, so a REGISTER for any other domain is refused |
 
 NeoPBX's Asterisk registers one to ten seconds after it started; a test that needs the
