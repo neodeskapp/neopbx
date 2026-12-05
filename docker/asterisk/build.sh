@@ -141,9 +141,16 @@ if [ -n "$missing" ]; then
 fi
 
 make -j"$(nproc)" "${dirs[@]}" > /build/make.log 2>&1 || {
-	grep -n -E 'error|Error' /build/make.log | tail -40
+	# A parallel build fails far from its cause, and make's own "Error 2"
+	# lines hide the compiler's message (#100): the lines with errors
+	# first, then the end of the log.
+	echo "build: make failed; lines with errors:" >&2
+	grep -n -E 'error|Error' /build/make.log | tail -40 >&2
+	echo "build: the last 120 lines of make.log:" >&2
+	tail -120 /build/make.log >&2
 	exit 1
 }
+
 make "${dirs[@]}" DESTDIR=/stage install > /build/install.log 2>&1 || {
 	tail -40 /build/install.log
 	exit 1
