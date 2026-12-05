@@ -71,6 +71,9 @@ type Phone struct {
 	// DepartmentID is the device's department, which the store fills in
 	// from the device; 0 for a phone without a device.
 	DepartmentID int64
+	// DeviceName, ExtensionNumber and ExtensionName describe the device
+	// for lists; the store fills them in like DepartmentID.
+	DeviceName, ExtensionNumber, ExtensionName string
 	// Keys are the phone's programmable keys.
 	Keys []Key
 	// Settings change the server's defaults for this phone.
@@ -288,9 +291,9 @@ func (s *MemoryStore) PhoneByMAC(_ context.Context, mac string) (Phone, error) {
 // withDepartment fills the department from the device, as a store does
 // with a join.
 func (s *MemoryStore) withDepartment(p Phone) Phone {
-	p.DepartmentID = 0
+	p.DepartmentID, p.DeviceName, p.ExtensionNumber, p.ExtensionName = 0, "", "", ""
 	if d, ok := s.devices[p.DeviceID]; ok {
-		p.DepartmentID = d.DepartmentID
+		p.DepartmentID, p.ExtensionNumber, p.ExtensionName = d.DepartmentID, d.Extension, d.Name
 	}
 	return p
 }

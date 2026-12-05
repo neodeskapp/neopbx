@@ -1,0 +1,393 @@
+/**
+ * Desk phones and their provisioning: /api/phones (the phones, their URL,
+ * the preview of their files, resync, reboot, redirect, the fetch log),
+ * /api/provisioning (the catalogue of vendors and models, the settings,
+ * the whole fetch log) and, for the add sheet's device picker,
+ * /api/extensions and /api/devices. Shapes as in openapi.json (Phone,
+ * PhoneProvisioning, PhoneConfig, PhoneFetch, PhoneVendor, PhoneModel,
+ * ProvisioningSettings, Extension, Device, DeviceSecret);
+ * docs/provisioning.md describes the model.
+ */
+
+import * as v from 'valibot';
+import { api, wrapped } from './client.ts';
+import { pageOf } from './users.ts';
+
+const Ok = v.object({ success: v.literal(true) });
+
+export const KEY_KINDS = [
+	'line',
+	'blf',
+	'speed_dial',
+	'dtmf',
+	'intercom',
+	'voicemail',
+	'park',
+	'none'
+] as const;
+export const CODECS = ['opus', 'g722', 'pcma', 'pcmu', 'g729'] as const;
+
+export const PhoneKey = v.object({
+	index: v.number(),
+	kind: v.picklist(KEY_KINDS),
+	value: v.optional(v.string()),
+	label: v.optional(v.string()),
+	line: v.optional(v.number())
+});
+export type PhoneKey = v.InferOutput<typeof PhoneKey>;
+
+export const PhoneSettings = v.object({
+	language: v.string(),
+	time_zone: v.string(),
+	country: v.string(),
+	codecs: v.array(v.picklist(CODECS)),
+	ntp_servers: v.array(v.string()),
+	phonebook: v.nullable(
+		v.object({ name: v.optional(v.string()), url: v.string(), refresh_seconds: v.optional(v.number()) })
+	),
+	firmware: v.nullable(v.object({ url: v.string(), version: v.optional(v.string()) })),
+	syslog: v.nullable(
+		v.object({
+			host: v.string(),
+			port: v.optional(v.number()),
+			transport: v.optional(v.picklist(['', 'udp', 'tcp', 'tls'])),
+			level: v.optional(v.number())
+		})
+	),
+	vlan_id: v.number(),
+	vlan_priority: v.number(),
+	lldp: v.nullable(v.boolean()),
+	paging: v.array(v.object({ address: v.string(), label: v.optional(v.string()) })),
+	resync_minutes: v.nullable(v.number()),
+	auto_answer: v.boolean(),
+	voicemail_number: v.string()
+});
+export type PhoneSettings = v.InferOutput<typeof PhoneSettings>;
+
+export const Phone = v.object({
+	id: v.string(),
+	mac: v.string(),
+	model: v.string(),
+	vendor: v.string(),
+	device_id: v.nullable(v.string()),
+	department_id: v.nullable(v.string()),
+	device_name: v.string(),
+	extension_number: v.string(),
+	extension_name: v.string(),
+	keys: v.array(PhoneKey),
+	settings: PhoneSettings,
+	redirect: v.string(),
+	window_until: v.nullable(v.string()),
+	window_address: v.nullable(v.string()),
+	last_fetch: v.nullable(
+		v.object({ at: v.string(), address: v.string(), user_agent: v.string(), firmware: v.string() })
+	),
+	redirect_error: v.nullable(v.string()),
+	created_at: v.string(),
+	updated_at: v.string()
+});
+export type Phone = v.InferOutput<typeof Phone>;
+export const PhonePage = pageOf(Phone);
+export type PhonePage = v.InferOutput<typeof PhonePage>;
+
+export const PhoneProvisioning = v.object({
+	url: v.string(),
+	mac_url: v.string(),
+	window_until: v.nullable(v.string()),
+	known_addresses: v.array(v.string()),
+	admin_user: v.string(),
+	admin_password: v.string(),
+	redirect_error: v.nullable(v.string()),
+	manual: v.object({
+		sip_server: v.string(),
+		sip_port: v.number(),
+		transport: v.string(),
+		user: v.string(),
+		password: v.string()
+	})
+});
+export type PhoneProvisioning = v.InferOutput<typeof PhoneProvisioning>;
+
+export const PhoneConfig = v.object({
+	files: v.array(v.object({ name: v.string(), content: v.string(), warnings: v.array(v.string()) }))
+});
+export type PhoneConfig = v.InferOutput<typeof PhoneConfig>;
+
+export const FETCH_REASONS = [
+	'config',
+	'bootstrap',
+	'placeholder',
+	'address_locked',
+	'rate_limited',
+	'unknown_phone',
+	'wrong_token',
+	'unknown_file',
+	'user_agent_mismatch',
+	'mac_mismatch',
+	'certificate_invalid',
+	'certificate_required',
+	'needs_https',
+	'first_contact',
+	'not_ready',
+	'untrusted_proxy',
+	'error'
+] as const;
+export type FetchReason = (typeof FETCH_REASONS)[number];
+
+export const PhoneFetch = v.object({
+	id: v.string(),
+	at: v.string(),
+	phone_id: v.nullable(v.string()),
+	department_id: v.nullable(v.string()),
+	mac: v.string(),
+	address: v.string(),
+	user_agent: v.string(),
+	file: v.string(),
+	status: v.number(),
+	result: v.picklist(['served', 'refused']),
+	reason: v.picklist(FETCH_REASONS),
+	secure: v.boolean(),
+	certificate: v.picklist(['verified', 'none', 'invalid'])
+});
+export type PhoneFetch = v.InferOutput<typeof PhoneFetch>;
+export const PhoneFetchPage = pageOf(PhoneFetch);
+export type PhoneFetchPage = v.InferOutput<typeof PhoneFetchPage>;
+
+export const PhoneVendor = v.object({
+	id: v.string(),
+	name: v.string(),
+	client_certificate: v.boolean(),
+	redirect: v.string(),
+	pnp: v.boolean(),
+	unconfirmed: v.array(v.string()),
+	models: v.number(),
+	sources: v.array(v.object({ title: v.string(), version: v.string(), url: v.string() }))
+});
+export type PhoneVendor = v.InferOutput<typeof PhoneVendor>;
+export const PhoneVendorPage = pageOf(PhoneVendor);
+
+export const PhoneModel = v.object({
+	id: v.string(),
+	vendor: v.string(),
+	name: v.string(),
+	family: v.string(),
+	lines: v.number(),
+	line_keys: v.number(),
+	expansion: v.nullable(
+		v.object({ name: v.string(), modules: v.number(), keys: v.number(), first_index: v.number() })
+	),
+	key_capacity: v.number(),
+	codecs: v.array(v.picklist(CODECS)),
+	tls_versions: v.array(v.string()),
+	srtp: v.boolean(),
+	files: v.array(v.string())
+});
+export type PhoneModel = v.InferOutput<typeof PhoneModel>;
+export const PhoneModelPage = pageOf(PhoneModel);
+
+export const ProvisioningSettings = v.object({
+	base_url: v.string(),
+	sip_host: v.string(),
+	transport: v.picklist(['udp', 'tcp', 'tls']),
+	srtp: v.picklist(['off', 'optional', 'required']),
+	tls_min_version: v.picklist(['1.2', '1.3']),
+	register_seconds: v.number(),
+	country: v.string(),
+	codecs: v.array(v.picklist(CODECS)),
+	first_contact: v.picklist(['window', 'open']),
+	window_seconds: v.number(),
+	client_certificates: v.picklist(['verify', 'require']),
+	resync_minutes: v.number(),
+	pnp: v.boolean(),
+	pnp_interface: v.string(),
+	mac_url: v.nullable(v.string()),
+	default_base_url: v.string(),
+	yealink_rps: v.object({ configured: v.boolean(), base_url: v.string(), access_key_id: v.string() }),
+	untrusted_proxy_seen_at: v.nullable(v.string())
+});
+export type ProvisioningSettings = v.InferOutput<typeof ProvisioningSettings>;
+
+/** The extension as the device picker reads it */
+export const Extension = v.object({
+	id: v.string(),
+	number: v.string(),
+	department_id: v.string(),
+	account_id: v.nullable(v.string()),
+	name: v.string(),
+	enabled: v.boolean(),
+	outbound_caller_id: v.string(),
+	emergency_caller_id: v.string(),
+	outbound_calls: v.picklist(['all', 'national', 'internal']),
+	ring_seconds: v.number(),
+	devices: v.number(),
+	created_at: v.string(),
+	updated_at: v.string()
+});
+export type Extension = v.InferOutput<typeof Extension>;
+export const ExtensionPage = pageOf(Extension);
+
+const deviceEntries = {
+	id: v.string(),
+	extension_id: v.string(),
+	department_id: v.string(),
+	name: v.string(),
+	kind: v.picklist(['desk_phone', 'web', 'app', 'adapter', 'sip']),
+	transport: v.picklist(['udp', 'tcp', 'tls', 'ws']),
+	sip_username: v.string(),
+	emergency_caller_id: v.string(),
+	enabled: v.boolean(),
+	credential_expires_at: v.nullable(v.string()),
+	created_at: v.string(),
+	updated_at: v.string()
+};
+export const Device = v.object(deviceEntries);
+export type Device = v.InferOutput<typeof Device>;
+export const DevicePage = pageOf(Device);
+export const DeviceSecret = v.object({ ...deviceEntries, sip_password: v.string() });
+
+const enc = encodeURIComponent;
+
+export interface PhoneQuery {
+	vendor?: string;
+	search?: string;
+	limit: number;
+	offset: number;
+}
+
+export function listPhones(query: PhoneQuery, signal?: AbortSignal): Promise<PhonePage> {
+	return api(wrapped(PhonePage), '/api/phones', { query: { ...query }, signal });
+}
+
+export function getPhone(id: string, signal?: AbortSignal): Promise<Phone> {
+	return api(wrapped(Phone), `/api/phones/${enc(id)}`, { signal });
+}
+
+export interface PhoneInput {
+	mac?: string;
+	model?: string;
+	device_id?: string;
+	keys?: PhoneKey[];
+	settings?: Partial<PhoneSettings>;
+}
+
+export function createPhone(input: PhoneInput): Promise<Phone> {
+	return api(wrapped(Phone), '/api/phones', { method: 'POST', body: input });
+}
+
+export function updatePhone(id: string, input: PhoneInput): Promise<Phone> {
+	return api(wrapped(Phone), `/api/phones/${enc(id)}`, { method: 'PATCH', body: input });
+}
+
+export function deletePhone(id: string, keepRedirect = false): Promise<unknown> {
+	return api(Ok, `/api/phones/${enc(id)}`, {
+		method: 'DELETE',
+		query: keepRedirect ? { keep_redirect: 'true' } : undefined
+	});
+}
+
+/** The phone's URL and secrets: a browser session needs a step-up; reading it is audited */
+export function getProvisioning(id: string): Promise<PhoneProvisioning> {
+	return api(wrapped(PhoneProvisioning), `/api/phones/${enc(id)}/provisioning`);
+}
+
+export function rotateURL(id: string): Promise<PhoneProvisioning> {
+	return api(wrapped(PhoneProvisioning), `/api/phones/${enc(id)}/provisioning/rotate`, { method: 'POST' });
+}
+
+export function openWindow(id: string): Promise<Phone> {
+	return api(wrapped(Phone), `/api/phones/${enc(id)}/provisioning/window`, { method: 'POST' });
+}
+
+export function getConfig(id: string, signal?: AbortSignal): Promise<PhoneConfig> {
+	return api(wrapped(PhoneConfig), `/api/phones/${enc(id)}/config`, { signal });
+}
+
+export function resyncPhone(id: string, reboot: boolean): Promise<Phone> {
+	return api(wrapped(Phone), `/api/phones/${enc(id)}/${reboot ? 'reboot' : 'resync'}`, { method: 'POST' });
+}
+
+export function setRedirect(id: string, on: boolean): Promise<Phone> {
+	return api(wrapped(Phone), `/api/phones/${enc(id)}/redirect`, { method: on ? 'POST' : 'DELETE' });
+}
+
+export function phoneFetches(
+	id: string,
+	limit: number,
+	offset: number,
+	signal?: AbortSignal
+): Promise<PhoneFetchPage> {
+	return api(wrapped(PhoneFetchPage), `/api/phones/${enc(id)}/fetches`, { query: { limit, offset }, signal });
+}
+
+export function allFetches(limit: number, offset: number, signal?: AbortSignal): Promise<PhoneFetchPage> {
+	return api(wrapped(PhoneFetchPage), '/api/provisioning/fetches', { query: { limit, offset }, signal });
+}
+
+export async function listVendors(signal?: AbortSignal): Promise<PhoneVendor[]> {
+	return (await api(wrapped(PhoneVendorPage), '/api/provisioning/vendors', { query: { limit: 200 }, signal }))
+		.items;
+}
+
+/** Every model of the catalogue (the server caps a page at 200) */
+export async function listModels(signal?: AbortSignal): Promise<PhoneModel[]> {
+	const out: PhoneModel[] = [];
+	for (let offset = 0; ; offset += 200) {
+		const page = await api(wrapped(PhoneModelPage), '/api/provisioning/models', {
+			query: { limit: 200, offset },
+			signal
+		});
+		out.push(...page.items);
+		if (!page.items.length || out.length >= page.total) return out;
+	}
+}
+
+export function getSettings(signal?: AbortSignal): Promise<ProvisioningSettings> {
+	return api(wrapped(ProvisioningSettings), '/api/provisioning/settings', { signal });
+}
+
+export interface SettingsInput {
+	base_url?: string;
+	sip_host?: string;
+	transport?: ProvisioningSettings['transport'];
+	srtp?: ProvisioningSettings['srtp'];
+	tls_min_version?: ProvisioningSettings['tls_min_version'];
+	register_seconds?: number;
+	country?: string;
+	first_contact?: ProvisioningSettings['first_contact'];
+	window_seconds?: number;
+	client_certificates?: ProvisioningSettings['client_certificates'];
+	resync_minutes?: number;
+	pnp?: boolean;
+	pnp_interface?: string;
+	yealink_rps?: { base_url?: string; access_key_id?: string; access_key_secret?: string };
+}
+
+export function saveSettings(input: SettingsInput): Promise<ProvisioningSettings> {
+	return api(wrapped(ProvisioningSettings), '/api/provisioning/settings', { method: 'PATCH', body: input });
+}
+
+/** The extensions the person may see, for the device picker (up to 500) */
+export async function listExtensions(signal?: AbortSignal): Promise<Extension[]> {
+	return (await api(wrapped(ExtensionPage), '/api/extensions', { query: { limit: 500 }, signal })).items;
+}
+
+export async function listDevices(extensionId: string, signal?: AbortSignal): Promise<Device[]> {
+	return (
+		await api(wrapped(DevicePage), '/api/devices', {
+			query: { extension_id: extensionId, limit: 500 },
+			signal
+		})
+	).items;
+}
+
+export function getDevice(id: string, signal?: AbortSignal): Promise<Device> {
+	return api(wrapped(Device), `/api/devices/${enc(id)}`, { signal });
+}
+
+/** A new desk phone device for an extension; its SIP password goes to the phone, not to the page */
+export function createDeskDevice(extensionId: string, name: string): Promise<Device> {
+	return api(wrapped(DeviceSecret), '/api/devices', {
+		method: 'POST',
+		body: { extension_id: extensionId, name, kind: 'desk_phone' }
+	});
+}

@@ -126,7 +126,8 @@ func TestPhonesAreStoredWithTheirDepartmentAndSealedAdminPassword(t *testing.T) 
 		if got.MAC != in.MAC || got.DeviceID != dev || got.DepartmentID != f.main || got.AdminPassword != in.AdminPassword ||
 			got.TokenGeneration != 3 || !got.WindowUntil.Equal(in.WindowUntil) || got.WindowAddress != "192.0.2.10" ||
 			got.Redirect != prov.RedirectYealinkRPS || len(got.Keys) != 1 || got.Keys[0].Value != "202" ||
-			got.Settings.Language != "de" || got.LastFetch != nil || !got.CreatedAt.Equal(now) {
+			got.Settings.Language != "de" || got.LastFetch != nil || !got.CreatedAt.Equal(now) ||
+			got.DeviceName != "Desk" || got.ExtensionNumber != "201" || got.ExtensionName != "Mia Lorenz 201" {
 			t.Fatalf("phone read back: %+v", got)
 		}
 		var sealed string

@@ -17848,6 +17848,9 @@
           "vendor",
           "device_id",
           "department_id",
+          "device_name",
+          "extension_number",
+          "extension_name",
           "keys",
           "settings",
           "redirect",
@@ -17869,6 +17872,9 @@
             "type": ["string", "null"],
             "description": "The device's department; null for a phone without a device."
           },
+          "device_name": { "type": "string", "description": "The device's name; empty without a device." },
+          "extension_number": { "type": "string", "description": "The number of the device's extension; empty without a device." },
+          "extension_name": { "type": "string", "description": "The name of the device's extension; empty without a device." },
           "keys": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/PhoneKey" }

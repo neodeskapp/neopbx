@@ -23,6 +23,20 @@ import {
 	LoginResult,
 	TotpStart as SignInTotpStart
 } from '../../src/lib/api/signin.ts';
+import {
+	Device as PhoneDevice,
+	DeviceSecret,
+	Extension as PhoneExtension,
+	Phone,
+	PhoneConfig,
+	PhoneFetch,
+	PhoneFetchPage,
+	PhoneModel,
+	PhonePage,
+	PhoneProvisioning,
+	PhoneVendor,
+	ProvisioningSettings
+} from '../../src/lib/api/phones.ts';
 import { Token, TokenCreated, TokenPage } from '../../src/lib/api/tokens.ts';
 import { WebCallerCredentials } from '../../src/lib/api/webcaller.ts';
 import {
@@ -161,7 +175,19 @@ const PAIRS: [string, unknown, string][] = [
 	['UserPage', UserPage, 'UserPage'],
 	['Languages', Languages, 'Languages'],
 	['SignInTotpStart', SignInTotpStart, 'TOTPStart'],
-	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials']
+	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials'],
+	['Phone', Phone, 'Phone'],
+	['PhonePage', PhonePage, 'PhonePage'],
+	['PhoneProvisioning', PhoneProvisioning, 'PhoneProvisioning'],
+	['PhoneConfig', PhoneConfig, 'PhoneConfig'],
+	['PhoneFetch', PhoneFetch, 'PhoneFetch'],
+	['PhoneFetchPage', PhoneFetchPage, 'PhoneFetchPage'],
+	['PhoneVendor', PhoneVendor, 'PhoneVendor'],
+	['PhoneModel', PhoneModel, 'PhoneModel'],
+	['ProvisioningSettings', ProvisioningSettings, 'ProvisioningSettings'],
+	['PhoneExtension', PhoneExtension, 'Extension'],
+	['PhoneDevice', PhoneDevice, 'Device'],
+	['DeviceSecret', DeviceSecret, 'DeviceSecret']
 ];
 
 describe('the console schemas against openapi.json', () => {

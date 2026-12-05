@@ -1,0 +1,55 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "5",
+				"at": "2026-12-05T21:12:07.796Z",
+				"phone_id": "1",
+				"department_id": "1",
+				"mac": "80:5e:c0:a1:b2:01",
+				"address": "198.51.100.77",
+				"user_agent": "curl/8.5.0",
+				"file": "805ec0a1b201.cfg",
+				"status": 404,
+				"result": "refused",
+				"reason": "user_agent_mismatch",
+				"secure": true,
+				"certificate": "none"
+			},
+			{
+				"id": "4",
+				"at": "2026-12-05T20:42:07.796Z",
+				"phone_id": "1",
+				"department_id": "1",
+				"mac": "80:5e:c0:a1:b2:01",
+				"address": "192.0.2.21",
+				"user_agent": "Yealink SIP-T54W 96.86.0.100 80:5e:c0:a1:b2:01",
+				"file": "805ec0a1b201.cfg",
+				"status": 200,
+				"result": "served",
+				"reason": "config",
+				"secure": true,
+				"certificate": "none"
+			},
+			{
+				"id": "3",
+				"at": "2026-12-05T20:41:07.796Z",
+				"phone_id": "1",
+				"department_id": "1",
+				"mac": "80:5e:c0:a1:b2:01",
+				"address": "192.0.2.21",
+				"user_agent": "Yealink SIP-T54W 96.86.0.100 80:5e:c0:a1:b2:01",
+				"file": "y000000000123.cfg",
+				"status": 200,
+				"result": "served",
+				"reason": "config",
+				"secure": true,
+				"certificate": "none"
+			}
+		],
+		"total": 3,
+		"limit": 50,
+		"offset": 0
+	}
+}

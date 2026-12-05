@@ -60,7 +60,8 @@ func FetchRule() housekeeping.Rule {
 		Keep: func(context.Context) time.Duration { return FetchRetention }}
 }
 
-const phoneColumns = `p.id, p.mac, p.model, p.device_id, COALESCE(e.department_id, 0), p.keys, p.settings, p.token_generation,
+const phoneColumns = `p.id, p.mac, p.model, p.device_id, COALESCE(e.department_id, 0), COALESCE(d.name, ''),
+	COALESCE(e.number, ''), COALESCE(e.name, ''), p.keys, p.settings, p.token_generation,
 	p.window_until, p.window_address, p.known_addresses, p.admin_password, p.redirect, p.last_fetch_at,
 	p.last_fetch_address, p.last_fetch_user_agent, p.last_fetch_firmware, p.created_at, p.updated_at`
 
@@ -73,7 +74,7 @@ func (s *Store) scanPhone(row interface{ Scan(...any) error }) (prov.Phone, erro
 	var keys, settings, known, sealed string
 	var window, lastAt, created, updated httpx.Time
 	var lastAddr, lastUA, lastFW string
-	if err := row.Scan(&id, &p.MAC, &p.Model, &device, &p.DepartmentID, &keys, &settings, &p.TokenGeneration,
+	if err := row.Scan(&id, &p.MAC, &p.Model, &device, &p.DepartmentID, &p.DeviceName, &p.ExtensionNumber, &p.ExtensionName, &keys, &settings, &p.TokenGeneration,
 		&window, &p.WindowAddress, &known, &sealed, &p.Redirect, &lastAt, &lastAddr, &lastUA, &lastFW, &created, &updated); err != nil {
 		return p, err
 	}

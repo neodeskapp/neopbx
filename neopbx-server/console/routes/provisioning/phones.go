@@ -18,17 +18,22 @@ import (
 
 // phoneView is a phone as the API answers it.
 type phoneView struct {
-	ID           string             `json:"id"`
-	MAC          string             `json:"mac"`
-	Model        string             `json:"model"`
-	Vendor       string             `json:"vendor"`
-	DeviceID     *string            `json:"device_id"`
-	DepartmentID *string            `json:"department_id"`
-	Keys         []prov.Key         `json:"keys"`
-	Settings     prov.PhoneSettings `json:"settings"`
-	Redirect     string             `json:"redirect"`
-	WindowUntil  *httpx.Time        `json:"window_until"`
-	LastFetch    *lastFetchView     `json:"last_fetch"`
+	ID           string  `json:"id"`
+	MAC          string  `json:"mac"`
+	Model        string  `json:"model"`
+	Vendor       string  `json:"vendor"`
+	DeviceID     *string `json:"device_id"`
+	DepartmentID *string `json:"department_id"`
+	// DeviceName, ExtensionNumber and ExtensionName describe the device;
+	// empty without one.
+	DeviceName      string             `json:"device_name"`
+	ExtensionNumber string             `json:"extension_number"`
+	ExtensionName   string             `json:"extension_name"`
+	Keys            []prov.Key         `json:"keys"`
+	Settings        prov.PhoneSettings `json:"settings"`
+	Redirect        string             `json:"redirect"`
+	WindowUntil     *httpx.Time        `json:"window_until"`
+	LastFetch       *lastFetchView     `json:"last_fetch"`
 	// WindowAddress is the address a short window is bound to, null for
 	// a window open to any address or none.
 	WindowAddress *string `json:"window_address"`
@@ -48,6 +53,7 @@ type lastFetchView struct {
 
 func (h *handlers) viewOf(ph prov.Phone) phoneView {
 	v := phoneView{ID: ph.ID, MAC: prov.FormatMAC(ph.MAC), Model: ph.Model, Keys: ph.Keys, Settings: ph.Settings,
+		DeviceName: ph.DeviceName, ExtensionNumber: ph.ExtensionNumber, ExtensionName: ph.ExtensionName,
 		Redirect: ph.Redirect, WindowUntil: routeutil.TimeOrNil(ph.WindowUntil),
 		CreatedAt: httpx.TimeOf(ph.CreatedAt), UpdatedAt: httpx.TimeOf(ph.UpdatedAt)}
 	if m := h.svc.Catalog.Model(ph.Model); m != nil {
