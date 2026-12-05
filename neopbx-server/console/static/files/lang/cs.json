@@ -465,7 +465,9 @@
     "trunk_not_registering": "Tento trunk se neregistruje: je vypnutý, připojuje se přes adresu, nebo ho Asterisk ještě nepřevzal.",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "Uživatelské jméno má 1 až 64 malých písmen, číslic, teček, pomlček, podtržítek a @.",
-    "username_taken": "Toto uživatelské jméno má jiný účet."
+    "username_taken": "Toto uživatelské jméno má jiný účet.",
+    "webcaller_device_disabled": "Tvůj webový telefon je vypnutý. Požádej správce, aby ho zapnul.",
+    "webcaller_no_extension": "Tvůj účet nemá linku, proto zatím nemůžeš volat z prohlížeče. Požádej správce, aby ti ji přidělil."
   },
   "audit": {
     "address": "Adresa",
@@ -500,6 +502,7 @@
     "area_setup": "Instalace",
     "area_token": "Tokeny API",
     "area_trunk": "Trunky",
+    "area_webcaller": "Webový telefon",
     "as_by": "Provedl {admin} přihlášený jako tento účet",
     "col_action": "Akce",
     "col_target": "Cíl",
@@ -2318,6 +2321,62 @@
     "skip_to_content": "Přejít na hlavní obsah",
     "start_failed": "Konzoli se nepodařilo spustit."
   },
+  "softphone": {
+    "call": {
+      "active": "Probíhá hovor",
+      "connecting": "Připojování",
+      "dialing": "Volá se",
+      "ended": "Ukončeno",
+      "held": "Přidrženo",
+      "recovering": "Obnovování spojení",
+      "remote_held": "Přidrženo druhou stranou",
+      "ringing_in": "Příchozí hovor",
+      "ringing_out": "Vyzvání"
+    },
+    "end": {
+      "answered_elsewhere": "Přijato na jiném zařízení.",
+      "busy": "Linka byla obsazená.",
+      "declined": "Hovor byl odmítnut.",
+      "failed": "Hovor se nezdařil.",
+      "local": "Ukončil jsi hovor.",
+      "microphone": "Hovor potřebuje mikrofon.",
+      "network": "Spojení se přerušilo.",
+      "no_answer": "Nikdo to nevzal.",
+      "not_found": "Toto číslo neexistuje.",
+      "remote": "Druhá strana zavěsila.",
+      "transferred": "Hovor byl přepojen.",
+      "unavailable": "Nikoho se nepodařilo zastihnout."
+    },
+    "error": {
+      "device_disabled": "Tvůj webový telefon je vypnutý. Požádej správce, aby ho zapnul.",
+      "microphone_denied": "Prohlížeč blokuje mikrofon. Povol ho v nastavení webu.",
+      "microphone_unavailable": "Nebyl nalezen žádný mikrofon nebo ho používá jiný program.",
+      "network": "Server není dostupný.",
+      "no_extension": "Tvůj účet zatím nemá linku. Požádej správce, aby ti ji přidělil.",
+      "registration_refused": "Telefonní ústředna přihlášení odmítla.",
+      "replaced": "Webový telefon byl otevřen v jiném prohlížeči nebo kartě.",
+      "server": "Server poslal neočekávanou odpověď.",
+      "signed_out": "Byl jsi odhlášen. Přihlas se znovu, abys mohl přijímat hovory.",
+      "unsupported_browser": "Tento prohlížeč neumí volat."
+    },
+    "microphone": {
+      "asking": "Čeká na tvou odpověď",
+      "denied": "Blokováno",
+      "granted": "Povoleno",
+      "unavailable": "Nedostupné",
+      "unknown": "Zatím nevyžádáno"
+    },
+    "registration": {
+      "connecting": "Připojování",
+      "failed": "Zastaveno",
+      "fetching_credentials": "Získávání přihlašovacích údajů",
+      "off": "Nepřipojeno",
+      "other_tab": "Používá se v jiné kartě",
+      "reconnecting": "Spojení ztraceno, zkouší se znovu",
+      "registered": "Připraveno na hovory",
+      "registering": "Přihlašování k telefonní ústředně"
+    }
+  },
   "stepup": {
     "code": "Kód z tvé aplikace",
     "code_hint": "Nebo jeden z tvých obnovovacích kódů.",
@@ -2739,5 +2798,44 @@
     "breadcrumb": "Drobečková navigace",
     "open_menu": "Otevřít nabídku",
     "resize_sidebar": "Změnit šířku postranního panelu"
+  },
+  "web_caller_dev": {
+    "action_failed": "To se nepovedlo. Zkus to znovu.",
+    "allow_microphone": "Povolit mikrofon",
+    "answer": "Přijmout",
+    "audio_title": "Zvuk",
+    "call": "Volat",
+    "call_title": "Zavolat",
+    "calls_title": "Hovory",
+    "connect": "Připojit",
+    "connect_calls": "Spojit s {number}",
+    "connection_title": "Spojení",
+    "decline": "Odmítnout",
+    "default_device": "Výchozí v prohlížeči",
+    "description": "Pro vývojáře: ukazuje stav webového telefonu a umožňuje s ním volat. Produkční sestavení tuto stránku nemají.",
+    "device_unnamed": "Zařízení {n}",
+    "disconnect": "Odpojit",
+    "extension": "Linka {extension}, {name}",
+    "hang_up": "Zavěsit",
+    "hold": "Přidržet",
+    "keys": "Klávesy",
+    "keys_invalid": "Použij číslice, * a #.",
+    "microphone": "Mikrofon",
+    "mute": "Ztlumit mikrofon",
+    "no_calls": "Žádné hovory.",
+    "number": "Číslo",
+    "number_hint": "Linka nebo externí číslo.",
+    "number_invalid": "Použij číslice, * a #, pro mezinárodní číslo s + na začátku.",
+    "quality": "Doba odezvy {rtt}, jitter {jitter}, ztraceno {loss}, kodek {codec}",
+    "quality_unknown": "Zatím žádné údaje o kvalitě.",
+    "resume": "Pokračovat",
+    "ringer": "Vyzvánět na",
+    "send_keys": "Odeslat klávesy",
+    "speaker": "Reproduktor",
+    "take_over": "Použít v této kartě",
+    "title": "Testovací stránka webového telefonu",
+    "transfer": "Přepojit",
+    "transfer_to": "Přepojit na",
+    "unknown_caller": "Neznámý volající"
   }
 }

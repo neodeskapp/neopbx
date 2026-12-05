@@ -1,0 +1,856 @@
+/**
+ * The softphone: registration and calls as state machines, without a
+ * framework. It talks to the SIP library through sip.ts, to the browser's
+ * media through media.ts, to other tabs through owner.ts and to the server
+ * through the credentials function. softphone.svelte.ts puts its snapshot
+ * into Svelte state; tests drive it with fakes.
+ *
+ *   const phone = new Softphone({ credentials, createUA, media, owner, socketBase });
+ *   phone.subscribe((s) => render(s));
+ *   phone.start();
+ *   const id = await phone.call('202');
+ *
+ * docs/web-caller.md describes the states and how a call recovers.
+ */
+
+import { dialTarget, type CreateUA, type SessionEnd, type SipSession, type SipUA } from './sip.ts';
+import { microphoneState, type AudioOutput, type Media } from './media.ts';
+import type { OwnerState, TabOwner } from './owner.ts';
+import { qualityOf } from './quality.ts';
+import {
+	SoftphoneError,
+	type AudioDevice,
+	type CallSnapshot,
+	type CallState,
+	type EndReason,
+	type ErrorCode,
+	type MicrophoneState,
+	type RegistrationState,
+	type Snapshot
+} from './types.ts';
+
+/** The device's SIP login, as POST /api/webcaller/credentials answers it. */
+export interface Credentials {
+	device_id: string;
+	username: string;
+	password: string;
+	extension: string;
+	display_name: string;
+	domain: string;
+	socket_path: string;
+	expires_at: string;
+}
+
+/** A failed credentials request: the HTTP status (0 for none) and the code. */
+export interface CredentialsFailure {
+	status: number;
+	code: string | null;
+}
+
+export interface SoftphoneDeps {
+	credentials(): Promise<Credentials>;
+	createUA: CreateUA;
+	media: Media;
+	owner: TabOwner;
+	/** wss://host or ws://host: where the console runs. */
+	socketBase: string;
+	/** Calls fn when the network changed (online again, another connection). */
+	onNetworkChange?: (fn: () => void) => () => void;
+	/** Whether the browser has WebRTC and WebSocket. */
+	supported?: () => boolean;
+	/** Pauses between reconnects, seconds. */
+	reconnectMinSeconds?: number;
+	reconnectMaxSeconds?: number;
+	/** How long a call may wait for its signalling to recover. */
+	recoverMs?: number;
+	/** How often quality is read during a call. */
+	qualityEveryMs?: number;
+	now?: () => number;
+}
+
+/** Ended calls stay in the snapshot this long, so the UI can say how they ended. */
+export const ENDED_KEEP_MS = 5000;
+
+/** How many failed connects in a row make the softphone ask for credentials again. */
+const REFETCH_AFTER_FAILURES = 2;
+
+interface Call {
+	id: string;
+	session: SipSession;
+	direction: 'incoming' | 'outgoing';
+	state: CallState;
+	remote: { number: string; name: string };
+	answeredAt: number | null;
+	endedAt: number | null;
+	end: EndReason | null;
+	remoteHold: boolean;
+	localHold: boolean;
+	transferring: boolean;
+	transferredOk: boolean;
+	/** The consultation call of an attended transfer. */
+	partner: string | null;
+	recovering: boolean;
+	recoverTimer: ReturnType<typeof setTimeout> | null;
+	output: AudioOutput;
+	tone: { stop(): void } | null;
+	quality: CallSnapshot['quality'];
+}
+
+const ERROR_OF_CLOSE: Record<number, ErrorCode> = {
+	4000: 'replaced',
+	4401: 'signed_out',
+	4403: 'device_disabled',
+	1008: 'server'
+};
+
+/** Maps how a session ended to the reason the UI shows. */
+export function endReason(e: SessionEnd, call: { transferredOk: boolean }): EndReason {
+	if (call.transferredOk) return 'transferred';
+	if (e.cause === 'answered_elsewhere') return 'answered_elsewhere';
+	if (e.cause === 'user_denied_media_access') return 'microphone';
+	if (e.by === 'local') return 'local';
+	const s = e.status;
+	if (s === 486 || s === 600 || e.cause === 'busy') return 'busy';
+	if (s === 603 || e.cause === 'rejected') return 'declined';
+	if (s === 404 || s === 484 || s === 604 || e.cause === 'not_found' || e.cause === 'address_incomplete')
+		return 'not_found';
+	if (s === 408 || s === 487 || e.cause === 'no_answer') return 'no_answer';
+	if (s === 480 || s === 410 || s === 503 || e.cause === 'unavailable') return 'unavailable';
+	if (['connection_error', 'request_timeout', 'rtp_timeout', 'dialog_error', 'no_ack'].includes(e.cause))
+		return 'network';
+	if (e.by === 'remote' && (e.cause === 'terminated' || e.cause === 'canceled' || e.cause === 'bye'))
+		return 'remote';
+	return 'failed';
+}
+
+export class Softphone {
+	private deps: SoftphoneDeps;
+	private ua: SipUA | null = null;
+	private creds: Credentials | null = null;
+	private calls = new Map<string, Call>();
+	private order: string[] = [];
+	private current: string | null = null;
+	private registration: RegistrationState = 'off';
+	private error: ErrorCode | null = null;
+	private microphone: MicrophoneState = 'unknown';
+	private micStream: MediaStream | null = null;
+	private muted = false;
+	private micId = '';
+	private speakerId = '';
+	private ringerId = '';
+	private microphones: AudioDevice[] = [];
+	private speakers: AudioDevice[] = [];
+	private listeners = new Set<(s: Snapshot) => void>();
+	private failures = 0;
+	private refreshTimer: ReturnType<typeof setTimeout> | null = null;
+	private qualityTimer: ReturnType<typeof setInterval> | null = null;
+	private wanted = false;
+	private everConnected = false;
+	private refetching = false;
+	private cleanups: (() => void)[] = [];
+	private generation = 0;
+
+	constructor(deps: SoftphoneDeps) {
+		this.deps = deps;
+		deps.owner.onTakeOverRequest = () => {
+			if (this.liveCalls().length > 0) return false;
+			this.teardown();
+			return true;
+		};
+	}
+
+	private now(): number {
+		return this.deps.now?.() ?? Date.now();
+	}
+
+	// ---- Snapshot -------------------------------------------------------
+
+	subscribe(fn: (s: Snapshot) => void): () => void {
+		this.listeners.add(fn);
+		fn(this.snapshot());
+		return () => this.listeners.delete(fn);
+	}
+
+	snapshot(): Snapshot {
+		return {
+			registration: this.registration,
+			error: this.error,
+			microphone: this.microphone,
+			muted: this.muted,
+			extension: this.creds?.extension ?? null,
+			display_name: this.creds?.display_name ?? null,
+			calls: this.order.flatMap((id) => {
+				const c = this.calls.get(id);
+				return c ? [this.callSnapshot(c)] : [];
+			}),
+			current: this.current,
+			microphones: this.microphones,
+			speakers: this.speakers,
+			microphone_id: this.micId,
+			speaker_id: this.speakerId,
+			ringer_id: this.ringerId,
+			can_choose_speaker: this.deps.media.canChooseSpeaker()
+		};
+	}
+
+	private callSnapshot(c: Call): CallSnapshot {
+		return {
+			id: c.id,
+			direction: c.direction,
+			state: c.state,
+			remote: { ...c.remote },
+			answered_at: c.answeredAt,
+			ended_at: c.endedAt,
+			end: c.end,
+			remote_hold: c.remoteHold,
+			transferring: c.transferring,
+			quality: c.quality
+		};
+	}
+
+	private emit() {
+		const s = this.snapshot();
+		for (const fn of this.listeners) fn(s);
+	}
+
+	private setRegistration(state: RegistrationState, error: ErrorCode | null = this.error) {
+		this.registration = state;
+		this.error = error;
+		this.emit();
+	}
+
+	// ---- Registration ---------------------------------------------------
+
+	/** Starts the softphone: waits for this tab to own it, then registers. */
+	start(): void {
+		if (this.wanted) return;
+		this.wanted = true;
+		this.error = null;
+		if (this.deps.supported && !this.deps.supported()) {
+			this.setRegistration('failed', 'unsupported_browser');
+			return;
+		}
+		this.cleanups.push(this.deps.owner.onChange((s) => this.ownerChanged(s)));
+		this.cleanups.push(this.deps.media.onDeviceChange(() => void this.loadDevices()));
+		if (this.deps.onNetworkChange) this.cleanups.push(this.deps.onNetworkChange(() => this.networkChanged()));
+		void this.loadDevices();
+		void this.deps.media.permission().then((p) => {
+			if (this.microphone === 'unknown') {
+				this.microphone = p;
+				this.emit();
+			}
+		});
+		if (this.deps.owner.state === 'owner') {
+			void this.connect();
+			return;
+		}
+		this.deps.owner.claim().catch(() => this.setRegistration('failed', 'unsupported_browser'));
+		if (this.deps.owner.state === 'elsewhere') this.setRegistration('other_tab', null);
+	}
+
+	/** Stops the softphone: ends every call, unregisters, lets another tab take over. */
+	stop(): void {
+		this.wanted = false;
+		for (const fn of this.cleanups.splice(0)) fn();
+		this.teardown();
+		this.deps.owner.release();
+		this.setRegistration('off', null);
+	}
+
+	/** Asks the tab that owns the web caller to let this one have it. */
+	takeOver(): void {
+		this.deps.owner.takeOver();
+	}
+
+	private ownerChanged(s: OwnerState) {
+		if (!this.wanted) return;
+		if (s === 'owner') void this.connect();
+		else if (s === 'elsewhere') {
+			this.teardown();
+			this.setRegistration('other_tab', null);
+		}
+	}
+
+	/** Ends the UA and every call without leaving the wanted state. */
+	private teardown() {
+		this.generation++;
+		for (const c of [...this.calls.values()]) {
+			if (c.state !== 'ended') c.session.hangup();
+			this.finish(c, 'local');
+		}
+		if (this.refreshTimer) clearTimeout(this.refreshTimer);
+		this.refreshTimer = null;
+		this.stopQuality();
+		const ua = this.ua;
+		this.ua = null;
+		ua?.stop();
+		this.everConnected = false;
+		this.failures = 0;
+		this.releaseMicrophone();
+	}
+
+	private failFromCredentials(f: CredentialsFailure): ErrorCode {
+		if (f.status === 401) return 'signed_out';
+		if (f.code === 'no_extension') return 'no_extension';
+		if (f.code === 'device_disabled') return 'device_disabled';
+		if (f.status === 0) return 'network';
+		if (f.status === 403) return 'signed_out';
+		return 'server';
+	}
+
+	private async fetchCredentials(): Promise<Credentials | ErrorCode> {
+		try {
+			return await this.deps.credentials();
+		} catch (err) {
+			const f = err as Partial<CredentialsFailure>;
+			return this.failFromCredentials({ status: f.status ?? 0, code: f.code ?? null });
+		}
+	}
+
+	private async connect() {
+		const gen = ++this.generation;
+		this.setRegistration('fetching_credentials', null);
+		const creds = await this.fetchCredentials();
+		if (gen !== this.generation || !this.wanted) return;
+		if (typeof creds === 'string') {
+			if (creds === 'network' || creds === 'server') {
+				// The server is not there yet: try again, as a lost socket does.
+				this.setRegistration('reconnecting', creds);
+				const delay = Math.min(1000 * 2 ** this.failures++, (this.deps.reconnectMaxSeconds ?? 30) * 1000);
+				setTimeout(() => {
+					if (gen === this.generation && this.wanted) void this.connect();
+				}, delay);
+				return;
+			}
+			this.setRegistration('failed', creds);
+			return;
+		}
+		this.creds = creds;
+		this.scheduleRefresh(creds);
+		const url =
+			this.deps.socketBase.replace(/\/$/, '') +
+			creds.socket_path +
+			'?device=' +
+			encodeURIComponent(creds.device_id);
+		const ua = this.deps.createUA({
+			socketUrl: url,
+			uri: `sip:${creds.username}@${creds.domain}`,
+			username: creds.username,
+			password: creds.password,
+			displayName: creds.display_name,
+			reconnectMinSeconds: this.deps.reconnectMinSeconds ?? 1,
+			reconnectMaxSeconds: this.deps.reconnectMaxSeconds ?? 30
+		});
+		this.ua = ua;
+		const mine = () => this.ua === ua;
+		ua.on('connected', () => {
+			if (!mine()) return;
+			this.failures = 0;
+			this.everConnected = true;
+			this.setRegistration('registering', null);
+		});
+		ua.on('disconnected', (code) => {
+			if (!mine()) return;
+			this.socketLost(code);
+		});
+		ua.on('registered', () => {
+			if (!mine()) return;
+			this.setRegistration('registered', null);
+			this.recoverCalls();
+		});
+		ua.on('unregistered', () => {
+			if (!mine() || !this.wanted) return;
+			if (this.registration === 'registered') this.setRegistration('registering', null);
+		});
+		ua.on('registrationFailed', (status) => {
+			if (!mine()) return;
+			if (status === 401 || status === 403) {
+				// The password is no longer the device's: ask for a new one once.
+				void this.refreshCredentials(true);
+				return;
+			}
+			this.setRegistration('reconnecting', 'network');
+		});
+		ua.on('incoming', (session) => {
+			if (!mine()) return;
+			this.incoming(session);
+		});
+		this.setRegistration('connecting', null);
+		ua.start();
+	}
+
+	private socketLost(code: number) {
+		const fatal = ERROR_OF_CLOSE[code];
+		if (fatal) {
+			this.teardown();
+			if (fatal === 'replaced') {
+				// Another socket of this device took over: another tab or browser.
+				this.setRegistration('failed', 'replaced');
+			} else {
+				this.setRegistration('failed', fatal);
+			}
+			return;
+		}
+		for (const c of this.calls.values()) {
+			if (
+				c.state === 'active' ||
+				c.state === 'held' ||
+				c.state === 'remote_held' ||
+				c.state === 'connecting'
+			) {
+				this.markRecovering(c);
+			}
+		}
+		this.failures++;
+		this.setRegistration('reconnecting', 'network');
+		// The library reconnects by itself. A socket that keeps failing may
+		// mean the session or the password ended: the server refuses the
+		// upgrade, which the browser only reports as a broken socket.
+		if (this.failures >= REFETCH_AFTER_FAILURES) void this.refreshCredentials(false);
+	}
+
+	private scheduleRefresh(c: Credentials) {
+		if (this.refreshTimer) clearTimeout(this.refreshTimer);
+		const left = Date.parse(c.expires_at) - this.now();
+		if (!Number.isFinite(left)) return;
+		// Ask again when 40 % of the time is left: the server makes a new
+		// password once less than half of it is left.
+		const delay = Math.max(left * 0.6, 30_000);
+		this.refreshTimer = setTimeout(() => void this.refreshCredentials(false), delay);
+	}
+
+	/** Asks for the credentials again; a new password goes to the UA. */
+	private async refreshCredentials(afterRefusal: boolean) {
+		if (this.refetching || !this.ua) return;
+		this.refetching = true;
+		const gen = this.generation;
+		try {
+			const creds = await this.fetchCredentials();
+			if (gen !== this.generation || !this.ua) return;
+			if (typeof creds === 'string') {
+				if (creds === 'network' || creds === 'server') {
+					if (afterRefusal) this.setRegistration('reconnecting', 'registration_refused');
+					return;
+				}
+				this.teardown();
+				this.setRegistration('failed', creds);
+				return;
+			}
+			const changed = creds.password !== this.creds?.password;
+			this.creds = creds;
+			this.scheduleRefresh(creds);
+			if (changed) {
+				this.ua.setPassword(creds.password);
+				this.ua.register();
+			} else if (afterRefusal) {
+				this.teardown();
+				this.setRegistration('failed', 'registration_refused');
+			}
+		} finally {
+			this.refetching = false;
+		}
+	}
+
+	private networkChanged() {
+		if (!this.ua || !this.everConnected) return;
+		// A socket over the old network may look open for a long time.
+		// Start a new one; calls recover over it.
+		if (this.liveCalls().length > 0 || this.registration !== 'registered') this.ua.reconnect();
+	}
+
+	// ---- Microphone and devices -----------------------------------------
+
+	/** Asks for the microphone now, before a call needs it. */
+	async requestMicrophone(): Promise<MicrophoneState> {
+		try {
+			await this.openMicrophone();
+			if (this.liveCalls().length === 0) this.releaseMicrophone();
+		} catch {
+			// state set by openMicrophone
+		}
+		return this.microphone;
+	}
+
+	private async openMicrophone(): Promise<MediaStream> {
+		if (this.micStream && this.micStream.getAudioTracks().some((t) => t.readyState === 'live'))
+			return this.micStream;
+		this.microphone = 'asking';
+		this.emit();
+		try {
+			const stream = await this.deps.media.microphone(this.micId);
+			this.micStream = stream;
+			this.microphone = 'granted';
+			for (const t of stream.getAudioTracks()) t.enabled = !this.muted;
+			this.emit();
+			void this.loadDevices();
+			return stream;
+		} catch (err) {
+			this.microphone = microphoneState(err);
+			this.emit();
+			throw new SoftphoneError(this.microphone === 'denied' ? 'microphone_denied' : 'microphone_unavailable');
+		}
+	}
+
+	private releaseMicrophone() {
+		for (const t of this.micStream?.getTracks() ?? []) t.stop();
+		this.micStream = null;
+	}
+
+	private async loadDevices() {
+		try {
+			const d = await this.deps.media.devices();
+			this.microphones = d.microphones;
+			this.speakers = d.speakers;
+			this.emit();
+		} catch {
+			// No device list: the defaults stay usable
+		}
+	}
+
+	/** Takes another microphone, also during calls. */
+	async selectMicrophone(id: string): Promise<void> {
+		this.micId = id;
+		this.emit();
+		if (!this.micStream) return;
+		const old = this.micStream;
+		this.micStream = null;
+		let stream: MediaStream;
+		try {
+			stream = await this.openMicrophone();
+		} catch (err) {
+			// The calls still send the old microphone: keep it, so mute reaches it.
+			this.micStream = old;
+			this.microphone = 'granted';
+			this.emit();
+			throw err;
+		}
+		const track = stream.getAudioTracks()[0];
+		if (track) {
+			await Promise.all(this.liveCalls().map((c) => c.session.replaceTrack(track)));
+		}
+		for (const t of old.getTracks()) t.stop();
+	}
+
+	/** Plays calls on another speaker, also during calls. */
+	async selectSpeaker(id: string): Promise<void> {
+		this.speakerId = id;
+		this.emit();
+		await Promise.all([...this.calls.values()].map((c) => c.output.setSink(id).catch(() => undefined)));
+	}
+
+	/** Rings on another speaker from the next ring on. */
+	selectRinger(id: string): void {
+		this.ringerId = id;
+		this.emit();
+	}
+
+	setMuted(muted: boolean): void {
+		this.muted = muted;
+		for (const t of this.micStream?.getAudioTracks() ?? []) t.enabled = !muted;
+		this.emit();
+	}
+
+	// ---- Calls ----------------------------------------------------------
+
+	private liveCalls(): Call[] {
+		return [...this.calls.values()].filter((c) => c.state !== 'ended');
+	}
+
+	private get(id: string): Call {
+		const c = this.calls.get(id);
+		if (!c || c.state === 'ended') throw new Error(`softphone: no call ${id}`);
+		return c;
+	}
+
+	private add(session: SipSession, state: CallState): Call {
+		const output = this.deps.media.output();
+		if (this.speakerId) void output.setSink(this.speakerId).catch(() => undefined);
+		const c: Call = {
+			id: session.id,
+			session,
+			direction: session.direction,
+			state,
+			remote: { ...session.remote },
+			answeredAt: null,
+			endedAt: null,
+			end: null,
+			remoteHold: false,
+			localHold: false,
+			transferring: false,
+			transferredOk: false,
+			partner: null,
+			recovering: false,
+			recoverTimer: null,
+			output,
+			tone: null,
+			quality: null
+		};
+		this.calls.set(c.id, c);
+		this.order.push(c.id);
+		session.on('track', (stream) => c.output.play(stream));
+		session.on('progress', (early) => {
+			if (c.state !== 'dialing' && c.state !== 'ringing_out') return;
+			c.state = 'ringing_out';
+			if (!early && !c.tone) c.tone = this.deps.media.tone('ringback', this.speakerId);
+			if (early) this.stopTone(c);
+			this.emit();
+		});
+		session.on('accepted', () => {
+			this.stopTone(c);
+			if (c.state !== 'ended') c.state = 'connecting';
+			this.emit();
+		});
+		session.on('confirmed', () => {
+			this.stopTone(c);
+			if (c.state === 'ended') return;
+			c.answeredAt ??= this.now();
+			c.state = this.talkingState(c);
+			this.startQuality();
+			this.emit();
+		});
+		session.on('ended', (e) => this.finish(c, endReason(e, c)));
+		session.on('remoteHold', (held) => {
+			c.remoteHold = held;
+			if (c.state !== 'ended' && c.state !== 'recovering') c.state = this.talkingState(c);
+			this.emit();
+		});
+		session.on('renegotiated', (ok) => {
+			if (!c.recovering) return;
+			if (ok) {
+				this.recovered(c);
+			} else {
+				c.session.hangup();
+				this.finish(c, 'network');
+			}
+		});
+		session.on('transferResult', (ok) => {
+			c.transferring = false;
+			c.transferredOk = ok;
+			this.emit();
+			if (!ok) return;
+			// The far end now talks to the new party; our legs are done.
+			const partner = c.partner ? this.calls.get(c.partner) : undefined;
+			for (const leg of [c, partner]) {
+				if (!leg || leg.state === 'ended') continue;
+				leg.transferredOk = true;
+				leg.session.hangup();
+				this.finish(leg, 'transferred');
+			}
+		});
+		return c;
+	}
+
+	private talkingState(c: Call): CallState {
+		if (c.localHold) return 'held';
+		if (c.remoteHold) return 'remote_held';
+		return 'active';
+	}
+
+	private stopTone(c: Call) {
+		c.tone?.stop();
+		c.tone = null;
+	}
+
+	private finish(c: Call, reason: EndReason) {
+		if (c.state === 'ended') return;
+		this.stopTone(c);
+		if (c.recoverTimer) clearTimeout(c.recoverTimer);
+		c.state = 'ended';
+		c.end = c.transferredOk ? 'transferred' : reason;
+		c.endedAt = this.now();
+		c.output.stop();
+		if (this.current === c.id) {
+			const next = this.liveCalls().find((o) => o.state === 'held' || o.state === 'active');
+			this.current = next?.id ?? null;
+		}
+		if (this.liveCalls().length === 0) {
+			this.releaseMicrophone();
+			this.stopQuality();
+		}
+		this.emit();
+		setTimeout(() => {
+			this.calls.delete(c.id);
+			this.order = this.order.filter((id) => id !== c.id);
+			this.emit();
+		}, ENDED_KEEP_MS);
+	}
+
+	/** Holds every other live call before one becomes the current. */
+	private holdOthers(except: string | null) {
+		for (const o of this.liveCalls()) {
+			if (o.id === except || o.localHold) continue;
+			if (o.state === 'active' || o.state === 'remote_held') {
+				o.localHold = true;
+				o.session.hold();
+				o.state = 'held';
+			}
+		}
+	}
+
+	private incoming(session: SipSession) {
+		const c = this.add(session, 'ringing_in');
+		c.tone = this.deps.media.tone('ring', this.ringerId);
+		this.emit();
+	}
+
+	/** Places a call. Resolves with its id once the INVITE is out. */
+	async call(input: string): Promise<string> {
+		const target = dialTarget(input);
+		if (!target) throw new Error('softphone: not a number');
+		if (!this.ua || this.registration !== 'registered') throw new SoftphoneError('network');
+		const stream = await this.openMicrophone();
+		this.holdOthers(null);
+		const session = this.ua.call(target, stream);
+		const c = this.add(session, 'dialing');
+		if (!c.remote.number) c.remote.number = target;
+		this.current = c.id;
+		this.emit();
+		return c.id;
+	}
+
+	/** Answers a ringing call; the current call goes on hold. */
+	async answer(id: string): Promise<void> {
+		const c = this.get(id);
+		if (c.state !== 'ringing_in') return;
+		let stream: MediaStream;
+		try {
+			stream = await this.openMicrophone();
+		} catch (err) {
+			this.stopTone(c);
+			c.session.hangup();
+			this.finish(c, 'microphone');
+			throw err;
+		}
+		this.stopTone(c);
+		this.holdOthers(c.id);
+		c.state = 'connecting';
+		this.current = c.id;
+		c.session.answer(stream);
+		this.emit();
+	}
+
+	/** Declines a ringing call, cancels a call that rings out, or hangs up. */
+	hangup(id: string): void {
+		const c = this.get(id);
+		c.session.hangup();
+		this.finish(c, 'local');
+	}
+
+	hold(id: string): void {
+		const c = this.get(id);
+		if (c.localHold || !['active', 'remote_held'].includes(c.state)) return;
+		c.localHold = true;
+		c.session.hold();
+		c.state = 'held';
+		this.emit();
+	}
+
+	resume(id: string): void {
+		const c = this.get(id);
+		if (!c.localHold) return;
+		this.holdOthers(c.id);
+		c.localHold = false;
+		c.session.unhold();
+		c.state = this.talkingState(c);
+		this.current = c.id;
+		this.emit();
+	}
+
+	/** Makes another call the current one: the others go on hold. */
+	switchTo(id: string): void {
+		const c = this.get(id);
+		if (c.localHold) this.resume(id);
+		else {
+			this.holdOthers(c.id);
+			this.current = c.id;
+			this.emit();
+		}
+	}
+
+	/** Sends keys as RFC 4733 telephone events. */
+	sendDTMF(id: string, keys: string): void {
+		if (!/^[0-9*#A-D]+$/i.test(keys)) throw new Error('softphone: not a DTMF key');
+		const c = this.get(id);
+		if (c.state !== 'active' && c.state !== 'remote_held') return;
+		c.session.sendDTMF(keys.toUpperCase());
+	}
+
+	/** Hands the call to another number (blind transfer). */
+	blindTransfer(id: string, input: string): void {
+		const target = dialTarget(input);
+		if (!target) throw new Error('softphone: not a number');
+		const c = this.get(id);
+		c.transferring = true;
+		c.session.refer(target);
+		this.emit();
+	}
+
+	/** Connects the far ends of two calls (attended transfer): `id` is handed to the party of `consultId`. */
+	attendedTransfer(id: string, consultId: string): void {
+		const c = this.get(id);
+		const consult = this.get(consultId);
+		c.transferring = true;
+		c.partner = consult.id;
+		c.session.refer(consult.remote.number, consult.session);
+		this.emit();
+	}
+
+	/** The RTCPeerConnection of a call, for audio meters and diagnostics; null when it has none. */
+	connection(id: string): RTCPeerConnection | null {
+		return this.calls.get(id)?.session.peerConnection() ?? null;
+	}
+
+	// ---- Recovery after a lost socket -----------------------------------
+
+	private markRecovering(c: Call) {
+		if (c.recovering) return;
+		c.recovering = true;
+		c.state = 'recovering';
+		c.recoverTimer = setTimeout(() => {
+			if (c.state === 'ended') return;
+			c.session.hangup();
+			this.finish(c, 'network');
+		}, this.deps.recoverMs ?? 30_000);
+	}
+
+	private recoverCalls() {
+		for (const c of this.calls.values()) {
+			if (c.recovering && c.state !== 'ended') c.session.renegotiate();
+		}
+	}
+
+	private recovered(c: Call) {
+		c.recovering = false;
+		if (c.recoverTimer) clearTimeout(c.recoverTimer);
+		c.recoverTimer = null;
+		c.state = this.talkingState(c);
+		this.emit();
+	}
+
+	// ---- Quality --------------------------------------------------------
+
+	private startQuality() {
+		if (this.qualityTimer) return;
+		this.qualityTimer = setInterval(() => void this.readQuality(), this.deps.qualityEveryMs ?? 2000);
+	}
+
+	private stopQuality() {
+		if (this.qualityTimer) clearInterval(this.qualityTimer);
+		this.qualityTimer = null;
+	}
+
+	private async readQuality() {
+		let changed = false;
+		for (const c of this.liveCalls()) {
+			const pc = c.session.peerConnection();
+			if (!pc || c.answeredAt === null) continue;
+			try {
+				c.quality = qualityOf((await pc.getStats()) as unknown as Map<string, never>);
+				changed = true;
+			} catch {
+				// a closed connection has no statistics
+			}
+		}
+		if (changed) this.emit();
+	}
+}

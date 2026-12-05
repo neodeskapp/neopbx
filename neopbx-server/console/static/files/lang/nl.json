@@ -465,7 +465,9 @@
     "trunk_not_registering": "Deze trunk registreert niet: hij staat uit, verbindt via een adres, of Asterisk heeft hem nog niet overgenomen.",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "Een gebruikersnaam bestaat uit 1 tot 64 kleine letters, cijfers, punten, streepjes, liggende streepjes en @.",
-    "username_taken": "Een ander account heeft deze gebruikersnaam."
+    "username_taken": "Een ander account heeft deze gebruikersnaam.",
+    "webcaller_device_disabled": "Je webtelefoon staat uit. Vraag een beheerder om hem aan te zetten.",
+    "webcaller_no_extension": "Je account heeft geen toestel, dus je kunt nog niet bellen vanuit de browser. Vraag een beheerder om er een toe te wijzen."
   },
   "audit": {
     "address": "Adres",
@@ -500,6 +502,7 @@
     "area_setup": "Installatie",
     "area_token": "API-tokens",
     "area_trunk": "Trunks",
+    "area_webcaller": "Webtelefoon",
     "as_by": "Gedaan door {admin}, aangemeld als dit account",
     "col_action": "Actie",
     "col_target": "Doel",
@@ -2316,6 +2319,62 @@
     "skip_to_content": "Naar de hoofdinhoud",
     "start_failed": "De console kon niet starten."
   },
+  "softphone": {
+    "call": {
+      "active": "In gesprek",
+      "connecting": "Verbinden",
+      "dialing": "Bellen",
+      "ended": "Beëindigd",
+      "held": "In de wacht",
+      "recovering": "Opnieuw verbinden",
+      "remote_held": "In de wacht gezet door de andere kant",
+      "ringing_in": "Inkomend gesprek",
+      "ringing_out": "Gaat over"
+    },
+    "end": {
+      "answered_elsewhere": "Op een ander apparaat aangenomen.",
+      "busy": "De lijn was bezet.",
+      "declined": "Het gesprek is geweigerd.",
+      "failed": "Het gesprek is mislukt.",
+      "local": "Je hebt het gesprek beëindigd.",
+      "microphone": "Voor het gesprek is een microfoon nodig.",
+      "network": "De verbinding is verbroken.",
+      "no_answer": "Niemand nam op.",
+      "not_found": "Dit nummer bestaat niet.",
+      "remote": "De andere kant heeft opgehangen.",
+      "transferred": "Het gesprek is doorverbonden.",
+      "unavailable": "Niemand was bereikbaar."
+    },
+    "error": {
+      "device_disabled": "Je webtelefoon staat uit. Vraag een beheerder om hem aan te zetten.",
+      "microphone_denied": "De browser blokkeert de microfoon. Sta hem toe in de site-instellingen.",
+      "microphone_unavailable": "Er is geen microfoon gevonden, of een ander programma gebruikt hem.",
+      "network": "De server is niet bereikbaar.",
+      "no_extension": "Je account heeft nog geen toestel. Vraag een beheerder om er een.",
+      "registration_refused": "De telefooncentrale heeft de aanmelding geweigerd.",
+      "replaced": "De webtelefoon is in een andere browser of een ander tabblad geopend.",
+      "server": "De server gaf een onverwacht antwoord.",
+      "signed_out": "Je bent afgemeld. Meld je opnieuw aan om gesprekken aan te nemen.",
+      "unsupported_browser": "Met deze browser kun je niet bellen."
+    },
+    "microphone": {
+      "asking": "Wacht op je antwoord",
+      "denied": "Geblokkeerd",
+      "granted": "Toegestaan",
+      "unavailable": "Niet beschikbaar",
+      "unknown": "Nog niet gevraagd"
+    },
+    "registration": {
+      "connecting": "Verbinden",
+      "failed": "Gestopt",
+      "fetching_credentials": "Inloggegevens ophalen",
+      "off": "Niet verbonden",
+      "other_tab": "In gebruik in een ander tabblad",
+      "reconnecting": "Verbinding verbroken, opnieuw proberen",
+      "registered": "Klaar voor gesprekken",
+      "registering": "Aanmelden bij de telefooncentrale"
+    }
+  },
   "stepup": {
     "code": "Code uit je app",
     "code_hint": "Of een van je herstelcodes.",
@@ -2736,5 +2795,44 @@
     "breadcrumb": "Kruimelpad",
     "open_menu": "Menu openen",
     "resize_sidebar": "Zijbalkbreedte aanpassen"
+  },
+  "web_caller_dev": {
+    "action_failed": "Dat is niet gelukt. Probeer het opnieuw.",
+    "allow_microphone": "Microfoon toestaan",
+    "answer": "Aannemen",
+    "audio_title": "Audio",
+    "call": "Bellen",
+    "call_title": "Iemand bellen",
+    "calls_title": "Gesprekken",
+    "connect": "Verbinden",
+    "connect_calls": "Verbinden met {number}",
+    "connection_title": "Verbinding",
+    "decline": "Weigeren",
+    "default_device": "Standaard van de browser",
+    "description": "Voor ontwikkelaars: toont de status van de webtelefoon en laat je ermee bellen. Productiebuilds bevatten deze pagina niet.",
+    "device_unnamed": "Apparaat {n}",
+    "disconnect": "Verbinding verbreken",
+    "extension": "Toestel {extension}, {name}",
+    "hang_up": "Ophangen",
+    "hold": "In de wacht zetten",
+    "keys": "Toetsen",
+    "keys_invalid": "Gebruik cijfers, * en #.",
+    "microphone": "Microfoon",
+    "mute": "Microfoon dempen",
+    "no_calls": "Geen gesprekken.",
+    "number": "Nummer",
+    "number_hint": "Een toestel of een extern nummer.",
+    "number_invalid": "Gebruik cijfers, * en #, met een + aan het begin voor een internationaal nummer.",
+    "quality": "Rondreistijd {rtt}, jitter {jitter}, {loss} verloren, codec {codec}",
+    "quality_unknown": "Nog geen kwaliteitsgegevens.",
+    "resume": "Hervatten",
+    "ringer": "Overgaan op",
+    "send_keys": "Toetsen versturen",
+    "speaker": "Luidspreker",
+    "take_over": "In dit tabblad gebruiken",
+    "title": "Testpagina van de webtelefoon",
+    "transfer": "Doorverbinden",
+    "transfer_to": "Doorverbinden naar",
+    "unknown_caller": "Onbekende beller"
   }
 }

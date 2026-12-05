@@ -68,6 +68,11 @@
       "description": "The server's link to Asterisk: its state, applying Asterisk's configuration and restarting Asterisk."
     },
     {
+      "name": "webcaller",
+      "x-displayName": "Web caller",
+      "description": "What the web caller in the browser needs: the SIP credentials of the signed-in person's own web device. The web caller then opens the WebSocket `/ws/sip?device=<device_id>` on the console's origin with the subprotocol `sip` (RFC 7118) and the session cookie; the server checks the session and the device and carries each SIP message to Asterisk and back. docs/web-caller.md describes the socket, its limits and its close codes."
+    },
+    {
       "name": "settings",
       "x-displayName": "Settings",
       "description": "The server's settings pages: general, network for calls, and the console's appearance."
@@ -4384,6 +4389,57 @@
               }
             }
           }
+        }
+      }
+    },
+    "/api/webcaller/credentials": {
+      "post": {
+        "operationId": "issueWebCallerCredentials",
+        "tags": ["webcaller"],
+        "summary": "Get the SIP credentials of your web device",
+        "description": "Answers the SIP user and password of the signed-in person's own web device and when they stop working. While more than half of their time is left the same password comes back; otherwise the server makes a new one (an audit entry `webcaller.credentials_issued`) and the old one stops working. Browser sessions only: an API token gets 403 `token_not_allowed`, a session signed in as someone else 403 `not_while_impersonating`. Needs no permission: every person may call from their own extension.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WebCallerCredentials"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": {
+            "description": "The account has no extension, so it has no web device (`no_extension`), or its web device is switched off (`device_disabled`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -14386,6 +14442,52 @@
           "restart_files": {
             "type": "array",
             "items": { "type": "string" }
+          }
+        }
+      },
+      "WebCallerCredentials": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "device_id",
+          "username",
+          "password",
+          "extension",
+          "display_name",
+          "domain",
+          "socket_path",
+          "expires_at"
+        ],
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "description": "The web device; the socket names it in `?device=`."
+          },
+          "username": {
+            "type": "string",
+            "description": "The SIP user, `dev-<device_id>`. Requests outside a dialog name it in From."
+          },
+          "password": {
+            "type": "string",
+            "description": "The SIP digest password. It works until `expires_at`."
+          },
+          "extension": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string",
+            "description": "The host for SIP URIs: the console's host name."
+          },
+          "socket_path": {
+            "const": "/ws/sip",
+            "description": "Where the WebSocket opens, on the console's origin."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
