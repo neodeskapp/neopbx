@@ -13,7 +13,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { confirm, dialog, nextRequest, open, stepUp } from '../people/actions.ts';
 import { e2ePassword } from '../roles.ts';
@@ -37,11 +37,21 @@ async function openTab(page: Page) {
 /** The facts of the certificate in use */
 const inUse = (page: Page) => page.locator('dl[aria-label="Certificate in use"]');
 
+/**
+ * Waits for the step-up dialog or for done, and confirms the password
+ * when the server asked for it (a step-up of an earlier test may still
+ * count)
+ */
+async function stepUpIfAsked(page: Page, done: Locator) {
+	const asked = dialog(page, 'Confirm it is you');
+	await expect(asked.or(done).first()).toBeVisible();
+	if (await asked.isVisible()) await stepUp(page, e2ePassword());
+}
+
 /** Saves the form, with the step-up when the server asks for it */
 async function save(page: Page) {
 	await page.getByRole('button', { name: 'Save changes' }).click();
-	const asked = dialog(page, 'Confirm it is you');
-	if (await asked.isVisible({ timeout: 2_000 }).catch(() => false)) await stepUp(page, e2ePassword());
+	await stepUpIfAsked(page, page.getByText(/^(Saved|Not saved): /));
 }
 
 function hasOpenssl(): boolean {
@@ -161,9 +171,9 @@ test('an upload with a key of another certificate is refused in the dialog; the 
 		await d.getByLabel(/^Certificate/).setInputFiles(pki.chain);
 		await d.getByLabel('Private key').setInputFiles(pki.otherKey);
 		await d.getByRole('button', { name: 'Upload' }).click();
-		const asked = dialog(page, 'Confirm it is you');
-		if (await asked.isVisible({ timeout: 2_000 }).catch(() => false)) await stepUp(page, e2ePassword());
-		await expect(d.getByText('The private key does not belong to the certificate.')).toBeVisible();
+		const refused = d.getByText('The private key does not belong to the certificate.');
+		await stepUpIfAsked(page, refused);
+		await expect(refused).toBeVisible();
 
 		await d.getByLabel('Private key').setInputFiles(pki.key);
 		const sent = nextRequest(page, 'POST', /^\/api\/certificates\/upload$/);
@@ -189,10 +199,10 @@ test('a new self-signed certificate after a question', async ({ page }) => {
 	await page.getByRole('button', { name: 'Make a new one…' }).click();
 	const sent = nextRequest(page, 'POST', /^\/api\/certificates\/self-signed$/);
 	await confirm(page, 'Make a new self-signed certificate?', 'Make a new one');
-	const asked = dialog(page, 'Confirm it is you');
-	if (await asked.isVisible({ timeout: 2_000 }).catch(() => false)) await stepUp(page, e2ePassword());
+	const made = page.getByText('A new self-signed certificate is in use.');
+	await stepUpIfAsked(page, made);
 	await sent;
-	await expect(page.getByText('A new self-signed certificate is in use.')).toBeVisible();
+	await expect(made).toBeVisible();
 	await expect(inUse(page).locator('.mono')).not.toHaveText(before ?? '');
 });
 
