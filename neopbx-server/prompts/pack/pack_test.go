@@ -225,3 +225,37 @@ func TestSyncInstallsAndReplacesVersions(t *testing.T) {
 		t.Errorf("list with a temporary folder: %v", list)
 	}
 }
+
+// Folders of an installed pack keep the set-group-ID bit of the folder
+// they go into, so every folder inside keeps the group Asterisk reads
+// through. Without it the music on hold folder was unreadable for
+// Asterisk in the Docker install.
+func TestInstallKeepsTheGroupOfTheFolder(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Chmod(dir, 0o750|os.ModeSetgid); err != nil {
+		t.Fatal(err)
+	}
+	if st, err := os.Stat(dir); err != nil || st.Mode()&os.ModeSetgid == 0 {
+		t.Skip("this file system does not keep the set-group-ID bit")
+	}
+	p, _, err := Install(archive(t, "000000000001"), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = filepath.WalkDir(p.Dir, func(path string, d os.DirEntry, err error) error {
+		if err != nil || !d.IsDir() {
+			return err
+		}
+		st, err := os.Stat(path)
+		if err != nil {
+			return err
+		}
+		if st.Mode()&os.ModeSetgid == 0 {
+			t.Errorf("%s lost the set-group-ID bit: %v", path, st.Mode())
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

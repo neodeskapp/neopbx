@@ -68,7 +68,14 @@ func Install(archive []byte, dir string) (*Installed, bool, error) {
 		return nil, false, err
 	}
 	defer os.RemoveAll(tmp)
-	if err := os.Chmod(tmp, 0o750); err != nil {
+	// Keep the set-group-ID bit the folder inherited from dir: without it
+	// the folders made inside would take the server's own group, which
+	// Asterisk cannot read.
+	mode := os.FileMode(0o750)
+	if st, err := os.Stat(dir); err == nil && st.Mode()&os.ModeSetgid != 0 {
+		mode |= os.ModeSetgid
+	}
+	if err := os.Chmod(tmp, mode); err != nil {
 		return nil, false, err
 	}
 	paths := make([]string, 0, len(files))
