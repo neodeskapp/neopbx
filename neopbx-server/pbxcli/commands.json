@@ -61,6 +61,10 @@
       "summary": "Accounts: create, change, disable, delete, and their system role."
     },
     {
+      "name": "backups",
+      "summary": "Backups of the whole server: make, download, restore and delete them, their schedule and the targets they are copied to."
+    },
+    {
       "name": "phones",
       "summary": "Desk phones: provisioning, keys, resync and reboot, the fetch log, models and vendors."
     },
@@ -2699,6 +2703,570 @@
       ],
       "examples": [
         "neopbx ldap test --username lea"
+      ]
+    },
+    {
+      "name": "backups list",
+      "summary": "List the server's backups, newest first.",
+      "route": "GET /api/backups",
+      "permission": "backup.view",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "kind",
+        "created_at",
+        "encrypted",
+        "size_bytes"
+      ],
+      "examples": [
+        "neopbx backups list",
+        "neopbx backups list --all --value id"
+      ]
+    },
+    {
+      "name": "backups get",
+      "summary": "Show one backup: its version, contents and size.",
+      "route": "GET /api/backups/{id}",
+      "permission": "backup.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the backup's id, from neopbx backups list"
+        }
+      ]
+    },
+    {
+      "name": "backups status",
+      "summary": "Show what runs, what ran last, the next scheduled run and the last restore.",
+      "route": "GET /api/backups/status",
+      "permission": "backup.view",
+      "examples": [
+        "neopbx backups status --value running"
+      ]
+    },
+    {
+      "name": "backups create",
+      "summary": "Start a backup of the whole server.",
+      "description": "It runs in the background; neopbx backups status says when it is done. With a passphrase the backup is encrypted and holds the keys and the settings file.",
+      "route": "POST /api/backups",
+      "permission": "backup.run",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "a name for the backup"
+        },
+        {
+          "name": "passphrase",
+          "in": "body",
+          "type": "string",
+          "help": "encrypts the backup; at least 12 characters",
+          "secret": true
+        },
+        {
+          "name": "leave-out",
+          "in": "body",
+          "type": "list",
+          "help": "optional groups to leave out (recordings)",
+          "field": "leave_out"
+        },
+        {
+          "name": "target-ids",
+          "in": "body",
+          "type": "list",
+          "help": "targets to copy it to",
+          "field": "target_ids"
+        }
+      ],
+      "examples": [
+        "neopbx backups create --name \"Before the update\" --passphrase-stdin < passphrase.txt"
+      ]
+    },
+    {
+      "name": "backups download",
+      "summary": "Download a backup file.",
+      "description": "A backup with keys also needs the permission backup.restore, which only the owner holds by default.",
+      "route": "GET /api/backups/{id}/download",
+      "permission": "backup.run",
+      "args": [
+        {
+          "name": "id",
+          "help": "the backup's id, from neopbx backups list"
+        }
+      ],
+      "secrets": true,
+      "examples": [
+        "neopbx backups download neopbx-20261205-023000-scheduled-1a2b3c -o backup.tar"
+      ]
+    },
+    {
+      "name": "backups restore",
+      "summary": "Restore a backup: the server checks it, makes a safety backup and restarts with it.",
+      "description": "Every session ends and the accounts, settings and keys are the backup's. A backup of a newer NeoPBX or with a wrong passphrase changes nothing; neopbx backups status says why.",
+      "route": "POST /api/backups/{id}/restore",
+      "permission": "backup.restore",
+      "args": [
+        {
+          "name": "id",
+          "help": "the backup's id, from neopbx backups list"
+        }
+      ],
+      "destructive": true,
+      "exec": true,
+      "changes_access": true,
+      "flags": [
+        {
+          "name": "passphrase",
+          "in": "body",
+          "type": "string",
+          "help": "the backup's passphrase",
+          "secret": true
+        },
+        {
+          "name": "secret",
+          "in": "body",
+          "type": "string",
+          "help": "the old server's secret, for a backup without keys from another server",
+          "secret": true
+        }
+      ],
+      "examples": [
+        "neopbx backups restore neopbx-20261205-023000-scheduled-1a2b3c --passphrase-stdin --yes < passphrase.txt"
+      ]
+    },
+    {
+      "name": "backups delete",
+      "summary": "Delete a backup from the server; copies on targets stay.",
+      "route": "DELETE /api/backups/{id}",
+      "permission": "backup.run",
+      "args": [
+        {
+          "name": "id",
+          "help": "the backup's id, from neopbx backups list"
+        }
+      ],
+      "destructive": true
+    },
+    {
+      "name": "backups schedule",
+      "summary": "Show the backup schedule.",
+      "route": "GET /api/backups/schedule",
+      "permission": "backup.view"
+    },
+    {
+      "name": "backups schedule-set",
+      "summary": "Change the backup schedule; settings you leave out stay as they are.",
+      "route": "PUT /api/backups/schedule",
+      "permission": "backup.run",
+      "merge": "data",
+      "flags": [
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "true makes backups by themselves"
+        },
+        {
+          "name": "frequency",
+          "in": "body",
+          "type": "string",
+          "help": "how often",
+          "enum": [
+            "hourly",
+            "daily",
+            "weekly"
+          ]
+        },
+        {
+          "name": "time",
+          "in": "body",
+          "type": "string",
+          "help": "HH:MM in the server's time zone; hourly uses the minutes"
+        },
+        {
+          "name": "weekday",
+          "in": "body",
+          "type": "int",
+          "help": "weekly: 0 Sunday to 6 Saturday"
+        },
+        {
+          "name": "keep-count",
+          "in": "body",
+          "type": "int",
+          "help": "how many scheduled backups to keep (0: any number)",
+          "field": "keep_count"
+        },
+        {
+          "name": "keep-days",
+          "in": "body",
+          "type": "int",
+          "help": "remove scheduled backups older than this many days (0: never)",
+          "field": "keep_days"
+        },
+        {
+          "name": "leave-out",
+          "in": "body",
+          "type": "list",
+          "help": "optional groups to leave out (recordings)",
+          "field": "leave_out"
+        },
+        {
+          "name": "target-ids",
+          "in": "body",
+          "type": "list",
+          "help": "targets to copy each backup to",
+          "field": "target_ids"
+        },
+        {
+          "name": "passphrase",
+          "in": "body",
+          "type": "string",
+          "help": "encrypts the scheduled backups; empty removes it",
+          "secret": true
+        }
+      ],
+      "examples": [
+        "neopbx backups schedule-set --enabled true --frequency daily --time 02:30 --keep-count 14"
+      ]
+    },
+    {
+      "name": "backups target-list",
+      "summary": "List the targets backups are copied to.",
+      "route": "GET /api/backup-targets",
+      "permission": "backup.view",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "kind",
+        "enabled",
+        "last_upload_at",
+        "last_error"
+      ]
+    },
+    {
+      "name": "backups target-get",
+      "summary": "Show one backup target.",
+      "route": "GET /api/backup-targets/{id}",
+      "permission": "backup.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the target's id, from neopbx backups target-list"
+        }
+      ]
+    },
+    {
+      "name": "backups target-add",
+      "summary": "Add a target backups are copied to: a folder, an SFTP server or S3-compatible storage.",
+      "route": "POST /api/backup-targets",
+      "permission": "backup.run",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "a name for the target",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "in": "body",
+          "type": "string",
+          "help": "where the copies go",
+          "enum": [
+            "folder",
+            "sftp",
+            "s3"
+          ],
+          "required": true
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "false keeps the target without copying to it"
+        },
+        {
+          "name": "path",
+          "in": "body",
+          "type": "string",
+          "help": "folder: an absolute path on the server"
+        },
+        {
+          "name": "host",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the server's name or address"
+        },
+        {
+          "name": "port",
+          "in": "body",
+          "type": "int",
+          "help": "sftp: its port (22)"
+        },
+        {
+          "name": "user",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the user name"
+        },
+        {
+          "name": "folder",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the folder on the server"
+        },
+        {
+          "name": "host-key",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the server's public key to trust, as backups target-test names it",
+          "field": "host_key"
+        },
+        {
+          "name": "password",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the password",
+          "secret": true
+        },
+        {
+          "name": "private-key",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: an unencrypted private key in PEM",
+          "field": "private_key",
+          "secret": true
+        },
+        {
+          "name": "endpoint",
+          "in": "body",
+          "type": "string",
+          "help": "s3: https://host[:port] of the storage"
+        },
+        {
+          "name": "region",
+          "in": "body",
+          "type": "string",
+          "help": "s3: the region (us-east-1)"
+        },
+        {
+          "name": "bucket",
+          "in": "body",
+          "type": "string",
+          "help": "s3: the bucket"
+        },
+        {
+          "name": "prefix",
+          "in": "body",
+          "type": "string",
+          "help": "s3: a folder in the bucket"
+        },
+        {
+          "name": "path-style",
+          "in": "body",
+          "type": "bool",
+          "help": "s3: the bucket in the path, as MinIO and most servers want",
+          "field": "path_style"
+        },
+        {
+          "name": "access-key-id",
+          "in": "body",
+          "type": "string",
+          "help": "s3: the access key",
+          "field": "access_key_id"
+        },
+        {
+          "name": "secret-access-key",
+          "in": "body",
+          "type": "string",
+          "help": "s3: the secret key",
+          "field": "secret_access_key",
+          "secret": true
+        },
+        {
+          "name": "allowed-networks",
+          "in": "body",
+          "type": "list",
+          "help": "private networks the target may reach (192.168.10.0/24)",
+          "field": "allowed_networks"
+        }
+      ],
+      "examples": [
+        "neopbx backups target-add --name NAS --kind folder --path /mnt/nas/neopbx",
+        "neopbx backups target-add --name Offsite --kind s3 --endpoint https://s3.eu-central-1.amazonaws.com --region eu-central-1 --bucket fernhill-pbx --access-key-id AKIA... --secret-access-key-stdin"
+      ]
+    },
+    {
+      "name": "backups target-change",
+      "summary": "Change a backup target; settings you leave out stay as they are.",
+      "route": "PATCH /api/backup-targets/{id}",
+      "permission": "backup.run",
+      "args": [
+        {
+          "name": "id",
+          "help": "the target's id, from neopbx backups target-list"
+        }
+      ],
+      "merge": "data",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "a name for the target"
+        },
+        {
+          "name": "kind",
+          "in": "body",
+          "type": "string",
+          "help": "where the copies go",
+          "enum": [
+            "folder",
+            "sftp",
+            "s3"
+          ]
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "false keeps the target without copying to it"
+        },
+        {
+          "name": "path",
+          "in": "body",
+          "type": "string",
+          "help": "folder: an absolute path on the server"
+        },
+        {
+          "name": "host",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the server's name or address"
+        },
+        {
+          "name": "port",
+          "in": "body",
+          "type": "int",
+          "help": "sftp: its port (22)"
+        },
+        {
+          "name": "user",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the user name"
+        },
+        {
+          "name": "folder",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the folder on the server"
+        },
+        {
+          "name": "host-key",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the server's public key to trust, as backups target-test names it",
+          "field": "host_key"
+        },
+        {
+          "name": "password",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the password",
+          "secret": true
+        },
+        {
+          "name": "private-key",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: an unencrypted private key in PEM",
+          "field": "private_key",
+          "secret": true
+        },
+        {
+          "name": "endpoint",
+          "in": "body",
+          "type": "string",
+          "help": "s3: https://host[:port] of the storage"
+        },
+        {
+          "name": "region",
+          "in": "body",
+          "type": "string",
+          "help": "s3: the region (us-east-1)"
+        },
+        {
+          "name": "bucket",
+          "in": "body",
+          "type": "string",
+          "help": "s3: the bucket"
+        },
+        {
+          "name": "prefix",
+          "in": "body",
+          "type": "string",
+          "help": "s3: a folder in the bucket"
+        },
+        {
+          "name": "path-style",
+          "in": "body",
+          "type": "bool",
+          "help": "s3: the bucket in the path, as MinIO and most servers want",
+          "field": "path_style"
+        },
+        {
+          "name": "access-key-id",
+          "in": "body",
+          "type": "string",
+          "help": "s3: the access key",
+          "field": "access_key_id"
+        },
+        {
+          "name": "secret-access-key",
+          "in": "body",
+          "type": "string",
+          "help": "s3: the secret key",
+          "field": "secret_access_key",
+          "secret": true
+        },
+        {
+          "name": "allowed-networks",
+          "in": "body",
+          "type": "list",
+          "help": "private networks the target may reach (192.168.10.0/24)",
+          "field": "allowed_networks"
+        }
+      ]
+    },
+    {
+      "name": "backups target-delete",
+      "summary": "Remove a backup target; the files on it stay.",
+      "route": "DELETE /api/backup-targets/{id}",
+      "permission": "backup.run",
+      "args": [
+        {
+          "name": "id",
+          "help": "the target's id, from neopbx backups target-list"
+        }
+      ],
+      "destructive": true
+    },
+    {
+      "name": "backups target-test",
+      "summary": "Connect to a backup target and count the backups there.",
+      "description": "An SFTP server whose host key is not trusted yet answers with the key it showed; compare its fingerprint and pass the key to backups target-change --host-key.",
+      "route": "POST /api/backup-targets/{id}/test",
+      "permission": "backup.run",
+      "args": [
+        {
+          "name": "id",
+          "help": "the target's id, from neopbx backups target-list"
+        }
       ]
     },
     {
@@ -5687,6 +6255,10 @@
     {
       "route": "GET /api/auth/oidc/step-up",
       "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
+    },
+    {
+      "route": "POST /api/backups/upload",
+      "reason": "Takes a backup file as the raw body. On the server, neopbx-server restore FILE takes it directly; a script sends it with curl --data-binary @FILE -H 'Content-Type: application/x-tar'."
     },
     {
       "route": "GET /provisioning/{id}/{token}/{file}",

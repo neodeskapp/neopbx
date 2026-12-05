@@ -1,0 +1,188 @@
+{
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/extension-pages/registrations.json
+ "id": "extension-pages/registrations",
+ "request": {
+  "method": "GET",
+  "path": "/api/devices/registrations?extension_id=%7Bext200%7D"
+========
+ "id": "GET /api/backup-targets",
+ "request": {
+  "method": "GET",
+  "path": "/api/backup-targets"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/backups/GET_api_backup-targets.json
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.items[*].path"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/extension-pages/registrations.json
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission device.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin",
+    "manager"
+========
+   "volatile": [
+    "data.items[*].path"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/backups/GET_api_backup-targets.json
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/extension-pages/registrations.json
+     "data": {
+      "asterisk": "off",
+      "items": []
+     },
+     "success": true
+========
+     "code": "permission_denied",
+     "error": "You do not have the permission backup.view.",
+     "success": false
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/backups/GET_api_backup-targets.json
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.items[*].path"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/extension-pages/registrations.json
+      "asterisk": "off",
+      "items": [
+       {
+        "device_id": "{account200}",
+        "state": "unknown"
+       },
+       {
+        "device_id": "<id>",
+        "state": "unknown"
+       }
+      ]
+========
+      "items": [
+       {
+        "access_key_id": "",
+        "allowed_networks": [],
+        "bucket": "",
+        "created_at": "<time>",
+        "enabled": true,
+        "endpoint": "",
+        "folder": "",
+        "host": "",
+        "host_key": "",
+        "id": "<id>",
+        "kind": "folder",
+        "last_error": null,
+        "last_upload_at": null,
+        "name": "Fernhill NAS",
+        "password_set": false,
+        "path": "<volatile>",
+        "path_style": false,
+        "port": 0,
+        "prefix": "",
+        "private_key_set": false,
+        "region": "",
+        "secret_access_key_set": false,
+        "updated_at": "<time>",
+        "user": ""
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 1
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/backups/GET_api_backup-targets.json
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

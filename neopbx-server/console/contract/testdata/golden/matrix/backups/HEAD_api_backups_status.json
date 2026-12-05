@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/emergency",
+ "id": "HEAD /api/backups/status",
  "request": {
   "method": "HEAD",
-  "path": "/api/emergency"
+  "path": "/api/backups/status"
  },
  "answers": [
   {
@@ -26,6 +26,11 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.contents",
+    "data.folder",
+    "data.free_bytes"
+   ],
    "body": {
     "kind": "empty"
    }
@@ -33,7 +38,9 @@
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -52,14 +59,17 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.contents",
+    "data.folder",
+    "data.free_bytes"
+   ],
    "body": {
     "kind": "empty"
    }
   },
   {
    "roles": [
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
@@ -80,6 +90,11 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.contents",
+    "data.folder",
+    "data.free_bytes"
+   ],
    "body": {
     "kind": "empty"
    }

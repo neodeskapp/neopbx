@@ -567,7 +567,41 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		['certs.key_file_help'],
 		'server.config'
 	],
-	['certificates', 'cert-sip-tls', 'certs.sip_tls', 'certs.use_title', ['certs.use_desc'], 'server.config']
+	['certificates', 'cert-sip-tls', 'certs.sip_tls', 'certs.use_title', ['certs.use_desc'], 'server.config'],
+	[
+		'backups',
+		'backup-schedule-enabled',
+		'backups.schedule_enabled',
+		'backups.schedule_title',
+		['backups.schedule_enabled_help'],
+		'backup.view'
+	],
+	['backups', 'backup-frequency', 'backups.frequency', 'backups.schedule_title', [], 'backup.view'],
+	['backups', 'backup-time', 'backups.time', 'backups.schedule_title', ['backups.time_help'], 'backup.view'],
+	[
+		'backups',
+		'backup-keep-count',
+		'backups.keep_count',
+		'backups.schedule_title',
+		['backups.keep_count_help'],
+		'backup.view'
+	],
+	[
+		'backups',
+		'backup-keep-days',
+		'backups.keep_days',
+		'backups.schedule_title',
+		['backups.keep_days_help'],
+		'backup.view'
+	],
+	[
+		'backups',
+		'backup-schedule-passphrase',
+		'backups.schedule_passphrase',
+		'backups.schedule_title',
+		['backups.schedule_passphrase_none'],
+		'backup.view'
+	]
 ];
 
 /**
@@ -581,5 +615,6 @@ export const TAB_IDS: Readonly<Record<string, string>> = {
 	directory: 'ldap-connection ldap-search ldap-accounts',
 	mail: 'mail-test mail-outbox mail-server-group mail-sender-group mail-notices-group',
 	general: 'address-group',
-	certificates: 'certificate-in-use certificate-host certificate-source certificate-use cert-acme-order'
+	certificates: 'certificate-in-use certificate-host certificate-source certificate-use cert-acme-order',
+	backups: 'backups-list backup-schedule backup-targets'
 };

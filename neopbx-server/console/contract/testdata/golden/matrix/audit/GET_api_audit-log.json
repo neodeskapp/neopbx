@@ -481,22 +481,21 @@
         "via": "system"
        },
        {
-        "action": "devseed.extension_pages_seeded",
+        "action": "devseed.backups_seeded",
         "actor_id": null,
         "actor_name": "devseed",
         "at": "<time>",
         "department_id": null,
         "details": {
-         "caller_ids": 3,
-         "devices": 5,
-         "extensions": 4
+         "kind": "folder",
+         "name": "Fernhill NAS"
         },
         "id": "<id>",
         "impersonator_id": null,
         "impersonator_name": "",
         "ip": "",
-        "target_id": "",
-        "target_type": "extension",
+        "target_id": "<id>",
+        "target_type": "backup_target",
         "via": "local"
        },
        {
@@ -1214,22 +1213,21 @@
         "via": "system"
        },
        {
-        "action": "devseed.extension_pages_seeded",
+        "action": "devseed.backups_seeded",
         "actor_id": null,
         "actor_name": "devseed",
         "at": "<time>",
         "department_id": null,
         "details": {
-         "caller_ids": 3,
-         "devices": 5,
-         "extensions": 4
+         "kind": "folder",
+         "name": "Fernhill NAS"
         },
         "id": "<id>",
         "impersonator_id": null,
         "impersonator_name": "",
         "ip": "",
-        "target_id": "",
-        "target_type": "extension",
+        "target_id": "<id>",
+        "target_type": "backup_target",
         "via": "local"
        },
        {
