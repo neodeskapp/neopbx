@@ -1,0 +1,30 @@
+{
+  "id": "de-hh",
+  "country": "DE",
+  "region": "HH",
+  "name": {
+    "en": "Germany, Hamburg",
+    "de": "Deutschland, Hamburg"
+  },
+  "include": [
+    "de"
+  ],
+  "sources": [
+    "Gesetz über Sonntage, Feiertage, Gedenktage und Trauertage (Feiertagsgesetz) Hamburg, § 1, with Reformation Day since 2018",
+    "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+  ],
+  "holidays": [
+    {
+      "key": "reformation",
+      "name": {
+        "en": "Reformation Day",
+        "de": "Reformationstag"
+      },
+      "rule": {
+        "month": 10,
+        "day": 31,
+        "from": 2018
+      }
+    }
+  ]
+}

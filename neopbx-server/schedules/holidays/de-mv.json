@@ -1,0 +1,41 @@
+{
+  "id": "de-mv",
+  "country": "DE",
+  "region": "MV",
+  "name": {
+    "en": "Germany, Mecklenburg-Vorpommern",
+    "de": "Deutschland, Mecklenburg-Vorpommern"
+  },
+  "include": [
+    "de"
+  ],
+  "sources": [
+    "Gesetz über Sonn- und Feiertage (Feiertagsgesetz, FTG M-V), § 2, with International Women's Day since 2023",
+    "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+  ],
+  "holidays": [
+    {
+      "key": "reformation",
+      "name": {
+        "en": "Reformation Day",
+        "de": "Reformationstag"
+      },
+      "rule": {
+        "month": 10,
+        "day": 31
+      }
+    },
+    {
+      "key": "womens_day",
+      "name": {
+        "en": "International Women's Day",
+        "de": "Internationaler Frauentag"
+      },
+      "rule": {
+        "month": 3,
+        "day": 8,
+        "from": 2023
+      }
+    }
+  ]
+}

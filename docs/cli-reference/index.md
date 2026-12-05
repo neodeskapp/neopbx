@@ -48,6 +48,8 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [forwarding](forwarding.md) | Where an extension's calls go per status on no answer, busy and not registered, its exceptions and its status schedule. | 9 |
 | [dial-codes](dial-codes.md) | The dial codes phones use to start features, such as *32 for do not disturb. | 2 |
 | [presence](presence.md) | BLF and presence: what extensions are doing right now. | 2 |
+| [office-hours](office-hours.md) | Office hours: weekly hours, breaks, holidays and public holiday sets, opened or closed by hand. | 10 |
+| [ivr-menus](ivr-menus.md) | Digital receptionists: IVR menus with greetings, keys and office hours. | 8 |
 | [voicemail](voicemail.md) | Voicemail: boxes, messages, greetings and the settings. | 23 |
 
 ## Commands of the command line itself

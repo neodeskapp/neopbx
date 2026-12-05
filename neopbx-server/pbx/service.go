@@ -91,6 +91,9 @@ type Options struct {
 	// does, ConnectionRestored and EndpointStateChange included. It must
 	// not block.
 	Observe func(asterisk.Event)
+	// Resolvers are the destination kinds of later features (IVR menus,
+	// ring groups, queues) besides the extension, by kind.
+	Resolvers map[engine.DestinationKind]engine.Resolver
 	// Next picks what follows when an application gives up (voicemail
 	// after no answer); nil ends the call.
 	Next engine.Next
@@ -345,7 +348,22 @@ func New(o Options) (*Service, error) {
 	if o.Directory != nil {
 		dir = o.Directory
 	}
+	// Resolvers join the registry the caller gave, or one of their own.
+	dests := o.Destinations
+	if len(o.Resolvers) > 0 {
+		if dests == nil {
+			ring := o.RingTimeout
+			if ring <= 0 {
+				ring = 30 * time.Second
+			}
+			dests = engine.NewDestinations(ring)
+		}
+		for kind, r := range o.Resolvers {
+			dests.Register(kind, r)
+		}
+	}
 	eng, err := engine.New(engine.Config{
+		Destinations: dests,
 		Features:     o.Features,
 		Asterisk:     s.tap,
 		Routing:      o.Routing,
@@ -356,7 +374,6 @@ func New(o Options) (*Service, error) {
 		Clock:        o.Clock,
 		RingTimeout:  o.RingTimeout,
 		Pickup:       o.Pickup,
-		Destinations: o.Destinations,
 		DialCodes:    o.DialCodes,
 		Next:         o.Next,
 	})

@@ -137,6 +137,14 @@
       "summary": "BLF and presence: what extensions are doing right now."
     },
     {
+      "name": "office-hours",
+      "summary": "Office hours: weekly hours, breaks, holidays and public holiday sets, opened or closed by hand."
+    },
+    {
+      "name": "ivr-menus",
+      "summary": "Digital receptionists: IVR menus with greetings, keys and office hours."
+    },
+    {
       "name": "voicemail",
       "summary": "Voicemail: boxes, messages, greetings and the settings."
     }
@@ -5159,6 +5167,34 @@
           "in": "body",
           "type": "json",
           "help": "where its calls go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}"
+        },
+        {
+          "name": "schedule",
+          "in": "body",
+          "type": "string",
+          "help": "the office hours calls follow (a schedule's id); empty for none",
+          "field": "schedule_id"
+        },
+        {
+          "name": "closed-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go while the office hours are not open, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "closed_destination"
+        },
+        {
+          "name": "break-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go during a break, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "break_destination"
+        },
+        {
+          "name": "holiday-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go on a holiday, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "holiday_destination"
         }
       ],
       "examples": [
@@ -5223,6 +5259,34 @@
           "in": "body",
           "type": "json",
           "help": "where its calls go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}"
+        },
+        {
+          "name": "schedule",
+          "in": "body",
+          "type": "string",
+          "help": "the office hours calls follow (a schedule's id); empty for none",
+          "field": "schedule_id"
+        },
+        {
+          "name": "closed-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go while the office hours are not open, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "closed_destination"
+        },
+        {
+          "name": "break-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go during a break, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "break_destination"
+        },
+        {
+          "name": "holiday-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go on a holiday, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "holiday_destination"
         }
       ],
       "examples": [
@@ -5311,6 +5375,34 @@
           "in": "body",
           "type": "int",
           "help": "the rule's place; lower is tried first"
+        },
+        {
+          "name": "schedule",
+          "in": "body",
+          "type": "string",
+          "help": "the office hours calls follow (a schedule's id); empty for none",
+          "field": "schedule_id"
+        },
+        {
+          "name": "closed-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go while the office hours are not open, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "closed_destination"
+        },
+        {
+          "name": "break-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go during a break, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "break_destination"
+        },
+        {
+          "name": "holiday-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go on a holiday, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "holiday_destination"
         }
       ],
       "examples": [
@@ -5368,6 +5460,34 @@
           "in": "body",
           "type": "int",
           "help": "the rule's place"
+        },
+        {
+          "name": "schedule",
+          "in": "body",
+          "type": "string",
+          "help": "the office hours calls follow (a schedule's id); empty for none",
+          "field": "schedule_id"
+        },
+        {
+          "name": "closed-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go while the office hours are not open, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "closed_destination"
+        },
+        {
+          "name": "break-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go during a break, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "break_destination"
+        },
+        {
+          "name": "holiday-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go on a holiday, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "holiday_destination"
         }
       ],
       "examples": [
@@ -7203,6 +7323,702 @@
       ],
       "examples": [
         "neopbx calls update-handling --transfer-ring-seconds 25 --transfer-ring-back=false"
+      ]
+    },
+    {
+      "name": "office-hours list",
+      "summary": "List the office hours with their state now.",
+      "route": "GET /api/schedules",
+      "permission": "officehours.view",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "department_id",
+        "code",
+        "time_zone"
+      ],
+      "flags": [
+        {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "help": "only this department's",
+          "field": "department_id"
+        }
+      ],
+      "examples": [
+        "neopbx office-hours list",
+        "neopbx office-hours list --all --value id"
+      ]
+    },
+    {
+      "name": "office-hours create",
+      "summary": "Add office hours.",
+      "route": "POST /api/schedules",
+      "permission": "officehours.edit",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "a name, such as Office",
+          "required": true
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department the office hours belong to",
+          "field": "department_id"
+        },
+        {
+          "name": "time-zone",
+          "in": "body",
+          "type": "string",
+          "help": "an IANA zone such as Europe/Berlin; empty takes the department's",
+          "field": "time_zone"
+        },
+        {
+          "name": "department-hours",
+          "in": "body",
+          "type": "bool",
+          "help": "these are the department's own office hours",
+          "field": "department_hours"
+        },
+        {
+          "name": "code",
+          "in": "body",
+          "type": "string",
+          "help": "1 to 4 digits for the feature codes *31*, *32* and *33*; empty for none"
+        },
+        {
+          "name": "hours",
+          "in": "body",
+          "type": "json",
+          "help": "the weekly hours as JSON: [{\"day\":\"monday\",\"start\":\"08:00\",\"end\":\"17:00\"}]"
+        },
+        {
+          "name": "breaks",
+          "in": "body",
+          "type": "json",
+          "help": "the breaks, in the form of --hours"
+        },
+        {
+          "name": "holidays",
+          "in": "body",
+          "type": "json",
+          "help": "their own holidays as JSON: [{\"name\":\"Company outing\",\"date\":\"2027-06-09\",\"end_date\":\"\",\"yearly\":false}]"
+        },
+        {
+          "name": "holiday-sets",
+          "in": "body",
+          "type": "list",
+          "help": "public holiday sets, such as de,de-by",
+          "field": "holiday_sets"
+        }
+      ],
+      "examples": [
+        "neopbx office-hours create --name Office --holiday-sets de,de-be --hours '[{\"day\":\"monday\",\"start\":\"08:00\",\"end\":\"17:00\"}]'"
+      ]
+    },
+    {
+      "name": "office-hours show",
+      "summary": "Show office hours with their state now and what follows them.",
+      "route": "GET /api/schedules/{id}",
+      "permission": "officehours.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the schedule's id, from neopbx office-hours list"
+        }
+      ],
+      "examples": [
+        "neopbx office-hours show 3"
+      ]
+    },
+    {
+      "name": "office-hours update",
+      "summary": "Change office hours. Give only what changes.",
+      "route": "PATCH /api/schedules/{id}",
+      "permission": "officehours.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the schedule's id, from neopbx office-hours list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "a name, such as Office"
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department the office hours belong to",
+          "field": "department_id"
+        },
+        {
+          "name": "time-zone",
+          "in": "body",
+          "type": "string",
+          "help": "an IANA zone such as Europe/Berlin; empty takes the department's",
+          "field": "time_zone"
+        },
+        {
+          "name": "department-hours",
+          "in": "body",
+          "type": "bool",
+          "help": "these are the department's own office hours",
+          "field": "department_hours"
+        },
+        {
+          "name": "code",
+          "in": "body",
+          "type": "string",
+          "help": "1 to 4 digits for the feature codes *31*, *32* and *33*; empty for none"
+        },
+        {
+          "name": "hours",
+          "in": "body",
+          "type": "json",
+          "help": "the weekly hours as JSON: [{\"day\":\"monday\",\"start\":\"08:00\",\"end\":\"17:00\"}]"
+        },
+        {
+          "name": "breaks",
+          "in": "body",
+          "type": "json",
+          "help": "the breaks, in the form of --hours"
+        },
+        {
+          "name": "holidays",
+          "in": "body",
+          "type": "json",
+          "help": "their own holidays as JSON: [{\"name\":\"Company outing\",\"date\":\"2027-06-09\",\"end_date\":\"\",\"yearly\":false}]"
+        },
+        {
+          "name": "holiday-sets",
+          "in": "body",
+          "type": "list",
+          "help": "public holiday sets, such as de,de-by",
+          "field": "holiday_sets"
+        }
+      ],
+      "examples": [
+        "neopbx office-hours update 3 --holiday-sets de,de-by",
+        "neopbx office-hours update 3 --code 1"
+      ]
+    },
+    {
+      "name": "office-hours delete",
+      "summary": "Delete office hours nothing follows any more.",
+      "route": "DELETE /api/schedules/{id}",
+      "permission": "officehours.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the schedule's id, from neopbx office-hours list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx office-hours delete 3 --yes"
+      ]
+    },
+    {
+      "name": "office-hours holidays",
+      "summary": "List the holidays of office hours in a year, their own and their public sets'.",
+      "route": "GET /api/schedules/{id}/holidays",
+      "permission": "officehours.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the schedule's id, from neopbx office-hours list"
+        }
+      ],
+      "list": true,
+      "columns": [
+        "date",
+        "name",
+        "set"
+      ],
+      "flags": [
+        {
+          "name": "year",
+          "in": "query",
+          "type": "int",
+          "help": "the year; the current one when left out"
+        }
+      ],
+      "examples": [
+        "neopbx office-hours holidays 3 --year 2027"
+      ]
+    },
+    {
+      "name": "office-hours override",
+      "summary": "Open or close office hours by hand, until a time or until taken back.",
+      "route": "PUT /api/schedules/{id}/override",
+      "permission": "officehours.override",
+      "args": [
+        {
+          "name": "id",
+          "help": "the schedule's id, from neopbx office-hours list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "state",
+          "in": "body",
+          "type": "string",
+          "help": "the state to hold",
+          "required": true,
+          "enum": [
+            "open",
+            "closed",
+            "break",
+            "holiday"
+          ]
+        },
+        {
+          "name": "until",
+          "in": "body",
+          "type": "string",
+          "help": "when it ends, RFC 3339; left out, it holds until taken back"
+        }
+      ],
+      "examples": [
+        "neopbx office-hours override 3 --state closed",
+        "neopbx office-hours override 3 --state open --until 2027-03-03T18:00:00Z"
+      ]
+    },
+    {
+      "name": "office-hours resume",
+      "summary": "Take an override back: the office hours follow their rules again.",
+      "route": "DELETE /api/schedules/{id}/override",
+      "permission": "officehours.override",
+      "args": [
+        {
+          "name": "id",
+          "help": "the schedule's id, from neopbx office-hours list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx office-hours resume 3 --yes"
+      ]
+    },
+    {
+      "name": "office-hours holiday-sets",
+      "summary": "List the public holiday sets: Germany by state, and other countries.",
+      "route": "GET /api/holiday-sets",
+      "permission": "officehours.view",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "country",
+        "region"
+      ],
+      "flags": [
+        {
+          "name": "country",
+          "in": "query",
+          "type": "string",
+          "help": "only this country's, such as DE"
+        }
+      ],
+      "examples": [
+        "neopbx office-hours holiday-sets --country DE"
+      ]
+    },
+    {
+      "name": "office-hours holiday-set",
+      "summary": "Show a public holiday set with its days in a year and its sources.",
+      "route": "GET /api/holiday-sets/{id}",
+      "permission": "officehours.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the set's id, such as de-by"
+        }
+      ],
+      "flags": [
+        {
+          "name": "year",
+          "in": "query",
+          "type": "int",
+          "help": "the year; the current one when left out"
+        }
+      ],
+      "examples": [
+        "neopbx office-hours holiday-set de-by --year 2027"
+      ]
+    },
+    {
+      "name": "ivr-menus list",
+      "summary": "List the IVR menus.",
+      "route": "GET /api/ivr-menus",
+      "permission": "ivr.view",
+      "list": true,
+      "columns": [
+        "id",
+        "number",
+        "name",
+        "department_id",
+        "direct_dial"
+      ],
+      "examples": [
+        "neopbx ivr-menus list"
+      ]
+    },
+    {
+      "name": "ivr-menus create",
+      "summary": "Add an IVR menu with a number of the number space.",
+      "route": "POST /api/ivr-menus",
+      "permission": "ivr.edit",
+      "flags": [
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the menu's internal number",
+          "required": true
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "a name, such as Main menu",
+          "required": true
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department the menu belongs to",
+          "field": "department_id"
+        },
+        {
+          "name": "language",
+          "in": "body",
+          "type": "string",
+          "help": "the language for callers no rule and no key gave one, such as de"
+        },
+        {
+          "name": "greetings",
+          "in": "body",
+          "type": "json",
+          "help": "the greetings as JSON: [{\"language\":\"\",\"prompt\":\"ivr.welcome\"}]"
+        },
+        {
+          "name": "options",
+          "in": "body",
+          "type": "json",
+          "help": "what each key does as JSON: [{\"key\":\"1\",\"action\":\"destination\",\"destination\":{\"kind\":\"extension\",\"id\":\"5\"},\"prompt\":\"ivr.option_sales\"}]"
+        },
+        {
+          "name": "language-rules",
+          "in": "body",
+          "type": "json",
+          "help": "languages by the caller's number as JSON: [{\"caller_pattern\":\"+43*\",\"language\":\"de\"}]",
+          "field": "language_rules"
+        },
+        {
+          "name": "direct-dial",
+          "in": "body",
+          "type": "bool",
+          "help": "callers may dial an extension during the menu",
+          "field": "direct_dial"
+        },
+        {
+          "name": "timeout-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how long the menu waits for a key, 1 to 60",
+          "field": "timeout_seconds"
+        },
+        {
+          "name": "repeats",
+          "in": "body",
+          "type": "int",
+          "help": "how often the menu plays again without a key, 0 to 5"
+        },
+        {
+          "name": "max-invalid",
+          "in": "body",
+          "type": "int",
+          "help": "how many wrong keys the menu takes, 1 to 10",
+          "field": "max_invalid"
+        },
+        {
+          "name": "timeout-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where the call goes when no key came, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "timeout_destination"
+        },
+        {
+          "name": "invalid-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where the call goes after the last wrong key, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "invalid_destination"
+        },
+        {
+          "name": "schedule",
+          "in": "body",
+          "type": "string",
+          "help": "the office hours calls follow (a schedule's id); empty for none",
+          "field": "schedule_id"
+        },
+        {
+          "name": "closed-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go while the office hours are not open, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "closed_destination"
+        },
+        {
+          "name": "break-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go during a break, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "break_destination"
+        },
+        {
+          "name": "holiday-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go on a holiday, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "holiday_destination"
+        }
+      ],
+      "examples": [
+        "neopbx ivr-menus create --number 500 --name 'Main menu' --direct-dial --options '[{\"key\":\"1\",\"action\":\"destination\",\"destination\":{\"kind\":\"extension\",\"id\":\"5\"},\"prompt\":\"ivr.option_sales\"}]'"
+      ]
+    },
+    {
+      "name": "ivr-menus show",
+      "summary": "Show an IVR menu.",
+      "route": "GET /api/ivr-menus/{id}",
+      "permission": "ivr.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the menu's id, from neopbx ivr-menus list"
+        }
+      ],
+      "examples": [
+        "neopbx ivr-menus show 2"
+      ]
+    },
+    {
+      "name": "ivr-menus update",
+      "summary": "Change an IVR menu. Give only what changes.",
+      "route": "PATCH /api/ivr-menus/{id}",
+      "permission": "ivr.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the menu's id, from neopbx ivr-menus list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the menu's internal number"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "a name, such as Main menu"
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department the menu belongs to",
+          "field": "department_id"
+        },
+        {
+          "name": "language",
+          "in": "body",
+          "type": "string",
+          "help": "the language for callers no rule and no key gave one, such as de"
+        },
+        {
+          "name": "greetings",
+          "in": "body",
+          "type": "json",
+          "help": "the greetings as JSON: [{\"language\":\"\",\"prompt\":\"ivr.welcome\"}]"
+        },
+        {
+          "name": "options",
+          "in": "body",
+          "type": "json",
+          "help": "what each key does as JSON: [{\"key\":\"1\",\"action\":\"destination\",\"destination\":{\"kind\":\"extension\",\"id\":\"5\"},\"prompt\":\"ivr.option_sales\"}]"
+        },
+        {
+          "name": "language-rules",
+          "in": "body",
+          "type": "json",
+          "help": "languages by the caller's number as JSON: [{\"caller_pattern\":\"+43*\",\"language\":\"de\"}]",
+          "field": "language_rules"
+        },
+        {
+          "name": "direct-dial",
+          "in": "body",
+          "type": "bool",
+          "help": "callers may dial an extension during the menu",
+          "field": "direct_dial"
+        },
+        {
+          "name": "timeout-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how long the menu waits for a key, 1 to 60",
+          "field": "timeout_seconds"
+        },
+        {
+          "name": "repeats",
+          "in": "body",
+          "type": "int",
+          "help": "how often the menu plays again without a key, 0 to 5"
+        },
+        {
+          "name": "max-invalid",
+          "in": "body",
+          "type": "int",
+          "help": "how many wrong keys the menu takes, 1 to 10",
+          "field": "max_invalid"
+        },
+        {
+          "name": "timeout-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where the call goes when no key came, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "timeout_destination"
+        },
+        {
+          "name": "invalid-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where the call goes after the last wrong key, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "invalid_destination"
+        },
+        {
+          "name": "schedule",
+          "in": "body",
+          "type": "string",
+          "help": "the office hours calls follow (a schedule's id); empty for none",
+          "field": "schedule_id"
+        },
+        {
+          "name": "closed-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go while the office hours are not open, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "closed_destination"
+        },
+        {
+          "name": "break-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go during a break, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "break_destination"
+        },
+        {
+          "name": "holiday-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where calls go on a holiday, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+          "field": "holiday_destination"
+        }
+      ],
+      "examples": [
+        "neopbx ivr-menus update 2 --schedule 3 --closed-destination '{\"kind\":\"extension\",\"id\":\"7\"}'"
+      ]
+    },
+    {
+      "name": "ivr-menus delete",
+      "summary": "Delete an IVR menu nothing sends calls to, with its recordings.",
+      "route": "DELETE /api/ivr-menus/{id}",
+      "permission": "ivr.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the menu's id, from neopbx ivr-menus list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx ivr-menus delete 2 --yes"
+      ]
+    },
+    {
+      "name": "ivr-menus greeting",
+      "summary": "Save the recording of a greeting as a WAV file to listen to.",
+      "route": "GET /api/ivr-menus/{id}/greetings/{language}/recording",
+      "permission": "ivr.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the menu's id, from neopbx ivr-menus list"
+        },
+        {
+          "name": "language",
+          "help": "a language code such as de, or default for the greeting of every language"
+        }
+      ],
+      "examples": [
+        "neopbx ivr-menus greeting 2 default -o greeting.wav"
+      ]
+    },
+    {
+      "name": "ivr-menus upload-greeting",
+      "summary": "Upload a WAV recording of a greeting; it plays instead of the prompts.",
+      "route": "PUT /api/ivr-menus/{id}/greetings/{language}/recording",
+      "permission": "ivr.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the menu's id, from neopbx ivr-menus list"
+        },
+        {
+          "name": "language",
+          "help": "a language code such as de, or default for the greeting of every language"
+        }
+      ],
+      "upload": "file",
+      "examples": [
+        "neopbx ivr-menus upload-greeting 2 de --file begruessung.wav"
+      ]
+    },
+    {
+      "name": "ivr-menus remove-greeting",
+      "summary": "Remove the recording of a greeting, so its prompt plays again.",
+      "route": "DELETE /api/ivr-menus/{id}/greetings/{language}/recording",
+      "permission": "ivr.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the menu's id, from neopbx ivr-menus list"
+        },
+        {
+          "name": "language",
+          "help": "a language code such as de, or default for the greeting of every language"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx ivr-menus remove-greeting 2 de --yes"
       ]
     },
     {

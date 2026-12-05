@@ -48,6 +48,7 @@ id_*
 # --- Built binaries ---
 neopbx-server/neopbx-server
 neopbx-server/neopbx-server-*
+neopbx-server/devseed
 neopbx-server/*.exe
 
 # --- Test output ---

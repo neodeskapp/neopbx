@@ -249,10 +249,12 @@ A call from a trunk:
 4. A blocked caller (inbound or both, of the server or the DID's department) is refused.
 5. The DID's inbound rules are tried in order: the first whose caller pattern matches sends the
    call to its destination. Patterns are `anonymous`, `*`, or digits with a `*` at the start or the
-   end. A rule may name office hours (`schedule_id`); that comes in phase 3, and until then such a
-   rule is refused.
-6. Otherwise the DID's destination; a DID without one, or a number nobody owns, goes to the
-   trunk's default destination, or is refused with cause 1 (Asterisk sends 404).
+   end. A rule may follow office hours (`schedule_id`): while they are not open it sends the call
+   to the destination of the state, or does not apply when that state has none
+   ([office-hours.md](office-hours.md)).
+6. Otherwise the DID's destination, or the destination of the state of the DID's office hours
+   while they are not open; a DID without one, or a number nobody owns, goes to the trunk's
+   default destination, or is refused with cause 1 (Asterisk sends 404).
 
 A trunk brings calls only for its own DIDs. A call on one trunk for a DID of another is a number
 this trunk does not know: it goes to the trunk's default destination or is refused, and counts
@@ -363,9 +365,13 @@ control API is phase 9.
   Ring groups and paging groups do this ([ring-groups.md](ring-groups.md)).
 - **An application** (engine.md, "Adding an application"): a type that implements
   `engine.Application`, entered through its resolver.
-- **A journal segment**: open one with the kind's name while the application runs (`ring`, `talk`
-  exist; a queue adds `queue`, voicemail `voicemail`). The journal stores any kind; reports read
-  them from `call_segments`.
+- **A journal segment**: open one with `Call.OpenSegment(kind, target)` while the application runs
+  and close it with `Call.CloseSegment(result, detail)` (`ring`, `talk`, `hours` and `ivr` exist;
+  a queue adds `queue`, voicemail `voicemail`). `target_kind`, `target_id` and `detail` say what
+  the stretch was about and what happened there. The journal stores any kind; reports read them
+  from `call_segments`.
+- **Office hours**: a feature with office hours keeps `calling.OfficeHours` and asks
+  `Call.Hours(hours.Engine())` ([office-hours.md](office-hours.md)).
 - **Data Asterisk needs**: a `pbx.Part` added after `calling.Part`, and `Store.Changed` (or the
   link's `Changed`) after each write.
 
@@ -373,9 +379,9 @@ control API is phase 9.
 
 Console pages for all of the above; BLF and presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings pages; bridges
 between servers; the Plusnet real-network test (the dry run is what it uses instead of dialling);
-provisioning; the web caller's routes on the short-lived credentials (#257); office hours for
-inbound rules; a second registrar and an alternative proxy for a trunk (#213); RFC 6140 bulk
-registration (Telekom's `bulk-registration` variant, which Asterisk cannot send).
+provisioning; the web caller's routes on the short-lived credentials (#257); a second registrar
+and an alternative proxy for a trunk (#213); RFC 6140 bulk registration (Telekom's
+`bulk-registration` variant, which Asterisk cannot send).
 
 ## Tests
 

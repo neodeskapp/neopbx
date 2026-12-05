@@ -1,0 +1,49 @@
+{
+  "id": "de-bb",
+  "country": "DE",
+  "region": "BB",
+  "name": {
+    "en": "Germany, Brandenburg",
+    "de": "Deutschland, Brandenburg"
+  },
+  "include": [
+    "de"
+  ],
+  "sources": [
+    "Gesetz über die Sonn- und Feiertage (Feiertagsgesetz, FTG) Brandenburg, § 2",
+    "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+  ],
+  "holidays": [
+    {
+      "key": "easter_sunday",
+      "name": {
+        "en": "Easter Sunday",
+        "de": "Ostersonntag"
+      },
+      "rule": {
+        "easter": 0
+      }
+    },
+    {
+      "key": "whit_sunday",
+      "name": {
+        "en": "Whit Sunday",
+        "de": "Pfingstsonntag"
+      },
+      "rule": {
+        "easter": 49
+      }
+    },
+    {
+      "key": "reformation",
+      "name": {
+        "en": "Reformation Day",
+        "de": "Reformationstag"
+      },
+      "rule": {
+        "month": 10,
+        "day": 31
+      }
+    }
+  ]
+}

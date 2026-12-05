@@ -73,6 +73,7 @@ var (
 	ErrTrunkNotAssigned     = invalid("trunk_not_assigned")
 	ErrLimitInvalid         = invalid("limit_invalid")
 	ErrCountryUnknown       = invalid("country_unknown")
+	ErrScheduleInvalid      = invalid("schedule_invalid")
 )
 
 // Refusals lists every refusal above, so a test can check that each code
@@ -110,6 +111,7 @@ var Refusals = []error{
 	ErrTrunkNotAssigned,
 	ErrLimitInvalid,
 	ErrCountryUnknown,
+	ErrScheduleInvalid,
 }
 
 // Extension is a row of extensions.
@@ -246,8 +248,20 @@ type DID struct {
 	DepartmentID int64        `json:"department_id,string"`
 	Name         string       `json:"name"`
 	Destination  *Destination `json:"destination"`
-	CreatedAt    httpx.Time   `json:"created_at"`
-	UpdatedAt    httpx.Time   `json:"updated_at"`
+	OfficeHours
+	CreatedAt httpx.Time `json:"created_at"`
+	UpdatedAt httpx.Time `json:"updated_at"`
+}
+
+// OfficeHours sends calls elsewhere while a schedule is not open: closed,
+// and on a break or a holiday when those have a destination of their
+// own (else the closed one). DIDs, inbound rules and IVR menus have it.
+type OfficeHours struct {
+	// ScheduleID is the schedule's id; "" for none.
+	ScheduleID         string       `json:"schedule_id"`
+	ClosedDestination  *Destination `json:"closed_destination"`
+	BreakDestination   *Destination `json:"break_destination"`
+	HolidayDestination *Destination `json:"holiday_destination"`
 }
 
 // InboundRule refines a DID by the caller's number.
@@ -258,10 +272,10 @@ type InboundRule struct {
 	Position      int         `json:"position"`
 	Name          string      `json:"name"`
 	CallerPattern string      `json:"caller_pattern"`
-	ScheduleID    string      `json:"schedule_id"`
 	Destination   Destination `json:"destination"`
-	CreatedAt     httpx.Time  `json:"created_at"`
-	UpdatedAt     httpx.Time  `json:"updated_at"`
+	OfficeHours
+	CreatedAt httpx.Time `json:"created_at"`
+	UpdatedAt httpx.Time `json:"updated_at"`
 }
 
 // OutboundRule picks trunks for a dialled number.

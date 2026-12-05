@@ -289,7 +289,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 			log.Printf("WARN: presence: %v", err)
 		}
 	})
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, vm, registry)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, registry, mediaFolder.Library(), vm)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed

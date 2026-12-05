@@ -1,0 +1,131 @@
+{
+  "id": "fr",
+  "country": "FR",
+  "name": {
+    "en": "France",
+    "fr": "France"
+  },
+  "sources": [
+    "Code du travail, article L3133-1, https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033008128"
+  ],
+  "holidays": [
+    {
+      "key": "new_year",
+      "name": {
+        "en": "New Year's Day",
+        "fr": "Jour de l'an"
+      },
+      "rule": {
+        "month": 1,
+        "day": 1
+      }
+    },
+    {
+      "key": "easter_monday",
+      "name": {
+        "en": "Easter Monday",
+        "fr": "Lundi de Pâques"
+      },
+      "rule": {
+        "easter": 1
+      }
+    },
+    {
+      "key": "labour_day",
+      "name": {
+        "en": "Labour Day",
+        "fr": "Fête du Travail"
+      },
+      "rule": {
+        "month": 5,
+        "day": 1
+      }
+    },
+    {
+      "key": "victory_day",
+      "name": {
+        "en": "Victory in Europe Day",
+        "fr": "Victoire 1945"
+      },
+      "rule": {
+        "month": 5,
+        "day": 8
+      }
+    },
+    {
+      "key": "ascension",
+      "name": {
+        "en": "Ascension Day",
+        "fr": "Ascension"
+      },
+      "rule": {
+        "easter": 39
+      }
+    },
+    {
+      "key": "whit_monday",
+      "name": {
+        "en": "Whit Monday",
+        "fr": "Lundi de Pentecôte"
+      },
+      "rule": {
+        "easter": 50
+      }
+    },
+    {
+      "key": "bastille_day",
+      "name": {
+        "en": "Bastille Day",
+        "fr": "Fête nationale"
+      },
+      "rule": {
+        "month": 7,
+        "day": 14
+      }
+    },
+    {
+      "key": "assumption",
+      "name": {
+        "en": "Assumption Day",
+        "fr": "Assomption"
+      },
+      "rule": {
+        "month": 8,
+        "day": 15
+      }
+    },
+    {
+      "key": "all_saints",
+      "name": {
+        "en": "All Saints' Day",
+        "fr": "Toussaint"
+      },
+      "rule": {
+        "month": 11,
+        "day": 1
+      }
+    },
+    {
+      "key": "armistice",
+      "name": {
+        "en": "Armistice Day",
+        "fr": "Armistice 1918"
+      },
+      "rule": {
+        "month": 11,
+        "day": 11
+      }
+    },
+    {
+      "key": "christmas",
+      "name": {
+        "en": "Christmas Day",
+        "fr": "Noël"
+      },
+      "rule": {
+        "month": 12,
+        "day": 25
+      }
+    }
+  ]
+}
