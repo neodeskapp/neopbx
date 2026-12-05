@@ -160,9 +160,10 @@ module loads without errors: `asterisk.conf`, `modules.conf`, `logger.conf`, `ht
 `.github/workflows/asterisk-build.yml` runs on pushes to main that change `docker/asterisk/**` and
 by hand (`gh workflow run asterisk-build.yml --ref <branch>`). For amd64 (`ubuntu-24.04`) and arm64
 (`ubuntu-24.04-arm`) it builds the tarball, runs the distribution check, builds and smoke-tests the
-image, then pushes the image by digest. A last job tags the multi-arch image with the ref. The
-tarballs and the source archives are workflow artifacts. Layer caches are kept in the same package
-under the tags `buildcache-amd64` and `buildcache-arm64`. Nothing is tagged `latest`.
+image. Every run uploads the tarballs and source archives as workflow artifacts. Runs on main
+also push the images by digest and tag the multi-arch image with the ref. They write the layer
+cache in the same package under `buildcache-amd64` and `buildcache-arm64`. Runs on other refs
+can read those caches. Nothing is tagged `latest`.
 
 The `asterisk` job in `ci.yml` runs on pull requests that change the recipe, and on every nightly
 and manual run: it builds amd64 with the registry layer cache, runs the distribution check and
