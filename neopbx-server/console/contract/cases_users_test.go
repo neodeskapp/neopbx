@@ -71,8 +71,14 @@ func init() {
 		contract.Case{Name: "sessions", Path: "/api/users/{user}/sessions"},
 		contract.Case{Name: "end-sessions", Method: "DELETE", Path: "/api/users/{user}/sessions"},
 		contract.Case{Name: "end-session-missing", Method: "DELETE", Path: "/api/users/{user}/sessions/999999999"},
-		// A second factor is removed only after a step-up, which no role
-		// of this group did
+		// A second factor is removed only after a step-up: the owner
+		// proves the password here, the other roles show the refusal. The
+		// group must not lean on a step-up of an earlier group, which ends
+		// after five minutes.
+		contract.Case{
+			Name: "step-up", Method: "POST", Path: "/api/auth/step-up",
+			Body: map[string]any{"password": "{secret:e2e_password}"}, Roles: contract.Roles("owner"),
+		},
 		contract.Case{Name: "remove-second-factor", Method: "DELETE", Path: "/api/users/{user}/second-factor"},
 		contract.Case{Name: "delete", Method: "DELETE", Path: "/api/users/{user}"},
 		contract.Case{Name: "read-deleted", Path: "/api/users/{user}", Roles: contract.Roles("owner")},
