@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "lang": "pl",
+    "name": "Polish",
+    "native_name": "Polski",
+    "direction": "ltr"
+  },
+  "common": {
+    "save": "Zapisz"
+  },
+  "calls": {
+    "count": "{count} połączenia",
+    "count#one": "{count} połączenie",
+    "count#many": "{count} połączeń"
+  }
+}

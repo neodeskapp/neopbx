@@ -1,0 +1,270 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NeoPBX HTTP API",
+    "version": "dev",
+    "summary": "The HTTP API of a NeoPBX server.",
+    "description": "A NeoPBX server answers HTTP on one port (3376 by default): the web console, the API and the web caller. Every route of the server is described here.\n\nEvery JSON answer has one envelope. A success is `{\"success\":true,\"data\":...}`; `data` is left out when there is nothing to send. An error is `{\"success\":false,\"error\":\"...\",\"code\":\"...\"}`: `error` is a sentence in the request language for people, `code` a stable word a client may act on.\n\nEvery time is RFC 3339 in UTC with milliseconds and `Z`, like `2026-12-05T14:03:05.123Z`. Names of values with a unit end in the unit: `_ms`, `_seconds`, `_bytes`, `_percent`. Lists take `limit` and `offset` and answer `items` and `total`.\n\nA browser signs in with the session cookie and sends the CSRF token in the `X-CSRF-Token` header with every write. A script sends an API token as `Authorization: Bearer npt_...` and needs no CSRF token. Sign-in and tokens come with a later release; until then routes that need a sign-in answer 401.\n\nJSON answers carry an `ETag`; a request that sends it back in `If-None-Match` gets 304. Answers of 1 KB or more are gzip-compressed for clients that accept it.",
+    "license": {
+      "name": "AGPL-3.0-or-later",
+      "identifier": "AGPL-3.0-or-later"
+    }
+  },
+  "servers": [
+    {
+      "url": "{origin}",
+      "description": "The NeoPBX server",
+      "variables": {
+        "origin": {
+          "default": "http://localhost:3376",
+          "description": "Scheme, host and port of the server."
+        }
+      }
+    }
+  ],
+  "tags": [
+    {
+      "name": "system",
+      "description": "The server itself: health, metrics and this description."
+    },
+    {
+      "name": "i18n",
+      "description": "The languages of the console and their texts."
+    }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "getHealth",
+        "tags": ["system"],
+        "summary": "Check that the server and its database answer",
+        "description": "Needs no sign-in and holds no secrets. A load balancer or a container health check calls it. 200 when the database answers, 503 when it does not.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The server runs and its database answers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Health" }
+                  }
+                }
+              }
+            }
+          },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "operationId": "getOpenAPI",
+        "tags": ["system"],
+        "summary": "This description",
+        "description": "The OpenAPI 3.1 description of the server's API, with `info.version` set to the running build. It is plain JSON without the answer envelope.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The description.",
+            "content": {
+              "application/json": {
+                "schema": { "type": "object" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/i18n/languages": {
+      "get": {
+        "operationId": "listLanguages",
+        "tags": ["i18n"],
+        "summary": "List the languages the console can be in",
+        "description": "The languages whose files the server has, in the order the console lists them, and the default language of the server.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The languages.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Languages" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/i18n/strings/{code}": {
+      "get": {
+        "operationId": "getStrings",
+        "tags": ["i18n"],
+        "summary": "Get the texts of a language",
+        "description": "Every text of the console in one language, with the English text for each key the language lacks. It is plain JSON without the answer envelope: nested objects whose leaves are texts. The `ETag` is the revision of the texts. With `?v=<revision>` the answer may be cached for a year; without it, it is revalidated every time.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "description": "Language code, like `de` or `zh-TW`.",
+            "schema": { "type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$" }
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "description": "The revision the client expects; when it matches, the answer may be cached for a year.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The texts.",
+            "headers": {
+              "ETag": {
+                "description": "The revision of the texts, in quotes.",
+                "schema": { "type": "string" }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Texts" }
+              }
+            }
+          },
+          "304": { "description": "The client's copy is current." },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "operationId": "getMetrics",
+        "tags": ["system"],
+        "summary": "Prometheus metrics",
+        "description": "The server's metrics in the Prometheus text format: always `neopbx_uptime_seconds` and `neopbx_build_info`, and the groups the `NEOPBX_METRICS_*` settings switch on. Without `NEOPBX_METRICS_PUBLIC`, a caller needs an address of `NEOPBX_METRICS_IP_ALLOWLIST`, the bearer token `NEOPBX_METRICS_TOKEN`, or a sign-in with the permission `metrics.view`. Missing when `NEOPBX_METRICS` is off.",
+        "x-permission": "metrics.view",
+        "security": [
+          {},
+          { "metricsToken": [] },
+          { "apiToken": [] },
+          { "session": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "The metrics.",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller may not read the metrics.",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "neopbx_session",
+        "description": "The browser's session. Writes also need the CSRF token in X-CSRF-Token."
+      },
+      "apiToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "An API token, npt_..."
+      },
+      "metricsToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "The value of NEOPBX_METRICS_TOKEN, for GET /metrics only."
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "An error, in the answer envelope.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["success", "error"],
+        "additionalProperties": false,
+        "properties": {
+          "success": { "const": false },
+          "error": { "type": "string", "description": "What went wrong, for people, in the request language." },
+          "code": { "type": "string", "description": "A stable word in lower case with underscores." }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": ["status", "version", "store_reachable"],
+        "additionalProperties": false,
+        "properties": {
+          "status": { "const": "ok" },
+          "version": { "type": "string", "description": "The running build's version." },
+          "store_reachable": { "type": "boolean", "description": "Whether the database answered." }
+        }
+      },
+      "Language": {
+        "type": "object",
+        "required": ["code", "name", "native_name", "rtl"],
+        "additionalProperties": false,
+        "properties": {
+          "code": { "type": "string" },
+          "name": { "type": "string", "description": "The language's name in English." },
+          "native_name": { "type": "string", "description": "The language's name in itself." },
+          "rtl": { "type": "boolean", "description": "Written right to left." }
+        }
+      },
+      "Languages": {
+        "type": "object",
+        "required": ["languages", "default"],
+        "additionalProperties": false,
+        "properties": {
+          "languages": { "type": "array", "items": { "$ref": "#/components/schemas/Language" } },
+          "default": { "type": "string", "description": "The server's default language." }
+        }
+      },
+      "Texts": {
+        "type": "object",
+        "description": "Nested objects whose leaves are texts. A count text has its other plural forms next to it as key#one, key#few and so on.",
+        "additionalProperties": {
+          "oneOf": [
+            { "type": "string" },
+            { "$ref": "#/components/schemas/Texts" }
+          ]
+        }
+      }
+    }
+  }
+}

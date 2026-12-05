@@ -29,24 +29,7 @@ NeoPBX runs Asterisk (https://www.asterisk.org, GPL-2.0) as a separate program
 and talks to it over its network interfaces. Asterisk is not part of the
 NeoPBX server binary.
 
-## Go libraries
+## Libraries
 
-The server binary contains these libraries. Their licences allow use in an
-AGPL-3.0 program.
-
-| Library | Licence |
-|---|---|
-| github.com/coder/websocket | ISC |
-
-## Go libraries of the phone farm
-
-The phone farm (`neopbx-server/phonefarm`, a test harness) uses these
-libraries. All allow use in AGPL-3.0 software.
-
-| Module | Licence |
-|---|---|
-| github.com/emiago/sipgo | BSD-2-Clause |
-| github.com/icholy/digest | MIT |
-| github.com/gobwas/ws, github.com/gobwas/httphead, github.com/gobwas/pool | MIT |
-| github.com/google/uuid | BSD-3-Clause |
-| golang.org/x/sync | BSD-3-Clause |
+The libraries NeoPBX uses and their licences are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

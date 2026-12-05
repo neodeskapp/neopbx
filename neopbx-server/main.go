@@ -1,12 +1,23 @@
 // Command neopbx-server is the NeoPBX server: the call engine, the API,
 // the command line and the web console in one binary.
+//
+// Without a command it runs the server (serve.go) until SIGINT or SIGTERM.
+// A first argument that does not start with "-" names a command of the
+// table in subcommands.go. The exit status is 0 after a normal stop, 1
+// when the start failed, 2 for a usage error and 3 after a restart the
+// server asked for, which the service manager answers with a new start.
+//
+// The env file NEOPBX_ENV_FILE names is read before anything else, so the
+// flags, the commands and every setting see what it sets.
 package main
 
 import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/envfile"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/productversion"
 )
 
@@ -16,6 +27,14 @@ var (
 	BuildDate = ""
 )
 
+// Exit statuses.
+const (
+	exitOK      = 0
+	exitFailed  = 1
+	exitUsage   = 2
+	exitRestart = 3
+)
+
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
@@ -23,21 +42,39 @@ func main() {
 // run is the command line: it takes the arguments after the program's
 // name and returns the exit status.
 func run(args []string, stdout, stderr io.Writer) int {
-	if len(args) == 1 {
-		switch args[0] {
-		case "version", "--version", "-v":
+	loadEnvFile(stderr)
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		return runSubcommand(args, stdout, stderr)
+	}
+	for _, a := range args {
+		if a == "--version" || a == "-version" || a == "-v" {
 			fmt.Fprintln(stdout, versionLine())
-			return 0
+			return exitOK
 		}
 	}
-	fmt.Fprintln(stderr, "usage: neopbx-server version")
-	return 2
+	return serve(args, stdout, stderr, serveHooks{})
 }
+
+// loadEnvFile fills the environment from NEOPBX_ENV_FILE; a set variable
+// keeps its value. A file that cannot be read is reported and the start
+// goes on.
+func loadEnvFile(stderr io.Writer) {
+	path := os.Getenv("NEOPBX_ENV_FILE")
+	if path == "" {
+		return
+	}
+	if _, err := envfile.Load(path, os.Getenv, os.Setenv); err != nil {
+		fmt.Fprintf(stderr, "WARN: %v\n", err)
+	}
+}
+
+// version is the product version this binary was built as.
+func version() string { return productversion.Product() }
 
 // versionLine is what "version" prints: the product version, then the
 // commit and build date when the build set them.
 func versionLine() string {
-	line := "neopbx-server " + productversion.Product()
+	line := "neopbx-server " + version()
 	if Commit != "" {
 		line += " (" + Commit
 		if BuildDate != "" {

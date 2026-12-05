@@ -117,8 +117,60 @@ jobs:
         working-directory: neopbx-server
         run: go test -race -count=5 ./phonefarm/...
 
+  go-foundation:
+    name: go store on PostgreSQL and checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: neopbx
+          POSTGRES_PASSWORD: neopbx
+          POSTGRES_DB: neopbx_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U neopbx -d neopbx_test"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: No JavaScript outside the allow list
+        working-directory: neopbx-server
+        run: go run ./cmd/repotool check-js
+
+      - name: The language files follow en.json
+        working-directory: neopbx-server
+        run: go run ./cmd/repotool i18n-check
+
+      - name: govulncheck
+        working-directory: neopbx-server
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
+      # The store, migration and housekeeping tests run on both databases
+      # here; the go job runs them on SQLite only
+      - name: Store tests on SQLite and PostgreSQL
+        working-directory: neopbx-server
+        env:
+          NEOPBX_TEST_POSTGRES_DSN: postgres://neopbx:neopbx@127.0.0.1:5432/neopbx_test?sslmode=disable
+        run: |
+          set -o pipefail
+          go test -race -count=1 -v -run . ./console/store/... ./console/housekeeping/... ./console/ 2>&1 | tee "$RUNNER_TEMP/store.log"
+          if grep -q -- "--- SKIP" "$RUNNER_TEMP/store.log"; then
+            echo "A PostgreSQL test was skipped although the server runs"
+            exit 1
+          fi
+
   passed:
-    needs: [checks, go, phonefarm]
+    needs: [checks, go, phonefarm, go-foundation]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

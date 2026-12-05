@@ -38,6 +38,14 @@ func init() {
 			run:   bumpVersion,
 		},
 		"parity": {about: "check or write the parity ledger docs/PARITY.md from docs/parity/features.json [--check | --write]", run: parity},
+		"check-js": {
+			about: "fail on tracked JavaScript outside .github/javascript-allowlist.txt",
+			run:   checkJS,
+		},
+		"i18n-check": {
+			about: "audit the console's language files against en.json [--verbose]",
+			run:   i18nCheck,
+		},
 	}
 }
 

@@ -1,0 +1,173 @@
+// Package console is the server's HTTP side: one handler for the console,
+// the API and the web caller on one listener. New builds the services
+// every route group shares (kit.Deps), registers the groups (routes.go)
+// and chains the request pipeline in front of them (pipeline.go).
+package console
+
+import (
+	"fmt"
+	"net/http"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/csrf"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
+)
+
+// Options are what the start hands the console.
+type Options struct {
+	Config *config.Config
+	Store  *store.DB
+	Bus    *events.Bus
+	I18n   *i18n.Bundle
+	WebUI  *webui.Host
+	// Metrics is nil when NEOPBX_METRICS is off.
+	Metrics *metrics.Collector
+	Jobs    *jobs.Registry
+	// Secret signs the CSRF tokens (config.LoadSecret).
+	Secret string
+
+	Version, Commit, BuildDate string
+
+	// Restart asks the process to restart (exit status 3).
+	Restart func()
+
+	// The seams where the sign-in part plugs in. Each may be nil, which
+	// means nobody is ever signed in.
+	Seams Seams
+}
+
+// Seams are the steps the sign-in and permissions parts provide. Until
+// they exist every request is signed out.
+type Seams struct {
+	// Identify is the sign-in step: it reads the session cookie or the
+	// API token and calls kit.SetIdentity. It may answer the request
+	// itself (an expired session, a revoked token) and not call next.
+	Identify kit.Middleware
+	// Access is the permissions step after the CSRF token: it loads what
+	// the identity may do and may refuse the request (a disabled account,
+	// a network the console is locked to).
+	Access kit.Middleware
+	// CookieAuth reports whether a cookie authenticates the request, for
+	// the CSRF gate (csrf.Options.CookieAuth).
+	CookieAuth func(r *http.Request) bool
+	// Permitted answers the permission guards (kit.Deps.Permitted).
+	Permitted func(r *http.Request, permission string) (bool, error)
+	// SocketSubject names who opens a socket (ws.Options.Subject).
+	SocketSubject func(r *http.Request) string
+}
+
+// Server is the console's handler.
+type Server struct {
+	deps     *kit.Deps
+	handler  http.Handler
+	sockets  *ws.Registry
+	pipeline http.Handler
+}
+
+// New builds the console: its services, its routes and the pipeline.
+func New(o Options) (*Server, error) {
+	cfg := o.Config
+	if cfg == nil || o.I18n == nil || o.WebUI == nil || o.Jobs == nil {
+		return nil, fmt.Errorf("console: Config, I18n, WebUI and Jobs are required")
+	}
+	protector, err := csrf.New(csrf.Options{
+		Secret:     o.Secret,
+		Secure:     func(r *http.Request) bool { return cfg.TrustProxy.Scheme(r) == "https" },
+		CookieAuth: o.Seams.CookieAuth,
+	})
+	if err != nil {
+		return nil, err
+	}
+	sockets := ws.New(ws.Options{
+		Subject: o.Seams.SocketSubject,
+		Origins: ws.OriginPolicy{Allowed: cfg.WSAllowedOrigins, Host: cfg.TrustProxy.Host},
+	})
+	set := limits.NewSet(limits.Options{
+		ClientIP: cfg.TrustProxy.ClientIP,
+		UserKey:  userKey,
+		API:      cfg.RateLimitAPI, Read: cfg.RateLimitRead, Write: cfg.RateLimitWrite, Login: cfg.RateLimitLogin,
+	})
+	var house *housekeeping.Service
+	if o.Store != nil {
+		house = housekeeping.New(o.Store)
+		house.Register(o.Jobs)
+	}
+	if o.Metrics != nil {
+		o.Jobs.SetMetrics(o.Metrics.Jobs())
+	}
+	d := &kit.Deps{
+		Router:       kit.NewRouter(),
+		Config:       cfg,
+		Store:        o.Store,
+		Bus:          o.Bus,
+		I18n:         o.I18n,
+		Limits:       set,
+		Sockets:      sockets,
+		Jobs:         o.Jobs,
+		Housekeeping: house,
+		Metrics:      o.Metrics,
+		Version:      o.Version,
+		Commit:       o.Commit,
+		BuildDate:    o.BuildDate,
+		Permitted:    o.Seams.Permitted,
+		Restart:      o.Restart,
+	}
+	registerRoutes(d)
+	s := &Server{deps: d, sockets: sockets}
+	s.pipeline = s.buildPipeline(o, protector)
+	s.handler = s.measured(o.Metrics)
+	return s, nil
+}
+
+// userKey is the signed-in identity as the rate limiters' key.
+func userKey(r *http.Request) string {
+	if who := kit.Who(r); who != nil {
+		return fmt.Sprint(who.UserID)
+	}
+	return ""
+}
+
+// Deps is the bundle the route groups got, for tests and the start.
+func (s *Server) Deps() *kit.Deps { return s.deps }
+
+// Sockets is the websocket registry, which the start closes on stop.
+func (s *Server) Sockets() *ws.Registry { return s.sockets }
+
+// ServeHTTP answers a request: an upgrade to a registered socket goes to
+// the registry, everything else through the pipeline.
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if s.sockets.Serves(r) {
+		s.sockets.ServeHTTP(w, r)
+		return
+	}
+	s.handler.ServeHTTP(w, r)
+}
+
+// measured puts the HTTP metrics in front of the pipeline. The route label
+// is the pattern of the route that answers, or would have answered a
+// request a step refused.
+func (s *Server) measured(c *metrics.Collector) http.Handler {
+	if c == nil {
+		return s.pipeline
+	}
+	return c.HTTP().MiddlewareWithLookup(s.pipeline, func(r *http.Request) string {
+		if route, ok := s.deps.Router.Find(r); ok {
+			return route.Path
+		}
+		return ""
+	})
+}
+
+// ShutdownTimeout is how long the stop waits for requests, jobs and
+// sockets to end.
+const ShutdownTimeout = 15 * time.Second

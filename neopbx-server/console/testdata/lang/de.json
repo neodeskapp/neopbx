@@ -1,0 +1,11 @@
+{
+  "meta": {
+    "lang": "de",
+    "name": "German",
+    "native_name": "Deutsch",
+    "direction": "ltr"
+  },
+  "api_errors": {
+    "not_found": "Diese Adresse gibt es nicht."
+  }
+}

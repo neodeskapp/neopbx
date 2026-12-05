@@ -1,0 +1,298 @@
+// Package webui serves the web app: the build of web-ui, a SvelteKit
+// single page app.
+//
+// A Host answers GET and HEAD requests that no route of the server took:
+//
+//   - Files of the build under <app dir>/immutable/ (_app or _ui) have a
+//     hash in their names and are cached for a year. Other files of the
+//     build are cached for an hour. Every file carries Last-Modified and an
+//     ETag made of its size and time, and a request that names them gets
+//     304. A .gz file next to a file is sent instead when the client takes
+//     gzip.
+//   - Every other address without a file extension gets the app's page,
+//     index.html, never cached. The page's Content-Security-Policy comes
+//     from the <meta> tag SvelteKit writes, plus what a tag cannot set.
+//   - /api/, /ws/ and /metrics never get the page.
+//
+// The build is the one in the binary, which cmd/embed-webui copies into
+// dist/ before go build, or a build folder on disk (NEOPBX_WEB_UI_DIR).
+// Both answer the same for the same build, since every embedded file
+// keeps the time it had on disk. A binary built without the step has no
+// build: it answers / with a short page that says so, and nothing else.
+package webui
+
+import (
+	"embed"
+	"fmt"
+	"io"
+	"io/fs"
+	"net/http"
+	"os"
+	"path"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/embedfs"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+)
+
+// dist is the build the binary carries. Without cmd/embed-webui it holds
+// only the placeholder.
+//
+//go:embed all:dist
+var dist embed.FS
+
+var embedded = sync.OnceValues(func() (*embedfs.FS, error) {
+	return embedfs.New(dist, "dist", time.Unix(0, 0))
+})
+
+// Options configure a Host.
+type Options struct {
+	// Dir is a build folder on disk; empty means the build in the binary.
+	Dir string
+	// HTTPS adds upgrade-insecure-requests to the page's policy.
+	HTTPS bool
+}
+
+// Host serves one build of the web app.
+type Host struct {
+	files fs.FS
+	https bool
+	// fromDisk reads index.html at every request, so a new build shows
+	// without a restart.
+	fromDisk bool
+
+	mu   sync.Mutex
+	page *page
+}
+
+type page struct {
+	html    []byte
+	csp     string
+	modTime time.Time
+}
+
+// New makes a Host. A build folder that does not exist is an error; a
+// binary without a build is not.
+func New(opts Options) (*Host, error) {
+	h := &Host{https: opts.HTTPS}
+	if opts.Dir != "" {
+		info, err := os.Stat(opts.Dir)
+		if err != nil {
+			return nil, fmt.Errorf("web app build %s: %w", opts.Dir, err)
+		}
+		if !info.IsDir() {
+			return nil, fmt.Errorf("web app build %s is no folder", opts.Dir)
+		}
+		h.files, h.fromDisk = os.DirFS(opts.Dir), true
+		return h, nil
+	}
+	build, err := embedded()
+	if err != nil {
+		return nil, err
+	}
+	if !build.Empty() {
+		h.files = build
+	}
+	return h, nil
+}
+
+// NewFS makes a Host for the build in fsys, for tests.
+func NewFS(fsys fs.FS, https bool) *Host {
+	return &Host{files: fsys, https: https, fromDisk: true}
+}
+
+// HasBuild reports whether the Host has a build to serve.
+func (h *Host) HasBuild() bool { return h.files != nil }
+
+// serverPath reports a path the web app never answers.
+func serverPath(p string) bool {
+	for _, prefix := range []string{"/api", "/ws", "/metrics"} {
+		if p == prefix || strings.HasPrefix(p, prefix+"/") {
+			return true
+		}
+	}
+	return false
+}
+
+// NoBuildText is the page of a binary without a web app.
+const NoBuildText = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>NeoPBX</title></head>
+<body><p>This NeoPBX server was built without its web console. The API answers under /api.</p>
+<p>To get the console, build the web app and run go run ./cmd/embed-webui before go build, or set NEOPBX_WEB_UI_DIR to a build folder.</p></body></html>
+`
+
+// Handle answers r when it is for the web app and reports whether it did.
+func (h *Host) Handle(w http.ResponseWriter, r *http.Request) bool {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		return false
+	}
+	p := r.URL.Path
+	if !strings.HasPrefix(p, "/") || serverPath(p) {
+		return false
+	}
+	if h.files == nil {
+		if p != "/" {
+			return false
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		httpx.WriteBody(w, r, http.StatusOK, "text/html; charset=utf-8", []byte(NoBuildText))
+		return true
+	}
+	rel := strings.TrimPrefix(path.Clean(p), "/")
+	if rel != "" && rel != "." && !strings.HasSuffix(rel, ".html") {
+		if info, err := fs.Stat(h.files, rel); err == nil && !info.IsDir() {
+			h.sendFile(w, r, rel, info)
+			return true
+		}
+	}
+	if path.Ext(rel) != "" {
+		return false
+	}
+	return h.sendPage(w, r)
+}
+
+// immutable reports a file whose name holds its hash: <_dir>/immutable/...
+func immutable(rel string) bool {
+	first, rest, ok := strings.Cut(rel, "/")
+	return ok && strings.HasPrefix(first, "_") && strings.HasPrefix(rest, "immutable/")
+}
+
+// fileETag is the tag of a file: its size and time, so the binary's copy
+// and the file on disk have the same tag.
+func fileETag(size int64, mod time.Time) string {
+	return `W/"` + strconv.FormatInt(size, 16) + "-" + strconv.FormatInt(mod.UnixMilli(), 16) + `"`
+}
+
+func (h *Host) sendFile(w http.ResponseWriter, r *http.Request, rel string, info fs.FileInfo) {
+	head := w.Header()
+	if immutable(rel) {
+		head.Set("Cache-Control", "public, max-age=31536000, immutable")
+	} else {
+		head.Set("Cache-Control", "public, max-age=3600")
+	}
+	if ctype := contentType(rel); ctype != "" {
+		head.Set("Content-Type", ctype)
+	}
+	head.Set("ETag", fileETag(info.Size(), info.ModTime()))
+	httpx.AddVary(head, "Accept-Encoding")
+	name := rel
+	if httpx.AcceptsGzip(strings.Join(r.Header.Values("Accept-Encoding"), ", ")) {
+		if gz, err := fs.Stat(h.files, rel+".gz"); err == nil && !gz.IsDir() {
+			head.Set("Content-Encoding", "gzip")
+			name = rel + ".gz"
+		}
+	}
+	f, err := h.files.Open(name)
+	if err != nil {
+		http.Error(w, "file not readable", http.StatusInternalServerError)
+		return
+	}
+	defer f.Close()
+	if rs, ok := f.(io.ReadSeeker); ok {
+		http.ServeContent(w, r, "", info.ModTime(), rs)
+		return
+	}
+	body, err := io.ReadAll(f)
+	if err != nil {
+		http.Error(w, "file not readable", http.StatusInternalServerError)
+		return
+	}
+	http.ServeContent(w, r, "", info.ModTime(), strings.NewReader(string(body)))
+}
+
+var types = map[string]string{
+	".js":          "text/javascript; charset=utf-8",
+	".mjs":         "text/javascript; charset=utf-8",
+	".css":         "text/css; charset=utf-8",
+	".json":        "application/json; charset=utf-8",
+	".webmanifest": "application/manifest+json; charset=utf-8",
+	".svg":         "image/svg+xml",
+	".png":         "image/png",
+	".webp":        "image/webp",
+	".ico":         "image/x-icon",
+	".woff2":       "font/woff2",
+	".woff":        "font/woff",
+	".txt":         "text/plain; charset=utf-8",
+	".wav":         "audio/wav",
+	".mp3":         "audio/mpeg",
+	".ogg":         "audio/ogg",
+}
+
+func contentType(name string) string {
+	return types[strings.ToLower(path.Ext(name))]
+}
+
+func (h *Host) sendPage(w http.ResponseWriter, r *http.Request) bool {
+	p, err := h.currentPage()
+	if err != nil {
+		return false
+	}
+	head := w.Header()
+	head.Set("Cache-Control", "no-store")
+	head.Set("Content-Security-Policy", HeaderPolicy(p.csp, h.https))
+	head.Set("Last-Modified", p.modTime.UTC().Format(http.TimeFormat))
+	httpx.WriteBody(w, r, http.StatusOK, "text/html; charset=utf-8", p.html)
+	return true
+}
+
+func (h *Host) currentPage() (*page, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	info, err := fs.Stat(h.files, "index.html")
+	if err != nil {
+		return nil, err
+	}
+	if h.page != nil && h.page.modTime.Equal(info.ModTime()) && (!h.fromDisk || int64(len(h.page.html)) == info.Size()) {
+		return h.page, nil
+	}
+	html, err := fs.ReadFile(h.files, "index.html")
+	if err != nil {
+		return nil, err
+	}
+	csp, _ := readCSP(string(html))
+	h.page = &page{html: html, csp: csp, modTime: info.ModTime()}
+	return h.page, nil
+}
+
+var (
+	cspMeta  = regexp.MustCompile(`(?i)<meta http-equiv="content-security-policy" content="([^"]*)"`)
+	headOnly = regexp.MustCompile(`^(frame-ancestors|report-uri|sandbox)\b`)
+)
+
+// readCSP finds the policy the build wrote into the page's <meta> tag.
+func readCSP(html string) (string, bool) {
+	m := cspMeta.FindStringSubmatch(html)
+	if m == nil {
+		return "", false
+	}
+	policy := strings.NewReplacer("&#39;", "'", "&apos;", "'", "&quot;", `"`, "&amp;", "&").Replace(m[1])
+	return policy, true
+}
+
+// HeaderPolicy turns the policy of the build's <meta> tag into the
+// page's Content-Security-Policy header: the same directives without the
+// ones a <meta> tag cannot carry, plus frame-ancestors 'none', plus
+// upgrade-insecure-requests with HTTPS. An empty metaPolicy (a build
+// without the tag) allows the server's own scripts only.
+func HeaderPolicy(metaPolicy string, https bool) string {
+	if metaPolicy == "" {
+		metaPolicy = "default-src 'self'; script-src 'self'"
+	}
+	var parts []string
+	for _, directive := range strings.Split(metaPolicy, ";") {
+		directive = strings.TrimSpace(directive)
+		if directive == "" || headOnly.MatchString(directive) {
+			continue
+		}
+		parts = append(parts, directive)
+	}
+	parts = append(parts, "frame-ancestors 'none'")
+	if https {
+		parts = append(parts, "upgrade-insecure-requests")
+	}
+	return strings.Join(parts, "; ")
+}

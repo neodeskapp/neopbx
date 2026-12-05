@@ -1,0 +1,11 @@
+{
+    "meta": {
+        "lang": "en",
+        "name": "English",
+        "native_name": "English",
+        "direction": "ltr"
+    },
+    "api_errors": {
+        "not_found": "This address does not exist."
+    }
+}
