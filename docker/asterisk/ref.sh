@@ -7,32 +7,52 @@
 # The recipe is every file under docker/asterisk except test/ and the notes
 # (*.md): what goes into the build. The hash covers each file's path and
 # content, as the working tree has them, so local edits change the tag too.
+# .dockerignore keeps the same files out of the build context, so the build
+# and the source bundle see exactly these files.
 #
-# Usage: ref.sh           prints the tag
-#        ref.sh --image   prints the full image name with the tag
+# Usage: ref.sh                  prints the tag
+#        ref.sh --image          prints the full image name with the tag
+#        ref.sh --dir <dir> ...  hashes every file in <dir> instead of the
+#                                git checkout (no git needed); the source
+#                                bundle's recipe/ folder gives the same tag
 set -euo pipefail
 
-here=$(cd "$(dirname "$0")" && pwd)
-repo=$(git -C "$here" rev-parse --show-toplevel)
-rel=${here#"$repo"/}
+# The registry package the workflow publishes the image and its source to.
+repo_image=ghcr.io/neodeskapp/neopbx-asterisk
 
-. "$here/versions.env"
+dir=
+if [ "${1:-}" = "--dir" ]; then
+	dir=$(cd "$2" && pwd)
+	shift 2
+fi
+
+if [ -n "$dir" ]; then
+	files() {
+		find . -type f | sed 's|^\./||'
+	}
+else
+	dir=$(cd "$(dirname "$0")" && pwd)
+	files() {
+		git ls-files -co --exclude-standard -- .
+	}
+fi
+. "$dir/versions.env"
 
 hash=$(
-	cd "$repo"
-	git ls-files -co --exclude-standard -- "$rel" |
-		grep -v -e "^$rel/test/" -e '\.md$' |
+	cd "$dir"
+	files |
+		grep -v -e '^test/' -e '\.md$' |
 		LC_ALL=C sort |
 		while read -r f; do
 			[ -f "$f" ] || continue
-			printf '%s\0' "${f#"$rel"/}"
+			printf '%s\0' "$f"
 			sha256sum < "$f" | cut -d' ' -f1
 		done | sha256sum | cut -c1-12
 )
 tag=$ASTERISK_VERSION-$hash
 
 if [ "${1:-}" = "--image" ]; then
-	echo "ghcr.io/neodeskapp/neopbx-asterisk:$tag"
+	echo "$repo_image:$tag"
 else
 	echo "$tag"
 fi
