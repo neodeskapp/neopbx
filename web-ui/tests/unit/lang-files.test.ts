@@ -7,7 +7,7 @@
  *   in every language;
  * - en.json holds no key the console does not use (a literal anywhere in
  *   src, or one of the keys DYNAMIC names), so the files stay the
- *   console's;
+ *   console's; the server's own texts (SERVER) are left to its check;
  * - every language has exactly the keys of en.json, plus plural forms
  *   ("key#few") only for count texts and only forms the language has;
  * - no text is empty, and every placeholder of the English text is there;
@@ -42,6 +42,9 @@ const DYNAMIC: readonly RegExp[] = [
 	// ErrorView: errors.${kind}_title and _message
 	/^errors\.(forbidden|not_found|server_error)_(title|message)$/
 ];
+
+/** Texts the server writes into its own answers (api_errors.*); the server's i18n check covers them */
+const SERVER: readonly RegExp[] = [/^api_errors\./];
 
 function sources(): { file: string; code: string }[] {
 	const out: { file: string; code: string }[] = [];
@@ -156,7 +159,7 @@ describe('the language files', () => {
 	test('en.json holds only keys the console uses', () => {
 		const unused = [...en.keys()]
 			.filter((key) => !key.includes('#'))
-			.filter((key) => !literal.has(key) && !DYNAMIC.some((re) => re.test(key)));
+			.filter((key) => !literal.has(key) && ![...DYNAMIC, ...SERVER].some((re) => re.test(key)));
 		expect(unused).toEqual([]);
 	});
 
@@ -197,6 +200,8 @@ describe('the language files', () => {
 
 	test.each(languages)('%s has a name, a native name and a direction', (file) => {
 		const meta = read(file).meta as Tree | undefined;
+		// The same members as en.json: the server's check refuses any other
+		expect(Object.keys(meta ?? {}).sort()).toEqual(['direction', 'lang', 'name', 'native_name']);
 		expect(meta).toMatchObject({ lang: file.slice(0, -5) });
 		expect(typeof meta?.name).toBe('string');
 		expect(typeof meta?.native_name).toBe('string');

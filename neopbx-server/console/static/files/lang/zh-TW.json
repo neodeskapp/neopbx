@@ -133,14 +133,10 @@
     "paused": "即時更新已暫停。"
   },
   "meta": {
-    "author": "UNITRONIX (recreated under AGPL-3.0)",
-    "code": "zh-TW",
     "direction": "ltr",
     "lang": "zh-TW",
-    "language": "繁體中文",
     "name": "Chinese (Traditional)",
-    "native_name": "繁體中文",
-    "version": "1.0.0"
+    "native_name": "繁體中文"
   },
   "mobile_nav": {
     "label": "主導覽",

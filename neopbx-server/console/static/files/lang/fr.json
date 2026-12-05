@@ -133,14 +133,10 @@
     "paused": "Les mises à jour en direct sont suspendues."
   },
   "meta": {
-    "author": "UNITRONIX (recreated under AGPL-3.0)",
-    "code": "fr",
     "direction": "ltr",
     "lang": "fr",
-    "language": "Français",
     "name": "French",
-    "native_name": "Français",
-    "version": "1.0.0"
+    "native_name": "Français"
   },
   "mobile_nav": {
     "label": "Navigation principale",
