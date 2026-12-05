@@ -191,9 +191,9 @@ func TestPlaceholdersForIDsTimesAndTokens(t *testing.T) {
 	a := Answer{Body: Body{Kind: BodyJSON, JSON: json.RawMessage(`{"data": {
 		"id": "17", "department_id": "3", "member_ids": ["17", "4"], "count": 5, "number_id": 9,
 		"created_at": "2026-12-05T14:03:05.123Z", "said_at": "2026-12-05 14:03",
-		"token": "npt_AbCdEf0123456789", "csrf_token": "0123456789abcdef", "secret": "JBSWY3DPEHPK3PXP",
-		"otpauth_uri": "otpauth://totp/x?secret=JBSWY3DPEHPK3PXP&issuer=NeoPBX",
-		"url": "http://127.0.0.1:5/set-password#AbCdEfGhIjKlMnOpQrSt", "recovery_codes": ["abcd-efgh-1234", "short"],
+		"token": "npt_aaaaaaaaaaaaaaaaaaaa", "csrf_token": "0000000000000000", "secret": "AAAAAAAAAAAAAAAAAAAA",
+		"otpauth_uri": "otpauth://totp/x?secret=AAAAAAAAAAAAAAAAAAAA&issuer=NeoPBX",
+		"url": "http://127.0.0.1:5/set-password#bbbbbbbbbbbbbbbbbbbb", "recovery_codes": ["abcd-efgh-1234", "short"],
 		"name": "17", "via_token": "API token", "label": "Your API token"}}`)}}
 	got := placeheld(a, variables{"user": "17", "other": json.Number("3")})
 	var v map[string]map[string]any
