@@ -651,11 +651,20 @@ func (c *Call) Hangup(ctx context.Context) error {
 	case Incoming:
 		return c.Reject(ctx, Unavailable)
 	}
+	c.mu.Lock()
+	target := c.target
+	c.mu.Unlock()
+	if target.Host == "" {
+		// An answer without Contact: the BYE goes where the INVITE went.
+		target = c.invite.Recipient
+	}
+	bye := sip.NewRequest(sip.BYE, target)
+	c.p.bind(bye)
 	var err error
 	if c.cs != nil {
-		err = c.cs.Bye(ctx)
+		err = c.cs.WriteBye(ctx, bye)
 	} else {
-		err = c.ss.Bye(ctx)
+		err = c.ss.WriteBye(ctx, bye)
 	}
 	c.logf("hung up")
 	c.endWith(0, "hung up", false)
@@ -893,6 +902,7 @@ func (c *Call) reinvite(ctx context.Context, dir Direction) error {
 	req := sip.NewRequest(sip.INVITE, target)
 	req.AppendHeader(sip.NewHeader("Content-Type", "application/sdp"))
 	req.SetBody(offer.marshal())
+	c.p.bind(req)
 	c.logf("re-INVITE %s", dir)
 	res, err := c.dialog().Do(ctx, req)
 	if err != nil {
@@ -904,6 +914,7 @@ func (c *Call) reinvite(ctx context.Context, dir Direction) error {
 		return &StatusError{Method: "re-INVITE", Code: res.StatusCode, Reason: res.Reason}
 	}
 	ack := sip.NewRequest(sip.ACK, target)
+	c.p.bind(ack)
 	if err := c.dialog().WriteRequest(ack); err != nil {
 		c.logf("ACK failed: %v", err)
 	}

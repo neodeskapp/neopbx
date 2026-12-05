@@ -439,6 +439,17 @@ func (p *Phone) Log() string { return p.log.String() }
 
 func (p *Phone) logf(format string, args ...any) { p.log.printf(format, args...) }
 
+// bind makes a request inside a call leave from the phone's own UDP socket.
+// sipgo's dialog sessions skip the client option that sets the local
+// address, and would otherwise send from a socket that last talked to the
+// far side's address, or open a new one when there is none, as with a far
+// side whose Contact is not the address it sends from.
+func (p *Phone) bind(req *sip.Request) {
+	if p.pconn != nil {
+		req.Laddr = sip.Addr{IP: p.ip, Port: p.port}
+	}
+}
+
 func (p *Phone) notifyLocked() {
 	close(p.changed)
 	p.changed = make(chan struct{})

@@ -1,0 +1,204 @@
+package phonefarm_test
+
+import (
+	"fmt"
+	"net"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/emiago/sipgo/sip"
+	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
+)
+
+// natPeer is a far side built from plain UDP sockets that sends from one
+// address and names another one in its Contact, as a PBX or proxy behind
+// NAT can. The farm's own phones always send from their Contact, so
+// they cannot play this part.
+type natPeer struct {
+	t     *testing.T
+	front net.PacketConn // gets the INVITE and sends everything the peer sends
+	back  net.PacketConn // the Contact: gets every request inside the call
+	rtp   net.PacketConn // the address in the SDP; nobody reads it
+}
+
+func newNATPeer(t *testing.T) *natPeer {
+	t.Helper()
+	p := &natPeer{t: t}
+	for _, c := range []*net.PacketConn{&p.front, &p.back, &p.rtp} {
+		conn, err := net.ListenPacket("udp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { conn.Close() })
+		*c = conn
+	}
+	return p
+}
+
+func port(c net.PacketConn) int { return c.LocalAddr().(*net.UDPAddr).Port }
+
+// read waits for the next request with the method on conn, skips anything
+// else, and returns the request with the address it came from.
+func (p *natPeer) read(conn net.PacketConn, method sip.RequestMethod) (*sip.Request, string) {
+	p.t.Helper()
+	buf := make([]byte, 65535)
+	if err := conn.SetReadDeadline(time.Now().Add(5 * time.Second)); err != nil {
+		p.t.Fatal(err)
+	}
+	for {
+		n, from, err := conn.ReadFrom(buf)
+		if err != nil {
+			p.t.Fatalf("the peer got no %s on %s: %v", method, conn.LocalAddr(), err)
+		}
+		msg, err := sip.ParseMessage(append([]byte(nil), buf[:n]...))
+		if err != nil {
+			p.t.Fatalf("the peer cannot parse what it got: %v", err)
+		}
+		if req, ok := msg.(*sip.Request); ok && req.Method == method {
+			return req, from.String()
+		}
+	}
+}
+
+func (p *natPeer) send(conn net.PacketConn, msg sip.Message, to string) {
+	p.t.Helper()
+	addr, err := net.ResolveUDPAddr("udp", to)
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	if _, err := conn.WriteTo([]byte(msg.String()), addr); err != nil {
+		p.t.Fatal(err)
+	}
+}
+
+func (p *natPeer) contact() *sip.ContactHeader {
+	return &sip.ContactHeader{Address: sip.Uri{Scheme: "sip", User: "peer", Host: "127.0.0.1", Port: port(p.back)}}
+}
+
+// answer sends a response to req from conn back to the address it came
+// from, with the back socket as Contact and sdp as body when it is set.
+func (p *natPeer) answer(conn net.PacketConn, req *sip.Request, from string, code int, reason, sdp string) {
+	p.t.Helper()
+	var body []byte
+	if sdp != "" {
+		body = []byte(sdp)
+	}
+	res := sip.NewResponseFromRequest(req, code, reason, body)
+	if !res.To().Params.Has("tag") {
+		res.To().Params.Add("tag", "peer")
+	}
+	res.AppendHeader(p.contact())
+	if sdp != "" {
+		res.AppendHeader(sip.NewHeader("Content-Type", "application/sdp"))
+	}
+	p.send(conn, res, from)
+}
+
+func (p *natPeer) sdp(dir string) string {
+	return fmt.Sprintf("v=0\r\no=peer 1 1 IN IP4 127.0.0.1\r\ns=-\r\nc=IN IP4 127.0.0.1\r\nt=0 0\r\n"+
+		"m=audio %d RTP/AVP 0 101\r\na=rtpmap:0 PCMU/8000\r\na=rtpmap:101 telephone-event/8000\r\na=%s\r\n", port(p.rtp), dir)
+}
+
+// TestRequestsInCallLeaveFromPhoneSocket checks that a UDP phone sends each
+// request inside a call (re-INVITE and its ACK, REFER, NOTIFY, BYE) from its
+// own SIP socket, also to a far side whose Contact is not the address it
+// answered from. From any other socket the request would carry a source
+// port that is not the phone's Contact, and replies might not reach the
+// phone.
+func TestRequestsInCallLeaveFromPhoneSocket(t *testing.T) {
+	t.Parallel()
+	f := phonefarm.New(t)
+	ctx := f.Context()
+	alice := f.Phone("alice", phonefarm.Configure(func(c *phonefarm.Config) { c.KeepCallAfterTransfer = true }))
+	peer := newNATPeer(t)
+
+	out, err := alice.Dial(ctx, "peer@"+peer.front.LocalAddr().String())
+	must(t, err)
+	invite, from := peer.read(peer.front, sip.INVITE)
+	if from != alice.Addr() {
+		t.Fatalf("INVITE came from %s, want %s", from, alice.Addr())
+	}
+	peer.answer(peer.front, invite, from, 200, "OK", peer.sdp("sendrecv"))
+	must(t, out.WaitAnswered(ctx))
+
+	// inCall reads the next request of the method on the back socket and
+	// checks where it came from.
+	inCall := func(method sip.RequestMethod) (*sip.Request, string) {
+		t.Helper()
+		req, from := peer.read(peer.back, method)
+		if from != alice.Addr() {
+			t.Errorf("%s inside the call came from %s, want alice's SIP socket %s", method, from, alice.Addr())
+		}
+		return req, from
+	}
+
+	inCall(sip.ACK)
+
+	held := make(chan error, 1)
+	go func() { held <- out.Hold(ctx) }()
+	reinvite, from := inCall(sip.INVITE)
+	peer.answer(peer.front, reinvite, from, 200, "OK", peer.sdp("recvonly"))
+	inCall(sip.ACK)
+	must(t, <-held)
+
+	referred := make(chan error, 1)
+	go func() { referred <- out.Transfer(ctx, "sip:carol@127.0.0.1:9") }()
+	refer, from := inCall(sip.REFER)
+	peer.answer(peer.front, refer, from, 202, "Accepted", "")
+	must(t, <-referred)
+
+	// The peer transfers alice to its own front socket and refuses the
+	// new call there; alice reports both steps with NOTIFY. The REFER
+	// leaves from the front socket too: the back socket never sends, so
+	// alice's sipgo never learns a socket for its address, and each request
+	// to it shows whether the phone chose its own socket.
+	tag, _ := invite.From().Params.Get("tag")
+	req := sip.NewRequest(sip.REFER, sip.Uri{Scheme: "sip", User: "alice", Host: "127.0.0.1", Port: phonePort(t, alice)})
+	req.AppendHeader(sip.NewHeader("Via", fmt.Sprintf("SIP/2.0/UDP 127.0.0.1:%d;branch=z9hG4bKpeerrefer;rport", port(peer.front))))
+	fromH := &sip.FromHeader{Address: sip.Uri{Scheme: "sip", User: "peer", Host: "127.0.0.1"}, Params: sip.NewParams()}
+	fromH.Params.Add("tag", "peer")
+	toH := &sip.ToHeader{Address: invite.From().Address, Params: sip.NewParams()}
+	toH.Params.Add("tag", tag)
+	req.AppendHeader(fromH)
+	req.AppendHeader(toH)
+	callID := sip.CallIDHeader(invite.CallID().Value())
+	req.AppendHeader(&callID)
+	req.AppendHeader(&sip.CSeqHeader{SeqNo: 1, MethodName: sip.REFER})
+	req.AppendHeader(peer.contact())
+	req.AppendHeader(sip.NewHeader("Refer-To", "<sip:peer@"+peer.front.LocalAddr().String()+">"))
+	req.SetBody(nil)
+	peer.send(peer.front, req, alice.Addr())
+	notified := func(want string) {
+		t.Helper()
+		notify, from := inCall(sip.NOTIFY)
+		if !strings.Contains(string(notify.Body()), " "+want+" ") {
+			t.Errorf("NOTIFY reports %q, want %s", notify.Body(), want)
+		}
+		peer.answer(peer.front, notify, from, 200, "OK", "")
+	}
+	notified("100")
+	followed, src := peer.read(peer.front, sip.INVITE)
+	peer.answer(peer.front, followed, src, 486, "Busy Here", "")
+	notified("486")
+
+	hungUp := make(chan error, 1)
+	go func() { hungUp <- out.Hangup(ctx) }()
+	bye, from := inCall(sip.BYE)
+	peer.answer(peer.front, bye, from, 200, "OK", "")
+	must(t, <-hungUp)
+}
+
+func phonePort(t *testing.T, p *phonefarm.Phone) int {
+	t.Helper()
+	_, ps, err := net.SplitHostPort(p.Addr())
+	if err != nil {
+		t.Fatal(err)
+	}
+	n, err := strconv.Atoi(ps)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
