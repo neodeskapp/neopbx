@@ -174,7 +174,7 @@ install_docker() {
 	key=/etc/apt/keyrings/docker.asc
 	curl -fsSL "https://download.docker.com/linux/$id/gpg" -o "$key.new" ||
 		die "Could not download Docker's repository key."
-	if ! gpg --show-keys --with-colons "$key.new" 2>/dev/null | grep -q "^fpr:::::::::$DOCKER_KEY_FINGERPRINT:"; then
+	if ! grep -q "^fpr:::::::::$DOCKER_KEY_FINGERPRINT:" <<<"$(gpg --show-keys --with-colons "$key.new" 2>/dev/null)"; then
 		rm -f "$key.new"
 		die "Docker's repository key does not have the fingerprint $DOCKER_KEY_FINGERPRINT."
 	fi

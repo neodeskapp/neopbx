@@ -65,7 +65,7 @@ wait_for() {
 	fail "$what (waited $seconds s)"
 }
 
-connected() { curl -fsS "$BASE/api/health" | grep -q '"asterisk":"connected"'; }
+connected() { grep -q '"asterisk":"connected"' <<<"$(curl -fsS "$BASE/api/health")"; }
 
 # owner_password: the password the install wrote
 owner_password() { sed -n 's/^Password: *//p' "$DIR/data/neopbx/first-owner-password"; }
@@ -88,7 +88,7 @@ sign_in() {
 failsafe_loaded() {
 	local ctx
 	for ctx in neopbx-failsafe-devices neopbx-failsafe-inbound; do
-		ast "dialplan show $ctx" | grep -q "created by 'pbx_config'" || return 1
+		grep -q "created by 'pbx_config'" <<<"$(ast "dialplan show $ctx")" || return 1
 	done
 }
 
@@ -110,7 +110,7 @@ pass "both containers are healthy"
 # Asterisk started once, after the server wrote its configuration
 [ "$(restarts $ASTERISK)" = 0 ] || fail "Asterisk restarted $(restarts $ASTERISK) times on the first start"
 [ "$(restarts $SERVER)" = 0 ] || fail "the server restarted $(restarts $SERVER) times on the first start"
-docker logs "$ASTERISK" 2>&1 | grep -q 'asterisk.conf is missing' && fail "Asterisk started before its configuration existed"
+grep -q 'asterisk.conf is missing' <<<"$(docker logs "$ASTERISK" 2>&1)" && fail "Asterisk started before its configuration existed"
 pass "first start without restarts"
 
 wait_for "the server's link to Asterisk" 60 connected
@@ -137,8 +137,8 @@ step "the owner account"
 password=$(owner_password)
 [ ${#password} -ge 16 ] || fail "no password in the first owner password file"
 grep -qF "$password" "$work/install.out" && fail "the installer printed the owner password"
-docker logs "$SERVER" 2>&1 | grep -qF "$password" && fail "the owner password is in the server's log"
-docker logs "$ASTERISK" 2>&1 | grep -qF "$password" && fail "the owner password is in Asterisk's log"
+grep -qF "$password" <<<"$(docker logs "$SERVER" 2>&1)" && fail "the owner password is in the server's log"
+grep -qF "$password" <<<"$(docker logs "$ASTERISK" 2>&1)" && fail "the owner password is in Asterisk's log"
 [ "$(bash "$manager" owner-password | sed -n 's/^Password: *//p')" = "$password" ] || fail "owner-password does not print it"
 sign_in
 pass "signed in as owner with the password from the file; it is in no log"
@@ -193,7 +193,7 @@ if [ "$(cid $ASTERISK)" != "$asterisk_before" ] || [ "$(started $ASTERISK)" != "
 fi
 [ "$(health $ASTERISK)" = healthy ] || fail "Asterisk is $(health $ASTERISK) without the server"
 failsafe_loaded || fail "the failsafe dialplan is gone without the server"
-ast 'ari show apps' | grep -qw neopbx && fail "the ARI application is still registered without the server"
+grep -qw neopbx <<<"$(ast 'ari show apps')" && fail "the ARI application is still registered without the server"
 pass "Asterisk runs on, healthy, with the failsafe dialplan and without the ARI application"
 
 step "start"
