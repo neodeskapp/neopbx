@@ -53,7 +53,8 @@ Rules that keep these tests fast and stable:
 - Use `f.Context()` for one step or the whole test. Give a check that is meant to fail its own
   short context.
 - The farm closes every phone when the test ends: answered calls get a BYE, outgoing calls that
-  still ring a CANCEL, incoming ones a 480, and no goroutine or socket stays behind (`TestNoLeaks` checks this). An answer
+  still ring a CANCEL, incoming ones a 480. All phones hang up before any of them stops, so each
+  far side still answers. No goroutine or socket stays behind (`TestNoLeaks` checks this). An answer
   that never got its ACK keeps closing waiting until sipgo's next repetition of the 200 OK, at
   most 4 seconds. When the test failed, the farm prints each phone's log: every SIP message it
   sent and received, media events and errors, with RFC 3339 UTC timestamps.

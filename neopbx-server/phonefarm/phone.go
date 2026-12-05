@@ -339,10 +339,20 @@ func (p *Phone) start() error {
 // Close hangs up the phone's calls, ends its subscriptions and stops it.
 // Nothing of the phone keeps running afterwards: no goroutine, no socket.
 func (p *Phone) Close() error {
+	if p.hangUpAll() {
+		p.shutdown()
+	}
+	return nil
+}
+
+// hangUpAll marks the phone closed and hangs up its calls, giving each a
+// second, so a PBX does not keep channels. The phone keeps answering SIP
+// until shutdown. It returns false when the phone was closed before.
+func (p *Phone) hangUpAll() bool {
 	p.mu.Lock()
 	if p.closed {
 		p.mu.Unlock()
-		return nil
+		return false
 	}
 	p.closed = true
 	calls := make([]*Call, 0, len(p.calls))
@@ -351,7 +361,6 @@ func (p *Phone) Close() error {
 	}
 	p.mu.Unlock()
 
-	// Hang up what is still up, briefly, so a PBX does not keep channels.
 	var wg sync.WaitGroup
 	for _, c := range calls {
 		wg.Add(1)
@@ -363,8 +372,7 @@ func (p *Phone) Close() error {
 		}()
 	}
 	wg.Wait()
-	p.shutdown()
-	return nil
+	return true
 }
 
 // guard runs a SIP request handler unless the phone is stopping, and lets
