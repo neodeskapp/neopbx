@@ -4,7 +4,7 @@
     "title": "NeoPBX HTTP API",
     "version": "dev",
     "summary": "The HTTP API of a NeoPBX server.",
-    "description": "A NeoPBX server answers HTTP on one port (3376 by default): the web console, the API and the web caller. Every route of the server is described here.\n\nEvery JSON answer has one envelope. A success is `{\"success\":true,\"data\":...}`; `data` is left out when there is nothing to send. An error is `{\"success\":false,\"error\":\"...\",\"code\":\"...\"}`: `error` is a sentence in the request language for people, `code` a stable word a client may act on.\n\nEvery time is RFC 3339 in UTC with milliseconds and `Z`, like `2026-12-05T14:03:05.123Z`. Names of values with a unit end in the unit: `_ms`, `_seconds`, `_bytes`, `_percent`. Lists take `limit` and `offset` and answer `items` and `total`.\n\nA browser signs in with the session cookie and sends the CSRF token in the `X-CSRF-Token` header with every write. A script sends an API token as `Authorization: Bearer npt_...` and needs no CSRF token. A route that needs a sign-in answers 401 without one, and 403 with the code `permission_denied` when the account lacks the permission its `x-permission` names. A permission reaches only the departments the account holds it in.\n\nJSON answers carry an `ETag`; a request that sends it back in `If-None-Match` gets 304. Answers of 1 KB or more are gzip-compressed for clients that accept it.",
+    "description": "A NeoPBX server answers HTTP on one port (3376 by default): the web console, the API and the web caller. Every route of the server is described here.\n\nEvery JSON answer has one envelope. A success is `{\"success\":true,\"data\":...}`; `data` is left out when there is nothing to send. An error is `{\"success\":false,\"error\":\"...\",\"code\":\"...\"}`: `error` is a sentence in the request language for people, `code` a stable word a client may act on. Three answers are JSON without the envelope: this description (`GET /api/openapi.json`) and the texts of a language (`GET /api/i18n/strings/{code}`, `GET /api/console/strings/{lang}`). The files of the console (`/console-boot.js`, `/css/branding.css`, `/branding/favicon.svg`) and the metrics (`/metrics`) are not JSON.\n\nEvery time is RFC 3339 in UTC with milliseconds and `Z`, like `2026-12-05T14:03:05.123Z`. Names of values with a unit end in the unit: `_ms`, `_seconds`, `_bytes`, `_percent`. Lists take `limit` and `offset` and answer `items`, `total` and the `limit` and `offset` applied (the schema `Page`).\n\nA browser signs in with the session cookie and sends the CSRF token in the `X-CSRF-Token` header with every write. A script sends an API token as `Authorization: Bearer npt_...` and needs no CSRF token. A route that needs a sign-in answers 401 without one, and 403 with the code `permission_denied` when the account lacks the permission its `x-permission` names. A permission reaches only the departments the account holds it in. These errors, the CSRF refusal and the rate limits (429 with `Retry-After`) are the shared responses `SignInRequired`, `Forbidden` and `RateLimited`; every operation names those that apply to it.\n\nJSON answers carry an `ETag`; a request that sends it back in `If-None-Match` gets 304. Answers of 1 KB or more are gzip-compressed for clients that accept it.",
     "license": { "name": "AGPL-3.0-or-later", "identifier": "AGPL-3.0-or-later" }
   },
   "servers": [
@@ -22,43 +22,64 @@
   "tags": [
     {
       "name": "system",
+      "x-displayName": "Server",
       "description": "The server itself: health, metrics and this description."
     },
     {
       "name": "i18n",
+      "x-displayName": "Languages",
       "description": "The languages of the console and their texts."
     },
     {
       "name": "auth",
+      "x-displayName": "Sign-in",
       "description": "Setup, sign-in, sign-out, the session, step-up, password links and sign in as."
     },
     {
       "name": "console",
+      "x-displayName": "Console shell",
       "description": "What the console's shell asks before and around every page."
     },
     {
       "name": "users",
+      "x-displayName": "Accounts",
       "description": "Accounts, their sessions, second factor and panel access."
     },
     {
       "name": "departments",
+      "x-displayName": "Departments",
       "description": "Departments and their members."
     },
     {
       "name": "roles",
+      "x-displayName": "Roles",
       "description": "Built-in and custom roles, permissions and panel access."
     },
-    { "name": "tokens", "description": "API tokens." },
-    { "name": "audit", "description": "The audit log." },
+    {
+      "name": "tokens",
+      "x-displayName": "API tokens",
+      "description": "API tokens."
+    },
+    {
+      "name": "audit",
+      "x-displayName": "Audit log",
+      "description": "The audit log."
+    },
     {
       "name": "me",
+      "x-displayName": "Your account",
       "description": "The signed-in person's own account, and the sign-in settings."
     },
     {
       "name": "pbx",
+      "x-displayName": "Asterisk link",
       "description": "The server's link to Asterisk: its state, applying Asterisk's configuration and restarting Asterisk."
     },
-    { "name": "mail", "description": "The mail settings, the test mail and the outbox of the mail queue." }
+    {
+      "name": "mail",
+      "x-displayName": "Mail",
+      "description": "The mail settings, the test mail and the outbox of the mail queue."
+    }
   ],
   "paths": {
     "/api/health": {
@@ -85,6 +106,7 @@
               }
             }
           },
+          "429": { "$ref": "#/components/responses/RateLimited" },
           "503": { "$ref": "#/components/responses/Error" }
         }
       }
@@ -104,7 +126,8 @@
                 "schema": { "type": "object" }
               }
             }
-          }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -131,7 +154,8 @@
                 }
               }
             }
-          }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -174,7 +198,8 @@
             }
           },
           "304": { "description": "The client's copy is current." },
-          "404": { "$ref": "#/components/responses/Error" }
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -208,7 +233,7 @@
               }
             }
           },
-          "403": { "$ref": "#/components/responses/Error" }
+          "403": { "$ref": "#/components/responses/Forbidden" }
         }
       }
     },
@@ -246,8 +271,11 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -338,8 +366,9 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -384,9 +413,12 @@
               }
             }
           },
+          "400": { "$ref": "#/components/responses/Error" },
           "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/Error" }
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -430,8 +462,12 @@
               }
             }
           },
+          "400": { "$ref": "#/components/responses/Error" },
           "401": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/Error" }
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -457,7 +493,9 @@
                 }
               }
             }
-          }
+          },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -487,8 +525,9 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -526,7 +565,7 @@
             }
           },
           "404": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/Error" }
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "post": {
@@ -576,8 +615,11 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/Error" }
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -604,7 +646,8 @@
                 }
               }
             }
-          }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -662,9 +705,12 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/Error" }
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -694,8 +740,9 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -726,7 +773,8 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -768,7 +816,11 @@
               }
             }
           },
-          "400": { "$ref": "#/components/responses/Error" }
+          "400": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -796,7 +848,8 @@
                 "schema": { "$ref": "#/components/schemas/Texts" }
               }
             }
-          }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -845,8 +898,9 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "post": {
@@ -897,9 +951,12 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -940,9 +997,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "patch": {
@@ -1002,10 +1060,13 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "delete": {
@@ -1043,10 +1104,11 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1102,9 +1164,10 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1168,10 +1231,13 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "delete": {
@@ -1216,9 +1282,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1248,8 +1315,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1297,10 +1366,13 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1329,8 +1401,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1361,7 +1435,8 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "patch": {
@@ -1387,7 +1462,9 @@
                   "language": { "type": "string" },
                   "time_zone": { "type": "string" },
                   "formats": { "type": "string" },
-                  "clock": { "type": "string" }
+                  "clock": {
+                    "enum": ["", "12h", "24h"]
+                  }
                 }
               }
             }
@@ -1411,8 +1488,11 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1459,10 +1539,12 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "409": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/Error" }
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1491,9 +1573,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1523,9 +1606,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1555,8 +1639,9 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1602,10 +1687,12 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "409": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/Error" }
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1635,8 +1722,9 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1674,9 +1762,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1724,7 +1813,8 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1754,7 +1844,9 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1793,8 +1885,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1826,8 +1920,9 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1859,8 +1954,9 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "post": {
@@ -1913,9 +2009,12 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -1956,9 +2055,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "patch": {
@@ -2014,10 +2114,13 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "delete": {
@@ -2055,10 +2158,11 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -2099,9 +2203,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "put": {
@@ -2165,10 +2270,13 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -2228,10 +2336,13 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -2286,7 +2397,8 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -2318,8 +2430,9 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "patch": {
@@ -2381,9 +2494,12 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -2433,8 +2549,11 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "409": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/Error" }
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -2489,8 +2608,9 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "post": {
@@ -2542,9 +2662,12 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -2574,8 +2697,9 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -2614,9 +2738,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -2686,8 +2811,9 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "post": {
@@ -2745,10 +2871,13 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -2779,7 +2908,8 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -2820,9 +2950,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "patch": {
@@ -2859,7 +2990,9 @@
                   "language": { "type": "string" },
                   "time_zone": { "type": "string" },
                   "formats": { "type": "string" },
-                  "clock": { "type": "string" }
+                  "clock": {
+                    "enum": ["", "12h", "24h"]
+                  }
                 }
               }
             }
@@ -2883,9 +3016,12 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "delete": {
@@ -2923,10 +3059,11 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -2958,8 +3095,9 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -3000,10 +3138,11 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -3044,9 +3183,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -3087,9 +3227,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "put": {
@@ -3153,9 +3294,12 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -3197,10 +3341,11 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         },
         "requestBody": {
           "required": false,
@@ -3255,9 +3400,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -3298,9 +3444,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "delete": {
@@ -3339,9 +3486,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -3388,9 +3536,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -3447,10 +3596,13 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -3533,8 +3685,9 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -3560,8 +3713,8 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "409": {
             "description": "The server runs without Asterisk (`asterisk_off`).",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -3570,6 +3723,7 @@
             "description": "The data does not make a valid configuration (`config_invalid`); nothing was written. `GET /api/pbx/status` names the fields.",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
+          "429": { "$ref": "#/components/responses/RateLimited" },
           "500": {
             "description": "The files could not be written (`write_failed`); the old ones stay.",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -3626,12 +3780,15 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "409": {
             "description": "The server runs without Asterisk (`asterisk_off`).",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
           "502": {
             "description": "Asterisk did not take the request (`restart_failed`).",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
@@ -3671,8 +3828,9 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "put": {
@@ -3740,8 +3898,9 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -3789,10 +3948,10 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "409": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
           "502": { "$ref": "#/components/responses/Error" }
         }
       }
@@ -3847,8 +4006,9 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -3891,8 +4051,9 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "409": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/Error" }
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -3922,9 +4083,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -3969,9 +4131,9 @@
           },
           "400": { "$ref": "#/components/responses/Error" },
           "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "409": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/Error" }
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -4022,9 +4184,9 @@
           },
           "400": { "$ref": "#/components/responses/Error" },
           "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "409": { "$ref": "#/components/responses/Error" },
-          "429": { "$ref": "#/components/responses/Error" }
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -4054,8 +4216,9 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "post": {
@@ -4104,9 +4267,10 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -4136,9 +4300,10 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -4192,9 +4357,10 @@
             }
           },
           "400": { "$ref": "#/components/responses/Error" },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
-          "404": { "$ref": "#/components/responses/Error" }
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       },
       "delete": {
@@ -4230,10 +4396,11 @@
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Error" },
-          "403": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
-          "409": { "$ref": "#/components/responses/Error" }
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     }
@@ -4259,7 +4426,66 @@
     },
     "responses": {
       "Error": {
-        "description": "An error, in the answer envelope.",
+        "description": "An error in the answer envelope; the operation's description says when.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "SignInRequired": {
+        "description": "No sign-in, or it ended. The codes: session_required (no session cookie and no API token), session_idle, session_expired and session_signed_out (the session ended), token_invalid (the API token is unknown, revoked or expired), impersonation_ended.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Refused. The shared codes: permission_denied (the account lacks the permission the operation's x-permission names, in the department the request is about), csrf_invalid (a browser's write without the CSRF token of its session in X-CSRF-Token), address_not_allowed (the console's allow list does not take the address), token_read_only and token_not_allowed (an API token that may not do this), second_factor_enrolment_required, step_up_required (prove the password again with POST /api/auth/step-up first), not_while_impersonating. An operation's description names codes of its own.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Too many requests. Every /api route counts against the limit per address (signed out) or per person (signed in); sign-in, codes and password changes have limits of their own. The codes: rate_limited, login_rate_limited, second_factor_rate_limited, password_change_rate_limited, address_blocked, account_locked.",
+        "headers": {
+          "Retry-After": {
+            "description": "Seconds until a request may be sent again.",
+            "required": true,
+            "schema": { "type": "integer", "minimum": 0 }
+          },
+          "RateLimit-Limit": {
+            "description": "The limit of the window.",
+            "schema": { "type": "integer" }
+          },
+          "RateLimit-Remaining": {
+            "description": "Requests left in the window.",
+            "schema": { "type": "integer" }
+          },
+          "RateLimit-Reset": {
+            "description": "Seconds until the window ends.",
+            "schema": { "type": "integer" }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "PayloadTooLarge": {
+        "description": "The body is larger than the server takes (code body_too_large).",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "UnsupportedMediaType": {
+        "description": "A write to /api with a body that is not JSON (code json_required).",
         "content": {
           "application/json": {
             "schema": { "$ref": "#/components/schemas/Error" }
@@ -4268,6 +4494,32 @@
       }
     },
     "schemas": {
+      "Page": {
+        "type": "object",
+        "description": "The list rule. Every list answers one page: its items, how many there are in all, and the limit and offset that picked them. A list that takes limit and offset as query parameters reads them with these meanings; limit is 1 to the route's maximum, offset 0 or more.",
+        "required": ["items", "total", "limit", "offset"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "The items of this page, in the list's order."
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many items there are in all."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The most items this page holds."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many items come before this page."
+          }
+        }
+      },
       "Error": {
         "type": "object",
         "required": ["success", "error"],
@@ -4347,7 +4599,7 @@
           "role_label": { "type": "string" }
         }
       },
-      "User": {
+      "UserFields": {
         "description": "An account. It never carries a password hash, a second-factor secret or recovery codes.",
         "type": "object",
         "required": [
@@ -4374,9 +4626,11 @@
           "created_at",
           "updated_at"
         ],
-        "additionalProperties": false,
         "properties": {
-          "id": { "type": "string", "description": "An id: digits as text." },
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
           "username": { "type": "string" },
           "display_name": { "type": "string" },
           "email": { "type": "string" },
@@ -4427,19 +4681,24 @@
           }
         }
       },
+      "User": {
+        "allOf": [
+          { "$ref": "#/components/schemas/UserFields" }
+        ],
+        "description": "An account as the API shows it.",
+        "unevaluatedProperties": false
+      },
       "UserPage": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Page" }
+        ],
         "type": "object",
-        "required": ["items", "total", "limit", "offset"],
-        "additionalProperties": false,
         "properties": {
           "items": {
-            "type": "array",
             "items": { "$ref": "#/components/schemas/User" }
-          },
-          "total": { "type": "integer" },
-          "limit": { "type": "integer" },
-          "offset": { "type": "integer" }
-        }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "PasswordLink": {
         "type": "object",
@@ -4486,37 +4745,37 @@
       },
       "Me": {
         "allOf": [
-          { "$ref": "#/components/schemas/User" },
-          {
-            "type": "object",
-            "required": [
-              "recovery_codes_left",
-              "must_enrol",
-              "second_factor_methods",
-              "passkeys_available",
-              "passkey_rp_id"
-            ],
-            "properties": {
-              "recovery_codes_left": { "type": "integer" },
-              "must_enrol": { "type": "boolean" },
-              "second_factor_methods": {
-                "type": "array",
-                "items": {
-                  "enum": ["totp", "passkey"]
-                },
-                "description": "The second-factor methods that are on, besides recovery codes."
-              },
-              "passkeys_available": {
-                "type": "boolean",
-                "description": "Passkeys work at this address: a host name with HTTPS, or localhost, and the public address's host when one is set."
-              },
-              "passkey_rp_id": {
-                "type": "string",
-                "description": "The domain passkeys are made for here; empty when they do not work."
-              }
-            }
+          { "$ref": "#/components/schemas/UserFields" }
+        ],
+        "description": "Your own account: an account with what only its owner sees.",
+        "type": "object",
+        "required": [
+          "recovery_codes_left",
+          "must_enrol",
+          "second_factor_methods",
+          "passkeys_available",
+          "passkey_rp_id"
+        ],
+        "properties": {
+          "recovery_codes_left": { "type": "integer" },
+          "must_enrol": { "type": "boolean" },
+          "second_factor_methods": {
+            "type": "array",
+            "items": {
+              "enum": ["totp", "passkey"]
+            },
+            "description": "The second-factor methods that are on, besides recovery codes."
+          },
+          "passkeys_available": {
+            "type": "boolean",
+            "description": "Passkeys work at this address: a host name with HTTPS, or localhost, and the public address's host when one is set."
+          },
+          "passkey_rp_id": {
+            "type": "string",
+            "description": "The domain passkeys are made for here; empty when they do not work."
           }
-        ]
+        },
+        "unevaluatedProperties": false
       },
       "Department": {
         "type": "object",
@@ -4557,18 +4816,16 @@
         }
       },
       "DepartmentPage": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Page" }
+        ],
         "type": "object",
-        "required": ["items", "total", "limit", "offset"],
-        "additionalProperties": false,
         "properties": {
           "items": {
-            "type": "array",
             "items": { "$ref": "#/components/schemas/Department" }
-          },
-          "total": { "type": "integer" },
-          "limit": { "type": "integer" },
-          "offset": { "type": "integer" }
-        }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "Member": {
         "type": "object",
@@ -4593,18 +4850,16 @@
         }
       },
       "MemberPage": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Page" }
+        ],
         "type": "object",
-        "required": ["items", "total", "limit", "offset"],
-        "additionalProperties": false,
         "properties": {
           "items": {
-            "type": "array",
             "items": { "$ref": "#/components/schemas/Member" }
-          },
-          "total": { "type": "integer" },
-          "limit": { "type": "integer" },
-          "offset": { "type": "integer" }
-        }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "MemberSet": {
         "type": "object",
@@ -4655,18 +4910,16 @@
         }
       },
       "RolePage": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Page" }
+        ],
         "type": "object",
-        "required": ["items", "total", "limit", "offset"],
-        "additionalProperties": false,
         "properties": {
           "items": {
-            "type": "array",
             "items": { "$ref": "#/components/schemas/Role" }
-          },
-          "total": { "type": "integer" },
-          "limit": { "type": "integer" },
-          "offset": { "type": "integer" }
-        }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "CatalogEntry": {
         "type": "object",
@@ -4755,18 +5008,16 @@
         }
       },
       "SessionPage": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Page" }
+        ],
         "type": "object",
-        "required": ["items", "total", "limit", "offset"],
-        "additionalProperties": false,
         "properties": {
           "items": {
-            "type": "array",
             "items": { "$ref": "#/components/schemas/Session" }
-          },
-          "total": { "type": "integer" },
-          "limit": { "type": "integer" },
-          "offset": { "type": "integer" }
-        }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "Ended": {
         "type": "object",
@@ -4816,18 +5067,16 @@
         }
       },
       "TokenPage": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Page" }
+        ],
         "type": "object",
-        "required": ["items", "total", "limit", "offset"],
-        "additionalProperties": false,
         "properties": {
           "items": {
-            "type": "array",
             "items": { "$ref": "#/components/schemas/Token" }
-          },
-          "total": { "type": "integer" },
-          "limit": { "type": "integer" },
-          "offset": { "type": "integer" }
-        }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "TokenCreated": {
         "type": "object",
@@ -4901,18 +5150,16 @@
         }
       },
       "AuditPage": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Page" }
+        ],
         "type": "object",
-        "required": ["items", "total", "limit", "offset"],
-        "additionalProperties": false,
         "properties": {
           "items": {
-            "type": "array",
             "items": { "$ref": "#/components/schemas/AuditEntry" }
-          },
-          "total": { "type": "integer" },
-          "limit": { "type": "integer" },
-          "offset": { "type": "integer" }
-        }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "AuthState": {
         "type": "object",
@@ -5452,41 +5699,29 @@
         }
       },
       "NotificationPage": {
-        "type": "object",
-        "required": [
-          "items",
-          "total",
-          "limit",
-          "offset",
-          "unread"
+        "allOf": [
+          { "$ref": "#/components/schemas/Page" }
         ],
-        "additionalProperties": false,
+        "type": "object",
+        "required": ["unread"],
         "properties": {
           "items": {
-            "type": "array",
             "items": { "$ref": "#/components/schemas/Notification" }
           },
-          "total": { "type": "integer" },
-          "limit": { "type": "integer" },
-          "offset": { "type": "integer" },
           "unread": { "type": "integer" }
-        }
+        },
+        "unevaluatedProperties": false
       },
       "SearchPage": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Page" }
+        ],
         "type": "object",
-        "required": ["items", "total", "limit", "offset"],
-        "additionalProperties": false,
         "properties": {
           "items": {
-            "type": "array",
             "items": {
               "type": "object",
-              "required": [
-                "title",
-                "sub",
-                "href",
-                "icon"
-              ],
+              "required": ["title", "sub", "href", "icon"],
               "additionalProperties": false,
               "properties": {
                 "title": { "type": "string" },
@@ -5495,34 +5730,33 @@
                 "icon": { "type": "string" }
               }
             }
-          },
-          "total": { "type": "integer" },
-          "limit": { "type": "integer" },
-          "offset": { "type": "integer" }
-        }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "AvatarPage": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Page" }
+        ],
         "type": "object",
-        "required": ["items", "total", "limit", "offset"],
-        "additionalProperties": false,
         "properties": {
           "items": {
-            "type": "array",
             "items": {
               "type": "object",
               "required": ["id", "username", "avatar_version"],
               "additionalProperties": false,
               "properties": {
-                "id": { "type": "string", "description": "An id: digits as text." },
+                "id": {
+                  "type": "string",
+                  "description": "An id: digits as text."
+                },
                 "username": { "type": "string" },
                 "avatar_version": { "type": "string" }
               }
             }
-          },
-          "total": { "type": "integer" },
-          "limit": { "type": "integer" },
-          "offset": { "type": "integer" }
-        }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "PBXStatus": {
         "type": "object",
@@ -5811,18 +6045,12 @@
         }
       },
       "OutboxPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
         "type": "object",
-        "required": ["items", "total", "limit", "offset"],
-        "additionalProperties": false,
         "properties": {
-          "items": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/OutboxEntry" }
-          },
-          "total": { "type": "integer" },
-          "limit": { "type": "integer" },
-          "offset": { "type": "integer" }
-        }
+          "items": { "items": { "$ref": "#/components/schemas/OutboxEntry" } }
+        },
+        "unevaluatedProperties": false
       },
       "Passkey": {
         "type": "object",
@@ -5861,18 +6089,12 @@
         }
       },
       "PasskeyPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
         "type": "object",
-        "required": ["items", "total", "limit", "offset"],
-        "additionalProperties": false,
         "properties": {
-          "items": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/Passkey" }
-          },
-          "total": { "type": "integer" },
-          "limit": { "type": "integer" },
-          "offset": { "type": "integer" }
-        }
+          "items": { "items": { "$ref": "#/components/schemas/Passkey" } }
+        },
+        "unevaluatedProperties": false
       },
       "PasskeyAdded": {
         "type": "object",

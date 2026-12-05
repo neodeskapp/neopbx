@@ -1,0 +1,206 @@
+{
+ "id": "GET /api/i18n/languages",
+ "request": {
+  "method": "GET",
+  "path": "/api/i18n/languages"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out",
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "default": "en",
+      "languages": [
+       {
+        "code": "en",
+        "name": "English",
+        "native_name": "English",
+        "rtl": false
+       },
+       {
+        "code": "de",
+        "name": "German",
+        "native_name": "Deutsch",
+        "rtl": false
+       },
+       {
+        "code": "ar",
+        "name": "Arabic",
+        "native_name": "العربية",
+        "rtl": true
+       },
+       {
+        "code": "cs",
+        "name": "Czech",
+        "native_name": "Čeština",
+        "rtl": false
+       },
+       {
+        "code": "da",
+        "name": "Danish",
+        "native_name": "Dansk",
+        "rtl": false
+       },
+       {
+        "code": "es",
+        "name": "Spanish",
+        "native_name": "Español",
+        "rtl": false
+       },
+       {
+        "code": "fi",
+        "name": "Finnish",
+        "native_name": "Suomi",
+        "rtl": false
+       },
+       {
+        "code": "fr",
+        "name": "French",
+        "native_name": "Français",
+        "rtl": false
+       },
+       {
+        "code": "hi",
+        "name": "Hindi",
+        "native_name": "हिन्दी",
+        "rtl": false
+       },
+       {
+        "code": "hu",
+        "name": "Hungarian",
+        "native_name": "Magyar",
+        "rtl": false
+       },
+       {
+        "code": "id",
+        "name": "Indonesian",
+        "native_name": "Bahasa Indonesia",
+        "rtl": false
+       },
+       {
+        "code": "it",
+        "name": "Italian",
+        "native_name": "Italiano",
+        "rtl": false
+       },
+       {
+        "code": "ja",
+        "name": "Japanese",
+        "native_name": "日本語",
+        "rtl": false
+       },
+       {
+        "code": "ko",
+        "name": "Korean",
+        "native_name": "한국어",
+        "rtl": false
+       },
+       {
+        "code": "nb",
+        "name": "Norwegian",
+        "native_name": "Norsk",
+        "rtl": false
+       },
+       {
+        "code": "nl",
+        "name": "Dutch",
+        "native_name": "Nederlands",
+        "rtl": false
+       },
+       {
+        "code": "pl",
+        "name": "Polish",
+        "native_name": "Polski",
+        "rtl": false
+       },
+       {
+        "code": "pt",
+        "name": "Portuguese",
+        "native_name": "Português",
+        "rtl": false
+       },
+       {
+        "code": "ro",
+        "name": "Romanian",
+        "native_name": "Română",
+        "rtl": false
+       },
+       {
+        "code": "sv",
+        "name": "Swedish",
+        "native_name": "Svenska",
+        "rtl": false
+       },
+       {
+        "code": "th",
+        "name": "Thai",
+        "native_name": "ไทย",
+        "rtl": false
+       },
+       {
+        "code": "tr",
+        "name": "Turkish",
+        "native_name": "Türkçe",
+        "rtl": false
+       },
+       {
+        "code": "uk",
+        "name": "Ukrainian",
+        "native_name": "Українська",
+        "rtl": false
+       },
+       {
+        "code": "vi",
+        "name": "Vietnamese",
+        "native_name": "Tiếng Việt",
+        "rtl": false
+       },
+       {
+        "code": "zh",
+        "name": "Chinese",
+        "native_name": "中文",
+        "rtl": false
+       },
+       {
+        "code": "zh-TW",
+        "name": "Chinese (Traditional)",
+        "native_name": "繁體中文",
+        "rtl": false
+       }
+      ]
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

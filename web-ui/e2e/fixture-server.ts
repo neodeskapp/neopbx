@@ -142,7 +142,9 @@ function staticFile(res: http.ServerResponse, pathname: string): void {
 
 const server = http.createServer((req, res) => {
 	const url = new URL(req.url ?? '/', 'http://localhost');
-	if (url.pathname === '/health') return send(res, 200, TYPES['.txt']!, 'ok');
+	// As the server answers it; the browser tests wait for it
+	if (url.pathname === '/api/health')
+		return send(res, 200, TYPES['.json']!, JSON.stringify({ success: true, data: { status: 'ok' } }));
 	if (url.pathname === '/console-boot.js') return send(res, 200, TYPES['.js']!, bootScript(langOf(req)));
 	if (url.pathname === '/css/branding.css') return send(res, 200, TYPES['.css']!, brandingCss());
 	if (url.pathname === '/branding/favicon.svg')

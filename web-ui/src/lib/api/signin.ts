@@ -169,7 +169,7 @@ export async function confirmTotp(code: string): Promise<string[]> {
 }
 
 /** GET /api/i18n/languages (Languages) */
-const Languages = v.object({
+export const Languages = v.object({
 	languages: v.array(
 		v.object({ code: v.string(), name: v.string(), native_name: v.string(), rtl: v.boolean() })
 	),

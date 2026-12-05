@@ -1,11 +1,11 @@
 #!/bin/bash
-# Checks a running Asterisk from inside its container: the version, that every
-# module of the shipped list runs, that no module failed to load, that ARI
-# answers its user and refuses a wrong password, and that the PJSIP transports
-# are bound.
+# Checks the copyright banner and version of a running Asterisk from inside
+# its container. Checks that every listed module runs, ARI answers its user
+# and refuses a wrong password, and the PJSIP transports are bound.
 #
-# Usage: check.sh [--start]
-#   --start   start Asterisk before checking the running instance
+# Usage: check.sh [--start | startup-log]
+#   --start       start Asterisk before checking the running instance
+#   startup-log   captured startup output (default /tmp/asterisk.out)
 #
 # Needs only bash and coreutils, so it runs in the plain distribution images
 # and in the slim runtime image alike. The configuration is the one in
@@ -29,8 +29,10 @@ rx() {
 	timeout 20 "$ast" -C /etc/asterisk/asterisk.conf -rx "$1" 2>&1
 }
 
-if [ "${1:-}" = "--start" ]; then
-	"$ast" -C /etc/asterisk/asterisk.conf -f > /tmp/asterisk.out 2>&1 &
+startup_log=${1:-/tmp/asterisk.out}
+if [ "$startup_log" = "--start" ]; then
+	startup_log=/tmp/asterisk.out
+	"$ast" -C /etc/asterisk/asterisk.conf -f -n > "$startup_log" 2>&1 &
 fi
 
 # Wait until the control socket answers and every module is loaded.
@@ -42,10 +44,45 @@ for _ in $(seq 1 60); do
 done
 if ! rx 'core waitfullybooted' | grep -q 'fully booted'; then
 	echo "FAIL: Asterisk did not finish starting"
-	cat /tmp/asterisk.out 2>/dev/null | tail -40
+	tail -40 "$startup_log" 2>/dev/null
 	tail -40 "$log" 2>/dev/null
 	exit 1
 fi
+
+# sources.txt records the manifest rules that matched the installed ELF files.
+# The first source is the library's own package, before any Built-Using entries.
+lgpl_libraries=$(awk '/[ (]LGPL-/ {
+	sub(/^ubuntu:/, "", $3)
+	sub(/=.*/, "", $3)
+	print $3
+}' "$prefix/share/neopbx/sources.txt" | sort -u)
+if [ -z "$lgpl_libraries" ]; then
+	fail "the tarball manifest lists no LGPL libraries"
+fi
+
+check_banner() {
+	local where=$1 output=$2 library notices
+	notices=$(grep -F 'GNU Lesser General Public License' <<<"$output" |
+		grep -F "$prefix/share/licenses/")
+	for library in $lgpl_libraries; do
+		grep -Fq "Includes $library, Copyright " <<<"$notices" ||
+			fail "$where banner lacks the LGPL notice for $library"
+	done
+}
+
+before=$failed
+if startup=$(cat "$startup_log"); then
+	check_banner startup "$startup"
+else
+	fail "could not read Asterisk's startup output"
+fi
+if remote=$(timeout 20 "$ast" -C /etc/asterisk/asterisk.conf -r -n 2>&1 <<<'quit'); then
+	check_banner 'remote console' "$remote"
+else
+	fail "could not open and quit the remote console"
+	echo "$remote"
+fi
+[ "$failed" = "$before" ] && echo "banners: startup and remote console name the LGPL libraries"
 
 version=$(rx 'core show version')
 echo "$version"

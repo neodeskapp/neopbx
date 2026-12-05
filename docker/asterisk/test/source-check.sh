@@ -110,7 +110,8 @@ if [ -n "$image" ]; then
 	# The image's tree is the tarball's, and the image's ELF files outside
 	# it with the Debian package and the sources each comes from.
 	prefix=$(get prefix)
-	docker run --rm --user 0 --entrypoint bash \
+	name=${ASTERISK_TEST_CONTAINER_PREFIX:-neopbx-asterisk-build-}source-check-$$
+	docker run --rm --name "$name" --user 0 --entrypoint bash \
 		-v "$info:/mnt/buildinfo.txt:ro" "$image" -euo pipefail -c '
 		cmp -s /mnt/buildinfo.txt "$0/share/neopbx/buildinfo.txt" || { echo "buildinfo-differs - -"; exit 0; }
 		(cd "$0" && awk "{ print \$2 \"  \" \$1 }" share/neopbx/sources.txt | sha256sum -c --quiet -) > /dev/null 2>&1 ||
