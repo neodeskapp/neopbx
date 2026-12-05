@@ -1,0 +1,35 @@
+{
+ "id": "console/favicon",
+ "request": {
+  "method": "GET",
+  "path": "/branding/favicon.svg"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-cache",
+    "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    "content-type": "image/svg+xml",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "bytes",
+    "type": "image/svg+xml",
+    "length": 1007,
+    "sha256": "65f2a8bfdd36f6c22d9b746c7418281a610d49ca031e1bbf31d1b7c54de53a72",
+    "head": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#141616\"/><g transform=\"translate(32 32) scale(.66) translate(-32 -32)\"><path fill=\"#58a6ff\" d=\"M24.587 31A19.211 19.211 0 0 0 33 39.415L32.999 46.901A7.187 7.187 0 0 1 25.812 54L17.099 53.999A7.18"
+   }
+  }
+ ]
+}

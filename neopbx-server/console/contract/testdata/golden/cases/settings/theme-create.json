@@ -1,0 +1,166 @@
+{
+ "id": "settings/theme-create",
+ "request": {
+  "method": "POST",
+  "path": "/api/settings/appearance/themes",
+  "body": {
+   "dark": {
+    "accentBlue": "#58a6ff",
+    "accentGreen": "#72c98c",
+    "accentPurple": "#a9bcc4",
+    "accentRed": "#ff8f80",
+    "accentYellow": "#e3b85a",
+    "bgElevated": "#1f2323",
+    "bgPrimary": "#141616",
+    "bgSecondary": "#1b1e1e",
+    "bgTertiary": "#262a2a",
+    "borderPrimary": "#6a7474",
+    "borderSecondary": "#2c3131",
+    "textPrimary": "#e4e7e7",
+    "textSecondary": "#a3abad"
+   },
+   "light": {
+    "accentBlue": "#1b62cf",
+    "accentGreen": "#1c793b",
+    "accentPurple": "#4a5a62",
+    "accentRed": "#b3261e",
+    "accentYellow": "#875b00",
+    "bgElevated": "#ffffff",
+    "bgPrimary": "#ffffff",
+    "bgSecondary": "#f3f4f4",
+    "bgTertiary": "#e8ebeb",
+    "borderPrimary": "#7e888b",
+    "borderSecondary": "#dde1e2",
+    "textPrimary": "#1b1e1f",
+    "textSecondary": "#566064"
+   },
+   "name": "Contract sand"
+  }
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 201,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "created_at": "<time>",
+      "dark": {
+       "accentBlue": "#58a6ff",
+       "accentGreen": "#72c98c",
+       "accentPurple": "#a9bcc4",
+       "accentRed": "#ff8f80",
+       "accentYellow": "#e3b85a",
+       "bgElevated": "#1f2323",
+       "bgPrimary": "#141616",
+       "bgSecondary": "#1b1e1e",
+       "bgTertiary": "#262a2a",
+       "borderPrimary": "#6a7474",
+       "borderSecondary": "#2c3131",
+       "textPrimary": "#e4e7e7",
+       "textSecondary": "#a3abad"
+      },
+      "id": "{theme_id}",
+      "light": {
+       "accentBlue": "#1b62cf",
+       "accentGreen": "#1c793b",
+       "accentPurple": "#4a5a62",
+       "accentRed": "#b3261e",
+       "accentYellow": "#875b00",
+       "bgElevated": "#ffffff",
+       "bgPrimary": "#ffffff",
+       "bgSecondary": "#f3f4f4",
+       "bgTertiary": "#e8ebeb",
+       "borderPrimary": "#7e888b",
+       "borderSecondary": "#dde1e2",
+       "textPrimary": "#1b1e1f",
+       "textSecondary": "#566064"
+      },
+      "name": "Contract sand",
+      "updated_at": "<time>"
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}
