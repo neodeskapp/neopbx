@@ -99,7 +99,7 @@ Renewal and failures:
 Try a new setup against `letsencrypt-staging` first: its certificates are not trusted, and its
 limits are much higher. When the staging order works, set the directory to `letsencrypt`; the
 server then orders the trusted certificate by itself. Check it with `neopbx local cert status`:
-the issuer of a staging certificate starts with `(STAGING)`.
+the issuer of a staging certificate names `(STAGING)`.
 
 ## HTTPS
 
