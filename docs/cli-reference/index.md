@@ -41,10 +41,16 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [call-rules](call-rules.md) | Inbound and outbound rules, blocked numbers and refused ranges, with the dry run of a number. | 17 |
 | [emergency](emergency.md) | The emergency route and the calling settings: country, area code, journal retention. | 6 |
 | [calls](calls.md) | The call journal, the calls up now, and making, holding, transferring, merging and ending calls. | 11 |
+| [queues](queues.md) | Call queues: callers wait with music while agents are offered their calls. | 12 |
+| [ring-groups](ring-groups.md) | Ring groups: a number that rings its members by a strategy. | 5 |
+| [paging-groups](paging-groups.md) | Paging groups: a number that speaks through its members' phones, one way. | 5 |
+| [intercom](intercom.md) | Intercom: the code that calls an extension and lets it answer by itself. | 2 |
+| [statuses](statuses.md) | Statuses of extensions: available, away, do not disturb and two of your own, with a message and an end. | 6 |
+| [forwarding](forwarding.md) | Where an extension's calls go per status on no answer, busy and not registered, its exceptions and its status schedule. | 9 |
+| [dial-codes](dial-codes.md) | The dial codes phones use to start features, such as *32 for do not disturb. | 2 |
 | [presence](presence.md) | BLF and presence: what extensions are doing right now. | 2 |
-| [parking](parking.md) | Shared parking slots, the calls parked on them, and parking and retrieving calls. | 9 |
-| [conferences](conferences.md) | Audio conference rooms, who is in them, and the moderator's actions. | 12 |
-| [hot-desking](hot-desking.md) | Shared desk phones people log in at with a dial code and their PIN. | 10 |
+| [office-hours](office-hours.md) | Office hours: weekly hours, breaks, holidays and public holiday sets, opened or closed by hand. | 10 |
+| [ivr-menus](ivr-menus.md) | Digital receptionists: IVR menus with greetings, keys and office hours. | 8 |
 
 ## Commands of the command line itself
 

@@ -77,6 +77,13 @@ type Options struct {
 	// RingTimeout is the engine's ring time when a user has none. Zero
 	// means the engine's default.
 	RingTimeout time.Duration
+	// Destinations is the engine's registry of destination kinds; nil
+	// gives the engine its default (an extension rings its devices).
+	// Later features (statuses, ring groups, queues) register their
+	// resolvers in it.
+	Destinations *engine.Destinations
+	// DialCodes runs dial codes; nil means none.
+	DialCodes *engine.DialCodes
 	// Pickup sets the engine's pickup codes; the zero value turns them
 	// off.
 	Pickup engine.Pickup
@@ -84,6 +91,9 @@ type Options struct {
 	// does, ConnectionRestored and EndpointStateChange included. It must
 	// not block.
 	Observe func(asterisk.Event)
+	// Resolvers are the destination kinds of later features (IVR menus,
+	// ring groups, queues) besides the extension, by kind.
+	Resolvers map[engine.DestinationKind]engine.Resolver
 	// Tune, when set, changes the engine's configuration before the engine
 	// is made: later parts add their destination kinds, parking and
 	// conference rooms there.
@@ -339,17 +349,33 @@ func New(o Options) (*Service, error) {
 	if o.Directory != nil {
 		dir = o.Directory
 	}
+	// Resolvers join the registry the caller gave, or one of their own.
+	dests := o.Destinations
+	if len(o.Resolvers) > 0 {
+		if dests == nil {
+			ring := o.RingTimeout
+			if ring <= 0 {
+				ring = 30 * time.Second
+			}
+			dests = engine.NewDestinations(ring)
+		}
+		for kind, r := range o.Resolvers {
+			dests.Register(kind, r)
+		}
+	}
 	ecfg := engine.Config{
-		Features:    o.Features,
-		Asterisk:    s.tap,
-		Routing:     o.Routing,
-		TrunkDown:   s.trunkDown,
-		Directory:   dir,
-		Journal:     o.Journal,
-		Sink:        o.Sink,
-		Clock:       o.Clock,
-		RingTimeout: o.RingTimeout,
-		Pickup:      o.Pickup,
+		Destinations: dests,
+		Features:     o.Features,
+		Asterisk:     s.tap,
+		Routing:      o.Routing,
+		TrunkDown:    s.trunkDown,
+		Directory:    dir,
+		Journal:      o.Journal,
+		Sink:         o.Sink,
+		Clock:        o.Clock,
+		RingTimeout:  o.RingTimeout,
+		Pickup:       o.Pickup,
+		DialCodes:    o.DialCodes,
 	}
 	if o.Tune != nil {
 		o.Tune(&ecfg)

@@ -1,0 +1,119 @@
+{
+  "id": "nl",
+  "country": "NL",
+  "name": {
+    "en": "Netherlands",
+    "nl": "Nederland"
+  },
+  "sources": [
+    "Algemene termijnenwet, artikel 3, https://wetten.overheid.nl/BWBR0002448, and Rijksoverheid: officiële feestdagen, https://www.rijksoverheid.nl/onderwerpen/feestdagen"
+  ],
+  "holidays": [
+    {
+      "key": "new_year",
+      "name": {
+        "en": "New Year's Day",
+        "nl": "Nieuwjaarsdag"
+      },
+      "rule": {
+        "month": 1,
+        "day": 1
+      }
+    },
+    {
+      "key": "easter_sunday",
+      "name": {
+        "en": "Easter Sunday",
+        "nl": "Eerste Paasdag"
+      },
+      "rule": {
+        "easter": 0
+      }
+    },
+    {
+      "key": "easter_monday",
+      "name": {
+        "en": "Easter Monday",
+        "nl": "Tweede Paasdag"
+      },
+      "rule": {
+        "easter": 1
+      }
+    },
+    {
+      "key": "kings_day",
+      "name": {
+        "en": "King's Day",
+        "nl": "Koningsdag"
+      },
+      "rule": {
+        "month": 4,
+        "day": 27,
+        "observed": "sunday_before"
+      }
+    },
+    {
+      "key": "liberation_day",
+      "name": {
+        "en": "Liberation Day",
+        "nl": "Bevrijdingsdag"
+      },
+      "rule": {
+        "month": 5,
+        "day": 5
+      }
+    },
+    {
+      "key": "ascension",
+      "name": {
+        "en": "Ascension Day",
+        "nl": "Hemelvaartsdag"
+      },
+      "rule": {
+        "easter": 39
+      }
+    },
+    {
+      "key": "whit_sunday",
+      "name": {
+        "en": "Whit Sunday",
+        "nl": "Eerste Pinksterdag"
+      },
+      "rule": {
+        "easter": 49
+      }
+    },
+    {
+      "key": "whit_monday",
+      "name": {
+        "en": "Whit Monday",
+        "nl": "Tweede Pinksterdag"
+      },
+      "rule": {
+        "easter": 50
+      }
+    },
+    {
+      "key": "christmas",
+      "name": {
+        "en": "Christmas Day",
+        "nl": "Eerste Kerstdag"
+      },
+      "rule": {
+        "month": 12,
+        "day": 25
+      }
+    },
+    {
+      "key": "boxing_day",
+      "name": {
+        "en": "Second Day of Christmas",
+        "nl": "Tweede Kerstdag"
+      },
+      "rule": {
+        "month": 12,
+        "day": 26
+      }
+    }
+  ]
+}

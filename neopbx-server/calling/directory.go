@@ -17,6 +17,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 )
 
 // Directory is the engine's directory and routing data, read from the
@@ -56,6 +57,9 @@ var ErrNotLoaded = errors.New("calling: the directory has not been read yet")
 
 // snapshot is one reading of the tables.
 type snapshot struct {
+	// others are the internal numbers of kinds other than extensions
+	// (IVR menus, office hours codes, ring groups, queues, ...).
+	others     map[string]engine.Ref
 	extensions map[string]engine.Extension
 	devices    map[string]engine.Device
 	byNumber   map[string]string
@@ -233,7 +237,8 @@ var (
 	_ engine.RoutingSource = (*View)(nil)
 )
 
-// ResolveNumber finds the extension with a number.
+// ResolveNumber finds what owns a number: an extension, or a record of a
+// kind a later feature registered.
 func (v *View) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
 	return resolveNumber(v.snap, number)
 }
@@ -256,7 +261,8 @@ func (v *View) Devices(ctx context.Context, extensionID string) ([]engine.Device
 // Routing returns the routing data.
 func (v *View) Routing(context.Context) (*engine.Routing, error) { return v.snap.routing, nil }
 
-// ResolveNumber finds the extension with a number.
+// ResolveNumber finds what owns a number: an extension, or a record of a
+// kind a later feature registered.
 func (d *Directory) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
 	snap, err := d.current(ctx)
 	if err != nil {
@@ -292,6 +298,19 @@ func (d *Directory) Devices(ctx context.Context, extensionID string) ([]engine.D
 	return devicesOf(snap, extensionID), nil
 }
 
+// Extensions lists the extensions that are on, by number.
+func (d *Directory) Extensions(ctx context.Context) ([]engine.Extension, error) {
+	snap, err := d.current(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]engine.Extension, 0, len(snap.extensions))
+	for _, id := range sortedIDs(snap.extensions) {
+		out = append(out, snap.extensions[id])
+	}
+	return out, nil
+}
+
 // Routing returns the routing data.
 func (d *Directory) Routing(ctx context.Context) (*engine.Routing, error) {
 	snap, err := d.current(ctx)
@@ -304,6 +323,9 @@ func (d *Directory) Routing(ctx context.Context) (*engine.Routing, error) {
 func resolveNumber(snap *snapshot, number string) (engine.Destination, error) {
 	id, ok := snap.byNumber[number]
 	if !ok {
+		if ref, ok := snap.others[number]; ok {
+			return engine.Destination{Kind: ref.Kind, ID: ref.ID, Number: number}, nil
+		}
 		return engine.Destination{}, engine.ErrUnknown
 	}
 	u := snap.extensions[id]
@@ -364,10 +386,39 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
-	snap := &snapshot{extensions: map[string]engine.Extension{}, devices: map[string]engine.Device{}, byNumber: map[string]string{}}
+	snap := &snapshot{extensions: map[string]engine.Extension{}, devices: map[string]engine.Device{}, byNumber: map[string]string{},
+		others: map[string]engine.Ref{}}
 	r := &engine.Routing{Plan: plan, AreaCode: areaCode, MultiCompany: multi, Trunks: map[string]engine.Trunk{},
-		DIDs: map[string]engine.DID{}, DepartmentEmergency: map[string]engine.EmergencyRoute{}}
+		DIDs: map[string]engine.DID{}, DepartmentEmergency: map[string]engine.EmergencyRoute{}, Hours: s.schedules}
 	snap.routing = r
+
+	// The numbers of other kinds resolve to their destination; the
+	// engine's registry finds the application.
+	rows, err := q.Query(ctx, `SELECT number, kind, owner_id FROM numbers WHERE kind <> ?`, KindExtension)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var number, kind string
+		var owner int64
+		if err := rows.Scan(&number, &kind, &owner); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		snap.others[number] = engine.Ref{Kind: engine.DestinationKind(kind), ID: idText(owner)}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	// The feature codes of office hours (*31*<code> and the rest).
+	scheds, _, err := schedules.List(ctx, q, all, 0, 1000000, 0)
+	if err != nil {
+		return nil, err
+	}
+	for number, ref := range schedules.CodeNumbers(scheds) {
+		snap.others[number] = ref
+	}
 
 	exts, _, err := ListExtensions(ctx, q, all, ExtensionFilter{}, 1000000, 0)
 	if err != nil {
@@ -386,7 +437,6 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 		snap.byNumber[x.Number] = u.ID
 		snap.model.extensions = append(snap.model.extensions, u)
 	}
-
 	emergency, err := GetEmergency(ctx, q)
 	if err != nil {
 		return nil, err
@@ -408,7 +458,7 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 	didsOf := map[int64][]string{}
 	for _, d := range dids {
 		didsOf[d.TrunkID] = append(didsOf[d.TrunkID], d.Number)
-		ed := engine.DID{Number: d.Number, TrunkID: idText(d.TrunkID), DepartmentID: idText(d.DepartmentID)}
+		ed := engine.DID{Number: d.Number, TrunkID: idText(d.TrunkID), DepartmentID: idText(d.DepartmentID), Hours: d.OfficeHours.Engine()}
 		if d.Destination != nil {
 			ed.Destination = engine.Ref{Kind: engine.DestinationKind(d.Destination.Kind), ID: d.Destination.ID}
 		}
@@ -577,7 +627,7 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 	}
 	for _, rule := range inbound {
 		r.Inbound = append(r.Inbound, engine.InboundRule{ID: idText(rule.ID), DID: didNumber[rule.DIDID], Pattern: rule.CallerPattern,
-			Schedule: rule.ScheduleID, Destination: engine.Ref{Kind: engine.DestinationKind(rule.Destination.Kind), ID: rule.Destination.ID}})
+			Hours: rule.OfficeHours.Engine(), Destination: engine.Ref{Kind: engine.DestinationKind(rule.Destination.Kind), ID: rule.Destination.ID}})
 	}
 	outbound, _, err := ListOutboundRules(ctx, q, all, 100000, 0)
 	if err != nil {

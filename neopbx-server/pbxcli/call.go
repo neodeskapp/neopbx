@@ -222,8 +222,46 @@ func contains(list []string, s string) bool {
 	return false
 }
 
+// readFDSecrets reads the secret flags given with --<name>-fd N: the
+// first line of what the descriptor holds. The descriptor is closed.
+func readFDSecrets(o *options, env *Env) error {
+	for _, s := range o.fromFD {
+		if env.OpenFD == nil {
+			return usagef("--%s-fd: this command line cannot read file descriptors", s.name)
+		}
+		f, err := env.OpenFD(s.fd)
+		if err != nil {
+			return usagef("--%s-fd %d: %v", s.name, s.fd, err)
+		}
+		line, err := bufio.NewReader(f).ReadString('\n')
+		_ = f.Close()
+		line = strings.TrimRight(line, "\r\n")
+		if line == "" {
+			if err != nil && !errors.Is(err, io.EOF) {
+				return usagef("--%s-fd %d: %v", s.name, s.fd, err)
+			}
+			return usagef("--%s-fd %d: nothing to read", s.name, s.fd)
+		}
+		o.flags[s.name] = append(o.flags[s.name], line)
+	}
+	return nil
+}
+
+// warnArgSecrets warns about secrets given as arguments: the process list
+// shows them to every user of the machine, and the shell keeps them in
+// its history.
+func warnArgSecrets(o *options, env *Env) {
+	for _, name := range o.argSecrets {
+		fmt.Fprintf(env.Stderr, "neopbx: warning: --%s on the command line can be read by other users of this machine and stays in the shell history; use --%s-stdin or --%s-fd\n", name, name, name)
+	}
+}
+
 // callCommand runs a command of the table.
 func callCommand(cmd *Command, o *options, env *Env) int {
+	warnArgSecrets(o, env)
+	if err := readFDSecrets(o, env); err != nil {
+		return reportConnError(env, err)
+	}
 	req, err := buildRequest(cmd, o, env.Stdin)
 	if err != nil {
 		return reportConnError(env, err)

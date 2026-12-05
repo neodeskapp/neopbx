@@ -190,7 +190,7 @@ func TestHotDeskingNeedsAnAllowedExtensionAndKeepsThePINToItsPerson(t *testing.T
 			t.Errorf("ulf allowed himself: %d %s", a.status, a.raw)
 		}
 		mine := ulf.do("PATCH", "/api/extensions/"+ext+"/hotdesk", map[string]any{"pin": "5931"}).want(t, 200, "own pin").data()
-		if mine["has_pin"] != true || mine["allowed"] != false || strings.Contains(string(mustJSON(mine)), "5931") {
+		if mine["has_pin"] != true || mine["allowed"] != false || strings.Contains(string(mustJSON(t, mine)), "5931") {
 			t.Errorf("own PIN %v", mine)
 		}
 		if a := ulf.do("PATCH", "/api/extensions/"+home+"/hotdesk", map[string]any{"pin": "5931"}); a.status != 404 {
@@ -222,11 +222,6 @@ func TestHotDeskingNeedsAnAllowedExtensionAndKeepsThePINToItsPerson(t *testing.T
 			t.Error("the audit log holds a PIN")
 		}
 	})
-}
-
-func mustJSON(v any) []byte {
-	b, _ := json.Marshal(v)
-	return b
 }
 
 // Every refusal of parking, conference rooms and hot desking has a text

@@ -40,6 +40,7 @@ import {
 	moneyInput,
 	parseDate,
 	parseMoney,
+	regionName,
 	resolveFormats,
 	shiftDay,
 	timeZones,
@@ -388,6 +389,17 @@ describe('money', () => {
 		expect(parseMoney('12.5', 'JPY')).toBeNull();
 		expect(parseMoney('-3', 'EUR')).toBeNull();
 		expect(moneyInput(1250, 'EUR')).toBe('12.50');
+	});
+});
+
+describe('country names', () => {
+	test('a country code reads as its name in the console language', () => {
+		expect(regionName('DE')).toBe('Germany');
+		expect(regionName('gb')).toBe('United Kingdom');
+		setStrings('de', 'ltr', STRINGS);
+		expect(regionName('DE')).toBe('Deutschland');
+		expect(regionName('AT')).toBe('Österreich');
+		expect(regionName('XX', 'Country XX')).toBe('Country XX');
 	});
 });
 

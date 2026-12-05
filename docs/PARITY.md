@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 473 |
-| done | 7 |
+| planned | 459 |
+| done | 21 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -21,11 +21,11 @@ it names exist and pass.
 | Phase | Name | Rows | Done |
 |---:|---|---:|---:|
 | 0 | Foundation | 20 | 0 |
-| 1 | Core calling | 78 | 0 |
+| 1 | Core calling | 78 | 9 |
 | 2 | Web caller | 22 | 0 |
-| 3 | Groups and call centre | 73 | 6 |
+| 3 | Groups and call centre | 73 | 12 |
 | 4 | Voicemail, recording, fax | 31 | 0 |
-| 5 | Desk phones | 34 | 1 |
+| 5 | Desk phones | 34 | 0 |
 | 6 | Reports and logs | 29 | 0 |
 | 7 | Security and system | 40 | 0 |
 | 8 | Chat and messaging | 26 | 0 |
@@ -47,23 +47,23 @@ it names exist and pass.
 | EXT-03 | Assigned DIDs per user | planned | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices` | DIDs point at extensions through typed destinations; console page to come. |
 | EXT-04 | Outbound caller ID per user | planned | 1 | `go:TestOutboundCallPresentsTheCallerIDInTheTrunksFormat` | Presented when it is one of the trunk's DIDs, else the trunk's main number; console page to come. |
 | EXT-05 | User picks outbound number | planned | 1 |  |  |
-| EXT-06 | Statuses (profiles) | planned | 1 |  | Presence reads statuses through presence.Statuses and pushes dnd and away to phones; the statuses are the status part's. |
-| EXT-07 | Custom status message | planned | 1 |  |  |
-| EXT-08 | Temporary status | planned | 1 |  |  |
-| EXT-09 | Forwarding rules per status | planned | 1 |  |  |
-| EXT-10 | No-answer timeout per status | planned | 1 |  |  |
-| EXT-11 | Ring my mobile simultaneously | planned | 1 |  |  |
-| EXT-12 | Confirm forwarded calls on the mobile | planned | 1 |  |  |
-| EXT-13 | Accept multiple calls | planned | 1 |  |  |
-| EXT-14 | Push per status | planned | 2 |  |  |
-| EXT-15 | Ignore ring group calls per status | planned | 3 |  |  |
-| EXT-16 | Queue logout per status | planned | 3 |  |  |
-| EXT-17 | Forwarding exceptions | planned | 3 |  |  |
-| EXT-18 | Exception destinations | planned | 3 |  |  |
+| EXT-06 | Statuses (profiles) | done | 1 | `go:TestStatusesAreSavedAndTemporaryOnesRevert`<br>`go:TestStatusAndForwardingRoutesFollowOwnershipAndDepartments`<br>`web:shows busy on a call, the own name of a custom status, and no form without the right to change`<br>`e2e:sets a status with a message for a while, and back`<br>`e2e:the list filters by status and opens an extension with its rules` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-07 | Custom status message | done | 1 | `go:TestStatusesAreSavedAndTemporaryOnesRevert`<br>`web:sets a temporary status with a message and says so`<br>`e2e:sets a status with a message for a while, and back` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-08 | Temporary status | done | 1 | `go:TestTemporaryStatusRevertsAtItsEnd`<br>`go:TestStatusesAreSavedAndTemporaryOnesRevert`<br>`web:sets a temporary status with a message and says so`<br>`e2e:sets a status with a message for a while, and back` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-09 | Forwarding rules per status | done | 1 | `go:TestInternalAndExternalCallersTakeTheirOwnRule`<br>`go:TestBusyRuleWhenTheExtensionTakesNoSecondCall`<br>`go:TestUnregisteredRuleWhenNoDeviceIsOnline`<br>`go:TestForwardToAnOutsideNumberKeepsTheRules`<br>`go:TestNoAnswerForwardsToAnotherExtensionWithAudio`<br>`go:TestDoNotDisturbForwardsAnOutsideCallerToAnOutsideNumber`<br>`web:"same for all callers" copies the internal target to external callers`<br>`e2e:forwards unanswered calls to my mobile, saved and still there after a reload` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-10 | No-answer timeout per status | done | 1 | `go:TestNoAnswerForwardsAfterTheStatusTime`<br>`go:TestNoAnswerForwardsToAnotherExtensionWithAudio`<br>`e2e:forwards unanswered calls to my mobile, saved and still there after a reload` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-11 | Ring my mobile simultaneously | done | 1 | `go:TestMobileRingsTogetherWithTheDevices`<br>`go:TestMyMobileRingsTooAndAcceptsWithOne`<br>`e2e:forwards unanswered calls to my mobile, saved and still there after a reload` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-12 | Confirm forwarded calls on the mobile | done | 1 | `go:TestMobileConfirmsWithOne`<br>`go:TestMyMobileRingsTooAndAcceptsWithOne`<br>`go:TestForwardingSettingsRoundTrip` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-13 | Accept multiple calls | done | 1 | `go:TestAcceptMultipleCallsRingsWhileOnACall`<br>`go:TestBusyRuleWhenTheExtensionTakesNoSecondCall`<br>`go:TestExtensionOnCallSeesAnsweredAndPlacedCalls` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-14 | Push per status | planned | 2 | `go:TestForwardingSettingsRoundTrip` | Stored per status in API, CLI and console (push); the phone apps read it in phase 12. |
+| EXT-15 | Ignore ring group calls per status | planned | 3 | `go:TestForwardingSettingsRoundTrip` | Stored per status (ignore_ring_group_calls) with State.IgnoresRingGroups; ring groups apply it. |
+| EXT-16 | Queue logout per status | planned | 3 | `go:TestForwardingSettingsRoundTrip` | Stored per status (queues keep, log_in, log_out); queues apply it on extension_status_changed. |
+| EXT-17 | Forwarding exceptions | planned | 3 | `go:TestExceptionsByCallerAndHours`<br>`e2e:adds an exception and a schedule time, and deletes both` | Exceptions by caller, DID, days and hours done; office hours, holidays, breaks and rebound to the extension come with office hours. |
+| EXT-18 | Exception destinations | planned | 3 | `go:TestExceptionsAreKeptInOrder` | Targets extension, my mobile and external number now; queue, ring group, IVR, voicemail and fax follow with their kinds. |
 | EXT-19 | Personal office hours | planned | 3 |  |  |
-| EXT-20 | Auto status switching | planned | 3 |  |  |
+| EXT-20 | Auto status switching | planned | 3 | `go:TestScheduleChangesTheStatusInTheDepartmentsZone` | A status schedule per extension is done; switching by office hours and breaks comes with office hours. |
 | EXT-21 | Boss and secretary screening | planned | 3 |  |  |
-| EXT-22 | Forwarding evaluation order | planned | 3 |  |  |
+| EXT-22 | Forwarding evaluation order | planned | 3 | `go:TestExceptionsByCallerAndHours` | Exceptions come before the status rules now; Boss-Secretary and allowed direct callers come with EXT-21. |
 | EXT-23 | Missed call email | planned | 1 |  |  |
 | EXT-24 | Per-user language and prompt set | planned | 7 |  |  |
 | EXT-25 | Per-user recording mode | planned | 4 |  |  |
@@ -76,7 +76,7 @@ it names exist and pass.
 | EXT-32 | SRTP mode per extension | planned | 1 |  |  |
 | EXT-33 | Network restrictions per extension | planned | 1 |  |  |
 | EXT-34 | E911 location per user | planned | 1 |  |  |
-| EXT-35 | Allow hot desking | planned | 3 | `e2e:a simple PIN is refused before it is sent`<br>`go:TestHotDeskingNeedsAnAllowedExtensionAndKeepsThePINToItsPerson`<br>`web:a PIN is 4 to 12 digits, not one digit repeated and not a run` | Per-extension permission and PIN for hot desking on the Hot desking page; a person setting their own PIN in the console is open. |
+| EXT-35 | Allow hot desking | planned | 3 |  |  |
 | EXT-36 | SSO and 2FA per user | planned | 0 |  | Sign-in through any OIDC provider. |
 | EXT-37 | Credentials | planned | 1 | `go:TestDevicePasswordIsShownOnceAndRevealNeedsAStepUp` | Device SIP passwords made by the server, sealed, shown once, reveal with a step-up; console page to come. |
 | EXT-38 | Personal call and meeting link name | planned | 11 |  |  |
@@ -136,8 +136,8 @@ it names exist and pass.
 | PHN-22 | DND key remap | planned | 5 |  | Not built yet: needs the status part; status keys (kind status) exist. |
 | PHN-23 | BLF keys | planned | 5 | `e2e:adds a BLF key, moves it up and removes it again`<br>`go:TestAChangeOfModelChangesTheFiles`<br>`go:TestDeviceKeysBelongToTheirPersonAndShowOnlyWhatTheyMaySee`<br>`go:TestKeysAreCheckedNumberedAndKeptInOrder` | Line, BLF, speed dial, DTMF, intercom, voicemail and park keys, expansion modules. Keys per device in the store, API, CLI and console; provisioning still renders its own keys. |
 | PHN-24 | Default BLF transfer method | planned | 5 |  | Not built yet: the key data has no transfer method; provisioning adds it with the phone templates. |
-| PHN-25 | Hot desking phones | planned | 5 | `go:TestAPhoneLogsInWithTheCodeAndThePINAndOutWithTheCodeAlone`<br>`go:TestASharedDeskPhoneRingsForWhoLoggedIn`<br>`go:TestWrongPINsLockTheExtensionOut` | Shared desk phones log in with *77*&lt;extension> and PIN, out with *77*; the endpoint stays dev-&lt;id>, the directory and Asterisk follow the person; provisioning of the person's keys is open. |
-| PHN-26 | Hot desking admin | done | 5 | `e2e:changes the logout time of a desk`<br>`e2e:lists the shared phones, who is logged in and the dial code, and axe finds nothing`<br>`e2e:logs Jonas in at the free desk and out again`<br>`e2e:shares a new desk phone and stops sharing it`<br>`go:TestOnlyDeskPhonesAreSharedAndALoginNeedsThePermission`<br>`go:TestTheLogoutTimeLogsThePhoneOutOnceADay`<br>`web:only desk phones, adapters and SIP devices that are not shared yet can be shared`<br>`web:the logout time and who is logged in` | Hot desking page with who is logged in, log in or out remotely and a daily logout time. |
+| PHN-25 | Hot desking phones | planned | 5 |  |  |
+| PHN-26 | Hot desking admin | planned | 5 |  |  |
 | PHN-27 | DECT | planned | 5 |  |  |
 | PHN-28 | ATAs (FXS) | planned | 5 |  |  |
 | PHN-29 | Door phones, PA, conference phones | planned | 5 |  |  |
@@ -157,7 +157,7 @@ it names exist and pass.
 | TRK-02 | Supported provider list | planned | 1 |  |  |
 | TRK-03 | Generic trunks | planned | 1 | `go:TestTrunksDIDsAndRules` | Generic registration and address trunks through the API; console page to come. |
 | TRK-04 | Auth types | planned | 1 |  |  |
-| TRK-05 | Registrar, proxy, alternative proxy | planned | 1 | `go:TestTelekomTrunkTakesItsProxyTimersAndProfile` | Registrar and outbound proxy from templates and in astconf; no alternative proxy yet. |
+| TRK-05 | Registrar, proxy, alternative proxy | planned | 1 | `go:TestTelekomTrunkTakesItsProxyTimersAndProfile`<br>`go:TestGenericTrunkTakesAProxyAndTheInboundNumbersPlace` | Registrar and outbound proxy from templates, on generic trunks and in astconf; no alternative proxy yet. |
 | TRK-06 | DNS NAPTR/SRV failover | planned | 1 |  |  |
 | TRK-07 | Main number and default route | planned | 1 | `go:TestUnknownDIDGoesToTheDefaultOrIsRefused` | Main number and default destination of a trunk; console page to come. |
 | TRK-08 | DID list | planned | 1 | `go:TestTrunksDIDsAndRules` | DIDs through the API and CLI; CSV import to come. |
@@ -169,7 +169,7 @@ it names exist and pass.
 | TRK-14 | Limit trunk to department | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments` | Trunks belong to the server with a per-department assignment and limit. |
 | TRK-15 | Call source identification | planned | 1 |  |  |
 | TRK-16 | Trunk status | planned | 1 | `go:TestParseRegistrations` | GET /api/trunks/{id}/status: registration, reachability, calls up, last error. |
-| TRK-17 | SIP trunk checker | planned | 1 |  |  |
+| TRK-17 | SIP trunk checker | planned | 1 | `go:TestRealnetSetupProbeAndSmokeAgainstTheSimulator` | neopbx-server realnet probe runs the checklist of docs/provider-templates.md against a generic trunk (registration, where the dialled number arrives, the caller ID form); API route and console page to come. |
 | TRK-18 | Provider template builder | planned | 1 |  |  |
 | TRK-19 | Twilio trunk setup | planned | 1 |  |  |
 | TRK-20 | SMS/MMS over trunk | planned | 8 |  |  |
@@ -206,30 +206,30 @@ it names exist and pass.
 | CALL-04 | Divert | planned | 1 |  |  |
 | CALL-05 | Hold and music on hold | planned | 1 | `go:TestPhoneHoldIsJournalledAsSegments`<br>`go:TestHoldThroughTheAPI`<br>`go:TestHoldPlaysMusicToTheOtherSide`<br>`go:TestMusicPartSetsTheDevicesClass` | Hold from phones and the API with the settings' class; department and queue classes and MOH management belong to CALL-22 and CALL-10. |
 | CALL-06 | New call / second line | planned | 1 | `go:TestCallWaitingAndSwitchingBetweenCalls` | A device takes several calls and switches with hold; the web caller's second line is phase 2. |
-| CALL-07 | Park orbits | done | 3 | `e2e:adds a slot, changes how many calls it holds and deletes it`<br>`e2e:codes that start each other are refused; the limit is saved and shown`<br>`go:TestParkNumbersAndCodesResolve`<br>`go:TestTheRetrieveCodeTakesTheCallOneExtensionParked`<br>`web:the park and retrieve codes may not start each other` | Slots with a capacity are park orbits; park by transfer to *00*&lt;slot>, take with *10*&lt;slot> or *10*&lt;slot>*&lt;extension>; console page Parking. |
-| CALL-08 | Shared parking | done | 3 | `e2e:lists the seeded slots, no parked calls and the dial codes, and axe finds nothing`<br>`e2e:shows with its slot and who parked it, and Take says why the phone does not ring`<br>`go:TestABlindTransferToASlotParksTheCallAndDiallingTheSlotTakesIt`<br>`go:TestAPhoneParksACallAndAnotherDialsTheSlot`<br>`go:TestTheLampsAreSetAgainAfterAReconnect`<br>`web:a new slot sends everything, an edit only what changed`<br>`web:the calls that wait come oldest first, with their slot` | Shared slots as internal numbers with a BLF hint and lamp; park by REFER or API, take by dialling or on the Parking page. |
-| CALL-09 | Park auto-pickup | done | 3 | `e2e:adds a slot, changes how many calls it holds and deletes it`<br>`go:TestAParkedCallComesBackToTheParkerWhenItsTimeIsUp`<br>`go:TestAParkedCallComesBackToTheParkersPhone` | A parked call comes back to the parker or the slot's return destination after its timeout; then Next (forwarding, voicemail). |
-| CALL-10 | Parking MOH per department | planned | 3 | `go:TestASlotWithItsOwnMusicPlaysIt` | Each slot plays its own music on hold class (a department's music); the class per department itself comes with the music on hold settings. |
-| CALL-11 | Max parked calls | done | 3 | `e2e:codes that start each other are refused; the limit is saved and shown`<br>`go:TestAFullSlotRefusesTheTransferAndThePhoneKeepsItsCall`<br>`go:TestTheParkingSettingsRefuseCodesThatHideEachOther` | Slot capacity and the server-wide max_parked_calls setting. |
+| CALL-07 | Park orbits | planned | 3 |  |  |
+| CALL-08 | Shared parking | planned | 3 |  |  |
+| CALL-09 | Park auto-pickup | planned | 3 |  |  |
+| CALL-10 | Parking MOH per department | planned | 3 |  |  |
+| CALL-11 | Max parked calls | planned | 3 |  |  |
 | CALL-12 | Directed and group pickup | done | 3 | `go:TestDirectedPickupTakesTheCallThatRingsAtTheExtension`<br>`go:TestGroupPickupTakesTheCallThatRangLongest`<br>`go:TestDirectedPickupAcrossDepartmentsIsRefused`<br>`go:TestPickupFollowsTheDepartmentsRuleAndCallControl`<br>`go:TestDirectedPickupFromABLFKeyConnectsTheCaller`<br>`go:TestGroupPickupByCodeConnectsTheCaller`<br>`go:TestPickupFromAnotherDepartmentIsRefused`<br>`web:saves the pickup rule, and the shares only when they changed`<br>`e2e:Support’s pickup rule changes and goes back, and axe finds nothing` | *20*&lt;ext> and *20* in the engine; who may pick up is a rule per department (presence.md). |
-| CALL-13 | Intercom | planned | 3 |  |  |
-| CALL-14 | Paging group | planned | 3 |  |  |
-| CALL-15 | Multicast paging | planned | 3 |  |  |
+| CALL-13 | Intercom | planned | 3 | `go:TestIntercomCodeCallsTheExtensionWithAutoAnswerAndTalksBothWays`<br>`go:TestIntercomFollowsTheScope`<br>`go:TestIntercomToAnExtensionInAnEmergencyCallIsBusy`<br>`go:TestIntercomAsksThePhoneToAnswerAndTalksBothWays`<br>`e2e:changes the intercom code and who may call whom, then back` | Intercom code (*9 by default) and an extension, auto-answer headers per vendor from ringgroups/autoanswer.json, scope off, department or everyone; never reaches an emergency call. |
+| CALL-14 | Paging group | planned | 3 | `go:TestPagePutsEveryDeviceIntoOneBridgeListenOnly`<br>`go:TestPageNeverReachesAMemberInAnEmergencyCall`<br>`go:TestPageRefusesCallersWhoMayNotPage`<br>`go:TestPageCarriesTheCallersVoiceOneWayToEveryPhone`<br>`e2e:adds a paging group that only listed people may page` | Paging groups: one-way audio to every member device through one bridge, senders everyone, department or listed, busy devices left out unless set, never an emergency call. |
+| CALL-15 | Multicast paging | planned | 3 |  | Multicast paging is configured on the phones by provisioning (PHN-33); the server side pages over SIP (CALL-14). |
 | CALL-16 | Ad hoc conference in call | planned | 2 | `go:TestMergeMakesAConferenceOfThree` | Merge of two calls into a call of three through the API and CLI; adding a party directly and the console are open. |
-| CALL-17 | Conference shortcut | planned | 3 | `e2e:mutes a person and says so`<br>`e2e:shows who is in the room, moderators first, and who speaks`<br>`go:TestAModeratorMutesLocksRemovesAndEnds`<br>`go:TestAnInvitedExtensionJoinsWhenItAnswers`<br>`go:TestThreePhonesMeetInAConferenceRoom`<br>`web:people show as speaking, muted or listening, moderators first` | Rooms with live participants, mute one or all, remove, lock, call an extension in, end; outside numbers cannot be called in yet. |
-| CALL-18 | Scheduled audio conference | planned | 3 | `e2e:lists the seeded rooms, opens one with its settings, and axe finds nothing`<br>`go:TestAConferenceRoomAsksForItsPIN`<br>`go:TestAScheduledRoomTakesNobodyOutsideItsTimes`<br>`go:TestThePINDecidesTheRoleAndThreeWrongPINsEndTheCall`<br>`web:the form refuses what the server would`<br>`web:the opening times go between the local fields and RFC 3339 in the zone` | Dial-in rooms with participant and moderator PINs, opening times and music; calling a list of people at the start is open. |
-| CALL-19 | Conference DTMF relay | done | 3 | `e2e:adds a room with a PIN, refuses a simple one first, and deletes the room`<br>`go:TestKeysMuteOneselfAndLetAModeratorLockTheRoom`<br>`go:TestKeysPassToTheOthersWhenTheRoomSaysSo` | A room passes keys on (dtmf_passthrough) or uses them for its own controls. |
+| CALL-17 | Conference shortcut | planned | 3 |  |  |
+| CALL-18 | Scheduled audio conference | planned | 3 |  |  |
+| CALL-19 | Conference DTMF relay | planned | 3 |  |  |
 | CALL-20 | On-demand recording | planned | 4 |  |  |
 | CALL-21 | Stereo recording | planned | 4 |  |  |
 | CALL-22 | Music on hold files and playlists | planned | 1 | `go:TestMusicOnHoldLinksTheMusicPack` | A default music pack (CC0) and a chime fallback are in place (docs/prompts.md); uploads and playlists are open. |
-| CALL-23 | Dial codes | planned | 3 | `go:TestTheSettingsKeepTheCodesApart` | Parking codes *00* and *10* and the hot desking code *77* are configurable settings; they move into the feature code table once it is on main. |
+| CALL-23 | Dial codes | planned | 3 | `go:TestFeatureCodesRunTheirHandler`<br>`go:TestStatusDialCodeSetsDoNotDisturb` | Feature code table and engine.Features; status codes *30 to *35 done; park, pickup and the rest add their codes. |
 | CALL-24 | Call control by dial codes from the mobile | planned | 3 |  |  |
 | CALL-25 | Echo test | planned | 1 |  |  |
 | CALL-26 | Operator extension | planned | 1 |  |  |
 | CALL-27 | Barge, listen, whisper | planned | 3 |  |  |
 | CALL-28 | Call takeover | planned | 1 |  |  |
 | CALL-29 | Max call duration | planned | 1 |  |  |
-| CALL-30 | Loop protection | planned | 1 |  |  |
+| CALL-30 | Loop protection | done | 1 | `go:TestForwardLoopsEnd`<br>`go:TestForwardChainsEndAfterTheLimit`<br>`go:TestForwardRefusesLoopsAndEndsAfterMaxForwards` | Forwards refuse a destination the call was at and end after 5 (engine.MaxForwards); queues use the same count later. |
 | CALL-31 | Codec priority for apps | planned | 12 |  |  |
 | CALL-32 | Video calls | planned | 2 |  |  |
 
@@ -237,63 +237,63 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| QUE-01 | Ring group | planned | 3 |  |  |
-| QUE-02 | Ring group strategies | planned | 3 |  |  |
-| QUE-03 | Queue basics | planned | 3 |  |  |
-| QUE-04 | Polling strategies | planned | 3 |  |  |
-| QUE-05 | Skill-based routing | planned | 3 |  |  |
-| QUE-06 | Escalation modes | planned | 3 |  |  |
-| QUE-07 | Intro prompt | planned | 3 |  |  |
-| QUE-08 | Queue MOH and language | planned | 3 |  |  |
-| QUE-09 | Comfort prompts | planned | 3 |  |  |
-| QUE-10 | Position announcement | planned | 3 |  |  |
-| QUE-11 | Estimated wait time | planned | 3 |  |  |
+| QUE-01 | Ring group | planned | 3 | `go:TestRingGroupsInTheStore`<br>`go:TestUnansweredRingGroupCallGoesToTheNoAnswerDestination`<br>`go:TestRingGroupRoutes`<br>`go:TestRingAllGroupTheFirstMemberToAnswerTakesTheCall`<br>`e2e:adds a ring group: members ordered with the keyboard, a no-answer destination` | Ring groups with number, department, members, ring time and no-answer destination: API, CLI, console, engine (docs/ring-groups.md); office hours, out-of-office, break and holiday destinations come with office hours. |
+| QUE-02 | Ring group strategies | planned | 3 | `go:TestRingAllRingsEveryMemberAndTheFirstAnswerWins`<br>`go:TestPrioritisedHuntRingsMembersInTheirOrder`<br>`go:TestHuntStartsAtAMemberPickedAtRandomAndWrapsAround`<br>`go:TestRingGroupHuntRingsTheNextMemberWithAudio` | Ring all, hunt (random start) and prioritised hunt as ring group strategies; paging is its own kind of group (paging groups); multicast paging is provisioning's. |
+| QUE-03 | Queue basics | planned | 3 |  | Queue, number, department, ring time, maximum wait and its destinations are built (docs/queues.md); destinations per office-hours mode wait for office hours. |
+| QUE-04 | Polling strategies | done | 3 | `go:TestEveryStrategyOffersInItsOrder`<br>`go:TestRoundRobinGoesOnAfterTheLastAgentOffered`<br>`go:TestLoad200CallersAnd50Agents`<br>`go:TestQueueCallerHearsMusicUntilTheNextAgentAnswers`<br>`web:reads a queue and sends it back unchanged`<br>`e2e:a new queue is made with its agent, changed and deleted` |  |
+| QUE-05 | Skill-based routing | done | 3 | `go:TestSkillsRingTheBestLevelThatIsFree`<br>`go:TestSkillsEscalateToTheNextLevelWhenTheBestIsBusy`<br>`web:split lists and tell skill strategies apart`<br>`e2e:a new queue is made with its agent, changed and deleted` |  |
+| QUE-06 | Escalation modes | done | 3 | `go:TestEscalationPicksTheLevels`<br>`go:TestTimeDrivenEscalationAddsTheNextLevel` |  |
+| QUE-07 | Intro prompt | planned | 3 |  | Plays through the prompt resolver (queues.PromptPlayer); the call tests hear it as a tone, a call test with the sound packs is open. |
+| QUE-08 | Queue MOH and language | planned | 3 |  | Music on hold class and prompt language per queue are built; a call test with the sound packs is open. |
+| QUE-09 | Comfort prompts | planned | 3 |  | Plays through the prompt resolver; the console takes the order as a comma list for now. |
+| QUE-10 | Position announcement | planned | 3 |  | Plays through the prompt resolver; heard as a tone in calls/queues_test.go. |
+| QUE-11 | Estimated wait time | planned | 3 |  | Built (queues.estimatedWait), said through the prompt resolver. |
 | QUE-12 | No-answer prompt | planned | 3 |  |  |
 | QUE-13 | Holiday prompt | planned | 3 |  |  |
-| QUE-14 | Queue callback | planned | 3 |  |  |
-| QUE-15 | Callback on request | planned | 3 |  |  |
+| QUE-14 | Queue callback | planned | 3 |  | Callback on request and after the maximum wait, prefix and failed count are built; the failed-callback mail is open. |
+| QUE-15 | Callback on request | planned | 3 |  | Plays through the prompt resolver; offered and booked in calls/queues_test.go. |
 | QUE-16 | Caller recording consent | planned | 4 |  |  |
-| QUE-17 | Wrap-up time | planned | 3 |  |  |
-| QUE-18 | Max callers in queue | planned | 3 |  |  |
-| QUE-19 | Priority queue | planned | 3 |  |  |
-| QUE-20 | SLA time | planned | 3 |  |  |
-| QUE-21 | Queue notifications | planned | 3 |  |  |
-| QUE-22 | Auto logout on missed calls | planned | 3 |  |  |
-| QUE-23 | Queue supervisors (managers) | planned | 3 |  |  |
-| QUE-24 | Agent login/logout | planned | 3 |  |  |
-| QUE-25 | Statistics reset schedule | planned | 3 |  |  |
+| QUE-17 | Wrap-up time | done | 3 | `go:TestWrapUpHoldsTheAgentBack`<br>`e2e:a new queue is made with its agent, changed and deleted` |  |
+| QUE-18 | Max callers in queue | done | 3 | `go:TestAFullQueueSendsCallersOn`<br>`go:TestQueueSettingsAreChecked` |  |
+| QUE-19 | Priority queue | done | 3 | `go:TestAnAgentInTwoQueuesServesTheHigherPriorityFirst`<br>`go:TestPriorityCallersWaitAhead` |  |
+| QUE-20 | SLA time | done | 3 | `go:TestSLABreachIsFlaggedAndCounted`<br>`web:add the service level when the queue has one` |  |
+| QUE-21 | Queue notifications | planned | 3 |  | Open: mails to supervisors. |
+| QUE-22 | Auto logout on missed calls | done | 3 | `go:TestAgentsWhoMissCallsAreLoggedOut`<br>`go:TestTheEnginesLogoutIsStoredWithAnAuditEntry` |  |
+| QUE-23 | Queue supervisors (managers) | planned | 3 |  | Supervisors log agents in and out (queue.agents, live view); notifications and queue voicemail are open. |
+| QUE-24 | Agent login/logout | planned | 3 |  | *62 and *63 with a queue number, My queues and the live view are built; BLF and login by status or office hours are open. |
+| QUE-25 | Statistics reset schedule | done | 3 | `go:TestCountersResetAtMidnight`<br>`go:TestNextReset`<br>`go:TestManualResetClearsTheCounters` |  |
 | QUE-26 | Chat assignment | planned | 8 |  |  |
 | QUE-27 | Shared voicemail box | planned | 4 |  |  |
 | QUE-28 | Web call link for queues and ring groups | planned | 11 |  |  |
 | QUE-29 | Per-queue transcription | planned | 10 |  |  |
 | QUE-30 | Abandoned calls follow-up | planned | 3 |  |  |
-| QUE-31 | Queue panel | planned | 3 |  |  |
+| QUE-31 | Queue panel | planned | 3 |  | The live view of a queue (callers and agent states) is built; the panel of the web caller is open. |
 | QUE-32 | Wallboard | planned | 3 |  |  |
 | QUE-33 | Switchboard / receptionist view | planned | 3 |  |  |
 | QUE-34 | Mobile queue management | planned | 12 |  |  |
-| QUE-35 | SLA alerting | planned | 3 |  |  |
-| QUE-36 | Queue loop protection | planned | 3 |  |  |
-| QUE-37 | Agents in several queues | planned | 3 |  |  |
+| QUE-35 | SLA alerting | planned | 3 |  | SLA breaches are flagged live and counted; alerts to supervisors are open. |
+| QUE-36 | Queue loop protection | done | 3 | `go:TestQueuesThatWouldLoopAreRefused`<br>`go:TestQueuesThatOverflowIntoEachOtherStop` |  |
+| QUE-37 | Agents in several queues | done | 3 | `go:TestFeatureCodesLogAgentsInAndOut`<br>`go:TestAgentsLogInAndOutAndTakeABreak`<br>`e2e:an agent sees their queues, logs into one and takes a break` |  |
 | QUE-38 | Wake-up call menu type | deferred by owner | none |  | The hotel and PMS module is left out for now. |
 
 ## IVR, office hours and call flows (IVR)
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| IVR-01 | Digital receptionist | planned | 3 |  |  |
-| IVR-02 | Key actions | planned | 3 |  |  |
-| IVR-03 | Direct dial in IVR | planned | 3 |  |  |
-| IVR-04 | Timeout and invalid input | planned | 3 |  |  |
-| IVR-05 | Hours destinations | planned | 3 |  |  |
+| IVR-01 | Digital receptionist | planned | 3 | `go:TestAKeySendsTheCallerToTheOptionsDestination`<br>`go:TestIVRMenuTakesAKeyAsRFC4733FromTheOutside`<br>`e2e:lists the seeded menus by number, and axe finds nothing` | IVR menus with a number, greetings per language, keys and office hours (docs/ivr.md); 19 console languages still English. |
+| IVR-02 | Key actions | planned | 3 | `go:TestNestedMenusGoDeeperAndBack`<br>`go:TestTheEndCallKeySaysGoodbye`<br>`e2e:a new key goes to the support menu and is saved` | Keys send on, repeat, end the call, go back or choose a language; ring group, queue and voicemail come as destination kinds of their parts. |
+| IVR-03 | Direct dial in IVR | planned | 3 | `go:TestDirectDialReachesAnExtensionAndWaitsForMoreDigits`<br>`go:TestIVRMenuLetsAnInternalCallerDialAnExtension` | Direct dialling of extensions, waiting for more digits when a longer number can follow. |
+| IVR-04 | Timeout and invalid input | planned | 3 | `go:TestNoKeyRepeatsTheMenuThenTakesTheTimeoutDestination`<br>`go:TestWrongKeysSayInvalidAndEndTheCallAfterTheLastTry` | Timeout and wrong keys with repeat counts and destinations. |
+| IVR-05 | Hours destinations | planned | 3 | `go:TestOutsideItsHoursTheMenuSendsTheCallOnWithoutAGreeting`<br>`go:TestABreakAndAHolidayTakeTheirOwnDestinationOrTheClosedOne` | Closed, break and holiday destinations on menus, DIDs and inbound rules. |
 | IVR-06 | SMS forward from IVR number | planned | 8 |  |  |
-| IVR-07 | Call by name | planned | 4 |  |  |
-| IVR-08 | Prompt recording | planned | 3 | `go:TestPromptSetsAndRecordings` | Uploading WAV or MP3 per prompt works through the API (docs/prompts.md); recording by phone or in the browser is open. |
+| IVR-07 | Call by name | planned | 4 |  | Not built: needs the recorded names of voicemail (issue filed). |
+| IVR-08 | Prompt recording | planned | 3 | `go:TestUploadsAreConvertedToEightKilohertzMono`<br>`e2e:a greeting recording is uploaded, plays and is removed` | WAV upload converted to 8 kHz mono; recording by phone or browser and MP3 not yet (#234). |
 | IVR-09 | IVR types | planned | 9 |  |  |
-| IVR-10 | Department menu | planned | 3 |  |  |
-| IVR-11 | Office hours | planned | 3 |  |  |
-| IVR-12 | Hours applied at destination | planned | 3 |  |  |
-| IVR-13 | Holidays | planned | 3 |  |  |
-| IVR-14 | Override office hours | planned | 3 |  |  |
+| IVR-10 | Department menu | planned | 3 | `go:TestClosedOfficeHoursSendAnOutsideCallerPastTheMenu` | A menu with a greeting and no keys follows office hours to its closed destination. |
+| IVR-11 | Office hours | planned | 3 | `go:TestStateFollowsHoursBreaksAndTheTimeZone`<br>`e2e:the week grid takes a break on Saturday and saves it with the holidays` | Schedules with weekly hours, breaks, time zone and department hours (docs/office-hours.md). |
+| IVR-12 | Hours applied at destination | planned | 3 | `go:TestOutsideItsHoursTheMenuSendsTheCallOnWithoutAGreeting` | Each DID, rule and menu follows its own schedule. |
+| IVR-13 | Holidays | planned | 3 | `go:TestHolidaysOfTheScheduleAndOfPublicSetsClose`<br>`go:TestPublicHolidaySetsFollowTheirRules`<br>`e2e:new office hours get a holiday of their own and are deleted again` | Own holidays (runs, yearly) and public sets for the German states and six more countries; a holiday prompt per holiday not yet. |
+| IVR-14 | Override office hours | planned | 3 | `go:TestFeatureCodesSwitchOfficeHoursForThoseWhoMay`<br>`go:TestAnOverrideHoldsUntilItEnds`<br>`e2e:closing by hand for an hour shows it, and the schedule takes over again` | Open, closed, break or holiday by hand for a while, by API, console and feature codes *31* to *33*. |
 | IVR-15 | Holiday call script | planned | 9 |  |  |
 | IVR-16 | Visual call flow designer | planned | 9 |  |  |
 | IVR-17 | Call flow call components | planned | 9 |  |  |
@@ -586,7 +586,7 @@ it names exist and pass.
 | SYS-22 | Parameters | planned | 7 |  |  |
 | SYS-23 | Network settings | planned | 1 |  |  |
 | SYS-24 | Codecs | planned | 1 |  |  |
-| SYS-25 | Dial code settings | planned | 3 |  |  |
+| SYS-25 | Dial code settings | planned | 3 | `go:TestFeatureCodesAreDataAndStayUnique` | Codes are changed and switched off through the API and CLI (PATCH /api/feature-codes); a console page is to come. |
 | SYS-26 | Phonebook options | planned | 2 |  |  |
 | SYS-27 | Company and department phonebooks | planned | 2 |  |  |
 | SYS-28 | Logging | planned | 7 |  |  |

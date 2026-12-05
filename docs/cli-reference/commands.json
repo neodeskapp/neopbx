@@ -6571,7 +6571,8 @@
               "name": "inputs",
               "in": "body",
               "type": "json",
-              "help": "the template's fields as JSON: login, auth_login, domain, host, proxy"
+              "help": "the template's fields as JSON: login, auth_login, domain, host, proxy",
+              "secret": true
             },
             {
               "name": "password",
@@ -6584,7 +6585,8 @@
               "name": "settings",
               "in": "body",
               "type": "json",
-              "help": "a generic trunk's fields as JSON: mode, host, port, username, caller_id_mode and more"
+              "help": "a generic trunk's fields as JSON: mode, host, port, username, auth_username, from_domain, outbound_proxy, caller_id_mode, number_format, inbound_source and more",
+              "secret": true
             },
             {
               "name": "main-number",
@@ -6636,7 +6638,9 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx trunks create --name Plusnet --template plusnet-ipfonie-extended --inputs '{\"login\":\"3023125\"}' --password-stdin --numbers +493023125000"
+            "{ echo '{\"login\":\"3023125\"}'; cat password.txt; } | neopbx trunks create --name Plusnet --template plusnet-ipfonie-extended --inputs-stdin --password-stdin --numbers +493023125000",
+            "{ jq -c . trunk.json; cat password.txt; } | neopbx trunks create --name Carrier --template generic --settings-stdin --password-stdin --numbers +493023125000",
+            "neopbx trunks create --name Carrier --template generic --settings-stdin --password-fd 3 --numbers +493023125000 \u003c trunk-one-line.json 3\u003c password.txt"
           ]
         },
         {
@@ -6869,7 +6873,8 @@
               "name": "inputs",
               "in": "body",
               "type": "json",
-              "help": "the template's fields as JSON: login, auth_login, domain, host, proxy"
+              "help": "the template's fields as JSON: login, auth_login, domain, host, proxy",
+              "secret": true
             },
             {
               "name": "password",
@@ -6882,7 +6887,8 @@
               "name": "settings",
               "in": "body",
               "type": "json",
-              "help": "a generic trunk's fields as JSON: mode, host, port, username, caller_id_mode and more"
+              "help": "a generic trunk's fields as JSON: mode, host, port, username, auth_username, from_domain, outbound_proxy, caller_id_mode, number_format, inbound_source and more",
+              "secret": true
             },
             {
               "name": "main-number",
@@ -6934,7 +6940,8 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx trunks update 2 --call-limit 8"
+            "neopbx trunks update 2 --call-limit 8",
+            "neopbx trunks update 2 --password-stdin \u003c password.txt"
           ]
         }
       ]
@@ -6985,6 +6992,34 @@
               "in": "body",
               "type": "json",
               "help": "where its calls go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}"
+            },
+            {
+              "name": "schedule",
+              "in": "body",
+              "type": "string",
+              "help": "the office hours calls follow (a schedule's id); empty for none",
+              "field": "schedule_id"
+            },
+            {
+              "name": "closed-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go while the office hours are not open, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "closed_destination"
+            },
+            {
+              "name": "break-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go during a break, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "break_destination"
+            },
+            {
+              "name": "holiday-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go on a holiday, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "holiday_destination"
             }
           ],
           "permission": "number.edit",
@@ -7129,6 +7164,34 @@
               "in": "body",
               "type": "json",
               "help": "where its calls go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}"
+            },
+            {
+              "name": "schedule",
+              "in": "body",
+              "type": "string",
+              "help": "the office hours calls follow (a schedule's id); empty for none",
+              "field": "schedule_id"
+            },
+            {
+              "name": "closed-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go while the office hours are not open, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "closed_destination"
+            },
+            {
+              "name": "break-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go during a break, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "break_destination"
+            },
+            {
+              "name": "holiday-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go on a holiday, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "holiday_destination"
             }
           ],
           "permission": "number.edit",
@@ -7274,6 +7337,34 @@
               "in": "body",
               "type": "int",
               "help": "the rule's place; lower is tried first"
+            },
+            {
+              "name": "schedule",
+              "in": "body",
+              "type": "string",
+              "help": "the office hours calls follow (a schedule's id); empty for none",
+              "field": "schedule_id"
+            },
+            {
+              "name": "closed-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go while the office hours are not open, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "closed_destination"
+            },
+            {
+              "name": "break-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go during a break, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "break_destination"
+            },
+            {
+              "name": "holiday-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go on a holiday, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "holiday_destination"
             }
           ],
           "permission": "route.edit",
@@ -7736,6 +7827,34 @@
               "in": "body",
               "type": "int",
               "help": "the rule's place"
+            },
+            {
+              "name": "schedule",
+              "in": "body",
+              "type": "string",
+              "help": "the office hours calls follow (a schedule's id); empty for none",
+              "field": "schedule_id"
+            },
+            {
+              "name": "closed-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go while the office hours are not open, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "closed_destination"
+            },
+            {
+              "name": "break-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go during a break, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "break_destination"
+            },
+            {
+              "name": "holiday-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go on a holiday, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "holiday_destination"
             }
           ],
           "permission": "route.edit",
@@ -8508,6 +8627,2150 @@
       ]
     },
     {
+      "name": "queues",
+      "summary": "Call queues: callers wait with music while agents are offered their calls.",
+      "commands": [
+        {
+          "name": "queues agent",
+          "action": "agent",
+          "summary": "Log an agent into or out of a queue on their behalf.",
+          "usage": "neopbx queues agent \u003cid\u003e \u003cextension_id\u003e --logged-in [flags]",
+          "method": "PATCH",
+          "path": "/api/queues/{id}/agents/{extension_id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the queue's id, from neopbx queues list"
+            },
+            {
+              "name": "extension_id",
+              "help": "the agent's extension id"
+            }
+          ],
+          "flags": [
+            {
+              "name": "logged-in",
+              "in": "body",
+              "type": "bool",
+              "help": "true logs in, false logs out",
+              "required": true,
+              "field": "logged_in"
+            }
+          ],
+          "permission": "queue.agents",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx queues agent 3 5 --logged-in=false"
+          ]
+        },
+        {
+          "name": "queues agent-state",
+          "action": "agent-state",
+          "summary": "Show your agent state: queues, logins and break.",
+          "usage": "neopbx queues agent-state [flags]",
+          "method": "GET",
+          "path": "/api/me/agent",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "queues create",
+          "action": "create",
+          "summary": "Add a queue.",
+          "usage": "neopbx queues create --number NUMBER --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/queues",
+          "args": [],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the queue's internal number, 2 to 8 digits",
+              "required": true
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the queue's name",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default one when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "strategy",
+              "in": "body",
+              "type": "string",
+              "help": "which agents a waiting caller is offered to",
+              "enum": [
+                "ring_all",
+                "hunt",
+                "hunt_random_start",
+                "round_robin",
+                "longest_waiting",
+                "least_talk_time",
+                "fewest_answered",
+                "hunt_by_threes_random",
+                "hunt_by_threes_prioritized",
+                "skills_ring_all",
+                "skills_hunt_random_start",
+                "skills_round_robin",
+                "skills_fewest_answered"
+              ]
+            },
+            {
+              "name": "escalation",
+              "in": "body",
+              "type": "string",
+              "help": "how skills-based strategies reach the next skill level",
+              "enum": [
+                "availability",
+                "time",
+                "cumulative"
+              ]
+            },
+            {
+              "name": "escalation-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "the wait after which the next skill level joins",
+              "field": "escalation_seconds"
+            },
+            {
+              "name": "ring-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long one offer rings an agent, 5 to 600",
+              "field": "ring_seconds"
+            },
+            {
+              "name": "max-wait-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "the longest wait before the timeout destination; 0 is no limit",
+              "field": "max_wait_seconds"
+            },
+            {
+              "name": "max-callers",
+              "in": "body",
+              "type": "int",
+              "help": "how many callers may wait; 0 is no limit",
+              "field": "max_callers"
+            },
+            {
+              "name": "wrap-up-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "the pause after a queue call before the agent's next one",
+              "field": "wrap_up_seconds"
+            },
+            {
+              "name": "priority",
+              "in": "body",
+              "type": "int",
+              "help": "agents in several queues get this queue's callers first when it is higher, 0 to 100"
+            },
+            {
+              "name": "sla-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "the wait the queue aims to answer within; 0 sets none",
+              "field": "sla_seconds"
+            },
+            {
+              "name": "missed-calls-logout",
+              "in": "body",
+              "type": "int",
+              "help": "log an agent out after this many offers in a row they missed; 0 never",
+              "field": "missed_calls_logout"
+            },
+            {
+              "name": "music-class",
+              "in": "body",
+              "type": "string",
+              "help": "the music on hold class; empty for the default",
+              "field": "music_class"
+            },
+            {
+              "name": "language",
+              "in": "body",
+              "type": "string",
+              "help": "the prompts' language; empty for the server's"
+            },
+            {
+              "name": "intro-prompt",
+              "in": "body",
+              "type": "string",
+              "help": "a prompt played when the caller enters",
+              "field": "intro_prompt"
+            },
+            {
+              "name": "intro-full",
+              "in": "body",
+              "type": "bool",
+              "help": "offer the caller only after the intro played",
+              "field": "intro_full"
+            },
+            {
+              "name": "position-interval-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "announce the caller's place this often; 0 never",
+              "field": "position_interval_seconds"
+            },
+            {
+              "name": "announce-wait",
+              "in": "body",
+              "type": "bool",
+              "help": "add the expected wait to the position announcement",
+              "field": "announce_wait"
+            },
+            {
+              "name": "comfort-prompts",
+              "in": "body",
+              "type": "list",
+              "help": "prompts played while the caller waits, in order",
+              "field": "comfort_prompts"
+            },
+            {
+              "name": "comfort-interval-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how often a comfort prompt plays; 0 never",
+              "field": "comfort_interval_seconds"
+            },
+            {
+              "name": "comfort-random",
+              "in": "body",
+              "type": "bool",
+              "help": "play the comfort prompts in random order",
+              "field": "comfort_random"
+            },
+            {
+              "name": "callback",
+              "in": "body",
+              "type": "string",
+              "help": "offer: callers can book a callback and keep their place",
+              "enum": [
+                "off",
+                "offer"
+              ]
+            },
+            {
+              "name": "callback-after-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "the wait before the callback is offered",
+              "field": "callback_after_seconds"
+            },
+            {
+              "name": "callback-key",
+              "in": "body",
+              "type": "string",
+              "help": "the key that books the callback",
+              "field": "callback_key"
+            },
+            {
+              "name": "callback-on-timeout",
+              "in": "body",
+              "type": "bool",
+              "help": "book a callback instead of the timeout destination",
+              "field": "callback_on_timeout"
+            },
+            {
+              "name": "callback-prefix",
+              "in": "body",
+              "type": "string",
+              "help": "digits dialled before a callback number that is not in E.164",
+              "field": "callback_prefix"
+            },
+            {
+              "name": "priority-callers",
+              "in": "body",
+              "type": "list",
+              "help": "caller number patterns that wait ahead, like +4930* or *1234",
+              "field": "priority_callers"
+            },
+            {
+              "name": "timeout-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where callers go after the maximum wait, as {\"kind\":\"extension\",\"id\":\"5\"} or null",
+              "field": "timeout_destination"
+            },
+            {
+              "name": "full-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where callers go when the queue is full, or null",
+              "field": "full_destination"
+            },
+            {
+              "name": "no-agents-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where callers go when no agent is logged in, or null to let them wait",
+              "field": "no_agents_destination"
+            },
+            {
+              "name": "stats-reset",
+              "in": "body",
+              "type": "string",
+              "help": "when the live counters start again",
+              "enum": [
+                "never",
+                "daily",
+                "weekly",
+                "monthly"
+              ],
+              "field": "stats_reset"
+            },
+            {
+              "name": "agents",
+              "in": "body",
+              "type": "json",
+              "help": "the agents in order, as [{\"extension_id\":\"5\",\"skill\":1}]"
+            }
+          ],
+          "permission": "queue.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx queues create --number 801 --name Support --strategy round_robin --agents '[{\"extension_id\":\"5\"},{\"extension_id\":\"6\"}]'"
+          ]
+        },
+        {
+          "name": "queues delete",
+          "action": "delete",
+          "summary": "Delete a queue; callers waiting in it are let go.",
+          "usage": "neopbx queues delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/queues/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the queue's id, from neopbx queues list"
+            }
+          ],
+          "flags": [],
+          "permission": "queue.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "queues get",
+          "action": "get",
+          "summary": "Show one queue with its settings and agents.",
+          "usage": "neopbx queues get \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/queues/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the queue's id, from neopbx queues list"
+            }
+          ],
+          "flags": [],
+          "permission": "queue.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "queues list",
+          "action": "list",
+          "summary": "List the queues with their live numbers.",
+          "usage": "neopbx queues list [flags]",
+          "method": "GET",
+          "path": "/api/queues",
+          "args": [],
+          "flags": [
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only queues whose number or name holds this",
+              "field": "q"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department's queues",
+              "field": "department_id"
+            }
+          ],
+          "permission": "queue.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx queues list",
+            "neopbx queues list --all --value number"
+          ]
+        },
+        {
+          "name": "queues live",
+          "action": "live",
+          "summary": "Show who waits in a queue and what its agents do now.",
+          "usage": "neopbx queues live \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/queues/{id}/live",
+          "args": [
+            {
+              "name": "id",
+              "help": "the queue's id, from neopbx queues list"
+            }
+          ],
+          "flags": [],
+          "permission": "queue.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx queues live 3",
+            "neopbx queues live 3 --json"
+          ]
+        },
+        {
+          "name": "queues login",
+          "action": "login",
+          "summary": "Log your extension into or out of one queue.",
+          "usage": "neopbx queues login \u003cid\u003e --logged-in [flags]",
+          "method": "PATCH",
+          "path": "/api/me/queues/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the queue's id, from neopbx queues list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "logged-in",
+              "in": "body",
+              "type": "bool",
+              "help": "true logs in, false logs out",
+              "required": true,
+              "field": "logged_in"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx queues login 3 --logged-in=true"
+          ]
+        },
+        {
+          "name": "queues mine",
+          "action": "mine",
+          "summary": "List the queues your extension is an agent of.",
+          "usage": "neopbx queues mine [flags]",
+          "method": "GET",
+          "path": "/api/me/queues",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "queues reset-counters",
+          "action": "reset-counters",
+          "summary": "Start a queue's live counters again.",
+          "usage": "neopbx queues reset-counters \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/queues/{id}/counters/reset",
+          "args": [
+            {
+              "name": "id",
+              "help": "the queue's id, from neopbx queues list"
+            }
+          ],
+          "flags": [],
+          "permission": "queue.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "queues set-agent-state",
+          "action": "set-agent-state",
+          "summary": "Take or end a break, or log into or out of all your queues.",
+          "usage": "neopbx queues set-agent-state [flags]",
+          "method": "PATCH",
+          "path": "/api/me/agent",
+          "args": [],
+          "flags": [
+            {
+              "name": "on-break",
+              "in": "body",
+              "type": "bool",
+              "help": "true starts a break, false ends it",
+              "field": "on_break"
+            },
+            {
+              "name": "logged-in",
+              "in": "body",
+              "type": "bool",
+              "help": "true logs into every queue, false out of every one",
+              "field": "logged_in"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx queues set-agent-state --on-break=true"
+          ]
+        },
+        {
+          "name": "queues update",
+          "action": "update",
+          "summary": "Change a queue. Give only what changes.",
+          "usage": "neopbx queues update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/queues/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the queue's id, from neopbx queues list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the queue's internal number, 2 to 8 digits"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the queue's name"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default one when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "strategy",
+              "in": "body",
+              "type": "string",
+              "help": "which agents a waiting caller is offered to",
+              "enum": [
+                "ring_all",
+                "hunt",
+                "hunt_random_start",
+                "round_robin",
+                "longest_waiting",
+                "least_talk_time",
+                "fewest_answered",
+                "hunt_by_threes_random",
+                "hunt_by_threes_prioritized",
+                "skills_ring_all",
+                "skills_hunt_random_start",
+                "skills_round_robin",
+                "skills_fewest_answered"
+              ]
+            },
+            {
+              "name": "escalation",
+              "in": "body",
+              "type": "string",
+              "help": "how skills-based strategies reach the next skill level",
+              "enum": [
+                "availability",
+                "time",
+                "cumulative"
+              ]
+            },
+            {
+              "name": "escalation-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "the wait after which the next skill level joins",
+              "field": "escalation_seconds"
+            },
+            {
+              "name": "ring-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long one offer rings an agent, 5 to 600",
+              "field": "ring_seconds"
+            },
+            {
+              "name": "max-wait-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "the longest wait before the timeout destination; 0 is no limit",
+              "field": "max_wait_seconds"
+            },
+            {
+              "name": "max-callers",
+              "in": "body",
+              "type": "int",
+              "help": "how many callers may wait; 0 is no limit",
+              "field": "max_callers"
+            },
+            {
+              "name": "wrap-up-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "the pause after a queue call before the agent's next one",
+              "field": "wrap_up_seconds"
+            },
+            {
+              "name": "priority",
+              "in": "body",
+              "type": "int",
+              "help": "agents in several queues get this queue's callers first when it is higher, 0 to 100"
+            },
+            {
+              "name": "sla-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "the wait the queue aims to answer within; 0 sets none",
+              "field": "sla_seconds"
+            },
+            {
+              "name": "missed-calls-logout",
+              "in": "body",
+              "type": "int",
+              "help": "log an agent out after this many offers in a row they missed; 0 never",
+              "field": "missed_calls_logout"
+            },
+            {
+              "name": "music-class",
+              "in": "body",
+              "type": "string",
+              "help": "the music on hold class; empty for the default",
+              "field": "music_class"
+            },
+            {
+              "name": "language",
+              "in": "body",
+              "type": "string",
+              "help": "the prompts' language; empty for the server's"
+            },
+            {
+              "name": "intro-prompt",
+              "in": "body",
+              "type": "string",
+              "help": "a prompt played when the caller enters",
+              "field": "intro_prompt"
+            },
+            {
+              "name": "intro-full",
+              "in": "body",
+              "type": "bool",
+              "help": "offer the caller only after the intro played",
+              "field": "intro_full"
+            },
+            {
+              "name": "position-interval-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "announce the caller's place this often; 0 never",
+              "field": "position_interval_seconds"
+            },
+            {
+              "name": "announce-wait",
+              "in": "body",
+              "type": "bool",
+              "help": "add the expected wait to the position announcement",
+              "field": "announce_wait"
+            },
+            {
+              "name": "comfort-prompts",
+              "in": "body",
+              "type": "list",
+              "help": "prompts played while the caller waits, in order",
+              "field": "comfort_prompts"
+            },
+            {
+              "name": "comfort-interval-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how often a comfort prompt plays; 0 never",
+              "field": "comfort_interval_seconds"
+            },
+            {
+              "name": "comfort-random",
+              "in": "body",
+              "type": "bool",
+              "help": "play the comfort prompts in random order",
+              "field": "comfort_random"
+            },
+            {
+              "name": "callback",
+              "in": "body",
+              "type": "string",
+              "help": "offer: callers can book a callback and keep their place",
+              "enum": [
+                "off",
+                "offer"
+              ]
+            },
+            {
+              "name": "callback-after-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "the wait before the callback is offered",
+              "field": "callback_after_seconds"
+            },
+            {
+              "name": "callback-key",
+              "in": "body",
+              "type": "string",
+              "help": "the key that books the callback",
+              "field": "callback_key"
+            },
+            {
+              "name": "callback-on-timeout",
+              "in": "body",
+              "type": "bool",
+              "help": "book a callback instead of the timeout destination",
+              "field": "callback_on_timeout"
+            },
+            {
+              "name": "callback-prefix",
+              "in": "body",
+              "type": "string",
+              "help": "digits dialled before a callback number that is not in E.164",
+              "field": "callback_prefix"
+            },
+            {
+              "name": "priority-callers",
+              "in": "body",
+              "type": "list",
+              "help": "caller number patterns that wait ahead, like +4930* or *1234",
+              "field": "priority_callers"
+            },
+            {
+              "name": "timeout-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where callers go after the maximum wait, as {\"kind\":\"extension\",\"id\":\"5\"} or null",
+              "field": "timeout_destination"
+            },
+            {
+              "name": "full-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where callers go when the queue is full, or null",
+              "field": "full_destination"
+            },
+            {
+              "name": "no-agents-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where callers go when no agent is logged in, or null to let them wait",
+              "field": "no_agents_destination"
+            },
+            {
+              "name": "stats-reset",
+              "in": "body",
+              "type": "string",
+              "help": "when the live counters start again",
+              "enum": [
+                "never",
+                "daily",
+                "weekly",
+                "monthly"
+              ],
+              "field": "stats_reset"
+            },
+            {
+              "name": "agents",
+              "in": "body",
+              "type": "json",
+              "help": "the agents in order, as [{\"extension_id\":\"5\",\"skill\":1}]"
+            }
+          ],
+          "permission": "queue.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx queues update 3 --wrap-up-seconds 30 --sla-seconds 20"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ring-groups",
+      "summary": "Ring groups: a number that rings its members by a strategy.",
+      "commands": [
+        {
+          "name": "ring-groups create",
+          "action": "create",
+          "summary": "Add a ring group.",
+          "usage": "neopbx ring-groups create --number NUMBER --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/ring-groups",
+          "args": [],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the internal number, 2 to 8 digits",
+              "required": true
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the name callers see",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default one when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "strategy",
+              "in": "body",
+              "type": "string",
+              "help": "how the members ring",
+              "enum": [
+                "ring_all",
+                "hunt",
+                "prioritised_hunt"
+              ]
+            },
+            {
+              "name": "ring-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "5 to 600: the whole ring time for ring_all, per member for the hunts",
+              "field": "ring_seconds"
+            },
+            {
+              "name": "no-answer",
+              "in": "body",
+              "type": "json",
+              "help": "where unanswered calls go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null",
+              "field": "no_answer_destination"
+            },
+            {
+              "name": "members",
+              "in": "body",
+              "type": "list",
+              "help": "the members' extension ids in the order they ring, comma-separated",
+              "field": "member_ids"
+            }
+          ],
+          "permission": "ringgroup.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx ring-groups create --number 600 --name Support --members 7,8,9",
+            "neopbx ring-groups create --number 601 --name Sales --strategy prioritised_hunt --ring-seconds 15 --members 12,11 --no-answer '{\"kind\":\"extension\",\"id\":\"5\"}'"
+          ]
+        },
+        {
+          "name": "ring-groups delete",
+          "action": "delete",
+          "summary": "Delete a ring group.",
+          "usage": "neopbx ring-groups delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/ring-groups/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the ring group's id, from neopbx ring-groups list"
+            }
+          ],
+          "flags": [],
+          "permission": "ringgroup.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx ring-groups delete 3 --yes"
+          ]
+        },
+        {
+          "name": "ring-groups list",
+          "action": "list",
+          "summary": "List the ring groups.",
+          "usage": "neopbx ring-groups list [flags]",
+          "method": "GET",
+          "path": "/api/ring-groups",
+          "args": [],
+          "flags": [
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only ring groups whose number or name holds this",
+              "field": "q"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department's",
+              "field": "department_id"
+            }
+          ],
+          "permission": "ringgroup.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx ring-groups list",
+            "neopbx ring-groups list --search support --value number"
+          ]
+        },
+        {
+          "name": "ring-groups show",
+          "action": "show",
+          "summary": "Show one ring group with its members.",
+          "usage": "neopbx ring-groups show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/ring-groups/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the ring group's id, from neopbx ring-groups list"
+            }
+          ],
+          "flags": [],
+          "permission": "ringgroup.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx ring-groups show 3"
+          ]
+        },
+        {
+          "name": "ring-groups update",
+          "action": "update",
+          "summary": "Change a ring group. Give only what changes.",
+          "description": "--members replaces the members and their order.",
+          "usage": "neopbx ring-groups update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/ring-groups/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the ring group's id, from neopbx ring-groups list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the internal number, 2 to 8 digits"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the name callers see"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default one when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "strategy",
+              "in": "body",
+              "type": "string",
+              "help": "how the members ring",
+              "enum": [
+                "ring_all",
+                "hunt",
+                "prioritised_hunt"
+              ]
+            },
+            {
+              "name": "ring-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "5 to 600: the whole ring time for ring_all, per member for the hunts",
+              "field": "ring_seconds"
+            },
+            {
+              "name": "no-answer",
+              "in": "body",
+              "type": "json",
+              "help": "where unanswered calls go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null",
+              "field": "no_answer_destination"
+            },
+            {
+              "name": "members",
+              "in": "body",
+              "type": "list",
+              "help": "the members' extension ids in the order they ring, comma-separated",
+              "field": "member_ids"
+            }
+          ],
+          "permission": "ringgroup.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx ring-groups update 3 --members 9,7,8",
+            "neopbx ring-groups update 3 --no-answer null"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "paging-groups",
+      "summary": "Paging groups: a number that speaks through its members' phones, one way.",
+      "commands": [
+        {
+          "name": "paging-groups create",
+          "action": "create",
+          "summary": "Add a paging group.",
+          "usage": "neopbx paging-groups create --number NUMBER --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/paging-groups",
+          "args": [],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the internal number, 2 to 8 digits",
+              "required": true
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the name callers see",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default one when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "senders",
+              "in": "body",
+              "type": "string",
+              "help": "who may page it",
+              "enum": [
+                "everyone",
+                "department",
+                "listed"
+              ]
+            },
+            {
+              "name": "sender-ids",
+              "in": "body",
+              "type": "list",
+              "help": "with --senders listed: the extension ids that may page, comma-separated",
+              "field": "sender_ids"
+            },
+            {
+              "name": "include-busy",
+              "in": "body",
+              "type": "bool",
+              "help": "page devices that are in a call too (never one in an emergency call)",
+              "field": "include_busy"
+            },
+            {
+              "name": "max-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "end a page after this long; 0 for no limit",
+              "field": "max_seconds"
+            },
+            {
+              "name": "members",
+              "in": "body",
+              "type": "list",
+              "help": "the members' extension ids, comma-separated",
+              "field": "member_ids"
+            }
+          ],
+          "permission": "ringgroup.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx paging-groups create --number 650 --name Warehouse --members 7,8",
+            "neopbx paging-groups create --number 651 --name Reception --senders listed --sender-ids 4 --members 7"
+          ]
+        },
+        {
+          "name": "paging-groups delete",
+          "action": "delete",
+          "summary": "Delete a paging group.",
+          "usage": "neopbx paging-groups delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/paging-groups/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the paging group's id, from neopbx paging-groups list"
+            }
+          ],
+          "flags": [],
+          "permission": "ringgroup.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx paging-groups delete 2 --yes"
+          ]
+        },
+        {
+          "name": "paging-groups list",
+          "action": "list",
+          "summary": "List the paging groups.",
+          "usage": "neopbx paging-groups list [flags]",
+          "method": "GET",
+          "path": "/api/paging-groups",
+          "args": [],
+          "flags": [
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only paging groups whose number or name holds this",
+              "field": "q"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department's",
+              "field": "department_id"
+            }
+          ],
+          "permission": "ringgroup.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx paging-groups list"
+          ]
+        },
+        {
+          "name": "paging-groups show",
+          "action": "show",
+          "summary": "Show one paging group.",
+          "usage": "neopbx paging-groups show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/paging-groups/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the paging group's id, from neopbx paging-groups list"
+            }
+          ],
+          "flags": [],
+          "permission": "ringgroup.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx paging-groups show 2"
+          ]
+        },
+        {
+          "name": "paging-groups update",
+          "action": "update",
+          "summary": "Change a paging group. Give only what changes.",
+          "usage": "neopbx paging-groups update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/paging-groups/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the paging group's id, from neopbx paging-groups list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the internal number, 2 to 8 digits"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the name callers see"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default one when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "senders",
+              "in": "body",
+              "type": "string",
+              "help": "who may page it",
+              "enum": [
+                "everyone",
+                "department",
+                "listed"
+              ]
+            },
+            {
+              "name": "sender-ids",
+              "in": "body",
+              "type": "list",
+              "help": "with --senders listed: the extension ids that may page, comma-separated",
+              "field": "sender_ids"
+            },
+            {
+              "name": "include-busy",
+              "in": "body",
+              "type": "bool",
+              "help": "page devices that are in a call too (never one in an emergency call)",
+              "field": "include_busy"
+            },
+            {
+              "name": "max-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "end a page after this long; 0 for no limit",
+              "field": "max_seconds"
+            },
+            {
+              "name": "members",
+              "in": "body",
+              "type": "list",
+              "help": "the members' extension ids, comma-separated",
+              "field": "member_ids"
+            }
+          ],
+          "permission": "ringgroup.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx paging-groups update 2 --include-busy true"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "intercom",
+      "summary": "Intercom: the code that calls an extension and lets it answer by itself.",
+      "commands": [
+        {
+          "name": "intercom set",
+          "action": "set",
+          "summary": "Change the intercom settings.",
+          "usage": "neopbx intercom set [flags]",
+          "method": "PATCH",
+          "path": "/api/intercom/settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "code",
+              "in": "body",
+              "type": "string",
+              "help": "* or # and one to three digits, dialled before an extension's number"
+            },
+            {
+              "name": "scope",
+              "in": "body",
+              "type": "string",
+              "help": "who may call whom over intercom",
+              "enum": [
+                "off",
+                "department",
+                "everyone"
+              ]
+            }
+          ],
+          "permission": "ringgroup.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx intercom set --code '*9' --scope department"
+          ]
+        },
+        {
+          "name": "intercom show",
+          "action": "show",
+          "summary": "Show the intercom code and who may call whom.",
+          "usage": "neopbx intercom show [flags]",
+          "method": "GET",
+          "path": "/api/intercom/settings",
+          "args": [],
+          "flags": [],
+          "permission": "ringgroup.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx intercom show"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "statuses",
+      "summary": "Statuses of extensions: available, away, do not disturb and two of your own, with a message and an end.",
+      "commands": [
+        {
+          "name": "statuses get",
+          "action": "get",
+          "summary": "Show an extension's status.",
+          "usage": "neopbx statuses get \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/extensions/{id}/status",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx statuses get 5"
+          ]
+        },
+        {
+          "name": "statuses list",
+          "action": "list",
+          "summary": "List the statuses of the extensions you may see.",
+          "usage": "neopbx statuses list [flags]",
+          "method": "GET",
+          "path": "/api/statuses",
+          "args": [],
+          "flags": [
+            {
+              "name": "status",
+              "in": "query",
+              "type": "string",
+              "help": "only extensions with this status",
+              "enum": [
+                "available",
+                "away",
+                "dnd",
+                "custom_1",
+                "custom_2"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx statuses list",
+            "neopbx statuses list --status dnd --value number"
+          ]
+        },
+        {
+          "name": "statuses mine",
+          "action": "mine",
+          "summary": "Show the status of your own extension.",
+          "usage": "neopbx statuses mine [flags]",
+          "method": "GET",
+          "path": "/api/me/status",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx statuses mine",
+            "neopbx statuses mine --value extension_id"
+          ]
+        },
+        {
+          "name": "statuses names",
+          "action": "names",
+          "summary": "Show the server's names of the two custom statuses.",
+          "usage": "neopbx statuses names [flags]",
+          "method": "GET",
+          "path": "/api/status-settings",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx statuses names"
+          ]
+        },
+        {
+          "name": "statuses set",
+          "action": "set",
+          "summary": "Set an extension's status.",
+          "description": "With --until or --duration-seconds the status is temporary and then becomes --revert-to, by default the status before.",
+          "usage": "neopbx statuses set \u003cid\u003e --status available|away|dnd|custom_1|custom_2 [flags]",
+          "method": "PUT",
+          "path": "/api/extensions/{id}/status",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            }
+          ],
+          "flags": [
+            {
+              "name": "status",
+              "in": "body",
+              "type": "string",
+              "help": "the new status",
+              "required": true,
+              "enum": [
+                "available",
+                "away",
+                "dnd",
+                "custom_1",
+                "custom_2"
+              ]
+            },
+            {
+              "name": "message",
+              "in": "body",
+              "type": "string",
+              "help": "a message people see with the status, up to 120 characters"
+            },
+            {
+              "name": "until",
+              "in": "body",
+              "type": "string",
+              "help": "when the status ends, RFC 3339"
+            },
+            {
+              "name": "duration-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long the status lasts, at least 60",
+              "field": "duration_seconds"
+            },
+            {
+              "name": "revert-to",
+              "in": "body",
+              "type": "string",
+              "help": "the status after a temporary one",
+              "enum": [
+                "available",
+                "away",
+                "dnd",
+                "custom_1",
+                "custom_2"
+              ],
+              "field": "revert_to"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx statuses set 5 --status dnd",
+            "neopbx statuses set 5 --status custom_1 --message \"Back at 1 pm\" --duration-seconds 3600"
+          ]
+        },
+        {
+          "name": "statuses set-names",
+          "action": "set-names",
+          "summary": "Rename the two custom statuses for the whole server.",
+          "usage": "neopbx statuses set-names [flags]",
+          "method": "PATCH",
+          "path": "/api/status-settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "custom-1",
+              "in": "body",
+              "type": "string",
+              "help": "the name of the first; empty for Lunch",
+              "field": "custom_1"
+            },
+            {
+              "name": "custom-2",
+              "in": "body",
+              "type": "string",
+              "help": "the name of the second; empty for Business trip",
+              "field": "custom_2"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx statuses set-names --custom-1 \"Lunch break\" --custom-2 \"At a customer\""
+          ]
+        }
+      ]
+    },
+    {
+      "name": "forwarding",
+      "summary": "Where an extension's calls go per status on no answer, busy and not registered, its exceptions and its status schedule.",
+      "commands": [
+        {
+          "name": "forwarding add-exception",
+          "action": "add-exception",
+          "summary": "Add a forwarding exception at the end of the list.",
+          "usage": "neopbx forwarding add-exception \u003cid\u003e --destination JSON [flags]",
+          "method": "POST",
+          "path": "/api/extensions/{id}/forwarding/exceptions",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name people see"
+            },
+            {
+              "name": "caller-pattern",
+              "in": "body",
+              "type": "string",
+              "help": "the callers it takes: a number, anonymous, *, or digits with * at the start or end",
+              "field": "caller_pattern"
+            },
+            {
+              "name": "did",
+              "in": "body",
+              "type": "string",
+              "help": "only calls to this number (E.164)"
+            },
+            {
+              "name": "hours",
+              "in": "body",
+              "type": "json",
+              "help": "days and times as JSON: {\"days\":[1,2,3,4,5],\"from\":\"09:00\",\"to\":\"17:00\"}"
+            },
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where the calls go as JSON: {\"kind\":\"extension\",\"id\":\"7\"}",
+              "required": true
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx forwarding add-exception 5 --caller-pattern \"+4940*\" --destination '{\"kind\":\"extension\",\"id\":\"7\"}'"
+          ]
+        },
+        {
+          "name": "forwarding add-schedule",
+          "action": "add-schedule",
+          "summary": "Set an extension's status at a time of the week.",
+          "usage": "neopbx forwarding add-schedule \u003cid\u003e --time TIME --status available|away|dnd|custom_1|custom_2 [flags]",
+          "method": "POST",
+          "path": "/api/extensions/{id}/status-schedule",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            }
+          ],
+          "flags": [
+            {
+              "name": "days",
+              "in": "body",
+              "type": "json",
+              "help": "ISO weekdays as a JSON list, [1,2,3,4,5] for Monday to Friday; [] for every day"
+            },
+            {
+              "name": "time",
+              "in": "body",
+              "type": "string",
+              "help": "HH:MM in the zone of the extension's department",
+              "required": true
+            },
+            {
+              "name": "status",
+              "in": "body",
+              "type": "string",
+              "help": "the status it sets",
+              "required": true,
+              "enum": [
+                "available",
+                "away",
+                "dnd",
+                "custom_1",
+                "custom_2"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx forwarding add-schedule 5 --days '[1,2,3,4,5]' --time 12:00 --status custom_1"
+          ]
+        },
+        {
+          "name": "forwarding change-exception",
+          "action": "change-exception",
+          "summary": "Change a forwarding exception.",
+          "usage": "neopbx forwarding change-exception \u003cid\u003e \u003cexception_id\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/extensions/{id}/forwarding/exceptions/{exception_id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            },
+            {
+              "name": "exception_id",
+              "help": "the exception's id, from neopbx forwarding exceptions"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name people see"
+            },
+            {
+              "name": "position",
+              "in": "body",
+              "type": "int",
+              "help": "its place in the list, 1 for the first"
+            },
+            {
+              "name": "caller-pattern",
+              "in": "body",
+              "type": "string",
+              "help": "the callers it takes",
+              "field": "caller_pattern"
+            },
+            {
+              "name": "did",
+              "in": "body",
+              "type": "string",
+              "help": "only calls to this number (E.164)"
+            },
+            {
+              "name": "hours",
+              "in": "body",
+              "type": "json",
+              "help": "days and times as JSON"
+            },
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where the calls go as JSON"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx forwarding change-exception 5 3 --position 1"
+          ]
+        },
+        {
+          "name": "forwarding delete-exception",
+          "action": "delete-exception",
+          "summary": "Delete a forwarding exception.",
+          "usage": "neopbx forwarding delete-exception \u003cid\u003e \u003cexception_id\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/extensions/{id}/forwarding/exceptions/{exception_id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            },
+            {
+              "name": "exception_id",
+              "help": "the exception's id, from neopbx forwarding exceptions"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx forwarding delete-exception 5 3 --yes"
+          ]
+        },
+        {
+          "name": "forwarding delete-schedule",
+          "action": "delete-schedule",
+          "summary": "Delete an entry of an extension's status schedule.",
+          "usage": "neopbx forwarding delete-schedule \u003cid\u003e \u003centry_id\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/extensions/{id}/status-schedule/{entry_id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            },
+            {
+              "name": "entry_id",
+              "help": "the entry's id, from neopbx forwarding schedule"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx forwarding delete-schedule 5 2 --yes"
+          ]
+        },
+        {
+          "name": "forwarding exceptions",
+          "action": "exceptions",
+          "summary": "List an extension's forwarding exceptions in order.",
+          "usage": "neopbx forwarding exceptions \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/extensions/{id}/forwarding/exceptions",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx forwarding exceptions 5"
+          ]
+        },
+        {
+          "name": "forwarding get",
+          "action": "get",
+          "summary": "Show an extension's forwarding settings for every status.",
+          "usage": "neopbx forwarding get \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/extensions/{id}/forwarding",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx forwarding get 5 --json"
+          ]
+        },
+        {
+          "name": "forwarding schedule",
+          "action": "schedule",
+          "summary": "List an extension's status schedule.",
+          "usage": "neopbx forwarding schedule \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/extensions/{id}/status-schedule",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx forwarding schedule 5"
+          ]
+        },
+        {
+          "name": "forwarding set",
+          "action": "set",
+          "summary": "Change an extension's mobile number, custom status names or status profiles.",
+          "description": "Each profile sent replaces that status's profile; get the current ones with neopbx forwarding get ID --json first.",
+          "usage": "neopbx forwarding set \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/extensions/{id}/forwarding",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list or neopbx statuses mine"
+            }
+          ],
+          "flags": [
+            {
+              "name": "mobile-number",
+              "in": "body",
+              "type": "string",
+              "help": "the mobile number \"my mobile\" rings; empty for none",
+              "field": "mobile_number"
+            },
+            {
+              "name": "mobile-confirm",
+              "in": "body",
+              "type": "bool",
+              "help": "the mobile must accept a call with 1 first",
+              "field": "mobile_confirm"
+            },
+            {
+              "name": "custom-1-name",
+              "in": "body",
+              "type": "string",
+              "help": "this extension's name of the first custom status",
+              "field": "custom_1_name"
+            },
+            {
+              "name": "custom-2-name",
+              "in": "body",
+              "type": "string",
+              "help": "this extension's name of the second custom status",
+              "field": "custom_2_name"
+            },
+            {
+              "name": "profiles",
+              "in": "body",
+              "type": "json",
+              "help": "status profiles as a JSON list, as forwarding get shows them"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx forwarding set 5 --mobile-number \"030 23125090\" --mobile-confirm true"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dial-codes",
+      "summary": "The dial codes phones use to start features, such as *32 for do not disturb.",
+      "commands": [
+        {
+          "name": "dial-codes list",
+          "action": "list",
+          "summary": "List the dial codes.",
+          "usage": "neopbx dial-codes list [flags]",
+          "method": "GET",
+          "path": "/api/feature-codes",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx dial-codes list"
+          ]
+        },
+        {
+          "name": "dial-codes set",
+          "action": "set",
+          "summary": "Change a dial code or switch it on or off.",
+          "usage": "neopbx dial-codes set \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/feature-codes/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the code's id, from neopbx dial-codes list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "code",
+              "in": "body",
+              "type": "string",
+              "help": "what phones dial: * or # and up to seven more of 0-9, * and #"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "false switches the code off"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx dial-codes set 3 --code \"*78\"",
+            "neopbx dial-codes set 6 --enabled false"
+          ]
+        }
+      ]
+    },
+    {
       "name": "presence",
       "summary": "BLF and presence: what extensions are doing right now.",
       "commands": [
@@ -8578,513 +10841,79 @@
       ]
     },
     {
-      "name": "parking",
-      "summary": "Shared parking slots, the calls parked on them, and parking and retrieving calls.",
+      "name": "office-hours",
+      "summary": "Office hours: weekly hours, breaks, holidays and public holiday sets, opened or closed by hand.",
       "commands": [
         {
-          "name": "parking add",
-          "action": "add",
-          "summary": "Add a parking slot.",
-          "usage": "neopbx parking add --number NUMBER --name NAME [flags]",
+          "name": "office-hours create",
+          "action": "create",
+          "summary": "Add office hours.",
+          "usage": "neopbx office-hours create --name NAME [flags]",
           "method": "POST",
-          "path": "/api/park-slots",
+          "path": "/api/schedules",
           "args": [],
           "flags": [
-            {
-              "name": "department",
-              "in": "body",
-              "type": "string",
-              "help": "the department's id; the default department when left out",
-              "field": "department_id"
-            },
-            {
-              "name": "number",
-              "in": "body",
-              "type": "string",
-              "help": "the slot's internal number",
-              "required": true
-            },
             {
               "name": "name",
               "in": "body",
               "type": "string",
-              "help": "what people call the slot",
+              "help": "a name, such as Office",
               "required": true
             },
             {
-              "name": "timeout-seconds",
-              "in": "body",
-              "type": "int",
-              "help": "how long a call stays parked before it comes back, 10 to 3600",
-              "field": "timeout_seconds"
-            },
-            {
-              "name": "capacity",
-              "in": "body",
-              "type": "int",
-              "help": "how many calls the slot holds at once, 1 to 20"
-            },
-            {
-              "name": "music-class",
+              "name": "department",
               "in": "body",
               "type": "string",
-              "help": "the music on hold class parked callers hear; empty for the call handling settings' class",
-              "field": "music_class"
+              "help": "the department the office hours belong to",
+              "field": "department_id"
             },
             {
-              "name": "return-to",
+              "name": "time-zone",
+              "in": "body",
+              "type": "string",
+              "help": "an IANA zone such as Europe/Berlin; empty takes the department's",
+              "field": "time_zone"
+            },
+            {
+              "name": "department-hours",
+              "in": "body",
+              "type": "bool",
+              "help": "these are the department's own office hours",
+              "field": "department_hours"
+            },
+            {
+              "name": "code",
+              "in": "body",
+              "type": "string",
+              "help": "1 to 4 digits for the feature codes *31*, *32* and *33*; empty for none"
+            },
+            {
+              "name": "hours",
               "in": "body",
               "type": "json",
-              "help": "where a call goes when its time is up, as {\"kind\":\"extension\",\"id\":\"5\"}; null rings the parker",
-              "field": "return_destination"
-            }
-          ],
-          "permission": "parking.edit",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx parking add --number 701 --name \"Front desk\" --timeout-seconds 120"
-          ]
-        },
-        {
-          "name": "parking delete",
-          "action": "delete",
-          "summary": "Delete a parking slot and free its number.",
-          "usage": "neopbx parking delete \u003cid\u003e [flags]",
-          "method": "DELETE",
-          "path": "/api/park-slots/{id}",
-          "args": [
-            {
-              "name": "id",
-              "help": "the slot's id, from neopbx parking list"
-            }
-          ],
-          "flags": [],
-          "permission": "parking.edit",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": true,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": true,
-          "examples": [
-            "neopbx parking delete 2 --yes"
-          ]
-        },
-        {
-          "name": "parking list",
-          "action": "list",
-          "summary": "List the parking slots with the calls parked on them.",
-          "usage": "neopbx parking list [flags]",
-          "method": "GET",
-          "path": "/api/park-slots",
-          "args": [],
-          "flags": [],
-          "permission": "parking.view",
-          "public": false,
-          "list": true,
-          "read_only": true,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx parking list"
-          ]
-        },
-        {
-          "name": "parking park",
-          "action": "park",
-          "summary": "Park a call on a slot, or on the first free one.",
-          "description": "Parks the other party of the extension's answered call. Acting for another extension needs call.control in its department.",
-          "usage": "neopbx parking park \u003cid\u003e [flags]",
-          "method": "POST",
-          "path": "/api/calls/{id}/park",
-          "args": [
-            {
-              "name": "id",
-              "help": "the call's id, from neopbx calls live"
-            }
-          ],
-          "flags": [
-            {
-              "name": "extension",
-              "in": "body",
-              "type": "string",
-              "help": "the extension that acts; your own when left out",
-              "field": "extension_id"
+              "help": "the weekly hours as JSON: [{\"day\":\"monday\",\"start\":\"08:00\",\"end\":\"17:00\"}]"
             },
             {
-              "name": "slot",
-              "in": "body",
-              "type": "string",
-              "help": "the slot's id; the first free slot when left out",
-              "field": "slot_id"
-            }
-          ],
-          "permission": "a signed-in account",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": false,
-          "exec": true,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": true,
-          "examples": [
-            "neopbx parking park 3f2a9c1e0b7d4a55",
-            "neopbx parking park 3f2a9c1e0b7d4a55 --slot 2"
-          ]
-        },
-        {
-          "name": "parking retrieve",
-          "action": "retrieve",
-          "summary": "Ring an extension with a call parked on a slot.",
-          "description": "The extension's devices ring with the parked party; the first to answer talks with it.",
-          "usage": "neopbx parking retrieve \u003cid\u003e [flags]",
-          "method": "POST",
-          "path": "/api/park-slots/{id}/retrieve",
-          "args": [
-            {
-              "name": "id",
-              "help": "the slot's id, from neopbx parking list"
-            }
-          ],
-          "flags": [
-            {
-              "name": "extension",
-              "in": "body",
-              "type": "string",
-              "help": "the extension that acts; your own when left out",
-              "field": "extension_id"
-            },
-            {
-              "name": "call",
-              "in": "body",
-              "type": "string",
-              "help": "the parked call's id; the one that waited longest when left out",
-              "field": "call_id"
-            }
-          ],
-          "permission": "a signed-in account",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": false,
-          "exec": true,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": true,
-          "examples": [
-            "neopbx parking retrieve 2",
-            "neopbx parking retrieve 2 --extension 7"
-          ]
-        },
-        {
-          "name": "parking settings",
-          "action": "settings",
-          "summary": "Show the parking settings: the dial codes and the server's limit.",
-          "usage": "neopbx parking settings [flags]",
-          "method": "GET",
-          "path": "/api/parking/settings",
-          "args": [],
-          "flags": [],
-          "permission": "parking.view",
-          "public": false,
-          "list": false,
-          "read_only": true,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx parking settings"
-          ]
-        },
-        {
-          "name": "parking show",
-          "action": "show",
-          "summary": "Show a parking slot and the calls parked on it.",
-          "usage": "neopbx parking show \u003cid\u003e [flags]",
-          "method": "GET",
-          "path": "/api/park-slots/{id}",
-          "args": [
-            {
-              "name": "id",
-              "help": "the slot's id, from neopbx parking list"
-            }
-          ],
-          "flags": [],
-          "permission": "parking.view",
-          "public": false,
-          "list": false,
-          "read_only": true,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx parking show 2"
-          ]
-        },
-        {
-          "name": "parking update",
-          "action": "update",
-          "summary": "Change a parking slot. Give only what changes.",
-          "usage": "neopbx parking update \u003cid\u003e [flags]",
-          "method": "PATCH",
-          "path": "/api/park-slots/{id}",
-          "args": [
-            {
-              "name": "id",
-              "help": "the slot's id, from neopbx parking list"
-            }
-          ],
-          "flags": [
-            {
-              "name": "department",
-              "in": "body",
-              "type": "string",
-              "help": "the department's id; the default department when left out",
-              "field": "department_id"
-            },
-            {
-              "name": "number",
-              "in": "body",
-              "type": "string",
-              "help": "the slot's internal number"
-            },
-            {
-              "name": "name",
-              "in": "body",
-              "type": "string",
-              "help": "what people call the slot"
-            },
-            {
-              "name": "timeout-seconds",
-              "in": "body",
-              "type": "int",
-              "help": "how long a call stays parked before it comes back, 10 to 3600",
-              "field": "timeout_seconds"
-            },
-            {
-              "name": "capacity",
-              "in": "body",
-              "type": "int",
-              "help": "how many calls the slot holds at once, 1 to 20"
-            },
-            {
-              "name": "music-class",
-              "in": "body",
-              "type": "string",
-              "help": "the music on hold class parked callers hear; empty for the call handling settings' class",
-              "field": "music_class"
-            },
-            {
-              "name": "return-to",
+              "name": "breaks",
               "in": "body",
               "type": "json",
-              "help": "where a call goes when its time is up, as {\"kind\":\"extension\",\"id\":\"5\"}; null rings the parker",
-              "field": "return_destination"
-            }
-          ],
-          "permission": "parking.edit",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx parking update 2 --capacity 3",
-            "neopbx parking update 2 --return-to null"
-          ]
-        },
-        {
-          "name": "parking update-settings",
-          "action": "update-settings",
-          "summary": "Change the parking settings. Give only what changes.",
-          "usage": "neopbx parking update-settings [flags]",
-          "method": "PATCH",
-          "path": "/api/parking/settings",
-          "args": [],
-          "flags": [
-            {
-              "name": "park-code",
-              "in": "body",
-              "type": "string",
-              "help": "the code that parks; followed by a slot's number it parks there",
-              "field": "park_code"
+              "help": "the breaks, in the form of --hours"
             },
             {
-              "name": "retrieve-code",
+              "name": "holidays",
               "in": "body",
-              "type": "string",
-              "help": "the code that retrieves; followed by a slot's number it takes the call from there",
-              "field": "retrieve_code"
+              "type": "json",
+              "help": "their own holidays as JSON: [{\"name\":\"Company outing\",\"date\":\"2027-06-09\",\"end_date\":\"\",\"yearly\":false}]"
             },
             {
-              "name": "max-parked-calls",
-              "in": "body",
-              "type": "int",
-              "help": "how many calls may be parked on the server at once; 0 for no limit",
-              "field": "max_parked_calls"
-            }
-          ],
-          "permission": "server.config",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx parking update-settings --max-parked-calls 20"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "conferences",
-      "summary": "Audio conference rooms, who is in them, and the moderator's actions.",
-      "commands": [
-        {
-          "name": "conferences add",
-          "action": "add",
-          "summary": "Add a conference room.",
-          "usage": "neopbx conferences add --number NUMBER --name NAME [flags]",
-          "method": "POST",
-          "path": "/api/conference-rooms",
-          "args": [],
-          "flags": [
-            {
-              "name": "department",
-              "in": "body",
-              "type": "string",
-              "help": "the department's id; the default department when left out",
-              "field": "department_id"
-            },
-            {
-              "name": "number",
-              "in": "body",
-              "type": "string",
-              "help": "the room's internal number",
-              "required": true
-            },
-            {
-              "name": "name",
-              "in": "body",
-              "type": "string",
-              "help": "what people call the room",
-              "required": true
-            },
-            {
-              "name": "participant-pin",
-              "in": "body",
-              "type": "string",
-              "help": "the PIN callers dial, 4 to 12 digits; empty removes it",
-              "field": "participant_pin",
-              "secret": true
-            },
-            {
-              "name": "moderator-pin",
-              "in": "body",
-              "type": "string",
-              "help": "the PIN that makes a caller a moderator; empty removes it",
-              "field": "moderator_pin",
-              "secret": true
-            },
-            {
-              "name": "max-participants",
-              "in": "body",
-              "type": "int",
-              "help": "how many people the room holds, 2 to 200",
-              "field": "max_participants"
-            },
-            {
-              "name": "wait-for-moderator",
-              "in": "body",
-              "type": "bool",
-              "help": "participants hear music until a moderator is in the room",
-              "field": "wait_for_moderator"
-            },
-            {
-              "name": "end-with-moderator",
-              "in": "body",
-              "type": "bool",
-              "help": "the conference ends when the last moderator leaves",
-              "field": "end_with_moderator"
-            },
-            {
-              "name": "mute-on-join",
-              "in": "body",
-              "type": "bool",
-              "help": "participants join muted",
-              "field": "mute_on_join"
-            },
-            {
-              "name": "announce",
-              "in": "body",
-              "type": "string",
-              "help": "what the room plays when someone joins or leaves",
-              "enum": [
-                "tones",
-                "names",
-                "none"
-              ]
-            },
-            {
-              "name": "music-when-alone",
-              "in": "body",
-              "type": "bool",
-              "help": "a person alone in the room hears music on hold",
-              "field": "music_when_alone"
-            },
-            {
-              "name": "dtmf-passthrough",
-              "in": "body",
-              "type": "bool",
-              "help": "keys pass on to the others instead of controlling the conference",
-              "field": "dtmf_passthrough"
-            },
-            {
-              "name": "opens-at",
-              "in": "body",
-              "type": "string",
-              "help": "when the room starts to take callers, RFC 3339; empty for always",
-              "field": "opens_at"
-            },
-            {
-              "name": "closes-at",
-              "in": "body",
-              "type": "string",
-              "help": "when the room stops taking callers, RFC 3339; empty for never",
-              "field": "closes_at"
-            },
-            {
-              "name": "moderators",
+              "name": "holiday-sets",
               "in": "body",
               "type": "list",
-              "help": "extension ids that are moderators without a PIN",
-              "field": "moderator_extension_ids"
+              "help": "public holiday sets, such as de,de-by",
+              "field": "holiday_sets"
             }
           ],
-          "permission": "conference.edit",
+          "permission": "officehours.edit",
           "public": false,
           "list": false,
           "read_only": false,
@@ -9094,24 +10923,24 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx conferences add --number 800 --name \"Weekly call\" --participant-pin-stdin \u003c pin.txt"
+            "neopbx office-hours create --name Office --holiday-sets de,de-be --hours '[{\"day\":\"monday\",\"start\":\"08:00\",\"end\":\"17:00\"}]'"
           ]
         },
         {
-          "name": "conferences delete",
+          "name": "office-hours delete",
           "action": "delete",
-          "summary": "Delete a conference room and free its number.",
-          "usage": "neopbx conferences delete \u003cid\u003e [flags]",
+          "summary": "Delete office hours nothing follows any more.",
+          "usage": "neopbx office-hours delete \u003cid\u003e [flags]",
           "method": "DELETE",
-          "path": "/api/conference-rooms/{id}",
+          "path": "/api/schedules/{id}",
           "args": [
             {
               "name": "id",
-              "help": "the room's id, from neopbx conferences list"
+              "help": "the schedule's id, from neopbx office-hours list"
             }
           ],
           "flags": [],
-          "permission": "conference.edit",
+          "permission": "officehours.edit",
           "public": false,
           "list": false,
           "read_only": false,
@@ -9121,92 +10950,60 @@
           "changes_access": false,
           "asks_first": true,
           "examples": [
-            "neopbx conferences delete 1 --yes"
+            "neopbx office-hours delete 3 --yes"
           ]
         },
         {
-          "name": "conferences end",
-          "action": "end",
-          "summary": "End a conference for everyone in the room.",
-          "usage": "neopbx conferences end \u003cid\u003e [flags]",
-          "method": "POST",
-          "path": "/api/conference-rooms/{id}/end",
+          "name": "office-hours holiday-set",
+          "action": "holiday-set",
+          "summary": "Show a public holiday set with its days in a year and its sources.",
+          "usage": "neopbx office-hours holiday-set \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/holiday-sets/{id}",
           "args": [
             {
               "name": "id",
-              "help": "the room's id, from neopbx conferences list"
-            }
-          ],
-          "flags": [],
-          "permission": "a signed-in account",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": true,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": true,
-          "examples": [
-            "neopbx conferences end 1 --yes"
-          ]
-        },
-        {
-          "name": "conferences invite",
-          "action": "invite",
-          "summary": "Call an extension into a room.",
-          "usage": "neopbx conferences invite \u003cid\u003e --extension EXTENSION [flags]",
-          "method": "POST",
-          "path": "/api/conference-rooms/{id}/participants",
-          "args": [
-            {
-              "name": "id",
-              "help": "the room's id, from neopbx conferences list"
+              "help": "the set's id, such as de-by"
             }
           ],
           "flags": [
             {
-              "name": "extension",
-              "in": "body",
-              "type": "string",
-              "help": "the extension to call",
-              "required": true,
-              "field": "extension_id"
-            },
-            {
-              "name": "role",
-              "in": "body",
-              "type": "string",
-              "help": "participant or moderator",
-              "enum": [
-                "participant",
-                "moderator"
-              ]
+              "name": "year",
+              "in": "query",
+              "type": "int",
+              "help": "the year; the current one when left out"
             }
           ],
-          "permission": "a signed-in account",
+          "permission": "officehours.view",
           "public": false,
           "list": false,
-          "read_only": false,
+          "read_only": true,
           "destructive": false,
-          "exec": true,
+          "exec": false,
           "secrets": false,
           "changes_access": false,
-          "asks_first": true,
+          "asks_first": false,
           "examples": [
-            "neopbx conferences invite 1 --extension 7"
+            "neopbx office-hours holiday-set de-by --year 2027"
           ]
         },
         {
-          "name": "conferences list",
-          "action": "list",
-          "summary": "List the conference rooms with how many people are in each.",
-          "usage": "neopbx conferences list [flags]",
+          "name": "office-hours holiday-sets",
+          "action": "holiday-sets",
+          "summary": "List the public holiday sets: Germany by state, and other countries.",
+          "usage": "neopbx office-hours holiday-sets [flags]",
           "method": "GET",
-          "path": "/api/conference-rooms",
+          "path": "/api/holiday-sets",
           "args": [],
-          "flags": [],
-          "permission": "conference.view",
+          "flags": [
+            {
+              "name": "country",
+              "in": "query",
+              "type": "string",
+              "help": "only this country's, such as DE"
+            }
+          ],
+          "permission": "officehours.view",
           "public": false,
           "list": true,
           "read_only": true,
@@ -9216,136 +11013,33 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx conferences list"
+            "neopbx office-hours holiday-sets --country DE"
           ]
         },
         {
-          "name": "conferences lock",
-          "action": "lock",
-          "summary": "Lock a room so nobody new gets in, or unlock it.",
-          "usage": "neopbx conferences lock \u003cid\u003e --locked [flags]",
-          "method": "POST",
-          "path": "/api/conference-rooms/{id}/lock",
-          "args": [
-            {
-              "name": "id",
-              "help": "the room's id, from neopbx conferences list"
-            }
-          ],
-          "flags": [
-            {
-              "name": "locked",
-              "in": "body",
-              "type": "bool",
-              "help": "true locks, false unlocks",
-              "required": true
-            }
-          ],
-          "permission": "a signed-in account",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx conferences lock 1 --locked",
-            "neopbx conferences lock 1 --locked=false"
-          ]
-        },
-        {
-          "name": "conferences mute",
-          "action": "mute",
-          "summary": "Mute or unmute one person in a room.",
-          "usage": "neopbx conferences mute \u003cid\u003e \u003ccall_id\u003e --muted [flags]",
-          "method": "PATCH",
-          "path": "/api/conference-rooms/{id}/participants/{call_id}",
-          "args": [
-            {
-              "name": "id",
-              "help": "the room's id, from neopbx conferences list"
-            },
-            {
-              "name": "call_id",
-              "help": "the person's call id, from neopbx conferences participants"
-            }
-          ],
-          "flags": [
-            {
-              "name": "muted",
-              "in": "body",
-              "type": "bool",
-              "help": "true mutes, false unmutes",
-              "required": true
-            }
-          ],
-          "permission": "a signed-in account",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx conferences mute 1 3f2a9c1e0b7d4a55 --muted"
-          ]
-        },
-        {
-          "name": "conferences mute-all",
-          "action": "mute-all",
-          "summary": "Mute or unmute every participant of a room.",
-          "usage": "neopbx conferences mute-all \u003cid\u003e --muted [flags]",
-          "method": "POST",
-          "path": "/api/conference-rooms/{id}/mute",
-          "args": [
-            {
-              "name": "id",
-              "help": "the room's id, from neopbx conferences list"
-            }
-          ],
-          "flags": [
-            {
-              "name": "muted",
-              "in": "body",
-              "type": "bool",
-              "help": "true mutes, false unmutes",
-              "required": true
-            }
-          ],
-          "permission": "a signed-in account",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx conferences mute-all 1 --muted"
-          ]
-        },
-        {
-          "name": "conferences participants",
-          "action": "participants",
-          "summary": "Show who is in a room now and who speaks.",
-          "usage": "neopbx conferences participants \u003cid\u003e [flags]",
+          "name": "office-hours holidays",
+          "action": "holidays",
+          "summary": "List the holidays of office hours in a year, their own and their public sets'.",
+          "usage": "neopbx office-hours holidays \u003cid\u003e [flags]",
           "method": "GET",
-          "path": "/api/conference-rooms/{id}/participants",
+          "path": "/api/schedules/{id}/holidays",
           "args": [
             {
               "name": "id",
-              "help": "the room's id, from neopbx conferences list"
+              "help": "the schedule's id, from neopbx office-hours list"
             }
           ],
-          "flags": [],
-          "permission": "a signed-in account",
+          "flags": [
+            {
+              "name": "year",
+              "in": "query",
+              "type": "int",
+              "help": "the year; the current one when left out"
+            }
+          ],
+          "permission": "officehours.view",
           "public": false,
-          "list": false,
+          "list": true,
           "read_only": true,
           "destructive": false,
           "exec": false,
@@ -9353,221 +11047,27 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx conferences participants 1"
+            "neopbx office-hours holidays 3 --year 2027"
           ]
         },
         {
-          "name": "conferences remove",
-          "action": "remove",
-          "summary": "Remove a person from a room.",
-          "usage": "neopbx conferences remove \u003cid\u003e \u003ccall_id\u003e [flags]",
-          "method": "DELETE",
-          "path": "/api/conference-rooms/{id}/participants/{call_id}",
-          "args": [
-            {
-              "name": "id",
-              "help": "the room's id, from neopbx conferences list"
-            },
-            {
-              "name": "call_id",
-              "help": "the person's call id, from neopbx conferences participants"
-            }
-          ],
-          "flags": [],
-          "permission": "a signed-in account",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": true,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": true,
-          "examples": [
-            "neopbx conferences remove 1 3f2a9c1e0b7d4a55 --yes"
-          ]
-        },
-        {
-          "name": "conferences show",
-          "action": "show",
-          "summary": "Show a conference room.",
-          "usage": "neopbx conferences show \u003cid\u003e [flags]",
+          "name": "office-hours list",
+          "action": "list",
+          "summary": "List the office hours with their state now.",
+          "usage": "neopbx office-hours list [flags]",
           "method": "GET",
-          "path": "/api/conference-rooms/{id}",
-          "args": [
-            {
-              "name": "id",
-              "help": "the room's id, from neopbx conferences list"
-            }
-          ],
-          "flags": [],
-          "permission": "conference.view",
-          "public": false,
-          "list": false,
-          "read_only": true,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx conferences show 1"
-          ]
-        },
-        {
-          "name": "conferences update",
-          "action": "update",
-          "summary": "Change a conference room. Give only what changes.",
-          "usage": "neopbx conferences update \u003cid\u003e [flags]",
-          "method": "PATCH",
-          "path": "/api/conference-rooms/{id}",
-          "args": [
-            {
-              "name": "id",
-              "help": "the room's id, from neopbx conferences list"
-            }
-          ],
+          "path": "/api/schedules",
+          "args": [],
           "flags": [
             {
               "name": "department",
-              "in": "body",
+              "in": "query",
               "type": "string",
-              "help": "the department's id; the default department when left out",
+              "help": "only this department's",
               "field": "department_id"
-            },
-            {
-              "name": "number",
-              "in": "body",
-              "type": "string",
-              "help": "the room's internal number"
-            },
-            {
-              "name": "name",
-              "in": "body",
-              "type": "string",
-              "help": "what people call the room"
-            },
-            {
-              "name": "participant-pin",
-              "in": "body",
-              "type": "string",
-              "help": "the PIN callers dial, 4 to 12 digits; empty removes it",
-              "field": "participant_pin",
-              "secret": true
-            },
-            {
-              "name": "moderator-pin",
-              "in": "body",
-              "type": "string",
-              "help": "the PIN that makes a caller a moderator; empty removes it",
-              "field": "moderator_pin",
-              "secret": true
-            },
-            {
-              "name": "max-participants",
-              "in": "body",
-              "type": "int",
-              "help": "how many people the room holds, 2 to 200",
-              "field": "max_participants"
-            },
-            {
-              "name": "wait-for-moderator",
-              "in": "body",
-              "type": "bool",
-              "help": "participants hear music until a moderator is in the room",
-              "field": "wait_for_moderator"
-            },
-            {
-              "name": "end-with-moderator",
-              "in": "body",
-              "type": "bool",
-              "help": "the conference ends when the last moderator leaves",
-              "field": "end_with_moderator"
-            },
-            {
-              "name": "mute-on-join",
-              "in": "body",
-              "type": "bool",
-              "help": "participants join muted",
-              "field": "mute_on_join"
-            },
-            {
-              "name": "announce",
-              "in": "body",
-              "type": "string",
-              "help": "what the room plays when someone joins or leaves",
-              "enum": [
-                "tones",
-                "names",
-                "none"
-              ]
-            },
-            {
-              "name": "music-when-alone",
-              "in": "body",
-              "type": "bool",
-              "help": "a person alone in the room hears music on hold",
-              "field": "music_when_alone"
-            },
-            {
-              "name": "dtmf-passthrough",
-              "in": "body",
-              "type": "bool",
-              "help": "keys pass on to the others instead of controlling the conference",
-              "field": "dtmf_passthrough"
-            },
-            {
-              "name": "opens-at",
-              "in": "body",
-              "type": "string",
-              "help": "when the room starts to take callers, RFC 3339; empty for always",
-              "field": "opens_at"
-            },
-            {
-              "name": "closes-at",
-              "in": "body",
-              "type": "string",
-              "help": "when the room stops taking callers, RFC 3339; empty for never",
-              "field": "closes_at"
-            },
-            {
-              "name": "moderators",
-              "in": "body",
-              "type": "list",
-              "help": "extension ids that are moderators without a PIN",
-              "field": "moderator_extension_ids"
             }
           ],
-          "permission": "conference.edit",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx conferences update 1 --mute-on-join",
-            "neopbx conferences update 1 --participant-pin \"\""
-          ]
-        }
-      ]
-    },
-    {
-      "name": "hot-desking",
-      "summary": "Shared desk phones people log in at with a dial code and their PIN.",
-      "commands": [
-        {
-          "name": "hot-desking list",
-          "action": "list",
-          "summary": "List the shared desk phones and who is logged in.",
-          "usage": "neopbx hot-desking list [flags]",
-          "method": "GET",
-          "path": "/api/hotdesk/devices",
-          "args": [],
-          "flags": [],
-          "permission": "device.view",
+          "permission": "officehours.view",
           "public": false,
           "list": true,
           "read_only": true,
@@ -9577,159 +11077,45 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx hot-desking list"
+            "neopbx office-hours list",
+            "neopbx office-hours list --all --value id"
           ]
         },
         {
-          "name": "hot-desking login",
-          "action": "login",
-          "summary": "Log an extension in at a shared desk phone.",
-          "usage": "neopbx hot-desking login \u003cdevice_id\u003e --extension EXTENSION [flags]",
-          "method": "POST",
-          "path": "/api/hotdesk/devices/{device_id}/login",
-          "args": [
-            {
-              "name": "device_id",
-              "help": "the device's id, from neopbx devices list"
-            }
-          ],
-          "flags": [
-            {
-              "name": "extension",
-              "in": "body",
-              "type": "string",
-              "help": "the extension's id",
-              "required": true,
-              "field": "extension_id"
-            }
-          ],
-          "permission": "device.edit",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx hot-desking login 12 --extension 7"
-          ]
-        },
-        {
-          "name": "hot-desking logout",
-          "action": "logout",
-          "summary": "Log a shared desk phone out.",
-          "usage": "neopbx hot-desking logout \u003cdevice_id\u003e [flags]",
-          "method": "POST",
-          "path": "/api/hotdesk/devices/{device_id}/logout",
-          "args": [
-            {
-              "name": "device_id",
-              "help": "the device's id, from neopbx devices list"
-            }
-          ],
-          "flags": [],
-          "permission": "device.edit",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx hot-desking logout 12"
-          ]
-        },
-        {
-          "name": "hot-desking set-user",
-          "action": "set-user",
-          "summary": "Allow an extension to log in at shared phones, or set its PIN.",
-          "usage": "neopbx hot-desking set-user \u003cid\u003e [flags]",
-          "method": "PATCH",
-          "path": "/api/extensions/{id}/hotdesk",
-          "args": [
-            {
-              "name": "id",
-              "help": "the extension's id, from neopbx extensions list"
-            }
-          ],
-          "flags": [
-            {
-              "name": "allowed",
-              "in": "body",
-              "type": "bool",
-              "help": "the extension may log in at shared desk phones"
-            },
-            {
-              "name": "pin",
-              "in": "body",
-              "type": "string",
-              "help": "the PIN, 4 to 12 digits; empty removes it",
-              "secret": true
-            }
-          ],
-          "permission": "a signed-in account",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx hot-desking set-user 7 --allowed",
-            "neopbx hot-desking set-user 7 --pin-stdin \u003c pin.txt"
-          ]
-        },
-        {
-          "name": "hot-desking settings",
-          "action": "settings",
-          "summary": "Show the hot desking dial code.",
-          "usage": "neopbx hot-desking settings [flags]",
-          "method": "GET",
-          "path": "/api/hotdesk/settings",
-          "args": [],
-          "flags": [],
-          "permission": "device.view",
-          "public": false,
-          "list": false,
-          "read_only": true,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx hot-desking settings"
-          ]
-        },
-        {
-          "name": "hot-desking share",
-          "action": "share",
-          "summary": "Make a desk phone a shared desk phone, or change its logout time.",
-          "usage": "neopbx hot-desking share \u003cdevice_id\u003e [flags]",
+          "name": "office-hours override",
+          "action": "override",
+          "summary": "Open or close office hours by hand, until a time or until taken back.",
+          "usage": "neopbx office-hours override \u003cid\u003e --state open|closed|break|holiday [flags]",
           "method": "PUT",
-          "path": "/api/hotdesk/devices/{device_id}",
+          "path": "/api/schedules/{id}/override",
           "args": [
             {
-              "name": "device_id",
-              "help": "the device's id, from neopbx devices list"
+              "name": "id",
+              "help": "the schedule's id, from neopbx office-hours list"
             }
           ],
           "flags": [
             {
-              "name": "logout-time",
+              "name": "state",
               "in": "body",
               "type": "string",
-              "help": "HH:MM: the phone logs out every day then; empty for none",
-              "field": "logout_time"
+              "help": "the state to hold",
+              "required": true,
+              "enum": [
+                "open",
+                "closed",
+                "break",
+                "holiday"
+              ]
+            },
+            {
+              "name": "until",
+              "in": "body",
+              "type": "string",
+              "help": "when it ends, RFC 3339; left out, it holds until taken back"
             }
           ],
-          "permission": "device.edit",
+          "permission": "officehours.override",
           "public": false,
           "list": false,
           "read_only": false,
@@ -9739,51 +11125,25 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx hot-desking share 12 --logout-time 18:00"
+            "neopbx office-hours override 3 --state closed",
+            "neopbx office-hours override 3 --state open --until 2027-03-03T18:00:00Z"
           ]
         },
         {
-          "name": "hot-desking show",
-          "action": "show",
-          "summary": "Show a shared desk phone.",
-          "usage": "neopbx hot-desking show \u003cdevice_id\u003e [flags]",
-          "method": "GET",
-          "path": "/api/hotdesk/devices/{device_id}",
-          "args": [
-            {
-              "name": "device_id",
-              "help": "the device's id, from neopbx devices list"
-            }
-          ],
-          "flags": [],
-          "permission": "device.view",
-          "public": false,
-          "list": false,
-          "read_only": true,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx hot-desking show 12"
-          ]
-        },
-        {
-          "name": "hot-desking unshare",
-          "action": "unshare",
-          "summary": "Stop sharing a desk phone; whoever is logged in is logged out.",
-          "usage": "neopbx hot-desking unshare \u003cdevice_id\u003e [flags]",
+          "name": "office-hours resume",
+          "action": "resume",
+          "summary": "Take an override back: the office hours follow their rules again.",
+          "usage": "neopbx office-hours resume \u003cid\u003e [flags]",
           "method": "DELETE",
-          "path": "/api/hotdesk/devices/{device_id}",
+          "path": "/api/schedules/{id}/override",
           "args": [
             {
-              "name": "device_id",
-              "help": "the device's id, from neopbx devices list"
+              "name": "id",
+              "help": "the schedule's id, from neopbx office-hours list"
             }
           ],
           "flags": [],
-          "permission": "device.edit",
+          "permission": "officehours.override",
           "public": false,
           "list": false,
           "read_only": false,
@@ -9793,55 +11153,24 @@
           "changes_access": false,
           "asks_first": true,
           "examples": [
-            "neopbx hot-desking unshare 12 --yes"
+            "neopbx office-hours resume 3 --yes"
           ]
         },
         {
-          "name": "hot-desking update-settings",
-          "action": "update-settings",
-          "summary": "Change the hot desking dial code.",
-          "usage": "neopbx hot-desking update-settings --dial-code DIAL_CODE [flags]",
-          "method": "PATCH",
-          "path": "/api/hotdesk/settings",
-          "args": [],
-          "flags": [
-            {
-              "name": "dial-code",
-              "in": "body",
-              "type": "string",
-              "help": "followed by an extension's number it logs in, alone it logs out; empty turns it off",
-              "required": true,
-              "field": "dial_code"
-            }
-          ],
-          "permission": "server.config",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx hot-desking update-settings --dial-code \"*77*\""
-          ]
-        },
-        {
-          "name": "hot-desking user",
-          "action": "user",
-          "summary": "Show whether an extension may log in at shared phones and has a PIN.",
-          "usage": "neopbx hot-desking user \u003cid\u003e [flags]",
+          "name": "office-hours show",
+          "action": "show",
+          "summary": "Show office hours with their state now and what follows them.",
+          "usage": "neopbx office-hours show \u003cid\u003e [flags]",
           "method": "GET",
-          "path": "/api/extensions/{id}/hotdesk",
+          "path": "/api/schedules/{id}",
           "args": [
             {
               "name": "id",
-              "help": "the extension's id, from neopbx extensions list"
+              "help": "the schedule's id, from neopbx office-hours list"
             }
           ],
           "flags": [],
-          "permission": "a signed-in account",
+          "permission": "officehours.view",
           "public": false,
           "list": false,
           "read_only": true,
@@ -9851,7 +11180,549 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx hot-desking user 7"
+            "neopbx office-hours show 3"
+          ]
+        },
+        {
+          "name": "office-hours update",
+          "action": "update",
+          "summary": "Change office hours. Give only what changes.",
+          "usage": "neopbx office-hours update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/schedules/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the schedule's id, from neopbx office-hours list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name, such as Office"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department the office hours belong to",
+              "field": "department_id"
+            },
+            {
+              "name": "time-zone",
+              "in": "body",
+              "type": "string",
+              "help": "an IANA zone such as Europe/Berlin; empty takes the department's",
+              "field": "time_zone"
+            },
+            {
+              "name": "department-hours",
+              "in": "body",
+              "type": "bool",
+              "help": "these are the department's own office hours",
+              "field": "department_hours"
+            },
+            {
+              "name": "code",
+              "in": "body",
+              "type": "string",
+              "help": "1 to 4 digits for the feature codes *31*, *32* and *33*; empty for none"
+            },
+            {
+              "name": "hours",
+              "in": "body",
+              "type": "json",
+              "help": "the weekly hours as JSON: [{\"day\":\"monday\",\"start\":\"08:00\",\"end\":\"17:00\"}]"
+            },
+            {
+              "name": "breaks",
+              "in": "body",
+              "type": "json",
+              "help": "the breaks, in the form of --hours"
+            },
+            {
+              "name": "holidays",
+              "in": "body",
+              "type": "json",
+              "help": "their own holidays as JSON: [{\"name\":\"Company outing\",\"date\":\"2027-06-09\",\"end_date\":\"\",\"yearly\":false}]"
+            },
+            {
+              "name": "holiday-sets",
+              "in": "body",
+              "type": "list",
+              "help": "public holiday sets, such as de,de-by",
+              "field": "holiday_sets"
+            }
+          ],
+          "permission": "officehours.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx office-hours update 3 --holiday-sets de,de-by",
+            "neopbx office-hours update 3 --code 1"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ivr-menus",
+      "summary": "Digital receptionists: IVR menus with greetings, keys and office hours.",
+      "commands": [
+        {
+          "name": "ivr-menus create",
+          "action": "create",
+          "summary": "Add an IVR menu with a number of the number space.",
+          "usage": "neopbx ivr-menus create --number NUMBER --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/ivr-menus",
+          "args": [],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the menu's internal number",
+              "required": true
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name, such as Main menu",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department the menu belongs to",
+              "field": "department_id"
+            },
+            {
+              "name": "language",
+              "in": "body",
+              "type": "string",
+              "help": "the language for callers no rule and no key gave one, such as de"
+            },
+            {
+              "name": "greetings",
+              "in": "body",
+              "type": "json",
+              "help": "the greetings as JSON: [{\"language\":\"\",\"prompt\":\"ivr.welcome\"}]"
+            },
+            {
+              "name": "options",
+              "in": "body",
+              "type": "json",
+              "help": "what each key does as JSON: [{\"key\":\"1\",\"action\":\"destination\",\"destination\":{\"kind\":\"extension\",\"id\":\"5\"},\"prompt\":\"ivr.option_sales\"}]"
+            },
+            {
+              "name": "language-rules",
+              "in": "body",
+              "type": "json",
+              "help": "languages by the caller's number as JSON: [{\"caller_pattern\":\"+43*\",\"language\":\"de\"}]",
+              "field": "language_rules"
+            },
+            {
+              "name": "direct-dial",
+              "in": "body",
+              "type": "bool",
+              "help": "callers may dial an extension during the menu",
+              "field": "direct_dial"
+            },
+            {
+              "name": "timeout-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long the menu waits for a key, 1 to 60",
+              "field": "timeout_seconds"
+            },
+            {
+              "name": "repeats",
+              "in": "body",
+              "type": "int",
+              "help": "how often the menu plays again without a key, 0 to 5"
+            },
+            {
+              "name": "max-invalid",
+              "in": "body",
+              "type": "int",
+              "help": "how many wrong keys the menu takes, 1 to 10",
+              "field": "max_invalid"
+            },
+            {
+              "name": "timeout-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where the call goes when no key came, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "timeout_destination"
+            },
+            {
+              "name": "invalid-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where the call goes after the last wrong key, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "invalid_destination"
+            },
+            {
+              "name": "schedule",
+              "in": "body",
+              "type": "string",
+              "help": "the office hours calls follow (a schedule's id); empty for none",
+              "field": "schedule_id"
+            },
+            {
+              "name": "closed-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go while the office hours are not open, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "closed_destination"
+            },
+            {
+              "name": "break-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go during a break, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "break_destination"
+            },
+            {
+              "name": "holiday-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go on a holiday, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "holiday_destination"
+            }
+          ],
+          "permission": "ivr.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx ivr-menus create --number 500 --name 'Main menu' --direct-dial --options '[{\"key\":\"1\",\"action\":\"destination\",\"destination\":{\"kind\":\"extension\",\"id\":\"5\"},\"prompt\":\"ivr.option_sales\"}]'"
+          ]
+        },
+        {
+          "name": "ivr-menus delete",
+          "action": "delete",
+          "summary": "Delete an IVR menu nothing sends calls to, with its recordings.",
+          "usage": "neopbx ivr-menus delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/ivr-menus/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the menu's id, from neopbx ivr-menus list"
+            }
+          ],
+          "flags": [],
+          "permission": "ivr.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx ivr-menus delete 2 --yes"
+          ]
+        },
+        {
+          "name": "ivr-menus greeting",
+          "action": "greeting",
+          "summary": "Save the recording of a greeting as a WAV file to listen to.",
+          "usage": "neopbx ivr-menus greeting \u003cid\u003e \u003clanguage\u003e [flags]",
+          "method": "GET",
+          "path": "/api/ivr-menus/{id}/greetings/{language}/recording",
+          "args": [
+            {
+              "name": "id",
+              "help": "the menu's id, from neopbx ivr-menus list"
+            },
+            {
+              "name": "language",
+              "help": "a language code such as de, or default for the greeting of every language"
+            }
+          ],
+          "flags": [],
+          "permission": "ivr.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx ivr-menus greeting 2 default -o greeting.wav"
+          ]
+        },
+        {
+          "name": "ivr-menus list",
+          "action": "list",
+          "summary": "List the IVR menus.",
+          "usage": "neopbx ivr-menus list [flags]",
+          "method": "GET",
+          "path": "/api/ivr-menus",
+          "args": [],
+          "flags": [],
+          "permission": "ivr.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx ivr-menus list"
+          ]
+        },
+        {
+          "name": "ivr-menus remove-greeting",
+          "action": "remove-greeting",
+          "summary": "Remove the recording of a greeting, so its prompt plays again.",
+          "usage": "neopbx ivr-menus remove-greeting \u003cid\u003e \u003clanguage\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/ivr-menus/{id}/greetings/{language}/recording",
+          "args": [
+            {
+              "name": "id",
+              "help": "the menu's id, from neopbx ivr-menus list"
+            },
+            {
+              "name": "language",
+              "help": "a language code such as de, or default for the greeting of every language"
+            }
+          ],
+          "flags": [],
+          "permission": "ivr.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx ivr-menus remove-greeting 2 de --yes"
+          ]
+        },
+        {
+          "name": "ivr-menus show",
+          "action": "show",
+          "summary": "Show an IVR menu.",
+          "usage": "neopbx ivr-menus show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/ivr-menus/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the menu's id, from neopbx ivr-menus list"
+            }
+          ],
+          "flags": [],
+          "permission": "ivr.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx ivr-menus show 2"
+          ]
+        },
+        {
+          "name": "ivr-menus update",
+          "action": "update",
+          "summary": "Change an IVR menu. Give only what changes.",
+          "usage": "neopbx ivr-menus update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/ivr-menus/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the menu's id, from neopbx ivr-menus list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the menu's internal number"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name, such as Main menu"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department the menu belongs to",
+              "field": "department_id"
+            },
+            {
+              "name": "language",
+              "in": "body",
+              "type": "string",
+              "help": "the language for callers no rule and no key gave one, such as de"
+            },
+            {
+              "name": "greetings",
+              "in": "body",
+              "type": "json",
+              "help": "the greetings as JSON: [{\"language\":\"\",\"prompt\":\"ivr.welcome\"}]"
+            },
+            {
+              "name": "options",
+              "in": "body",
+              "type": "json",
+              "help": "what each key does as JSON: [{\"key\":\"1\",\"action\":\"destination\",\"destination\":{\"kind\":\"extension\",\"id\":\"5\"},\"prompt\":\"ivr.option_sales\"}]"
+            },
+            {
+              "name": "language-rules",
+              "in": "body",
+              "type": "json",
+              "help": "languages by the caller's number as JSON: [{\"caller_pattern\":\"+43*\",\"language\":\"de\"}]",
+              "field": "language_rules"
+            },
+            {
+              "name": "direct-dial",
+              "in": "body",
+              "type": "bool",
+              "help": "callers may dial an extension during the menu",
+              "field": "direct_dial"
+            },
+            {
+              "name": "timeout-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long the menu waits for a key, 1 to 60",
+              "field": "timeout_seconds"
+            },
+            {
+              "name": "repeats",
+              "in": "body",
+              "type": "int",
+              "help": "how often the menu plays again without a key, 0 to 5"
+            },
+            {
+              "name": "max-invalid",
+              "in": "body",
+              "type": "int",
+              "help": "how many wrong keys the menu takes, 1 to 10",
+              "field": "max_invalid"
+            },
+            {
+              "name": "timeout-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where the call goes when no key came, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "timeout_destination"
+            },
+            {
+              "name": "invalid-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where the call goes after the last wrong key, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "invalid_destination"
+            },
+            {
+              "name": "schedule",
+              "in": "body",
+              "type": "string",
+              "help": "the office hours calls follow (a schedule's id); empty for none",
+              "field": "schedule_id"
+            },
+            {
+              "name": "closed-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go while the office hours are not open, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "closed_destination"
+            },
+            {
+              "name": "break-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go during a break, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "break_destination"
+            },
+            {
+              "name": "holiday-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go on a holiday, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null for none",
+              "field": "holiday_destination"
+            }
+          ],
+          "permission": "ivr.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx ivr-menus update 2 --schedule 3 --closed-destination '{\"kind\":\"extension\",\"id\":\"7\"}'"
+          ]
+        },
+        {
+          "name": "ivr-menus upload-greeting",
+          "action": "upload-greeting",
+          "summary": "Upload a WAV recording of a greeting; it plays instead of the prompts.",
+          "usage": "neopbx ivr-menus upload-greeting \u003cid\u003e \u003clanguage\u003e --file PATH [flags]",
+          "method": "PUT",
+          "path": "/api/ivr-menus/{id}/greetings/{language}/recording",
+          "args": [
+            {
+              "name": "id",
+              "help": "the menu's id, from neopbx ivr-menus list"
+            },
+            {
+              "name": "language",
+              "help": "a language code such as de, or default for the greeting of every language"
+            }
+          ],
+          "flags": [],
+          "permission": "ivr.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "upload": "file",
+          "examples": [
+            "neopbx ivr-menus upload-greeting 2 de --file begruessung.wav"
           ]
         }
       ]
@@ -10068,8 +11939,8 @@
     }
   ],
   "counts": {
-    "commands": 231,
+    "commands": 259,
     "excluded": 52,
-    "groups": 31
+    "groups": 37
   }
 }

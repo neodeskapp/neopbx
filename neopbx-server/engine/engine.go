@@ -106,6 +106,9 @@ type Config struct {
 	// Next picks what follows when an application gives up. The default
 	// ends the call.
 	Next Next
+	// DialCodes runs dial codes (*30 and the like) a device dials. Nil
+	// means no number is a feature code.
+	DialCodes *DialCodes
 	// Pickup sets the pickup codes; the zero value turns them off.
 	Pickup Pickup
 	// Features gives the settings for hold and transfer. Nil means
@@ -146,6 +149,8 @@ type Engine struct {
 
 	dests         *Destinations
 	trunkFailures map[string]trunkFailure
+	// endWatchers run when any call ends (OnCallEnd).
+	endWatchers []func(*Call)
 
 	// park holds the parked calls (park.go), conf the conference rooms
 	// that have people in them (conference.go). seq numbers playbacks
@@ -453,7 +458,7 @@ func (e *Engine) handle(ev asterisk.Event) {
 		return
 	case asterisk.BridgeDestroyed:
 		if c, ok := e.bridges[ev.Bridge.ID]; ok {
-			c.bridgeGone()
+			c.bridgeGone(ev.Bridge.ID)
 		}
 		return
 	case asterisk.PlaybackStarted:
@@ -553,7 +558,7 @@ const leftGrace = 2 * time.Second
 // come, the engine waits leftGrace for it, to keep the cause it carries,
 // and then forgets the call.
 func (e *Engine) maybeRemove(c *Call) {
-	if !c.ended || c.bridgeAlive {
+	if !c.ended || c.bridgeAlive || c.holdBridgeAlive {
 		return
 	}
 	waiting := false
@@ -603,6 +608,11 @@ func (e *Engine) forgetCall(c *Call) {
 	}
 	if c.bridge != "" {
 		delete(e.bridges, c.bridge)
+	}
+	for id, oc := range e.bridges {
+		if oc == c {
+			delete(e.bridges, id)
+		}
 	}
 	for key, ref := range e.media {
 		if ref.call == c {

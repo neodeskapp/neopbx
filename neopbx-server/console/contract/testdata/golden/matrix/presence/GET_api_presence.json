@@ -101,7 +101,7 @@
         "name": "Lea Brandt",
         "number": "202",
         "ringing": false,
-        "status": "available",
+        "status": "away",
         "status_message": ""
        },
        {
@@ -113,8 +113,8 @@
         "name": "Lukas Meyer",
         "number": "203",
         "ringing": false,
-        "status": "available",
-        "status_message": ""
+        "status": "custom_2",
+        "status_message": "At a customer in Potsdam"
        },
        {
         "changed_at": "<time>",
@@ -137,8 +137,8 @@
         "name": "Mira Novak",
         "number": "300",
         "ringing": false,
-        "status": "available",
-        "status_message": ""
+        "status": "dnd",
+        "status_message": "In the quarterly review"
        },
        {
         "changed_at": "<time>",
@@ -149,8 +149,8 @@
         "name": "Ben Schulz",
         "number": "301",
         "ringing": false,
-        "status": "available",
-        "status_message": ""
+        "status": "custom_1",
+        "status_message": "Back at 1 pm"
        },
        {
         "changed_at": "<time>",

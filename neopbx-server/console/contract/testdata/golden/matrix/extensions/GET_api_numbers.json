@@ -99,11 +99,19 @@
         "name": "Tobias Lang",
         "number": "400",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "queue",
+        "name": "Sales",
+        "number": "710",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 1
+      "total": 2
      },
      "success": true
     }
@@ -162,23 +170,15 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
-        "kind": "park_slot",
-        "name": "",
-        "number": "710",
-        "owner_id": "<id>"
-       },
-       {
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "kind": "conference_room",
-        "name": "",
-        "number": "801",
+        "kind": "ring_group",
+        "name": "Support line",
+        "number": "600",
         "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 5
+      "total": 4
      },
      "success": true
     }
@@ -249,14 +249,6 @@
         "created_at": "<time>",
         "department_id": "<id>",
         "kind": "extension",
-        "name": "Hot desk",
-        "number": "290",
-        "owner_id": "<id>"
-       },
-       {
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "kind": "extension",
         "name": "Mira Novak",
         "number": "300",
         "owner_id": "<id>"
@@ -296,55 +288,79 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
-        "kind": "park_slot",
-        "name": "",
+        "kind": "ring_group",
+        "name": "Support line",
+        "number": "600",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "ring_group",
+        "name": "Front desk",
+        "number": "601",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "paging_group",
+        "name": "Workshop speakers",
+        "number": "650",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "queue",
+        "name": "Support line",
         "number": "700",
         "owner_id": "<id>"
        },
        {
         "created_at": "<time>",
         "department_id": "<id>",
-        "kind": "park_slot",
-        "name": "",
-        "number": "701",
-        "owner_id": "<id>"
-       },
-       {
-        "created_at": "<time>",
-        "department_id": "<id>",
-        "kind": "park_slot",
-        "name": "",
+        "kind": "queue",
+        "name": "Sales",
         "number": "710",
         "owner_id": "<id>"
        },
        {
         "created_at": "<time>",
         "department_id": "<id>",
-        "kind": "conference_room",
-        "name": "",
+        "kind": "queue",
+        "name": "Billing questions",
+        "number": "720",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "ivr_menu",
+        "name": "Main menu",
         "number": "800",
         "owner_id": "<id>"
        },
        {
         "created_at": "<time>",
         "department_id": "<id>",
-        "kind": "conference_room",
-        "name": "",
+        "kind": "ivr_menu",
+        "name": "Support menu",
         "number": "801",
         "owner_id": "<id>"
        },
        {
         "created_at": "<time>",
         "department_id": "<id>",
-        "kind": "conference_room",
-        "name": "",
+        "kind": "ivr_menu",
+        "name": "After hours",
         "number": "802",
         "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 16
+      "total": 18
      },
      "success": true
     }

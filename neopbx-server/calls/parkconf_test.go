@@ -33,7 +33,7 @@ func parkSetup(timeout time.Duration) calls.Setup {
 			ref, ok := engine.ResolveParkNumber(n, engine.DefaultParkCodes, slots)
 			return engine.Destination{Kind: ref.Kind, ID: ref.ID, Number: n}, ok
 		},
-		Tune: func(c *engine.Config) { c.Parking = &engine.Parking{Source: slots} },
+		Engine: func(_ *calls.PBX, c *engine.Config) { c.Parking = &engine.Parking{Source: slots} },
 	}
 }
 
@@ -134,7 +134,7 @@ func conferenceSetup(src *roomSource) calls.Setup {
 		Resolve: func(n string) (engine.Destination, bool) {
 			return engine.Destination{Kind: engine.DestinationConferenceRoom, ID: src.room.ID, Number: n}, n == src.room.Number
 		},
-		Tune: func(c *engine.Config) {
+		Engine: func(_ *calls.PBX, c *engine.Config) {
 			c.Conferences = &engine.Conferences{Source: src, OnChange: func(s engine.ConferenceState) {
 				src.mu.Lock()
 				src.last = s
@@ -310,7 +310,7 @@ func TestASharedDeskPhoneRingsForWhoLoggedIn(t *testing.T) {
 		return desks.SaveUser(ctx0, tx, extOf["201"], &yes, &pin)
 	}))
 	cs.Changed()
-	pbx := calls.Start(t, calls.Setup{Extensions: exts, Tune: func(c *engine.Config) {
+	pbx := calls.Start(t, calls.Setup{Extensions: exts, Engine: func(_ *calls.PBX, c *engine.Config) {
 		c.Directory = desks.Directory(cs.Directory())
 		c.Destinations = engine.NewDestinations(20 * time.Second)
 		desks.Register(c.Destinations, nil)

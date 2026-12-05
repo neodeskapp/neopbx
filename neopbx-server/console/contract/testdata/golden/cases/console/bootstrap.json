@@ -231,6 +231,10 @@
          "section": "ring_groups"
         },
         {
+         "prefix": "/paging-groups",
+         "section": "ring_groups"
+        },
+        {
          "prefix": "/queues",
          "section": "queues"
         },
@@ -629,6 +633,28 @@
          },
          {
           "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
+         },
+         {
+          "bottom": false,
           "core": false,
           "external": false,
           "group": "",
@@ -655,6 +681,17 @@
           "keywords": "",
           "page": "call-log",
           "text": "Call log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
          },
          {
           "bottom": true,
@@ -996,6 +1033,10 @@
         },
         {
          "prefix": "/ring-groups",
+         "section": "ring_groups"
+        },
+        {
+         "prefix": "/paging-groups",
          "section": "ring_groups"
         },
         {
@@ -1400,6 +1441,28 @@
           "core": true,
           "external": false,
           "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
           "href": "/queues",
           "icon": "support_agent",
           "keywords": "",
@@ -1445,6 +1508,17 @@
           "keywords": "",
           "page": "call-log",
           "text": "Call log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
          },
          {
           "bottom": true,
@@ -1876,6 +1950,10 @@
          "section": "ring_groups"
         },
         {
+         "prefix": "/paging-groups",
+         "section": "ring_groups"
+        },
+        {
          "prefix": "/queues",
          "section": "queues"
         },
@@ -2273,6 +2351,28 @@
           "text": "Overview"
          },
          {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
+         },
+         {
           "bottom": true,
           "core": true,
           "external": false,
@@ -2293,6 +2393,17 @@
           "keywords": "",
           "page": "ring-groups",
           "text": "Ring groups"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/paging-groups",
+          "icon": "cell_tower",
+          "keywords": "",
+          "page": "paging-groups",
+          "text": "Paging groups"
          },
          {
           "bottom": false,
@@ -2439,6 +2550,17 @@
           "keywords": "",
           "page": "call-log",
           "text": "Call log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
          },
          {
           "bottom": true,
@@ -2932,6 +3054,10 @@
          "section": "ring_groups"
         },
         {
+         "prefix": "/paging-groups",
+         "section": "ring_groups"
+        },
+        {
          "prefix": "/queues",
          "section": "queues"
         },
@@ -3329,6 +3455,28 @@
           "text": "Overview"
          },
          {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
+         },
+         {
           "bottom": true,
           "core": true,
           "external": false,
@@ -3349,6 +3497,17 @@
           "keywords": "",
           "page": "ring-groups",
           "text": "Ring groups"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/paging-groups",
+          "icon": "cell_tower",
+          "keywords": "",
+          "page": "paging-groups",
+          "text": "Paging groups"
          },
          {
           "bottom": false,
@@ -3495,6 +3654,17 @@
           "keywords": "",
           "page": "call-log",
           "text": "Call log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
          },
          {
           "bottom": true,
@@ -4020,6 +4190,10 @@
          "section": "ring_groups"
         },
         {
+         "prefix": "/paging-groups",
+         "section": "ring_groups"
+        },
+        {
          "prefix": "/queues",
          "section": "queues"
         },
@@ -4417,6 +4591,28 @@
           "text": "Overview"
          },
          {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
+         },
+         {
           "bottom": true,
           "core": true,
           "external": false,
@@ -4437,6 +4633,17 @@
           "keywords": "",
           "page": "ring-groups",
           "text": "Ring groups"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/paging-groups",
+          "icon": "cell_tower",
+          "keywords": "",
+          "page": "paging-groups",
+          "text": "Paging groups"
          },
          {
           "bottom": false,
@@ -4583,6 +4790,17 @@
           "keywords": "",
           "page": "call-log",
           "text": "Call log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
          },
          {
           "bottom": true,
@@ -5246,6 +5464,28 @@
           "text": "Overview"
          },
          {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
+         },
+         {
           "bottom": true,
           "core": true,
           "external": false,
@@ -5266,6 +5506,17 @@
           "keywords": "",
           "page": "ring-groups",
           "text": "Ring groups"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/paging-groups",
+          "icon": "cell_tower",
+          "keywords": "",
+          "page": "paging-groups",
+          "text": "Paging groups"
          },
          {
           "bottom": false,
@@ -5412,6 +5663,17 @@
           "keywords": "",
           "page": "call-log",
           "text": "Call log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
          },
          {
           "bottom": true,

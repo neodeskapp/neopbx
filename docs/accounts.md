@@ -320,6 +320,10 @@ tokens or change the account's own sign-in data.
 | `DELETE /api/tokens/{id}` | any account, for its own tokens; token.manage for anyone's |
 | `GET /api/tokens/current` | API tokens only: the token, its account and the permissions the request may use now |
 
+A token for automation on the server machine (a nightly job, a setup job that reaches the server
+over ssh) is made there with a local command instead, because no browser session is there to make
+it (see [Local commands](#local-commands)).
+
 Listing and revoking one's own tokens needs no permission, so an account that lost token.create
 can still end the tokens it made. A token may always revoke itself, a read-only one too; it
 revokes the other tokens of its account only when it carries token.create, so a token given to
@@ -342,10 +346,45 @@ neopbx-server reset-password USERNAME --password-stdin        # reads it from st
 neopbx-server reset-password USERNAME --remove-second-factor  # also turns the second factor off
 neopbx-server console-allow-from show
 neopbx-server console-allow-from clear
+neopbx-server api-token create USERNAME --name NAME --permission P --expires-in 30d --out FILE
+neopbx-server api-token revoke ID
 ```
 
-Both run on the server machine with the server's settings, end the account's sessions where it
+They run on the server machine with the server's settings, end the account's sessions where it
 applies, and write an audit entry with `via` `local`.
+
+### API tokens made on the server
+
+```sh
+neopbx-server api-token create USERNAME --name NAME --permission P [--permission P ...] \
+  --expires-in DURATION --out FILE [--read-only] [--replace]
+neopbx-server api-token revoke ID
+```
+
+`api-token create` makes an API token for automation without a browser session. The rule:
+
+- **Who may run it**: whoever can open the server's database with its settings, the same as
+  `reset-password`. On an install that is root and the service user: `sudo neopbx local api-token
+  ...` runs it as `neopbx`, and in the Docker install `docker exec -u neopbx neopbx-server
+  neopbx-server api-token ...`. Someone who can do that can read every table anyway, so the
+  command asks for no password.
+- **Whose token it is**: the named account's, which must be active. The token acts as that
+  account and never as more: it holds only the permissions named with `--permission`, each of
+  which the account must hold when the token is made, and each counts only while the account
+  still holds it (a scoped token, as in the console). A token that follows the whole account
+  cannot be made here.
+- **It always ends**: `--expires-in` is required (such as `720h` or `30d`, at most 366 days).
+- **It never reaches the terminal**: it goes into the file `--out` names, made with mode 0600 and
+  owned by the user who ran the command. An existing file or link is refused unless `--replace`
+  is given, which replaces it through a temporary file. If the file cannot be written, the token
+  is revoked at once.
+- **Audit**: `token.created_locally` and `token.revoked_locally`, with `via` `local`, the local
+  user's name as the actor (`$USER`, or the user the command runs as), the token's id as the
+  target, and the account, name, permissions and end in the details. The token itself is in no entry and no log.
+
+`api-token revoke ID` revokes a token by its id (the 12 characters after `npt_`), whoever made
+it. The account's owner sees both kinds of token under Your account, API tokens, and can revoke
+them there too.
 
 ## Seams for the parts that follow
 

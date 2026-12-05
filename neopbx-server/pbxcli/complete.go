@@ -151,7 +151,7 @@ func completions(t *Table, words []string) []string {
 			for _, f := range cmd.Flags {
 				add("--" + f.Name)
 				if f.Secret {
-					add("--" + f.Name + "-stdin")
+					add("--"+f.Name+"-stdin", "--"+f.Name+"-fd")
 				}
 			}
 			if cmd.List {

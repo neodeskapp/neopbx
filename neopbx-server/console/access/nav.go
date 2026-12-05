@@ -91,8 +91,11 @@ type navPage struct {
 var navigation = []navSection{
 	{"phone", "call_split", []navPage{
 		{page: "home", href: "/", icon: "home", core: true, bottom: true},
+		{page: "my-status", href: "/status", icon: "do_not_disturb_on", core: true},
+		{page: "statuses", href: "/statuses", icon: "support_agent", permission: "presence.view"},
 		{page: "extensions", href: "/extensions", icon: "person", core: true, bottom: true, permission: "extension.view", panel: "extensions"},
 		{page: "ring-groups", href: "/ring-groups", icon: "group", core: true, permission: "ringgroup.view", panel: "ring_groups"},
+		{page: "paging-groups", href: "/paging-groups", icon: "cell_tower", permission: "ringgroup.view", panel: "ring_groups"},
 		{page: "queues", href: "/queues", icon: "support_agent", core: true, permission: "queue.view", panel: "queues"},
 		{page: "receptionists", href: "/receptionists", icon: "dialpad", group: "routing", permission: "ivr.view", panel: "receptionists"},
 		{page: "call-flows", href: "/call-flows", icon: "account_tree", group: "routing", permission: "callflow.view", panel: "call_flows"},
@@ -109,6 +112,7 @@ var navigation = []navSection{
 	}},
 	{"calls", "call", []navPage{
 		{page: "call-log", href: "/calls", icon: "history", core: true, bottom: true},
+		{page: "my-queues", href: "/my-queues", icon: "support_agent"},
 		{page: "voicemail", href: "/voicemail", icon: "voicemail", core: true, bottom: true},
 		{page: "live-calls", href: "/calls/live", icon: "phone_in_talk", core: true, permission: "call.view", panel: "live_calls"},
 		{page: "parking", href: "/parking", icon: "local_parking", permission: "parking.view", panel: "parking"},

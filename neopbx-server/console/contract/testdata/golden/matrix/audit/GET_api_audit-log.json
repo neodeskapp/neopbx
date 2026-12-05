@@ -549,25 +549,6 @@
         "via": "system"
        },
        {
-        "action": "devseed.parking_conferences_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "rooms": 3,
-         "shared_phones": 2,
-         "slots": 3
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "park_slot",
-        "via": "local"
-       },
-       {
         "action": "devseed.backups_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -583,6 +564,86 @@
         "ip": "",
         "target_id": "<id>",
         "target_type": "backup_target",
+        "via": "local"
+       },
+       {
+        "action": "devseed.queues_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "queues": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "queue",
+        "via": "local"
+       },
+       {
+        "action": "devseed.ivr_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "ivr_menu",
+        "via": "local"
+       },
+       {
+        "action": "devseed.office_hours_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "schedule",
+        "via": "local"
+       },
+       {
+        "action": "devseed.ring_groups_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "paging_groups": 1,
+         "ring_groups": 2
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "ring_group",
+        "via": "local"
+       },
+       {
+        "action": "devseed.statuses_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "<id>",
+        "target_type": "extension",
         "via": "local"
        },
        {
@@ -824,7 +885,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 40
+      "total": 44
      },
      "success": true
     }
@@ -895,14 +956,14 @@
         "via": "session"
        },
        {
-        "action": "settings.mail_test_sent",
+        "action": "settings.status_names_updated",
         "actor_id": "<id>",
         "actor_name": "e2e_system_admin",
         "at": "<time>",
         "department_id": null,
         "details": {
-         "ok": true,
-         "to": "jonas.weber@fernhill.example"
+         "custom_1": "",
+         "custom_2": ""
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -913,16 +974,14 @@
         "via": "session"
        },
        {
-        "action": "parking.settings_updated",
+        "action": "settings.mail_test_sent",
         "actor_id": "<id>",
         "actor_name": "e2e_system_admin",
         "at": "<time>",
         "department_id": null,
         "details": {
-         "max_parked_calls": 0,
-         "max_parked_calls_before": 0,
-         "park_dial": "*00*",
-         "retrieve_dial": "*10*"
+         "ok": true,
+         "to": "jonas.weber@fernhill.example"
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -945,6 +1004,24 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "account",
+        "via": "session"
+       },
+       {
+        "action": "intercom.settings_updated",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "dial_prefix": "*9",
+         "scope": "department"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "settings",
         "via": "session"
        },
        {
@@ -1458,25 +1535,6 @@
         "via": "system"
        },
        {
-        "action": "devseed.parking_conferences_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "rooms": 3,
-         "shared_phones": 2,
-         "slots": 3
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "park_slot",
-        "via": "local"
-       },
-       {
         "action": "devseed.backups_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1492,6 +1550,86 @@
         "ip": "",
         "target_id": "<id>",
         "target_type": "backup_target",
+        "via": "local"
+       },
+       {
+        "action": "devseed.queues_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "queues": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "queue",
+        "via": "local"
+       },
+       {
+        "action": "devseed.ivr_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "ivr_menu",
+        "via": "local"
+       },
+       {
+        "action": "devseed.office_hours_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "schedule",
+        "via": "local"
+       },
+       {
+        "action": "devseed.ring_groups_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "paging_groups": 1,
+         "ring_groups": 2
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "ring_group",
+        "via": "local"
+       },
+       {
+        "action": "devseed.statuses_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "<id>",
+        "target_type": "extension",
         "via": "local"
        },
        {
@@ -1646,94 +1784,11 @@
         "target_id": "<id>",
         "target_type": "theme",
         "via": "local"
-       },
-       {
-        "action": "devseed.password_links_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {},
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "account",
-        "via": "local"
-       },
-       {
-        "action": "devseed.colleagues_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "accounts": 7
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "account",
-        "via": "local"
-       },
-       {
-        "action": "devseed.second_factor_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "method": "totp"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "account",
-        "via": "local"
-       },
-       {
-        "action": "devseed.accounts_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "accounts": 7
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "account",
-        "via": "local"
-       },
-       {
-        "action": "devseed.departments_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "departments": 4
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "department",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 50
+      "total": 55
      },
      "success": true
     }
