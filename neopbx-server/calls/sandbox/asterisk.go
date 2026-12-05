@@ -212,15 +212,35 @@ func (a *Asterisk) Problems(ctx context.Context) ([]string, error) {
 	return ProblemLines(out), nil
 }
 
-// ProblemLines returns the WARNING and ERROR lines of an Asterisk log.
+// ProblemLines returns the WARNING and ERROR lines of an Asterisk log,
+// without the ones in startupRaces.
 func ProblemLines(log string) []string {
 	var out []string
 	for _, l := range strings.Split(log, "\n") {
-		if strings.Contains(l, "WARNING[") || strings.Contains(l, "ERROR[") {
+		if (strings.Contains(l, "WARNING[") || strings.Contains(l, "ERROR[")) && !startupRace(l) {
 			out = append(out, l)
 		}
 	}
 	return out
+}
+
+// startupRaces are warnings Asterisk logs by chance while it starts, not
+// because of its configuration. pjproject warns when a SIP module (such as
+// mod-invite) registers while the endpoint already handles a message, which
+// happens when a trunk's first OPTIONS or REGISTER goes out before every
+// module has loaded. On a busy machine that is about one start in ten with
+// trunks.
+var startupRaces = []string{
+	`registered during operation. Enable PJSIP_SAFE_MODULE`,
+}
+
+func startupRace(line string) bool {
+	for _, s := range startupRaces {
+		if strings.Contains(line, s) {
+			return true
+		}
+	}
+	return false
 }
 
 // Report is what a failed test prints about the container: the warnings

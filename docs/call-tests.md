@@ -121,6 +121,9 @@ func TestFirstDeviceToAnswerWins(t *testing.T) {
    (registration), the emergency caller IDs and the inbound fallback. It renders the files and
    writes them with `astconf.Apply` into a folder of the test process, as the server will.
 3. Starts NeoPBX's Asterisk with that folder and fails when Asterisk warned while loading it.
+   Warnings Asterisk logs by chance while it starts are not counted: pjproject's "registered
+   during operation", when a trunk's first request goes out before every module has loaded
+   (`sandbox.ProblemLines`).
 4. Tells the simulator NeoPBX's address, where its address-based trunk sends calls.
 5. Runs the call engine in the test process with an in-memory directory and journal. ARI goes
    through a small proxy in the test process so a test can cut the connection.

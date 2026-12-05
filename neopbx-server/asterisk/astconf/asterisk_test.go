@@ -33,6 +33,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calls/sandbox"
 )
 
 func envOr(name, def string) string {
@@ -122,15 +124,10 @@ func writeSelfSignedCert(t *testing.T, dir string) {
 	}
 }
 
-// problems returns the WARNING and ERROR lines of a log.
+// problems returns the WARNING and ERROR lines of a log, without the
+// warnings Asterisk logs by chance while it starts (sandbox.ProblemLines).
 func problems(log string) []string {
-	var out []string
-	for _, l := range strings.Split(log, "\n") {
-		if strings.Contains(l, "WARNING[") || strings.Contains(l, "ERROR[") {
-			out = append(out, l)
-		}
-	}
-	return out
+	return sandbox.ProblemLines(log)
 }
 
 func mustContain(t *testing.T, what, out string, want ...string) {

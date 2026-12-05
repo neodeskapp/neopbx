@@ -43,6 +43,16 @@ func TestProblemLinesFindsWarningsAndErrors(t *testing.T) {
 	}
 }
 
+// Seen in a call test on a busy machine: a trunk's first request went out
+// while res_pjsip_session was still loading.
+func TestProblemLinesSkipStartupRaces(t *testing.T) {
+	log := `[2026-12-05T04:01:52.833Z] WARNING[7]: pjproject: <?>: 	        sip_endpoint.c Warning: Module "mod-invite" registered during operation. Enable PJSIP_SAFE_MODULE to prevent race condition.` + "\n" +
+		"[2026-12-05T04:01:52.900Z] WARNING[7]: res_pjsip.c: something else\n"
+	if got := ProblemLines(log); len(got) != 1 || !strings.Contains(got[0], "something else") {
+		t.Errorf("problems %q", got)
+	}
+}
+
 func TestToneWAVHoldsTheTone(t *testing.T) {
 	wav := ToneWAV([]float64{1000}, 100*time.Millisecond)
 	if string(wav[:4]) != "RIFF" || string(wav[8:16]) != "WAVEfmt " || string(wav[36:40]) != "data" {
