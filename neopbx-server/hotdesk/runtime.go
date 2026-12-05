@@ -188,7 +188,7 @@ func (a *loginApp) Enter(c *engine.Call) {
 		a.s.phoneLogout(a.device, st.loggedIn, st.department, "phone")
 		a.end(c, OutcomeLoggedOut, "phone.hotdesk_out")
 	default:
-		a.ask(c, "extension", "phone.hotdesk_enter_extension")
+		a.ask(c, "extension", "voicemail.enter_mailbox")
 	}
 }
 
