@@ -207,6 +207,7 @@
     "clock_invalid": "L'horloge est sur 12 heures, 24 heures ou automatique.",
     "code_invalid": "Le code est faux ou a déjà été utilisé.",
     "color_invalid": "Écris les couleurs sous la forme #rrggbb, par exemple #1b62cf.",
+    "console_address_mismatch": "L'adresse de la console et le nom d'hôte du certificat doivent désigner le même hôte tant que le serveur fournit lui-même le HTTPS.",
     "contrast_too_low": "Contraste trop faible ({theme}) : {front} sur {back} atteint {ratio}:1 et doit atteindre {min}:1.",
     "current_password_wrong": "Votre mot de passe actuel est incorrect.",
     "default_department": "Le service par défaut ne peut pas être supprimé.",

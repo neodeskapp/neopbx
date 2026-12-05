@@ -35,39 +35,21 @@ const Permission = "server.config"
 
 type handlers struct {
 	d   *kit.Deps
+	a   *authn.Service
 	now func() time.Time
 }
 
-// Register adds the group's routes. The sign-in service gives the clock
-// of the step-up.
+// Register adds the group's routes. A browser session needs a step-up for
+// a change, an API token with server.config none (decision P26).
 func Register(d *kit.Deps, a *authn.Service) {
-	h := &handlers{d: d, now: a.Now}
-	guard := d.RequirePermission(Permission)
+	h := &handlers{d: d, a: a, now: a.Now}
+	guard, step := d.RequirePermission(Permission), a.StepUpForSessions
 	d.Router.Get("/api/certificates", h.status, guard)
-	d.Router.Patch("/api/certificates/settings", h.settings, guard, h.stepUp)
-	d.Router.Post("/api/certificates/source", h.source, guard, h.stepUp)
-	d.Router.Post("/api/certificates/upload", h.upload, guard, h.stepUp)
-	d.Router.Post("/api/certificates/self-signed", h.selfSigned, guard, h.stepUp)
-	d.Router.Post("/api/certificates/acme/order", h.order, guard, h.stepUp)
-}
-
-// stepUp asks a browser session for a step-up within authn.StepUpWindow,
-// and refuses one that signed in as someone else. API tokens pass.
-func (h *handlers) stepUp(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		p := authn.From(r)
-		if p != nil && p.Token == nil {
-			if p.Impersonator != nil {
-				routeutil.Fail(w, r, http.StatusForbidden, "api_errors.not_while_impersonating", "not_while_impersonating")
-				return
-			}
-			if p.Session == nil || p.Session.StepUpAt.IsZero() || h.now().Sub(p.Session.StepUpAt) > authn.StepUpWindow {
-				routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_required", "step_up_required")
-				return
-			}
-		}
-		next.ServeHTTP(w, r)
-	})
+	d.Router.Patch("/api/certificates/settings", h.settings, guard, step)
+	d.Router.Post("/api/certificates/source", h.source, guard, step)
+	d.Router.Post("/api/certificates/upload", h.upload, guard, step)
+	d.Router.Post("/api/certificates/self-signed", h.selfSigned, guard, step)
+	d.Router.Post("/api/certificates/acme/order", h.order, guard, step)
 }
 
 func (h *handlers) audit(r *http.Request, action string, details map[string]any) {
@@ -244,6 +226,17 @@ func (h *handlers) settings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
+	if _, ok := save["server.public_host"]; ok {
+		agree, err := routeutil.ConsoleAddressAgrees(ctx, h.d, map[string]string{"server.public_host": save["server.public_host"]})
+		if err != nil {
+			routeutil.Internal(w, r, "save", err)
+			return
+		}
+		if !agree {
+			routeutil.ConsoleAddressRefusal(w, r)
+			return
+		}
+	}
 	changed := make([]string, 0, len(save))
 	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		for k, v := range save {
@@ -258,6 +251,10 @@ func (h *handlers) settings(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		routeutil.Internal(w, r, "save", err)
 		return
+	}
+	if _, ok := save["server.public_host"]; ok {
+		// The console address follows the host name when it has none of its own
+		h.a.SettingsChanged()
 	}
 	h.applied(ctx)
 	kit.OK(w, r, h.view(r))

@@ -208,14 +208,26 @@ type Config struct {
 
 	// PublicURL is the console's address as people reach it: scheme, host
 	// and port, no path. "" uses the address of each request. Mails and
-	// passkeys read the saved value again at use.
-	PublicURL string
+	// passkeys read the saved value again at use. With HTTPS on and no
+	// address set, it is made from PublicHost (PublicURLDerived).
+	PublicURL        string
+	PublicURLDerived bool
 	// MailSinkDir, when set, makes the mail service write each mail into
 	// this folder instead of sending it, for the test stack.
 	MailSinkDir string
 
 	// getenv is the environment Load read, for Reload.
 	getenv func(string) string
+}
+
+// CheckConsoleAddress answers ErrConsoleAddress when the saved settings
+// would put the console address and the certificate's host name on two
+// hosts, which Load refuses at the next start; nil otherwise.
+func (c *Config) CheckConsoleAddress(saved map[string]string) error {
+	if _, err := c.Reload(saved); errors.Is(err, ErrConsoleAddress) {
+		return ErrConsoleAddress
+	}
+	return nil
 }
 
 // Reload reads the configuration again from the same environment with
@@ -513,6 +525,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 	if c.PublicURL, err = ParsePublicURL(r.text("NEOPBX_PUBLIC_URL")); err != nil {
 		r.fail("NEOPBX_PUBLIC_URL", "%v", err)
 	}
+	r.consoleAddress(c)
 	if strings.TrimSpace(c.DefaultLanguage) == "" {
 		c.DefaultLanguage = "en"
 	}
@@ -595,6 +608,53 @@ func (c *Config) LoadSecret() (string, error) {
 	}
 	return secret, f.Close()
 }
+
+// ErrConsoleAddress is a console address (NEOPBX_PUBLIC_URL) on another
+// host than the certificate's (NEOPBX_PUBLIC_HOST) while the server
+// serves the console over HTTPS itself.
+var ErrConsoleAddress = errors.New("NEOPBX_PUBLIC_URL and NEOPBX_PUBLIC_HOST name different hosts")
+
+// consoleAddress makes the console address and the certificate's host
+// name one address:
+//
+//   - with HTTPS on and no console address, the console address is
+//     https:// on the public host name and the HTTPS port;
+//   - without a public host name, a console address on a host name (not
+//     an IP address) gives the certificate that name;
+//   - with HTTPS on and an https:// console address, both must name the
+//     same host. Behind a proxy (HTTPS off) the proxy's name and the
+//     certificate's, which phones use for SIP over TLS, may differ.
+func (r *reader) consoleAddress(c *Config) {
+	urlHost := ""
+	if u, err := url.Parse(c.PublicURL); err == nil && c.PublicURL != "" {
+		urlHost = u.Hostname()
+	}
+	switch {
+	case c.PublicURL == "" && c.PublicHost != "" && c.HTTPS:
+		c.PublicURL, c.PublicURLDerived = HTTPSURL(c.PublicHost, c.HTTPSPort), true
+	case c.PublicHost == "" && urlHost != "" && net.ParseIP(urlHost) == nil:
+		if h, err := certs.CheckHost(urlHost); err == nil {
+			c.PublicHost = h
+		}
+	case c.HTTPS && strings.HasPrefix(c.PublicURL, "https://") && c.PublicHost != "" && urlHost != c.PublicHost:
+		r.errs = append(r.errs, fmt.Errorf("%w: %s is on %s, the certificate is for %s", ErrConsoleAddress, c.PublicURL, urlHost, c.PublicHost))
+	}
+}
+
+// HTTPSURL is the console address of the server's own HTTPS listener on
+// a host name and port.
+func HTTPSURL(host string, port int) string {
+	if port == 443 {
+		if strings.Contains(host, ":") {
+			return "https://[" + host + "]"
+		}
+		return "https://" + host
+	}
+	return "https://" + net.JoinHostPort(host, strconv.Itoa(port))
+}
+
+// CheckPublicHost reads a public host name as NEOPBX_PUBLIC_HOST takes it.
+func CheckPublicHost(v string) (string, error) { return certs.CheckHost(v) }
 
 // ErrPublicURL is a console address that is not http:// or https:// with
 // a host and nothing after the port.

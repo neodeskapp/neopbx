@@ -86,6 +86,7 @@
 //	                                                 which the server writes into Asterisk's folder. Saved: sip.tls.
 //	NEOPBX_PUBLIC_HOST           (none)              The host name phones and browsers reach the server by, such as
 //	                                                 pbx.example.com. The certificate must name it; ACME asks for it.
+//	                                                 Without it, the host of NEOPBX_PUBLIC_URL when that is a name.
 //	                                                 Saved: server.public_host.
 //	NEOPBX_HTTPS                 off                 On serves the console, the API and the web caller over HTTPS on
 //	                                                 NEOPBX_HTTPS_PORT too, with the server's certificate, and opens
@@ -127,7 +128,9 @@
 //	NEOPBX_PUBLIC_URL            (each request's)    Saved server.public_url. The console's address as people reach it,
 //	                                                 such as https://pbx.example.com, without a path. Links in mails
 //	                                                 use it, and passkeys are bound to its host. Without it both use
-//	                                                 the address of the request, read with NEOPBX_TRUST_PROXY.
+//	                                                 the address of the request, read with NEOPBX_TRUST_PROXY. With
+//	                                                 NEOPBX_HTTPS on it defaults to https:// on NEOPBX_PUBLIC_HOST,
+//	                                                 and an https:// address must name that host.
 //	NEOPBX_MAIL_SINK_DIR         (none)              For tests only: every mail is written as a JSON file into this
 //	                                                 folder instead of going to the mail server.
 //

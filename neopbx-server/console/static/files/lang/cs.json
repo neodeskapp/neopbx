@@ -207,6 +207,7 @@
     "clock_invalid": "Hodiny jsou 12hodinové, 24hodinové nebo automatické.",
     "code_invalid": "Kód je nesprávný nebo už byl použit.",
     "color_invalid": "Barvy zapiš jako #rrggbb, například #1b62cf.",
+    "console_address_mismatch": "Adresa konzole a název hostitele certifikátu musí označovat stejného hostitele, dokud server sám poskytuje HTTPS.",
     "contrast_too_low": "Příliš malý kontrast ({theme}): {front} na {back} dosahuje {ratio}:1 a potřebuje {min}:1.",
     "current_password_wrong": "Vaše současné heslo je nesprávné.",
     "default_department": "Výchozí oddělení nelze odstranit.",

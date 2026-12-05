@@ -64,11 +64,18 @@ package covers.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `NEOPBX_PUBLIC_HOST` | | The host name the certificate is for. Saved: `server.public_host`. |
+| `NEOPBX_PUBLIC_HOST` | | The host name the certificate is for. Without it, the host of the console address (`NEOPBX_PUBLIC_URL`) when that is a name. Saved: `server.public_host`. |
 | `NEOPBX_ACME_DIRECTORY` | `letsencrypt` | `letsencrypt`, `letsencrypt-staging` or the `https://` address of any RFC 8555 directory. Saved: `acme.directory`. |
 | `NEOPBX_ACME_EMAIL` | | The account's mail address for the directory's notices. Saved: `acme.email`. |
 | `NEOPBX_ACME_CHALLENGE` | `auto` | `http-01` (port 80), `tls-alpn-01` (port 443) or `auto`: HTTP-01 when the HTTP port is open, else TLS-ALPN-01. Saved: `acme.challenge`. |
 | `NEOPBX_ACME_CA_FILE` | | Authorities to trust for the directory besides the system's, for a private directory. |
+
+The public host name and the console address (`NEOPBX_PUBLIC_URL`, Settings › General, which
+links in mails and passkeys use) are one address. With `NEOPBX_HTTPS` on and no console address
+set, the console address is `https://` on the public host name and the HTTPS port; an `https://`
+console address on another host is refused at the start and when either is saved (409
+`console_address_mismatch`). Behind a proxy (`NEOPBX_HTTPS` off) the two may differ: the proxy's
+name is the console address, the public host name the one phones use for SIP over TLS.
 
 An order needs a host name (not an IP address) that points at this server, and port 80 or 443
 open to the internet. The account is registered once per directory and kept. The order runs in

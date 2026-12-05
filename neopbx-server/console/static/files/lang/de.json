@@ -207,6 +207,7 @@
     "clock_invalid": "Die Uhr ist 12 Stunden, 24 Stunden oder automatisch.",
     "code_invalid": "Der Code ist falsch oder wurde schon verwendet.",
     "color_invalid": "Schreib Farben als #rrggbb, etwa #1b62cf.",
+    "console_address_mismatch": "Die Konsolenadresse und der Hostname des Zertifikats müssen denselben Host nennen, solange der Server HTTPS selbst bereitstellt.",
     "contrast_too_low": "Zu wenig Kontrast ({theme}): {front} auf {back} erreicht {ratio}:1 und braucht {min}:1.",
     "current_password_wrong": "Dein aktuelles Passwort ist falsch.",
     "default_department": "Die Standardabteilung kann nicht gelöscht werden.",

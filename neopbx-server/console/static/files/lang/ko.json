@@ -207,6 +207,7 @@
     "clock_invalid": "시계는 12시간, 24시간 또는 자동입니다.",
     "code_invalid": "코드가 틀렸거나 이미 사용되었습니다.",
     "color_invalid": "색은 #1b62cf처럼 #rrggbb 형식으로 쓰세요.",
+    "console_address_mismatch": "서버가 직접 HTTPS를 제공하는 동안에는 콘솔 주소와 인증서의 호스트 이름이 같은 호스트를 가리켜야 합니다.",
     "contrast_too_low": "대비가 부족합니다({theme}): {back} 위의 {front}는 {ratio}:1이며 {min}:1이 필요합니다.",
     "current_password_wrong": "현재 비밀번호가 올바르지 않습니다.",
     "default_department": "기본 부서는 삭제할 수 없습니다.",

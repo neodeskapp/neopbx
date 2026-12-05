@@ -207,6 +207,7 @@
     "clock_invalid": "Saat 12 saat, 24 saat ya da otomatiktir.",
     "code_invalid": "Kod yanlış ya da zaten kullanılmış.",
     "color_invalid": "Renkleri #1b62cf gibi #rrggbb biçiminde yaz.",
+    "console_address_mismatch": "Sunucu HTTPS'i kendisi sunduğu sürece konsol adresi ile sertifikanın ana bilgisayar adı aynı sunucuyu göstermelidir.",
     "contrast_too_low": "Kontrast çok düşük ({theme}): {back} üzerinde {front} {ratio}:1, ama {min}:1 gerekiyor.",
     "current_password_wrong": "Mevcut parolan yanlış.",
     "default_department": "Varsayılan departman silinemez.",

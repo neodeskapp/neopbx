@@ -207,6 +207,7 @@
     "clock_invalid": "الساعة إما 12 ساعة أو 24 ساعة أو تلقائية.",
     "code_invalid": "الرمز غير صحيح أو استُخدم من قبل.",
     "color_invalid": "اكتب الألوان بالشكل #rrggbb، مثل #1b62cf.",
+    "console_address_mismatch": "يجب أن يشير عنوان وحدة التحكم واسم مضيف الشهادة إلى المضيف نفسه ما دام الخادم يقدّم HTTPS بنفسه.",
     "contrast_too_low": "التباين غير كافٍ ({theme}): {front} على {back} يبلغ {ratio}:1 ويحتاج إلى {min}:1.",
     "current_password_wrong": "كلمة مرورك الحالية غير صحيحة.",
     "default_department": "لا يمكن حذف القسم الافتراضي.",

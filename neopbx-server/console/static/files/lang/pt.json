@@ -207,6 +207,7 @@
     "clock_invalid": "O relógio é de 12 horas, 24 horas ou automático.",
     "code_invalid": "O código está errado ou já foi usado.",
     "color_invalid": "Escreve as cores como #rrggbb, por exemplo #1b62cf.",
+    "console_address_mismatch": "O endereço da consola e o nome de anfitrião do certificado têm de indicar o mesmo anfitrião enquanto o servidor servir HTTPS por si.",
     "contrast_too_low": "Contraste insuficiente ({theme}): {front} sobre {back} atinge {ratio}:1 e precisa de {min}:1.",
     "current_password_wrong": "A sua palavra-passe atual está incorreta.",
     "default_department": "Não é possível eliminar o departamento predefinido.",

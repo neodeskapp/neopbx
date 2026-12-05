@@ -207,6 +207,7 @@
     "clock_invalid": "Az óra 12 órás, 24 órás vagy automatikus.",
     "code_invalid": "A kód hibás, vagy már felhasználták.",
     "color_invalid": "A színeket #rrggbb alakban írd, például #1b62cf.",
+    "console_address_mismatch": "A konzol címének és a tanúsítvány gazdanevének ugyanazt a gazdagépet kell megadnia, amíg a kiszolgáló maga szolgálja ki a HTTPS-t.",
     "contrast_too_low": "Túl kicsi a kontraszt ({theme}): {front} ezen: {back} {ratio}:1, de {min}:1 kell.",
     "current_password_wrong": "A jelenlegi jelszavad helytelen.",
     "default_department": "Az alapértelmezett részleg nem törölhető.",

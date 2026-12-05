@@ -2482,7 +2482,7 @@
         "operationId": "saveAccountSettings",
         "tags": ["me"],
         "summary": "Change the sign-in settings",
-        "description": "Needs a step-up. An allow list without the caller's own address is refused (409 `allow_from_locks_you_out`); `neopbx-server console-allow-from clear` clears it on the server.",
+        "description": "Needs a step-up. An allow list without the caller's own address is refused (409 `allow_from_locks_you_out`), and so is a console address on another host than the certificate's host name while the server serves HTTPS itself (409 `console_address_mismatch`); `neopbx-server console-allow-from clear` clears it on the server.",
         "x-permission": "server.config",
         "security": [
           { "session": [] }
@@ -4804,7 +4804,7 @@
           "certificates"
         ],
         "summary": "Change the certificate settings",
-        "description": "Saves the settings given: the public host name, the ACME account's mail address, directory and challenge, the files of the source `files`, the warning days and SIP over TLS. An empty text removes the saved value, so the environment applies again. A new public host makes a new self-signed certificate and, with ACME, a new order. A browser session needs a step-up first (`step_up_required`); an API token with the permission does not. Needs the permission `server.config`.",
+        "description": "Saves the settings given: the public host name, the ACME account's mail address, directory and challenge, the files of the source `files`, the warning days and SIP over TLS. An empty text removes the saved value, so the environment applies again. A new public host makes a new self-signed certificate and, with ACME, a new order. A browser session needs a step-up first (`step_up_required`); an API token with the permission does not. Needs the permission `server.config`. A public host name other than the host of the console address is refused while the server serves HTTPS itself (409 `console_address_mismatch`); without one, the console address on a host name gives it, and with HTTPS on the console address follows it.",
         "x-permission": "server.config",
         "security": [
           {
@@ -4895,6 +4895,7 @@
           "403": {
             "$ref": "#/components/responses/Forbidden"
           },
+          "409": { "$ref": "#/components/responses/Error" },
           "422": {
             "description": "A value does not read (`invalid_<field>`).",
             "content": {

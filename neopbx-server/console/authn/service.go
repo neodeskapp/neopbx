@@ -30,6 +30,7 @@ import (
 	"net/http"
 	"net/netip"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -147,7 +148,10 @@ const (
 	KeyAddressMaxFailures = "login.address_max_failures"
 	KeyRequireSecond      = "auth.require_second_factor"
 	KeyPublicURL          = "server.public_url"
-	KeyPasskeySignIn      = "auth.passkey_sign_in"
+	// KeyPublicHost is the certificate's host name, which the console
+	// address follows with HTTPS on when no address of its own is set.
+	KeyPublicHost    = "server.public_host"
+	KeyPasskeySignIn = "auth.passkey_sign_in"
 )
 
 // settingsTTL is how long the settings are read from memory.
@@ -189,9 +193,18 @@ func (s *Service) Settings(ctx context.Context) (Settings, error) {
 		PublicURL:           c.PublicURL,
 		PasskeySignIn:       saved[KeyPasskeySignIn] != "0",
 	}
-	if v, ok := saved[KeyPublicURL]; ok {
+	if v, ok := saved[KeyPublicURL]; ok && strings.TrimSpace(v) != "" {
 		if u, err := config.ParsePublicURL(v); err == nil {
 			out.PublicURL = u
+		}
+	} else if v, ok := saved[KeyPublicHost]; ok && c.HTTPS && (c.PublicURL == "" || c.PublicURLDerived) {
+		// No console address of its own: with HTTPS on it follows the
+		// certificate's host name, as config.Load makes it at the start
+		if h, err := config.CheckPublicHost(v); err == nil {
+			out.PublicURL = ""
+			if h != "" {
+				out.PublicURL = config.HTTPSURL(h, c.HTTPSPort)
+			}
 		}
 	}
 	if list, err := allowfrom.Parse(saved[allowfrom.Key]); err == nil {

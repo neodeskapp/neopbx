@@ -207,6 +207,7 @@
     "clock_invalid": "Klockan är 12 timmar, 24 timmar eller automatisk.",
     "code_invalid": "Koden är fel eller har redan använts.",
     "color_invalid": "Skriv färger som #rrggbb, till exempel #1b62cf.",
+    "console_address_mismatch": "Konsoladressen och certifikatets värdnamn måste ange samma värd så länge servern själv levererar HTTPS.",
     "contrast_too_low": "För låg kontrast ({theme}): {front} på {back} når {ratio}:1 och behöver {min}:1.",
     "current_password_wrong": "Ditt nuvarande lösenord är fel.",
     "default_department": "Standardavdelningen kan inte tas bort.",

@@ -207,6 +207,7 @@
     "clock_invalid": "時鐘為 12 小時制、24 小時制或自動。",
     "code_invalid": "驗證碼錯誤或已被使用。",
     "color_invalid": "顏色請寫成 #rrggbb，例如 #1b62cf。",
+    "console_address_mismatch": "在伺服器自行提供 HTTPS 時，主控台位址與憑證的主機名稱必須指向同一台主機。",
     "contrast_too_low": "對比度不足（{theme}）：{back} 上的 {front} 為 {ratio}:1，需要 {min}:1。",
     "current_password_wrong": "您目前的密碼不正確。",
     "default_department": "無法刪除預設部門。",

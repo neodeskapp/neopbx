@@ -4,6 +4,7 @@
 package routeutil
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"time"
@@ -13,6 +14,35 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/passkeys"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 )
+
+// ConsoleAddressAgrees reports whether the saved settings with changes
+// (an empty value removes a key) keep the console address and the
+// certificate's host name on one host, as the next start demands
+// (config.ErrConsoleAddress). When it is false, the change is refused
+// with ConsoleAddressRefusal.
+func ConsoleAddressAgrees(ctx context.Context, d *kit.Deps, changes map[string]string) (bool, error) {
+	if d.Config == nil || d.Store == nil {
+		return true, nil
+	}
+	saved, err := d.Store.AllConfig(ctx)
+	if err != nil {
+		return false, err
+	}
+	for k, v := range changes {
+		if v == "" {
+			delete(saved, k)
+		} else {
+			saved[k] = v
+		}
+	}
+	return d.Config.CheckConsoleAddress(saved) == nil, nil
+}
+
+// ConsoleAddressRefusal answers a change that would put the console
+// address and the certificate's host name on two hosts.
+func ConsoleAddressRefusal(w http.ResponseWriter, r *http.Request) {
+	Fail(w, r, http.StatusConflict, "api_errors.console_address_mismatch", "console_address_mismatch")
+}
 
 // ID reads a path value as an id: digits, more than 0. A bad one answers
 // 404 with notFound's code and ok is false.

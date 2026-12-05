@@ -207,6 +207,7 @@
     "clock_invalid": "時計は 12 時間制、24 時間制、自動のいずれかです。",
     "code_invalid": "コードが違うか、すでに使用されています。",
     "color_invalid": "色は #1b62cf のように #rrggbb の形で書いてください。",
+    "console_address_mismatch": "サーバーが自身で HTTPS を提供している間は、コンソールのアドレスと証明書のホスト名が同じホストを指している必要があります。",
     "contrast_too_low": "コントラストが不足しています（{theme}）：{back} 上の {front} は {ratio}:1 で、{min}:1 が必要です。",
     "current_password_wrong": "現在のパスワードが正しくありません。",
     "default_department": "既定の部署は削除できません。",

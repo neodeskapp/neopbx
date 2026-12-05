@@ -207,6 +207,7 @@
     "clock_invalid": "Klokken er 12 timer, 24 timer eller automatisk.",
     "code_invalid": "Koden er feil eller allerede brukt.",
     "color_invalid": "Skriv farger som #rrggbb, for eksempel #1b62cf.",
+    "console_address_mismatch": "Konsolladressen og sertifikatets vertsnavn må peke på samme vert så lenge serveren selv leverer HTTPS.",
     "contrast_too_low": "For lite kontrast ({theme}): {front} på {back} når {ratio}:1 og trenger {min}:1.",
     "current_password_wrong": "Det nåværende passordet ditt er feil.",
     "default_department": "Standardavdelingen kan ikke slettes.",

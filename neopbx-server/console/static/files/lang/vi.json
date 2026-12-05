@@ -207,6 +207,7 @@
     "clock_invalid": "Đồng hồ là 12 giờ, 24 giờ hoặc tự động.",
     "code_invalid": "Mã sai hoặc đã được dùng.",
     "color_invalid": "Viết màu dạng #rrggbb, ví dụ #1b62cf.",
+    "console_address_mismatch": "Địa chỉ bảng điều khiển và tên máy chủ của chứng chỉ phải chỉ cùng một máy chủ khi máy chủ tự phục vụ HTTPS.",
     "contrast_too_low": "Độ tương phản quá thấp ({theme}): {front} trên {back} đạt {ratio}:1, cần {min}:1.",
     "current_password_wrong": "Mật khẩu hiện tại của bạn không đúng.",
     "default_department": "Không thể xóa phòng ban mặc định.",

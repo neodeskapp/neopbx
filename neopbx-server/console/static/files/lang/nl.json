@@ -207,6 +207,7 @@
     "clock_invalid": "De klok is 12 uur, 24 uur of automatisch.",
     "code_invalid": "De code is fout of werd al gebruikt.",
     "color_invalid": "Schrijf kleuren als #rrggbb, bijvoorbeeld #1b62cf.",
+    "console_address_mismatch": "Het consoleadres en de hostnaam van het certificaat moeten dezelfde host noemen zolang de server zelf HTTPS levert.",
     "contrast_too_low": "Te weinig contrast ({theme}): {front} op {back} haalt {ratio}:1 en moet {min}:1 zijn.",
     "current_password_wrong": "Je huidige wachtwoord is onjuist.",
     "default_department": "Je kunt de standaardafdeling niet verwijderen.",

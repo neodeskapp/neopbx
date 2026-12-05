@@ -242,3 +242,35 @@ func TestCertificateRoutes(t *testing.T) {
 		}
 	})
 }
+
+// One console address: while the server serves HTTPS itself, the
+// certificate's host name and the console address of mails and passkeys
+// may not name two hosts, and without an address of its own the console
+// address follows the host name.
+func TestCertificateHostAndConsoleAddressStayOneAddress(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_HTTPS": "on"})
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		address := func() any {
+			return owner.do("GET", "/api/settings/accounts", nil).want(t, 200, "settings").data()["public_url"]
+		}
+		if a := address(); a != "" {
+			t.Fatalf("before: %v", a)
+		}
+		owner.do("PATCH", "/api/certificates/settings", map[string]any{"public_host": "pbx.fernhill-it.example"}).want(t, 200, "host")
+		if a := address(); a != "https://pbx.fernhill-it.example" {
+			t.Errorf("the address does not follow the host name: %v", a)
+		}
+		if a := owner.do("PATCH", "/api/settings/accounts", map[string]any{"public_url": "https://console.fernhill-it.example"}); a.status != 409 || a.code() != "console_address_mismatch" {
+			t.Errorf("an address on another host: %d %s", a.status, a.raw)
+		}
+		owner.do("PATCH", "/api/settings/accounts", map[string]any{"public_url": "https://pbx.fernhill-it.example:8443"}).want(t, 200, "same host")
+		if a := owner.do("PATCH", "/api/certificates/settings", map[string]any{"public_host": "sip.fernhill-it.example"}); a.status != 409 || a.code() != "console_address_mismatch" {
+			t.Errorf("a host name the address does not name: %d %s", a.status, a.raw)
+		}
+		if h := owner.do("GET", "/api/certificates", nil).data()["public_host"]; h != "pbx.fernhill-it.example" {
+			t.Errorf("host after the refusal: %v", h)
+		}
+	})
+}
