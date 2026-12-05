@@ -14,8 +14,8 @@ CREATE TABLE ring_groups (
     name TEXT NOT NULL,
     strategy TEXT NOT NULL DEFAULT 'ring_all',
     ring_seconds INTEGER NOT NULL DEFAULT 20,
-    no_answer_kind TEXT NOT NULL DEFAULT '',
-    no_answer_id TEXT NOT NULL DEFAULT '',
+    no_answer_destination_kind TEXT NOT NULL DEFAULT '',
+    no_answer_destination_id TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );

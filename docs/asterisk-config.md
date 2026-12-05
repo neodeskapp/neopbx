@@ -23,16 +23,21 @@ folder at fixed places.
 ### What Apply still owes
 
 Before the first file is renamed into place, Apply writes what it owes Asterisk into
-`.neopbx-pending` next to the files: the modules to reload and the files that need a restart, with
-the time they were written (`astconf.PendingFile`, JSON, mode 0640, names only). It takes each
-module off the list only once its reload succeeded, and removes the file when nothing is owed.
+`.neopbx-pending` next to the files: the modules to reload and the files that need a restart
+(`astconf.PendingFile`, JSON, mode 0640, names only). Each part has its own time: `written_at` for
+the reloads and `restart_written_at` for the restart. While the files are being renamed both times
+say 9999-12-31, so an Asterisk that starts in that moment, and may have read some old files, ends
+nothing; once every file is in place Apply writes the real time. An Apply that writes only files
+that reload leaves the restart's time alone. It takes each module off the list only once its
+reload succeeded, and removes the file when nothing is owed.
 
 - A reload that failed, or never ran because the context ended or the folder could not be synced,
   stays owed. The next Apply reloads it even when no file changed, also after the server restarted.
   `Result.Pending` names the modules still owed after an Apply.
 - A restart stays owed until the server says Asterisk started after the files were written:
-  `astconf.AsteriskStarted(dir, startedAt)` clears the list then. Until that, every Apply reports
-  `RestartNeeded` with the files.
+  `astconf.AsteriskStarted(dir, startedAt)` clears the restart when the start is after
+  `restart_written_at`, and the reloads when it is after `written_at`. Until that, every Apply
+  reports `RestartNeeded` with the files.
 - Apply without a `Reloader` means Asterisk does not run. It owes nothing then, because Asterisk
   reads every file when it starts, and it removes the list.
 - A list that does not read counts as owing every reload and a restart.
@@ -60,8 +65,8 @@ folder the group Asterisk runs with and the setgid bit, so new files get that gr
 | `modules.conf` | autoload off and the exact module list; the modules the files need are `require` | Asterisk at start | restart |
 | `logger.conf` | log format and log files: `messages.log`, `security.log` | `logger` | reload |
 | `pjsip.conf` | global PJSIP settings and the includes below | `res_pjsip.so` | reload |
-| `pjsip_transports.conf` | the UDP, TCP, TLS and WebSocket transports, NAT settings, TLS files | `res_pjsip.so` at start | restart |
-| `pjsip_devices.conf` | one endpoint, aor and auth per device (`dev-<id>`) | `res_pjsip.so` | reload |
+| `pjsip_transports.conf` | the UDP, TCP, TLS and WebSocket transports, NAT settings, TLS files; with `System.IPv6Address` an IPv6 transport per SIP listener (`transport-udp6`, `-tcp6`, `-tls6`) without the NAT settings | `res_pjsip.so` at start | restart |
+| `pjsip_devices.conf` | one endpoint, aor and auth per device (`dev-<id>`); with IPv6 the endpoints of phones name no transport, so pjproject picks the one of the contact's address family, and send audio on `::` (`rtp_ipv6`) | `res_pjsip.so` | reload |
 | `pjsip_trunks.conf` | endpoint, aor, auth, registration and identify per trunk (`trk-<id>`) | `res_pjsip.so` | reload |
 | `rtp.conf` | RTP port range, ICE, STUN | `res_rtp_asterisk.so` | reload |
 | `http.conf` | Asterisk's HTTP server for ARI and the WebSocket transport, on 127.0.0.1:8088 (see below) | `http` | reload |
@@ -71,7 +76,7 @@ folder the group Asterisk runs with and the setgid bit, so new files get that gr
 | `cdr.conf`, `cel.conf` | Asterisk's own call records, turned off | `cdr`, `cel` | reload |
 | `indications.conf` | call progress tones (dial tone, busy, ringing) of the server's tone zone | `indications` | reload |
 | `manager.conf` | the manager interface (AMI), turned off | Asterisk at start | restart |
-| `acl.conf`, `ccss.conf`, `chan_websocket.conf`, `features.conf`, `pjproject.conf`, `pjsip_notify.conf`, `res_fax.conf`, `res_stun_monitor.conf`, `stasis.conf`, `udptl.conf`, `websocket_client.conf` | Asterisk's defaults (T.38 on UDP 4000 to 4999) | their modules | restart |
+| `acl.conf`, `ccss.conf`, `chan_websocket.conf`, `features.conf`, `pjproject.conf`, `pjsip_notify.conf`, `res_fax.conf`, `res_stun_monitor.conf`, `stasis.conf`, `udptl.conf`, `websocket_client.conf` | Asterisk's defaults (T.38 on UDP 4000 to 4999), except that `pjproject.conf` logs pjproject's errors as warnings, because any packet from the internet can make its SIP parser fail | their modules | restart |
 
 The last row and `manager.conf` do not depend on the settings. They exist because every module the
 NeoPBX build loads looks for its file, and Asterisk logs a warning or an error, or refuses to load
@@ -152,7 +157,8 @@ The names the call engine relies on (decision P8):
 - The From user is looked at before the address (`endpoint_identifier_order = username,ip` in
   `pjsip.conf`). A request that names a device gets that device's challenge, also when it comes
   from a trunk's address. Asterisk sorts its identifiers when their modules load, so this order
-  takes effect at start.
+  takes effect at start: Apply reloads `res_pjsip.so` for any change of `pjsip.conf`, and owes a
+  restart for `pjsip.conf` too when this option changed (or the file is new).
 
 ## The dialplan
 
@@ -190,6 +196,19 @@ When the server is down, no application is connected to ARI. `Stasis` then fails
 - From a trunk (`neopbx-failsafe-inbound`): the call rings the fallback destination, the listed
   devices together and an outside number through a trunk, for the set time. Without a fallback the
   call is refused with cause 34.
+
+Every call that takes the failsafe makes Asterisk 24 log two warnings, and they are expected while
+the server is down:
+
+```
+WARNING ari/ari_websockets.c: PJSIP/trk-reg-00000000: Failed to find outbound websocket per-call config for app 'neopbx'
+WARNING app_stasis.c: PJSIP/trk-reg-00000000: Stasis app 'neopbx' doesn't exist
+```
+
+When no client is connected, `Stasis()` looks for an outbound per-call WebSocket for the application
+in `ari.conf` (`ast_ari_create_per_call_websocket` in `res/ari/ari_websockets.c`) and logs both
+lines when there is none. No setting turns that lookup or its warnings off, and the dialplan has no
+function that tells whether the application is connected before it calls `Stasis()`.
 
 What Validate refuses so the failsafe keeps working:
 

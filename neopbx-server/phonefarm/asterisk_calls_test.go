@@ -22,9 +22,9 @@ func TestMain(m *testing.M) { os.Exit(sandbox.Main(m)) }
 // resume with music on hold, RFC 4733 DTMF both ways, hang up and unregister.
 func TestAsteriskCallBothWays(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: []calls.User{
-		{ID: "alice", Extension: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1"}}},
-		{ID: "bob", Extension: "202", Name: "Bob Example", Devices: []calls.Device{{ID: "b1"}}},
+	pbx := calls.Start(t, calls.Setup{Extensions: []calls.Extension{
+		{ID: "alice", Number: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1"}}},
+		{ID: "bob", Number: "202", Name: "Bob Example", Devices: []calls.Device{{ID: "b1"}}},
 	}})
 	ctx := pbx.Context()
 	alice, bob := pbx.Phone("a1"), pbx.Phone("b1")

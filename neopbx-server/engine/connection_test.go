@@ -156,3 +156,72 @@ func TestOrphanGraceLetsQueuedCallsClaimTheirChannels(t *testing.T) {
 	s.a1.HangUp()
 	s.assertClean()
 }
+
+// After another client took the application over, the reconnect does not
+// clear the channels the engine does not know: they may be the other
+// client's calls (#31). A later reconnect clears them as usual.
+func TestReconnectAfterATakeoverLeavesUnknownCallsAlone(t *testing.T) {
+	s := newTwoUsers(t, fake.Behaviour{AnswerAfter: time.Second}, fake.Behaviour{})
+	s.a1.Dial("202")
+	s.advance(time.Second)
+	if !s.a1.TalksTo(s.b1) {
+		t.Fatal("call does not talk")
+	}
+	// The call belongs to another server process now: this engine
+	// starts fresh and knows nothing of it.
+	s.stopEngine()
+	s.startEngine()
+	s.ast.Replace()
+	s.ast.Reconnect()
+	s.advance(5 * time.Second)
+	if !s.a1.TalksTo(s.b1) {
+		t.Fatal("the engine cleared another client's call after a takeover")
+	}
+	if !slices.Contains(s.sink.Types(""), LiveAsteriskLost) {
+		t.Error("the sink did not hear about the takeover")
+	}
+	s.ast.Disconnect()
+	s.ast.Reconnect()
+	s.advance(3 * time.Second)
+	if s.a1.Calls() != 0 || s.b1.Calls() != 0 {
+		t.Fatalf("an ordinary reconnect did not clear the unknown call: %v", s.ast.Leftovers())
+	}
+	s.assertClean()
+}
+
+// A channel the engine cannot ask about after a reconnect skips only its
+// own call: the other calls are still checked and the orphan check runs
+// (#31).
+func TestReconnectChecksEveryCallWhenOneChannelCannotBeAsked(t *testing.T) {
+	h := newHarness(t, func(c *Config) { c.CommandTimeout = 50 * time.Millisecond })
+	alice := h.user("alice", "201", "Alice Example")
+	bob := h.user("bob", "202", "Bob Example")
+	carol := h.user("carol", "203", "Carol Example")
+	dave := h.user("dave", "204", "Dave Example")
+	a1 := h.device(alice, "a1", fake.Behaviour{})
+	b1 := h.device(bob, "b1", fake.Behaviour{AnswerAfter: time.Second})
+	c1 := h.device(carol, "c1", fake.Behaviour{})
+	d1 := h.device(dave, "d1", fake.Behaviour{AnswerAfter: time.Second})
+	a1.Dial("202")
+	c1.Dial("204")
+	h.advance(time.Second)
+	if !a1.TalksTo(b1) || !c1.TalksTo(d1) {
+		t.Fatal("calls do not talk")
+	}
+	h.ast.Disconnect()
+	b1.HangUp()
+	d1.HangUp()
+	h.ast.Stall("get channel", 1)
+	h.ast.Reconnect()
+	h.settle()
+	if c1.Calls() != 0 {
+		t.Fatal("the second call was not checked after the first one's channel could not be asked about")
+	}
+	h.ast.Disconnect()
+	h.ast.Reconnect()
+	h.advance(3 * time.Second)
+	if a1.Calls() != 0 {
+		t.Fatalf("the first call was not checked at the next reconnect: %v", h.ast.Leftovers())
+	}
+	h.assertClean()
+}

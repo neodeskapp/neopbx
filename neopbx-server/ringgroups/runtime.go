@@ -134,7 +134,7 @@ func (rt *Runtime) Register(d *engine.Destinations) {
 	d.Register(KindIntercom, engine.ResolverFunc(func(c *engine.Call, ref engine.Ref) (engine.Application, error) {
 		ctx, cancel := quick()
 		defer cancel()
-		u, err := c.Directory().User(ctx, ref.ID)
+		u, err := c.Directory().Extension(ctx, ref.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -201,7 +201,7 @@ func (d *intercomDirectory) ResolveNumber(ctx context.Context, number string) (e
 			}
 			switch dest.Kind {
 			case engine.DestinationExtension:
-				return engine.Destination{Kind: KindIntercom, ID: dest.User.ID, Number: number, User: dest.User}, nil
+				return engine.Destination{Kind: KindIntercom, ID: dest.Extension.ID, Number: number, Extension: dest.Extension}, nil
 			case KindPagingGroup:
 				dest.Number = number
 				return dest, nil

@@ -42,10 +42,10 @@ func withGroups(t *testing.T, src *ringgroups.MemorySource) *calls.PBX {
 	}
 	return calls.Start(t, calls.Setup{
 		PhoneTimeout: 30 * time.Second,
-		Users: []calls.User{
-			{ID: "1", Extension: "201", Name: "Alice", DepartmentID: "1", Devices: []calls.Device{{ID: "a1"}}},
-			{ID: "2", Extension: "202", Name: "Bob", DepartmentID: "1", Devices: []calls.Device{{ID: "b1"}}},
-			{ID: "3", Extension: "203", Name: "Carol", DepartmentID: "1", Devices: []calls.Device{{ID: "c1"}}},
+		Extensions: []calls.Extension{
+			{ID: "1", Number: "201", Name: "Alice", DepartmentID: "1", Devices: []calls.Device{{ID: "a1"}}},
+			{ID: "2", Number: "202", Name: "Bob", DepartmentID: "1", Devices: []calls.Device{{ID: "b1"}}},
+			{ID: "3", Number: "203", Name: "Carol", DepartmentID: "1", Devices: []calls.Device{{ID: "c1"}}},
 		},
 		Extend: func(_ *calls.PBX, dests *engine.Destinations, dir engine.Directory) engine.Directory {
 			rt := &ringgroups.Runtime{Source: src, PageAnswerTimeout: 10 * time.Second}
@@ -97,7 +97,7 @@ func TestRingGroupHuntRingsTheNextMemberWithAudio(t *testing.T) {
 	var got []string
 	for _, s := range rec.Segments {
 		if s.Kind == "ring_group_member" {
-			got = append(got, s.UserID+":"+s.Result)
+			got = append(got, s.ExtensionID+":"+s.Result)
 		}
 	}
 	if strings.Join(got, ",") != "2:no_answer,3:answered" {

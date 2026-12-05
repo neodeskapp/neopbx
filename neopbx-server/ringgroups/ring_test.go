@@ -41,7 +41,7 @@ func TestRingAllRingsEveryMemberAndTheFirstAnswerWins(t *testing.T) {
 	caller.HangUp()
 	h.advance(time.Second)
 	rec := h.call("c1")
-	if rec.Outcome != engine.OutcomeAnswered || rec.AnsweredBy == nil || rec.AnsweredBy.UserID != "3" {
+	if rec.Outcome != engine.OutcomeAnswered || rec.AnsweredBy == nil || rec.AnsweredBy.ExtensionID != "3" {
 		t.Fatalf("outcome %s, answered by %+v", rec.Outcome, rec.AnsweredBy)
 	}
 	if rec.To.Name != "Support line" {
@@ -185,7 +185,7 @@ func TestUnansweredRingGroupCallGoesToTheNoAnswerDestination(t *testing.T) {
 	caller.HangUp()
 	h.advance(time.Second)
 	rec := h.call("c1")
-	if rec.AnsweredBy == nil || rec.AnsweredBy.UserID != "4" {
+	if rec.AnsweredBy == nil || rec.AnsweredBy.ExtensionID != "4" {
 		t.Fatalf("answered by %+v", rec.AnsweredBy)
 	}
 	var kinds []string
@@ -313,7 +313,7 @@ func TestRingGroupThroughADID(t *testing.T) {
 	}
 	m2.Answer()
 	h.advance(time.Second)
-	if rec := h.call("c1"); rec.AnsweredBy == nil || rec.AnsweredBy.UserID != "2" {
+	if rec := h.call("c1"); rec.AnsweredBy == nil || rec.AnsweredBy.ExtensionID != "2" {
 		t.Fatalf("answered by %+v", rec.AnsweredBy)
 	}
 	m2.HangUp()

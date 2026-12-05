@@ -16,7 +16,7 @@ import (
 // caller hears busy.
 type intercomApp struct {
 	rt     *Runtime
-	target engine.User
+	target engine.Extension
 	scope  string
 
 	legs   []*engine.Leg
@@ -26,7 +26,7 @@ type intercomApp struct {
 func (a *intercomApp) Name() string { return "intercom" }
 
 func (a *intercomApp) allowed(c *engine.Call) bool {
-	from := c.From().UserID
+	from := c.From().ExtensionID
 	switch {
 	case from == "" || a.scope == IntercomOff:
 		return false
@@ -35,13 +35,13 @@ func (a *intercomApp) allowed(c *engine.Call) bool {
 	}
 	ctx, cancel := quick()
 	defer cancel()
-	u, err := c.Directory().User(ctx, from)
+	u, err := c.Directory().Extension(ctx, from)
 	return err == nil && u.DepartmentID == a.target.DepartmentID
 }
 
 func (a *intercomApp) Enter(c *engine.Call) {
 	c.NameCallee(a.target.Name)
-	if c.From().UserID == a.target.ID {
+	if c.From().ExtensionID == a.target.ID {
 		c.End(engine.OutcomeSelfCall, engine.EndedBySystem, asterisk.CauseBusy)
 		return
 	}
@@ -50,7 +50,7 @@ func (a *intercomApp) Enter(c *engine.Call) {
 		c.End(engine.OutcomeBarred, engine.EndedBySystem, asterisk.CauseRejected)
 		return
 	}
-	if c.UserInEmergencyCall(a.target.ID) {
+	if c.ExtensionInEmergencyCall(a.target.ID) {
 		a.live(c, "busy")
 		c.End(engine.OutcomeBusy, engine.EndedBySystem, asterisk.CauseBusy)
 		return

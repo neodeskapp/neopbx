@@ -213,31 +213,22 @@ func checkDepartment(ctx context.Context, q store.Querier, id int64) error {
 	return nil
 }
 
-// removeReferences is the calling.Remover of this package: when an
-// extension goes, it leaves every group; when any destination goes,
-// ring groups that sent unanswered calls there end them instead.
-func removeReferences(ctx context.Context, tx *store.Tx, kind, id string) error {
-	if _, err := tx.Exec(ctx, `UPDATE ring_groups SET no_answer_kind = '', no_answer_id = '' WHERE no_answer_kind = ? AND no_answer_id = ?`, kind, id); err != nil {
-		return err
-	}
-	if kind != calling.KindExtension {
-		return nil
-	}
-	ext, ok := parseID(id)
-	if !ok {
-		return nil
-	}
-	for _, table := range []string{"ring_group_members", "paging_group_members", "paging_group_senders"} {
-		if _, err := tx.Exec(ctx, `DELETE FROM `+table+` WHERE extension_id = ?`, ext); err != nil {
-			return err
+// departmentOf reads the department of a group of a table, for the
+// destination registry.
+func departmentOf(table string) func(ctx context.Context, q store.Querier, id int64) (int64, error) {
+	return func(ctx context.Context, q store.Querier, id int64) (int64, error) {
+		var dept int64
+		err := q.QueryRow(ctx, `SELECT department_id FROM `+table+` WHERE id = ?`, id).Scan(&dept)
+		if isNoRows(err) {
+			return 0, calling.ErrDestinationInvalid
 		}
+		return dept, err
 	}
-	return nil
 }
 
 // Ring groups.
 
-const ringGroupColumns = `g.id, g.department_id, g.number, g.name, g.strategy, g.ring_seconds, g.no_answer_kind, g.no_answer_id, g.created_at, g.updated_at`
+const ringGroupColumns = `g.id, g.department_id, g.number, g.name, g.strategy, g.ring_seconds, g.no_answer_destination_kind, g.no_answer_destination_id, g.created_at, g.updated_at`
 
 func scanRingGroup(sc interface{ Scan(...any) error }) (RingGroup, error) {
 	var g RingGroup
@@ -384,7 +375,7 @@ func checkChain(ctx context.Context, q store.Querier, self int64, next string) e
 		}
 		seen[next] = true
 		var kind, id string
-		err := q.QueryRow(ctx, `SELECT no_answer_kind, no_answer_id FROM ring_groups WHERE id = ?`, next).Scan(&kind, &id)
+		err := q.QueryRow(ctx, `SELECT no_answer_destination_kind, no_answer_destination_id FROM ring_groups WHERE id = ?`, next).Scan(&kind, &id)
 		if isNoRows(err) {
 			return nil
 		}
@@ -420,8 +411,8 @@ func (s *Store) CreateRingGroup(ctx context.Context, tx *store.Tx, g RingGroup) 
 	}
 	now := s.now()
 	kind, dest := noAnswerColumns(g.NoAnswer)
-	id, err := tx.Insert(ctx, `INSERT INTO ring_groups (department_id, number, name, strategy, ring_seconds, no_answer_kind,
-		no_answer_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	id, err := tx.Insert(ctx, `INSERT INTO ring_groups (department_id, number, name, strategy, ring_seconds, no_answer_destination_kind,
+		no_answer_destination_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		g.DepartmentID, g.Number, g.Name, g.Strategy, g.RingSeconds, kind, dest, store.TimeValue(now), store.TimeValue(now))
 	if err != nil {
 		return 0, err
@@ -442,7 +433,7 @@ func (s *Store) UpdateRingGroup(ctx context.Context, tx *store.Tx, g RingGroup) 
 	}
 	kind, dest := noAnswerColumns(g.NoAnswer)
 	res, err := tx.Exec(ctx, `UPDATE ring_groups SET department_id = ?, number = ?, name = ?, strategy = ?, ring_seconds = ?,
-		no_answer_kind = ?, no_answer_id = ?, updated_at = ? WHERE id = ?`,
+		no_answer_destination_kind = ?, no_answer_destination_id = ?, updated_at = ? WHERE id = ?`,
 		g.DepartmentID, g.Number, g.Name, g.Strategy, g.RingSeconds, kind, dest, store.TimeValue(s.now()), g.ID)
 	if err != nil {
 		return err
@@ -456,7 +447,7 @@ func (s *Store) UpdateRingGroup(ctx context.Context, tx *store.Tx, g RingGroup) 
 // DeleteRingGroup removes a ring group and frees its number. DIDs, rules
 // and other groups that point at it lose their destination.
 func (s *Store) DeleteRingGroup(ctx context.Context, tx *store.Tx, id int64) error {
-	if err := calling.Removed(ctx, tx, KindRingGroup, idText(id)); err != nil {
+	if _, err := calling.ReleaseDestination(ctx, tx, calling.Destination{Kind: KindRingGroup, ID: idText(id)}); err != nil {
 		return err
 	}
 	if err := calling.Release(ctx, tx, KindRingGroup, id); err != nil {
@@ -640,7 +631,7 @@ func (s *Store) UpdatePagingGroup(ctx context.Context, tx *store.Tx, g PagingGro
 
 // DeletePagingGroup removes a paging group and frees its number.
 func (s *Store) DeletePagingGroup(ctx context.Context, tx *store.Tx, id int64) error {
-	if err := calling.Removed(ctx, tx, KindPagingGroup, idText(id)); err != nil {
+	if _, err := calling.ReleaseDestination(ctx, tx, calling.Destination{Kind: KindPagingGroup, ID: idText(id)}); err != nil {
 		return err
 	}
 	if err := calling.Release(ctx, tx, KindPagingGroup, id); err != nil {

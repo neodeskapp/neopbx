@@ -6,7 +6,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 )
 
-// Application is something a call can be in: ringing a user, talking,
+// Application is something a call can be in: ringing an extension, talking,
 // and later a queue, an IVR menu, voicemail, parking or a conference.
 //
 // A call is in one application at a time. The engine calls the methods
@@ -27,7 +27,7 @@ import (
 // application stops what it started (hangs up legs it dialled, stops
 // playbacks). Leave must not call Enter, GiveUp or End.
 type Application interface {
-	// Name is a short lowercase name for logs, such as "ring_user".
+	// Name is a short lowercase name for logs, such as "ring_extension".
 	Name() string
 	// Enter starts the application for the call.
 	Enter(c *Call)
@@ -53,18 +53,17 @@ type Route func(c *Call, dest Destination) Application
 // end the call.
 type Next func(c *Call, outcome Outcome) Application
 
-// DefaultRoute handles the destinations phase 0 knows: a user's
-// extension rings all of the user's devices, for the user's ring time or
-// ringTimeout when the user has none.
+// DefaultRoute handles the destinations phase 0 knows: an extension rings
+// all of its devices, for its ring time or ringTimeout when it has none.
 func DefaultRoute(ringTimeout time.Duration) Route {
 	return func(c *Call, dest Destination) Application {
 		switch dest.Kind {
 		case DestinationExtension:
-			t := dest.User.RingTimeout
+			t := dest.Extension.RingTimeout
 			if t <= 0 {
 				t = ringTimeout
 			}
-			return NewRingUser(dest.User, t)
+			return NewRingExtension(dest.Extension, t)
 		}
 		return nil
 	}

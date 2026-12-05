@@ -83,3 +83,27 @@ func (d *Deps) RequirePermission(permission string) Middleware {
 		})}
 	}
 }
+
+// uploadGuard marks a route that takes a file upload as
+// multipart/form-data; the route table keeps the mark, and the pipeline
+// lets such a body past its JSON rule for this route alone.
+type uploadGuard struct {
+	http.Handler
+}
+
+// Upload marks a route that takes a file (multipart/form-data) and caps
+// its body at limit bytes: a larger one is answered 413 body_too_large,
+// and reading past the limit fails.
+func Upload(limit int64) Middleware {
+	return func(next http.Handler) http.Handler {
+		return &uploadGuard{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.ContentLength > limit {
+				FailCode(w, r, http.StatusRequestEntityTooLarge,
+					text(r, "api_errors.upload_too_large", "The upload is too large."), "body_too_large")
+				return
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, limit)
+			next.ServeHTTP(w, r)
+		})}
+	}
+}

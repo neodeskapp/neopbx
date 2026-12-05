@@ -161,7 +161,10 @@ func TestRingGroupsInTheStore(t *testing.T) {
 
 		// An extension that goes leaves the group; the no-answer
 		// destination it was goes too.
-		f.tx(func(tx *store.Tx) error { return f.calls.DeleteExtension(f.ctx, tx, a) })
+		f.tx(func(tx *store.Tx) error {
+			_, err := f.calls.DeleteExtension(f.ctx, tx, a)
+			return err
+		})
 		g, _ = GetRingGroup(f.ctx, db, id)
 		if got := MemberIDs(g.Members); !slices.Equal(got, []int64{b, c}) {
 			t.Errorf("members after the delete: %v", got)

@@ -1,0 +1,385 @@
+// Package media keeps the server's media folder: the sound packs it
+// installs from their archives, the prompts admins upload, and music on
+// hold. Asterisk plays every file from there by its absolute path, so the
+// folder is shared with Asterisk, which reads it through its group:
+//
+//	<media>/sounds/<pack>-<version>/   installed sound packs (package pack)
+//	<media>/custom/<token>/            one uploaded recording: sound.<format>
+//	                                   for every format, and original.wav or
+//	                                   original.mp3 as it came
+//	<media>/moh/default                the default music on hold class: a link
+//	                                   to the music pack's folder, or a short
+//	                                   chime the server makes when there is
+//	                                   no music pack
+//
+// Folders are made with mode 2750 (the group of the media folder is kept)
+// and files with 0640. docs/prompts.md describes the folder and its owner.
+package media
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/audio"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
+	"github.com/neodeskapp/neopbx/neopbx-server/prompts/pack"
+)
+
+// Names inside the media folder.
+const (
+	SoundsDir = "sounds"
+	CustomDir = "custom"
+	MOHDir    = "moh"
+	// DefaultMusic is the music pack the default class plays.
+	DefaultMusic = "music-default"
+)
+
+// Levels of uploaded recordings: the same as the sound packs', so an
+// admin's recording is as loud as the prompts around it.
+const (
+	UploadLUFS        = -20
+	UploadCeilingDBFS = -3
+	MaxUploadBytes    = 20 << 20
+	MaxUploadDuration = 10 * time.Minute
+)
+
+// Service is the media folder of one server.
+type Service struct {
+	dir  string
+	from string
+	db   *store.DB
+	lib  *prompts.Library
+
+	// mu keeps uploads, reverts and reloads of the custom recordings in
+	// order, so the library never misses one.
+	mu sync.Mutex
+}
+
+// Open makes the media folder, installs the sound packs of
+// cfg.SoundPacksDir, loads the custom recordings from the store and sets
+// up the default music on hold. Problems with packs or music are logged
+// and do not stop the server: calls then play what is there.
+func Open(ctx context.Context, cfg *config.Config, db *store.DB, cat *prompts.Catalogue) (*Service, error) {
+	s := &Service{dir: cfg.MediaDir, from: cfg.SoundPacksDir, db: db, lib: prompts.NewLibrary(cat)}
+	for _, d := range []string{s.dir, filepath.Join(s.dir, SoundsDir), filepath.Join(s.dir, CustomDir), filepath.Join(s.dir, MOHDir)} {
+		if err := mkdir(d); err != nil {
+			return nil, fmt.Errorf("media: %w", err)
+		}
+	}
+	installed, err := pack.Sync(s.from, filepath.Join(s.dir, SoundsDir))
+	for _, p := range installed {
+		logging.Logf("media", "installed the sound pack %s", p.Manifest.Dir())
+	}
+	if err != nil {
+		logging.Logf("media", "WARN: sound packs from %s: %v", s.from, err)
+	}
+	if err := s.LoadPacks(); err != nil {
+		logging.Logf("media", "WARN: %v", err)
+	}
+	if err := s.Reload(ctx); err != nil {
+		return nil, err
+	}
+	if err := s.linkMusic(); err != nil {
+		logging.Logf("media", "WARN: music on hold: %v", err)
+	}
+	if err := s.sweep(ctx); err != nil {
+		logging.Logf("media", "WARN: clearing old recordings: %v", err)
+	}
+	for name, missing := range s.lib.Check() {
+		logging.Logf("media", "WARN: the sound pack %s lacks %d sounds of the catalogue, such as %s", name, len(missing), missing[0])
+	}
+	return s, nil
+}
+
+// New is a service over a folder without installing anything, for tests.
+func New(dir string, db *store.DB, lib *prompts.Library) *Service {
+	return &Service{dir: dir, db: db, lib: lib}
+}
+
+// mkdir makes a folder with mode 2750: Asterisk's group reads it, and
+// what is made inside keeps the group.
+func mkdir(dir string) error {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return err
+	}
+	st, err := os.Stat(dir)
+	if err != nil {
+		return err
+	}
+	if st.Mode()&os.ModeSetgid == 0 || st.Mode().Perm() != 0o750 {
+		// A folder another user owns (a bind mount) may refuse; it still
+		// works when its owner set it up.
+		_ = os.Chmod(dir, 0o750|os.ModeSetgid)
+	}
+	return nil
+}
+
+// Library is what calls play.
+func (s *Service) Library() *prompts.Library { return s.lib }
+
+// Dir is the media folder.
+func (s *Service) Dir() string { return s.dir }
+
+// MusicOnHoldDir is the folder of the default music on hold class.
+func (s *Service) MusicOnHoldDir() string { return filepath.Join(s.dir, MOHDir, "default") }
+
+// LoadPacks reads the installed packs into the library.
+func (s *Service) LoadPacks() error {
+	list, err := pack.List(filepath.Join(s.dir, SoundsDir))
+	s.lib.SetPacks(list)
+	if err != nil {
+		return fmt.Errorf("installed sound packs: %w", err)
+	}
+	return nil
+}
+
+// Reload reads the custom recordings from the store into the library.
+func (s *Service) Reload(ctx context.Context) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.reloadLocked(ctx)
+}
+
+func (s *Service) reloadLocked(ctx context.Context) error {
+	rows, err := s.db.Query(ctx, `SELECT set_id, language, sound_id, folder FROM prompt_recordings`)
+	if err != nil {
+		return fmt.Errorf("media: read the recordings: %w", err)
+	}
+	defer rows.Close()
+	m := map[prompts.CustomKey]string{}
+	for rows.Next() {
+		var k prompts.CustomKey
+		var folder string
+		if err := rows.Scan(&k.Set, &k.Language, &k.Sound, &folder); err != nil {
+			return err
+		}
+		m[k] = filepath.Join(s.dir, filepath.FromSlash(folder), "sound")
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	s.lib.SetCustom(m)
+	return nil
+}
+
+// linkMusic points moh/default at the default music pack's folder, or
+// fills it with a chime when there is no music pack, so Asterisk always
+// has a class with a file (#79).
+func (s *Service) linkMusic() error {
+	target := s.MusicOnHoldDir()
+	var music *pack.Installed
+	for _, p := range s.lib.Music() {
+		if p.Manifest.Name == DefaultMusic {
+			music = p
+		}
+	}
+	if music != nil {
+		rel, err := filepath.Rel(filepath.Dir(target), filepath.Join(music.Dir, music.Manifest.SoundDir()))
+		if err != nil {
+			return err
+		}
+		if have, err := os.Readlink(target); err == nil && have == rel {
+			return nil
+		}
+		tmp := target + ".new"
+		_ = os.Remove(tmp)
+		if err := os.Symlink(rel, tmp); err != nil {
+			return err
+		}
+		if st, err := os.Lstat(target); err == nil && st.IsDir() {
+			if err := os.RemoveAll(target); err != nil {
+				return err
+			}
+		}
+		return os.Rename(tmp, target)
+	}
+	if st, err := os.Lstat(target); err == nil && st.Mode()&os.ModeSymlink != 0 {
+		if _, err := os.Stat(target); err == nil {
+			return nil // a link to a pack that is still there
+		}
+		_ = os.Remove(target)
+	}
+	if err := mkdir(target); err != nil {
+		return err
+	}
+	logging.Logf("media", "WARN: no %s sound pack: music on hold plays a chime", DefaultMusic)
+	for f, b := range audio.Encode(Chime()).Files {
+		path := filepath.Join(target, "chime."+f)
+		if old, err := os.ReadFile(path); err == nil && string(old) == string(b) {
+			continue
+		}
+		if err := os.WriteFile(path, b, 0o640); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Chime is twenty seconds of soft bell-like notes, the music on hold of
+// a server without a music pack.
+func Chime() audio.Signal {
+	const rate = 16000
+	notes := []float64{523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 698.46}
+	out := make([]float64, 20*rate)
+	for i := range out {
+		t := float64(i) / rate
+		n := int(t / 1.25)
+		start := float64(n) * 1.25
+		f := notes[n%len(notes)]
+		env := math.Exp(-(t - start) * 2.2)
+		out[i] = 0.25 * env * (math.Sin(2*math.Pi*f*(t-start)) + 0.3*math.Sin(4*math.Pi*f*(t-start)))
+	}
+	audio.Fade(out, rate, 200)
+	return audio.Normalize(audio.Signal{Rate: rate, Samples: out}, -26, UploadCeilingDBFS)
+}
+
+// sweep removes recording folders no row names: left by a failed upload or
+// by a prompt set that was deleted.
+func (s *Service) sweep(ctx context.Context) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rows, err := s.db.Query(ctx, `SELECT folder FROM prompt_recordings`)
+	if err != nil {
+		return err
+	}
+	keep := map[string]bool{}
+	for rows.Next() {
+		var f string
+		if err := rows.Scan(&f); err != nil {
+			rows.Close()
+			return err
+		}
+		keep[filepath.Base(f)] = true
+	}
+	rows.Close()
+	entries, err := os.ReadDir(filepath.Join(s.dir, CustomDir))
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for _, e := range entries {
+		if !keep[e.Name()] {
+			errs = append(errs, os.RemoveAll(filepath.Join(s.dir, CustomDir, e.Name())))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// Converted is an upload turned into the formats Asterisk plays.
+type Converted struct {
+	Encoded audio.Encoded
+	// Ext is the original's extension, "wav" or "mp3", and Type its media
+	// type.
+	Ext, Type string
+}
+
+// Errors of Convert.
+var (
+	ErrUploadFormat = errors.New("media: not a WAV or MP3 file this server reads")
+	ErrUploadLong   = errors.New("media: the recording is too long")
+	ErrUploadSilent = errors.New("media: the recording is silent")
+)
+
+// Convert reads an upload, WAV or MP3 by its content, trims the silence at
+// both ends, sets its loudness to the prompts' and encodes every format.
+// Everything happens in Go (package audio): the server needs no outside
+// tool, and a file that does not read is refused before anything is
+// written.
+func Convert(data []byte) (Converted, error) {
+	var c Converted
+	switch {
+	case audio.IsWAV(data):
+		c.Ext, c.Type = "wav", "audio/wav"
+	case audio.IsMP3(data):
+		c.Ext, c.Type = "mp3", "audio/mpeg"
+	default:
+		return c, ErrUploadFormat
+	}
+	sig, err := audio.Read(data, MaxUploadDuration)
+	switch {
+	case errors.Is(err, audio.ErrTooLong):
+		return c, ErrUploadLong
+	case errors.Is(err, audio.ErrEmpty):
+		return c, ErrUploadSilent
+	case err != nil:
+		return c, fmt.Errorf("%w: %v", ErrUploadFormat, err)
+	}
+	sig = audio.Trim(sig, -55, 50, 150)
+	if sig.DurationMS() < 40 {
+		return c, ErrUploadSilent
+	}
+	c.Encoded = audio.Encode(audio.Normalize(sig, UploadLUFS, UploadCeilingDBFS))
+	return c, nil
+}
+
+// WriteRecording writes a converted upload and its original into a new
+// folder and returns the folder's name relative to the media folder
+// (custom/<token>). The caller stores it with the row, and removes the
+// folder with RemoveFolder when the row cannot be stored.
+func (s *Service) WriteRecording(c Converted, original []byte) (string, error) {
+	var b [12]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", err
+	}
+	rel := CustomDir + "/" + hex.EncodeToString(b[:])
+	dir := filepath.Join(s.dir, filepath.FromSlash(rel))
+	if err := mkdir(dir); err != nil {
+		return "", err
+	}
+	for f, data := range c.Encoded.Files {
+		if err := os.WriteFile(filepath.Join(dir, "sound."+f), data, 0o640); err != nil {
+			_ = os.RemoveAll(dir)
+			return "", err
+		}
+	}
+	if err := os.WriteFile(filepath.Join(dir, "original."+c.Ext), original, 0o640); err != nil {
+		_ = os.RemoveAll(dir)
+		return "", err
+	}
+	return rel, nil
+}
+
+// RemoveFolder removes a recording's folder by the name the row holds.
+func (s *Service) RemoveFolder(rel string) error {
+	if rel == "" || !strings.HasPrefix(rel, CustomDir+"/") || strings.Contains(rel, "..") {
+		return fmt.Errorf("media: %q is no recording folder", rel)
+	}
+	return os.RemoveAll(filepath.Join(s.dir, filepath.FromSlash(rel)))
+}
+
+// ReadFile reads a file of a sound by its path without extension, which
+// must lie inside the media folder.
+func (s *Service) ReadFile(path, ext string) ([]byte, error) {
+	rel, err := filepath.Rel(s.dir, path)
+	if err != nil || strings.HasPrefix(rel, "..") || filepath.IsAbs(rel) {
+		return nil, fmt.Errorf("media: %s is outside the media folder", path)
+	}
+	return os.ReadFile(path + "." + ext)
+}
+
+// Original reads the upload a recording was made from.
+func (s *Service) Original(rel, ext string) ([]byte, error) {
+	if !strings.HasPrefix(rel, CustomDir+"/") || strings.Contains(rel, "..") {
+		return nil, fmt.Errorf("media: %q is no recording folder", rel)
+	}
+	return os.ReadFile(filepath.Join(s.dir, filepath.FromSlash(rel), "original."+ext))
+}
+
+// Changed reloads the custom recordings after a change was committed.
+func (s *Service) Changed(ctx context.Context) {
+	if err := s.Reload(ctx); err != nil {
+		logging.Logf("media", "ERROR: %v", err)
+	}
+}

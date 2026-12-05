@@ -28,9 +28,10 @@ const (
 )
 
 func init() {
-	calling.RegisterKind(KindRingGroup, "ring_groups")
-	calling.RegisterKind(KindPagingGroup, "paging_groups")
-	calling.OnRemove(removeReferences)
+	for kind, table := range map[string]string{KindRingGroup: "ring_groups", KindPagingGroup: "paging_groups"} {
+		calling.RegisterDestinationKind(calling.DestinationKind{Name: kind, Department: departmentOf(table)})
+		calling.RegisterNumberNames(kind, table)
+	}
 }
 
 // The ring strategies.

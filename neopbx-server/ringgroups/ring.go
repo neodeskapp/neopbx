@@ -135,7 +135,7 @@ func (a *ringGroupApp) ringTime() time.Duration { return time.Duration(a.g.RingS
 func (a *ringGroupApp) Enter(c *engine.Call) {
 	c.NameCallee(a.g.Name)
 	a.leaving = resultCancelled
-	caller := c.From().UserID
+	caller := c.From().ExtensionID
 	ctx, cancel := quick()
 	defer cancel()
 	for _, m := range a.g.Members {
@@ -143,7 +143,7 @@ func (a *ringGroupApp) Enter(c *engine.Call) {
 		if id == caller {
 			continue
 		}
-		if _, err := c.Directory().User(ctx, id); err != nil {
+		if _, err := c.Directory().Extension(ctx, id); err != nil {
 			continue // a disabled extension is no user of the engine
 		}
 		a.tried++
@@ -186,7 +186,7 @@ func (a *ringGroupApp) skip(c *engine.Call, id, result string) {
 	if result == resultInCall {
 		a.busy++
 	}
-	c.AddSegment(engine.Segment{Kind: segmentMember, UserID: id, StartedAt: now, EndedAt: now, Result: result})
+	c.AddSegment(engine.Segment{Kind: segmentMember, ExtensionID: id, StartedAt: now, EndedAt: now, Result: result})
 }
 
 // ring dials the registered devices of a member. It reports false, after
@@ -209,7 +209,7 @@ func (a *ringGroupApp) ring(c *engine.Call, id string, timeout time.Duration) bo
 	}
 	if !m.alive() {
 		m.closed = true
-		c.AddSegment(engine.Segment{Kind: segmentMember, UserID: id, StartedAt: m.start, EndedAt: c.Now(), Result: resultUnavailable})
+		c.AddSegment(engine.Segment{Kind: segmentMember, ExtensionID: id, StartedAt: m.start, EndedAt: c.Now(), Result: resultUnavailable})
 		return false
 	}
 	a.rings = append(a.rings, m)
@@ -252,7 +252,7 @@ func (a *ringGroupApp) finish(c *engine.Call, m *memberRing, result string) {
 	if result == resultBusy {
 		a.busy++
 	}
-	c.AddSegment(engine.Segment{Kind: segmentMember, UserID: m.id, StartedAt: m.start, EndedAt: c.Now(), Result: result})
+	c.AddSegment(engine.Segment{Kind: segmentMember, ExtensionID: m.id, StartedAt: m.start, EndedAt: c.Now(), Result: result})
 }
 
 func (a *ringGroupApp) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {

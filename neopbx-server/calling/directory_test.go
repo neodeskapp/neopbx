@@ -68,12 +68,12 @@ func TestDirectoryAnswersFromTheStoreAndForgetsOnChange(t *testing.T) {
 		dir := f.s.Directory()
 		ctx := context.Background()
 		dest, err := dir.ResolveNumber(ctx, "201")
-		if err != nil || dest.Kind != engine.DestinationExtension || dest.User.ID != idText(ext) ||
-			dest.User.OutboundCallerID != "+493023125001" || dest.User.DepartmentID != idText(f.main) {
+		if err != nil || dest.Kind != engine.DestinationExtension || dest.Extension.ID != idText(ext) ||
+			dest.Extension.OutboundCallerID != "+493023125001" || dest.Extension.DepartmentID != idText(f.main) {
 			t.Fatalf("201: %+v %v", dest, err)
 		}
 		dev, err := dir.DeviceByResource(ctx, "dev-"+idText(dev1))
-		if err != nil || dev.UserID != idText(ext) || dev.EmergencyCallerID != "+493023125077" {
+		if err != nil || dev.ExtensionID != idText(ext) || dev.EmergencyCallerID != "+493023125077" {
 			t.Fatalf("device: %+v %v", dev, err)
 		}
 		devs, _ := dir.Devices(ctx, idText(ext))
@@ -90,7 +90,7 @@ func TestDirectoryAnswersFromTheStoreAndForgetsOnChange(t *testing.T) {
 			t.Fatalf("trunk %+v", tr)
 		}
 		// The same answers decide a call.
-		d, err := engine.Decide(ctx, dir, r, dest.User, dev, "030 23125555", false)
+		d, err := engine.Decide(ctx, dir, r, dest.Extension, dev, "030 23125555", false)
 		if err != nil || d.Kind != engine.DecideOutbound || d.Trunks[0].CallerIDE164 != "+493023125001" {
 			t.Fatalf("decision %+v %v", d, err)
 		}
@@ -179,8 +179,8 @@ func TestPartWritesWhatAsteriskNeeds(t *testing.T) {
 		if strings.Contains(devices, "transport-tls") {
 			t.Error("a TLS device went into the configuration without TLS")
 		}
-		if len(m.Users) != 2 || len(m.Devices) != 4 || len(m.Asterisk.Devices) != 3 {
-			t.Errorf("model users %d devices %d", len(m.Users), len(m.Devices))
+		if len(m.Extensions) != 2 || len(m.Devices) != 4 || len(m.Asterisk.Devices) != 3 {
+			t.Errorf("model users %d devices %d", len(m.Extensions), len(m.Devices))
 		}
 	})
 }
@@ -192,16 +192,16 @@ func TestJournalWritesInBatchesAndKeepsTheNewestVersion(t *testing.T) {
 		start := time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC)
 		rec := engine.CallRecord{ID: "c1", Direction: engine.DirectionInbound, DepartmentID: idText(f.sales), TrunkID: "7",
 			DID: "+493023125001", CallerIDReceived: "04066969123", StartedAt: start,
-			From: engine.Party{Number: "+494066969123", TrunkID: "7"}, To: engine.Party{UserID: "3", Extension: "301", Number: "+493023125001"},
+			From: engine.Party{Number: "+494066969123", TrunkID: "7"}, To: engine.Party{ExtensionID: "3", Extension: "301", Number: "+493023125001"},
 			Legs: []engine.LegRecord{{Channel: "x1", Role: engine.RoleCaller, TrunkID: "7", Number: "+494066969123", StartedAt: start}}}
 		_ = j.Save(f.ctx, rec)
 		rec.AnsweredAt = start.Add(1500 * time.Millisecond)
 		rec.EndedAt = start.Add(61500 * time.Millisecond)
 		rec.Outcome, rec.EndedBy, rec.Cause = engine.OutcomeAnswered, engine.EndedByCaller, asterisk.CauseNormal
-		rec.AnsweredBy = &engine.Party{UserID: "3", DeviceID: "9"}
-		rec.Legs = append(rec.Legs, engine.LegRecord{Channel: "c1-1", Role: engine.RoleCallee, UserID: "3", DeviceID: "9",
+		rec.AnsweredBy = &engine.Party{ExtensionID: "3", DeviceID: "9"}
+		rec.Legs = append(rec.Legs, engine.LegRecord{Channel: "c1-1", Role: engine.RoleCallee, ExtensionID: "3", DeviceID: "9",
 			StartedAt: start, AnsweredAt: rec.AnsweredAt, EndedAt: rec.EndedAt, Result: engine.LegAnswered})
-		rec.Segments = []engine.Segment{{Kind: "talk", UserID: "3", DeviceID: "9", StartedAt: rec.AnsweredAt, EndedAt: rec.EndedAt, Result: "answered"}}
+		rec.Segments = []engine.Segment{{Kind: "talk", ExtensionID: "3", DeviceID: "9", StartedAt: rec.AnsweredAt, EndedAt: rec.EndedAt, Result: "answered"}}
 		_ = j.Save(f.ctx, rec)
 		_ = j.Save(f.ctx, engine.CallRecord{ID: "c2", Direction: engine.DirectionInternal, DepartmentID: idText(f.main), StartedAt: start.Add(time.Hour)})
 		if err := j.Flush(f.ctx); err != nil {

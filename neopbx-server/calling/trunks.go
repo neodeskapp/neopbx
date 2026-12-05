@@ -240,7 +240,7 @@ func checkTrunk(t Trunk, password string) error {
 	if t.CallLimit < 0 || t.CallLimit > 10000 {
 		return ErrLimitInvalid
 	}
-	if t.DefaultDestination != nil && !slices.Contains(Kinds, t.DefaultDestination.Kind) {
+	if t.DefaultDestination != nil && !slices.Contains(DestinationKinds(), t.DefaultDestination.Kind) {
 		return ErrDestinationInvalid
 	}
 	if t.TemplateID == "" {

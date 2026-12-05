@@ -183,24 +183,25 @@ func (s *Store) UpdateExtension(ctx context.Context, tx *store.Tx, x Extension) 
 }
 
 // DeleteExtension removes an extension with its devices and frees its
-// number. DIDs and rules that point at it lose their destination, and
-// the parts that registered a Remover drop their references.
-func (s *Store) DeleteExtension(ctx context.Context, tx *store.Tx, id int64) error {
-	if err := Removed(ctx, tx, KindExtension, idText(id)); err != nil {
-		return err
+// number. Everything that points at it lets go (ReleaseDestination); the
+// answer says how much.
+func (s *Store) DeleteExtension(ctx context.Context, tx *store.Tx, id int64) (Released, error) {
+	rel, err := ReleaseDestination(ctx, tx, Destination{Kind: KindExtension, ID: idText(id)})
+	if err != nil {
+		return rel, err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM devices WHERE extension_id = ?`, id); err != nil {
-		return err
+		return rel, err
 	}
 	if err := Release(ctx, tx, KindExtension, id); err != nil {
-		return err
+		return rel, err
 	}
 	res, err := tx.Exec(ctx, `DELETE FROM extensions WHERE id = ?`, id)
 	if err != nil {
-		return err
+		return rel, err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return ErrExtensionNotFound
+		return rel, ErrExtensionNotFound
 	}
-	return nil
+	return rel, nil
 }

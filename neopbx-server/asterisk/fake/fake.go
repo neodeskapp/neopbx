@@ -236,6 +236,20 @@ func (f *Fake) Disconnect() {
 	f.connected = false
 }
 
+// Replace plays what the ARI client does when another client registers
+// the application: the stream gets ApplicationReplaced, then
+// ConnectionLost, and the fake is disconnected until Reconnect.
+func (f *Fake) Replace() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if !f.connected {
+		return
+	}
+	f.emitLocked(asterisk.ApplicationReplaced{At: f.at()})
+	f.emitLocked(asterisk.ConnectionLost{At: f.at(), Err: fmt.Errorf("fake: another client took over the application")})
+	f.connected = false
+}
+
 // Reconnect restores the connection; the stream gets ConnectionRestored.
 func (f *Fake) Reconnect() {
 	f.mu.Lock()
@@ -245,6 +259,23 @@ func (f *Fake) Reconnect() {
 	}
 	f.connected = true
 	f.emitLocked(asterisk.ConnectionRestored{At: f.at()})
+}
+
+// RequestHangup hangs a channel up from outside the application, as
+// "channel request hangup" on Asterisk's console or Asterisk's own dial
+// limit does: a soft ChannelHangupRequest with cause 32, StasisEnd, and
+// ChannelDestroyed with cause. It reports false when there is no such
+// channel.
+func (f *Fake) RequestHangup(id asterisk.ChannelID, cause asterisk.Cause) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c, ok := f.channels[id]
+	if !ok {
+		return false
+	}
+	f.recordLocked("request-hangup %s %s", id, cause)
+	f.hangupLocked(c, cause, true)
+	return true
 }
 
 // Leftovers lists the channels, bridges, playbacks and recordings that

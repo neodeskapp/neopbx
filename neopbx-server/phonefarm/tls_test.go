@@ -67,3 +67,29 @@ func TestTLS(t *testing.T) {
 	must(t, out.Hangup(ctx))
 	must(t, in.WaitEnded(ctx))
 }
+
+// SIP over WebSocket (#6): calls, audio and hang-up between two phones on
+// WS and on WSS, the way the web caller talks.
+func TestWebSocket(t *testing.T) {
+	t.Parallel()
+	for _, tr := range []phonefarm.Transport{phonefarm.WS, phonefarm.WSS} {
+		t.Run(string(tr), func(t *testing.T) {
+			t.Parallel()
+			f := phonefarm.New(t, phonefarm.WithTransport(tr), phonefarm.WithTLSConfig(testTLSConfig(t)))
+			ctx := f.Context()
+			alice, bob := f.Phone("alice"), f.Phone("bob")
+			if !strings.Contains(alice.URI(), "transport="+string(tr)) {
+				t.Fatalf("URI %s does not ask for %s", alice.URI(), tr)
+			}
+			out, in := connect(t, ctx, alice, bob)
+			must(t, out.HearsOnly(ctx, bob.Tone()))
+			must(t, in.HearsOnly(ctx, alice.Tone()))
+			via := "Via: SIP/2.0/" + strings.ToUpper(string(tr)) + " "
+			if !strings.Contains(bob.Log(), via) || !strings.Contains(alice.Log(), via) {
+				t.Errorf("the logs show no request sent over %s", tr)
+			}
+			must(t, out.Hangup(ctx))
+			must(t, in.WaitEnded(ctx))
+		})
+	}
+}

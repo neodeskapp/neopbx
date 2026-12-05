@@ -136,7 +136,7 @@ func TestPageNeverReachesAMemberInAnEmergencyCall(t *testing.T) {
 	caller.Dial("650")
 	h.advance(time.Second)
 	for _, l := range h.call("c2").Legs {
-		if l.UserID == "2" {
+		if l.ExtensionID == "2" {
 			t.Fatalf("the page reached a device of the member in an emergency call: %+v", l)
 		}
 	}
@@ -246,7 +246,7 @@ func TestIntercomCodeCallsTheExtensionWithAutoAnswerAndTalksBothWays(t *testing.
 		t.Fatal("intercom must talk both ways")
 	}
 	rec := h.call("c1")
-	if rec.To.Name != "Person 202" || rec.AnsweredBy == nil || rec.AnsweredBy.UserID != "2" {
+	if rec.To.Name != "Person 202" || rec.AnsweredBy == nil || rec.AnsweredBy.ExtensionID != "2" {
 		t.Fatalf("callee %q answered by %+v", rec.To.Name, rec.AnsweredBy)
 	}
 	caller.HangUp()

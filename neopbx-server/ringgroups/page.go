@@ -17,14 +17,14 @@ func mayPage(c *engine.Call, g PagingGroup) bool {
 	case SendersEveryone:
 		return true
 	case SendersListed:
-		return from.UserID != "" && slices.ContainsFunc(g.SenderList, func(m Member) bool { return idText(m.ExtensionID) == from.UserID })
+		return from.ExtensionID != "" && slices.ContainsFunc(g.SenderList, func(m Member) bool { return idText(m.ExtensionID) == from.ExtensionID })
 	}
-	if from.UserID == "" {
+	if from.ExtensionID == "" {
 		return false
 	}
 	ctx, cancel := quick()
 	defer cancel()
-	u, err := c.Directory().User(ctx, from.UserID)
+	u, err := c.Directory().Extension(ctx, from.ExtensionID)
 	return err == nil && u.DepartmentID == idText(g.DepartmentID)
 }
 
@@ -54,11 +54,11 @@ func (p *pageApp) Enter(c *engine.Call) {
 		c.End(engine.OutcomeBarred, engine.EndedBySystem, asterisk.CauseRejected)
 		return
 	}
-	caller := c.From().UserID
+	caller := c.From().ExtensionID
 	wait := p.rt.pageAnswer()
 	for _, m := range p.g.Members {
 		id := idText(m.ExtensionID)
-		if id == caller || c.UserInEmergencyCall(id) {
+		if id == caller || c.ExtensionInEmergencyCall(id) {
 			continue
 		}
 		_, online, err := devicesOf(c, id)

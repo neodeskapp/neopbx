@@ -33,11 +33,11 @@ func (c *Call) DeviceInCall(deviceID string) bool {
 	return false
 }
 
-// UserInEmergencyCall reports whether one of the user's devices takes part
-// in an emergency call that goes on. Paging and intercom never reach such
-// a user, whatever their settings say.
-func (c *Call) UserInEmergencyCall(userID string) bool {
-	if userID == "" {
+// ExtensionInEmergencyCall reports whether one of the extension's devices
+// takes part in an emergency call that goes on. Paging and intercom never
+// reach such an extension, whatever their settings say.
+func (c *Call) ExtensionInEmergencyCall(extensionID string) bool {
+	if extensionID == "" {
 		return false
 	}
 	for _, other := range c.e.calls {
@@ -45,7 +45,7 @@ func (c *Call) UserInEmergencyCall(userID string) bool {
 			continue
 		}
 		for _, l := range other.legs {
-			if !l.Gone && l.Device.UserID == userID {
+			if !l.Gone && l.Device.ExtensionID == extensionID {
 				return true
 			}
 		}
@@ -85,18 +85,18 @@ func (c *Call) MarkAnswered(leg *Leg, segment string) {
 	}
 	c.closeSegment("answered")
 	c.rec.AnsweredAt = c.e.now()
-	c.rec.AnsweredBy = &Party{UserID: leg.Device.UserID, DeviceID: leg.Device.ID}
-	if leg.Device.UserID != "" {
+	c.rec.AnsweredBy = &Party{ExtensionID: leg.Device.ExtensionID, DeviceID: leg.Device.ID}
+	if leg.Device.ExtensionID != "" {
 		ctx, cancel := c.e.command()
-		u, err := c.Directory().User(ctx, leg.Device.UserID)
+		u, err := c.Directory().Extension(ctx, leg.Device.ExtensionID)
 		cancel()
 		if err == nil {
-			c.rec.AnsweredBy.Extension = u.Extension
+			c.rec.AnsweredBy.Extension = u.Number
 			c.rec.AnsweredBy.Name = u.Name
 		}
 	}
 	c.state = CallTalking
-	c.openSegment(segment, leg.Device.UserID, leg.Device.ID)
+	c.openSegment(segment, leg.Device.ExtensionID, leg.Device.ID)
 	c.dirty = true
 	c.publish(LiveCallAnswered)
 }

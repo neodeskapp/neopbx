@@ -157,12 +157,12 @@ func (h *harness) user(id, number string, devices ...fake.Behaviour) []*fake.Pho
 }
 
 func (h *harness) userIn(dept, id, number string, devices ...fake.Behaviour) []*fake.Phone {
-	u := engine.User{ID: id, Extension: number, Name: "Person " + number, DepartmentID: dept}
-	h.dir.AddUser(u)
+	u := engine.Extension{ID: id, Number: number, Name: "Person " + number, DepartmentID: dept}
+	h.dir.AddExtension(u)
 	var out []*fake.Phone
 	for i, b := range devices {
 		dev := fmt.Sprintf("%s%c", id, 'a'+i)
-		h.dir.AddDevice(engine.Device{ID: dev, UserID: id, Name: dev})
+		h.dir.AddDevice(engine.Device{ID: dev, ExtensionID: id, Name: dev})
 		out = append(out, h.ast.AddPhone(engine.EndpointPrefix+dev, asterisk.Party{Name: u.Name, Number: number}, b))
 	}
 	return out
@@ -210,7 +210,7 @@ func memberSegments(rec engine.CallRecord) []string {
 	var out []string
 	for _, s := range rec.Segments {
 		if s.Kind == segmentMember {
-			out = append(out, s.UserID+":"+s.Result)
+			out = append(out, s.ExtensionID+":"+s.Result)
 		}
 	}
 	return out
