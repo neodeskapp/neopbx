@@ -172,13 +172,16 @@ race detector (job "phone farm").
 
 ## Not covered yet
 
-- SRTP (SDES and DTLS) and SIP over WebSocket (WS, WSS). The options `Media` and `Transport` name
-  them; a phone configured with them fails to start.
-- G.722 and Opus. The `Codec` names exist; a phone configured with them fails to start.
-- Refreshing a registration or subscription before it expires. Tests run shorter than the 300
-  and 600 seconds the phones ask for.
-- Digest challenges on requests inside a call (re-INVITE, REFER, BYE). Asterisk does not
+- SRTP with SDES and DTLS ([#5](https://github.com/neodeskapp/neopbx/issues/5)) and SIP over WebSocket, WS and WSS ([#6](https://github.com/neodeskapp/neopbx/issues/6)). The options `Media` and
+  `Transport` name them; a phone configured with them fails to start.
+- G.722 and Opus ([#7](https://github.com/neodeskapp/neopbx/issues/7)). The `Codec` names exist; a phone configured with them fails to start.
+- Refreshing a registration or subscription before it expires ([#8](https://github.com/neodeskapp/neopbx/issues/8)). Tests run shorter than the
+  300 and 600 seconds the phones ask for.
+- Digest challenges on requests inside a call (re-INVITE, REFER, BYE) ([#8](https://github.com/neodeskapp/neopbx/issues/8)). Asterisk does not
   challenge them by default.
+
+The rest is collected in [#9](https://github.com/neodeskapp/neopbx/issues/9):
+
 - Sending DTMF with SIP INFO (receiving works), PRACK and reliable provisional responses, session
   timers, retrying a re-INVITE after 491, more than one media stream, video.
 - Sending audio before the answer (early media). A calling phone does receive and analyse early
