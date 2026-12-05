@@ -66,6 +66,13 @@ check "env_get takes the last line and strips single quotes" pbx2.example.net "$
 check "every template key is a server setting or a compose variable" "" \
 	"$(env_keys | grep -v -E '^(NEOPBX_[A-Z0-9_]+|SERVER_IMAGE|SERVER_TAG|ASTERISK_IMAGE|ASTERISK_TAG|DATA_ROOT)$')"
 
+# Every NEOPBX_ name the install uses is a documented server setting (P16)
+settings=$(sed -n 's|^//[[:space:]]*\(NEOPBX_[A-Z0-9_]*\).*|\1|p' "$install/../neopbx-server/console/config/doc.go" | sort -u)
+used=$(cat "$install"/*.sh "$install"/compose.yml "$install"/../docker/entrypoint.sh "$install"/../docker/healthcheck.sh "$install"/../docker/Dockerfile |
+	grep -o 'NEOPBX_[A-Z0-9_]*' | sort -u)
+check "the config package documents settings" yes "$([ "$(wc -l <<<"$settings")" -gt 40 ] && echo yes || echo no)"
+check "every NEOPBX_ name the install uses is a server setting" "" "$(comm -13 <(printf '%s\n' "$settings") <(printf '%s\n' "$used") | xargs)"
+
 check "data_root is under the install folder by default" "$DIR/data" "$(data_root)"
 echo 'DATA_ROOT=/srv/pbx' >>"$DIR/.env"
 check "data_root takes an absolute DATA_ROOT" /srv/pbx "$(data_root)"
