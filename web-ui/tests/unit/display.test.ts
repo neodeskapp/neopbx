@@ -27,7 +27,7 @@ describe('initials', () => {
 	test('letters and digits only, two at most', () => {
 		expect(initials('Lena Roth')).toBe('LR');
 		expect(initials('demo_ui_admin')).toBe('DU');
-		expect(initials('linus.rath@example.com')).toBe('LR');
+		expect(initials('erika.mustermann@example.com')).toBe('EM');
 		expect(initials('admin')).toBe('AD');
 		expect(initials('<img src=x>')).toBe('IS');
 		expect(initials('!!! ???')).toBe('');

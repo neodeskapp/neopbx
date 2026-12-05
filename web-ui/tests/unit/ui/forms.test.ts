@@ -310,8 +310,8 @@ describe('SaveBar', () => {
 
 describe('FormStatus, FormSection, DangerZone, CountLine', () => {
 	test('FormStatus is a live status with a tone', () => {
-		render(FormStatus, { message: 'Reached 10.0.9.14.', tone: 'ok' });
-		expect(screen.getByRole('status')).toHaveTextContent('Reached 10.0.9.14.');
+		render(FormStatus, { message: 'Reached 203.0.113.14.', tone: 'ok' });
+		expect(screen.getByRole('status')).toHaveTextContent('Reached 203.0.113.14.');
 		expect(screen.getByRole('status')).toHaveClass('form-status', 'is-ok');
 	});
 

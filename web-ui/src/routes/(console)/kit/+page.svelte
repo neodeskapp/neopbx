@@ -222,7 +222,7 @@
 		cEmpty: '<Empty> / <Empty word="Never">',
 		cNumbers: 'formatNumber / formatBytes / formatDuration / formatPercent',
 		localNetwork: 'Local network',
-		rustdeskClient: 'Provisioning link',
+		provisioningLink: 'Provisioning link',
 		operator: 'Operator',
 		scheduled: 'Scheduled',
 		manual: 'Manual',
@@ -528,7 +528,7 @@
 			model: 'Snom D785',
 			v: '10.1.159.12',
 			ip: '',
-			via: S.rustdeskClient,
+			via: S.provisioningLink,
 			asked: ago(52),
 			waiting: false
 		}
@@ -1016,7 +1016,7 @@
 			<code>{S.cBool}</code>
 			<span class="kit-label">{S.ddCategory}</span>
 			<span class="kit-sample"
-				><Tag label={S.localNetwork} /><Tag label={S.rustdeskClient} /><Tag label={S.operator} /></span
+				><Tag label={S.localNetwork} /><Tag label={S.provisioningLink} /><Tag label={S.operator} /></span
 			>
 			<code>{S.cTag}</code>
 			<span class="kit-label">{S.ddTagIcon}</span>
