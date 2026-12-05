@@ -23,6 +23,13 @@ with its licence, and [NOTICE.md](NOTICE.md#asterisk) says where their source bu
 | github.com/dustin/go-humanize, github.com/mattn/go-isatty, github.com/ncruces/go-strftime | MIT | Parts of modernc.org/sqlite |
 | github.com/google/uuid, github.com/remyoudompheng/bigfft | BSD-3-Clause | Parts of modernc.org/sqlite |
 | golang.org/x/sync, golang.org/x/sys, golang.org/x/term, golang.org/x/text | BSD-3-Clause | Go's extended packages; x/term reads a token from the terminal without showing it |
+| github.com/go-jose/go-jose/v4 | Apache-2.0 | Checks the signatures of OpenID Connect ID tokens against the provider's keys |
+| github.com/go-ldap/ldap/v3, github.com/go-asn1-ber/asn1-ber | MIT | Sign-in against an LDAP directory or Active Directory |
+| github.com/Azure/go-ntlmssp | MIT | Part of go-ldap |
+| golang.org/x/crypto | BSD-3-Clause | Part of go-ldap and go-webauthn |
+| github.com/go-webauthn/webauthn, github.com/go-webauthn/x | BSD-3-Clause | Passkeys and security keys (WebAuthn) |
+| github.com/fxamacker/cbor/v2, github.com/x448/float16, github.com/go-viper/mapstructure/v2, github.com/golang-jwt/jwt/v5, github.com/tinylib/msgp, github.com/philhofer/fwd | MIT | Parts of go-webauthn |
+| github.com/google/go-tpm | Apache-2.0 | Part of go-webauthn (TPM attestation) |
 | github.com/hajimehoshi/go-mp3 | Apache-2.0 | Reading MP3 files admins upload as prompts or music on hold |
 
 ## Go modules of the phone farm

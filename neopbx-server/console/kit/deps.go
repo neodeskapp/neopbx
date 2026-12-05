@@ -2,6 +2,7 @@ package kit
 
 import (
 	"context"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"net/http"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
@@ -37,6 +38,9 @@ type Deps struct {
 	Housekeeping *housekeeping.Service
 	// Metrics is nil when NEOPBX_METRICS is off.
 	Metrics *metrics.Collector
+
+	// Mail is the mail service, nil without a store.
+	Mail *mail.Service
 
 	// PBX is the link to Asterisk, nil when NEOPBX_ASTERISK is off. Its
 	// methods answer as "off" on nil.

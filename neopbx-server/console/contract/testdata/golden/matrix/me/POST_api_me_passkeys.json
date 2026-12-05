@@ -1,8 +1,9 @@
 {
- "id": "HEAD /api/me",
+ "id": "POST /api/me/passkeys",
  "request": {
-  "method": "HEAD",
-  "path": "/api/me"
+  "method": "POST",
+  "path": "/api/me/passkeys",
+  "body": {}
  },
  "answers": [
   {
@@ -27,7 +28,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -39,7 +45,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 400,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -57,7 +63,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "passkey_name_invalid",
+     "error": "Give the passkey a name of 1 to 64 characters on one line.",
+     "success": false
+    }
    }
   }
  ]

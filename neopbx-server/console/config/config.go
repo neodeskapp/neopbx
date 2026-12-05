@@ -91,6 +91,8 @@ var Settings = []Setting{
 	{Env: "NEOPBX_LOGIN_MAX_FAILURES", Default: "10", About: "Failed sign-ins that lock an account for one address.", Saved: "login.max_failures"},
 	{Env: "NEOPBX_LOGIN_LOCKOUT_SECONDS", Default: "900", About: "How long a lockout lasts, and the window failures count in.", Saved: "login.lockout_seconds"},
 	{Env: "NEOPBX_ADDRESS_MAX_FAILURES", Default: "30", About: "Failed sign-ins that block an address for every account.", Saved: "login.address_max_failures"},
+	{Env: "NEOPBX_PUBLIC_URL", About: "The console's address as people reach it (https://pbx.example.com), for links in mails and passkeys behind a proxy.", Saved: "server.public_url"},
+	{Env: "NEOPBX_MAIL_SINK_DIR", About: "For tests: mails are written as files into this folder instead of going to the mail server."},
 }
 
 // Config is the server's configuration for one start.
@@ -176,6 +178,14 @@ type Config struct {
 	LoginMaxFailures        int64
 	LoginLockoutSeconds     int64
 	LoginAddressMaxFailures int64
+
+	// PublicURL is the console's address as people reach it: scheme, host
+	// and port, no path. "" uses the address of each request. Mails and
+	// passkeys read the saved value again at use.
+	PublicURL string
+	// MailSinkDir, when set, makes the mail service write each mail into
+	// this folder instead of sending it, for the test stack.
+	MailSinkDir string
 }
 
 // reader reads settings: a saved value first, where the setting can be
@@ -358,6 +368,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		LoginMaxFailures:        r.number("NEOPBX_LOGIN_MAX_FAILURES", 1, 1000),
 		LoginLockoutSeconds:     r.number("NEOPBX_LOGIN_LOCKOUT_SECONDS", 1, 86400),
 		LoginAddressMaxFailures: r.number("NEOPBX_ADDRESS_MAX_FAILURES", 1, 100000),
+		MailSinkDir:             r.text("NEOPBX_MAIL_SINK_DIR"),
 	}
 	c.AsteriskARIURL, c.ARIHost, c.ARIPort = r.ariURL("NEOPBX_ASTERISK_ARI_URL")
 	if c.RTPPortStart >= c.RTPPortEnd {
@@ -393,6 +404,9 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 	if c.TimeZone, err = serverzone.Load(r.text(serverzone.EnvVar)); err != nil {
 		r.errs = append(r.errs, err)
 		c.TimeZone = time.UTC
+	}
+	if c.PublicURL, err = ParsePublicURL(r.text("NEOPBX_PUBLIC_URL")); err != nil {
+		r.fail("NEOPBX_PUBLIC_URL", "%v", err)
 	}
 	if strings.TrimSpace(c.DefaultLanguage) == "" {
 		c.DefaultLanguage = "en"
@@ -475,4 +489,30 @@ func (c *Config) LoadSecret() (string, error) {
 		return "", err
 	}
 	return secret, f.Close()
+}
+
+// ErrPublicURL is a console address that is not http:// or https:// with
+// a host and nothing after the port.
+var ErrPublicURL = errors.New("not an http:// or https:// address with a host and no path")
+
+// ParsePublicURL reads a console address: "" stays "", anything else must
+// be http:// or https:// with a host, an optional port and no path, query
+// or fragment. A trailing slash is dropped; the scheme and host come back
+// in lower case.
+func ParsePublicURL(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", nil
+	}
+	u, err := url.Parse(strings.TrimSuffix(raw, "/"))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" ||
+		u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || u.Opaque != "" {
+		return "", ErrPublicURL
+	}
+	if p := u.Port(); p != "" {
+		if n, err := strconv.Atoi(p); err != nil || n < 1 || n > 65535 {
+			return "", ErrPublicURL
+		}
+	}
+	return strings.ToLower(u.Scheme) + "://" + strings.ToLower(u.Host), nil
 }

@@ -18,8 +18,15 @@ describe('Settings › Sign-in values', () => {
 			lockout_minutes: 15,
 			address_max_failures: 30,
 			require_second_factor: false,
+			passkey_sign_in: true,
 			console_allow_from: []
 		});
+	});
+
+	test('the passkey sign-in goes back only when it changed', () => {
+		const values = { ...toValues(saved), passkey_sign_in: false };
+		expect(toSettings(values, ['passkey_sign_in'])).toEqual({ passkey_sign_in: false });
+		expect(toSettings(values, ['idle_minutes'])).not.toHaveProperty('passkey_sign_in');
 	});
 
 	test('only the changed fields go back, in seconds', () => {

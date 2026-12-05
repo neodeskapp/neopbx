@@ -1,7 +1,10 @@
 // Package passwordlinks keeps the one-time links that set an account's
 // password: an admin makes one for a new account or a forgotten password,
-// and the person opens it and chooses a password. Until the mail part
-// exists the admin gets the link and passes it on.
+// and the person opens it and chooses a password. Until mail
+// is set up the admin gets the link and passes it on; with mail the link
+// can also go to the account's address (console/securitymail). A person
+// can ask for a link on the sign-in page (CreateReset): it lives
+// ResetLifetime, and it is mailed only, never shown.
 //
 // A link is the console address /set-password#<token>; the token is in
 // the fragment, so it reaches no server log and no Referer. The store
@@ -16,11 +19,16 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
-// Lifetime is how long a link works.
-const Lifetime = 72 * time.Hour
+// Lifetime is how long a link an admin makes works, ResetLifetime one the
+// person asked for on the sign-in page.
+const (
+	Lifetime      = 72 * time.Hour
+	ResetLifetime = time.Hour
+)
 
 // Path is the console page that takes the token in its fragment.
 const Path = "/set-password"
@@ -31,6 +39,24 @@ var ErrInvalid = errors.New("passwordlinks: the link is unknown, used or expired
 // Create makes a link for the account and ends its older ones. It returns
 // the token and the link's end.
 func Create(ctx context.Context, tx *store.Tx, accountID, createdBy int64, now time.Time) (string, time.Time, error) {
+	return create(ctx, tx, accountID, createdBy, now, Lifetime)
+}
+
+// CreateReset makes the link a person asked for on the sign-in page.
+func CreateReset(ctx context.Context, tx *store.Tx, accountID int64, now time.Time) (string, time.Time, error) {
+	return create(ctx, tx, accountID, 0, now, ResetLifetime)
+}
+
+// RecentReset reports whether the account got a link it asked for since
+// the given time, so a flood of requests sends one mail.
+func RecentReset(ctx context.Context, q store.Querier, accountID int64, since time.Time) (bool, error) {
+	var n int
+	err := q.QueryRow(ctx, `SELECT COUNT(*) FROM password_links WHERE account_id = ? AND created_by IS NULL AND created_at > ?`,
+		accountID, store.TimeValue(since)).Scan(&n)
+	return n > 0, err
+}
+
+func create(ctx context.Context, tx *store.Tx, accountID, createdBy int64, now time.Time, lifetime time.Duration) (string, time.Time, error) {
 	token, err := auth.NewToken()
 	if err != nil {
 		return "", time.Time{}, err
@@ -42,7 +68,7 @@ func Create(ctx context.Context, tx *store.Tx, accountID, createdBy int64, now t
 	if createdBy != 0 {
 		by = createdBy
 	}
-	end := now.Add(Lifetime)
+	end := now.Add(lifetime)
 	_, err = tx.Exec(ctx, `INSERT INTO password_links (token_hash, account_id, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?)`,
 		auth.HashToken(token), accountID, by, store.TimeValue(now), store.TimeValue(end))
 	return token, end, err
@@ -50,16 +76,23 @@ func Create(ctx context.Context, tx *store.Tx, accountID, createdBy int64, now t
 
 // Peek reads the account of a live link without using it.
 func Peek(ctx context.Context, q store.Querier, token string, now time.Time) (int64, error) {
+	id, _, err := PeekEnd(ctx, q, token, now)
+	return id, err
+}
+
+// PeekEnd is Peek with the link's end.
+func PeekEnd(ctx context.Context, q store.Querier, token string, now time.Time) (int64, time.Time, error) {
 	if len(token) != 64 {
-		return 0, ErrInvalid
+		return 0, time.Time{}, ErrInvalid
 	}
 	var id int64
-	err := q.QueryRow(ctx, `SELECT account_id FROM password_links WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?`,
-		auth.HashToken(token), store.TimeValue(now)).Scan(&id)
+	var end httpx.Time
+	err := q.QueryRow(ctx, `SELECT account_id, expires_at FROM password_links WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?`,
+		auth.HashToken(token), store.TimeValue(now)).Scan(&id, &end)
 	if errors.Is(err, sql.ErrNoRows) {
-		return 0, ErrInvalid
+		return 0, time.Time{}, ErrInvalid
 	}
-	return id, err
+	return id, end.Time, err
 }
 
 // Use marks a live link used and returns its account. Of two requests

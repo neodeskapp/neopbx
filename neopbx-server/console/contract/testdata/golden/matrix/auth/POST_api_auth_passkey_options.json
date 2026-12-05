@@ -1,8 +1,9 @@
 {
- "id": "HEAD /branding/logo-dark",
+ "id": "POST /api/auth/passkey/options",
  "request": {
-  "method": "HEAD",
-  "path": "/branding/logo-dark"
+  "method": "POST",
+  "path": "/api/auth/passkey/options",
+  "body": {}
  },
  "answers": [
   {
@@ -15,20 +16,30 @@
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 409,
    "headers": {
-    "cache-control": "no-cache",
+    "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "text/plain; charset=utf-8",
+    "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
     "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
     "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=900",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "passkey_unavailable",
+     "error": "Passkeys work only at an address with a host name and HTTPS.",
+     "success": false
+    }
    }
   }
  ]

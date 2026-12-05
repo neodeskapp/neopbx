@@ -1,0 +1,45 @@
+{
+ "id": "GET /api/auth/oidc/callback",
+ "request": {
+  "method": "GET",
+  "path": "/api/auth/oidc/callback"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out",
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 302,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "text/html; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "location": "/login?error=sign_in_ended",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=900",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "set-cookie": "neopbx_oidc=; Path=/api/auth/oidc; Expires=<past>; Max-Age=0; HttpOnly; SameSite=Lax",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "bytes",
+    "type": "text/html",
+    "length": 49,
+    "sha256": "3361f30d39d182410b40ccae8f954e241b3c985c67b5fa99c69e26eff0fdee6a",
+    "head": "<a href=\"/login?error=sign_in_ended\">Found</a>.\n\n"
+   }
+  }
+ ]
+}

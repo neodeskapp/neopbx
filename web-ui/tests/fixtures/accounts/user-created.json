@@ -14,6 +14,8 @@
 			"clock": "",
 			"status": "active",
 			"identity_source": "local",
+			"identity_provider_id": "",
+			"identity_provider_name": "",
 			"system_role": "",
 			"system_role_label": "",
 			"second_factor": "",
@@ -34,7 +36,8 @@
 		},
 		"password_link": {
 			"url": "http://localhost:3376/set-password#example-link-token",
-			"expires_at": "2026-12-08T02:51:46.224Z"
+			"expires_at": "2026-12-08T02:51:46.224Z",
+			"mail_queued": false
 		}
 	}
 }

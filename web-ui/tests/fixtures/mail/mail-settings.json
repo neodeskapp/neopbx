@@ -1,0 +1,20 @@
+{
+	"success": true,
+	"data": {
+		"configured": true,
+		"host": "smtp.fernhill.example",
+		"port": 587,
+		"security": "starttls",
+		"username": "telefonanlage",
+		"password_set": true,
+		"from_address": "telefonanlage@fernhill.example",
+		"from_name": "Fernhill IT",
+		"notices": {
+			"new_sign_in": true,
+			"password_changed": true,
+			"second_factor_changed": true,
+			"token_created": false
+		},
+		"sink": false
+	}
+}

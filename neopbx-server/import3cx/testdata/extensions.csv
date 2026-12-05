@@ -1,0 +1,5 @@
+Number,FirstName,LastName,EmailAddress,MobileNumber,OutboundCallerID,DID,Role,Department,MAC,Template,Model,Router,Language,Ringtone,QRingtone,VMEnable,VMLanguage,VMPlayMsgDateTime,VMPIN,VMEmailOptions,VMNoPin,VMPlayCallerID,Disabled,SIPID,BLF,FutureColumn
+0201,Fernhill,Switchboard,switchboard@fernhill.example,+49 30 23125001,+49 30 23125002,+49 30 23125003:*493023125004,"<role name=""receptionists"" />",Fernhill IT,020000000201,fernhill.ph.xml,Fernhill Desk 1,,de,Bell,Queue,1,de,2,0123,2,0,1,0,switchboard,"<PhoneDevice><BLFS><BLF ID=""-1"" BLFNo=""1"" BLFType=""BLF"" BLFTypeID=""0"">0202</BLF><BLF ID=""-1"" BLFNo=""3"" BLFType=""CustomSpeedDial"" BLFTypeID=""2"">+49 30 23125005
+Fernhill
+Support</BLF></BLFS></PhoneDevice>",
+0202,Fernhill,Support,support@fernhill.example,,,,"<role name=""users"" />",Fernhill IT,,,,,,,,,,,not-a-pin,9,,,1,,"<PhoneDevice><BLFS><BLF ID=""-1"" BLFNo=""1"" BLFType=""Future"" BLFTypeID=""42"">synthetic-key</BLF></BLFS></PhoneDevice>",synthetic-extra

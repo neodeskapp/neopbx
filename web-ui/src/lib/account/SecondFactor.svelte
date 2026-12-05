@@ -4,11 +4,14 @@
 
   - Off: Set up starts it (POST /api/me/second-factor/totp): a QR code of
     the otpauth address, the key to type by hand, and a code to confirm
-    (…/totp/confirm). The answer is 8 recovery codes, shown once.
-  - On: the recovery codes left; New recovery codes, Replace (a new app)
-    and Remove ask for the password again first (step-up, StepUpHost on
-    the page). Remove is refused while the server asks every account for a
-    second factor.
+    (…/totp/confirm). The answer is 8 recovery codes, shown once, unless
+    a passkey turned the second factor on before.
+  - On: Replace (a new app) and Remove ask for the password again first
+    (step-up, StepUpHost on the page). Remove keeps the passkeys; it is
+    refused while the server asks every account for a second factor and
+    the app is the last one.
+  - While any second factor is on (the app or a passkey): the recovery
+    codes left and New recovery codes.
   - The server asks for one and the account has none (must_enrol): a
     notice says so above Set up.
 -->
@@ -46,7 +49,11 @@
 	let line = $state<{ message: string; tone: 'ok' | 'error' | 'neutral' }>({ message: '', tone: 'neutral' });
 	let codeError = $state('');
 
-	const on = $derived(me.second_factor !== '');
+	/** The authenticator app is on */
+	const on = $derived(me.second_factor_methods.includes('totp'));
+	/** Some second factor is on: the app or a passkey */
+	const anyOn = $derived(me.second_factor !== '');
+	const hasPasskeys = $derived(me.second_factor_methods.includes('passkey'));
 
 	function fail(err: unknown) {
 		const text = failureText(err, t('account.factor_failed'));
@@ -78,7 +85,7 @@
 		busy = 'confirm';
 		try {
 			codes = await confirmTotp(c);
-			view = 'codes';
+			view = codes.length ? 'codes' : 'status';
 			line = { message: '', tone: 'neutral' };
 			await reload();
 		} catch (err) {
@@ -110,7 +117,7 @@
 	async function remove() {
 		const ok = await confirm({
 			title: t('account.factor_remove_title'),
-			message: t('account.factor_remove_confirm'),
+			message: hasPasskeys ? t('account.factor_remove_confirm_passkeys') : t('account.factor_remove_confirm'),
 			confirmLabel: t('account.factor_remove'),
 			danger: true
 		});
@@ -176,12 +183,17 @@
 			<Notice tone="warning" message={t('account.factor_must_enrol')} />
 		{/if}
 		<p class="line">
-			<Status tone={on ? 'good' : 'neutral'} label={on ? t('users.factor_on') : t('users.factor_off')} />
+			<Status
+				tone={on ? 'good' : 'neutral'}
+				label={on ? t('account.factor_app_on') : t('account.factor_app_off')}
+			/>
 		</p>
-		{#if on}
+		{#if anyOn}
 			<p class="note">
 				{tn('account.factor_codes_left_one', 'account.factor_codes_left_other', me.recovery_codes_left)}
 			</p>
+		{/if}
+		{#if on}
 			<div class="controls">
 				<Button busy={busy === 'codes'} onclick={() => void renewCodes()}
 					>{t('account.factor_new_codes_menu')}</Button
@@ -193,6 +205,11 @@
 			</div>
 		{:else}
 			<div class="controls">
+				{#if anyOn}
+					<Button busy={busy === 'codes'} onclick={() => void renewCodes()}
+						>{t('account.factor_new_codes_menu')}</Button
+					>
+				{/if}
 				<Button
 					class="factor-set-up"
 					variant={me.must_enrol ? 'primary' : 'secondary'}

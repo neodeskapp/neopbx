@@ -63,10 +63,11 @@ test('an expired link is refused', async ({ page }) => {
 	await expectNoAxeViolations(page);
 });
 
-test('without a token the page says where the link comes from', async ({ page }) => {
+test('without a token the page offers a link by mail, since the seeded server can send mail', async ({
+	page
+}) => {
 	await page.goto(`${UI}/set-password`);
-	await expect(
-		page.getByText('Open the link you were given to set your password.', { exact: false })
-	).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Reset your password' })).toBeVisible();
+	await expect(page.getByLabel('Username or email address')).toBeVisible();
 	await expectNoAxeViolations(page);
 });

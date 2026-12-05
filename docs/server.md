@@ -36,6 +36,8 @@ migration, a setting or an environment variable.
 | `console/authn` | Sign-in, the lockout, second factors, the pipeline's sign-in and access steps, step-up |
 | `console/session`, `console/admintoken`, `console/auditlog` | Browser sessions, API tokens, the audit log |
 | `console/lifecycle`, `console/passwordlinks`, `console/allowfrom` | Disable and delete, password links, the network allow list |
+| `auth/oidc`, `auth/ldap`, `console/identity`, `console/ssrfguard` | Sign-in through OpenID Connect providers and an LDAP directory, and where the server may connect to ([identity.md](identity.md)) |
+| `console/mail`, `console/brandmail`, `console/securitymail` | The mail settings, queue and transports, the one mail layout, the mails about accounts ([mail.md](mail.md)) |
 | `openapi` | The hand-written OpenAPI 3.1 file and its reader |
 | `console/contract` | The contract suite: one request per route and role, cases per area, goldens, and the check of every answer against openapi.json ([contract-tests.md](contract-tests.md)) |
 | `pbxcli`, `cmd/clidocs` | The command line `neopbx`, its command table and its reference ([cli.md](cli.md)) |
