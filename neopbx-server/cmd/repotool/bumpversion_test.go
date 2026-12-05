@@ -14,6 +14,11 @@ func versionTree(v string) map[string]string {
 	return map[string]string{
 		"VERSION": v + "\n",
 		"neopbx-server/internal/productversion/VERSION": v + "\n",
+		"docker/Dockerfile":                             "FROM scratch\nLABEL org.opencontainers.image.title=\"neopbx\" \\\n\torg.opencontainers.image.version=\"" + v + "\"\n",
+		"install/compose.yml": "services:\n  server:\n    image: ${SERVER_IMAGE:-ghcr.io/neodeskapp/neopbx}:${SERVER_TAG:-" + v + "}\n" +
+			"  asterisk:\n    image: ${ASTERISK_IMAGE:-ghcr.io/neodeskapp/neopbx-asterisk}:${ASTERISK_TAG:-24.0.0-6f9858e2db1c}\n",
+		"install/install.sh":       "#!/bin/bash\nset -eu\n\nVERSION=\"" + v + "\"\necho \"$VERSION\"\n",
+		"install/neopbx-docker.sh": "#!/bin/bash\n# the VERSION=\"0.0.0\" in this comment is not the version\nVERSION=\"" + v + "\"\n",
 		"CHANGELOG.md": "## [Unreleased]\n\n### Added\n- Something new.\n\n---\n\n## [" + v + "] — 2026-12-01\n\n### Changed\n- Older.\n\n" +
 			"[" + v + "]: https://github.com/neodeskapp/neopbx/compare/v0.9.0...v" + v + "\n",
 	}
@@ -68,7 +73,7 @@ func TestBumpVersionPatch(t *testing.T) {
 	root := t.TempDir()
 	writeTree(t, root, versionTree("1.0.4"))
 	runBump(root, nil, "--patch").want(t, 0, "Version 1.0.4 → 1.0.5\nUpdated files:\n"+
-		"  - VERSION\n  - neopbx-server/internal/productversion/VERSION\n", "")
+		"  - VERSION\n  - neopbx-server/internal/productversion/VERSION\n  - docker/Dockerfile\n  - install/compose.yml\n  - install/install.sh\n  - install/neopbx-docker.sh\n", "")
 	want := versionTree("1.0.5")
 	want["CHANGELOG.md"] = versionTree("1.0.4")["CHANGELOG.md"]
 	got := readTree(t, root)
@@ -83,7 +88,7 @@ func TestBumpVersionDryRunWritesNothing(t *testing.T) {
 	root := t.TempDir()
 	writeTree(t, root, versionTree("1.0.4"))
 	runBump(root, nil, "--patch", "--dry-run").want(t, 0, "[dry-run] Version 1.0.4 → 1.0.5\n[dry-run] Updated files:\n"+
-		"  - VERSION\n  - neopbx-server/internal/productversion/VERSION\n", "")
+		"  - VERSION\n  - neopbx-server/internal/productversion/VERSION\n  - docker/Dockerfile\n  - install/compose.yml\n  - install/install.sh\n  - install/neopbx-docker.sh\n", "")
 	if got := readTree(t, root)["VERSION"]; got != "1.0.4\n" {
 		t.Errorf("a dry run wrote VERSION: %q", got)
 	}
@@ -94,7 +99,7 @@ func TestBumpVersionMinorOpensItsChangelogSection(t *testing.T) {
 	root := t.TempDir()
 	writeTree(t, root, versionTree("1.0.4"))
 	runBump(root, nil, "--minor").want(t, 0, "Version 1.0.4 → 1.1.0\nUpdated files:\n"+
-		"  - VERSION\n  - neopbx-server/internal/productversion/VERSION\n  - CHANGELOG.md\n", "")
+		"  - VERSION\n  - neopbx-server/internal/productversion/VERSION\n  - docker/Dockerfile\n  - install/compose.yml\n  - install/install.sh\n  - install/neopbx-docker.sh\n  - CHANGELOG.md\n", "")
 	want := "## [Unreleased]\n\n### Changed\n- _(none yet)_\n\n---\n\n" +
 		"## [1.1.0] — 2026-12-05\n\n### Added\n- Something new.\n\n---\n\n## [1.0.4] — 2026-12-01\n\n### Changed\n- Older.\n\n" +
 		"[1.0.4]: https://github.com/neodeskapp/neopbx/compare/v0.9.0...v1.0.4\n" +
@@ -141,13 +146,14 @@ func TestBumpVersionReleaseCandidate(t *testing.T) {
 	}
 	runBump(root, nil, "--verify").want(t, 0, "All version files match VERSION (1.1.0-rc.1).\n", "")
 	runBump(root, nil, "--patch").want(t, 0, "Version 1.1.0-rc.1 → 1.1.1\nUpdated files:\n"+
-		"  - VERSION\n  - neopbx-server/internal/productversion/VERSION\n", "")
+		"  - VERSION\n  - neopbx-server/internal/productversion/VERSION\n  - docker/Dockerfile\n  - install/compose.yml\n  - install/install.sh\n  - install/neopbx-docker.sh\n", "")
 }
 
 func TestBumpVersionArguments(t *testing.T) {
 	root := t.TempDir()
 	writeTree(t, root, versionTree("1.0.4"))
-	runBump(root, nil, "--list-paths").want(t, 0, "VERSION\nneopbx-server/internal/productversion/VERSION\nCHANGELOG.md\n", "")
+	runBump(root, nil, "--list-paths").want(t, 0, "VERSION\nneopbx-server/internal/productversion/VERSION\ndocker/Dockerfile\n"+
+		"install/compose.yml\ninstall/install.sh\ninstall/neopbx-docker.sh\nCHANGELOG.md\n", "")
 	runBump(root, nil).want(t, 1, bumpUsage, "")
 	runBump(root, nil, "--set", "1.2").want(t, 1, "", "Invalid --set version (expected X.Y.Z or X.Y.Z-suffix): 1.2\n")
 	runBump(root, nil, "--set", "1.0.4").want(t, 0, "Version already 1.0.4; nothing to bump.\nVersion 1.0.4 → 1.0.4\nNo file changes required.\n", "")
@@ -165,4 +171,39 @@ func TestBumpVersionOnTheRepository(t *testing.T) {
 	if r := runCommand(bumpVersion, repoRoot(t), "--verify"); r.code != 0 {
 		t.Errorf("exit code %d:\n%s%s", r.code, r.stdout, r.stderr)
 	}
+}
+
+// The files of the Docker install: --verify names each one that drifted
+// or lost its version, and a bump changes only the version in them
+func TestBumpVersionInstallFiles(t *testing.T) {
+	root := t.TempDir()
+	writeTree(t, root, versionTree("1.0.4"))
+	writeTree(t, root, map[string]string{
+		"docker/Dockerfile":        strings.Replace(versionTree("1.0.4")["docker/Dockerfile"], `version="1.0.4"`, `version="1.0.3"`, 1),
+		"install/compose.yml":      strings.Replace(versionTree("1.0.4")["install/compose.yml"], "SERVER_TAG:-1.0.4", "SERVER_TAG:-dev", 1),
+		"install/install.sh":       "#!/bin/bash\necho no version here\n",
+		"install/neopbx-docker.sh": strings.Replace(versionTree("1.0.4")["install/neopbx-docker.sh"], `VERSION="1.0.4"`, `VERSION="1.0.2"`, 1),
+	})
+	runBump(root, nil, "--verify").want(t, 1, "", "Version mismatch detected (canonical VERSION = 1.0.4):\n"+
+		"  - docker/Dockerfile: expected 1.0.4, got 1.0.3\n"+
+		"  - install/compose.yml: expected 1.0.4, got dev\n"+
+		"  - install/install.sh: expected 1.0.4, got (not found)\n"+
+		"  - install/neopbx-docker.sh: expected 1.0.4, got 1.0.2\n")
+
+	writeTree(t, root, versionTree("1.0.4"))
+	runBump(root, nil, "--patch").want(t, 0, "Version 1.0.4 → 1.0.5\nUpdated files:\n"+
+		"  - VERSION\n  - neopbx-server/internal/productversion/VERSION\n  - docker/Dockerfile\n  - install/compose.yml\n"+
+		"  - install/install.sh\n  - install/neopbx-docker.sh\n", "")
+	got := readTree(t, root)
+	for _, name := range []string{"docker/Dockerfile", "install/compose.yml", "install/install.sh", "install/neopbx-docker.sh"} {
+		if want := versionTree("1.0.5")[name]; got[name] != want {
+			t.Errorf("%s:\n%s\nwant:\n%s", name, got[name], want)
+		}
+	}
+	// The Asterisk tag and the comment keep their numbers
+	if !strings.Contains(got["install/compose.yml"], "ASTERISK_TAG:-24.0.0-6f9858e2db1c}") ||
+		!strings.Contains(got["install/neopbx-docker.sh"], `# the VERSION="0.0.0" in this comment`) {
+		t.Errorf("the bump changed more than the version:\n%s\n%s", got["install/compose.yml"], got["install/neopbx-docker.sh"])
+	}
+	runBump(root, nil, "--verify").want(t, 0, "All version files match VERSION (1.0.5).\n", "")
 }

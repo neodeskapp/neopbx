@@ -1,0 +1,6 @@
+# ERROR lines the Docker install's end-to-end test lets through, one extended
+# regular expression per line. Each names the issue that removes it; delete
+# the line with the fix.
+
+# Asterisk looks for the default music on hold folder at every start (#79)
+ERROR\[[0-9]+\]: file\.c:[0-9]+ __ast_file_read_dirs: Error opening directory - /var/lib/asterisk/moh: No such file or directory

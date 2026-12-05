@@ -1,0 +1,246 @@
+#!/bin/bash
+#
+# The Docker install from start to end, on this machine: install with the
+# images in IMAGES (tarballs made by docker save), sign in, update, stop the
+# server alone, start, uninstall, install again over the kept data, purge.
+# It takes the host's ports 3376, 5060, 5061, 8088 and 10000-10999: run it on
+# a CI runner or inside a container with its own network (docker-in-docker),
+# never on a machine where other stacks use those ports.
+#
+#   sudo install/test/e2e.sh IMAGES [installer options]
+#
+# Any line with ERROR in either container's log fails the test, unless it
+# matches a pattern in log-allow.txt next to this script.
+
+set -Eeuo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$here/../.." && pwd)
+images=$(cd "${1:?usage: e2e.sh IMAGES [installer options]}" && pwd)
+shift
+DIR=/opt/neopbx
+manager=$DIR/neopbx-docker.sh
+work=$(mktemp -d)
+logs=$work/logs
+mkdir -p "$logs"
+SERVER=neopbx-server
+ASTERISK=neopbx-asterisk
+BASE=http://127.0.0.1:3376
+
+step() { printf '\n=== %s\n' "$*"; }
+pass() { printf 'ok   %s\n' "$*"; }
+fail() {
+	printf 'FAIL %s\n' "$*" >&2
+	for c in "$SERVER" "$ASTERISK"; do
+		printf -- '--- %s\n' "$c" >&2
+		docker logs --tail 60 "$c" >&2 2>&1 || true
+	done
+	exit 1
+}
+
+# keep_logs: the log of both containers as they are now, kept for the
+# check at the end (a recreated container starts a new log)
+keep_logs() {
+	local c id
+	for c in "$SERVER" "$ASTERISK"; do
+		id=$(docker inspect -f '{{.Id}}' "$c" 2>/dev/null) || continue
+		docker logs "$c" >"$logs/$c-${id:0:12}.log" 2>&1 || true
+	done
+}
+
+cid() { docker inspect -f '{{.Id}}' "$1"; }
+started() { docker inspect -f '{{.State.StartedAt}}' "$1"; }
+restarts() { docker inspect -f '{{.RestartCount}}' "$1"; }
+health() { docker inspect -f '{{.State.Health.Status}}' "$1" 2>/dev/null || echo missing; }
+ast() { docker exec "$ASTERISK" asterisk -rx "$1"; }
+
+# wait_for WHAT SECONDS COMMAND...: until the command succeeds
+wait_for() {
+	local what=$1 seconds=$2 i
+	shift 2
+	for ((i = 0; i < seconds; i++)); do
+		"$@" >/dev/null 2>&1 && return 0
+		sleep 1
+	done
+	fail "$what (waited $seconds s)"
+}
+
+connected() { grep -q '"asterisk":"connected"' <<<"$(curl -fsS "$BASE/api/health")"; }
+
+# owner_password: the password the install wrote
+owner_password() { sed -n 's/^Password: *//p' "$DIR/data/neopbx/first-owner-password"; }
+
+# sign_in: a session in $work/jar for the owner
+sign_in() {
+	local state csrf
+	rm -f "$work/jar"
+	state=$(curl -fsS -c "$work/jar" -b "$work/jar" "$BASE/api/auth/state")
+	grep -q '"setup_needed":false' <<<"$state" || fail "the setup is still open after the install: $state"
+	csrf=$(sed -n 's/.*"csrf_token":"\([^"]*\)".*/\1/p' <<<"$state")
+	printf '{"username":"owner","password":"%s"}' "$(owner_password)" |
+		curl -fsS -c "$work/jar" -b "$work/jar" -H 'Content-Type: application/json' -H "X-CSRF-Token: $csrf" \
+			--data-binary @- "$BASE/api/auth/login" >"$work/login" || fail "sign-in as owner failed"
+	grep -q '"username":"owner"' "$work/login" || fail "sign-in answered $(cat "$work/login")"
+}
+
+# failsafe_loaded: the failsafe's contexts for devices and inbound calls
+# are loaded (the emergency context exists once an emergency trunk does)
+failsafe_loaded() {
+	local ctx
+	for ctx in neopbx-failsafe-devices neopbx-failsafe-inbound; do
+		grep -q "created by 'pbx_config'" <<<"$(ast "dialplan show $ctx")" || return 1
+	done
+}
+
+# mode PATH: owner:group and mode as stat prints them
+mode() { stat -c '%u:%g %a' "$1"; }
+
+# rebuilt IMAGE OUT: the image with one more label, under the same name, saved to OUT
+rebuilt() {
+	printf 'FROM %s\nLABEL io.neopbx.test.rebuilt="%s"\n' "$1" "$(date +%s%N)" |
+		docker build -q -t "$1" - >/dev/null
+	docker save -o "$2" "$1"
+}
+
+step "install"
+bash "$repo/install/install.sh" --images-from "$images" --yes "$@" 2>&1 | tee "$work/install.out"
+[ "$(health $SERVER)" = healthy ] || fail "the server is not healthy after the install"
+[ "$(health $ASTERISK)" = healthy ] || fail "Asterisk is not healthy after the install"
+pass "both containers are healthy"
+# Asterisk started once, after the server wrote its configuration
+[ "$(restarts $ASTERISK)" = 0 ] || fail "Asterisk restarted $(restarts $ASTERISK) times on the first start"
+[ "$(restarts $SERVER)" = 0 ] || fail "the server restarted $(restarts $SERVER) times on the first start"
+grep -q 'asterisk.conf is missing' <<<"$(docker logs "$ASTERISK" 2>&1)" && fail "Asterisk started before its configuration existed"
+pass "first start without restarts"
+
+wait_for "the server's link to Asterisk" 60 connected
+pass "GET /api/health says asterisk connected"
+
+step "folders, owners and modes"
+[ "$(mode $DIR/data/neopbx)" = "5061:5061 700" ] || fail "data/neopbx is $(mode $DIR/data/neopbx)"
+[ "$(mode $DIR/data/asterisk/etc)" = "5061:5060 2750" ] || fail "data/asterisk/etc is $(mode $DIR/data/asterisk/etc)"
+[ "$(mode $DIR/data/asterisk/spool)" = "5060:5060 750" ] || fail "data/asterisk/spool is $(mode $DIR/data/asterisk/spool)"
+[ "$(mode $DIR/data/asterisk/lib)" = "5060:5060 750" ] || fail "data/asterisk/lib is $(mode $DIR/data/asterisk/lib)"
+[ "$(mode $DIR/data/asterisk/etc/asterisk.conf)" = "5061:5060 640" ] || fail "asterisk.conf is $(mode $DIR/data/asterisk/etc/asterisk.conf)"
+[ "$(mode $DIR/data/asterisk/etc/custom)" = "5061:5060 2750" ] || fail "custom/ is $(mode $DIR/data/asterisk/etc/custom)"
+[ "$(mode $DIR/data/neopbx/first-owner-password)" = "5061:5061 600" ] || fail "the password file is $(mode $DIR/data/neopbx/first-owner-password)"
+[ "$(mode $DIR/data/neopbx/ari-password)" = "5061:5061 600" ] || fail "ari-password is $(mode $DIR/data/neopbx/ari-password)"
+# The processes: the server as neopbx in Asterisk's group, Asterisk as asterisk
+docker exec "$SERVER" grep -q '^Uid:[[:space:]]*5061' /proc/1/status || fail "the server does not run as uid 5061"
+docker exec "$SERVER" grep -Eq '^Groups:.*\b5060\b' /proc/1/status || fail "the server is not in group 5060"
+docker exec "$ASTERISK" grep -q '^Uid:[[:space:]]*5060' /proc/1/status || fail "Asterisk does not run as uid 5060"
+[ "$(docker exec "$ASTERISK" stat -c '%u:%g %a' /run/asterisk/asterisk.ctl)" = "5060:5060 660" ] ||
+	fail "the control socket is $(docker exec "$ASTERISK" stat -c '%u:%g %a' /run/asterisk/asterisk.ctl)"
+pass "folders, files and processes have the owners docs/install.md names"
+
+step "the owner account"
+password=$(owner_password)
+[ ${#password} -ge 16 ] || fail "no password in the first owner password file"
+grep -qF "$password" "$work/install.out" && fail "the installer printed the owner password"
+grep -qF "$password" <<<"$(docker logs "$SERVER" 2>&1)" && fail "the owner password is in the server's log"
+grep -qF "$password" <<<"$(docker logs "$ASTERISK" 2>&1)" && fail "the owner password is in Asterisk's log"
+[ "$(bash "$manager" owner-password | sed -n 's/^Password: *//p')" = "$password" ] || fail "owner-password does not print it"
+sign_in
+pass "signed in as owner with the password from the file; it is in no log"
+
+status=$(curl -fsS -b "$work/jar" "$BASE/api/pbx/status")
+grep -q '"connected":true' <<<"$status" || fail "pbx status: not connected: $status"
+grep -q '"matches_disk":true' <<<"$status" || fail "pbx status: the files differ from the applied revision: $status"
+grep -q '"restart":{"needed":false' <<<"$status" || fail "pbx status: Asterisk needs a restart after the install: $status"
+pass "GET /api/pbx/status: connected, the configuration matches the disk, no restart needed"
+failsafe_loaded || fail "the failsafe dialplan is not loaded"
+pass "the failsafe dialplan is loaded"
+bash "$manager" status >"$work/status.out" 2>&1
+grep -q 'Calls:    0 up' "$work/status.out" || fail "status does not count the calls: $(cat "$work/status.out")"
+pass "status names the calls"
+
+step "update with a new server image: the server is recreated, Asterisk keeps running"
+keep_logs
+server_before=$(cid $SERVER)
+asterisk_before=$(cid $ASTERISK)
+asterisk_started=$(started $ASTERISK)
+mkdir -p "$work/update1"
+rebuilt "$(docker inspect -f '{{.Config.Image}}' $SERVER)" "$work/update1/server.tar"
+bash "$manager" update --images-from "$work/update1" 2>&1 | tee "$work/update1.out"
+[ "$(cid $SERVER)" != "$server_before" ] || fail "the server was not recreated with its new image"
+[ "$(cid $ASTERISK)" = "$asterisk_before" ] || fail "Asterisk was recreated although its image did not change"
+[ "$(started $ASTERISK)" = "$asterisk_started" ] || fail "Asterisk was restarted by the server's update"
+grep -q "Asterisk's image is unchanged" "$work/update1.out" || fail "the update does not say Asterisk stays"
+wait_for "the link after the server's update" 60 connected
+pass "the server runs its new image, Asterisk ran on"
+
+step "update with a new Asterisk image while no call is up: Asterisk is recreated"
+keep_logs
+asterisk_before=$(cid $ASTERISK)
+mkdir -p "$work/update2"
+rebuilt "$(docker inspect -f '{{.Config.Image}}' $ASTERISK)" "$work/update2/asterisk.tar"
+bash "$manager" update --images-from "$work/update2" 2>&1 | tee "$work/update2.out"
+[ "$(cid $ASTERISK)" != "$asterisk_before" ] || fail "Asterisk was not recreated with its new image"
+[ "$(health $ASTERISK)" = healthy ] || fail "Asterisk is not healthy after its update"
+wait_for "the link after Asterisk's update" 60 connected
+pass "Asterisk runs its new image and the server is connected again"
+
+step "stop the server only: Asterisk keeps running with the failsafe"
+keep_logs
+asterisk_before=$(cid $ASTERISK)
+asterisk_started=$(started $ASTERISK)
+bash "$manager" stop server
+[ "$(docker inspect -f '{{.State.Running}}' $SERVER)" = false ] || fail "the server still runs"
+sleep 15
+[ "$(docker inspect -f '{{.State.Running}}' $ASTERISK)" = true ] || fail "Asterisk stopped with the server"
+if [ "$(cid $ASTERISK)" != "$asterisk_before" ] || [ "$(started $ASTERISK)" != "$asterisk_started" ]; then
+	fail "Asterisk was restarted when the server stopped"
+fi
+[ "$(health $ASTERISK)" = healthy ] || fail "Asterisk is $(health $ASTERISK) without the server"
+failsafe_loaded || fail "the failsafe dialplan is gone without the server"
+grep -qw neopbx <<<"$(ast 'ari show apps')" && fail "the ARI application is still registered without the server"
+pass "Asterisk runs on, healthy, with the failsafe dialplan and without the ARI application"
+
+step "start"
+bash "$manager" start
+[ "$(health $SERVER)" = healthy ] || fail "the server is not healthy after the start"
+wait_for "the link after the start" 60 connected
+sign_in
+pass "both run again and the owner signs in"
+
+step "uninstall: the data stays"
+keep_logs
+bash "$manager" uninstall --yes
+docker inspect $SERVER >/dev/null 2>&1 && fail "the server container is still there"
+docker inspect $ASTERISK >/dev/null 2>&1 && fail "the Asterisk container is still there"
+if [ ! -f "$DIR/.env" ] || [ ! -f "$DIR/data/neopbx/neopbx.db" ]; then
+	fail "the data or the settings are gone"
+fi
+[ ! -f "$DIR/compose.yml" ] || fail "compose.yml is still there"
+pass "containers gone, data and settings kept"
+
+step "install again over the kept data"
+bash "$repo/install/install.sh" --images-from "$images" --yes "$@" >"$work/install2.out" 2>&1 || {
+	cat "$work/install2.out"
+	fail "the second install failed"
+}
+grep -q 'The owner account exists already' "$work/install2.out" || fail "the second install made a new owner"
+wait_for "the link after the second install" 60 connected
+sign_in
+pass "the second install uses the kept data: the owner signs in with the first password"
+
+step "the logs"
+keep_logs
+bash "$manager" uninstall --purge --yes
+[ ! -e "$DIR" ] || fail "$DIR is still there after uninstall --purge"
+pass "uninstall --purge removed $DIR"
+
+# An empty line matches no log line, so the list is never empty
+allow=(-e '^$')
+while IFS= read -r line; do
+	case "$line" in '' | '#'*) continue ;; esac
+	allow+=(-e "$line")
+done <"$here/log-allow.txt"
+found=$(cat "$logs"/*.log | grep -E '(^|[^A-Za-z_])ERROR([^A-Za-z_]|$)' | grep -v -E "${allow[@]}" || true)
+if [ -n "$found" ]; then
+	printf '%s\n' "$found" >&2
+	fail "ERROR lines in the containers' logs that log-allow.txt does not list"
+fi
+pass "no ERROR in either container's log outside the allow list ($(find "$logs" -name "*.log" | wc -l) logs)"
+rm -rf "$work"
+printf '\nThe Docker install works from start to end.\n'

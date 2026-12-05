@@ -452,8 +452,101 @@ jobs:
         run: |
           for n in main fresh idle; do .github/test-stack/up.sh stop "$n"; done
 
+  # The Docker install's scripts and files: ShellCheck, the scripts' own
+  # tests, and the pins the image and the compose file must agree on
+  install-checks:
+    name: install scripts and files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - name: ShellCheck
+        run: |
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
+            koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
+            -x install/*.sh install/test/*.sh docker/entrypoint.sh docker/healthcheck.sh
+
+      - name: The scripts' tests
+        run: install/test/unit.sh
+
+      - name: The image builds the web app with the Node.js of .node-version
+        run: |
+          want=$(tr -d '[:space:]' < .node-version)
+          got=$(sed -n 's/^ARG NODE_VERSION=//p' docker/Dockerfile)
+          if [ "$got" != "$want" ]; then
+            echo "docker/Dockerfile has ARG NODE_VERSION=$got, .node-version says $want."
+            echo "Change both, and the node image's digest in the Dockerfile with them."
+            exit 1
+          fi
+
+      - name: compose.yml runs the Asterisk image of this checkout
+        run: |
+          want=$(docker/asterisk/ref.sh)
+          got=$(sed -n 's/.*ASTERISK_TAG:-\([^}]*\)}.*/\1/p' install/compose.yml)
+          if [ "$got" != "$want" ]; then
+            echo "install/compose.yml runs Asterisk $got, docker/asterisk/ref.sh says $want."
+            echo "Set the default of ASTERISK_TAG in install/compose.yml to $want."
+            exit 1
+          fi
+
+      - name: compose.yml reads
+        run: docker compose -f install/compose.yml config --quiet
+
+  # The Docker install from start to end on the runner, which has the
+  # host's ports to itself: install with --images-from, sign in, update,
+  # stop the server alone, start, uninstall (install/test/e2e.sh)
+  install:
+    name: docker install from start to end
+    # A system the installer supports (ubuntu-latest moved past them)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      # get.sh pulls the Asterisk image of this checkout's recipe, which
+      # the package keeps private until the first release
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Get the Asterisk image
+        id: asterisk
+        run: echo "image=$(docker/asterisk/get.sh)" >> "$GITHUB_OUTPUT"
+
+      - name: Build the server image
+        id: server
+        run: |
+          image=ghcr.io/neodeskapp/neopbx:$(tr -d '[:space:]' < VERSION)
+          docker build -f docker/Dockerfile --build-arg COMMIT="$(git rev-parse --short HEAD)" -t "$image" .
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Save both images as the installer loads them
+        env:
+          SERVER: ${{ steps.server.outputs.image }}
+          ASTERISK: ${{ steps.asterisk.outputs.image }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/images"
+          docker save -o "$RUNNER_TEMP/images/server.tar" "$SERVER"
+          docker save "$ASTERISK" | gzip > "$RUNNER_TEMP/images/asterisk.tar.gz"
+          ls -l "$RUNNER_TEMP/images"
+
+      - name: Install, sign in, update, stop the server, start, uninstall
+        run: sudo install/test/e2e.sh "$RUNNER_TEMP/images"
+
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, e2e]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, e2e, install-checks, install]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

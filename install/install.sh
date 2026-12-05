@@ -1,0 +1,237 @@
+#!/bin/bash
+#
+# NeoPBX installer for Debian 12 and 13 and Ubuntu 22.04 and 24.04. It
+# checks the system, installs Docker from Docker's own repository when it is
+# missing (after asking), and hands over to neopbx-docker.sh, which installs
+# NeoPBX on Docker Compose into /opt/neopbx. docs/install.md describes it.
+#
+#   sudo bash install/install.sh --images-from DIR   images made by docker save
+#   sudo bash install/install.sh --pull              images from ghcr.io (private for now)
+#   sudo bash install/install.sh --help
+#
+# NeoPBX has no release yet, so there is nothing to download and check here:
+# the script refuses to install a release until one exists with a signature
+# it can check (#121).
+
+if [ -z "${BASH_VERSION:-}" ]; then
+	echo "Run this script with bash: sudo bash $0" >&2
+	exit 1
+fi
+
+set -Eeuo pipefail
+
+VERSION="0.0.20"
+# The script's folder; the current one when it comes through a pipe
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd) || SCRIPT_DIR=$PWD
+
+# The fingerprint of Docker's repository key (docs.docker.com/engine/install)
+DOCKER_KEY_FINGERPRINT=9DC858229FC7DD38854AE2D88D81803C0EBFCD88
+
+MODE=release
+RELEASE=""
+ASSUME_YES=false
+ANY_OS=false
+PASS=()
+
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then
+	RED=$'\033[0;31m' GREEN=$'\033[0;32m' YELLOW=$'\033[0;33m' BOLD=$'\033[1m' NC=$'\033[0m'
+else
+	RED="" GREEN="" YELLOW="" BOLD="" NC=""
+fi
+
+say() { printf '%s\n' "$*"; }
+step() { printf '%s==>%s %s\n' "$BOLD" "$NC" "$*"; }
+ok() { printf '%sOK%s  %s\n' "$GREEN" "$NC" "$*"; }
+warn() { printf '%sWARNING:%s %s\n' "$YELLOW" "$NC" "$*" >&2; }
+die() {
+	printf '%sERROR:%s %s\n' "$RED" "$NC" "$1" >&2
+	shift
+	local line
+	for line in "$@"; do
+		printf '  %s\n' "$line" >&2
+	done
+	exit 1
+}
+
+usage() {
+	cat <<EOF
+NeoPBX installer $VERSION
+
+Usage: sudo bash install.sh [--images-from DIR | --pull] [options]
+
+Where the images come from:
+  --images-from DIR   Load the server's and Asterisk's images from tarballs made by
+                      docker save (*.tar, *.tar.gz) in DIR
+  --pull              Pull them from ghcr.io/neodeskapp. The packages are private until
+                      the first release: sign in first with docker login ghcr.io
+  --release VERSION   Install a release. There is none yet, so this is refused.
+
+Options:
+  --dir DIR           Install folder (default /opt/neopbx)
+  --no-setup          Leave the owner account to the console's first-run page
+  --owner NAME        User name of the owner account (default owner)
+  --timeout SECONDS   How long to wait for the containers to be healthy (default 240)
+  --yes, -y           Answer yes to every question (installing Docker too)
+  --any-os            Go on on a system other than Debian 12/13 or Ubuntu 22.04/24.04
+EOF
+}
+
+parse_args() {
+	while [ $# -gt 0 ]; do
+		case "$1" in
+		--images-from)
+			MODE=images
+			PASS+=(--images-from "$(cd "${2:?--images-from needs a folder}" && pwd)")
+			shift
+			;;
+		--pull) MODE=pull PASS+=(--pull) ;;
+		--release)
+			MODE=release
+			if [ $# -gt 1 ] && [ "${2#-}" = "$2" ]; then
+				RELEASE=$2
+				shift
+			fi
+			;;
+		--dir | --owner | --timeout)
+			PASS+=("$1" "${2:?$1 needs a value}")
+			shift
+			;;
+		--no-setup) PASS+=(--no-setup) ;;
+		--yes | -y) ASSUME_YES=true PASS+=(--yes) ;;
+		--any-os) ANY_OS=true ;;
+		--help | -h)
+			usage
+			exit 0
+			;;
+		*) die "Unknown argument: $1" "install.sh --help lists the options." ;;
+		esac
+		shift
+	done
+}
+
+ask() {
+	[ "$ASSUME_YES" = true ] && return 0
+	if ! (: </dev/tty) 2>/dev/null; then
+		warn "$1 There is no terminal to answer on; pass --yes to agree."
+		return 1
+	fi
+	local answer
+	printf '%s [y/N] ' "$1" >/dev/tty
+	read -r answer </dev/tty || answer=""
+	case "$answer" in y | Y | yes | Yes | YES) return 0 ;; esac
+	return 1
+}
+
+# check_os FILE: Debian 12 or 13, Ubuntu 22.04 or 24.04, from os-release
+check_os() {
+	local file=${1:-/etc/os-release} id="" version="" name=""
+	[ -r "$file" ] || die "$file is missing, so this system is not one the installer knows."
+	id=$(sed -n 's/^ID=//p' "$file" | tr -d '"')
+	version=$(sed -n 's/^VERSION_ID=//p' "$file" | tr -d '"')
+	name=$(sed -n 's/^PRETTY_NAME=//p' "$file" | tr -d '"')
+	case "$id $version" in
+	"debian 12" | "debian 13" | "ubuntu 22.04" | "ubuntu 24.04")
+		ok "System: ${name:-$id $version}"
+		return 0
+		;;
+	esac
+	if [ "$ANY_OS" = true ]; then
+		warn "${name:-$id $version} is not Debian 12/13 or Ubuntu 22.04/24.04; going on (--any-os)."
+		return 0
+	fi
+	die "NeoPBX installs on Debian 12 and 13 and Ubuntu 22.04 and 24.04, not on ${name:-$id $version}." \
+		"To try anyway: --any-os"
+}
+
+# install_release would download a release and check it. There is no
+# release and no signing key yet, so it refuses.
+install_release() {
+	# OPEN (#121): once a release and the release signing key exist, download
+	# the release's SHA256SUMS and SHA256SUMS.sig, check the signature with
+	# the public key in this script, check every downloaded file against
+	# SHA256SUMS, and pull the images by the digests the release names.
+	die "NeoPBX has no release yet, and no signing key to check one with, so this script cannot install ${RELEASE:-a release}." \
+		"To try NeoPBX now, use images you have: --images-from DIR (tarballs made by docker save)," \
+		"or pull the builds of main from the private packages after docker login ghcr.io: --pull"
+}
+
+apt_install() {
+	DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends "$@" >/dev/null
+}
+
+# install_docker installs Docker Engine and the compose plugin from Docker's
+# apt repository, after checking the repository key's fingerprint.
+install_docker() {
+	command -v apt-get >/dev/null 2>&1 || die "apt-get is missing; install Docker by hand: https://docs.docker.com/engine/install/"
+	local id codename arch key
+	id=$(sed -n 's/^ID=//p' /etc/os-release | tr -d '"')
+	codename=$(sed -n 's/^VERSION_CODENAME=//p' /etc/os-release | tr -d '"')
+	arch=$(dpkg --print-architecture)
+	step "Installing Docker from Docker's repository (download.docker.com)"
+	apt-get update -q >/dev/null
+	apt_install ca-certificates curl gnupg
+	install -m 0755 -d /etc/apt/keyrings
+	key=/etc/apt/keyrings/docker.asc
+	curl -fsSL "https://download.docker.com/linux/$id/gpg" -o "$key.new" ||
+		die "Could not download Docker's repository key."
+	if ! grep -q "^fpr:::::::::$DOCKER_KEY_FINGERPRINT:" <<<"$(gpg --show-keys --with-colons "$key.new" 2>/dev/null)"; then
+		rm -f "$key.new"
+		die "Docker's repository key does not have the fingerprint $DOCKER_KEY_FINGERPRINT."
+	fi
+	mv "$key.new" "$key"
+	chmod a+r "$key"
+	printf 'deb [arch=%s signed-by=%s] https://download.docker.com/linux/%s %s stable\n' \
+		"$arch" "$key" "$id" "$codename" >/etc/apt/sources.list.d/docker.list
+	apt-get update -q >/dev/null
+	apt_install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+	systemctl enable --now docker >/dev/null 2>&1 || true
+	docker info >/dev/null 2>&1 || die "Docker was installed but does not answer." "Look: systemctl status docker"
+	ok "Docker $(docker version --format '{{.Server.Version}}') with Compose $(docker compose version --short)"
+}
+
+check_docker() {
+	if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+		docker info >/dev/null 2>&1 || die "Docker does not answer." "Start it: systemctl start docker"
+		ok "Docker $(docker version --format '{{.Server.Version}}' 2>/dev/null) with Compose $(docker compose version --short)"
+		return
+	fi
+	if command -v docker >/dev/null 2>&1; then
+		die "Docker is installed but its compose plugin is missing." \
+			"Install it: apt-get install docker-compose-plugin (Docker's repository)" \
+			"or apt-get install docker-compose-v2 (Ubuntu's packages)."
+	fi
+	ask "Docker is missing. Install Docker Engine and its compose plugin from Docker's repository?" ||
+		die "NeoPBX needs Docker." "Install it: https://docs.docker.com/engine/install/"
+	install_docker
+}
+
+check_curl() {
+	command -v curl >/dev/null 2>&1 && return
+	ask "curl is missing; the installer needs it to make the owner account. Install it?" ||
+		die "Install curl and run the installer again."
+	apt-get update -q >/dev/null
+	apt_install ca-certificates curl
+}
+
+main() {
+	parse_args "$@"
+	say "${BOLD}NeoPBX installer $VERSION${NC}"
+	if [ "$MODE" = release ]; then
+		install_release
+	fi
+	[ "$(id -u)" = 0 ] || die "Run the installer as root: sudo bash $0 $*"
+	check_os /etc/os-release
+	check_curl
+	check_docker
+	local manager="$SCRIPT_DIR/neopbx-docker.sh"
+	if [ ! -f "$manager" ] || [ ! -f "$SCRIPT_DIR/compose.yml" ]; then
+		die "neopbx-docker.sh and compose.yml are not next to this script." \
+			"Run it from a checkout of github.com/neodeskapp/neopbx: sudo bash install/install.sh ..."
+	fi
+	exec bash "$manager" install "${PASS[@]}"
+}
+
+# Sourced by the tests: functions only
+if [ "${BASH_SOURCE[0]:-$0}" = "$0" ]; then
+	main "$@"
+fi

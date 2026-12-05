@@ -1,0 +1,157 @@
+# Builds the server image ghcr.io/neodeskapp/neopbx for amd64 and arm64
+# (docker/Dockerfile) and, on main, publishes it as one multi-arch image
+# with three tags:
+#
+# - dev: the newest build of main
+# - the product version in VERSION, e.g. 0.0.13, which install/compose.yml
+#   of the same commit names
+# - sha-<commit>
+#
+# There is no "latest" tag: it waits for the first release.
+#
+# Version Bump dispatches this workflow on main after it pushed the bump
+# commit, so the image carries the version of the commit it was built from.
+# A push to main starts nothing here: the feature commit would carry the
+# version before the bump, and the bump commit, pushed with the workflow
+# token, starts no workflow by its push.
+#
+# By hand, on any branch: gh workflow run docker-publish.yml --ref <branch>
+# Only main writes to the registry; other branches build and push nothing.
+name: Docker publish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/neodeskapp/neopbx
+  DOCKER_BUILD_RECORD_UPLOAD: false
+
+jobs:
+  build:
+    name: build ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - name: Name the build
+        id: meta
+        run: |
+          {
+            echo "version=$(tr -d '[:space:]' < VERSION)"
+            echo "commit=$(git rev-parse --short=12 HEAD)"
+            echo "date=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      # Other branches read the layer cache too
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build, and on main push by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: image
+          platforms: linux/${{ matrix.arch }}
+          outputs: >-
+            ${{ github.ref == 'refs/heads/main' &&
+                format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', env.IMAGE) ||
+                'type=cacheonly' }}
+          labels: |
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          build-args: |
+            COMMIT=${{ steps.meta.outputs.commit }}
+            BUILD_DATE=${{ steps.meta.outputs.date }}
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache-${{ matrix.arch }}
+          cache-to: >-
+            ${{ github.ref == 'refs/heads/main' &&
+                format('type=registry,ref={0}:buildcache-{1},mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true', env.IMAGE, matrix.arch) || '' }}
+
+      - name: Keep the digest
+        if: github.ref == 'refs/heads/main'
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          test -n "$DIGEST"
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: digest-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    name: publish the image
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: digest-*
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag the multi-arch image dev, the version and the commit
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          commit=$(git rev-parse --short=12 HEAD)
+          cd "$RUNNER_TEMP/digests"
+          sources=()
+          for d in *; do sources+=("$IMAGE@sha256:$d"); done
+          test "${#sources[@]}" = 2
+          docker buildx imagetools create -t "$IMAGE:dev" -t "$IMAGE:$version" -t "$IMAGE:sha-$commit" "${sources[@]}"
+          docker buildx imagetools inspect "$IMAGE:$version"
+          {
+            echo "Published $IMAGE:$version (also dev and sha-$commit)."
+            echo ""
+            echo "The package is private until the first release; docs/install.md says how to install from it."
+          } >> "$GITHUB_STEP_SUMMARY"
