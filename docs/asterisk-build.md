@@ -42,13 +42,13 @@ The recipe ref is the Asterisk version and the first 12 hex digits of a hash ove
 such a change does. Other jobs call `get.sh` (after `docker login ghcr.io`) to get exactly the image
 their checkout describes.
 
-Build times for a cold build (no layer cache):
+Build times of a cold build (no layer cache), tarball and image:
 
 | Where | Time |
 |---|---|
 | t3vm, 12 cores | 6 min 40 s (apt 1.5 min, compile 4 min) |
-| GitHub runner, amd64, 4 cores | see the pull request that added this page |
-| GitHub runner, arm64, 4 cores | see the pull request that added this page |
+| GitHub runner `ubuntu-24.04` (amd64) | 3 min 40 s |
+| GitHub runner `ubuntu-24.04-arm` (arm64) | 3 min |
 
 With the layer cache a change to the module list rebuilds only the compile step. A change to a
 test or to the docs rebuilds nothing.

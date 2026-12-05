@@ -173,6 +173,8 @@ jobs:
     name: asterisk build and smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: false
     permissions:
       contents: read
       packages: read
