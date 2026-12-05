@@ -19,6 +19,7 @@ program. The full licence texts ship in each module's source.
 | github.com/dustin/go-humanize, github.com/mattn/go-isatty, github.com/ncruces/go-strftime | MIT | Parts of modernc.org/sqlite |
 | github.com/google/uuid, github.com/remyoudompheng/bigfft | BSD-3-Clause | Parts of modernc.org/sqlite |
 | golang.org/x/sync, golang.org/x/sys, golang.org/x/term, golang.org/x/text | BSD-3-Clause | Go's extended packages; x/term reads a token from the terminal without showing it |
+| golang.org/x/crypto (only its package acme) | BSD-3-Clause | The ACME client (RFC 8555) for Let's Encrypt and other directories |
 
 ## Go modules of the phone farm
 
