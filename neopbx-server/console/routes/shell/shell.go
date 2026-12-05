@@ -8,22 +8,23 @@ package shell
 import (
 	_ "embed"
 	"encoding/json"
-	"io/fs"
 	"net/http"
 	"strings"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/branding"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
-	"github.com/neodeskapp/neopbx/neopbx-server/console/static"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/serversettings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
 )
 
 // bootHead is web-ui/boot/console-boot.js; a test keeps the two the same.
@@ -34,21 +35,21 @@ var bootHead string
 // PublicPaths are the console pages that work without a session.
 var PublicPaths = []string{"/login", "/setup", "/error", "/set-password"}
 
-// AppName is the product's name until branding sets another.
-const AppName = "NeoPBX"
-
 type handlers struct {
-	d        *kit.Deps
-	a        *authn.Service
-	palettes map[string]json.RawMessage
+	d     *kit.Deps
+	a     *authn.Service
+	brand *branding.Service
 }
 
-// Register adds the group's routes and the console's events socket.
-func Register(d *kit.Deps, a *authn.Service) {
-	h := &handlers{d: d, a: a, palettes: loadPalettes(d)}
+// Register adds the group's routes and the console's events socket. brand
+// is the console's appearance.
+func Register(d *kit.Deps, a *authn.Service, brand *branding.Service) {
+	h := &handlers{d: d, a: a, brand: brand}
 	d.Router.Get("/console-boot.js", h.boot)
 	d.Router.Get("/css/branding.css", h.brandingCSS)
 	d.Router.Get("/branding/favicon.svg", h.favicon)
+	d.Router.Get("/branding/logo", h.logo(branding.KindLogo))
+	d.Router.Get("/branding/logo-dark", h.logo(branding.KindLogoDark))
 	d.Router.Get("/api/console/bootstrap", h.bootstrap, d.RequireAuth)
 	d.Router.Get("/api/console/strings/{lang}", h.strings)
 	d.Router.Put("/api/console/language", h.language)
@@ -64,42 +65,13 @@ func Register(d *kit.Deps, a *authn.Service) {
 	}
 }
 
-// loadPalettes reads the console's two palettes from the static files;
-// nil palettes mean the defaults of tokens.css.
-func loadPalettes(d *kit.Deps) map[string]json.RawMessage {
-	dir := ""
-	if d.Config != nil {
-		dir = d.Config.StaticDir
+// themeMode is the theme a request shows: the signed-in account's own,
+// else the console's default.
+func (h *handlers) themeMode(r *http.Request, set branding.Settings) string {
+	if p := authn.From(r); p != nil && branding.ValidThemeMode(p.Account.Theme) {
+		return p.Account.Theme
 	}
-	tree, err := static.Files(dir)
-	if err != nil {
-		return nil
-	}
-	raw, err := fs.ReadFile(static.Sub(tree, "config"), "theme-palettes.json")
-	if err != nil {
-		return nil
-	}
-	var p map[string]json.RawMessage
-	if json.Unmarshal(raw, &p) != nil {
-		return nil
-	}
-	return p
-}
-
-type palettes struct {
-	Light json.RawMessage `json:"light"`
-	Dark  json.RawMessage `json:"dark"`
-}
-
-func (h *handlers) palettePair() palettes {
-	p := palettes{Light: json.RawMessage("null"), Dark: json.RawMessage("null")}
-	if v, ok := h.palettes["light"]; ok {
-		p.Light = v
-	}
-	if v, ok := h.palettes["dark"]; ok {
-		p.Dark = v
-	}
-	return p
+	return set.ShownThemeMode()
 }
 
 // rtl reports a language written right to left.
@@ -128,24 +100,35 @@ func (h *handlers) stringsURL(code string) string {
 }
 
 type bootObject struct {
-	Lang             string   `json:"lang"`
-	Dir              string   `json:"dir"`
-	ThemeMode        string   `json:"theme_mode"`
-	Palettes         palettes `json:"palettes"`
-	BrandingRevision string   `json:"branding_revision"`
-	AppName          string   `json:"app_name"`
-	SignedIn         bool     `json:"signed_in"`
-	StringsURL       string   `json:"strings_url"`
-	PublicPaths      []string `json:"public_paths"`
+	Lang             string            `json:"lang"`
+	Dir              string            `json:"dir"`
+	ThemeMode        string            `json:"theme_mode"`
+	Palettes         branding.Palettes `json:"palettes"`
+	BrandingRevision string            `json:"branding_revision"`
+	AppName          string            `json:"app_name"`
+	ServerName       string            `json:"server_name"`
+	LogoURL          string            `json:"logo_url"`
+	LogoDarkURL      string            `json:"logo_dark_url"`
+	SignedIn         bool              `json:"signed_in"`
+	StringsURL       string            `json:"strings_url"`
+	PublicPaths      []string          `json:"public_paths"`
 }
 
 // boot answers the boot script: the head, the boot object, ");". Every
 // "<" of the JSON is written <, as encoding/json does.
 func (h *handlers) boot(w http.ResponseWriter, r *http.Request) {
 	lang := kit.Lang(r)
+	st := h.brand.State()
+	gen, err := serversettings.Read(r.Context(), h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "boot object", err)
+		return
+	}
 	obj := bootObject{
-		Lang: lang, Dir: dir(lang), ThemeMode: "system", Palettes: h.palettePair(), BrandingRevision: "1",
-		AppName: AppName, SignedIn: authn.CookieSession(r), StringsURL: h.stringsURL(lang), PublicPaths: PublicPaths,
+		Lang: lang, Dir: dir(lang), ThemeMode: h.themeMode(r, st.Settings), Palettes: st.Palettes, BrandingRevision: st.Revision,
+		AppName: st.Settings.ShownAppName(), ServerName: gen.ServerName, LogoURL: st.FileURL(branding.KindLogo),
+		LogoDarkURL: st.FileURL(branding.KindLogoDark), SignedIn: authn.CookieSession(r), StringsURL: h.stringsURL(lang),
+		PublicPaths: PublicPaths,
 	}
 	body, err := json.Marshal(obj)
 	if err != nil {
@@ -172,7 +155,7 @@ type langInfo struct {
 	Available  []language `json:"available"`
 }
 
-type branding struct {
+type brandingInfo struct {
 	AppName        string `json:"app_name"`
 	AppDescription string `json:"app_description"`
 	ThemeMode      string `json:"theme_mode"`
@@ -197,6 +180,7 @@ type bootUser struct {
 	PreferredLanguage *string         `json:"preferred_language"`
 	AvatarVersion     *string         `json:"avatar_version"`
 	Accessibility     json.RawMessage `json:"accessibility"`
+	Theme             string          `json:"theme"`
 	TimeZone          string          `json:"time_zone"`
 	Formats           string          `json:"formats"`
 	Clock             string          `json:"clock"`
@@ -219,23 +203,22 @@ type bootstrap struct {
 	IsOwner        bool                 `json:"is_owner"`
 	Nav            []access.NavSection  `json:"nav"`
 	Lang           langInfo             `json:"lang"`
-	Branding       branding             `json:"branding"`
-	Palettes       palettes             `json:"palettes"`
+	Branding       brandingInfo         `json:"branding"`
+	Palettes       branding.Palettes    `json:"palettes"`
 	SessionPolicy  sessionPolicy        `json:"session_policy"`
 	CSRFToken      string               `json:"csrf_token"`
 	AppVersion     string               `json:"app_version"`
 	ServerTimeZone string               `json:"server_time_zone"`
+	ServerName     string               `json:"server_name"`
+	DefaultFormats string               `json:"default_formats"`
+	DefaultClock   string               `json:"default_clock"`
 	FormatsLocales []string             `json:"formats_locales"`
 	Impersonation  *impersonationBanner `json:"impersonation"`
 }
 
 // FormatsLocales are the formats an account may pick for dates and
 // numbers.
-var FormatsLocales = []string{
-	"ar-SA", "cs-CZ", "da-DK", "de-AT", "de-CH", "de-DE", "en-AU", "en-GB", "en-US", "es-ES", "es-MX", "fi-FI",
-	"fr-CH", "fr-FR", "hi-IN", "hu-HU", "id-ID", "it-IT", "ja-JP", "ko-KR", "nb-NO", "nl-NL", "pl-PL", "pt-BR",
-	"pt-PT", "ro-RO", "sv-SE", "th-TH", "tr-TR", "uk-UA", "vi-VN", "zh-CN", "zh-TW",
-}
+var FormatsLocales = serversettings.FormatsLocales
 
 // mainRole is the role the console shows for an account: its system role,
 // else its highest department role.
@@ -265,7 +248,7 @@ func (h *handlers) bootstrap(w http.ResponseWriter, r *http.Request) {
 	user := bootUser{
 		ID: routeutil.IDText(a.ID), Username: a.Username, DisplayName: a.DisplayName(), Role: role,
 		RoleLabel: routeutil.RoleLabel(ctx, r, h.d.Store, role), Accessibility: json.RawMessage("null"),
-		TimeZone: a.TimeZone, Formats: a.Formats, Clock: a.Clock,
+		Theme: a.Theme, TimeZone: a.TimeZone, Formats: a.Formats, Clock: a.Clock,
 	}
 	if a.Language != "" {
 		l := a.Language
@@ -280,20 +263,28 @@ func (h *handlers) bootstrap(w http.ResponseWriter, r *http.Request) {
 		available = append(available, language{Code: l.Code, Name: l.Name, Native: l.NativeName, Flag: l.Code, RTL: l.RTL})
 	}
 	idle, maxAge, _ := signin.Policy(set, p.Session)
+	gen, err := serversettings.Read(ctx, h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
+	st := h.brand.State()
 	out := bootstrap{
 		User: user, Permissions: p.Grants.Permissions(), IsOwner: p.Grants.Owner,
-		Nav:           access.Nav(p.Grants, func(key string) string { return kit.T(r, key, nil) }),
-		Lang:          langInfo{Code: lang, Dir: dir(lang), StringsURL: h.stringsURL(lang), Available: available},
-		Branding:      branding{AppName: AppName, ThemeMode: "system", Revision: "1"},
-		Palettes:      h.palettePair(),
+		Nav:  access.Nav(p.Grants, func(key string) string { return kit.T(r, key, nil) }),
+		Lang: langInfo{Code: lang, Dir: dir(lang), StringsURL: h.stringsURL(lang), Available: available},
+		Branding: brandingInfo{
+			AppName: st.Settings.ShownAppName(), AppDescription: st.Settings.AppDescription, ThemeMode: st.Settings.ShownThemeMode(),
+			LogoURL: st.FileURL(branding.KindLogo), LogoDarkURL: st.FileURL(branding.KindLogoDark), FooterText: st.Settings.FooterText,
+			Revision: st.Revision,
+		},
+		Palettes:      st.Palettes,
 		SessionPolicy: sessionPolicy{IdleTimeoutMS: idle, WarnBeforeMS: 60_000, MaxAgeMS: maxAge},
-		CSRFToken:     kit.CSRFToken(r), AppVersion: h.d.Version, ServerTimeZone: "UTC", FormatsLocales: FormatsLocales,
+		CSRFToken:     kit.CSRFToken(r), AppVersion: h.d.Version, ServerTimeZone: serverzone.Name(),
+		ServerName: gen.ServerName, DefaultFormats: gen.DefaultFormats, DefaultClock: gen.DefaultClock, FormatsLocales: FormatsLocales,
 	}
 	if out.Permissions == nil {
 		out.Permissions = []string{}
-	}
-	if h.d.Config != nil && h.d.Config.TimeZone != nil {
-		out.ServerTimeZone = h.d.Config.TimeZone.String()
 	}
 	if !p.Grants.Owner {
 		policy := access.Panel(p.Grants)

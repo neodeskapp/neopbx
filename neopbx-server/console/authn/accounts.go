@@ -52,11 +52,14 @@ type Account struct {
 	TOTPLastStep       int64
 	RecoveryCodes      string
 	Accessibility      string
-	LastSignInAt       httpx.Time
-	LastSignInIP       string
-	DisabledAt         httpx.Time
-	CreatedAt          httpx.Time
-	UpdatedAt          httpx.Time
+	// Theme is the account's own theme: "" follows the console's default,
+	// else light, dark or system.
+	Theme        string
+	LastSignInAt httpx.Time
+	LastSignInIP string
+	DisabledAt   httpx.Time
+	CreatedAt    httpx.Time
+	UpdatedAt    httpx.Time
 }
 
 // DisplayName is the first and last name, else the username.
@@ -69,7 +72,7 @@ func (a Account) DisplayName() string {
 
 const accountColumns = `id, username, email, first_name, last_name, language, time_zone, formats, clock, status,
 	identity_source, external_id, system_role, password_hash, password_changed_at, second_factor, totp_secret,
-	totp_pending_secret, totp_last_step, recovery_codes, accessibility, last_sign_in_at, last_sign_in_ip,
+	totp_pending_secret, totp_last_step, recovery_codes, accessibility, theme, last_sign_in_at, last_sign_in_ip,
 	disabled_at, created_at, updated_at, identity_provider_id`
 
 func scanAccount(s interface{ Scan(...any) error }) (Account, error) {
@@ -77,7 +80,7 @@ func scanAccount(s interface{ Scan(...any) error }) (Account, error) {
 	var provider sql.NullInt64
 	err := s.Scan(&a.ID, &a.Username, &a.Email, &a.FirstName, &a.LastName, &a.Language, &a.TimeZone, &a.Formats,
 		&a.Clock, &a.Status, &a.IdentitySource, &a.ExternalID, &a.SystemRole, &a.PasswordHash, &a.PasswordChangedAt,
-		&a.SecondFactor, &a.TOTPSecret, &a.TOTPPending, &a.TOTPLastStep, &a.RecoveryCodes, &a.Accessibility,
+		&a.SecondFactor, &a.TOTPSecret, &a.TOTPPending, &a.TOTPLastStep, &a.RecoveryCodes, &a.Accessibility, &a.Theme,
 		&a.LastSignInAt, &a.LastSignInIP, &a.DisabledAt, &a.CreatedAt, &a.UpdatedAt, &provider)
 	a.IdentityProviderID = provider.Int64
 	return a, err

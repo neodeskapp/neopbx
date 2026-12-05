@@ -40,9 +40,8 @@ export function writeJsonPref(key: string, value: unknown): void {
 	writePref(key, JSON.stringify(value));
 }
 
-/** Keys the console uses. /console-boot.js reads theme, a11y and sidebarWidth with the same names. */
+/** Keys the console uses. /console-boot.js reads a11y and sidebarWidth with the same names. The theme is the account's (PATCH /api/me), not the browser's. */
 export const PREF = {
-	theme: 'neopbx_theme_choice',
 	a11y: 'neopbx_accessibility',
 	sidebarWidth: 'neopbx_sidebar_width',
 	lang: 'neopbx_lang',

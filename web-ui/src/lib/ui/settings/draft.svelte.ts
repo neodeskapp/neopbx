@@ -172,6 +172,8 @@ export class SettingsDraft<T extends Values = Values> {
 			const kept = err instanceof PartlySaved ? err.saved : null;
 			this.lastSaved = kept ? changes.filter((c) => kept.includes(c.field)) : [];
 			if (kept) this.commit([...kept]);
+			// A cancelled step-up: the person chose not to go on
+			if (err instanceof Error && err.name === 'StepUpCancelled') return false;
 			this.error =
 				err instanceof Error && err.message
 					? err.message

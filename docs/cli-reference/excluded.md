@@ -55,6 +55,8 @@ Starts a sign-in through a provider in the browser; neopbx oidc options lists th
 The console's colours and icon, which every page of the web console loads in the browser.
 
 - `GET /branding/favicon.svg`
+- `GET /branding/logo`
+- `GET /branding/logo-dark`
 - `GET /css/branding.css`
 
 The console's idle warning reads its browser session here; a token has no session. neopbx whoami checks the token.

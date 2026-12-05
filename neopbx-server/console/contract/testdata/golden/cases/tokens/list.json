@@ -41,7 +41,7 @@
     "receptionist",
     "group_admin",
     "manager",
-    "system_admin"
+    "owner"
    ],
    "status": 200,
    "headers": {
@@ -75,7 +75,7 @@
   },
   {
    "roles": [
-    "owner"
+    "system_admin"
    ],
    "status": 200,
    "headers": {
@@ -106,15 +106,14 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
-        "name": "Identity script",
+        "name": "Settings script",
         "permissions": [
-         "integration.edit",
-         "integration.view"
+         "server.config"
         ],
         "read_only": false,
         "revoked_at": "<time>",
         "user_id": "<id>",
-        "username": "e2e_owner"
+        "username": "e2e_system_admin"
        }
       ],
       "limit": 50,

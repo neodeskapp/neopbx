@@ -95,6 +95,7 @@
       "status": "active",
       "system_role": "",
       "system_role_label": "",
+      "theme": "",
       "time_zone": "",
       "updated_at": "<time>",
       "username": "e2e_user"
@@ -158,6 +159,7 @@
       "status": "active",
       "system_role": "",
       "system_role_label": "",
+      "theme": "",
       "time_zone": "",
       "updated_at": "<time>",
       "username": "e2e_receptionist"
@@ -221,6 +223,7 @@
       "status": "active",
       "system_role": "",
       "system_role_label": "",
+      "theme": "",
       "time_zone": "",
       "updated_at": "<time>",
       "username": "e2e_group_admin"
@@ -284,6 +287,7 @@
       "status": "active",
       "system_role": "",
       "system_role_label": "",
+      "theme": "",
       "time_zone": "",
       "updated_at": "<time>",
       "username": "e2e_manager"
@@ -347,6 +351,7 @@
       "status": "active",
       "system_role": "system_admin",
       "system_role_label": "System admin",
+      "theme": "",
       "time_zone": "",
       "updated_at": "<time>",
       "username": "e2e_system_admin"
@@ -410,6 +415,7 @@
       "status": "active",
       "system_role": "owner",
       "system_role_label": "Owner",
+      "theme": "",
       "time_zone": "",
       "updated_at": "<time>",
       "username": "e2e_owner"

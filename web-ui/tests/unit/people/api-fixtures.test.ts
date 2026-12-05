@@ -12,7 +12,7 @@ import path from 'node:path';
 import * as v from 'valibot';
 import { describe, expect, test } from 'vitest';
 import { wrapped } from '../../../src/lib/api/client.ts';
-import { answerSchema, check, type Json } from '../helpers/openapi.ts';
+import { answerSchema, check, fixtureOf, type Json } from '../helpers/openapi.ts';
 import { AccountSettings } from '../../../src/lib/api/accountSettings.ts';
 import { AuditPage } from '../../../src/lib/api/audit.ts';
 import { LdapSettings, OidcProviderPage, SignInOptions } from '../../../src/lib/api/identity.ts';
@@ -29,6 +29,11 @@ import {
 	UserCreated,
 	UserPage
 } from '../../../src/lib/api/users.ts';
+
+const root = path.resolve(__dirname, '../../..');
+/** A fixture of tests/fixtures/accounts, or of another folder when the name has one ("identity/ldap") */
+const fixture = (name: string): Json =>
+	name.includes('/') ? fixtureOf('.')(name) : fixtureOf('accounts')(name);
 
 /** fixture, operation, and the schema the console reads it with */
 const CASES: [string, string, string, v.GenericSchema][] = [
@@ -60,16 +65,6 @@ const CASES: [string, string, string, v.GenericSchema][] = [
 	['identity/ldap', 'get', '/api/settings/ldap', LdapSettings],
 	['identity/sign-in-options', 'get', '/api/auth/sign-in-options', SignInOptions]
 ];
-
-const root = path.resolve(__dirname, '../../..');
-/** A fixture of tests/fixtures/accounts, or of another folder when the name has one ("identity/ldap") */
-const fixture = (name: string): Json =>
-	JSON.parse(
-		fs.readFileSync(
-			path.join(root, 'tests/fixtures', name.includes('/') ? '' : 'accounts', `${name}.json`),
-			'utf8'
-		)
-	) as Json;
 
 describe('the fixtures of the people pages', () => {
 	test.each(CASES)('%s has the shape of %s %s in openapi.json', (name, method, route) => {

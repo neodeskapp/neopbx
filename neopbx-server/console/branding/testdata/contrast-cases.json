@@ -1,0 +1,263 @@
+[
+  {
+    "name": "built-in light",
+    "theme": "light",
+    "palette": {
+      "accentBlue": "#1b62cf",
+      "accentGreen": "#1c793b",
+      "accentPurple": "#4a5a62",
+      "accentRed": "#b3261e",
+      "accentYellow": "#875b00",
+      "bgElevated": "#ffffff",
+      "bgPrimary": "#ffffff",
+      "bgSecondary": "#f3f4f4",
+      "bgTertiary": "#e8ebeb",
+      "borderPrimary": "#7e888b",
+      "borderSecondary": "#dde1e2",
+      "textPrimary": "#1b1e1f",
+      "textSecondary": "#566064"
+    },
+    "accent": "",
+    "problems": []
+  },
+  {
+    "name": "built-in dark",
+    "theme": "dark",
+    "palette": {
+      "accentBlue": "#58a6ff",
+      "accentGreen": "#72c98c",
+      "accentPurple": "#a9bcc4",
+      "accentRed": "#ff8f80",
+      "accentYellow": "#e3b85a",
+      "bgElevated": "#1f2323",
+      "bgPrimary": "#141616",
+      "bgSecondary": "#1b1e1e",
+      "bgTertiary": "#262a2a",
+      "borderPrimary": "#6a7474",
+      "borderSecondary": "#2c3131",
+      "textPrimary": "#e4e7e7",
+      "textSecondary": "#a3abad"
+    },
+    "accent": "",
+    "problems": []
+  },
+  {
+    "name": "pale secondary text",
+    "theme": "light",
+    "palette": {
+      "accentBlue": "#1b62cf",
+      "accentGreen": "#1c793b",
+      "accentPurple": "#4a5a62",
+      "accentRed": "#b3261e",
+      "accentYellow": "#875b00",
+      "bgElevated": "#ffffff",
+      "bgPrimary": "#ffffff",
+      "bgSecondary": "#f3f4f4",
+      "bgTertiary": "#e8ebeb",
+      "borderPrimary": "#7e888b",
+      "borderSecondary": "#dde1e2",
+      "textPrimary": "#1b1e1f",
+      "textSecondary": "#9aa3a6"
+    },
+    "accent": "",
+    "problems": [
+      "--text-muted on --accent-tint",
+      "--text-muted on --bg",
+      "--text-muted on --bg-float",
+      "--text-muted on --bg-subtle",
+      "--text-muted on --hover"
+    ]
+  },
+  {
+    "name": "faint borders",
+    "theme": "light",
+    "palette": {
+      "accentBlue": "#1b62cf",
+      "accentGreen": "#1c793b",
+      "accentPurple": "#4a5a62",
+      "accentRed": "#b3261e",
+      "accentYellow": "#875b00",
+      "bgElevated": "#ffffff",
+      "bgPrimary": "#ffffff",
+      "bgSecondary": "#f3f4f4",
+      "bgTertiary": "#e8ebeb",
+      "borderPrimary": "#d0d4d6",
+      "borderSecondary": "#dde1e2",
+      "textPrimary": "#1b1e1f",
+      "textSecondary": "#566064"
+    },
+    "accent": "",
+    "problems": [
+      "--border on --bg",
+      "--border on --bg-float",
+      "--border on --bg-subtle",
+      "--border on --hover"
+    ]
+  },
+  {
+    "name": "dark red on dark",
+    "theme": "dark",
+    "palette": {
+      "accentBlue": "#58a6ff",
+      "accentGreen": "#72c98c",
+      "accentPurple": "#a9bcc4",
+      "accentRed": "#7a2a22",
+      "accentYellow": "#e3b85a",
+      "bgElevated": "#1f2323",
+      "bgPrimary": "#141616",
+      "bgSecondary": "#1b1e1e",
+      "bgTertiary": "#262a2a",
+      "borderPrimary": "#6a7474",
+      "borderSecondary": "#2c3131",
+      "textPrimary": "#e4e7e7",
+      "textSecondary": "#a3abad"
+    },
+    "accent": "",
+    "problems": [
+      "--danger on --bg",
+      "--danger on --bg-float",
+      "--danger on --bg-subtle",
+      "--danger on --hover"
+    ]
+  },
+  {
+    "name": "grey panels on dark",
+    "theme": "dark",
+    "palette": {
+      "accentBlue": "#58a6ff",
+      "accentGreen": "#72c98c",
+      "accentPurple": "#a9bcc4",
+      "accentRed": "#ff8f80",
+      "accentYellow": "#e3b85a",
+      "bgElevated": "#1f2323",
+      "bgPrimary": "#141616",
+      "bgSecondary": "#5a6060",
+      "bgTertiary": "#262a2a",
+      "borderPrimary": "#6a7474",
+      "borderSecondary": "#2c3131",
+      "textPrimary": "#e4e7e7",
+      "textSecondary": "#a3abad"
+    },
+    "accent": "",
+    "problems": [
+      "--accent on --bg-subtle",
+      "--border on --bg-subtle",
+      "--danger on --bg-subtle",
+      "--focus on --bg-subtle",
+      "--info on --bg-subtle",
+      "--series-1 on --bg-subtle",
+      "--series-2 on --bg-subtle",
+      "--series-3 on --bg-subtle",
+      "--success on --bg-subtle",
+      "--text-muted on --bg-subtle",
+      "--warning on --bg-subtle"
+    ]
+  },
+  {
+    "name": "pale accent",
+    "theme": "light",
+    "palette": {
+      "accentBlue": "#1b62cf",
+      "accentGreen": "#1c793b",
+      "accentPurple": "#4a5a62",
+      "accentRed": "#b3261e",
+      "accentYellow": "#875b00",
+      "bgElevated": "#ffffff",
+      "bgPrimary": "#ffffff",
+      "bgSecondary": "#f3f4f4",
+      "bgTertiary": "#e8ebeb",
+      "borderPrimary": "#7e888b",
+      "borderSecondary": "#dde1e2",
+      "textPrimary": "#1b1e1f",
+      "textSecondary": "#566064"
+    },
+    "accent": "#7fb2ff",
+    "problems": [
+      "--accent on --bg",
+      "--accent on --bg-float",
+      "--accent on --bg-subtle",
+      "--accent on --hover",
+      "--focus on --bg",
+      "--focus on --bg-float",
+      "--focus on --bg-subtle",
+      "--focus on --hover"
+    ]
+  },
+  {
+    "name": "deep green accent",
+    "theme": "light",
+    "palette": {
+      "accentBlue": "#1b62cf",
+      "accentGreen": "#1c793b",
+      "accentPurple": "#4a5a62",
+      "accentRed": "#b3261e",
+      "accentYellow": "#875b00",
+      "bgElevated": "#ffffff",
+      "bgPrimary": "#ffffff",
+      "bgSecondary": "#f3f4f4",
+      "bgTertiary": "#e8ebeb",
+      "borderPrimary": "#7e888b",
+      "borderSecondary": "#dde1e2",
+      "textPrimary": "#1b1e1f",
+      "textSecondary": "#566064"
+    },
+    "accent": "#0b5c2e",
+    "problems": []
+  },
+  {
+    "name": "navy accent on dark",
+    "theme": "dark",
+    "palette": {
+      "accentBlue": "#58a6ff",
+      "accentGreen": "#72c98c",
+      "accentPurple": "#a9bcc4",
+      "accentRed": "#ff8f80",
+      "accentYellow": "#e3b85a",
+      "bgElevated": "#1f2323",
+      "bgPrimary": "#141616",
+      "bgSecondary": "#1b1e1e",
+      "bgTertiary": "#262a2a",
+      "borderPrimary": "#6a7474",
+      "borderSecondary": "#2c3131",
+      "textPrimary": "#e4e7e7",
+      "textSecondary": "#a3abad"
+    },
+    "accent": "#1b2a4a",
+    "problems": [
+      "--accent on --bg",
+      "--accent on --bg-float",
+      "--accent on --bg-subtle",
+      "--accent on --hover",
+      "--focus on --bg",
+      "--focus on --bg-float",
+      "--focus on --bg-subtle",
+      "--focus on --hover"
+    ]
+  },
+  {
+    "name": "warm light theme",
+    "theme": "light",
+    "palette": {
+      "accentBlue": "#8a3b12",
+      "accentGreen": "#1c793b",
+      "accentPurple": "#4a5a62",
+      "accentRed": "#b3261e",
+      "accentYellow": "#875b00",
+      "bgElevated": "#ffffff",
+      "bgPrimary": "#fffdf8",
+      "bgSecondary": "#f6f1e7",
+      "bgTertiary": "#ece5d8",
+      "borderPrimary": "#7e888b",
+      "borderSecondary": "#dde1e2",
+      "textPrimary": "#1b1e1f",
+      "textSecondary": "#566064"
+    },
+    "accent": "",
+    "problems": [
+      "--border on --hover",
+      "--presence-away on --hover",
+      "--series-3 on --bg-subtle",
+      "--success on --hover"
+    ]
+  }
+]

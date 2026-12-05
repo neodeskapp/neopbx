@@ -12,7 +12,8 @@
 			"accessibility": null,
 			"time_zone": "",
 			"formats": "",
-			"clock": ""
+			"clock": "",
+			"theme": ""
 		},
 		"permissions": ["server.config", "user.view", "audit.view"],
 		"access": null,
@@ -247,6 +248,9 @@
 		"csrf_token": "csrf-fixture",
 		"app_version": "0.0.2",
 		"server_time_zone": "Europe/Berlin",
+		"server_name": "Head office",
+		"default_formats": "",
+		"default_clock": "",
 		"formats_locales": ["en-US", "en-GB", "de-DE"],
 		"impersonation": null
 	}

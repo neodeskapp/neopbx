@@ -23,11 +23,21 @@ import (
 // Permission is what every route of the group asks for.
 const Permission = "server.config"
 
-type handlers struct{ d *kit.Deps }
+type handlers struct {
+	d *kit.Deps
+	// steppedUp reports whether the request may restart at once (decision
+	// P26): an API token may, a browser session only after a step-up. nil
+	// without accounts.
+	steppedUp func(r *http.Request) bool
+}
 
-// Register adds the group's routes.
-func Register(d *kit.Deps) {
+// Register adds the group's routes. a is the sign-in service, nil on a
+// server without a store.
+func Register(d *kit.Deps, a *authn.Service) {
 	h := &handlers{d: d}
+	if a != nil {
+		h.steppedUp = a.SessionSteppedUp
+	}
 	guard := d.RequirePermission(Permission)
 	d.Router.Get("/api/pbx/status", h.status, guard)
 	d.Router.Post("/api/pbx/apply", h.apply, guard)
@@ -155,7 +165,7 @@ func (h *handlers) status(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if e := st.Config.LastError; e != nil {
-		out.Config.LastError = &errorAnswer{Code: e.Code, Message: applyErrorText(r, e.Code), Detail: e.Detail, At: httpx.TimeOf(e.At)}
+		out.Config.LastError = &errorAnswer{Code: e.Code, Message: ApplyErrorText(r, e.Code), Detail: e.Detail, At: httpx.TimeOf(e.At)}
 	}
 	if st.Restart.Scheduled != "" {
 		when := string(st.Restart.Scheduled)
@@ -164,9 +174,9 @@ func (h *handlers) status(w http.ResponseWriter, r *http.Request) {
 	kit.OK(w, r, out)
 }
 
-// applyErrorText is the sentence for people that goes with an apply
+// ApplyErrorText is the sentence for people that goes with an apply
 // error's code.
-func applyErrorText(r *http.Request, code string) string {
+func ApplyErrorText(r *http.Request, code string) string {
 	switch code {
 	case link.ErrCodeSource:
 		return kit.T(r, "api_errors.pbx_source_failed", nil)
@@ -218,7 +228,7 @@ func (h *handlers) apply(w http.ResponseWriter, r *http.Request) {
 		case link.ErrCodeReload:
 			status = http.StatusBadGateway
 		}
-		kit.FailCode(w, r, status, applyErrorText(r, ae.Code), ae.Code)
+		kit.FailCode(w, r, status, ApplyErrorText(r, ae.Code), ae.Code)
 		return
 	case err != nil:
 		kit.FailCode(w, r, http.StatusServiceUnavailable, kit.T(r, "api_errors.pbx_busy", nil), "busy")
@@ -268,6 +278,12 @@ func (h *handlers) restart(w http.ResponseWriter, r *http.Request) {
 	when := link.RestartWhen(req.When)
 	if when != link.RestartWhenIdle && when != link.RestartNow {
 		kit.FailCode(w, r, http.StatusBadRequest, kit.T(r, "api_errors.pbx_invalid_when", nil), "invalid_when")
+		return
+	}
+	// "now" ends every call: a person in the browser proves the password
+	// again first, a token made for scripts does not have to.
+	if when == link.RestartNow && h.steppedUp != nil && !h.steppedUp(r) {
+		kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.step_up_required", nil), "step_up_required")
 		return
 	}
 	at := time.Now()
