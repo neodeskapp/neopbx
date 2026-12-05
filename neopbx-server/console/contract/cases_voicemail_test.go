@@ -34,7 +34,7 @@ func tone() []byte {
 }
 
 // Voicemail. The seed gives every extension a box, leaves messages in the
-// boxes of 200 (e2e_owner), 301 (e2e_user) and the shared box 600 of
+// boxes of 200 (e2e_owner), 301 (e2e_user) and the shared box 610 of
 // Support, and records the owner's unavailable greeting. Each role reads
 // its own boxes and the owner's box (404 unless it may listen there), and
 // the cases that change something work on a shared box the owner makes
@@ -61,7 +61,7 @@ func init() {
 		contract.Case{Name: "message-missing", Path: "/api/voicemail/messages/999999999", Roles: contract.Roles("owner")},
 		contract.Case{
 			Name: "create-shared", Method: "POST", Path: "/api/voicemail/boxes",
-			Body:    map[string]any{"number": "650", "name": "Contract box", "delivery": "none"},
+			Body:    map[string]any{"number": "660", "name": "Contract box", "delivery": "none"},
 			Capture: map[string]string{"box": "data.id"},
 		},
 		contract.Case{Name: "create-taken", Method: "POST", Path: "/api/voicemail/boxes", Roles: contract.Roles("owner"),
@@ -92,7 +92,7 @@ func init() {
 		contract.Case{Name: "delete-personal", Method: "DELETE", Path: "/api/voicemail/boxes/{ownerbox}", Roles: contract.Roles("owner")},
 		contract.Case{Name: "settings", Path: "/api/voicemail/settings"},
 		contract.Case{Name: "settings-set", Method: "PATCH", Path: "/api/voicemail/settings", Body: map[string]any{"retention_days": 365, "callback": true}},
-		contract.Case{Name: "settings-bad-code", Method: "PATCH", Path: "/api/voicemail/settings", Body: map[string]any{"menu_code": "97"}, Roles: contract.Roles("owner")},
+		contract.Case{Name: "settings-bad-length", Method: "PATCH", Path: "/api/voicemail/settings", Body: map[string]any{"min_message_seconds": 200}, BadBody: "a minimum above its range", Roles: contract.Roles("owner")},
 		contract.Case{Name: "usage", Path: "/api/voicemail/usage"},
 	)
 }

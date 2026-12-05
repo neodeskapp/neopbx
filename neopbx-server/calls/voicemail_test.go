@@ -32,14 +32,6 @@ func (l lampsOf) SetMessages(ctx context.Context, ext int64, n, o int) error {
 	return l.pbx.ARI().SetMailbox(ctx, presence.Mailbox(l.numbers[ext]), asterisk.MailboxState{New: n, Old: o})
 }
 
-// unknownDirectory knows no number; the voicemail directory answers in
-// front of it.
-type unknownDirectory struct{ engine.Directory }
-
-func (unknownDirectory) ResolveNumber(context.Context, string) (engine.Destination, error) {
-	return engine.Destination{}, engine.ErrUnknown
-}
-
 type vmOffice struct {
 	pbx   *calls.PBX
 	svc   *voicemail.Service
@@ -77,29 +69,21 @@ func startVoicemail(t *testing.T) *vmOffice {
 		FetchTimeout: 20 * time.Second, Refresh: time.Second})
 	must(t, err)
 	must(t, svc.Refresh(ctx))
-	dests := engine.NewDestinations(20 * time.Second)
-	svc.Register(dests)
-	dir := svc.Directory(unknownDirectory{})
 	o := &vmOffice{svc: svc, db: db, media: media, bob: 2}
 	o.pbx = calls.Start(t, calls.Setup{
 		Extensions: []calls.Extension{
 			{ID: "1", Number: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1"}}},
 			{ID: "2", Number: "202", Name: "Bob Example", Devices: []calls.Device{{ID: "b1", Mailbox: true}}},
 		},
-		Resolve: func(n string) (engine.Destination, bool) {
-			d, err := dir.ResolveNumber(context.Background(), n)
-			return d, err == nil
+		Destinations: func(*calls.PBX) *engine.Destinations {
+			d := engine.NewDestinations(20 * time.Second)
+			svc.Register(d)
+			return d
 		},
-		Route: func(c *engine.Call, dest engine.Destination) engine.Application {
-			if dest.Kind == voicemail.KindVoicemail || dest.Kind == voicemail.KindMenu {
-				app, err := dests.Application(c, engine.Ref{Kind: dest.Kind, ID: dest.ID})
-				if err != nil {
-					t.Errorf("voicemail destination: %v", err)
-					return nil
-				}
-				return app
-			}
-			return engine.DefaultRoute(20*time.Second)(c, dest)
+		DialCodes: func(*calls.PBX) *engine.DialCodes {
+			codes := engine.NewDialCodes(engine.StaticDialCodes{{Code: "*97", Feature: voicemail.FeatureMenu}, {Code: "*4", Feature: voicemail.FeatureLeave}})
+			svc.RegisterDialCodes(codes)
+			return codes
 		},
 	})
 	// The installers make Asterisk's recording folder, which Asterisk

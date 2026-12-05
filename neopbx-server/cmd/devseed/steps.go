@@ -64,7 +64,9 @@ var steps = []step{
 	{"calls", "some calls in the call journal", seedCalls},
 	{"transfers", "calls that were held, transferred blind and attended, and a conference of three, and the call handling settings", seedTransfers},
 	{"presence", "BLF and speed dial keys on two desk phones, a shared department and a pickup rule", seedPresence},
-	{"voicemail", "a box per extension, the shared box 600 of Support, messages in three boxes, a greeting and a PIN of the owner's box", seedVoicemail},
+	{"statuses", "statuses of some people, and forwarding rules, exceptions and a status schedule for extension 200", seedStatuses},
+	{"ring-groups", "two ring groups, a paging group and a DID that rings the support line", seedRingGroups},
+	{"voicemail", "a box per extension, the shared box 610 of Support, messages in three boxes, a greeting and a PIN of the owner's box", seedVoicemail},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 }
 

@@ -268,15 +268,15 @@ func TestVoicemailGreetingsAndSettings(t *testing.T) {
 		}
 
 		set := owner.do("GET", "/api/voicemail/settings", nil).want(t, 200, "settings").data()
-		if set["max_message_seconds"] != float64(180) || set["menu_code"] != "*97" {
+		if set["max_message_seconds"] != float64(180) || set["default_delivery"] != "notify" {
 			t.Fatalf("settings %v", set)
 		}
 		got := owner.do("PATCH", "/api/voicemail/settings", map[string]any{"retention_days": 30, "callback": true}).want(t, 200, "save").data()
 		if got["retention_days"] != float64(30) || got["callback"] != true || got["max_message_seconds"] != float64(180) {
 			t.Fatalf("saved %v", got)
 		}
-		if bad := owner.do("PATCH", "/api/voicemail/settings", map[string]any{"menu_code": "*4"}); bad.status != 400 || bad.code() != "voicemail_code_invalid" {
-			t.Errorf("a code that starts the other: %d %s", bad.status, bad.raw)
+		if bad := owner.do("PATCH", "/api/voicemail/settings", map[string]any{"min_message_seconds": 200}); bad.status != 400 || bad.code() != "voicemail_min_length_invalid" {
+			t.Errorf("a minimum above the maximum: %d %s", bad.status, bad.raw)
 		}
 		owner.do("GET", "/api/voicemail/usage", nil).want(t, 200, "usage")
 	})

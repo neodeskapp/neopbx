@@ -172,8 +172,10 @@ func newHarness(t *testing.T) *harness {
 	})
 	dests := engine.NewDestinations(30 * time.Second)
 	svc.Register(dests)
+	codes := engine.NewDialCodes(engine.StaticDialCodes{{Code: "*97", Feature: FeatureMenu}, {Code: "*4", Feature: FeatureLeave}})
+	svc.RegisterDialCodes(codes)
 	eng, err := engine.New(engine.Config{
-		Asterisk: h.ast, Directory: svc.Directory(h.dir), Journal: h.journal, Clock: h.clk, Destinations: dests, Next: svc.Next,
+		Asterisk: h.ast, Directory: svc.Directory(numbersDirectory{h.dir, h.db}), Journal: h.journal, Clock: h.clk, Destinations: dests, Next: svc.Next, DialCodes: codes,
 		Logger:      slog.New(slog.NewTextHandler(testWriter{t}, &slog.HandlerOptions{Level: slog.LevelWarn})),
 		RingTimeout: 20 * time.Second,
 		NewID: func() string {
@@ -438,4 +440,21 @@ func convertTone(t *testing.T) media.Converted {
 		t.Fatal(err)
 	}
 	return c
+}
+
+// numbersDirectory answers the numbers of other kinds from the number
+// space, as core calling's directory does: a shared box's number.
+type numbersDirectory struct {
+	*engine.MemoryDirectory
+	db *store.DB
+}
+
+func (d numbersDirectory) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
+	var kind string
+	var owner int64
+	err := d.db.QueryRow(ctx, `SELECT kind, owner_id FROM numbers WHERE number = ? AND kind <> 'extension'`, number).Scan(&kind, &owner)
+	if err == nil {
+		return engine.Destination{Kind: engine.DestinationKind(kind), ID: idText(owner), Number: number}, nil
+	}
+	return d.MemoryDirectory.ResolveNumber(ctx, number)
 }

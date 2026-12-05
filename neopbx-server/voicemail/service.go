@@ -483,10 +483,9 @@ func (s *Service) Next(c *engine.Call, outcome engine.Outcome) engine.Applicatio
 	return s.leave(b.ID, reason)
 }
 
-// Directory answers the numbers of voicemail before next does: the dial-in
-// code, the leave-a-message code with an extension's or a shared box's
-// number after it, the numbers of shared boxes, and the greetings asked
-// for by phone.
+// Directory answers the numbers of the greetings asked for by phone
+// before next does. The numbers of shared boxes are in the number space,
+// which core calling's directory answers.
 func (s *Service) Directory(next engine.Directory) engine.Directory {
 	return &directory{Directory: next, s: s}
 }
@@ -500,29 +499,37 @@ type directory struct {
 const greetingPrefix = "vm-greeting-"
 
 func (d *directory) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
-	snap := d.s.current()
-	if snap != nil {
-		set := snap.settings
-		switch {
-		case set.MenuCode != "" && number == set.MenuCode:
-			return engine.Destination{Kind: KindMenu, ID: ownBoxRef, Number: number}, nil
-		case set.DirectCode != "" && strings.HasPrefix(number, set.DirectCode) && len(number) > len(set.DirectCode):
-			rest := number[len(set.DirectCode):]
-			if id, ok := snap.byNumber[rest]; ok {
-				return engine.Destination{Kind: KindVoicemail, ID: idText(id), Number: number}, nil
-			}
-			if id, ok := snap.byExtNumber[rest]; ok {
-				return engine.Destination{Kind: KindVoicemail, ID: idText(id), Number: number}, nil
-			}
-			return engine.Destination{}, engine.ErrUnknown
-		case strings.HasPrefix(number, greetingPrefix):
-			return engine.Destination{Kind: kindGreeting, ID: strings.TrimPrefix(number, greetingPrefix), Number: number}, nil
-		}
-		if id, ok := snap.byNumber[number]; ok {
-			return engine.Destination{Kind: KindVoicemail, ID: idText(id), Number: number}, nil
-		}
+	if token, ok := strings.CutPrefix(number, greetingPrefix); ok {
+		return engine.Destination{Kind: kindGreeting, ID: token, Number: number}, nil
 	}
 	return d.Directory.ResolveNumber(ctx, number)
+}
+
+// The dial code features of voicemail, as the feature code table names
+// them.
+const (
+	// FeatureMenu opens the dial-in menu, at the caller's own box first.
+	FeatureMenu = "voicemail.menu"
+	// FeatureLeave, followed by an extension's or a shared box's number,
+	// leaves a message there without ringing.
+	FeatureLeave = "voicemail.leave"
+)
+
+// RegisterDialCodes adds the dial codes of voicemail to the engine.
+func (s *Service) RegisterDialCodes(codes *engine.DialCodes) {
+	codes.Handle(FeatureMenu, false, func(c *engine.Call, fc engine.FeatureCall) engine.Application {
+		return s.menu(0, true)
+	})
+	codes.Handle(FeatureLeave, true, func(c *engine.Call, fc engine.FeatureCall) engine.Application {
+		snap := s.current()
+		if snap != nil {
+			if b, ok := snap.boxByNumber(fc.Arg); ok && b.Enabled {
+				return s.leave(b.ID, ReasonDirect)
+			}
+		}
+		c.End(engine.OutcomeUnknownNumber, engine.EndedBySystem, asterisk.CauseUnallocated)
+		return nil
+	})
 }
 
 // RequestGreeting rings the account's extension and records a greeting

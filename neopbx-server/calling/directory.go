@@ -59,7 +59,9 @@ type snapshot struct {
 	extensions map[string]engine.Extension
 	devices    map[string]engine.Device
 	byNumber   map[string]string
-	routing    *engine.Routing
+	// others holds the numbers of every kind but extensions.
+	others  map[string]engine.Ref
+	routing *engine.Routing
 	// For the configuration part.
 	model partModel
 }
@@ -233,7 +235,8 @@ var (
 	_ engine.RoutingSource = (*View)(nil)
 )
 
-// ResolveNumber finds the extension with a number.
+// ResolveNumber finds what owns a number: an extension, or a record of a
+// kind a later feature registered.
 func (v *View) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
 	return resolveNumber(v.snap, number)
 }
@@ -256,7 +259,8 @@ func (v *View) Devices(ctx context.Context, extensionID string) ([]engine.Device
 // Routing returns the routing data.
 func (v *View) Routing(context.Context) (*engine.Routing, error) { return v.snap.routing, nil }
 
-// ResolveNumber finds the extension with a number.
+// ResolveNumber finds what owns a number: an extension, or a record of a
+// kind a later feature registered.
 func (d *Directory) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
 	snap, err := d.current(ctx)
 	if err != nil {
@@ -304,6 +308,9 @@ func (d *Directory) Routing(ctx context.Context) (*engine.Routing, error) {
 func resolveNumber(snap *snapshot, number string) (engine.Destination, error) {
 	id, ok := snap.byNumber[number]
 	if !ok {
+		if ref, ok := snap.others[number]; ok {
+			return engine.Destination{Kind: ref.Kind, ID: ref.ID, Number: number}, nil
+		}
 		return engine.Destination{}, engine.ErrUnknown
 	}
 	u := snap.extensions[id]
@@ -364,7 +371,8 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
-	snap := &snapshot{extensions: map[string]engine.Extension{}, devices: map[string]engine.Device{}, byNumber: map[string]string{}}
+	snap := &snapshot{extensions: map[string]engine.Extension{}, devices: map[string]engine.Device{}, byNumber: map[string]string{},
+		others: map[string]engine.Ref{}}
 	r := &engine.Routing{Plan: plan, AreaCode: areaCode, MultiCompany: multi, Trunks: map[string]engine.Trunk{},
 		DIDs: map[string]engine.DID{}, DepartmentEmergency: map[string]engine.EmergencyRoute{}}
 	snap.routing = r
@@ -385,6 +393,25 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 		snap.extensions[u.ID] = u
 		snap.byNumber[x.Number] = u.ID
 		snap.model.extensions = append(snap.model.extensions, u)
+	}
+	// The numbers of the other kinds (ring groups, queues, ...) resolve to
+	// their kind; the engine's registry turns them into applications.
+	others, err := q.Query(ctx, `SELECT number, kind, owner_id FROM numbers WHERE kind <> ?`, KindExtension)
+	if err != nil {
+		return nil, err
+	}
+	for others.Next() {
+		var number, kind string
+		var owner int64
+		if err := others.Scan(&number, &kind, &owner); err != nil {
+			others.Close()
+			return nil, err
+		}
+		snap.others[number] = engine.Ref{Kind: engine.DestinationKind(kind), ID: idText(owner)}
+	}
+	others.Close()
+	if err := others.Err(); err != nil {
+		return nil, err
 	}
 
 	emergency, err := GetEmergency(ctx, q)

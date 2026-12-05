@@ -91,8 +91,8 @@ func TestSettingsCheckRefusesWhatCannotWork(t *testing.T) {
 		"min over max": func(s *Settings) { s.MinMessageSeconds = 30; s.MaxMessageSeconds = 20 },
 		"pin length":   func(s *Settings) { s.PINMinLength = 3 },
 		"delivery":     func(s *Settings) { s.DefaultDelivery = "fax" },
-		"code":         func(s *Settings) { s.MenuCode = "97" },
-		"code prefix":  func(s *Settings) { s.MenuCode = "*4"; s.DirectCode = "*45" },
+		"silence":      func(s *Settings) { s.SilenceSeconds = 61 },
+		"attachment":   func(s *Settings) { s.AttachMaxBytes = 26 << 20 },
 		"quota":        func(s *Settings) { s.QuotaBytes = -1 },
 		"retention":    func(s *Settings) { s.RetentionDays = -1 },
 	} {

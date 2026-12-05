@@ -379,8 +379,6 @@ neopbx voicemail set-settings [flags]
 | `--callback` | the menu may call a caller back |
 | `--attach-max-bytes N` | larger recordings go by link |
 | `--default-delivery none\|notify\|attach\|attach_delete` | the delivery of new boxes |
-| `--menu-code MENU_CODE` | the dial-in code of the menu |
-| `--direct-code DIRECT_CODE` | the code that leaves a message directly |
 
 Needs the permission server.config; changes something, so the token needs read and write access. Calls `PATCH /api/voicemail/settings`.
 

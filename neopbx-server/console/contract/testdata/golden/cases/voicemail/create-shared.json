@@ -6,7 +6,7 @@
   "body": {
    "delivery": "none",
    "name": "Contract box",
-   "number": "650"
+   "number": "660"
   }
  },
  "answers": [
@@ -143,7 +143,7 @@
       "members": [],
       "name": "Contract box",
       "new_messages": 0,
-      "number": "650",
+      "number": "660",
       "operator": {
        "id": "",
        "kind": ""

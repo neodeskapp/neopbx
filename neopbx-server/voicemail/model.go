@@ -211,11 +211,6 @@ type Settings struct {
 	AttachMaxBytes int64 `json:"attach_max_bytes"`
 	// DefaultDelivery is the delivery of a new box.
 	DefaultDelivery string `json:"default_delivery"`
-	// MenuCode is the dial-in code of the voicemail menu; DirectCode,
-	// followed by an extension's or a shared box's number, leaves a
-	// message there without ringing.
-	MenuCode   string `json:"menu_code"`
-	DirectCode string `json:"direct_code"`
 }
 
 // SettingsKey is the server_config key of the settings.
@@ -227,7 +222,7 @@ func DefaultSettings() Settings {
 		MaxMessageSeconds: 180, MinMessageSeconds: 2, SilenceSeconds: 5, MaxMessages: 100,
 		PINMinLength: 4, PINMaxFailures: 5, PINLockoutSeconds: 900,
 		RetentionDays: 0, QuotaBytes: 0, WarnPercent: 80, Callback: false,
-		AttachMaxBytes: 10 << 20, DefaultDelivery: DeliveryNotify, MenuCode: "*97", DirectCode: "*4",
+		AttachMaxBytes: 10 << 20, DefaultDelivery: DeliveryNotify,
 	}
 }
 
@@ -258,23 +253,8 @@ func (s Settings) Check() (Settings, error) {
 		return s, invalid("voicemail_attach_size_invalid")
 	case !validDelivery(s.DefaultDelivery):
 		return s, ErrDelivery
-	case !validCode(s.MenuCode) || !validCode(s.DirectCode) || strings.HasPrefix(s.MenuCode, s.DirectCode) || strings.HasPrefix(s.DirectCode, s.MenuCode):
-		return s, invalid("voicemail_code_invalid")
 	}
 	return s, nil
-}
-
-// validCode checks a dial code: * or # and one to five digits.
-func validCode(code string) bool {
-	if len(code) < 2 || len(code) > 6 || (code[0] != '*' && code[0] != '#') {
-		return false
-	}
-	for _, r := range code[1:] {
-		if r < '0' || r > '9' {
-			return false
-		}
-	}
-	return true
 }
 
 func validDelivery(d string) bool {

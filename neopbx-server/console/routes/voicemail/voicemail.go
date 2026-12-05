@@ -1076,7 +1076,6 @@ func settingsChanges(a, b vm.Settings) map[string]any {
 		{"pin_lockout_seconds", a.PINLockoutSeconds, b.PINLockoutSeconds}, {"retention_days", a.RetentionDays, b.RetentionDays},
 		{"quota_bytes", a.QuotaBytes, b.QuotaBytes}, {"warn_percent", a.WarnPercent, b.WarnPercent}, {"callback", a.Callback, b.Callback},
 		{"attach_max_bytes", a.AttachMaxBytes, b.AttachMaxBytes}, {"default_delivery", a.DefaultDelivery, b.DefaultDelivery},
-		{"menu_code", a.MenuCode, b.MenuCode}, {"direct_code", a.DirectCode, b.DirectCode},
 	}
 	for _, p := range pairs {
 		if p.x != p.y {

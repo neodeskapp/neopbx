@@ -65,7 +65,7 @@ func seedVoicemail(ctx context.Context, s *seeder, tx *store.Tx) (string, error)
 	if err != nil {
 		return "", err
 	}
-	shared, err := voicemail.CreateShared(ctx, tx, voicemail.SharedInput{Number: "600", Name: "Support line", DepartmentID: s.departments["Support"],
+	shared, err := voicemail.CreateShared(ctx, tx, voicemail.SharedInput{Number: "610", Name: "Support mailbox", DepartmentID: s.departments["Support"],
 		Delivery: voicemail.DeliveryNotify}, s.now)
 	if err != nil {
 		return "", err
@@ -147,5 +147,5 @@ func seedVoicemail(ctx context.Context, s *seeder, tx *store.Tx) (string, error)
 		Details: map[string]any{"messages": len(plan), "shared_boxes": 1}}); err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("%d messages in three boxes, the shared box 600 of Support, a greeting of 200", len(plan)), nil
+	return fmt.Sprintf("%d messages in three boxes, the shared box 610 of Support, a greeting of 200", len(plan)), nil
 }

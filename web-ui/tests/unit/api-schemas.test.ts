@@ -15,6 +15,15 @@ import { Bootstrap, NavPage, NavSection, PanelAccess } from '../../src/lib/api/c
 import { Department, DepartmentPage, Member, MemberPage, MemberSet } from '../../src/lib/api/departments.ts';
 import { ImpersonationStatus } from '../../src/lib/api/impersonation.ts';
 import { Me, PasswordChanged, RecoveryCodes, StepUp, TotpStart } from '../../src/lib/api/me.ts';
+import {
+	ExtensionChoice,
+	GroupMember,
+	IntercomSettings,
+	PagingGroup,
+	PagingGroupPage,
+	RingGroup,
+	RingGroupPage
+} from '../../src/lib/api/ringgroups.ts';
 import { CatalogSection, PermissionCatalog, Role, RolePage } from '../../src/lib/api/roles.ts';
 import {
 	AuthState,
@@ -161,6 +170,13 @@ const PAIRS: [string, unknown, string][] = [
 	['UserPage', UserPage, 'UserPage'],
 	['Languages', Languages, 'Languages'],
 	['SignInTotpStart', SignInTotpStart, 'TOTPStart'],
+	['GroupMember', GroupMember, 'GroupMember'],
+	['RingGroup', RingGroup, 'RingGroup'],
+	['RingGroupPage', RingGroupPage, 'RingGroupPage'],
+	['PagingGroup', PagingGroup, 'PagingGroup'],
+	['PagingGroupPage', PagingGroupPage, 'PagingGroupPage'],
+	['IntercomSettings', IntercomSettings, 'IntercomSettings'],
+	['ExtensionChoice', ExtensionChoice, 'Extension'],
 	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials']
 ];
 

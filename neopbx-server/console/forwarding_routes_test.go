@@ -1,0 +1,134 @@
+package console
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// The routes of statuses and forwarding, through the whole pipeline: a
+// person changes their own extension without a permission, an admin
+// changes the extensions of the departments status.edit or extension.edit
+// reaches, and nobody else.
+func TestStatusAndForwardingRoutesFollowOwnershipAndDepartments(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		sales := s.department(owner, "Sales")
+		support := s.department(owner, "Support")
+		uma := s.addUser(owner, "uma", sales, "user")
+		s.addUser(owner, "una", sales, "user")
+		s.addUser(owner, "rita", sales, "receptionist")
+		s.addUser(owner, "gus", support, "group_admin")
+
+		mine := owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Uma", "department_id": sales, "account_id": uma}).
+			want(t, 201, "extension of uma").data()["id"].(string)
+		other := owner.do("POST", "/api/extensions", map[string]any{"number": "302", "name": "Desk", "department_id": sales}).
+			want(t, 201, "second extension").data()["id"].(string)
+
+		u := s.login("uma", "uma-password", "192.0.2.180")
+		n := s.login("una", "una-password", "192.0.2.181")
+		r := s.login("rita", "rita-password", "192.0.2.182")
+		g := s.login("gus", "gus-password", "192.0.2.183")
+
+		// Uma's own status and rules.
+		if got := u.do("GET", "/api/me/status", nil).want(t, 200, "my status").data(); got["extension_id"] != mine || got["status"] != "available" {
+			t.Fatalf("my status %v", got)
+		}
+		set := u.do("PUT", "/api/extensions/"+mine+"/status", map[string]any{"status": "custom_1", "message": "Back at 1 pm", "duration_seconds": 3600}).
+			want(t, 200, "own status").data()
+		if set["status"] != "custom_1" || set["until"] == nil || set["revert_to"] != "available" {
+			t.Fatalf("set %v", set)
+		}
+		fw := u.do("PATCH", "/api/extensions/"+mine+"/forwarding", map[string]any{"mobile_number": "030 23125090"}).want(t, 200, "own forwarding").data()
+		if fw["mobile_number"] != "+493023125090" || len(fw["profiles"].([]any)) != 5 {
+			t.Fatalf("forwarding %v", fw)
+		}
+		u.do("POST", "/api/extensions/"+mine+"/forwarding/exceptions", map[string]any{"caller_pattern": "anonymous",
+			"destination": map[string]any{"kind": "my_mobile", "id": ""}}).want(t, 201, "own exception")
+		u.do("POST", "/api/extensions/"+mine+"/status-schedule", map[string]any{"days": []int{1, 2, 3, 4, 5}, "time": "12:00", "status": "custom_1"}).
+			want(t, 201, "own schedule")
+
+		// Una, a user of the same department, sees Uma's status
+		// (presence.view) but neither changes it nor reads the rules.
+		n.do("GET", "/api/extensions/"+mine+"/status", nil).want(t, 200, "presence")
+		for _, req := range []struct{ method, path string }{
+			{"PUT", "/api/extensions/" + mine + "/status"}, {"GET", "/api/extensions/" + mine + "/forwarding"},
+			{"PATCH", "/api/extensions/" + mine + "/forwarding"}, {"GET", "/api/extensions/" + mine + "/forwarding/exceptions"},
+		} {
+			var body any
+			if req.method != "GET" {
+				body = map[string]any{"status": "dnd"}
+			}
+			if a := n.do(req.method, req.path, body); a.status != 403 {
+				t.Errorf("una %s %s: %d %s", req.method, req.path, a.status, a.raw)
+			}
+		}
+		if a := n.do("GET", "/api/me/status", nil); a.status != 404 || a.code() != "no_extension" {
+			t.Errorf("una has no extension: %d %s", a.status, a.raw)
+		}
+
+		// Rita, receptionist with status.edit in Sales, sets Uma's status.
+		r.do("PUT", "/api/extensions/"+mine+"/status", map[string]any{"status": "dnd"}).want(t, 200, "receptionist sets status")
+		r.do("PATCH", "/api/extensions/"+other+"/forwarding", map[string]any{"mobile_confirm": true}).want(t, 200, "receptionist sets rules")
+
+		// Gus, group admin of Support, reaches nothing in Sales: 404.
+		for _, path := range []string{"/api/extensions/" + mine + "/status", "/api/extensions/" + mine + "/forwarding"} {
+			if a := g.do("GET", path, nil); a.status != 404 {
+				t.Errorf("gus GET %s: %d %s", path, a.status, a.raw)
+			}
+		}
+		if a := g.do("PUT", "/api/extensions/"+mine+"/status", map[string]any{"status": "away"}); a.status != 404 {
+			t.Errorf("gus sets Uma's status: %d %s", a.status, a.raw)
+		}
+		list := g.do("GET", "/api/statuses", nil).want(t, 200, "gus list").items()
+		if len(list) != 0 {
+			t.Errorf("gus lists statuses of Sales: %v", list)
+		}
+		// A published department is in everyone's directory: Gus sees
+		// the statuses of Sales then, and still changes nothing there.
+		owner.do("PATCH", "/api/departments/"+sales, map[string]any{"published": true}).want(t, 200, "publish Sales")
+		if got := g.do("GET", "/api/statuses", nil).want(t, 200, "gus list published").items(); len(got) != 2 {
+			t.Errorf("gus lists %d statuses of a published department", len(got))
+		}
+		g.do("GET", "/api/extensions/"+mine+"/status", nil).want(t, 200, "gus reads a published status")
+		if a := g.do("PUT", "/api/extensions/"+mine+"/status", map[string]any{"status": "away"}); a.status != 403 {
+			t.Errorf("gus sets a published status: %d %s", a.status, a.raw)
+		}
+		list = n.do("GET", "/api/statuses?status=dnd", nil).want(t, 200, "una list").items()
+		if len(list) != 1 || list[0].(map[string]any)["extension_id"] != mine {
+			t.Errorf("una lists %v", list)
+		}
+
+		// A forward to Gus's department's extension in single-company mode
+		// is fine; one to an emergency number never is.
+		if a := u.do("PATCH", "/api/extensions/"+mine+"/forwarding", map[string]any{"profiles": []any{map[string]any{
+			"status": "away", "no_answer_seconds": 0, "ring_devices": true, "ring_mobile": false, "accept_multiple_calls": true,
+			"push": true, "ignore_ring_group_calls": false, "queues": "keep",
+			"forward": map[string]any{"no_answer": map[string]any{"internal": map[string]any{"kind": "external_number", "id": "112"}, "external": nil},
+				"busy": map[string]any{"internal": nil, "external": nil}, "unregistered": map[string]any{"internal": nil, "external": nil}},
+		}}}); a.status != 400 || a.code() != "forward_target_invalid" {
+			t.Errorf("forward to 112: %d %s", a.status, a.raw)
+		}
+
+		// Dial codes: everyone reads, only server.config changes.
+		codes := u.do("GET", "/api/feature-codes", nil).want(t, 200, "codes").items()
+		if len(codes) != 9 {
+			t.Fatalf("codes %v", codes)
+		}
+		id := codes[1].(map[string]any)["id"].(string)
+		if a := r.do("PATCH", "/api/feature-codes/"+id, map[string]any{"code": "*70"}); a.status != 403 {
+			t.Errorf("receptionist changes a dial code: %d", a.status)
+		}
+		owner.do("PATCH", "/api/feature-codes/"+id, map[string]any{"code": "*70"}).want(t, 200, "owner changes a dial code")
+
+		log := string(owner.do("GET", "/api/audit-log?limit=100", nil).want(t, 200, "audit").raw)
+		for _, action := range []string{"extension.status_changed", "extension.forwarding_updated", "extension.forward_exception_created",
+			"extension.status_schedule_created", "settings.feature_code_updated"} {
+			if !strings.Contains(log, `"`+action+`"`) {
+				t.Errorf("no audit entry %s", action)
+			}
+		}
+	})
+}
