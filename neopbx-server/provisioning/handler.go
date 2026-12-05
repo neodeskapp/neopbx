@@ -72,6 +72,17 @@ type PhoneRequest struct {
 	UserAgent string
 }
 
+// RequestOf reads a phone's request on the routes
+// GET /provisioning/{id}/{token}/{file} and GET /provisioning/mac/{file}.
+// address and secure come from the server's view of the client, which
+// counts a trusted proxy.
+func RequestOf(r *http.Request, address string, secure bool) PhoneRequest {
+	return PhoneRequest{
+		PhoneID: r.PathValue("id"), Token: r.PathValue("token"), File: r.PathValue("file"),
+		Address: address, Secure: secure, TLS: r.TLS, UserAgent: r.UserAgent(),
+	}
+}
+
 // Fetch reasons: why a request got what it got.
 const (
 	ReasonConfig       = "config"
