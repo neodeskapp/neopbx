@@ -40,8 +40,9 @@ the GPL-2.0 and carry these parts, each with its licence under
 - Ubuntu's patched libtiff (libtiff licence), rebuilt with JBIG support disabled
 - the shared libraries of Ubuntu 22.04 that Asterisk links, listed with their
   packages in `share/neopbx/libraries.txt`; among them OpenSSL (Apache-2.0),
-  spandsp (LGPL-2.1), libxcrypt (LGPL-2.1), libxml2 and Jansson (MIT), ICU
-  (Unicode)
+  spandsp (LGPL-2.1), libxcrypt (LGPL-2.1), libgcc_s and libstdc++
+  (GPL-3.0-or-later with the GCC Runtime Library Exception), libxml2 and
+  Jansson (MIT), ICU (Unicode)
 
 [The Asterisk build notes](docs/asterisk-build.md#licences-of-the-bundled-libraries) describe the
 linking grants and where to find the corresponding source.

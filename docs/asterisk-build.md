@@ -339,33 +339,55 @@ turns AMI off (`manager.conf`: `enabled = no`) because nothing needs it, and tur
 ## Licences of the bundled libraries
 
 The tarball and image carry the notices for Asterisk and its bundled components under
-`share/licenses/`. The full shared library inventory is in `share/neopbx/libraries.txt`.
-Asterisk's workflow keeps the Asterisk, pjproject, libsrtp, libtiff and Opus module source files
-as an artifact. Ubuntu supplies the other library sources in the pinned snapshot. NeoPBX runs
-Asterisk as a separate program and uses its network interfaces.
+`share/licenses/`. The full shared library inventory is in `share/neopbx/libraries.txt`. The
+Asterisk build workflow keeps the Asterisk, pjproject, libsrtp, libtiff and Opus module source
+files as a workflow artifact, which GitHub deletes after 90 days. Ubuntu supplies the other
+library sources in the pinned snapshot. Nothing that ships with the binaries offers that source
+yet, and the image's Debian packages have no source note; #28 tracks both. NeoPBX runs Asterisk
+as a separate program and uses its network interfaces.
 
-Asterisk is GPL-2.0-only. Its `LICENSE` specifically permits linking Asterisk with OpenSSL and
-distributing the resulting binaries. OpenSSL 3.0.2 is Apache-2.0. The FSF lists Apache-2.0 as
-compatible with GPLv3 and incompatible with GPLv2 without an additional permission. GPLv2
-section 3 excludes certain system components from corresponding source unless the component
-accompanies the executable. The tarball supplies its own OpenSSL, so this build looks to the
-explicit linking grants. [Asterisk licence](https://github.com/asterisk/asterisk/blob/24.0.0/LICENSE) · [OpenSSL licence](https://github.com/openssl/openssl/blob/openssl-3.0.2/LICENSE.txt) · [FSF licence list](https://www.gnu.org/licenses/license-list.html#apache2) · [GPLv2 section 3](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html#section3)
+The bundled libraries under the GPL or LGPL are spandsp and libxcrypt (LGPL-2.1), and libgcc_s
+and libstdc++ (GPL-3.0-or-later with the GCC Runtime Library Exception, which allows linking
+them into programs under other licences). Each of them still requires its own source to be
+available to whoever receives the binary. The licence notes in `share/licenses/` are Debian's
+copyright files for the whole source package, so some name other licences for parts the tarball
+does not contain.
+
+Asterisk is GPL-2.0-only. Its `LICENSE` says: "Specific permission is also granted to link
+Asterisk with OpenSSL, OpenH323 UniMRCP, and/or the UW IMAP Toolkit and distribute the resulting
+binary files." Sangoma grants it for Asterisk's own code. OpenSSL 3.0.2 is Apache-2.0. The FSF
+lists Apache-2.0 as compatible with GPLv3 and incompatible with GPLv2 without an additional
+permission. GPLv2 section 3 excludes certain system components from corresponding source unless
+the component accompanies the executable. The tarball supplies its own OpenSSL, so this build
+looks to the explicit linking grants. Sources: [Asterisk licence](https://github.com/asterisk/asterisk/blob/24.0.0/LICENSE),
+[OpenSSL licence](https://github.com/openssl/openssl/blob/openssl-3.0.2/LICENSE.txt),
+[FSF licence list](https://www.gnu.org/licenses/license-list.html#apache2),
+[GPLv2 section 3](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html#section3).
 
 Teluu offers pjproject under GPL-2.0-or-later or a separately negotiated licence. The 2.17 source
 has GPLv2 in `COPYING` and GPL-2.0-or-later in the OpenSSL backend's source header. Teluu's
-published terms also permit linking with the third-party software listed in its licence guide
-and distributing those combinations. Its OpenSSL entry explicitly confirms that permission.
-That gives pjproject its own OpenSSL grant alongside Asterisk's. Choosing GPLv3 for pjproject
-alone would still leave Asterisk's GPL-2.0-only terms to satisfy. Confirm the scope of the
-published grant for this repackaged combination with the project owner or counsel before public
-distribution. [pjproject 2.17 source header](https://github.com/pjsip/pjproject/blob/2.17/pjlib/src/pj/ssl_sock_ossl.c) · [Teluu's special exception](https://docs.pjsip.org/en/latest/overview/license_pjsip.html#special-exception) · [Teluu's OpenSSL entry](https://docs.pjsip.org/en/latest/overview/license_3rd_party.html#openssl) · [Teluu's dual licence](https://www.pjsip.org/licensing.htm)
+licence page adds: "As a special exception to GPL, the author of the SOFTWARE gives permission to
+link the SOFTWARE with Open Source Third Party Software in the following section, and distribute
+the linked combinations." Its third-party list names OpenSSL and says the OpenSSL licence is
+"deemed to be incompatible with GPL (hence we give explicit permission to link with it)". The
+exception is published only on docs.pjsip.org: the 2.17 source tarball does not contain it, and
+its `README.md` links to the licence page. The tarball therefore carries the exception's text and
+both addresses in `share/licenses/pjproject/README`. Choosing GPLv3 for pjproject alone would
+still leave Asterisk's GPL-2.0-only terms to satisfy. Whether the published grant covers this
+repackaged combination is a judgement for the owner or counsel before public distribution.
+Sources: [pjproject 2.17 source header](https://github.com/pjsip/pjproject/blob/2.17/pjlib/src/pj/ssl_sock_ossl.c),
+[Teluu's special exception](https://docs.pjsip.org/en/latest/overview/license_pjsip.html#special-exception),
+[Teluu's OpenSSL entry](https://docs.pjsip.org/en/latest/overview/license_3rd_party.html#openssl),
+[Teluu's dual licence](https://www.pjsip.org/licensing.htm).
 
 Asterisk 24's bundled build passes `--with-ssl` to pjproject when Asterisk finds OpenSSL and
 links the pjproject objects into `libasteriskpj.so.2`. Sangoma's FreePBX 17
 `asterisk22-core` binary package (22.12.0-1.sng12, amd64) also includes `libasteriskpj.so.2`
 with `DT_NEEDED` entries for `libssl.so.3` and `libcrypto.so.3`. That package uses the system
 copies. It shows how Sangoma builds its package. The licences and grants above govern this
-bundle. [Asterisk configure logic](https://github.com/asterisk/asterisk/blob/24.0.0/third-party/pjproject/configure.m4) · [Asterisk link rule](https://github.com/asterisk/asterisk/blob/24.0.0/main/Makefile) · [Sangoma package inspected](https://deb.freepbx.org/freepbx17-prod/pool/main/a/asterisk22-core/asterisk22-core_22.12.0-1.sng12_amd64.deb)
+bundle. Sources: [Asterisk configure logic](https://github.com/asterisk/asterisk/blob/24.0.0/third-party/pjproject/configure.m4),
+[Asterisk link rule](https://github.com/asterisk/asterisk/blob/24.0.0/main/Makefile),
+[Sangoma package inspected](https://deb.freepbx.org/freepbx17-prod/pool/main/a/asterisk22-core/asterisk22-core_22.12.0-1.sng12_amd64.deb).
 
 ### A GnuTLS build trial
 
@@ -374,7 +396,8 @@ The trial installed Ubuntu's `libgnutls28-dev` and passed
 failed with undefined GnuTLS symbols. Replacing `$(OPENSSL_LIB)` with `-lgnutls` in the Linux
 `libasteriskpj` link rule produced a working build. The resulting `libasteriskpj.so.2`
 required GnuTLS. Asterisk's HTTP, DTLS and SRTP code still used OpenSSL. The tarball gained
-nine shared libraries. [pjproject 2.17 configure](https://github.com/pjsip/pjproject/blob/2.17/aconfigure.ac) · [Asterisk DTLS code](https://github.com/asterisk/asterisk/blob/24.0.0/res/res_rtp_asterisk.c)
+nine shared libraries. Sources: [pjproject 2.17 configure](https://github.com/pjsip/pjproject/blob/2.17/aconfigure.ac),
+[Asterisk DTLS code](https://github.com/asterisk/asterisk/blob/24.0.0/res/res_rtp_asterisk.c).
 
 The trial booted with all 120 modules and bound the SIP TLS port, but the TLS 1.2 client
 received an unexpected EOF. A SIP INVITE over WebSocket returned 200 OK. The call's DTLS 1.2
@@ -392,15 +415,21 @@ published grant. [Teluu alternative licence](https://docs.pjsip.org/en/latest/ov
 ### Fax and Opus
 
 SpanDSP (LGPL-2.1-only) uses G3/G4 TIFF fax pages. The build recompiles Ubuntu's patched libtiff
-with JBIG support disabled. This removes GPL-2.0-or-later libjbig from the tarball. The build
-checks the library dependencies and the runtime check verifies that both fax modules load and
-SpanDSP reports T.38 and G.711. libtiff uses the libtiff licence. libsrtp uses BSD-3-Clause.
+with JBIG support disabled and Ubuntu's symbol version script, using the compiler's defaults
+instead of Ubuntu's package build flags. This removes GPL-2.0-or-later libjbig from the tarball.
+The build checks the library dependencies and the runtime check verifies that both fax modules
+load and SpanDSP reports T.38 and G.711. libtiff uses the libtiff licence. libsrtp uses BSD-3-Clause.
 
-The two files used from traud/asterisk-opus carry GPL notices. The codec names GPL version 2
-and points to the source tree's `LICENSE`. The pinned project has its own `LICENSE` containing the
-GPLv2 text without a separate OpenSSL grant. The module links libopus (BSD-3-Clause) and uses
-Asterisk symbols when loaded into the process. The owner or counsel should confirm the
-distribution terms for that combination. [Codec source](https://github.com/traud/asterisk-opus/blob/a959f072d3f364be983dd27e6e250b038aaef747/codecs/codec_opus_open_source.c) · [Sample header](https://github.com/traud/asterisk-opus/blob/a959f072d3f364be983dd27e6e250b038aaef747/codecs/ex_opus.h) · [Opus module licence](https://github.com/traud/asterisk-opus/blob/a959f072d3f364be983dd27e6e250b038aaef747/LICENSE)
+The two files used from traud/asterisk-opus carry GPL notices. The codec (Copyright 2014 Lorenzo
+Miniero) says it is "distributed under the terms of the GNU General Public License Version 2. See
+the LICENSE file at the top of the source tree." That is Asterisk's standard module header. In
+the traud/asterisk-opus tree, the file at the top is the plain GPLv2 text without an OpenSSL
+grant. In Asterisk's own tree it would be Asterisk's `LICENSE` with the grant. Which tree the
+author meant is a judgement call that the files do not settle. The module links libopus
+(BSD-3-Clause) and runs inside the Asterisk process, which links OpenSSL. The owner or counsel
+should confirm the distribution terms for that combination. Sources: [Codec source](https://github.com/traud/asterisk-opus/blob/a959f072d3f364be983dd27e6e250b038aaef747/codecs/codec_opus_open_source.c),
+[Sample header](https://github.com/traud/asterisk-opus/blob/a959f072d3f364be983dd27e6e250b038aaef747/codecs/ex_opus.h),
+[Opus module licence](https://github.com/traud/asterisk-opus/blob/a959f072d3f364be983dd27e6e250b038aaef747/LICENSE).
 
 ## Changing the recipe
 

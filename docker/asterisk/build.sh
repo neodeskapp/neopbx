@@ -184,6 +184,21 @@ mkdir -p "$root/lib/ossl-modules"
 mkdir -p "$root/share/licenses/asterisk" "$root/share/licenses/pjproject"
 cp COPYING LICENSE "$root/share/licenses/asterisk/"
 cp third-party/pjproject/source/COPYING "$root/share/licenses/pjproject/"
+cat > "$root/share/licenses/pjproject/README" <<EOF
+libasteriskpj.so.2 contains pjproject $PJPROJECT_VERSION by Teluu Inc., under the
+GNU General Public License version 2 or (at your option) any later version
+(COPYING here). Teluu publishes the exception below on its licence page,
+https://docs.pjsip.org/en/latest/overview/license_pjsip.html#special-exception,
+and names OpenSSL in the third-party list it refers to,
+https://docs.pjsip.org/en/latest/overview/license_3rd_party.html#openssl.
+The pjproject source tarball does not contain the exception.
+
+  As a special exception to GPL, the author of the SOFTWARE gives permission
+  to link the SOFTWARE with Open Source Third Party Software in the following
+  section, and distribute the linked combinations. GNU General Public License
+  must be obeyed in all respects for all of the code used other than those
+  Third Party Software.
+EOF
 mkdir -p "$root/share/licenses/asterisk-opus"
 cat > "$root/share/licenses/asterisk-opus/README" <<EOF
 codec_opus_open_source.so is built from
