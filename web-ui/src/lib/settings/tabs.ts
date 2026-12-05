@@ -13,20 +13,24 @@
 
 import { SEARCH_INDEX, TAB_IDS } from './search-index.ts';
 
-export const TABS = ['general', 'signin'] as const;
+export const TABS = ['general', 'appearance', 'network', 'signin'] as const;
 export type TabId = (typeof TABS)[number];
 
 /** Tabs only people with server.config may open */
-export const ADMIN_TABS: readonly TabId[] = ['general', 'signin'];
+export const ADMIN_TABS: readonly TabId[] = ['general', 'appearance', 'network', 'signin'];
 
 /** The tab's name: page title, breadcrumb and search results */
 export const TAB_TITLE: Readonly<Record<TabId, string>> = {
 	general: 'settings.tab_general',
+	appearance: 'settings.tab_appearance',
+	network: 'settings.tab_network',
 	signin: 'settings.tab_signin'
 };
 
 const TAB_DESC: Readonly<Record<TabId, string>> = {
 	general: 'settings.page.general_desc',
+	appearance: 'settings.page.appearance_desc',
+	network: 'settings.page.network_desc',
 	signin: 'settings.page.signin_desc'
 };
 

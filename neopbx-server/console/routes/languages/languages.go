@@ -30,7 +30,7 @@ func (h *handlers) languages(w http.ResponseWriter, r *http.Request) {
 	if list == nil {
 		list = []i18n.Language{}
 	}
-	kit.OK(w, r, languageList{Languages: list, Default: h.d.Config.DefaultLanguage})
+	kit.OK(w, r, languageList{Languages: list, Default: h.d.DefaultLanguage()})
 }
 
 // strings answers GET /api/i18n/strings/{code}: the texts as plain JSON

@@ -50,3 +50,16 @@ passkeys and security keys, personal data export and erase, email confirmation, 
 filter of the users list, user groups, client features in panel access, and the security
 events list on Your account. They come back as the NeoPBX parts they belong to exist (mail,
 passkeys, LDAP and OIDC).
+
+## The settings pages and the Asterisk page
+
+Settings › General, › Appearance and › Network and the page Asterisk (`/phone-system`) were written
+for NeoPBX in the frame copied from NeoDesk (`SettingsPageFrame`, `SettingRow`, the draft and the
+changes bar). Appearance keeps the look of NeoDesk's Appearance and Branding tabs at the same
+commit for the product name, the footer, the default theme, the accent, the logos and the
+favicon, and NeoDesk's per-browser theme became a per-account one (`PATCH /api/me`). Left out:
+the client branding for apps, custom CSS, fonts, background pictures, sign-in slides, branding
+profiles with export and import, and the "Powered by" badge (no NeoPBX art yet, neodeskapp/neopbx#39).
+New against NeoDesk: themes of the admin's own with the contrast rule checked while picking
+(`lib/settings/contrast.ts`, the same pairs as the server's check), and the restart prompt is the
+restart of Asterisk (`lib/pbx/RestartActions.svelte`), not of the server.

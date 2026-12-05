@@ -132,6 +132,8 @@ export function applyBootstrap(boot: Bootstrap): void {
 		clock: boot.user.clock,
 		timeZone: boot.user.time_zone,
 		serverTimeZone: boot.server_time_zone,
+		serverFormats: boot.default_formats,
+		serverClock: boot.default_clock,
 		offered: boot.formats_locales
 	});
 	session.impersonation = boot.impersonation;

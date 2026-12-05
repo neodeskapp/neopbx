@@ -17,6 +17,7 @@
     "content-type": "text/css; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
     "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
     "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
     "referrer-policy": "strict-origin-when-cross-origin",
     "x-content-type-options": "nosniff",
@@ -25,8 +26,8 @@
    "body": {
     "kind": "bytes",
     "type": "text/css",
-    "length": 1543,
-    "sha256": "d21acd92142cc8411129b5b4817d476a6cf3c46d952a6e23c4558b75137bc9ac",
+    "length": 1656,
+    "sha256": "92d058ceaace1e4bb4bd8c8762823e6e6ddffe156cc3ab3fc916aaa5d883b1d0",
     "head": ":root[data-theme='light'] {\n\t--accent-blue: #1b62cf;\n\t--accent-blue-hover: #1854b3;\n\t--accent-blue-muted: rgba(27, 98, 207, 0.15);\n\t--accent-green: #1c793b;\n\t--accent-green-hover: #135c2b;\n\t--accent-green-muted: rgba(28, 122, 59, 0.15);\n\t--accent-purple: #4a5a62;\n\t--accent-purple-hover: #36444b;\n\t--"
    }
   }

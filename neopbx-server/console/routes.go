@@ -1,18 +1,25 @@
 package console
 
 import (
+	"context"
+	"io/fs"
+
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/branding"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/departments"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/languages"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/me"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/roles"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/settings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/shell"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/system"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/tokens"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/users"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/static"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 )
 
 // registerRoutes switches the route groups on. A new group is one line
@@ -22,15 +29,43 @@ import (
 func registerRoutes(d *kit.Deps, a *authn.Service) {
 	system.Register(d)
 	languages.Register(d)
-	pbx.Register(d)
+	pbx.Register(d, a)
 	if a == nil {
 		return
 	}
+	brand := newBranding(d)
 	signin.Register(d, a)
-	shell.Register(d, a)
+	shell.Register(d, a, brand)
+	settings.Register(d, a, brand)
 	users.Register(d, a)
 	departments.Register(d, a)
 	roles.Register(d, a)
 	tokens.Register(d, a)
 	me.Register(d, a)
+}
+
+// newBranding is the console's appearance over the store, with the
+// built-in palettes of the static files. Without them (a broken file on
+// disk) the console keeps the defaults of tokens.css.
+func newBranding(d *kit.Deps) *branding.Service {
+	dir := ""
+	if d.Config != nil {
+		dir = d.Config.StaticDir
+	}
+	var base branding.Palettes
+	tree, err := static.Files(dir)
+	if err == nil {
+		var raw []byte
+		if raw, err = fs.ReadFile(static.Sub(tree, "config"), "theme-palettes.json"); err == nil {
+			base, err = branding.ParsePalettes(raw)
+		}
+	}
+	if err != nil {
+		logging.Logf("branding", "WARN: the built-in palettes: %v", err)
+	}
+	s := branding.New(d.Store, base)
+	if err := s.Load(context.Background()); err != nil {
+		logging.Logf("branding", "ERROR: read the appearance: %v", err)
+	}
+	return s
 }

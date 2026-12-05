@@ -12,7 +12,7 @@ import path from 'node:path';
 import * as v from 'valibot';
 import { describe, expect, test } from 'vitest';
 import { wrapped } from '../../../src/lib/api/client.ts';
-import { answerSchema, check, type Json } from '../helpers/openapi.ts';
+import { answerSchema, check, fixtureOf, type Json } from '../helpers/openapi.ts';
 import { AccountSettings } from '../../../src/lib/api/accountSettings.ts';
 import { AuditPage } from '../../../src/lib/api/audit.ts';
 import { Department, DepartmentPage, MemberPage, MemberSet } from '../../../src/lib/api/departments.ts';
@@ -28,6 +28,9 @@ import {
 	UserCreated,
 	UserPage
 } from '../../../src/lib/api/users.ts';
+
+const root = path.resolve(__dirname, '../../..');
+const fixture = fixtureOf('accounts');
 
 /** fixture, operation, and the schema the console reads it with */
 const CASES: [string, string, string, v.GenericSchema][] = [
@@ -56,10 +59,6 @@ const CASES: [string, string, string, v.GenericSchema][] = [
 	['step-up', 'post', '/api/auth/step-up', StepUp],
 	['account-settings', 'get', '/api/settings/accounts', AccountSettings]
 ];
-
-const root = path.resolve(__dirname, '../../..');
-const fixture = (name: string): Json =>
-	JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/accounts', `${name}.json`), 'utf8')) as Json;
 
 describe('the fixtures of the people pages', () => {
 	test.each(CASES)('%s has the shape of %s %s in openapi.json', (name, method, route) => {

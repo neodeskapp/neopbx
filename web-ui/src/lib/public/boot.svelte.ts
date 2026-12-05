@@ -20,6 +20,11 @@ export interface PublicBoot {
 	strings_url?: string;
 	/** The console's name from the branding */
 	app_name?: string;
+	/** Settings › General's name of this server, '' for none */
+	server_name?: string;
+	/** Uploaded logos (Settings › Appearance), '' for NeoPBX's */
+	logo_url?: string;
+	logo_dark_url?: string;
 	/** The request came with a session cookie the server took */
 	signed_in?: boolean;
 	strings?: Promise<Response>;

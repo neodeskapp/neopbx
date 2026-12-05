@@ -36,7 +36,8 @@
 			if (boot?.signed_in) {
 				try {
 					await startSession();
-					if (session.raw) initTheme(session.raw.branding.theme_mode, session.raw.palettes);
+					if (session.raw)
+						initTheme(session.raw.branding.theme_mode, session.raw.palettes, session.raw.user.theme);
 					phase = 'console';
 					return;
 				} catch {

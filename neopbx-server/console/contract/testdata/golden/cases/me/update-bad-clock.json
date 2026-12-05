@@ -36,7 +36,7 @@
     "kind": "json",
     "json": {
      "code": "clock_invalid",
-     "error": "The clock is 12h, 24h or empty.",
+     "error": "The clock is 12 hours, 24 hours or automatic.",
      "success": false
     }
    }

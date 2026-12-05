@@ -23,6 +23,8 @@ var publicRoutes = map[string]bool{
 	"GET /console-boot.js":                  true,
 	"GET /css/branding.css":                 true,
 	"GET /branding/favicon.svg":             true,
+	"GET /branding/logo":                    true,
+	"GET /branding/logo-dark":               true,
 	"GET /api/console/strings/{lang}":       true,
 	"PUT /api/console/language":             true,
 	"GET /api/auth/state":                   true,

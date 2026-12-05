@@ -1,0 +1,254 @@
+package settings
+
+import (
+	"errors"
+	"net"
+	"net/http"
+	"net/netip"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	pbxroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	link "github.com/neodeskapp/neopbx/neopbx-server/pbx"
+)
+
+// The saved keys of the network settings (docs/pbx-link.md).
+const (
+	keySIPPort         = "sip.port"
+	keySIPTLSPort      = "sip.tls_port"
+	keyRTPStart        = "rtp.port_start"
+	keyRTPEnd          = "rtp.port_end"
+	keyExternalAddress = "nat.external_address"
+	keyLocalNetworks   = "nat.local_networks"
+)
+
+// Network is Settings › Network as the API answers it. The SIP ports and
+// the NAT settings are in Asterisk's transports, which it reads only at
+// its start: a change needs a restart of Asterisk. The audio ports apply
+// to new calls after the reload the save brings.
+type Network struct {
+	SIPPort         int      `json:"sip_port"`
+	SIPTLSPort      int      `json:"sip_tls_port"`
+	RTPPortStart    int      `json:"rtp_port_start"`
+	RTPPortEnd      int      `json:"rtp_port_end"`
+	ExternalAddress string   `json:"external_address"`
+	LocalNetworks   []string `json:"local_networks"`
+}
+
+func networkOf(cfg *config.Config) Network {
+	n := Network{
+		SIPPort: cfg.SIPPort, SIPTLSPort: cfg.SIPTLSPort, RTPPortStart: cfg.RTPPortStart, RTPPortEnd: cfg.RTPPortEnd,
+		ExternalAddress: cfg.ExternalAddress, LocalNetworks: append([]string{}, cfg.LocalNetworks...),
+	}
+	return n
+}
+
+// NetworkSaved is the answer of a save: the settings, and what the apply
+// of Asterisk's configuration that followed did; null when the server runs
+// without Asterisk.
+type NetworkSaved struct {
+	Settings Network       `json:"settings"`
+	Apply    *NetworkApply `json:"apply"`
+}
+
+// NetworkApply is what the apply after a save did.
+type NetworkApply struct {
+	RestartNeeded bool        `json:"restart_needed"`
+	RestartFiles  []string    `json:"restart_files"`
+	Error         *applyError `json:"error"`
+}
+
+type applyError struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+func (h *handlers) network(w http.ResponseWriter, r *http.Request) {
+	cfg, err := h.current(r.Context())
+	if err != nil {
+		routeutil.Internal(w, r, "network settings", err)
+		return
+	}
+	kit.OK(w, r, networkOf(cfg))
+}
+
+// checkNetwork names the first value that does not read: the key of its
+// text, the code and the text's values.
+func (h *handlers) checkNetwork(cfg *config.Config, n Network) (key, code string, vars kit.Vars) {
+	port := func(p int) bool { return p >= 1 && p <= 65535 }
+	switch {
+	case !port(n.SIPPort):
+		return "api_errors.network_sip_port_invalid", "sip_port_invalid", nil
+	case !port(n.SIPTLSPort):
+		return "api_errors.network_tls_port_invalid", "sip_tls_port_invalid", nil
+	case n.SIPPort == n.SIPTLSPort:
+		return "api_errors.network_ports_same", "ports_same", nil
+	case n.RTPPortStart < 1024 || n.RTPPortEnd > 65535 || n.RTPPortStart >= n.RTPPortEnd:
+		return "api_errors.network_rtp_invalid", "rtp_range_invalid", nil
+	}
+	// The ports the console and Asterisk's HTTP server take (the start's
+	// port check refuses them too)
+	for _, p := range []int{n.SIPPort, n.SIPTLSPort} {
+		if p == cfg.Port || p == cfg.ARIPort {
+			return "api_errors.network_port_taken", "port_taken", kit.Vars{"port": strconv.Itoa(p)}
+		}
+	}
+	// SIP over UDP and the audio ports share the protocol: a SIP port in
+	// the audio range would make Asterisk give it to a call
+	for _, p := range []int{n.SIPPort, n.SIPTLSPort} {
+		if p >= n.RTPPortStart && p <= n.RTPPortEnd {
+			return "api_errors.network_port_in_rtp", "port_in_rtp_range", kit.Vars{"port": strconv.Itoa(p)}
+		}
+	}
+	if n.ExternalAddress != "" && !hostOrIP(n.ExternalAddress) {
+		return "api_errors.network_external_invalid", "external_address_invalid", nil
+	}
+	for _, net := range n.LocalNetworks {
+		if _, err := netip.ParsePrefix(net); err != nil {
+			return "api_errors.network_local_invalid", "local_network_invalid", kit.Vars{"value": net}
+		}
+	}
+	return "", "", nil
+}
+
+// hostOrIP reports an IP address or a DNS host name.
+func hostOrIP(s string) bool {
+	if _, err := netip.ParseAddr(s); err == nil {
+		return true
+	}
+	if len(s) > 253 || strings.HasPrefix(s, ".") || strings.HasSuffix(s, ".") {
+		return false
+	}
+	for _, label := range strings.Split(s, ".") {
+		if label == "" || len(label) > 63 || strings.HasPrefix(label, "-") || strings.HasSuffix(label, "-") {
+			return false
+		}
+		for _, c := range label {
+			if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-') {
+				return false
+			}
+		}
+	}
+	return net.ParseIP(s) == nil
+}
+
+func (h *handlers) saveNetwork(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		SIPPort         *int      `json:"sip_port"`
+		SIPTLSPort      *int      `json:"sip_tls_port"`
+		RTPPortStart    *int      `json:"rtp_port_start"`
+		RTPPortEnd      *int      `json:"rtp_port_end"`
+		ExternalAddress *string   `json:"external_address"`
+		LocalNetworks   *[]string `json:"local_networks"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	cfg, err := h.current(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "network settings", err)
+		return
+	}
+	old := networkOf(cfg)
+	next := old
+	next.LocalNetworks = append([]string{}, old.LocalNetworks...)
+	for _, f := range []struct {
+		dst *int
+		v   *int
+	}{{&next.SIPPort, in.SIPPort}, {&next.SIPTLSPort, in.SIPTLSPort}, {&next.RTPPortStart, in.RTPPortStart}, {&next.RTPPortEnd, in.RTPPortEnd}} {
+		if f.v != nil {
+			*f.dst = *f.v
+		}
+	}
+	if in.ExternalAddress != nil {
+		next.ExternalAddress = strings.TrimSpace(*in.ExternalAddress)
+	}
+	if in.LocalNetworks != nil {
+		next.LocalNetworks = []string{}
+		for _, n := range *in.LocalNetworks {
+			if n = strings.TrimSpace(n); n != "" && !slices.Contains(next.LocalNetworks, n) {
+				next.LocalNetworks = append(next.LocalNetworks, n)
+			}
+		}
+	}
+	if key, code, vars := h.checkNetwork(cfg, next); key != "" {
+		fail(w, r, http.StatusBadRequest, key, code, vars)
+		return
+	}
+	// The last word is the configuration writer's: the system part of
+	// Asterisk's configuration must pass its check.
+	try := *cfg
+	try.SIPPort, try.SIPTLSPort, try.RTPPortStart, try.RTPPortEnd = next.SIPPort, next.SIPTLSPort, next.RTPPortStart, next.RTPPortEnd
+	try.ExternalAddress, try.LocalNetworks = next.ExternalAddress, next.LocalNetworks
+	if err := astconf.Validate(link.SystemConfig(&try, strings.Repeat("0", 64), link.Modules())); err != nil {
+		var ve astconf.ValidationError
+		if !errors.As(err, &ve) {
+			routeutil.Internal(w, r, "network settings", err)
+			return
+		}
+		fail(w, r, http.StatusBadRequest, "api_errors.network_invalid", "network_invalid", nil)
+		return
+	}
+	changed := map[string]any{}
+	var rows [][2]string
+	add := func(name, key string, was, now any, text string) {
+		if was != now {
+			changed[name] = now
+			rows = append(rows, [2]string{key, text})
+		}
+	}
+	add("sip_port", keySIPPort, old.SIPPort, next.SIPPort, strconv.Itoa(next.SIPPort))
+	add("sip_tls_port", keySIPTLSPort, old.SIPTLSPort, next.SIPTLSPort, strconv.Itoa(next.SIPTLSPort))
+	add("rtp_port_start", keyRTPStart, old.RTPPortStart, next.RTPPortStart, strconv.Itoa(next.RTPPortStart))
+	add("rtp_port_end", keyRTPEnd, old.RTPPortEnd, next.RTPPortEnd, strconv.Itoa(next.RTPPortEnd))
+	add("external_address", keyExternalAddress, old.ExternalAddress, next.ExternalAddress, next.ExternalAddress)
+	add("local_networks", keyLocalNetworks, strings.Join(old.LocalNetworks, ","), strings.Join(next.LocalNetworks, ","), strings.Join(next.LocalNetworks, ","))
+	out := NetworkSaved{Settings: next}
+	if len(changed) > 0 {
+		now := h.now()
+		err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+			for _, row := range rows {
+				if err := setConfig(ctx, tx, row[0], row[1], now); err != nil {
+					return err
+				}
+			}
+			return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "settings.network_changed", TargetType: "settings",
+				TargetID: "network", Details: changed})
+		})
+		if err != nil {
+			routeutil.Internal(w, r, "network settings", err)
+			return
+		}
+		h.changed()
+	}
+	// Apply now, so the answer can say whether Asterisk needs a restart.
+	if h.d.PBX != nil {
+		res, err := h.d.PBX.Apply(ctx)
+		out.Apply = &NetworkApply{RestartFiles: []string{}}
+		var ae *link.ApplyError
+		switch {
+		case errors.As(err, &ae):
+			out.Apply.Error = &applyError{Code: ae.Code, Message: pbxroutes.ApplyErrorText(r, ae.Code)}
+		case err != nil:
+			out.Apply.Error = &applyError{Code: "busy", Message: kit.T(r, "api_errors.pbx_busy", nil)}
+		default:
+			out.Apply.RestartNeeded = res.RestartNeeded
+			out.Apply.RestartFiles = append(out.Apply.RestartFiles, res.RestartFiles...)
+		}
+		// A restart still owed from an earlier save counts too
+		if st := h.d.PBX.Status(ctx); st.Restart.Needed && !out.Apply.RestartNeeded {
+			out.Apply.RestartNeeded = true
+			out.Apply.RestartFiles = append([]string{}, st.Restart.Files...)
+		}
+	}
+	kit.OK(w, r, out)
+}

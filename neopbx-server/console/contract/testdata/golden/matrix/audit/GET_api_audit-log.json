@@ -370,6 +370,21 @@
         "via": "session"
        },
        {
+        "action": "devseed.settings_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "<id>",
+        "target_type": "theme",
+        "via": "local"
+       },
+       {
         "action": "devseed.password_links_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -455,7 +470,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 19
+      "total": 20
      },
      "success": true
     }
@@ -781,6 +796,21 @@
         "via": "session"
        },
        {
+        "action": "devseed.settings_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "<id>",
+        "target_type": "theme",
+        "via": "local"
+       },
+       {
         "action": "devseed.password_links_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -866,7 +896,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 22
+      "total": 23
      },
      "success": true
     }
