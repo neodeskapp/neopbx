@@ -47,6 +47,8 @@ type handlers struct {
 func Register(d *kit.Deps, a *authn.Service) {
 	h := &handlers{d: d, a: a, palettes: loadPalettes(d)}
 	d.Router.Get("/console-boot.js", h.boot)
+	d.Router.Get("/css/branding.css", h.brandingCSS)
+	d.Router.Get("/branding/favicon.svg", h.favicon)
 	d.Router.Get("/api/console/bootstrap", h.bootstrap, d.RequireAuth)
 	d.Router.Get("/api/console/strings/{lang}", h.strings)
 	d.Router.Put("/api/console/language", h.language)

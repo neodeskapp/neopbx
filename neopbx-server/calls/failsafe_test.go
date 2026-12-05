@@ -1,0 +1,220 @@
+//go:build calls
+
+package calls_test
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/calls"
+	"github.com/neodeskapp/neopbx/neopbx-server/carriersim"
+)
+
+// The failsafe is static dialplan that works without the engine: emergency
+// numbers go out through the emergency trunk with the right caller ID, and
+// inbound calls ring the fallback destination. Every trunk of these tests
+// is the carrier simulator.
+
+const (
+	serverEmergencyCallerID = "+49305550100"
+	aliceEmergencyCallerID  = "+49305550101"
+)
+
+func failsafeUsers() []calls.User {
+	return []calls.User{
+		{ID: "alice", Extension: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1", EmergencyCallerID: aliceEmergencyCallerID}}},
+		{ID: "bob", Extension: "202", Name: "Bob Example", Devices: []calls.Device{{ID: "b1"}, {ID: "b2"}}},
+	}
+}
+
+func TestFailsafeEmergencyCallReachesTheEmergencyTrunk(t *testing.T) {
+	t.Parallel()
+	pbx := calls.Start(t, calls.Setup{
+		Users:             failsafeUsers(),
+		Carrier:           &carriersim.Options{Phones: []carriersim.Phone{{User: "operator"}}, EmergencyOperator: "operator"},
+		EmergencyCallerID: serverEmergencyCallerID,
+	})
+	ctx := pbx.Context()
+	operator, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "operator")
+	must(t, err)
+	a1 := pbx.Phone("a1")
+
+	pbx.StopEngine()
+	out, err := a1.Dial(ctx, "112")
+	must(t, err)
+	in, err := operator.WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	must(t, out.WaitAnswered(ctx))
+	// Audio both ways between the device and the emergency operator.
+	must(t, out.HearsOnly(ctx, operator.Tone()))
+	must(t, in.HearsOnly(ctx, a1.Tone()))
+
+	rec, err := pbx.Carrier.WaitRecord(ctx, func(r carriersim.Record) bool { return r.Emergency() })
+	must(t, err)
+	if rec.Number != "112" || rec.Trunk != carriersim.Address || rec.Source != "pbx" {
+		t.Errorf("the emergency call arrived as %q through %q from %q, want 112 through the address-based trunk", rec.Number, rec.Trunk, rec.Source)
+	}
+	// The device's own emergency caller ID, shown, in From and in
+	// P-Asserted-Identity.
+	if rec.CallerNumber != aliceEmergencyCallerID || !strings.HasPrefix(rec.Presentation, "allowed") {
+		t.Errorf("caller ID %q (%s), want %s shown", rec.CallerNumber, rec.Presentation, aliceEmergencyCallerID)
+	}
+	if !strings.Contains(rec.FromHeader, aliceEmergencyCallerID) || !strings.Contains(rec.PAI, aliceEmergencyCallerID) {
+		t.Errorf("From %q, P-Asserted-Identity %q; want both to carry %s", rec.FromHeader, rec.PAI, aliceEmergencyCallerID)
+	}
+	if in.Remote().User != aliceEmergencyCallerID {
+		t.Errorf("the operator sees %+v", in.Remote())
+	}
+
+	must(t, out.Hangup(ctx))
+	must(t, in.WaitEnded(ctx))
+	if _, ok := pbx.Journal.Get("c1"); ok {
+		t.Error("the engine saw a call while it was stopped")
+	}
+	pbx.AssertIdle(ctx)
+}
+
+func TestFailsafeEmergencyCallCarriesTheServersCallerID(t *testing.T) {
+	t.Parallel()
+	pbx := calls.Start(t, calls.Setup{
+		Users:             failsafeUsers(),
+		Carrier:           &carriersim.Options{},
+		EmergencyCallerID: serverEmergencyCallerID,
+		NoEngine:          true,
+	})
+	ctx := pbx.Context()
+
+	// bob's device has no emergency caller ID of its own. The sink answers
+	// with its tone.
+	out, err := pbx.Phone("b1").Dial(ctx, "110")
+	must(t, err)
+	must(t, out.WaitAnswered(ctx))
+	must(t, out.HearsOnly(ctx, carriersim.EmergencyTone))
+	rec, err := pbx.Carrier.WaitRecord(ctx, func(r carriersim.Record) bool { return r.Emergency() && r.Answered() })
+	must(t, err)
+	if rec.Number != "110" || rec.CallerNumber != serverEmergencyCallerID || rec.Trunk != carriersim.Address {
+		t.Errorf("record %+v, want 110 from %s through the address-based trunk", rec, serverEmergencyCallerID)
+	}
+	must(t, out.Hangup(ctx))
+	if _, err := pbx.Carrier.WaitRecord(ctx, func(r carriersim.Record) bool { return r.Emergency() && r.Ended() }); err != nil {
+		t.Error(err)
+	}
+
+	// Any other number is refused while the engine is down, and nothing
+	// reaches the trunk.
+	other, err := pbx.Phone("b1").Dial(ctx, "+493055511900")
+	must(t, err)
+	code, err := other.WaitFailed(ctx)
+	must(t, err)
+	if code != 503 {
+		t.Errorf("an outside number with the engine down got %d, want 503", code)
+	}
+	recs, err := pbx.Carrier.Records(ctx)
+	must(t, err)
+	if len(recs) != 1 {
+		t.Errorf("the carrier saw %d calls, want only the emergency call: %+v", len(recs), recs)
+	}
+	pbx.AssertIdle(ctx)
+}
+
+func TestFailsafeRingsTheFallbackForInboundCalls(t *testing.T) {
+	t.Parallel()
+	pbx := calls.Start(t, calls.Setup{
+		Users:    failsafeUsers(),
+		Carrier:  &carriersim.Options{Phones: []carriersim.Phone{{User: "outside"}}},
+		Fallback: []string{"b1", "b2"},
+	})
+	ctx := pbx.Context()
+	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
+	must(t, err)
+	b2 := pbx.Phone("b2")
+
+	pbx.StopEngine()
+	// A phone of the outside world calls one of NeoPBX's numbers.
+	out, err := outside.Dial(ctx, carriersim.AddressDID(0))
+	must(t, err)
+	in1, err := pbx.Phone("b1").WaitCall(ctx)
+	must(t, err)
+	in2, err := b2.WaitCall(ctx)
+	must(t, err)
+	must(t, in1.Ring(ctx))
+	must(t, in2.Ring(ctx))
+	must(t, out.WaitRinging(ctx))
+	if got := in2.Remote().User; got != carriersim.PhoneNumber(1) {
+		t.Errorf("the fallback sees the caller as %q, want %s", got, carriersim.PhoneNumber(1))
+	}
+	must(t, in2.Answer(ctx))
+	must(t, out.WaitAnswered(ctx))
+	must(t, in1.WaitEnded(ctx))
+	must(t, out.HearsOnly(ctx, b2.Tone()))
+	must(t, in2.HearsOnly(ctx, outside.Tone()))
+
+	must(t, in2.Hangup(ctx))
+	must(t, out.WaitEnded(ctx))
+	rec, err := pbx.Carrier.WaitRecord(ctx, func(r carriersim.Record) bool { return r.Source == "phone" && r.Ended() })
+	must(t, err)
+	if rec.DialStatus != "ANSWER" {
+		t.Errorf("the carrier's call to NeoPBX ended with %q, want ANSWER", rec.DialStatus)
+	}
+	wantInboundTrunk(t, pbx, calls.TrunkAddress)
+	pbx.AssertIdle(ctx)
+}
+
+func TestFailsafeInboundThroughTheRegistrationTrunk(t *testing.T) {
+	t.Parallel()
+	pbx := calls.Start(t, calls.Setup{
+		Users:    failsafeUsers(),
+		Carrier:  &carriersim.Options{},
+		Fallback: []string{"a1"},
+		NoEngine: true,
+	})
+	ctx := pbx.Context()
+	must(t, pbx.Carrier.WaitRegistered(ctx, carriersim.RegistrationUser))
+	a1 := pbx.Phone("a1")
+
+	tone := carriersim.EmergencyTone
+	key, err := pbx.Carrier.Call(ctx, carriersim.CallRequest{
+		Trunk: carriersim.Registration,
+		To:    carriersim.RegistrationDID(7),
+		From:  carriersim.National(carriersim.PhoneNumber(42)),
+		Name:  "Outside Caller",
+		Tone:  tone,
+	})
+	must(t, err)
+	in, err := a1.WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	must(t, in.HearsOnly(ctx, tone))
+	if got := in.Remote().User; got != carriersim.National(carriersim.PhoneNumber(42)) {
+		t.Errorf("the fallback sees the caller as %q", got)
+	}
+	must(t, in.Hangup(ctx))
+	rec, err := pbx.Carrier.WaitRecord(ctx, func(r carriersim.Record) bool { return r.Key == key && r.Ended() })
+	must(t, err)
+	if !rec.Answered() || rec.DialStatus != "ANSWER" {
+		t.Errorf("record %+v", rec)
+	}
+	wantInboundTrunk(t, pbx, calls.TrunkRegistration)
+	pbx.AssertIdle(ctx)
+}
+
+// wantInboundTrunk checks that NeoPBX took the inbound call on the trunk:
+// both trunks lead to the same simulator, the registration trunk's calls
+// are told apart by the line parameter of its contact.
+func wantInboundTrunk(t *testing.T, pbx *calls.PBX, trunk string) {
+	t.Helper()
+	full, err := pbx.Asterisk.ReadFile(context.Background(), "/var/log/asterisk/full.log")
+	must(t, err)
+	want := `Stasis("PJSIP/` + astconf.TrunkEndpoint(trunk) + `-`
+	if !strings.Contains(full, want) {
+		t.Errorf("the inbound call did not come in on the trunk %s", trunk)
+	}
+	for _, other := range []string{calls.TrunkAddress, calls.TrunkRegistration} {
+		if other != trunk && strings.Contains(full, `Stasis("PJSIP/`+astconf.TrunkEndpoint(other)+`-`) {
+			t.Errorf("the inbound call came in on the trunk %s", other)
+		}
+	}
+}

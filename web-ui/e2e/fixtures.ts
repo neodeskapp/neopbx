@@ -10,13 +10,20 @@ import { authFile, type Role } from './roles.ts';
  */
 export type Problems = { list: string[]; allow: RegExp[] };
 
-export const test = base.extend<{ problems: Problems; role: Role; allowProblems: RegExp[] }>({
+/**
+ * What a test allows: one pattern (test.use reads an array of two as a
+ * value and its options, so several go into one pattern with |)
+ */
+type Allowed = RegExp | RegExp[];
+
+export const test = base.extend<{ problems: Problems; role: Role | 'anonymous'; allowProblems: Allowed }>({
+	/** Whose kept session the page has; 'anonymous' for none (the public pages) */
 	role: ['owner', { option: true }],
 	allowProblems: [[], { option: true }],
 	storageState: async ({ role }, use, info) => {
 		// The fixture server (NEOPBX_FIXTURES=1) answers as a signed-in owner without a session
-		if (process.env.NEOPBX_FIXTURES === '1') {
-			await use(undefined);
+		if (process.env.NEOPBX_FIXTURES === '1' || role === 'anonymous') {
+			await use({ cookies: [], origins: [] });
 			return;
 		}
 		const available: string[] = fs.existsSync('e2e/.auth/available.json')
@@ -27,7 +34,10 @@ export const test = base.extend<{ problems: Problems; role: Role; allowProblems:
 	},
 	problems: [
 		async ({ page, allowProblems }, use) => {
-			const problems: Problems = { list: [], allow: allowProblems };
+			const problems: Problems = {
+				list: [],
+				allow: Array.isArray(allowProblems) ? allowProblems : [allowProblems]
+			};
 			await page.addInitScript(() => {
 				document.addEventListener('securitypolicyviolation', (e) => {
 					console.error(`CSP violation: ${e.violatedDirective} ${e.blockedURI}`);
@@ -68,11 +78,21 @@ export const test = base.extend<{ problems: Problems; role: Role; allowProblems:
 
 export { expect };
 
-/** axe with the WCAG 2.2 AA rules (2.0 and 2.1 included); fails the test on any violation */
-export async function expectNoAxeViolations(page: Page, include?: string): Promise<void> {
+/**
+ * axe with the WCAG 2.2 AA rules (2.0 and 2.1 included); fails the test on
+ * any violation. `disable` names rules a test checks another way (axe
+ * computes contrast from the page's own colours, not from the system
+ * colours of forced colours).
+ */
+export async function expectNoAxeViolations(
+	page: Page,
+	include?: string,
+	disable: string[] = []
+): Promise<void> {
 	await settledMotion(page);
 	let builder = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']);
 	if (include) builder = builder.include(include);
+	if (disable.length) builder = builder.disableRules(disable);
 	// A frame sandboxed without scripts (a mail preview) can't run axe:
 	// entering it stalls the run.
 	builder = builder.exclude('iframe[sandbox]');

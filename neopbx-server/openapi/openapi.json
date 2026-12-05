@@ -2408,7 +2408,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "success": { "const": true },
-                    "data": { "$ref": "#/components/schemas/UserCreated" }
+                    "data": { "$ref": "#/components/schemas/SetupDone" }
                   }
                 }
               }
@@ -2425,8 +2425,7 @@
         "operationId": "listTokens",
         "tags": ["tokens"],
         "summary": "The caller's API tokens",
-        "description": "With `all=1` and token.manage everyone's.",
-        "x-permission": "token.create",
+        "description": "The account's own tokens; no permission is needed, so an account that lost token.create can still see them. With `all=1` (or `true`) and token.manage everyone's.",
         "security": [
           { "session": [] },
           { "apiToken": [] }
@@ -2437,7 +2436,7 @@
             "in": "query",
             "required": false,
             "schema": { "type": "string" },
-            "description": "1 for every account's tokens."
+            "description": "1 or true for every account's tokens."
           },
           {
             "name": "limit",
@@ -2531,13 +2530,43 @@
         }
       }
     },
+    "/api/tokens/current": {
+      "get": {
+        "operationId": "getCurrentToken",
+        "tags": ["tokens"],
+        "summary": "The token this request is signed with",
+        "description": "The API token of the request, the account it acts as, and the permissions the request may use now: the account's, cut to the token's set and the panel access. A browser session has no token and gets 404 `no_token`.",
+        "security": [
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/CurrentToken" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
     "/api/tokens/{id}": {
       "delete": {
         "operationId": "revokeToken",
         "tags": ["tokens"],
         "summary": "Revoke an API token",
-        "description": "One's own, or any with token.manage.",
-        "x-permission": "token.create",
+        "description": "One's own without a permission, or any with token.manage. An API token may always revoke itself, a read-only one too; another token of its account only when it carries token.create.",
         "security": [
           { "session": [] },
           { "apiToken": [] }
@@ -3387,6 +3416,44 @@
         }
       }
     },
+    "/css/branding.css": {
+      "get": {
+        "operationId": "getBrandingCSS",
+        "tags": ["console"],
+        "summary": "The console's palettes as CSS variables",
+        "description": "One block per theme (`:root[data-theme='light']`, `:root[data-theme='dark']`) with the variables web-ui/src/lib/styles/tokens.css reads. Needs no sign-in.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The stylesheet.",
+            "content": {
+              "text/css": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branding/favicon.svg": {
+      "get": {
+        "operationId": "getFavicon",
+        "tags": ["console"],
+        "summary": "The console's favicon",
+        "description": "The NeoPBX favicon. Needs no sign-in.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "image/svg+xml": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/console-boot.js": {
       "get": {
         "operationId": "getConsoleBoot",
@@ -3756,6 +3823,15 @@
           }
         }
       },
+      "SetupDone": {
+        "description": "The owner the first-run setup made, signed in.",
+        "type": "object",
+        "required": ["user"],
+        "additionalProperties": false,
+        "properties": {
+          "user": { "$ref": "#/components/schemas/User" }
+        }
+      },
       "Me": {
         "allOf": [
           { "$ref": "#/components/schemas/User" },
@@ -4092,6 +4168,20 @@
           "item": { "$ref": "#/components/schemas/Token" }
         }
       },
+      "CurrentToken": {
+        "type": "object",
+        "required": ["api_token", "account", "permissions"],
+        "additionalProperties": false,
+        "properties": {
+          "api_token": { "$ref": "#/components/schemas/Token" },
+          "account": { "$ref": "#/components/schemas/User" },
+          "permissions": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "What the request may use now: the account's permissions, cut to the token's set and the panel access."
+          }
+        }
+      },
       "AuditEntry": {
         "type": "object",
         "required": [
@@ -4153,11 +4243,15 @@
       },
       "AuthState": {
         "type": "object",
-        "required": ["setup_needed", "signed_in", "csrf_token"],
+        "required": ["setup_needed", "signed_in", "must_enrol", "csrf_token"],
         "additionalProperties": false,
         "properties": {
           "setup_needed": { "type": "boolean" },
           "signed_in": { "type": "boolean" },
+          "must_enrol": {
+            "type": "boolean",
+            "description": "The session must set up a second factor before anything else (the server requires one and the account has none)."
+          },
           "csrf_token": { "type": "string" }
         }
       },

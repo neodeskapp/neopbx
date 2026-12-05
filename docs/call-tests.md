@@ -1,0 +1,240 @@
+# Call tests
+
+Call tests place real calls between virtual phones through the real call engine and NeoPBX's own
+Asterisk image, and check the audio by frequency in both directions. They are the proof that a call
+feature works: a test fails when audio flows the wrong way, is mixed with another call or does not
+flow at all.
+
+| Folder | What it is |
+|---|---|
+| `neopbx-server/calls` | The harness (package `calls`) and the call tests (build tag `calls`) |
+| `neopbx-server/calls/sandbox` | Runs tests on a Docker network with no way out, starts Asterisk containers |
+| `neopbx-server/calls/docker` | A small client of the Docker Engine API over its Unix socket |
+| `neopbx-server/carriersim` | The carrier simulator: the phone network the tests call into and out of |
+| `.github/test-stack` | `run.sh` runs every test that needs Asterisk, `clean.sh` removes what a killed run left |
+
+The phones are the phone farm ([phonefarm.md](phonefarm.md)), the engine is described in
+[engine.md](engine.md), the configuration in [asterisk-config.md](asterisk-config.md) and the image
+in [asterisk-build.md](asterisk-build.md).
+
+## Safety rules
+
+These hold without exception, for every test:
+
+- No test sends a packet to a real provider or dials a real emergency service. Every trunk and
+  every outside number in a test is the carrier simulator.
+- Emergency routing is tested only against the simulator's emergency sink.
+- No trunk login, real phone number, host name or address goes into the repository, a log or a
+  golden file. The numbers in the simulator are made up (`+49 30 555 ...`).
+
+The sandbox makes the first rule structural instead of a matter of care:
+
+- The tests run on a Docker network created with `--internal`. Docker gives such a network no
+  gateway: a container on it has no default route, and the host's firewall drops what it sends
+  anywhere but the network itself.
+- The test binary itself runs in a container on that network, so the phones and the engine have no
+  route out either.
+- `sandbox.Main` refuses to run when Docker made the network without the internal flag, and every
+  Asterisk container is checked after its start: one with a default route in `/proc/net/route`
+  fails the test.
+- The harness refuses a trunk that points anywhere but the carrier simulator's address
+  (`calls.CheckTrunkHosts`), before Asterisk sees the configuration.
+
+`TestNothingLeavesTheSandbox` proves the guard on every run: sending to `192.0.2.1` (TEST-NET-1,
+never routed) fails with "network unreachable" in the test process, in NeoPBX's Asterisk and in
+the simulator. `TestEmergencyCallToAnOutsideTrunkCannotLeave` writes an emergency trunk to that
+address by hand and shows that Asterisk cannot even send the INVITE.
+
+## Running them
+
+They need Linux, Docker and the Asterisk image:
+
+```sh
+docker/asterisk/get.sh            # pulls or builds the image of this checkout, tags neopbx-asterisk:dev
+.github/test-stack/run.sh         # everything that needs Asterisk, with the race detector
+cd neopbx-server
+go test -tags calls ./calls/                                   # the call tests
+go test -tags calls -run TestFirstDeviceToAnswerWins -v ./calls/
+go test -tags calls ./carriersim/ ./phonefarm/                 # the simulator, the farm through Asterisk
+go test -tags asterisk ./asterisk/...                          # ARI integration, the config writer
+go test -tags asterisk -run TestRealAsterisk ./pbx/             # the server's link to Asterisk
+```
+
+`NEOPBX_ASTERISK_IMAGE` names another image. The tests use Docker's Unix socket (`DOCKER_HOST`
+may name another one) and need nothing else: no Docker command line inside, no published ports, no
+fixed address ranges. Test packages and the tests in them run in parallel.
+
+A run that is killed can leave containers and a network behind; they carry the label
+`io.neopbx.sandbox.run`, and `.github/test-stack/clean.sh` removes them.
+
+CI runs them in the job "calls through Asterisk" on every pull request, after it pulled the image
+of the recipe (or built it with the registry's layer cache when the recipe changed).
+
+## How the sandbox works
+
+A package whose tests need Asterisk hands its `TestMain` to the sandbox:
+
+```go
+func TestMain(m *testing.M) { os.Exit(sandbox.Main(m)) }
+```
+
+When `go test` starts the test binary, `Main` makes an internal network
+`neopbx-calls-<run id>` in an address range Docker picks (named in the network, so containers can
+get a fixed address on it), starts the same binary in a container from the Asterisk image on that
+network (with the package folder and Docker's socket mounted, as the user who ran the tests), and
+passes its output and exit status through. Inside, `Main` runs the tests. When the binary ends,
+everything of the run is removed, also what a crashed test left.
+
+Inside, `sandbox.Get(t)` gives the network, the Docker client and the test process's own address,
+and `sandbox.StartAsterisk(t, spec)` starts an Asterisk container: the files are uploaded before
+Asterisk starts, it waits until Asterisk is fully booted, checks the route table, and removes the
+container when the test ends. `Sandbox.NewIP` hands out an address for `AsteriskSpec.IP` when the
+configuration has to name the container's address before it starts, as NeoPBX's ARI does: astconf
+takes only a loopback or, with `AllowPrivateAddress`, a private address for Asterisk's HTTP
+server. A failed test prints the container's warnings and errors first, then
+its console output and the log files the spec names. Asterisk runs with `TZ=UTC`.
+
+## The harness
+
+```go
+func TestFirstDeviceToAnswerWins(t *testing.T) {
+	t.Parallel()
+	pbx := calls.Start(t, calls.Setup{Users: []calls.User{
+		{ID: "alice", Extension: "201", Name: "Alice", Devices: []calls.Device{{ID: "a1"}}},
+		{ID: "bob", Extension: "202", Name: "Bob", Devices: []calls.Device{{ID: "b1"}, {ID: "b2"}}},
+	}})
+	ctx := pbx.Context()
+	out, _ := pbx.Phone("a1").Dial(ctx, "202")
+	in1, _ := pbx.Phone("b1").WaitCall(ctx)
+	in2, _ := pbx.Phone("b2").WaitCall(ctx)
+	must(t, in2.Answer(ctx))
+	must(t, in1.WaitEnded(ctx))                          // b1 stops ringing
+	must(t, out.HearsOnly(ctx, pbx.Phone("b2").Tone()))  // audio both ways
+	must(t, in2.HearsOnly(ctx, pbx.Phone("a1").Tone()))
+	must(t, out.Hangup(ctx))
+	rec, _ := pbx.WaitEnded(ctx, "c1")                   // the journal record
+	// check rec.Outcome, rec.EndedBy, the legs ...
+	pbx.AssertIdle(ctx)                                  // nothing left in the engine or Asterisk
+}
+```
+
+`calls.Start` does, in this order:
+
+1. With `Setup.Carrier`, starts the carrier simulator.
+2. Builds an `astconf.Config` from the setup, with ARI on the address the container will get:
+   one endpoint `dev-<id>` per device, hints, music on
+   hold, and with the simulator the trunks `addr` (address-based, the emergency trunk) and `reg`
+   (registration), the emergency caller IDs and the inbound fallback. It renders the files and
+   writes them with `astconf.Apply` into a folder of the test process, as the server will.
+3. Starts NeoPBX's Asterisk with that folder and fails when Asterisk warned while loading it.
+   Warnings Asterisk logs by chance while it starts are not counted: pjproject's "registered
+   during operation", when a trunk's first request goes out before every module has loaded
+   (`sandbox.ProblemLines`).
+4. Tells the simulator NeoPBX's address, where its address-based trunk sends calls.
+5. Runs the call engine in the test process with an in-memory directory and journal. ARI goes
+   through a small proxy in the test process so a test can cut the connection.
+6. Starts a phone of the farm for every device and registers it, unless the device is `Offline`.
+
+What a test can do with the `*calls.PBX`:
+
+| Method | What it does |
+|---|---|
+| `Phone(device)` | The phone of a device |
+| `Context()` | A context for phone steps (15 seconds) |
+| `WaitEnded(ctx, "c1")` | Waits until the call has ended and the engine let go of it; returns the journal record. Call ids are `c1`, `c2`, ... in the order calls start |
+| `WaitRecord(ctx, id, cond)` | Waits until the call's record meets a condition, for example answered |
+| `AssertIdle(ctx)` | Fails unless the engine holds nothing and Asterisk has no channel and no bridge |
+| `StopEngine()`, `StartEngine()` | Stops the engine as a stopping server does; starts a new one |
+| `CutAsterisk()`, `RestoreAsterisk()` | Breaks and restores the engine's ARI connection; Asterisk and its calls go on |
+| `Reconfigure(ctx, func(*astconf.Config))` | Changes the configuration through `astconf.Apply` and reloads what changed |
+| `AddDevice(ctx, user, device)` | A new device while the system runs |
+| `WaitEvent(ctx, match)` | Waits for an Asterisk event the engine got |
+| `Live()`, `Journal`, `Directory`, `Config`, `Asterisk`, `Carrier`, `Farm` | What is inside |
+
+Every test also checks, when it ends, that the engine got no Asterisk event twice. A failed test
+prints the engine's events and log in order, the journal records, the live events, the
+simulator's records, every phone's SIP log and NeoPBX's Asterisk log with the dialplan steps.
+
+Rules for call tests:
+
+- Mark them `t.Parallel()`. Each test has its own Asterisk and runs alone in it.
+- Never sleep; wait for a condition (`Wait...`, `Hears...`, `WaitRecord`, `WaitEvent`).
+- A phone sees the answer before the engine has bridged the call. Wait for the record's
+  `AnsweredAt` before you cut the connection or check what only the bridge does.
+- Check the audio both ways with `HearsOnly`, the journal and `AssertIdle`.
+- Check that a new test fails when the behaviour it covers is broken.
+
+## The carrier simulator
+
+The simulator is a second Asterisk from the same image with its own hand-written configuration in
+`carriersim/etc/` (Go templates for passwords, addresses and phones). Its dialplan is the test
+tool's behaviour; NeoPBX's own behaviour is never dialplan.
+
+### What it offers NeoPBX
+
+| Trunk | How NeoPBX connects | How the simulator tells it apart |
+|---|---|---|
+| Registration | registers as `neopbx-reg` with a password the simulator makes | the user `neopbx-reg` in From |
+| Address-based | sends to the simulator's address, port 5060, no login | any address of the sandbox network that is not known by its user, from the start; `ConnectPBX` sets where the simulator sends its calls |
+
+NeoPBX's Asterisk registers one to ten seconds after it started; a test that needs the
+registration waits for it with `sim.WaitRegistered`.
+
+### Its number plan
+
+Numbers from NeoPBX arrive in national (`030...`), international (`0049...`, `49...`) or E.164
+form; the simulator turns them into E.164 before it looks at them, and records them as dialled.
+
+| Number | Behaviour | Helper |
+|---|---|---|
+| `110`, `112` | the emergency sink: answers, plays `EmergencyTone` (2800 Hz) and records the caller; with `Options.EmergencyOperator` it rings that phone instead of the tone | |
+| `+49 30 555 1 hhhh` | answers and plays a tone of `hhhh` Hz (one of the phone farm's tones) | `ToneNumber(hz)` |
+| `+49 30 555 2 xxx` | rings until the caller gives up | `RingingNumber(n)` |
+| `+49 30 555 3 xxx` | busy (486) | `BusyNumber(n)` |
+| `+49 30 555 4 ccc` | fails with the SIP code `ccc` | `FailingNumber(code)` |
+| `+49 30 555 01xx` | NeoPBX's numbers through the address-based trunk | `AddressDID(n)` |
+| `+49 30 555 02xx` | NeoPBX's numbers through the registration trunk | `RegistrationDID(n)` |
+| `+49 30 555 7 nnn` | the n-th phone registered at the simulator | `PhoneNumber(n)` |
+| anything else | 404 | |
+
+Fax gets its own range when the fax tests come.
+
+### What a test does with it
+
+```go
+sim := carriersim.Start(t, carriersim.Options{Phones: []carriersim.Phone{{User: "outside"}}})
+outside, _ := sim.RegisterPhone(ctx, farm, "outside")     // a phone of the outside world
+key, _ := sim.Call(ctx, carriersim.CallRequest{          // a provider delivers a call to NeoPBX
+	Trunk: carriersim.Registration, To: carriersim.RegistrationDID(7),
+	From: carriersim.National("+49305557042"), Name: "Outside Caller",
+	PAI: true, Anonymous: true, Tone: phonefarm.Tones[7],
+})
+rec, _ := sim.WaitRecord(ctx, func(r carriersim.Record) bool { return r.Key == key && r.Ended() })
+emergency, _ := sim.WaitRecord(ctx, func(r carriersim.Record) bool { return r.Emergency() })
+```
+
+`Call` sends the caller ID exactly as given: E.164 with or without plus, national, with
+P-Asserted-Identity, anonymous (From says anonymous; with `PAI` the number goes only into
+P-Asserted-Identity with `Privacy: id`). Once NeoPBX answers, the caller plays the request's tone.
+A phone at the simulator that dials a NeoPBX number calls through the trunk the number belongs to,
+with its own number as caller ID, so both ends are phones of the farm and the audio is checked
+both ways.
+
+Every call the simulator sees is a `Record`: where it came from (`pbx`, `phone`, `test`), the trunk,
+the number as dialled, the caller ID as Asterisk read it, the raw From, P-Asserted-Identity and
+Privacy headers, when it was answered and ended, the hangup cause and the simulator's own dial
+result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Records` reads them.
+
+## What the tests cover
+
+| File | Tests |
+|---|---|
+| `calls/calls_test.go` | a call both ways, caller and callee hang up, two devices where the first answer wins, the caller gives up while it rings, the ring timeout, busy on every device, one busy and one ringing, a callee that is not registered, an unknown number, two calls at once, DTMF both ways, hold with music on hold |
+| `calls/connection_test.go` | the engine loses ARI during a call and gets it back (the call goes on, new calls take the failsafe), a call that ended meanwhile is cleaned up, a new engine clears calls it does not know, registrations reach the engine once the first device exists |
+| `calls/failsafe_test.go` | with the engine stopped: an emergency call reaches the emergency trunk with the device's or the server's caller ID and audio both ways, other numbers are refused, inbound calls through either trunk ring the fallback with audio |
+| `calls/sandbox_test.go` | the guard |
+| `carriersim/sim_test.go` | the simulator: tone, ringing, busy and failing numbers, number formats, the emergency sink with and without operator, phones calling each other, both trunks and every caller ID format |
+| `phonefarm/asterisk_calls_test.go` | the phone farm through Asterisk: registration, audio, hold, DTMF |
+| `asterisk/ari/integration_test.go` | the ARI client against Asterisk (tag `asterisk`) |
+| `asterisk/astconf/asterisk_test.go` | the generated configuration in a real Asterisk (tag `asterisk`) |
+| `pbx/asterisk_test.go` | the server's link: first start on an empty folder, reload of a settings change, restart for a transport change, the failsafe after the server stops (tag `asterisk`) |

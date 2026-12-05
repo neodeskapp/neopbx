@@ -128,6 +128,32 @@ describe('request', () => {
 		expect(handler).toHaveBeenCalledWith('session_idle');
 	});
 
+	test('a session that must set up a second factor goes to the sign-in page, with the way back, once', async () => {
+		const assign = vi.fn();
+		vi.stubGlobal('location', {
+			pathname: '/extensions',
+			search: '?open=7',
+			origin: 'http://localhost',
+			assign
+		});
+		const refusal = () =>
+			json(
+				{ success: false, error: 'Turn on a second factor.', code: 'second_factor_enrolment_required' },
+				403
+			);
+		// The sign-in page's own requests stay where they are
+		replies.push(refusal);
+		await expect(request('/api/me/second-factor/totp', { allowAnonymous: true })).rejects.toMatchObject({
+			status: 403
+		});
+		expect(assign).not.toHaveBeenCalled();
+		replies.push(refusal, refusal);
+		await expect(request('/api/users')).rejects.toMatchObject({ code: 'second_factor_enrolment_required' });
+		await expect(request('/api/departments')).rejects.toMatchObject({ status: 403 });
+		expect(assign).toHaveBeenCalledTimes(1);
+		expect(assign).toHaveBeenCalledWith('/login?return=%2Fextensions%3Fopen%3D7');
+	});
+
 	test('retries reads on 503 but never writes', async () => {
 		replies.push(
 			() => json({}, 503),

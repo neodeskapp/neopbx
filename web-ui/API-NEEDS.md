@@ -19,6 +19,9 @@ Rules for all of them:
 - While an admin views the console as someone else, every request carries `X-NeoPBX-Viewing-As: 1`.
   A request the server no longer takes as that account is answered with `code:
 "impersonation_ended"` (any 4xx), and the console loads again.
+- A session that must set up a second factor first gets `403` with `code:
+"second_factor_enrolment_required"` for everything but the set-up; the console then goes to the
+  sign-in page, which does the set-up and comes back.
 - Reads that the person did not cause (polls, page data) carry `X-NeoPBX-Background: 1`. They do
   not count as activity for the idle sign-out; writes and the session guard's ping do.
 - Writes carry `X-CSRF-Token` (from the bootstrap). A write without a body sends none and no
@@ -59,8 +62,10 @@ Rules for all of them:
 }
 ```
 
-- `lang` and `dir`: the request's language (the `neopbx_lang` cookie, then the account's, then
-  `Accept-Language`, then the server default) and its direction.
+- `lang` and `dir`: the request's language (the signed-in account's language, then the
+  `neopbx_lang` cookie, then `Accept-Language`, then the server default) and its direction. The
+  account's language comes first so that on a shared browser one person's choice on the sign-in
+  page does not override another's account; an account without a language follows the cookie.
 - `theme_mode`: `light`, `dark` or `system`. `palettes`: the two palettes, keys as in
   `neopbx-server/console/static/files/config/theme-palettes.json`, or `null` for the defaults.
 - `signed_in`: the request came with a session cookie the server took. The error pages use it to
@@ -141,6 +146,26 @@ the server counts it as activity. `data`: `last_activity_at`, `idle_timeout_ms`,
 ### `POST /api/auth/logout`
 
 Ends this session. Answers `{ "success": true }`.
+
+## The public pages
+
+The sign-in page (`/login`), the first-run setup (`/setup`) and the password link page
+(`/set-password#<token>`) work without a session. They call, all in `src/lib/api/signin.ts`:
+
+| Call                                                   | What for                                                                                                                                                                                                                                |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/auth/state`                                  | `setup_needed`, `signed_in`, `must_enrol` and the CSRF token for the page's writes. The sign-in page sends a new server to `/setup`, a session that must set up a second factor to that step, and a signed-in browser on to `?return=`. |
+| `POST /api/auth/login`                                 | Username, password, `remember`. Answers a session, or `second_factor_required` with a challenge, or `must_enrol` when the server requires a second factor the account lacks.                                                            |
+| `POST /api/auth/login/second-factor`                   | The challenge and a TOTP or recovery code.                                                                                                                                                                                              |
+| `POST /api/me/second-factor/totp`, `.../confirm`       | The set-up of a required second factor before the sign-in ends; the page asks `GET /api/auth/state` again first, because the session's writes need its own CSRF token.                                                                  |
+| `POST /api/setup`                                      | Makes the owner and names the default department; 409 `setup_done` afterwards.                                                                                                                                                          |
+| `GET` and `POST /api/auth/password-links/{token}`      | Whose password a link sets, and setting it; 404 `link_invalid` for an unknown, used or expired link.                                                                                                                                    |
+| `GET /api/i18n/languages`, `PUT /api/console/language` | The language menu: the list, and the choice in the `neopbx_lang` cookie.                                                                                                                                                                |
+
+The console sends people to `/login?expired=1&return=<path>&reason=<code>` when a session ends;
+`reason` is the code of the 401 (`session_idle`, `session_signed_out`, `session_expired`;
+`session_required` says nothing because nobody was signed in). The page follows `return` only to a
+path of this console that is not a public page (`lib/public/returnUrl.ts`).
 
 ## Notifications
 

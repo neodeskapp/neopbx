@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/pbxcli"
 )
 
 func env(values map[string]string) func(string) string {
@@ -134,8 +136,18 @@ func TestEveryVariableInTheCodeIsASetting(t *testing.T) {
 		known[s.Env] = true
 	}
 	// Variables of the test tools, not of the server
-	for _, v := range []string{"NEOPBX_TEST_POSTGRES_DSN", "NEOPBX_LOGGING_FATAL_CHILD"} {
+	for _, v := range []string{"NEOPBX_TEST_POSTGRES_DSN", "NEOPBX_LOGGING_FATAL_CHILD", "NEOPBX_ASTERISK_IMAGE", "NEOPBX_SANDBOX"} {
 		known[v] = true
+	}
+	// The command line's own variables (the server's address and token
+	// for neopbx) are documented in its reference, and only package
+	// pbxcli may read them. None of them may be a setting of the server.
+	cli := map[string]bool{}
+	for _, v := range pbxcli.Variables() {
+		if known[v] {
+			t.Errorf("%s is a setting of the server and a variable of the command line", v)
+		}
+		cli[v] = true
 	}
 	use := regexp.MustCompile(`"(NEOPBX_[A-Z0-9_]+)"`)
 	root := filepath.Join("..", "..")
@@ -153,7 +165,11 @@ func TestEveryVariableInTheCodeIsASetting(t *testing.T) {
 		if err != nil {
 			return err
 		}
+		inCLI := filepath.Base(filepath.Dir(path)) == "pbxcli"
 		for _, m := range use.FindAllStringSubmatch(string(text), -1) {
+			if inCLI && cli[m[1]] {
+				continue
+			}
 			if !known[m[1]] {
 				t.Errorf("%s reads %s, which is not in config.Settings", path, m[1])
 			}

@@ -35,6 +35,10 @@ export const test = base.extend<object, { localOrigin: string }>({
 	],
 	baseURL: async ({ localOrigin }, use) => use(localOrigin),
 	storageState: async ({ role, localOrigin }, use, info) => {
+		if (role === 'anonymous') {
+			await use({ cookies: [], origins: [] });
+			return;
+		}
 		const available: string[] = fs.existsSync('e2e/.auth/available.json')
 			? JSON.parse(fs.readFileSync('e2e/.auth/available.json', 'utf8'))
 			: [];
