@@ -9,9 +9,12 @@ leaves the shape fails there.
 Rules for all of them:
 
 - Every JSON answer is an envelope: `{ "success": true, "data": ... }`, or
-  `{ "success": false, "error": "<sentence in the person's language>", "code": "<word>",
-"permission": "<permission>" }` with a 4xx or 5xx status. `code` and `permission` are optional.
-  The strings answer is the one exception (below).
+  `{ "success": false, "error": "<sentence in the person's language>", "code": "<word>" }` with a
+  4xx or 5xx status; `code` may be missing. The exceptions are the two strings answers
+  (`/api/console/strings/{lang}` below and `/api/i18n/strings/{code}`) and `/api/openapi.json`,
+  which answer their JSON as it is, and the files of the next section. openapi.json in the
+  server is the reference for every answer, and the server's contract suite holds the real
+  answers against it.
 - A refused CSRF token is `403` with `code: "csrf_invalid"`. A 403 without `error` reads as "You
   don't have permission"; with `error` the console shows that sentence.
 - A missing or ended session is `401` with a `code` of the form `session_<word>` (`session_required`,
@@ -28,7 +31,8 @@ Rules for all of them:
   `Content-Type`.
 - Reads that fail with a network error, 502, 503 or 504 are tried twice more; writes never are.
 - Times are RFC 3339 UTC with milliseconds and `Z` (`2026-12-05T09:41:12.000Z`), or `null`. Ids are
-  strings. Members are snake_case. Lists answer `{ items, total }` and take `limit` and `offset`.
+  strings. Members are snake_case. Lists take `limit` and `offset` and answer
+  `{ items, total, limit, offset }` with the limit and offset applied (`Page` in openapi.json).
 - Icon names (`icon` members) are Material Symbols names that the console's font holds
   (`static/fonts/MATERIAL_SYMBOLS_VERSION.txt` lists them). A name the font lacks draws nothing:
   add it to the font with `node scripts/update-material-symbols.ts` (the scan reads
@@ -43,7 +47,7 @@ Rules for all of them:
 | `GET /console-boot.js`                   | The boot script: the content of `boot/console-boot.js` (copy it into the server with the build), then the boot object as JSON, then `);`. Every `<` in the JSON is written as `<`. `Content-Type: application/javascript`, `Cache-Control: no-store`.                                                                                                                                                                                                                                                |
 | `GET /css/branding.css`                  | The palette of the console as variables: `:root[data-theme='light'] { --bg-primary: ...; }` and the same for dark, with the names `tokens.css` reads (`--bg-primary`, `--bg-secondary`, `--bg-tertiary`, `--bg-elevated`, `--text-primary`, `--text-secondary`, `--accent-blue`, `--accent-blue-hover`, `--accent-blue-muted`, `--accent-green*`, `--accent-red*`, `--accent-yellow*`, `--accent-purple*`, `--border-primary`, `--border-secondary`). Without it the defaults in `tokens.css` apply. |
 | `GET /branding/favicon.svg`              | The favicon: the NeoPBX favicon (`static/img/brand/favicon.svg`) unless the admin uploaded one.                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `GET /health`                            | Used by the fixture server and the browser tests to wait for the server.                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `GET /api/health`                        | Used by the fixture server and the browser tests to wait for the server.                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | An error the server decided on           | The app page with the error status and `<meta name="neopbx-error" content="403\|404\|500" data-title="..." data-message="...">` in its head (title and message only for a 403 with its own words). The app shows its error page at that address.                                                                                                                                                                                                                                                     |
 
 ### The boot object
@@ -171,7 +175,7 @@ path of this console that is not a public page (`lib/public/returnUrl.ts`).
 
 ### `GET /api/notifications?limit=10&offset=0`
 
-The person's newest notifications. `data`: `{ items, total, unread }`; `unread` counts every
+The person's newest notifications. `data`: `{ items, total, limit, offset, unread }`; `unread` counts every
 unread notification, not only those in `items`. Each item: `id`, `kind` (a stable word such as
 `voicemail` or `missed_call`), `icon`, `title` and `detail` (text in the person's language;
 `detail` may be `""`), `link` (a console address without the base; anything else opens the start
@@ -187,7 +191,7 @@ Mark read. Answer `{ "success": true }`.
 
 The records the person may see that match the words, best first: people now, and whatever a
 feature adds (extensions, numbers, contacts). Asked from two characters on, a moment after typing
-stops. `data`: `{ items, total }`, each item `{ title, sub, href, icon }`, `sub` in the person's
+stops. `data`: `{ items, total, limit, offset }`, each item `{ title, sub, href, icon }`, `sub` in the person's
 language (`""` for none), `href` a console address without the base. Pages, actions and settings
 are searched in the browser.
 
@@ -196,7 +200,7 @@ are searched in the browser.
 ### `GET /api/users/avatars`
 
 Everyone who has a profile picture, for avatars that know only an id or a username. `data`:
-`{ items: [{ id, username, avatar_version }], total }`. Asked at most once a minute.
+`{ items: [{ id, username, avatar_version }], total, limit, offset }`. Asked at most once a minute.
 
 ### `GET /api/users/{id}/avatar?v=<avatar_version>`
 

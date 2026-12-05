@@ -11,8 +11,8 @@
  * - 403: a plain sentence ("You don't have permission ..."), with the
  *   permission key kept on the error.
  * - Answers come in one envelope: `{ success: true, data }`, or
- *   `{ success: false, error, code?, permission? }` with a translated
- *   sentence in `error` (API-NEEDS.md).
+ *   `{ success: false, error, code? }` with a translated sentence in
+ *   `error` (API-NEEDS.md, openapi.json).
  * - Reads (GET) are retried twice on network errors and 502/503/504;
  *   writes never are.
  */
