@@ -45,6 +45,7 @@
        "transport": "",
        "user": ""
       },
+      "redirect_error": null,
       "url": "<volatile>",
       "window_until": "<time>"
      },

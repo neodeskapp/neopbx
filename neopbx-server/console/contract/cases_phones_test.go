@@ -8,13 +8,13 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/contract"
 )
 
-// Desk phones. The seeded server has no devices yet (they come with the
-// device model), so the phones here have none: only a system role may
+// Desk phones. The phone made here has no device: only a system role may
 // keep such a phone, the other roles show their refusals. Without a
 // device a phone cannot be provisioned, and without Asterisk nothing can
 // be sent to it, so those routes answer their conflicts. The provisioning
 // settings change with an API token, as in the settings group, and are
-// put back at the end of the turn.
+// put back to the seed's address at the end of the turn. The phone's URL
+// needs a step-up in a browser session; the token reads it without.
 func init() {
 	admins := contract.Roles("signed-out", "manager", "system_admin")
 	admin := contract.Roles("system_admin")
@@ -56,9 +56,7 @@ func init() {
 			Name: "update-key-out-of-range", Method: "PATCH", Path: "/api/phones/{phone}",
 			Body: map[string]any{"model": "yealink-t31g", "keys": []map[string]any{{"index": 30, "kind": "blf", "value": "202"}}}, Roles: admin,
 		},
-		// Before the server's address for phones is set
-		contract.Case{Name: "provisioning-no-address", Path: "/api/phones/{phone}/provisioning", Roles: admin},
-		contract.Case{Name: "qr-no-address", Path: "/api/phones/{phone}/provisioning/qr", Roles: admin},
+		contract.Case{Name: "provisioning-without-step-up", Path: "/api/phones/{phone}/provisioning", Roles: admin},
 		contract.Case{
 			Name: "token", Method: "POST", Path: "/api/tokens",
 			Body:          map[string]any{"name": "Phones script", "permissions": []string{"server.config", "device.edit"}},
@@ -66,6 +64,13 @@ func init() {
 			Capture:       map[string]string{"phones_token_id": "data.item.id"},
 			CaptureSecret: map[string]string{"phones_token": "data.token"},
 		},
+		// Before the server's address for phones is set
+		contract.Case{
+			Name: "settings-clear", Method: "PATCH", Path: "/api/provisioning/settings",
+			Body: map[string]any{"base_url": ""}, Roles: admin, Headers: bearer, NoCookies: true,
+		},
+		contract.Case{Name: "provisioning-no-address", Path: "/api/phones/{phone}/provisioning", Roles: admin, Headers: bearer, NoCookies: true},
+		contract.Case{Name: "qr-no-address", Path: "/api/phones/{phone}/provisioning/qr", Roles: admin, Headers: bearer, NoCookies: true},
 		contract.Case{
 			Name: "settings-save", Method: "PATCH", Path: "/api/provisioning/settings",
 			Body: map[string]any{"base_url": "https://pbx.example.com", "first_contact": "window"}, Roles: admin, Headers: bearer, NoCookies: true,
@@ -78,7 +83,7 @@ func init() {
 			Name: "settings-rps-without-secret", Method: "PATCH", Path: "/api/provisioning/settings",
 			Body: map[string]any{"yealink_rps": map[string]any{"access_key_id": "contract-id"}}, Roles: admin, Headers: bearer, NoCookies: true,
 		},
-		contract.Case{Name: "provisioning", Path: "/api/phones/{phone}/provisioning", Roles: admin, Volatile: secrets},
+		contract.Case{Name: "provisioning", Path: "/api/phones/{phone}/provisioning", Roles: admin, Volatile: secrets, Headers: bearer, NoCookies: true},
 		contract.Case{Name: "rotate", Method: "POST", Path: "/api/phones/{phone}/provisioning/rotate", Roles: admin, Volatile: secrets},
 		contract.Case{Name: "window", Method: "POST", Path: "/api/phones/{phone}/provisioning/window", Roles: admin},
 		contract.Case{Name: "config-without-device", Path: "/api/phones/{phone}/config", Roles: admin},
@@ -100,7 +105,7 @@ func init() {
 		contract.Case{Name: "delete-left", Method: "DELETE", Path: "/api/phones/{phone}", As: "owner"},
 		contract.Case{
 			Name: "settings-back", Method: "PATCH", Path: "/api/provisioning/settings",
-			Body: map[string]any{"base_url": ""}, Roles: admin, Headers: bearer, NoCookies: true,
+			Body: map[string]any{"base_url": "https://pbx.fernhill.example"}, Roles: admin, Headers: bearer, NoCookies: true,
 		},
 		contract.Case{Name: "token-revoke", Method: "DELETE", Path: "/api/tokens/{phones_token_id}", Roles: admin},
 	)
