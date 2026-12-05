@@ -78,7 +78,7 @@ type TonePart struct {
 
 // Prompt is one entry of the catalogue.
 type Prompt struct {
-	Key   string `json:"key"`
+	Key   string `json:"id"`
 	Group string `json:"group"`
 	About string `json:"about"`
 	// Vars maps each placeholder to its type.
