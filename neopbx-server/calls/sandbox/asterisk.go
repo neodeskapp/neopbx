@@ -1,0 +1,291 @@
+package sandbox
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"path"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calls/docker"
+)
+
+// AsteriskBin is the Asterisk binary in the image.
+const AsteriskBin = "/opt/neopbx/asterisk/sbin/asterisk"
+
+// ConfigDir is where Asterisk reads its configuration in the image.
+const ConfigDir = "/etc/asterisk"
+
+// LogDir is where Asterisk writes its log files in the image.
+const LogDir = "/var/log/asterisk"
+
+// Upload is a set of files for one folder that exists in the image.
+type Upload struct {
+	// Dir is an absolute folder that exists in the image, such as
+	// /etc/asterisk or /var/lib. The files may name subfolders; they are
+	// made, and Dir itself keeps its owner and mode.
+	Dir string
+	// Files maps a path relative to Dir to the content.
+	Files map[string][]byte
+}
+
+// AsteriskSpec says how to start an Asterisk container.
+type AsteriskSpec struct {
+	// Role names the container ("pbx", "carrier").
+	Role string
+	// Uploads are in place before Asterisk starts. One of them must hold
+	// /etc/asterisk/asterisk.conf.
+	Uploads []Upload
+	// LogFiles are files below LogDir that a failed test prints, last
+	// lines first.
+	LogFiles []string
+}
+
+// Asterisk is an Asterisk container on the sandbox network.
+type Asterisk struct {
+	s        *Sandbox
+	ID       string
+	Name     string
+	Role     string
+	IP       string
+	logFiles []string
+}
+
+// StartAsterisk starts an Asterisk container, waits until it has loaded
+// every module and checks that it has no route out of the network. It
+// removes the container when the test ends, and prints its output and log
+// files first when the test failed.
+func StartAsterisk(t testing.TB, spec AsteriskSpec) *Asterisk {
+	t.Helper()
+	s := Get(t)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	a, err := s.StartAsterisk(ctx, spec)
+	if a != nil {
+		t.Cleanup(func() {
+			if t.Failed() {
+				t.Logf("%s", a.Report(context.Background()))
+			}
+			_ = a.Remove(context.Background())
+		})
+	}
+	if err != nil {
+		t.Fatalf("start Asterisk (%s): %v", spec.Role, err)
+	}
+	return a
+}
+
+// StartAsterisk starts an Asterisk container; see the function of the same
+// name. On error the container is returned too when it exists, so its
+// report can be read; the caller removes it.
+func (s *Sandbox) StartAsterisk(ctx context.Context, spec AsteriskSpec) (*Asterisk, error) {
+	if spec.Role == "" {
+		spec.Role = "asterisk"
+	}
+	name := s.Name(spec.Role)
+	id, err := s.Docker.CreateContainer(ctx, docker.ContainerSpec{
+		Name:    name,
+		Image:   s.Image,
+		Env:     []string{"TZ=UTC"},
+		Labels:  map[string]string{LabelRun: s.Run, "io.neopbx.sandbox.role": spec.Role},
+		Network: s.Network,
+	})
+	if err != nil {
+		return nil, err
+	}
+	a := &Asterisk{s: s, ID: id, Name: name, Role: spec.Role, logFiles: spec.LogFiles}
+	for _, u := range spec.Uploads {
+		if err := a.Put(ctx, u); err != nil {
+			return a, err
+		}
+	}
+	if err := s.Docker.StartContainer(ctx, id); err != nil {
+		return a, err
+	}
+	if err := a.waitBooted(ctx); err != nil {
+		return a, err
+	}
+	if a.IP, err = s.Docker.IP(ctx, id, s.Network); err != nil {
+		return a, err
+	}
+	routes, _, err := s.Docker.Exec(ctx, id, "cat", "/proc/net/route")
+	if err != nil {
+		return a, err
+	}
+	if err := CheckNoDefaultRoute(routes); err != nil {
+		return a, fmt.Errorf("%s: %w", name, err)
+	}
+	return a, nil
+}
+
+// waitBooted waits until Asterisk says it is fully booted.
+func (a *Asterisk) waitBooted(ctx context.Context) error {
+	var last string
+	for {
+		out, code, err := a.s.Docker.Exec(ctx, a.ID, AsteriskBin, "-rx", "core waitfullybooted")
+		if err == nil && code == 0 && strings.Contains(out, "fully booted") {
+			return nil
+		}
+		if err != nil {
+			last = err.Error()
+		} else {
+			last = strings.TrimSpace(out)
+		}
+		ct, ierr := a.s.Docker.InspectContainer(ctx, a.ID)
+		if ierr == nil && !ct.State.Running {
+			return fmt.Errorf("%s stopped with status %d before it booted", a.Name, ct.State.ExitCode)
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("%s did not boot: %v (last answer: %s)", a.Name, ctx.Err(), last)
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+}
+
+// Put writes files into the container, also while it runs.
+func (a *Asterisk) Put(ctx context.Context, u Upload) error {
+	if !path.IsAbs(u.Dir) {
+		return fmt.Errorf("sandbox: upload folder %q is not absolute", u.Dir)
+	}
+	names := make([]string, 0, len(u.Files))
+	for n := range u.Files {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	files := make([]docker.File, 0, len(names))
+	for _, n := range names {
+		files = append(files, docker.File{Path: n, Data: u.Files[n]})
+	}
+	tarball, err := docker.Tar(files)
+	if err != nil {
+		return err
+	}
+	return a.s.Docker.Upload(ctx, a.ID, u.Dir, tarball)
+}
+
+// CLI runs a command on Asterisk's remote console and returns its output.
+func (a *Asterisk) CLI(ctx context.Context, command string) (string, error) {
+	out, code, err := a.s.Docker.Exec(ctx, a.ID, AsteriskBin, "-rx", command)
+	if err != nil {
+		return out, err
+	}
+	if code != 0 {
+		return out, fmt.Errorf("asterisk -rx %q: status %d: %s", command, code, strings.TrimSpace(out))
+	}
+	return out, nil
+}
+
+// Exec runs a command in the container and returns its output and status.
+func (a *Asterisk) Exec(ctx context.Context, cmd ...string) (string, int, error) {
+	return a.s.Docker.Exec(ctx, a.ID, cmd...)
+}
+
+// ReadFile returns a file of the container.
+func (a *Asterisk) ReadFile(ctx context.Context, name string) (string, error) {
+	out, code, err := a.s.Docker.Exec(ctx, a.ID, "cat", name)
+	if err != nil {
+		return "", err
+	}
+	if code != 0 {
+		return "", fmt.Errorf("cat %s: %s", name, strings.TrimSpace(out))
+	}
+	return out, nil
+}
+
+// Output returns the container's output: what Asterisk logs to its
+// console.
+func (a *Asterisk) Output(ctx context.Context) (string, error) {
+	return a.s.Docker.Logs(ctx, a.ID, 0)
+}
+
+// Problems returns the WARNING and ERROR lines Asterisk wrote to its
+// console so far.
+func (a *Asterisk) Problems(ctx context.Context) ([]string, error) {
+	out, err := a.Output(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return ProblemLines(out), nil
+}
+
+// ProblemLines returns the WARNING and ERROR lines of an Asterisk log.
+func ProblemLines(log string) []string {
+	var out []string
+	for _, l := range strings.Split(log, "\n") {
+		if strings.Contains(l, "WARNING[") || strings.Contains(l, "ERROR[") {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// Report is what a failed test prints about the container: the warnings
+// and errors first, then the console output and the log files, each cut to
+// its last lines.
+func (a *Asterisk) Report(ctx context.Context) string {
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	var b strings.Builder
+	out, err := a.Output(ctx)
+	fmt.Fprintf(&b, "Asterisk %s (%s, %s)\n", a.Role, a.Name, a.IP)
+	if p := ProblemLines(out); len(p) > 0 {
+		fmt.Fprintf(&b, "--- warnings and errors\n%s\n", strings.Join(p, "\n"))
+	}
+	if err != nil {
+		fmt.Fprintf(&b, "--- output: %v\n", err)
+	} else {
+		fmt.Fprintf(&b, "--- output\n%s\n", lastLines(out, 200))
+	}
+	for _, f := range a.logFiles {
+		text, err := a.ReadFile(ctx, path.Join(LogDir, f))
+		if err != nil {
+			fmt.Fprintf(&b, "--- %s: %v\n", f, err)
+			continue
+		}
+		fmt.Fprintf(&b, "--- %s\n%s\n", f, lastLines(text, 400))
+	}
+	return b.String()
+}
+
+func lastLines(s string, n int) string {
+	lines := strings.Split(strings.TrimRight(s, "\n"), "\n")
+	if len(lines) <= n {
+		return strings.Join(lines, "\n")
+	}
+	return fmt.Sprintf("(%d lines before)\n%s", len(lines)-n, strings.Join(lines[len(lines)-n:], "\n"))
+}
+
+// Stop stops Asterisk the hard way: the container gets SIGKILL and keeps
+// its address until it is removed.
+func (a *Asterisk) Stop(ctx context.Context) error {
+	return a.s.Docker.KillContainer(ctx, a.ID, "KILL")
+}
+
+// Remove removes the container.
+func (a *Asterisk) Remove(ctx context.Context) error {
+	return a.s.Docker.RemoveContainer(ctx, a.ID)
+}
+
+// CheckNoDefaultRoute reads /proc/net/route and fails when it holds a
+// default route (destination 0.0.0.0 with mask 0.0.0.0): a container on
+// the sandbox network must have no way out of it.
+func CheckNoDefaultRoute(routes string) error {
+	lines := strings.Split(strings.TrimSpace(routes), "\n")
+	if len(lines) == 0 || !strings.HasPrefix(lines[0], "Iface") {
+		return errors.New("sandbox: unreadable routing table")
+	}
+	for _, l := range lines[1:] {
+		f := strings.Fields(l)
+		if len(f) < 8 {
+			return fmt.Errorf("sandbox: unreadable route %q", l)
+		}
+		if f[1] == "00000000" && f[7] == "00000000" {
+			return fmt.Errorf("sandbox: the container has a default route through %s", f[0])
+		}
+	}
+	return nil
+}

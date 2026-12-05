@@ -1,0 +1,400 @@
+// Package sandbox runs tests that need a real Asterisk on an isolated
+// Docker network.
+//
+// A test package hands its TestMain to Main. Main makes an internal Docker
+// network (one with no route out of the host), starts the package's own
+// test binary in a container on it and passes the output and the exit
+// status through. Inside, the tests start Asterisk containers on the same
+// network with Asterisk, and their virtual phones bind to the test
+// container's address. So phones, the call engine and every Asterisk talk
+// to each other directly, and none of them can send a packet anywhere else:
+// no real provider and no real emergency service can ever be reached.
+//
+// Running the tests inside the network also makes them independent of the
+// host's firewall, which may drop what a container sends to the host, and
+// needs no published ports, so packages and tests run in parallel.
+package sandbox
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calls/docker"
+)
+
+// The variables the sandbox reads. They are test tools, not settings of
+// the server.
+const (
+	// EnvImage names the Asterisk image. The default is DefaultImage;
+	// docker/asterisk/get.sh makes it.
+	EnvImage = "NEOPBX_ASTERISK_IMAGE"
+	// envInside is set in the test container: "<network>/<run id>".
+	envInside = "NEOPBX_SANDBOX"
+)
+
+// DefaultImage is the Asterisk image the tests use when EnvImage is unset.
+const DefaultImage = "neopbx-asterisk:dev"
+
+// LabelRun marks every container and network of one run with its id, so
+// the run can remove what it left behind.
+const LabelRun = "io.neopbx.sandbox.run"
+
+// Prefix starts the name of everything the sandbox makes.
+const Prefix = "neopbx-calls-"
+
+// binPath is where the test binary is mounted in its container.
+const binPath = "/neopbx-sandbox/test"
+
+// Main runs the package's tests inside the sandbox and returns the exit
+// status for os.Exit:
+//
+//	func TestMain(m *testing.M) { os.Exit(sandbox.Main(m)) }
+//
+// Outside the sandbox it makes the network, runs the test binary in a
+// container on it with the same arguments, and removes everything again.
+// Inside it runs the tests.
+func Main(m *testing.M) int {
+	if os.Getenv(envInside) != "" {
+		return m.Run()
+	}
+	code, err := runInside()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "sandbox:", err)
+		return 1
+	}
+	return code
+}
+
+// Image returns the name of the Asterisk image the tests use.
+func Image() string {
+	if v := os.Getenv(EnvImage); v != "" {
+		return v
+	}
+	return DefaultImage
+}
+
+func newRunID() string {
+	var b [5]byte
+	_, _ = rand.Read(b[:])
+	return hex.EncodeToString(b[:])
+}
+
+// runInside makes the network, runs the test binary in a container on it
+// and returns its exit status.
+func runInside() (int, error) {
+	socket, err := docker.SocketPath()
+	if err != nil {
+		return 0, err
+	}
+	dc := docker.New(socket)
+	ctx := context.Background()
+	if err := dc.Ping(ctx); err != nil {
+		return 0, fmt.Errorf("the tests need Docker: %w", err)
+	}
+	image := Image()
+	ok, err := dc.ImageExists(ctx, image)
+	if err != nil {
+		return 0, err
+	}
+	if !ok {
+		return 0, fmt.Errorf("no image %s; make it with docker/asterisk/get.sh or set %s", image, EnvImage)
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return 0, err
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		return 0, err
+	}
+	var sockGID string
+	if fi, err := os.Stat(socket); err == nil {
+		if st, ok := fi.Sys().(*syscall.Stat_t); ok {
+			sockGID = fmt.Sprint(st.Gid)
+		}
+	}
+
+	run := newRunID()
+	network := Prefix + run
+	labels := map[string]string{LabelRun: run}
+	if _, err := dc.CreateNetwork(ctx, network, true, labels); err != nil {
+		return 0, err
+	}
+	defer removeRun(dc, run, network)
+	// Check what Docker made: a network with a route out would break the
+	// promise of this package.
+	n, err := dc.InspectNetwork(ctx, network)
+	if err != nil {
+		return 0, err
+	}
+	if !n.Internal {
+		return 0, fmt.Errorf("network %s is not internal", network)
+	}
+
+	env := []string{envInside + "=" + network + "/" + run, EnvImage + "=" + image}
+	for _, kv := range os.Environ() {
+		name, _, _ := strings.Cut(kv, "=")
+		if name == envInside || name == EnvImage || name == "DOCKER_HOST" {
+			continue
+		}
+		if strings.HasPrefix(name, "NEOPBX_") || passEnv[name] {
+			env = append(env, kv)
+		}
+	}
+	binds := []string{
+		exe + ":" + binPath + ":ro",
+		cwd + ":" + cwd + ":ro",
+		socket + ":" + docker.DefaultSocket,
+	}
+	// Folders the test binary writes to (profiles, coverage) must exist
+	// inside with the same path.
+	for _, dir := range writableDirs(os.Args[1:]) {
+		binds = append(binds, dir+":"+dir)
+	}
+	spec := docker.ContainerSpec{
+		Name:       Prefix + run + "-tests",
+		Image:      image,
+		Entrypoint: []string{binPath},
+		Cmd:        append([]string{}, os.Args[1:]...),
+		Env:        env,
+		User:       fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()),
+		WorkingDir: cwd,
+		Labels:     labels,
+		Network:    network,
+		Binds:      binds,
+		Tmpfs:      map[string]string{"/tmp": "rw,exec,size=512m"},
+	}
+	if sockGID != "" {
+		spec.GroupAdd = []string{sockGID}
+	}
+	id, err := dc.CreateContainer(ctx, spec)
+	if err != nil {
+		return 0, err
+	}
+
+	// An interrupt stops the tests in the container; the deferred removal
+	// cleans up after them.
+	sigs := make(chan os.Signal, 1)
+	signal.Notify(sigs, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(sigs)
+	go func() {
+		for s := range sigs {
+			name := "INT"
+			if s == syscall.SIGTERM {
+				name = "TERM"
+			}
+			_ = dc.KillContainer(context.Background(), id, name)
+		}
+	}()
+
+	if err := dc.StartContainer(ctx, id); err != nil {
+		return 0, err
+	}
+	logsDone := make(chan error, 1)
+	go func() { logsDone <- dc.FollowLogs(ctx, id, os.Stdout, os.Stderr) }()
+	code, err := dc.WaitContainer(ctx, id)
+	if err != nil {
+		return 0, err
+	}
+	select {
+	case <-logsDone:
+	case <-time.After(10 * time.Second):
+	}
+	return code, nil
+}
+
+// passEnv are the variables of the Go runtime the test binary gets too.
+var passEnv = map[string]bool{
+	"GOTRACEBACK": true, "GORACE": true, "GODEBUG": true, "GOMAXPROCS": true,
+	"GOMEMLIMIT": true, "GOGC": true, "GOCOVERDIR": true, "TZ": true,
+}
+
+// writableDirs returns the folders that flags of the test binary name for
+// output.
+func writableDirs(args []string) []string {
+	var dirs []string
+	for _, a := range args {
+		for _, flag := range []string{"-test.outputdir=", "-test.gocoverdir="} {
+			if v, ok := strings.CutPrefix(a, flag); ok && filepath.IsAbs(v) {
+				dirs = append(dirs, v)
+			}
+		}
+	}
+	if v := os.Getenv("GOCOVERDIR"); filepath.IsAbs(v) {
+		dirs = append(dirs, v)
+	}
+	return dirs
+}
+
+// removeRun removes every container and the network of a run.
+func removeRun(dc *docker.Client, run, network string) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	list, err := dc.Containers(ctx, LabelRun+"="+run)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "sandbox: list containers:", err)
+	}
+	var wg sync.WaitGroup
+	for _, c := range list {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := dc.RemoveContainer(ctx, c.ID); err != nil {
+				fmt.Fprintln(os.Stderr, "sandbox:", err)
+			}
+		}()
+	}
+	wg.Wait()
+	if err := dc.RemoveNetwork(ctx, network); err != nil {
+		fmt.Fprintln(os.Stderr, "sandbox:", err)
+	}
+}
+
+// Sandbox is the network the tests run in, seen from inside.
+type Sandbox struct {
+	// Docker is the daemon that runs the network.
+	Docker *docker.Client
+	// Network is the name of the internal network.
+	Network string
+	// Run is the run's id; every container of the run carries it.
+	Run string
+	// IP is the test process's own address on the network. Phones bind
+	// to it.
+	IP string
+	// Image is the Asterisk image.
+	Image string
+
+	mu      sync.Mutex
+	seq     int
+	modules []string
+}
+
+var (
+	current     *Sandbox
+	currentErr  error
+	currentOnce sync.Once
+)
+
+// Current returns the sandbox the process runs in, or an error when it
+// runs outside one (the package's TestMain does not call Main).
+func Current() (*Sandbox, error) {
+	currentOnce.Do(func() { current, currentErr = load() })
+	return current, currentErr
+}
+
+// Get returns the sandbox or fails the test.
+func Get(t testing.TB) *Sandbox {
+	t.Helper()
+	s, err := Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func load() (*Sandbox, error) {
+	v := os.Getenv(envInside)
+	network, run, ok := strings.Cut(v, "/")
+	if !ok || network == "" || run == "" {
+		return nil, errors.New("sandbox: the tests do not run in the sandbox; call sandbox.Main from TestMain")
+	}
+	socket, err := docker.SocketPath()
+	if err != nil {
+		return nil, err
+	}
+	ip, err := ownIP()
+	if err != nil {
+		return nil, err
+	}
+	routes, err := os.ReadFile("/proc/net/route")
+	if err != nil {
+		return nil, err
+	}
+	if err := CheckNoDefaultRoute(string(routes)); err != nil {
+		return nil, fmt.Errorf("the test process: %w", err)
+	}
+	return &Sandbox{Docker: docker.New(socket), Network: network, Run: run, IP: ip, Image: Image()}, nil
+}
+
+// ownIP returns the first IPv4 address that is not a loopback address.
+func ownIP() (string, error) {
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return "", err
+	}
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok && !n.IP.IsLoopback() && n.IP.To4() != nil {
+			return n.IP.String(), nil
+		}
+	}
+	return "", errors.New("sandbox: no address on the network")
+}
+
+// Name returns a new container name for a role ("pbx", "carrier"), unique
+// in the run.
+func (s *Sandbox) Name(role string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.seq++
+	return fmt.Sprintf("%s%s-%s-%d", Prefix, s.Run, role, s.seq)
+}
+
+// ModuleList returns the Asterisk modules of the image, read from its
+// share/neopbx/modules.txt.
+func (s *Sandbox) ModuleList(ctx context.Context) ([]string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.modules != nil {
+		return s.modules, nil
+	}
+	id, err := s.Docker.CreateContainer(ctx, docker.ContainerSpec{
+		Name: s.nameLocked("modules"), Image: s.Image, Network: s.Network,
+		Labels: map[string]string{LabelRun: s.Run},
+	})
+	if err != nil {
+		return nil, err
+	}
+	defer s.Docker.RemoveContainer(context.Background(), id)
+	data, err := s.Docker.Download(ctx, id, ModulesFile)
+	if err != nil {
+		return nil, err
+	}
+	files, err := docker.Untar(data)
+	if err != nil {
+		return nil, err
+	}
+	text, ok := files[filepath.Base(ModulesFile)]
+	if !ok {
+		return nil, fmt.Errorf("sandbox: no %s in the image", ModulesFile)
+	}
+	var mods []string
+	for _, line := range strings.Split(string(text), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		mods = append(mods, line)
+	}
+	s.modules = mods
+	return mods, nil
+}
+
+func (s *Sandbox) nameLocked(role string) string {
+	s.seq++
+	return fmt.Sprintf("%s%s-%s-%d", Prefix, s.Run, role, s.seq)
+}
+
+// ModulesFile is the module list inside the image.
+const ModulesFile = "/opt/neopbx/asterisk/share/neopbx/modules.txt"
