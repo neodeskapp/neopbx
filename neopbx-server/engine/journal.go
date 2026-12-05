@@ -168,6 +168,9 @@ type Segment struct {
 	StartedAt   time.Time
 	EndedAt     time.Time
 	Result      string
+	// RecordingID names the recording of a "recording" segment (a span
+	// recorded to one file) and of a "recording_paused" segment in it.
+	RecordingID string
 }
 
 // Ended reports whether the call is over.
@@ -263,6 +266,7 @@ type segmentJSON struct {
 	StartedAt   string  `json:"started_at"`
 	EndedAt     *string `json:"ended_at"`
 	Result      string  `json:"result,omitempty"`
+	RecordingID string  `json:"recording_id,omitempty"`
 }
 
 func optTime(t time.Time) *string {
@@ -320,7 +324,7 @@ func (r CallRecord) MarshalJSON() ([]byte, error) {
 	for _, s := range r.Segments {
 		j.Segments = append(j.Segments, segmentJSON{
 			Kind: s.Kind, ExtensionID: s.ExtensionID, DeviceID: s.DeviceID, TrunkID: s.TrunkID,
-			StartedAt: FormatTime(s.StartedAt), EndedAt: optTime(s.EndedAt), Result: s.Result,
+			StartedAt: FormatTime(s.StartedAt), EndedAt: optTime(s.EndedAt), Result: s.Result, RecordingID: s.RecordingID,
 		})
 	}
 	return json.Marshal(j)

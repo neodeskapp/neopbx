@@ -56,13 +56,15 @@ type Fake struct {
 	bridges    map[asterisk.BridgeID]*bridge
 	playbacks  map[asterisk.PlaybackID]*playback
 	recordings map[string]*recording
-	phones     map[string]*Phone
-	devices    map[string]asterisk.DeviceState
-	mailboxes  map[string]asterisk.MailboxState
-	presence   map[string]asterisk.Presence
-	actions    []string
-	reloads    []string
-	stalls     map[string]int
+	// stored are the files of finished recordings (StoredRecording).
+	stored    map[string][]byte
+	phones    map[string]*Phone
+	devices   map[string]asterisk.DeviceState
+	mailboxes map[string]asterisk.MailboxState
+	presence  map[string]asterisk.Presence
+	actions   []string
+	reloads   []string
+	stalls    map[string]int
 	// quiet holds channels whose events no longer reach the
 	// application.
 	quiet map[asterisk.ChannelID]bool
@@ -97,6 +99,7 @@ func New(clk clock.Clock, opts Options) *Fake {
 		bridges:     map[asterisk.BridgeID]*bridge{},
 		playbacks:   map[asterisk.PlaybackID]*playback{},
 		recordings:  map[string]*recording{},
+		stored:      map[string][]byte{},
 		phones:      map[string]*Phone{},
 		devices:     map[string]asterisk.DeviceState{},
 		mailboxes:   map[string]asterisk.MailboxState{},
@@ -160,6 +163,10 @@ type recording struct {
 	bridge  asterisk.BridgeID
 	started time.Time
 	timer   clock.Timer
+	// mutedAt is set while the recording is muted; muted lists the spans
+	// that were.
+	mutedAt time.Time
+	muted   [][2]time.Time
 }
 
 // Events returns the event stream.
