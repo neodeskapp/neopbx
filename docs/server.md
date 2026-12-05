@@ -30,6 +30,7 @@ migration, a setting or an environment variable.
 | `logging`, `reload`, `timesync`, `serverzone`, `humanize`, `money`, `exportfile`, `gate` | Generic helpers |
 | `internal/envvar`, `internal/envfile`, `internal/cron`, `internal/sqliteuri`, `internal/clientaddr`, `internal/testports`, `internal/productversion` | Small helpers only this module uses |
 | `openapi` | The hand-written OpenAPI 3.1 file and its reader |
+| `pbxcli`, `cmd/clidocs` | The command line `neopbx`, its command table and its reference ([cli.md](cli.md)) |
 | `cmd/repotool` | Repository checks: `bump-version`, `check-js`, `i18n-check` |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
@@ -53,7 +54,8 @@ Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit 
 The stop waits up to 15 seconds for requests, sockets and jobs, then closes the store.
 
 Commands: `neopbx-server version`, `help`, `migrate [--status]`, `config check`,
-`env template`, `env add-missing FILE`.
+`env template`, `env add-missing FILE`, and `cli ...`, the command line, which also runs when the
+binary is started as `neopbx` ([cli.md](cli.md)).
 
 ## The request pipeline
 
@@ -86,6 +88,9 @@ with `kit.PageParams`.
    the file and the routes agree.
 3. Put every text a person reads into the language files and use `kit.T`.
 4. Test it through the whole pipeline like `console/server_test.go` does.
+5. Give it a command of the command line, or an exclusion with the reason, in
+   `pbxcli/commands.json`, and run `go run ./cmd/clidocs -out ../docs/cli-reference`
+   ([cli.md](cli.md) says how).
 
 ## How to add a migration
 

@@ -7,6 +7,10 @@
 // when the start failed, 2 for a usage error and 3 after a restart the
 // server asked for, which the service manager answers with a new start.
 //
+// Started under the name neopbx, or as `neopbx-server cli ...`, the
+// binary is the command line (cli.go, package pbxcli) with its own exit
+// statuses.
+//
 // The env file NEOPBX_ENV_FILE names is read before anything else, so the
 // flags, the commands and every setting see what it sets.
 package main
@@ -36,6 +40,9 @@ const (
 )
 
 func main() {
+	if cliName(os.Args[0]) {
+		os.Exit(runCLI(os.Args[1:], os.Stdout, os.Stderr))
+	}
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
