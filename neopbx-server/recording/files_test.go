@@ -20,7 +20,7 @@ import (
 )
 
 func TestEncryptedFilesAnswerRanges(t *testing.T) {
-	k, err := NewKey("test-secret-0123456789abcdef")
+	k, err := NewKey(testSecret)
 	if err != nil {
 		t.Fatal(err)
 	}

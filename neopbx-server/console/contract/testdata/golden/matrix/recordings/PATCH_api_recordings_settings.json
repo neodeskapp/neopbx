@@ -27,6 +27,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.storage.free_bytes"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -60,6 +63,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.storage.free_bytes"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -71,55 +77,7 @@
   },
   {
    "roles": [
-    "system_admin"
-   ],
-   "status": 200,
-   "headers": {
-    "cache-control": "no-store",
-    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "application/json; charset=utf-8",
-    "cross-origin-opener-policy": "same-origin",
-    "cross-origin-resource-policy": "same-origin",
-    "etag": "<present>",
-    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
-    "ratelimit-remaining": "<n>",
-    "ratelimit-reset": "<n>",
-    "referrer-policy": "strict-origin-when-cross-origin",
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY"
-   },
-   "body": {
-    "kind": "json",
-    "json": {
-     "data": {
-      "archive_after_days": 0,
-      "archive_mode": "copy",
-      "archive_target_id": "",
-      "encrypt": false,
-      "min_free_bytes": 524288000,
-      "pause_code": "*2",
-      "quota_bytes": 0,
-      "retention_days": 90,
-      "stereo": true,
-      "storage": {
-       "count": 5,
-       "free_bytes": 11441881088,
-       "full": false,
-       "min_free_bytes": 524288000,
-       "quota_bytes": 0,
-       "reason": "",
-       "used_bytes": 3456412
-      },
-      "toggle_code": "*1"
-     },
-     "success": true
-    }
-   }
-  },
-  {
-   "roles": [
+    "system_admin",
     "owner"
    ],
    "status": 200,
@@ -139,6 +97,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.storage.free_bytes"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -154,7 +115,7 @@
       "stereo": true,
       "storage": {
        "count": 5,
-       "free_bytes": 11477356544,
+       "free_bytes": 0,
        "full": false,
        "min_free_bytes": 524288000,
        "quota_bytes": 0,

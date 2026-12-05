@@ -18,6 +18,9 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
 )
 
+// testSecret stands in for the server secret.
+const testSecret = "test-only-server-secret-of-some-length"
+
 var start = time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
 
 // harness runs the engine on the fake Asterisk with a recording service on
@@ -46,7 +49,7 @@ func newHarness(t *testing.T, rules []Rule, change ...func(*Settings)) *harness 
 	h.journal = engine.NewMemoryJournal()
 	h.db = storetest.Migrated(t)
 	h.media = t.TempDir()
-	svc, err := New(Options{Store: h.db, MediaDir: h.media, Secret: "test-secret-0123456789abcdef", Now: h.clk.Now,
+	svc, err := New(Options{Store: h.db, MediaDir: h.media, Secret: testSecret, Now: h.clk.Now,
 		Notice: func(key, objection string) ([]string, error) { return []string{"sound:" + key}, nil },
 		Alert:  func(_ context.Context, full bool, _ StorageStatus) { h.alerts = append(h.alerts, full) },
 		Logger: slog.New(slog.NewTextHandler(testLog{t}, nil))})

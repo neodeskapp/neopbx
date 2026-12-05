@@ -58,8 +58,9 @@ var matrixVolatile = map[string][]string{
 	"GET /api/backups": {"data.items[*].size_bytes", "data.items[*].files_bytes", "data.items[*].files_count", "data.items[*].database"},
 	// The free space of the instance's disk; the encrypted seeded
 	// recording has a new random nonce, so a new checksum, on each seed
-	"GET /api/recordings/settings": {"data.storage.free_bytes"},
-	"GET /api/recordings":          {"data.items[*].sha256"},
+	"GET /api/recordings/settings":   {"data.storage.free_bytes"},
+	"PATCH /api/recordings/settings": {"data.storage.free_bytes"},
+	"GET /api/recordings":            {"data.items[*].sha256"},
 }
 
 // certificateVolatile are the parts of a certificate status that differ
