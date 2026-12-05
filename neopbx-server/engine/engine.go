@@ -114,6 +114,11 @@ type Config struct {
 	// Companions picks what runs next to an answered call, such as call
 	// recording (Companion). Nil means nothing.
 	Companions Companions
+	// BridgeDTMF makes the calls' bridges pass the parties' DTMF to the
+	// engine, for dial codes during a call (recording's). It keeps media
+	// out of native RTP bridging, which would carry the digits past
+	// Asterisk's core unseen.
+	BridgeDTMF bool
 }
 
 // Engine is the call engine. Make one with New and start it with Run.

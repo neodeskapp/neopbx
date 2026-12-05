@@ -381,6 +381,10 @@ make_folders() {
 	chmod 2750 "$root/asterisk/etc"
 	chown "$ASTERISK_ID:$ASTERISK_ID" "$root/asterisk/spool" "$root/asterisk/lib"
 	chmod 0750 "$root/asterisk/spool" "$root/asterisk/lib"
+	# Asterisk records calls into recording/ and does not make it itself
+	mkdir -p "$root/asterisk/spool/recording"
+	chown "$ASTERISK_ID:$ASTERISK_ID" "$root/asterisk/spool/recording"
+	chmod 0750 "$root/asterisk/spool/recording"
 }
 
 # copy_files puts compose.yml and this script into the install folder when

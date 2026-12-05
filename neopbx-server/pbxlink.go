@@ -81,6 +81,8 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		},
 		Pickup:     engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},
 		Companions: rec.Companions,
+		// The recording's dial codes during a call need the digits.
+		BridgeDTMF: true,
 	})
 	if err != nil {
 		return nil, err

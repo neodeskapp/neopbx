@@ -153,6 +153,12 @@ type Setup struct {
 	// Features are the engine's settings for hold and transfer; nil means
 	// engine.DefaultFeatures.
 	Features *engine.Features
+	// Companions picks what runs next to an answered call, such as the
+	// recorder of package recording; nil means nothing.
+	Companions engine.Companions
+	// Observe sees every event from Asterisk before the engine does, as
+	// pbx.Options.Observe does in the server.
+	Observe func(asterisk.Event)
 	// Configure changes the configuration after the harness built it and
 	// before Asterisk starts, once the carrier simulator runs: a test
 	// that takes the configuration from the store's calling.Part puts it
@@ -296,6 +302,9 @@ func Start(t *testing.T, s Setup) *PBX {
 	uploads := []sandbox.Upload{
 		{Dir: sandbox.ConfigDir, Files: conf},
 		{Dir: "/var/lib", Files: map[string][]byte{"neopbx/moh/default/music.wav": music}},
+		// Asterisk records into recording/ of its spool and does not make
+		// the folder; the installs make it (docker/entrypoint.sh).
+		{Dir: "/var/spool/asterisk", Files: map[string][]byte{"recording/.keep": nil}, UID: sandbox.AsteriskUser, GID: sandbox.AsteriskUser},
 	}
 	if cfg.System.TLS.Enabled {
 		p.tls, err = newTestCert(p.ip, p.Sandbox.IP)
@@ -660,6 +669,7 @@ func (p *PBX) StartEngine() {
 		p.t.Fatal(err)
 	}
 	port := newTracingPort(client, p.trace)
+	port.observe = p.setup.Observe
 	p.port = port
 	var directory engine.Directory = p.Directory
 	if p.setup.Resolve != nil {
@@ -684,6 +694,8 @@ func (p *PBX) StartEngine() {
 		Logger:      logger,
 		RingTimeout: p.setup.RingTimeout,
 		Pickup:      p.setup.Pickup,
+		Companions:  p.setup.Companions,
+		BridgeDTMF:  p.setup.Companions != nil,
 		NewID:       func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
 	})
 	if err != nil {

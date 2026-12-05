@@ -87,6 +87,9 @@ type Options struct {
 	// Companions picks what runs next to an answered call (call
 	// recording); nil means nothing.
 	Companions engine.Companions
+	// BridgeDTMF passes the parties' DTMF of a call to the engine
+	// (engine.Config.BridgeDTMF).
+	BridgeDTMF bool
 }
 
 // RestartWhen says when Asterisk restarts.
@@ -350,6 +353,7 @@ func New(o Options) (*Service, error) {
 		RingTimeout: o.RingTimeout,
 		Pickup:      o.Pickup,
 		Companions:  o.Companions,
+		BridgeDTMF:  o.BridgeDTMF,
 	})
 	if err != nil {
 		return nil, err

@@ -834,7 +834,7 @@ func (c *Call) ensureBridge() error {
 	}
 	id := asterisk.BridgeID(c.ID)
 	err := c.Do("create bridge", func(ctx context.Context, p asterisk.Port) error {
-		_, err := p.CreateBridge(ctx, asterisk.BridgeRequest{ID: id, Type: asterisk.BridgeMixing, Name: "call " + c.ID})
+		_, err := p.CreateBridge(ctx, asterisk.BridgeRequest{ID: id, Type: asterisk.BridgeMixing, Name: "call " + c.ID, DTMFEvents: c.e.cfg.BridgeDTMF})
 		return err
 	})
 	if err != nil {
