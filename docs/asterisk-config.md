@@ -65,8 +65,8 @@ folder the group Asterisk runs with and the setgid bit, so new files get that gr
 | `modules.conf` | autoload off and the exact module list; the modules the files need are `require` | Asterisk at start | restart |
 | `logger.conf` | log format and log files: `messages.log`, `security.log` | `logger` | reload |
 | `pjsip.conf` | global PJSIP settings and the includes below | `res_pjsip.so` | reload |
-| `pjsip_transports.conf` | the UDP, TCP, TLS and WebSocket transports, NAT settings, TLS files | `res_pjsip.so` at start | restart |
-| `pjsip_devices.conf` | one endpoint, aor and auth per device (`dev-<id>`) | `res_pjsip.so` | reload |
+| `pjsip_transports.conf` | the UDP, TCP, TLS and WebSocket transports, NAT settings, TLS files; with `System.IPv6Address` an IPv6 transport per SIP listener (`transport-udp6`, `-tcp6`, `-tls6`) without the NAT settings | `res_pjsip.so` at start | restart |
+| `pjsip_devices.conf` | one endpoint, aor and auth per device (`dev-<id>`); with IPv6 the endpoints of phones name no transport, so pjproject picks the one of the contact's address family, and send audio on `::` (`rtp_ipv6`) | `res_pjsip.so` | reload |
 | `pjsip_trunks.conf` | endpoint, aor, auth, registration and identify per trunk (`trk-<id>`) | `res_pjsip.so` | reload |
 | `rtp.conf` | RTP port range, ICE, STUN | `res_rtp_asterisk.so` | reload |
 | `http.conf` | Asterisk's HTTP server for ARI and the WebSocket transport, on 127.0.0.1:8088 (see below) | `http` | reload |

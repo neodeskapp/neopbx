@@ -190,7 +190,8 @@ func TestRealAsterisk(t *testing.T) {
 	name := envOr("NEOPBX_TEST_DOCKER_PREFIX", "neopbx-astconf-test-") + hex.EncodeToString(suffix)
 	netA := newTestNetwork(t, name+"-a")
 	netB := newTestNetwork(t, name+"-b")
-	netC := newTestNetwork(t, name+"-c")
+	// Network c also has IPv6 (#154): Docker picks a private range.
+	netC := newTestNetwork(t, name+"-c", "--ipv6")
 	astA, astB, astC := netA.host(10), netB.host(10), netC.host(10)
 	provA, provA2, provB, phoneIP := netA.host(20), netA.host(21), netB.host(20), netC.host(20)
 
@@ -221,6 +222,7 @@ func TestRealAsterisk(t *testing.T) {
 	// a, a private address the test has to allow.
 	cfg.System.HTTP.Address = astA.String()
 	cfg.System.HTTP.AllowPrivateAddress = true
+	cfg.System.IPv6Address = "::"
 	files, err := Render(cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -349,7 +351,21 @@ func TestRealAsterisk(t *testing.T) {
 
 	// The objects exist.
 	mustContain(t, "transports", c.cli("pjsip show transports"),
-		"transport-udp", "transport-tcp", "transport-tls", "transport-ws")
+		"transport-udp", "transport-tcp", "transport-tls", "transport-ws",
+		"transport-udp6", "transport-tcp6", "transport-tls6")
+
+	// SIP answers on both address families, on UDP and TCP (#154).
+	v6, err := docker("inspect", "-f", "{{(index .NetworkSettings.Networks \""+netC.name+"\").GlobalIPv6Address}}", c.name)
+	if err != nil || strings.TrimSpace(v6) == "" {
+		t.Fatalf("Asterisk has no IPv6 address on %s: %v %q", netC.name, err, v6)
+	}
+	for _, addr := range []string{netip.AddrPortFrom(astC, 5060).String(), net.JoinHostPort(strings.TrimSpace(v6), "5060")} {
+		for _, network := range []string{"udp", "tcp"} {
+			if err := sipOptions(network, addr); err != nil {
+				t.Errorf("OPTIONS over %s to %s: %v", network, addr, err)
+			}
+		}
+	}
 	mustContain(t, "endpoints", c.cli("pjsip show endpoints"),
 		"dev-d1a2", "dev-d2b3", "dev-w9c8", "trk-t1", "trk-t2", "trk-t3")
 	mustContain(t, "registrations", c.cli("pjsip show registrations"), "trk-t1")
@@ -638,4 +654,35 @@ func silenceWAV() []byte {
 	le(uint32(samples * 2))
 	b.Write(make([]byte, samples*2))
 	return b.Bytes()
+}
+
+// sipOptions sends an OPTIONS request to addr and waits for any SIP answer.
+func sipOptions(network, addr string) error {
+	conn, err := net.DialTimeout(network, addr, 3*time.Second)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	local := conn.LocalAddr().String()
+	tr := "UDP"
+	if network == "tcp" {
+		tr = "TCP"
+	}
+	req := "OPTIONS sip:" + addr + " SIP/2.0\r\n" +
+		"Via: SIP/2.0/" + tr + " " + local + ";branch=z9hG4bK" + fmt.Sprint(time.Now().UnixNano()) + ";rport\r\n" +
+		"From: <sip:probe@example.invalid>;tag=probe\r\nTo: <sip:" + addr + ">\r\n" +
+		"Call-ID: probe-" + fmt.Sprint(time.Now().UnixNano()) + "\r\nCSeq: 1 OPTIONS\r\nMax-Forwards: 70\r\nContent-Length: 0\r\n\r\n"
+	if _, err := conn.Write([]byte(req)); err != nil {
+		return err
+	}
+	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	buf := make([]byte, 4096)
+	n, err := conn.Read(buf)
+	if err != nil {
+		return err
+	}
+	if !strings.HasPrefix(string(buf[:n]), "SIP/2.0 ") {
+		return fmt.Errorf("not a SIP answer: %q", buf[:n])
+	}
+	return nil
 }

@@ -270,26 +270,39 @@ func renderTransports(cfg Config) *confWriter {
 			w.set("external_signaling_address", s.ExternalAddress)
 		}
 	}
+	tlsOptions := func(t Transport) {
+		if t != TransportTLS {
+			return
+		}
+		w.set("cert_file", s.TLSCertFile)
+		w.set("priv_key_file", s.TLSKeyFile)
+		// Without a method pjproject speaks TLS 1.0 only. "sslv23" takes
+		// every version OpenSSL allows, and the bundled OpenSSL's
+		// configuration sets TLS 1.2 as the lowest (decision P27), so the
+		// transport speaks TLS 1.2 and 1.3.
+		w.set("method", "sslv23")
+		// Asterisk checks the certificate of every server it connects to,
+		// a trunk's provider above all, against this list and the name it
+		// connects to.
+		w.setBool("verify_server", true)
+		w.set("ca_list_file", orDefault(s.TLSCAFile, DefaultCAFile))
+	}
 	listener := func(t Transport, l Listener) {
 		w.section(TransportName(t))
 		w.set("type", "transport")
 		w.set("protocol", string(t))
 		w.set("bind", net.JoinHostPort(l.Address, fmt.Sprint(l.Port)))
-		if t == TransportTLS {
-			w.set("cert_file", s.TLSCertFile)
-			w.set("priv_key_file", s.TLSKeyFile)
-			// Without a method pjproject speaks TLS 1.0 only. "sslv23"
-			// takes every version OpenSSL allows, and the bundled
-			// OpenSSL's configuration sets TLS 1.2 as the lowest (decision
-			// P27), so the transport speaks TLS 1.2 and 1.3.
-			w.set("method", "sslv23")
-			// Asterisk checks the certificate of every server it connects
-			// to, a trunk's provider above all, against this list and the
-			// name it connects to.
-			w.setBool("verify_server", true)
-			w.set("ca_list_file", orDefault(s.TLSCAFile, DefaultCAFile))
-		}
+		tlsOptions(t)
 		nat()
+		if s.IPv6Address != "" {
+			// The same listener on IPv6, without the NAT settings: they
+			// name IPv4 addresses and would go into Contact and SDP.
+			w.section(TransportName6(t))
+			w.set("type", "transport")
+			w.set("protocol", string(t))
+			w.set("bind", net.JoinHostPort(s.IPv6Address, fmt.Sprint(l.Port)))
+			tlsOptions(t)
+		}
 	}
 	if s.UDP.Enabled {
 		listener(TransportUDP, s.UDP)
@@ -329,7 +342,12 @@ func renderDevices(cfg Config) *confWriter {
 		// SIP MESSAGE would otherwise run the call dialplan of "context".
 		w.set("message_context", MessageContext)
 		w.set("subscribe_context", HintContext)
-		w.set("transport", TransportName(d.Transport))
+		if s := cfg.System; s.IPv6Address == "" || d.Transport == TransportWS {
+			w.set("transport", TransportName(d.Transport))
+		}
+		// With IPv6 the transport is not named: pjproject then picks the
+		// one of the contact's protocol and address family, so a phone on
+		// IPv6 is reached on the IPv6 transport.
 		w.set("aors", name)
 		w.set("auth", name)
 		w.set("identify_by", "username")
@@ -345,6 +363,10 @@ func renderDevices(cfg Config) *confWriter {
 		// listen in and move calls.
 		w.setBool("direct_media", false)
 		w.setBool("allow_overlap", false)
+		if cfg.System.IPv6Address != "" {
+			// RTP on "::", which takes IPv4 and IPv6.
+			w.setBool("rtp_ipv6", true)
+		}
 		if d.WebRTC {
 			w.setBool("webrtc", true)
 		} else {
