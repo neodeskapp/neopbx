@@ -107,6 +107,33 @@ func TestRefusals(t *testing.T) {
 	}
 }
 
+// A handler that accepts without calling CheckOrigin still gets the
+// origin policy: a page of another site is refused.
+func TestAcceptChecksTheOriginItself(t *testing.T) {
+	reg := New(Options{Subject: func(*http.Request) string { return "ada" }})
+	reg.Handle("/ws/plain", func(u *Upgrade) {
+		conn, ok := u.Accept(AcceptOptions{Kind: "plain"})
+		if !ok {
+			return
+		}
+		defer conn.Wait()
+		_ = conn.Discard()
+	})
+	srv := server(t, reg)
+	bad := http.Header{"Origin": {"https://evil.example.com"}}
+	if c, res, err := dial(t, srv, "/ws/plain", bad); err == nil || res == nil || res.StatusCode != http.StatusForbidden {
+		if c != nil {
+			c.CloseNow()
+		}
+		t.Errorf("another site's page: %v, %v", res, err)
+	}
+	if c, _, err := dial(t, srv, "/ws/plain", nil); err != nil {
+		t.Errorf("no origin: %v", err)
+	} else {
+		c.CloseNow()
+	}
+}
+
 func TestOriginPolicy(t *testing.T) {
 	p := OriginPolicy{Allowed: []string{"https://a.example.com/"}}
 	for origin, want := range map[string]bool{

@@ -173,16 +173,20 @@ type Upgrade struct {
 	R        *http.Request
 	reg      *Registry
 	answered bool
+	// originChecked says CheckOrigin ran and passed
+	originChecked bool
 }
 
 // CheckOrigin refuses an upgrade from a page the origin policy does not
-// allow with 403 and reports false.
+// allow with 403 and reports false. Accept runs it too when the handler
+// did not, so no socket skips the origin policy.
 func (u *Upgrade) CheckOrigin() bool {
 	if ok, reason := u.reg.opts.Origins.Allow(u.R); !ok {
 		logging.Logf("ws", "WARN: refused an upgrade to %s from %s: %s", u.R.URL.Path, u.R.RemoteAddr, reason)
 		u.Refuse(http.StatusForbidden)
 		return false
 	}
+	u.originChecked = true
 	return true
 }
 
@@ -214,17 +218,18 @@ type AcceptOptions struct {
 	Subprotocols []string
 }
 
-// Accept answers the handshake. ok is false when the handshake failed;
-// the library has then answered. The socket is pinged every PingInterval
-// and dropped after two pings without an answer, so the handler must read
-// it (Read or Discard). The handler calls Conn.Wait before it returns.
+// Accept answers the handshake. ok is false when the handshake failed or
+// the origin policy refused it (CheckOrigin); either has then answered.
+// The socket is pinged every PingInterval and dropped after two pings
+// without an answer, so the handler must read it (Read or Discard). The
+// handler calls Conn.Wait before it returns.
 func (u *Upgrade) Accept(opts AcceptOptions) (*Conn, bool) {
-	if u.answered {
+	if u.answered || (!u.originChecked && !u.CheckOrigin()) {
 		return nil, false
 	}
 	u.answered = true
 	c, err := websocket.Accept(u.W, u.R, &websocket.AcceptOptions{
-		// The origin was checked by CheckOrigin with the server's policy
+		// CheckOrigin applied the server's policy above
 		InsecureSkipVerify: true,
 		Subprotocols:       opts.Subprotocols,
 	})
