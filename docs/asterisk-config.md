@@ -147,6 +147,22 @@ When the server is down, no application is connected to ARI. `Stasis` then fails
   devices together and an outside number through a trunk, for the set time. Without a fallback the
   call is refused with cause 34.
 
+What Validate refuses so the failsafe keeps working:
+
+- More than 100 fallback devices, or more than 100 devices in one hint. The fallback and each hint
+  are one dialplan line, and Asterisk skips a line longer than 8190 bytes with only a warning. The
+  writer also refuses any line longer than 8000 bytes.
+- A fallback number that is one of the trunks' own numbers, written as `+49...`, `0049...`,
+  `49...` or nationally with a leading 0: the provider would send the call straight back, and the
+  failsafe would dial out again until the channels run out. A number that forwards back to the
+  server, such as a mobile phone with call forwarding, loops the same way, and Validate cannot see
+  that.
+- An emergency trunk that sets `from_user` without `send_pai`. With `from_user`, the From header
+  carries the account's user instead of the caller ID, so the emergency caller ID reaches the
+  provider only in P-Asserted-Identity.
+- A trunk contact user that does not start with a digit or `+`. Calls to the registered contact
+  carry it as the extension, and `neopbx-trunks` matches only what starts like a number.
+
 The tones are data too, per zone, in `astconf/tone_zones.json` (Germany first, values from
 Asterisk's sample file).
 

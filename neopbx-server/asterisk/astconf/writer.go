@@ -16,6 +16,11 @@ type confWriter struct {
 	err  error
 }
 
+// maxLineBytes is the longest line the writer writes. Asterisk's config
+// reader skips a line longer than 8190 bytes with only a warning, and Dial
+// takes at most 8192 bytes of arguments, so a longer line would vanish.
+const maxLineBytes = 8000
+
 var (
 	reSectionName = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,80}$`)
 	reOptionName  = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
@@ -83,6 +88,10 @@ func (w *confWriter) option(name, sep, value string) {
 		w.fail("%s: %v", name, err)
 		return
 	}
+	if len(name)+len(sep)+len(v) > maxLineBytes {
+		w.fail("%s: line longer than %d bytes", name, maxLineBytes)
+		return
+	}
 	w.b.WriteString(name + sep + v + "\n")
 }
 
@@ -119,6 +128,10 @@ var rePattern = regexp.MustCompile(`^[A-Za-z0-9_./*-]{1,128}$`)
 func (w *confWriter) dialplan(line string) {
 	if strings.ContainsRune(line, ';') || hasControl(line) {
 		w.fail("dialplan line %q", line)
+		return
+	}
+	if len(line) > maxLineBytes {
+		w.fail("dialplan line longer than %d bytes", maxLineBytes)
 		return
 	}
 	w.b.WriteString(line + "\n")

@@ -33,21 +33,22 @@ func (v ValidationError) Error() string {
 }
 
 var (
-	reID              = regexp.MustCompile(`^[a-z0-9]{1,40}$`)
-	reExtension       = regexp.MustCompile(`^[0-9]{1,20}$`)
-	reNumber          = regexp.MustCompile(`^\+?[0-9]{1,20}$`)
-	reEmergencyNumber = regexp.MustCompile(`^[0-9]{1,15}$`)
-	reCountry         = regexp.MustCompile(`^[A-Z]{2}$`)
-	reModule          = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
-	reMOHName         = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,39}$`)
-	rePath            = regexp.MustCompile(`^/[A-Za-z0-9._/@+-]{0,254}$`)
-	reSystemUser      = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,31}$`)
-	reHostLabel       = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$`)
-	reURIUser         = regexp.MustCompile(`^[A-Za-z0-9._~+-]{1,64}$`)
-	reAuthUser        = regexp.MustCompile(`^[A-Za-z0-9._~+@-]{1,128}$`)
-	reMailbox         = regexp.MustCompile(`^[0-9]{1,20}@` + MailboxContext + `$`)
-	reToken           = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
-	reUserAgent       = regexp.MustCompile(`^[A-Za-z0-9._/()-]([A-Za-z0-9._/() -]{0,62}[A-Za-z0-9._/()-])?$`)
+	reID               = regexp.MustCompile(`^[a-z0-9]{1,40}$`)
+	reExtension        = regexp.MustCompile(`^[0-9]{1,20}$`)
+	reNumber           = regexp.MustCompile(`^\+?[0-9]{1,20}$`)
+	reEmergencyNumber  = regexp.MustCompile(`^[0-9]{1,15}$`)
+	reCountry          = regexp.MustCompile(`^[A-Z]{2}$`)
+	reModule           = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
+	reMOHName          = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,39}$`)
+	rePath             = regexp.MustCompile(`^/[A-Za-z0-9._/@+-]{0,254}$`)
+	reSystemUser       = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,31}$`)
+	reHostLabel        = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$`)
+	reURIUser          = regexp.MustCompile(`^[A-Za-z0-9._~+-]{1,64}$`)
+	reAuthUser         = regexp.MustCompile(`^[A-Za-z0-9._~+@-]{1,128}$`)
+	reMailbox          = regexp.MustCompile(`^[0-9]{1,20}@` + MailboxContext + `$`)
+	reToken            = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
+	reContactUserStart = regexp.MustCompile(`^[0-9+]`)
+	reUserAgent        = regexp.MustCompile(`^[A-Za-z0-9._/()-]([A-Za-z0-9._/() -]{0,62}[A-Za-z0-9._/()-])?$`)
 )
 
 // knownCodecs are the codec names Asterisk's "allow" option accepts that
@@ -64,6 +65,11 @@ const (
 	minARIPasswordLen    = 16
 	maxPasswordLen       = 128
 	maxDisplayNameLen    = 80
+	// MaxRingDevices is how many devices the inbound fallback rings and a
+	// hint follows. Each is one dialplan line, and Asterisk skips a line
+	// longer than 8190 bytes; 100 devices with the longest ids make about
+	// 5100.
+	MaxRingDevices = 100
 )
 
 type checker struct {
@@ -188,6 +194,10 @@ func Validate(cfg Config) error {
 		}
 		if t.ContactUser != "" && !reURIUser.MatchString(t.ContactUser) {
 			c.add(f+".contact_user", "must be 1 to 64 of A-Z a-z 0-9 . _ ~ + -")
+		} else if t.ContactUser != "" && !reContactUserStart.MatchString(t.ContactUser) {
+			// Calls to the registered contact carry it as the extension,
+			// and the trunks' entry matches only what starts like a number.
+			c.add(f+".contact_user", "must start with a digit or +")
 		}
 		for j, m := range t.Match {
 			field := fmt.Sprintf("%s.match[%d]", f, j)
@@ -242,6 +252,13 @@ func Validate(cfg Config) error {
 	if e.CallerID != "" && !reNumber.MatchString(e.CallerID) {
 		c.add("emergency.caller_id", "must be digits with an optional leading +")
 	}
+	for _, t := range cfg.Trunks {
+		if t.ID == e.TrunkID && t.FromUser != "" && !t.SendPAI {
+			// from_user replaces the caller ID in From, so the emergency
+			// caller ID would reach the provider nowhere.
+			c.add("emergency.trunk_id", "the trunk sets from_user, so it needs send_pai to carry the emergency caller ID")
+		}
+	}
 
 	fb := cfg.InboundFallback
 	seen := map[string]bool{}
@@ -253,6 +270,20 @@ func Validate(cfg Config) error {
 			c.add(f, "%q is listed twice", id)
 		}
 		seen[id] = true
+	}
+	if len(fb.DeviceIDs) > MaxRingDevices {
+		c.add("inbound_fallback.device_ids", "rings at most %d devices", MaxRingDevices)
+	}
+	if fb.Number != "" {
+		for _, t := range cfg.Trunks {
+			for _, did := range t.DIDs {
+				if sameNumber(fb.Number, did) {
+					// The provider sends the call back here, and the
+					// failsafe dials out again, until the channels run out.
+					c.add("inbound_fallback.number", "is %s's own number %s; the call would come back here", TrunkEndpoint(t.ID), did)
+				}
+			}
+		}
 	}
 	if (fb.Number == "") != (fb.TrunkID == "") {
 		c.add("inbound_fallback", "number and trunk_id go together")
@@ -278,6 +309,8 @@ func Validate(cfg Config) error {
 		hints[h.Extension] = true
 		if len(h.DeviceIDs) == 0 {
 			c.add(f+".device_ids", "needs at least one device")
+		} else if len(h.DeviceIDs) > MaxRingDevices {
+			c.add(f+".device_ids", "follows at most %d devices", MaxRingDevices)
 		}
 		seen := map[string]bool{}
 		for j, id := range h.DeviceIDs {
@@ -457,6 +490,36 @@ func (c *checker) trunkSource(field, v string, http HTTPServer) {
 	if ip, err := netip.ParseAddr(http.Address); err == nil && p.Contains(ip.Unmap()) {
 		c.add(field, "contains the address of Asterisk's HTTP server, which the web callers' requests come from")
 	}
+}
+
+// sameNumber reports whether two phone numbers are the same line: the same
+// digits once a leading "+" or "00" is dropped, or a national number with a
+// leading 0 whose rest ends the international one after a country code of
+// one to three digits.
+func sameNumber(a, b string) bool {
+	intl := func(n string) (string, bool) {
+		switch {
+		case strings.HasPrefix(n, "+"):
+			return n[1:], true
+		case strings.HasPrefix(n, "00"):
+			return n[2:], true
+		}
+		return n, false
+	}
+	da, ia := intl(a)
+	db, ib := intl(b)
+	if da == db {
+		return true
+	}
+	national := func(n, full string) bool {
+		if !strings.HasPrefix(n, "0") || strings.HasPrefix(n, "00") {
+			return false
+		}
+		rest := n[1:]
+		cc := len(full) - len(rest)
+		return rest != "" && cc >= 1 && cc <= 3 && strings.HasSuffix(full, rest)
+	}
+	return ib && !ia && national(a, db) || ia && !ib && national(b, da)
 }
 
 func sameBind(a, b string) bool {

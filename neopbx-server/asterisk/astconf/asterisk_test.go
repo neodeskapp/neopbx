@@ -453,6 +453,10 @@ func TestRealAsterisk(t *testing.T) {
 	cfg.System.ARIPassword = "test-only-changed-ari-password"
 	cfg.System.RTPPortEnd = 11999
 	cfg.MusicOnHold[0].Sort = "random"
+	// The longest fallback Validate takes (#64): every device with an id of
+	// the full length. Asterisk must still read the line.
+	longIDs := manyDevices(&cfg, MaxRingDevices-len(cfg.InboundFallback.DeviceIDs))
+	cfg.InboundFallback.DeviceIDs = append(cfg.InboundFallback.DeviceIDs, longIDs...)
 	files, err = Render(cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -472,6 +476,9 @@ func TestRealAsterisk(t *testing.T) {
 	mustContain(t, "hints after reload", c.cli("core show hints"), "CustomPresence:101")
 	mustContain(t, "rtp after reload", c.cli("rtp show settings"), "11999")
 	mustContain(t, "moh after reload", c.cli("moh show classes"), "Class: jazz")
+	// The CLI cuts the line; a skipped line would leave no extension.
+	mustContain(t, "the longest fallback", c.cli("dialplan show s@"+FailsafeInboundContext),
+		"1. Dial(PJSIP/dev-"+longIDs[0], "-= 1 extension (2 priorities)")
 	if code := ariCall(t, "GET", ari+"/asterisk/info", cfg.System.ARIPassword); code != 200 {
 		t.Errorf("ARI with the new password after reload: HTTP %d", code)
 	}

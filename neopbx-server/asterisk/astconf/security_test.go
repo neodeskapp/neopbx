@@ -1,6 +1,8 @@
 package astconf
 
 import (
+	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -220,5 +222,114 @@ func TestDevicesAreFoundBeforeTrunks(t *testing.T) {
 	o := sectionOptions(t, renderSample(t, nil)[FilePJSIP], "global")
 	if v := o["endpoint_identifier_order"]; len(v) != 1 || v[0] != "username,ip" {
 		t.Errorf("endpoint_identifier_order = %v", v)
+	}
+}
+
+// manyDevices adds n devices with 40-character ids and returns their ids.
+func manyDevices(cfg *Config, n int) []string {
+	ids := make([]string, n)
+	for i := range ids {
+		id := fmt.Sprintf("%040d", i)
+		ids[i] = id
+		cfg.Devices = append(cfg.Devices, Device{ID: id, Extension: "200", Password: "test-only-device-password",
+			Transport: TransportUDP, Codecs: []string{"alaw"}})
+	}
+	return ids
+}
+
+// TestRingListsStayShortEnoughForAsterisk checks #64: Validate refuses more
+// fallback or hint devices than one dialplan line holds, the most it takes
+// renders lines Asterisk reads, and the writer refuses any longer line.
+func TestRingListsStayShortEnoughForAsterisk(t *testing.T) {
+	cfg := sampleConfig()
+	ids := manyDevices(&cfg, MaxRingDevices+1)
+	cfg.InboundFallback.DeviceIDs = ids
+	cfg.Hints = append(cfg.Hints, Hint{Extension: "200", DeviceIDs: ids, Presence: true})
+	errs := fieldErrors(t, cfg)
+	for _, f := range []string{"inbound_fallback.device_ids", "hints[2].device_ids"} {
+		if _, ok := errs[f]; !ok {
+			t.Errorf("%d devices on %s were accepted", len(ids), f)
+		}
+	}
+
+	cfg.InboundFallback.DeviceIDs = ids[:MaxRingDevices]
+	cfg.Hints[2].DeviceIDs = ids[:MaxRingDevices]
+	cfg.InboundFallback.Number = "+491705550123"
+	files, err := Render(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range files.Names() {
+		for i, l := range strings.Split(string(files[name]), "\n") {
+			// Asterisk reads a line of at most 8190 bytes with its newline.
+			if len(l)+1 > 8190 {
+				t.Errorf("%s line %d has %d bytes", name, i+1, len(l))
+			}
+		}
+	}
+
+	w := newConfWriter("test.conf")
+	w.dialplan("exten => s,1,Dial(" + strings.Repeat("PJSIP/x&", 1100) + ")")
+	if _, err := w.bytes(); err == nil {
+		t.Error("the writer took a dialplan line longer than Asterisk reads")
+	}
+	w = newConfWriter("test.conf")
+	w.set("match", strings.Repeat("a", 8200))
+	if _, err := w.bytes(); err == nil {
+		t.Error("the writer took an option line longer than Asterisk reads")
+	}
+}
+
+// TestFallbackNumberIsNotAnOwnNumber checks #65: the inbound fallback may
+// not dial one of the trunks' own numbers, in any of its usual forms.
+func TestFallbackNumberIsNotAnOwnNumber(t *testing.T) {
+	for _, n := range []string{"+49305550100", "0049305550100", "49305550100", "0305550100", "+49305550200", "0305550200"} {
+		cfg := sampleConfig()
+		cfg.InboundFallback.Number = n
+		if _, ok := fieldErrors(t, cfg)["inbound_fallback.number"]; !ok {
+			t.Errorf("fallback number %s, a trunk's own number, was accepted", n)
+		}
+	}
+	for _, n := range []string{"+491705550123", "01705550123", "05550100", "+49305550199", "+4930555010"} {
+		cfg := sampleConfig()
+		cfg.InboundFallback.Number = n
+		if errs := fieldErrors(t, cfg); len(errs) > 0 {
+			t.Errorf("fallback number %s was refused: %v", n, errs)
+		}
+	}
+}
+
+// TestContactUserMatchesTheTrunkEntry checks #34: calls to a registered
+// contact carry its user as the extension, so it must be one the trunks'
+// entry matches.
+func TestContactUserMatchesTheTrunkEntry(t *testing.T) {
+	re := regexp.MustCompile(`^[0-9*#+]`) // what anyNumber matches first
+	for _, u := range []string{"5550100", "+495550100", "1234567e0", "abc", "s", "h", "_X.", "Line1", ".1", "-1", "~1"} {
+		cfg := sampleConfig()
+		cfg.Trunks[1].ContactUser = u
+		_, refused := fieldErrors(t, cfg)["trunks[1].contact_user"]
+		if refused == re.MatchString(u) {
+			t.Errorf("contact user %q: refused %v", u, refused)
+		}
+	}
+}
+
+// TestEmergencyTrunkCarriesTheCallerID checks #35: an emergency trunk that
+// replaces the From user needs P-Asserted-Identity for the caller ID.
+func TestEmergencyTrunkCarriesTheCallerID(t *testing.T) {
+	cfg := sampleConfig()
+	cfg.Trunks[1].SendPAI = false // t1, the emergency trunk, sets from_user
+	if _, ok := fieldErrors(t, cfg)["emergency.trunk_id"]; !ok {
+		t.Error("an emergency trunk with from_user and without send_pai was accepted")
+	}
+	cfg.Trunks[1].FromUser = ""
+	if errs := fieldErrors(t, cfg); len(errs) > 0 {
+		t.Errorf("an emergency trunk without from_user was refused: %v", errs)
+	}
+	cfg = sampleConfig()
+	cfg.Emergency.TrunkID = "t2"
+	cfg.Trunks[1].SendPAI = false // t1 is no longer the emergency trunk
+	if errs := fieldErrors(t, cfg); len(errs) > 0 {
+		t.Errorf("a trunk with from_user that is not the emergency trunk was refused: %v", errs)
 	}
 }
