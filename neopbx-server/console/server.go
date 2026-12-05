@@ -249,6 +249,7 @@ func New(o Options) (*Server, error) {
 		Presence:     o.Presence,
 		Certs:        o.Certs,
 		Media:        mediaFolder,
+		Secret:       o.Secret,
 		Version:      o.Version,
 		Commit:       o.Commit,
 		BuildDate:    o.BuildDate,

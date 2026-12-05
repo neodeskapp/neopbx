@@ -63,6 +63,11 @@ type Deps struct {
 	// music on hold. nil on a server without a store.
 	Media *media.Service
 
+	// Secret is the server secret, for keys made from it (the PINs of
+	// conference rooms and hot desking). Empty in tests that do not need
+	// it.
+	Secret string
+
 	// Version, Commit and BuildDate describe the running build.
 	Version, Commit, BuildDate string
 

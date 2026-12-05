@@ -42,6 +42,9 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [emergency](emergency.md) | The emergency route and the calling settings: country, area code, journal retention. | 6 |
 | [calls](calls.md) | The call journal, the calls up now, and making, holding, transferring, merging and ending calls. | 11 |
 | [presence](presence.md) | BLF and presence: what extensions are doing right now. | 2 |
+| [parking](parking.md) | Shared parking slots, the calls parked on them, and parking and retrieving calls. | 9 |
+| [conferences](conferences.md) | Audio conference rooms, who is in them, and the moderator's actions. | 12 |
+| [hot-desking](hot-desking.md) | Shared desk phones people log in at with a dial code and their PIN. | 10 |
 
 ## Commands of the command line itself
 
