@@ -1,0 +1,279 @@
+{
+  "accessibility": {
+    "choice_off": "إيقاف",
+    "choice_on": "تشغيل",
+    "done": "تم",
+    "follow_system": "حسب النظام",
+    "more_contrast": "تباين أعلى",
+    "more_contrast_hint": "ألوان أقوى للنصوص والخطوط وعناصر التحكم. تكون الأولوية دائمًا لسمة التباين في Windows.",
+    "pause_live_updates": "إيقاف التحديثات المباشرة مؤقتًا",
+    "pause_live_updates_hint": "لا تحمّل القوائم والصفحات بيانات جديدة من تلقاء نفسها. يحمّلها زر التحديث عندما تريد.",
+    "readable_font": "خط قابل للقراءة",
+    "readable_font_hint": "خط بسيط مع مسافة أكبر قليلًا بين الحروف والكلمات.",
+    "reduce_motion": "تقليل الحركة",
+    "reduce_motion_hint": "يوقف الانتقالات والرسوم المتحركة والشرائح المتحركة.",
+    "save_failed": "تعذّر حفظ الإعداد. حاول مرة أخرى.",
+    "saved": "تم الحفظ",
+    "single_key_shortcuts": "إيقاف الاختصارات ذات المفتاح الواحد",
+    "single_key_shortcuts_hint": "لن يفتح المفتاح / البحث بعد الآن. يظل Ctrl+K يفتحه.",
+    "subtitle_account": "تتبع وحدة التحكم إعدادات نظامك افتراضيًا. يُحفظ كل تغيير في حسابك على الفور.",
+    "subtitle_browser": "تتبع وحدة التحكم إعدادات نظامك افتراضيًا. يُحفظ كل تغيير في هذا المتصفح على الفور.",
+    "title": "إمكانية الوصول",
+    "underline_links": "تسطير الروابط",
+    "underline_links_hint": "يجعل الروابط مرئية دون الاعتماد على اللون."
+  },
+  "account": {
+    "title": "حسابك"
+  },
+  "actions": {
+    "cancel": "يلغي",
+    "confirm": "يتأكد",
+    "copy": "نسخ",
+    "hide_value": "إخفاء",
+    "ok": "OK",
+    "retry": "إعادة المحاولة",
+    "show_value": "إظهار"
+  },
+  "auth": {
+    "logout_confirm": "هل أنت متأكد أنك تريد تسجيل الخروج؟",
+    "session_end_warning_body": "تنتهي جلستك في {time}. احفظ عملك الآن، ثم سجّل الدخول مرة أخرى.",
+    "session_end_warning_title": "ستنتهي جلستك قريبًا",
+    "session_idle_warning_body": "سيتم تسجيل خروجك بسبب عدم النشاط خلال {{seconds}} ثانية.",
+    "session_idle_warning_title": "الجلسة على وشك الانتهاء",
+    "session_seconds_left": "متبقٍ {seconds} ثانية",
+    "session_stay_signed_in": "البقاء مسجلاً"
+  },
+  "chart": {
+    "role": "مخطط",
+    "show_table": "عرض الأرقام",
+    "table_label": "{label} في جدول"
+  },
+  "chat": {
+    "my_presence": "حالتي",
+    "presence_away": "بعيد",
+    "presence_busy": "مشغول",
+    "presence_offline": "غير متصل",
+    "presence_online": "متصل"
+  },
+  "common": {
+    "cancel": "يلغي",
+    "close": "يغلق",
+    "copied": "تم النسخ إلى الحافظة",
+    "copy_failed": "تعذّر النسخ. حدّد النص وانسخه يدويًا.",
+    "copy_value": "نسخ {value}",
+    "error": "خطأ",
+    "loading": "تحميل...",
+    "none": "لا يوجد",
+    "off": "معطّل",
+    "ok": "حسنًا",
+    "on": "مفعّل",
+    "opens_in_new_tab": "يفتح في علامة تبويب جديدة",
+    "read_only_page": "يمكنك عرض هذه الصفحة دون تغييرها.",
+    "refresh": "تحديث",
+    "required_mark": "(مطلوب)",
+    "success": "تم بنجاح",
+    "warning": "تحذير"
+  },
+  "errors": {
+    "error_details": "تفاصيل الخطأ",
+    "forbidden_message": "دورك لا يشمل هذه الصفحة. إذا كنت تحتاجها في عملك، فاطلب من مسؤول أن يمنح دورك صلاحية الوصول إليها.",
+    "forbidden_title": "ليس لديك صلاحية الوصول إلى هذه الصفحة",
+    "go_home": "الانتقال إلى لوحة القيادة",
+    "go_sign_in": "الانتقال إلى صفحة تسجيل الدخول",
+    "invalid_response": "أرسل الخادم ردًا لم تتوقعه وحدة التحكم.",
+    "language_change_failed": "فشل في تغيير اللغة",
+    "logout_failed": "فشل تسجيل الخروج",
+    "network": "تعذّر الوصول إلى الخادم. تحقّق من اتصالك وحاول مرة أخرى.",
+    "no_permission": "ليست لديك صلاحية للقيام بذلك. اطلب ذلك من مسؤول.",
+    "not_found_message": "تحقّق من العنوان بحثًا عن أخطاء في الكتابة. ربما نُقلت الصفحة أو أُزيلت.",
+    "not_found_title": "الصفحة غير موجودة",
+    "page_out_of_date": "هذه الصفحة لم تعد محدّثة. أعد تحميلها وحاول مرة أخرى.",
+    "request_failed": "فشل الطلب (HTTP {status})",
+    "server_error": "خطأ في الخادم",
+    "server_error_log": "إذا تكرر ذلك، يمكن للمسؤول العثور على التفاصيل في سجل الخادم.",
+    "server_error_message": "لم يتمكن الخادم من إكمال هذا الطلب. حاول مرة أخرى بعد قليل.",
+    "server_error_title": "حدث خطأ في الخادم",
+    "signed_in_as": "أنت مسجّل الدخول باسم {user} بدور {role}.",
+    "try_again": "حاول مرة أخرى"
+  },
+  "help": {
+    "panel": {
+      "close": "إغلاق",
+      "console": "في وحدة التحكم",
+      "link_accessibility": "بيان إمكانية الوصول",
+      "link_docs": "الوثائق",
+      "link_repo": "مستودع GitHub",
+      "links": "روابط مفيدة",
+      "shortcuts": "اختصارات لوحة المفاتيح"
+    },
+    "shortcuts": {
+      "close": "إغلاق مربع حوار أو قائمة أو لوحة",
+      "move": "التنقل بين الأزرار والحقول",
+      "or": "or",
+      "results": "التنقل بين نتائج البحث وفتح إحداها",
+      "search": "فتح البحث"
+    }
+  },
+  "home": {
+    "empty": "لا شيء لعرضه. هذا الخادم لا يوفّر هذا بعد.",
+    "title": "لوحة القيادة"
+  },
+  "impersonation": {
+    "banner": "أنت تعرض NeoPBX بصفة {username}.",
+    "banner_read_only": "لا يمكنك تغيير أي شيء.",
+    "extend": "تمديد {minutes} دقيقة",
+    "stop": "إيقاف",
+    "tab_title": "عرض بصفة {username}",
+    "time_left": "متبقٍّ {time}"
+  },
+  "live": {
+    "last_updated": "آخر تحديث {time}",
+    "new_entries": "إدخالات جديدة، اعرضها",
+    "new_entries_waiting": "وصلت إدخالات جديدة أثناء إيقاف التحديثات المباشرة مؤقتًا.",
+    "paused": "التحديثات المباشرة متوقفة مؤقتًا."
+  },
+  "meta": {
+    "direction": "rtl",
+    "lang": "ar",
+    "name": "Arabic",
+    "native_name": "العربية"
+  },
+  "mobile_nav": {
+    "label": "التنقل الرئيسي",
+    "more": "المزيد"
+  },
+  "nav": {
+    "fewer": "عرض أقل",
+    "help": "مساعدة",
+    "main": "القائمة الرئيسية",
+    "more": "عرض {count} أخرى",
+    "settings": "إعدادات"
+  },
+  "notifications": {
+    "empty": "لا يوجد ما يُعرض.",
+    "load_failed": "تعذّر تحميل الإشعارات.",
+    "loading": "جارٍ تحميل الإشعارات…",
+    "mark_all_read": "تعليم الكل كمقروء",
+    "title": "إشعارات",
+    "unread": "غير مقروء"
+  },
+  "pagination": {
+    "label": "الصفحات",
+    "next": "الصفحة التالية",
+    "page": "الصفحة {page}",
+    "page_of": "الصفحة {page} من {pages}",
+    "per_page": "لكل صفحة",
+    "previous": "الصفحة السابقة",
+    "showing": "عرض {start}–{end} من {total}"
+  },
+  "search": {
+    "action_accessibility": "خيارات إمكانية الوصول",
+    "action_theme_dark": "التبديل إلى السمة الداكنة",
+    "action_theme_light": "التبديل إلى السمة الفاتحة",
+    "clear_recent": "مسح عمليات البحث الأخيرة",
+    "count": "{count} نتيجة",
+    "count#few": "{count} نتائج",
+    "count#many": "{count} نتيجةً",
+    "count#two": "نتيجتان",
+    "count_one": "نتيجة واحدة",
+    "group_actions": "إجراءات",
+    "group_count_of": "{shown} من {total}",
+    "group_pages": "الصفحات",
+    "group_recent": "عمليات البحث الأخيرة",
+    "group_settings": "الإعدادات",
+    "keys": "الأسهم للتنقل، Enter للفتح، Esc للإغلاق.",
+    "no_results_for": "لا شيء يطابق «{query}». جرّب كلمات أقل أو مختلفة.",
+    "results": "النتائج",
+    "title": "بحث"
+  },
+  "settings": {
+    "language": "لغة",
+    "page": {
+      "discard_confirm": "تجاهل التغييرات",
+      "discard_message": "لم يتم حفظ التغييرات في هذه الصفحة بعد.",
+      "discard_title": "تجاهل التغييرات غير المحفوظة؟",
+      "on_this_page": "في هذه الصفحة",
+      "shown_when_off": "يظهر عندما يكون \"{switch}\" متوقفًا.",
+      "shown_when_on": "يظهر عند تفعيل \"{switch}\".",
+      "shown_when_only": "يظهر فقط مع: {choices}."
+    },
+    "tab_general": "عام"
+  },
+  "settings_ui": {
+    "changed": "تم التغيير، غير محفوظ",
+    "discard": "تجاهل",
+    "empty": "فارغ",
+    "filter": "تصفية الإعدادات",
+    "filter_n": "عدد الإعدادات المطابقة: {count}.",
+    "filter_n#few": "{count} إعدادات مطابقة.",
+    "filter_n#many": "{count} إعدادًا مطابقًا.",
+    "filter_n#two": "إعدادان مطابقان.",
+    "filter_none": "لا شيء يطابق \"{query}\". جرّب كلمات أقل أو مختلفة.",
+    "filter_one": "إعداد واحد مطابق.",
+    "gone_record": "{name} (لم يعد موجودًا)",
+    "list_empty": "لا توجد إدخالات.",
+    "model_instant": "تسري التغييرات هنا فورًا، ولك وحدك.",
+    "n_changes": "تغييرات غير محفوظة: {count}",
+    "none": "لا شيء",
+    "not_saved": "غير محفوظ:",
+    "off": "متوقف",
+    "on": "مفعّل",
+    "one_change": "تغيير واحد غير محفوظ",
+    "open_source": "فتح",
+    "remove": "إزالة",
+    "save_changes": "حفظ التغييرات",
+    "save_failed": "تعذّر الحفظ.",
+    "saved_list": "تم الحفظ: {list}.",
+    "saved_list_more": "تم الحفظ: {list} و{count} أخرى.",
+    "sections": "أقسام هذه الصفحة",
+    "show_all_changes": "عرض الكل ({count})",
+    "show_fewer": "عرض أقل",
+    "summary": "الملخص",
+    "undo": "تراجع",
+    "undo_failed": "تعذّر التراجع.",
+    "undone": "تم التراجع عن التغييرات.",
+    "unsaved_region": "تغييرات غير محفوظة"
+  },
+  "shell": {
+    "loading_console": "جارٍ تحميل وحدة التحكم",
+    "skip_to_content": "انتقل إلى المحتوى الرئيسي",
+    "start_failed": "تعذّر بدء تشغيل لوحة التحكم."
+  },
+  "table": {
+    "ascending": "تصاعدي",
+    "columns": "الأعمدة",
+    "descending": "تنازلي",
+    "rows_one": "صف واحد",
+    "rows_other": "{count} صف",
+    "rows_other#few": "{count} صفوف",
+    "rows_other#many": "{count} صفًا",
+    "rows_other#two": "صفان",
+    "select_all": "تحديد الكل",
+    "select_row": "تحديد {name}",
+    "sorted": "مرتّب حسب {column}، {direction}"
+  },
+  "theme": {
+    "console_default": "افتراضي وحدة التحكم",
+    "dark": "داكن",
+    "light": "فاتح",
+    "title": "السمة"
+  },
+  "time": {
+    "just_now": "الآن"
+  },
+  "ui_form": {
+    "save_failed": "تعذّر الحفظ. تغييراتك ما زالت هنا.",
+    "saved": "تم الحفظ",
+    "saving": "جارٍ الحفظ…",
+    "unsaved": "تغييرات غير محفوظة"
+  },
+  "user_menu": {
+    "label": "الحساب",
+    "sign_out": "تسجيل الخروج"
+  },
+  "ux35": {
+    "breadcrumb": "مسار التنقل",
+    "open_menu": "فتح القائمة",
+    "resize_sidebar": "تغيير عرض الشريط الجانبي"
+  }
+}

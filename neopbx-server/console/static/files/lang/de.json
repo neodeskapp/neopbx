@@ -1,0 +1,270 @@
+{
+  "accessibility": {
+    "choice_off": "Aus",
+    "choice_on": "An",
+    "done": "Fertig",
+    "follow_system": "Wie im System",
+    "more_contrast": "Mehr Kontrast",
+    "more_contrast_hint": "Kräftigere Farben für Text, Linien und Bedienelemente. Ein Kontrastdesign von Windows hat immer Vorrang.",
+    "pause_live_updates": "Live-Aktualisierung anhalten",
+    "pause_live_updates_hint": "Listen und Seiten laden neue Daten nicht mehr von selbst. Mit Aktualisieren lädst du sie, wann du willst.",
+    "readable_font": "Lesbare Schrift",
+    "readable_font_hint": "Eine schlichte Schrift mit etwas mehr Abstand zwischen Buchstaben und Wörtern.",
+    "reduce_motion": "Bewegung reduzieren",
+    "reduce_motion_hint": "Schaltet Übergänge, Animationen und wechselnde Folien aus.",
+    "save_failed": "Die Einstellung konnte nicht gespeichert werden. Versuch es noch einmal.",
+    "saved": "Gespeichert",
+    "single_key_shortcuts": "Kurzbefehle mit einer Taste ausschalten",
+    "single_key_shortcuts_hint": "Die Taste / öffnet die Suche dann nicht mehr. Strg+K funktioniert weiter.",
+    "subtitle_account": "Standardmäßig folgt die Konsole den Einstellungen deines Systems. Jede Änderung wird sofort für dein Konto gespeichert.",
+    "subtitle_browser": "Standardmäßig folgt die Konsole den Einstellungen deines Systems. Jede Änderung wird sofort in diesem Browser gespeichert.",
+    "title": "Barrierefreiheit",
+    "underline_links": "Links unterstreichen",
+    "underline_links_hint": "Macht Links sichtbar, ohne sich auf Farbe zu verlassen."
+  },
+  "account": {
+    "title": "Dein Konto"
+  },
+  "actions": {
+    "cancel": "Abbrechen",
+    "confirm": "Bestätigen",
+    "copy": "Kopieren",
+    "hide_value": "Ausblenden",
+    "ok": "OK",
+    "retry": "Erneut versuchen",
+    "show_value": "Anzeigen"
+  },
+  "auth": {
+    "logout_confirm": "Jetzt abmelden?",
+    "session_end_warning_body": "Deine Sitzung endet um {time}. Speichere jetzt deine Arbeit und melde dich danach neu an.",
+    "session_end_warning_title": "Deine Sitzung endet bald",
+    "session_idle_warning_body": "Du wirst wegen Inaktivität in {{seconds}} Sekunden abgemeldet.",
+    "session_idle_warning_title": "Sitzung läuft bald ab",
+    "session_seconds_left": "Noch {seconds} Sekunden",
+    "session_stay_signed_in": "Angemeldet bleiben"
+  },
+  "chart": {
+    "role": "Diagramm",
+    "show_table": "Zahlen anzeigen",
+    "table_label": "{label} als Tabelle"
+  },
+  "chat": {
+    "my_presence": "Mein Status",
+    "presence_away": "Abwesend",
+    "presence_busy": "Beschäftigt",
+    "presence_offline": "Offline",
+    "presence_online": "Online"
+  },
+  "common": {
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "copied": "In die Zwischenablage kopiert",
+    "copy_failed": "Kopieren nicht möglich. Bitte markiere den Text und kopiere ihn selbst.",
+    "copy_value": "{value} kopieren",
+    "error": "Fehler",
+    "loading": "Laden...",
+    "none": "Keine Angabe",
+    "off": "Aus",
+    "ok": "OK",
+    "on": "Ein",
+    "opens_in_new_tab": "öffnet sich in einem neuen Tab",
+    "read_only_page": "Du kannst diese Seite ansehen, aber nicht ändern.",
+    "refresh": "Aktualisieren",
+    "required_mark": "(Pflichtfeld)",
+    "success": "Erfolg",
+    "warning": "Warnung"
+  },
+  "errors": {
+    "error_details": "Fehlerdetails",
+    "forbidden_message": "Deine Rolle umfasst diese Seite nicht. Wenn du sie für deine Arbeit brauchst, bitte einen Administrator, deiner Rolle den Zugriff zu geben.",
+    "forbidden_title": "Du hast keinen Zugriff auf diese Seite",
+    "go_home": "Zur Übersicht",
+    "go_sign_in": "Zur Anmeldung",
+    "invalid_response": "Der Server hat eine Antwort geschickt, mit der die Konsole nicht gerechnet hat.",
+    "language_change_failed": "Sprachwechsel fehlgeschlagen",
+    "logout_failed": "Abmeldung fehlgeschlagen",
+    "network": "Der Server ist nicht erreichbar. Prüf deine Verbindung und versuch es noch einmal.",
+    "no_permission": "Du hast keine Berechtigung dafür. Wende dich an einen Administrator.",
+    "not_found_message": "Prüfe die Adresse auf Tippfehler. Die Seite kann auch verschoben oder entfernt worden sein.",
+    "not_found_title": "Seite nicht gefunden",
+    "page_out_of_date": "Diese Seite ist nicht mehr aktuell. Lade sie neu und versuch es noch einmal.",
+    "request_failed": "Anfrage fehlgeschlagen (HTTP {status})",
+    "server_error": "Serverfehler",
+    "server_error_log": "Wenn das wieder passiert, findet ein Administrator die Einzelheiten im Serverprotokoll.",
+    "server_error_message": "Der Server konnte diese Anfrage nicht abschließen. Versuche es gleich noch einmal.",
+    "server_error_title": "Auf dem Server ist ein Fehler aufgetreten",
+    "signed_in_as": "Du bist als {user} mit der Rolle {role} angemeldet.",
+    "try_again": "Erneut versuchen"
+  },
+  "help": {
+    "panel": {
+      "close": "Schließen",
+      "console": "In der Konsole",
+      "link_accessibility": "Erklärung zur Barrierefreiheit",
+      "link_docs": "Dokumentation",
+      "link_repo": "GitHub-Repository",
+      "links": "Nützliche Links",
+      "shortcuts": "Tastenkürzel"
+    },
+    "shortcuts": {
+      "close": "Dialog, Menü oder Bereich schließen",
+      "move": "Zwischen Schaltflächen und Feldern wechseln",
+      "or": "oder",
+      "results": "Durch die Suchergebnisse gehen und eines öffnen",
+      "search": "Suche öffnen"
+    }
+  },
+  "home": {
+    "empty": "Nichts anzuzeigen. Dieser Server bietet das noch nicht an.",
+    "title": "Übersicht"
+  },
+  "impersonation": {
+    "banner": "Du siehst NeoPBX als {username}.",
+    "banner_read_only": "Du kannst nichts ändern.",
+    "extend": "{minutes} Minuten verlängern",
+    "stop": "Beenden",
+    "tab_title": "Ansicht als {username}",
+    "time_left": "noch {time}"
+  },
+  "live": {
+    "last_updated": "Zuletzt aktualisiert {time}",
+    "new_entries": "Neue Einträge, zeig sie an",
+    "new_entries_waiting": "Neue Einträge sind eingegangen, während die Live-Aktualisierung angehalten ist.",
+    "paused": "Die Live-Aktualisierung ist angehalten."
+  },
+  "meta": {
+    "direction": "ltr",
+    "lang": "de",
+    "name": "German",
+    "native_name": "Deutsch"
+  },
+  "mobile_nav": {
+    "label": "Hauptnavigation",
+    "more": "Mehr"
+  },
+  "nav": {
+    "fewer": "Weniger anzeigen",
+    "help": "Hilfe",
+    "main": "Hauptmenü",
+    "more": "{count} weitere anzeigen",
+    "settings": "Einstellungen"
+  },
+  "notifications": {
+    "empty": "Nichts anzuzeigen.",
+    "load_failed": "Benachrichtigungen konnten nicht geladen werden.",
+    "loading": "Benachrichtigungen werden geladen…",
+    "mark_all_read": "Alle als gelesen markieren",
+    "title": "Benachrichtigungen",
+    "unread": "Ungelesen"
+  },
+  "pagination": {
+    "label": "Seiten",
+    "next": "Nächste Seite",
+    "page": "Seite {page}",
+    "page_of": "Seite {page} von {pages}",
+    "per_page": "Pro Seite",
+    "previous": "Vorherige Seite",
+    "showing": "{start}–{end} von {total}"
+  },
+  "search": {
+    "action_accessibility": "Optionen für Barrierefreiheit",
+    "action_theme_dark": "Zum dunklen Design wechseln",
+    "action_theme_light": "Zum hellen Design wechseln",
+    "clear_recent": "Letzte Suchen löschen",
+    "count": "{count} Ergebnisse",
+    "count_one": "1 Ergebnis",
+    "group_actions": "Aktionen",
+    "group_count_of": "{shown} von {total}",
+    "group_pages": "Seiten",
+    "group_recent": "Letzte Suchen",
+    "group_settings": "Einstellungen",
+    "keys": "Pfeiltasten bewegen, Enter öffnet, Esc schließt.",
+    "no_results_for": "Nichts passt zu \"{query}\". Weniger oder andere Wörter versuchen.",
+    "results": "Ergebnisse",
+    "title": "Suchen"
+  },
+  "settings": {
+    "language": "Sprache",
+    "page": {
+      "discard_confirm": "Änderungen verwerfen",
+      "discard_message": "Die Änderungen auf dieser Seite sind noch nicht gespeichert.",
+      "discard_title": "Nicht gespeicherte Änderungen verwerfen?",
+      "on_this_page": "Auf dieser Seite",
+      "shown_when_off": "Wird angezeigt, wenn \"{switch}\" ausgeschaltet ist.",
+      "shown_when_on": "Wird angezeigt, wenn \"{switch}\" eingeschaltet ist.",
+      "shown_when_only": "Nur angezeigt bei: {choices}."
+    },
+    "tab_general": "Allgemein"
+  },
+  "settings_ui": {
+    "changed": "Geändert, nicht gespeichert",
+    "discard": "Verwerfen",
+    "empty": "leer",
+    "filter": "Einstellungen filtern",
+    "filter_n": "{count} Einstellungen passen.",
+    "filter_none": "Nichts passt zu „{query}“. Versuch es mit weniger oder anderen Wörtern.",
+    "filter_one": "1 Einstellung passt.",
+    "gone_record": "{name} (gibt es nicht mehr)",
+    "list_empty": "Keine Einträge.",
+    "model_instant": "Änderungen hier gelten sofort und nur für dich.",
+    "n_changes": "{count} ungespeicherte Änderungen",
+    "none": "keine",
+    "not_saved": "Nicht gespeichert:",
+    "off": "aus",
+    "on": "an",
+    "one_change": "1 ungespeicherte Änderung",
+    "open_source": "Öffnen",
+    "remove": "Entfernen",
+    "save_changes": "Änderungen speichern",
+    "save_failed": "Speichern hat nicht geklappt.",
+    "saved_list": "Gespeichert: {list}.",
+    "saved_list_more": "Gespeichert: {list} und {count} weitere.",
+    "sections": "Abschnitte auf dieser Seite",
+    "show_all_changes": "Alle {count} zeigen",
+    "show_fewer": "Weniger zeigen",
+    "summary": "Übersicht",
+    "undo": "Rückgängig",
+    "undo_failed": "Rückgängig machen hat nicht geklappt.",
+    "undone": "Die Änderungen sind rückgängig gemacht.",
+    "unsaved_region": "Ungespeicherte Änderungen"
+  },
+  "shell": {
+    "loading_console": "Die Konsole wird geladen",
+    "skip_to_content": "Zum Hauptinhalt springen",
+    "start_failed": "Die Konsole konnte nicht starten."
+  },
+  "table": {
+    "ascending": "aufsteigend",
+    "columns": "Spalten",
+    "descending": "absteigend",
+    "rows_one": "{count} Zeile",
+    "rows_other": "{count} Zeilen",
+    "select_all": "Alle auswählen",
+    "select_row": "{name} auswählen",
+    "sorted": "Sortiert nach {column}, {direction}"
+  },
+  "theme": {
+    "console_default": "Standard der Konsole",
+    "dark": "Dunkel",
+    "light": "Hell",
+    "title": "Design"
+  },
+  "time": {
+    "just_now": "gerade eben"
+  },
+  "ui_form": {
+    "save_failed": "Speichern fehlgeschlagen. Deine Änderungen sind noch da.",
+    "saved": "Gespeichert",
+    "saving": "Wird gespeichert…",
+    "unsaved": "Ungespeicherte Änderungen"
+  },
+  "user_menu": {
+    "label": "Konto",
+    "sign_out": "Abmelden"
+  },
+  "ux35": {
+    "breadcrumb": "Brotkrumen",
+    "open_menu": "Menü öffnen",
+    "resize_sidebar": "Seitenleiste skalieren"
+  }
+}

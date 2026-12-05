@@ -1,0 +1,35 @@
+{
+  "version": "1.0",
+  "type": "neopbx-theme",
+  "displayName": "NeoPBX Light",
+  "branding": {
+    "themeMode": "light",
+    "appName": "NeoPBX",
+    "appDescription": "NeoPBX phone system",
+    "colors": {
+      "bgPrimary": "#ffffff",
+      "bgSecondary": "#f3f4f4",
+      "bgTertiary": "#e8ebeb",
+      "bgElevated": "#ffffff",
+      "textPrimary": "#1b1e1f",
+      "textSecondary": "#566064",
+      "accentBlue": "#1b62cf",
+      "accentBlueHover": "#1854b3",
+      "accentBlueMuted": "rgba(27, 98, 207, 0.15)",
+      "accentGreen": "#1c793b",
+      "accentGreenHover": "#135c2b",
+      "accentGreenMuted": "rgba(28, 122, 59, 0.15)",
+      "accentRed": "#b3261e",
+      "accentRedHover": "#8c1d17",
+      "accentRedMuted": "rgba(179, 38, 30, 0.15)",
+      "accentYellow": "#875b00",
+      "accentYellowHover": "#6b4800",
+      "accentYellowMuted": "rgba(135, 91, 0, 0.15)",
+      "accentPurple": "#4a5a62",
+      "accentPurpleHover": "#36444b",
+      "accentPurpleMuted": "rgba(74, 90, 98, 0.15)",
+      "borderPrimary": "#7e888b",
+      "borderSecondary": "#dde1e2"
+    }
+  }
+}

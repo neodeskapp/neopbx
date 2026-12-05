@@ -1,0 +1,276 @@
+{
+  "accessibility": {
+    "choice_off": "Wyłączone",
+    "choice_on": "Włączone",
+    "done": "Gotowe",
+    "follow_system": "Jak w systemie",
+    "more_contrast": "Większy kontrast",
+    "more_contrast_hint": "Mocniejsze kolory tekstu, linii i elementów sterujących. Motyw kontrastowy systemu Windows ma zawsze pierwszeństwo.",
+    "pause_live_updates": "Wstrzymaj aktualizacje na żywo",
+    "pause_live_updates_hint": "Listy i strony nie wczytują same nowych danych. Odśwież wczytuje je wtedy, gdy chcesz.",
+    "readable_font": "Czytelna czcionka",
+    "readable_font_hint": "Prosta czcionka z nieco większymi odstępami między literami i słowami.",
+    "reduce_motion": "Ogranicz ruch",
+    "reduce_motion_hint": "Wyłącza przejścia, animacje i zmieniające się slajdy.",
+    "save_failed": "Nie udało się zapisać ustawienia. Spróbuj ponownie.",
+    "saved": "Zapisano",
+    "single_key_shortcuts": "Wyłącz skróty jednoklawiszowe",
+    "single_key_shortcuts_hint": "Klawisz / nie otwiera już wyszukiwania. Ctrl+K nadal działa.",
+    "subtitle_account": "Domyślnie konsola stosuje ustawienia Twojego systemu. Każda zmiana jest od razu zapisywana na Twoim koncie.",
+    "subtitle_browser": "Domyślnie konsola stosuje ustawienia Twojego systemu. Każda zmiana jest od razu zapisywana w tej przeglądarce.",
+    "title": "Dostępność",
+    "underline_links": "Podkreśl linki",
+    "underline_links_hint": "Pokazuje linki bez polegania na kolorze."
+  },
+  "account": {
+    "title": "Twoje konto"
+  },
+  "actions": {
+    "cancel": "Anuluj",
+    "confirm": "Potwierdź",
+    "copy": "Kopiuj",
+    "hide_value": "Ukryj",
+    "ok": "OK",
+    "retry": "Ponów",
+    "show_value": "Pokaż"
+  },
+  "auth": {
+    "logout_confirm": "Wylogować się teraz?",
+    "session_end_warning_body": "Sesja zakończy się o {time}. Zapisz teraz swoją pracę, a potem zaloguj się ponownie.",
+    "session_end_warning_title": "Sesja wkrótce się zakończy",
+    "session_idle_warning_body": "Zostaniesz wylogowany z powodu bezczynności za {{seconds}} s.",
+    "session_idle_warning_title": "Sesja wkrótce wygaśnie",
+    "session_seconds_left": "Pozostało {seconds} s",
+    "session_stay_signed_in": "Pozostań zalogowany"
+  },
+  "chart": {
+    "role": "wykres",
+    "show_table": "Pokaż liczby",
+    "table_label": "{label} w tabeli"
+  },
+  "chat": {
+    "my_presence": "Mój status",
+    "presence_away": "Zaraz wracam",
+    "presence_busy": "Zajęty",
+    "presence_offline": "Offline",
+    "presence_online": "Online"
+  },
+  "common": {
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "copied": "Skopiowano do schowka",
+    "copy_failed": "Nie udało się skopiować. Zaznacz tekst i skopiuj go samodzielnie.",
+    "copy_value": "Kopiuj {value}",
+    "error": "Błąd",
+    "loading": "Ładowanie...",
+    "none": "Brak",
+    "off": "Wyłączone",
+    "ok": "OK",
+    "on": "Włączone",
+    "opens_in_new_tab": "otwiera się w nowej karcie",
+    "read_only_page": "Możesz wyświetlić tę stronę, ale nie możesz jej zmienić.",
+    "refresh": "Odśwież",
+    "required_mark": "(wymagane)",
+    "success": "Sukces",
+    "warning": "Ostrzeżenie"
+  },
+  "errors": {
+    "error_details": "Szczegóły błędu",
+    "forbidden_message": "Twoja rola nie obejmuje tej strony. Jeśli potrzebujesz jej w pracy, poproś administratora o nadanie dostępu Twojej roli.",
+    "forbidden_title": "Nie masz dostępu do tej strony",
+    "go_home": "Przejdź do panelu",
+    "go_sign_in": "Przejdź do strony logowania",
+    "invalid_response": "Serwer wysłał odpowiedź, której konsola się nie spodziewała.",
+    "language_change_failed": "Nie udało się zmienić języka",
+    "logout_failed": "Wylogowanie nie powiodło się",
+    "network": "Nie można połączyć się z serwerem. Sprawdź połączenie i spróbuj ponownie.",
+    "no_permission": "Nie masz uprawnień do tej czynności. Poproś administratora.",
+    "not_found_message": "Sprawdź, czy w adresie nie ma literówki. Strona mogła też zostać przeniesiona lub usunięta.",
+    "not_found_title": "Nie znaleziono strony",
+    "page_out_of_date": "Ta strona jest nieaktualna. Odśwież ją i spróbuj ponownie.",
+    "request_failed": "Żądanie nie powiodło się (HTTP {status})",
+    "server_error": "Błąd serwera",
+    "server_error_log": "Jeśli to się powtarza, administrator znajdzie szczegóły w logu serwera.",
+    "server_error_message": "Serwer nie mógł dokończyć tego żądania. Spróbuj ponownie za chwilę.",
+    "server_error_title": "Coś poszło nie tak na serwerze",
+    "signed_in_as": "Jesteś zalogowany jako {user} z rolą {role}.",
+    "try_again": "Spróbuj ponownie"
+  },
+  "help": {
+    "panel": {
+      "close": "Zamknij",
+      "console": "W konsoli",
+      "link_accessibility": "Deklaracja dostępności",
+      "link_docs": "Dokumentacja",
+      "link_repo": "Repozytorium GitHub",
+      "links": "Przydatne linki",
+      "shortcuts": "Skróty klawiszowe"
+    },
+    "shortcuts": {
+      "close": "Zamknij okno dialogowe, menu lub panel",
+      "move": "Przechodź między przyciskami i polami",
+      "or": "lub",
+      "results": "Poruszaj się po wynikach wyszukiwania i otwórz jeden z nich",
+      "search": "Otwórz wyszukiwanie"
+    }
+  },
+  "home": {
+    "empty": "Nic do pokazania. Ten serwer jeszcze tego nie oferuje.",
+    "title": "Panel"
+  },
+  "impersonation": {
+    "banner": "Oglądasz NeoPBX jako {username}.",
+    "banner_read_only": "Nie możesz niczego zmieniać.",
+    "extend": "Przedłuż o {minutes} min",
+    "stop": "Zakończ",
+    "tab_title": "Widok jako {username}",
+    "time_left": "Pozostało: {time}"
+  },
+  "live": {
+    "last_updated": "Ostatnia aktualizacja {time}",
+    "new_entries": "Nowe wpisy, pokaż je",
+    "new_entries_waiting": "Pojawiły się nowe wpisy, gdy aktualizacje na żywo są wstrzymane.",
+    "paused": "Aktualizacje na żywo są wstrzymane."
+  },
+  "meta": {
+    "direction": "ltr",
+    "lang": "pl",
+    "name": "Polish",
+    "native_name": "Polski"
+  },
+  "mobile_nav": {
+    "label": "Nawigacja główna",
+    "more": "Więcej"
+  },
+  "nav": {
+    "fewer": "Pokaż mniej",
+    "help": "Pomoc",
+    "main": "Główne",
+    "more": "Pokaż {count} więcej",
+    "settings": "Ustawienia"
+  },
+  "notifications": {
+    "empty": "Brak danych do wyświetlenia.",
+    "load_failed": "Nie udało się wczytać powiadomień.",
+    "loading": "Wczytywanie powiadomień…",
+    "mark_all_read": "Oznacz wszystkie jako przeczytane",
+    "title": "Powiadomienia",
+    "unread": "Nieprzeczytane"
+  },
+  "pagination": {
+    "label": "Strony",
+    "next": "Następna strona",
+    "page": "Strona {page}",
+    "page_of": "Strona {page} z {pages}",
+    "per_page": "Na stronę",
+    "previous": "Poprzednia strona",
+    "showing": "{start}–{end} z {total}"
+  },
+  "search": {
+    "action_accessibility": "Opcje dostępności",
+    "action_theme_dark": "Przełącz na ciemny motyw",
+    "action_theme_light": "Przełącz na jasny motyw",
+    "clear_recent": "Wyczyść ostatnie wyszukiwania",
+    "count": "Wyniki: {count}",
+    "count#few": "{count} wyniki",
+    "count#many": "{count} wyników",
+    "count_one": "1 wynik",
+    "group_actions": "Działania",
+    "group_count_of": "{shown} z {total}",
+    "group_pages": "Strony",
+    "group_recent": "Ostatnie wyszukiwania",
+    "group_settings": "Ustawienia",
+    "keys": "Strzałki — ruch, Enter — otwórz, Esc — zamknij.",
+    "no_results_for": "Nic nie pasuje do „{query}”. Spróbuj mniej lub innych słów.",
+    "results": "Wyniki",
+    "title": "Szukaj"
+  },
+  "settings": {
+    "language": "Język",
+    "page": {
+      "discard_confirm": "Odrzuć zmiany",
+      "discard_message": "Zmiany na tej stronie nie zostały jeszcze zapisane.",
+      "discard_title": "Odrzucić niezapisane zmiany?",
+      "on_this_page": "Na tej stronie",
+      "shown_when_off": "Widoczne, gdy \"{switch}\" jest wyłączone.",
+      "shown_when_on": "Widoczne, gdy \"{switch}\" jest włączone.",
+      "shown_when_only": "Widoczne tylko dla: {choices}."
+    },
+    "tab_general": "Ogólne"
+  },
+  "settings_ui": {
+    "changed": "Zmienione, niezapisane",
+    "discard": "Odrzuć",
+    "empty": "puste",
+    "filter": "Filtruj ustawienia",
+    "filter_n": "Pasujące ustawienia: {count}.",
+    "filter_n#few": "Pasują {count} ustawienia.",
+    "filter_n#many": "Pasuje {count} ustawień.",
+    "filter_none": "Nic nie pasuje do „{query}”. Spróbuj mniej lub innych słów.",
+    "filter_one": "Pasuje 1 ustawienie.",
+    "gone_record": "{name} (już nie istnieje)",
+    "list_empty": "Brak wpisów.",
+    "model_instant": "Zmiany tutaj działają od razu, tylko dla Ciebie.",
+    "n_changes": "Niezapisane zmiany: {count}",
+    "none": "brak",
+    "not_saved": "Nie zapisano:",
+    "off": "wył.",
+    "on": "wł.",
+    "one_change": "1 niezapisana zmiana",
+    "open_source": "Otwórz",
+    "remove": "Usuń",
+    "save_changes": "Zapisz zmiany",
+    "save_failed": "Nie udało się zapisać.",
+    "saved_list": "Zapisano: {list}.",
+    "saved_list_more": "Zapisano: {list} i jeszcze {count}.",
+    "sections": "Sekcje na tej stronie",
+    "show_all_changes": "Pokaż wszystkie ({count})",
+    "show_fewer": "Pokaż mniej",
+    "summary": "Podsumowanie",
+    "undo": "Cofnij",
+    "undo_failed": "Nie udało się cofnąć.",
+    "undone": "Zmiany zostały cofnięte.",
+    "unsaved_region": "Niezapisane zmiany"
+  },
+  "shell": {
+    "loading_console": "Wczytywanie konsoli",
+    "skip_to_content": "Przejdź do głównej treści",
+    "start_failed": "Nie udało się uruchomić konsoli."
+  },
+  "table": {
+    "ascending": "rosnąco",
+    "columns": "Kolumny",
+    "descending": "malejąco",
+    "rows_one": "{count} wiersz",
+    "rows_other": "{count} wierszy",
+    "rows_other#few": "{count} wiersze",
+    "rows_other#many": "{count} wierszy",
+    "select_all": "Zaznacz wszystko",
+    "select_row": "Zaznacz {name}",
+    "sorted": "Posortowano według: {column}, {direction}"
+  },
+  "theme": {
+    "console_default": "Domyślny konsoli",
+    "dark": "Ciemny",
+    "light": "Jasny",
+    "title": "Motyw"
+  },
+  "time": {
+    "just_now": "Przed chwilą"
+  },
+  "ui_form": {
+    "save_failed": "Nie udało się zapisać. Zmiany nadal tu są.",
+    "saved": "Zapisano",
+    "saving": "Zapisywanie…",
+    "unsaved": "Niezapisane zmiany"
+  },
+  "user_menu": {
+    "label": "Konto",
+    "sign_out": "Wyloguj się"
+  },
+  "ux35": {
+    "breadcrumb": "Ścieżka nawigacji",
+    "open_menu": "Otwórz menu",
+    "resize_sidebar": "Zmień szerokość paska bocznego"
+  }
+}

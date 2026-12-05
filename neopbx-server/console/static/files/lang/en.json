@@ -1,0 +1,270 @@
+{
+  "accessibility": {
+    "choice_off": "Off",
+    "choice_on": "On",
+    "done": "Done",
+    "follow_system": "Follow system",
+    "more_contrast": "More contrast",
+    "more_contrast_hint": "Stronger colors for text, lines and controls. A Windows contrast theme always wins.",
+    "pause_live_updates": "Pause live updates",
+    "pause_live_updates_hint": "Lists and pages don't load new data by themselves. Refresh loads it when you want.",
+    "readable_font": "Readable font",
+    "readable_font_hint": "A plain font with a little more space between letters and words.",
+    "reduce_motion": "Reduce motion",
+    "reduce_motion_hint": "Turns off transitions, animations and moving slides.",
+    "save_failed": "The setting could not be saved. Try again.",
+    "saved": "Saved",
+    "single_key_shortcuts": "Turn off single-key shortcuts",
+    "single_key_shortcuts_hint": "The / key no longer opens search. Ctrl+K still does.",
+    "subtitle_account": "By default the console follows your system settings. Each change is saved for your account right away.",
+    "subtitle_browser": "By default the console follows your system settings. Each change is saved in this browser right away.",
+    "title": "Accessibility",
+    "underline_links": "Underline links",
+    "underline_links_hint": "Makes links visible without relying on color."
+  },
+  "account": {
+    "title": "Your account"
+  },
+  "actions": {
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "copy": "Copy",
+    "hide_value": "Hide",
+    "ok": "OK",
+    "retry": "Retry",
+    "show_value": "Show"
+  },
+  "auth": {
+    "logout_confirm": "Sign out now?",
+    "session_end_warning_body": "Your session ends at {time}. Save your work now, then sign in again.",
+    "session_end_warning_title": "Your session ends soon",
+    "session_idle_warning_body": "You will be signed out due to inactivity in {{seconds}} seconds.",
+    "session_idle_warning_title": "Session expiring soon",
+    "session_seconds_left": "{seconds} seconds left",
+    "session_stay_signed_in": "Stay signed in"
+  },
+  "chart": {
+    "role": "chart",
+    "show_table": "Show the numbers",
+    "table_label": "{label} as a table"
+  },
+  "chat": {
+    "my_presence": "My status",
+    "presence_away": "Away",
+    "presence_busy": "Busy",
+    "presence_offline": "Offline",
+    "presence_online": "Online"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "copied": "Copied to clipboard",
+    "copy_failed": "Could not copy. Select the text and copy it yourself.",
+    "copy_value": "Copy {value}",
+    "error": "Error",
+    "loading": "Loading...",
+    "none": "None",
+    "off": "Off",
+    "ok": "OK",
+    "on": "On",
+    "opens_in_new_tab": "opens in a new tab",
+    "read_only_page": "You can view this page but not change it.",
+    "refresh": "Refresh",
+    "required_mark": "(required)",
+    "success": "Success",
+    "warning": "Warning"
+  },
+  "errors": {
+    "error_details": "Error details",
+    "forbidden_message": "Your role does not include this page. If you need it for your work, ask an administrator to give your role access.",
+    "forbidden_title": "You don't have access to this page",
+    "go_home": "Go to the overview",
+    "go_sign_in": "Go to the sign-in page",
+    "invalid_response": "The server sent an answer the console did not expect.",
+    "language_change_failed": "Failed to change language",
+    "logout_failed": "Sign-out failed",
+    "network": "Could not reach the server. Check your connection and try again.",
+    "no_permission": "You don't have permission to do this. Ask an administrator.",
+    "not_found_message": "Check the address for typos. The page may also have been moved or removed.",
+    "not_found_title": "Page not found",
+    "page_out_of_date": "This page is out of date. Reload it and try again.",
+    "request_failed": "Request failed (HTTP {status})",
+    "server_error": "Server error",
+    "server_error_log": "If it keeps happening, an administrator can find the details in the server log.",
+    "server_error_message": "The server could not finish this request. Try again in a moment.",
+    "server_error_title": "Something went wrong on the server",
+    "signed_in_as": "You are signed in as {user} with the role {role}.",
+    "try_again": "Try again"
+  },
+  "help": {
+    "panel": {
+      "close": "Close",
+      "console": "In the console",
+      "link_accessibility": "Accessibility statement",
+      "link_docs": "Documentation",
+      "link_repo": "GitHub repository",
+      "links": "Useful links",
+      "shortcuts": "Keyboard shortcuts"
+    },
+    "shortcuts": {
+      "close": "Close a dialog, menu or panel",
+      "move": "Move between buttons and fields",
+      "or": "or",
+      "results": "Move through the search results and open one",
+      "search": "Open the search"
+    }
+  },
+  "home": {
+    "empty": "Nothing to show. This server does not offer this yet.",
+    "title": "Overview"
+  },
+  "impersonation": {
+    "banner": "You are viewing NeoPBX as {username}.",
+    "banner_read_only": "You can't change anything.",
+    "extend": "Extend {minutes} minutes",
+    "stop": "Stop",
+    "tab_title": "Viewing as {username}",
+    "time_left": "{time} left"
+  },
+  "live": {
+    "last_updated": "Last updated {time}",
+    "new_entries": "New entries, show them",
+    "new_entries_waiting": "New entries came in while live updates are paused.",
+    "paused": "Live updates are paused."
+  },
+  "meta": {
+    "direction": "ltr",
+    "lang": "en",
+    "name": "English",
+    "native_name": "English"
+  },
+  "mobile_nav": {
+    "label": "Main navigation",
+    "more": "More"
+  },
+  "nav": {
+    "fewer": "Show fewer",
+    "help": "Help",
+    "main": "Main",
+    "more": "Show {count} more",
+    "settings": "Settings"
+  },
+  "notifications": {
+    "empty": "Nothing to show.",
+    "load_failed": "Could not load notifications.",
+    "loading": "Loading notifications…",
+    "mark_all_read": "Mark all read",
+    "title": "Notifications",
+    "unread": "Unread"
+  },
+  "pagination": {
+    "label": "Pages",
+    "next": "Next page",
+    "page": "Page {page}",
+    "page_of": "Page {page} of {pages}",
+    "per_page": "Per page",
+    "previous": "Previous page",
+    "showing": "Showing {start}–{end} of {total}"
+  },
+  "search": {
+    "action_accessibility": "Accessibility options",
+    "action_theme_dark": "Switch to the dark theme",
+    "action_theme_light": "Switch to the light theme",
+    "clear_recent": "Clear recent searches",
+    "count": "{count} results",
+    "count_one": "1 result",
+    "group_actions": "Actions",
+    "group_count_of": "{shown} of {total}",
+    "group_pages": "Pages",
+    "group_recent": "Recent searches",
+    "group_settings": "Settings",
+    "keys": "Arrow keys to move, Enter to open, Esc to close.",
+    "no_results_for": "Nothing matches \"{query}\". Try fewer or other words.",
+    "results": "Results",
+    "title": "Search"
+  },
+  "settings": {
+    "language": "Language",
+    "page": {
+      "discard_confirm": "Discard changes",
+      "discard_message": "The changes on this page are not saved yet.",
+      "discard_title": "Discard unsaved changes?",
+      "on_this_page": "On this page",
+      "shown_when_off": "Shown when \"{switch}\" is off.",
+      "shown_when_on": "Shown when \"{switch}\" is on.",
+      "shown_when_only": "Shown only for: {choices}."
+    },
+    "tab_general": "General"
+  },
+  "settings_ui": {
+    "changed": "Changed, not saved",
+    "discard": "Discard",
+    "empty": "empty",
+    "filter": "Filter settings",
+    "filter_n": "{count} settings match.",
+    "filter_none": "Nothing matches \"{query}\". Try fewer or other words.",
+    "filter_one": "1 setting matches.",
+    "gone_record": "{name} (no longer exists)",
+    "list_empty": "No entries.",
+    "model_instant": "Changes here apply at once, only for you.",
+    "n_changes": "{count} unsaved changes",
+    "none": "none",
+    "not_saved": "Not saved:",
+    "off": "off",
+    "on": "on",
+    "one_change": "1 unsaved change",
+    "open_source": "Open",
+    "remove": "Remove",
+    "save_changes": "Save changes",
+    "save_failed": "Saving did not work.",
+    "saved_list": "Saved: {list}.",
+    "saved_list_more": "Saved: {list} and {count} more.",
+    "sections": "Sections on this page",
+    "show_all_changes": "Show all {count}",
+    "show_fewer": "Show fewer",
+    "summary": "Summary",
+    "undo": "Undo",
+    "undo_failed": "Undoing did not work.",
+    "undone": "The changes are undone.",
+    "unsaved_region": "Unsaved changes"
+  },
+  "shell": {
+    "loading_console": "Loading the console",
+    "skip_to_content": "Skip to main content",
+    "start_failed": "The console could not start."
+  },
+  "table": {
+    "ascending": "ascending",
+    "columns": "Columns",
+    "descending": "descending",
+    "rows_one": "{count} row",
+    "rows_other": "{count} rows",
+    "select_all": "Select all",
+    "select_row": "Select {name}",
+    "sorted": "Sorted by {column}, {direction}"
+  },
+  "theme": {
+    "console_default": "Console default",
+    "dark": "Dark",
+    "light": "Light",
+    "title": "Theme"
+  },
+  "time": {
+    "just_now": "Just now"
+  },
+  "ui_form": {
+    "save_failed": "Could not save. Your changes are still here.",
+    "saved": "Saved",
+    "saving": "Saving…",
+    "unsaved": "Unsaved changes"
+  },
+  "user_menu": {
+    "label": "Account",
+    "sign_out": "Sign out"
+  },
+  "ux35": {
+    "breadcrumb": "Breadcrumb",
+    "open_menu": "Open menu",
+    "resize_sidebar": "Resize sidebar"
+  }
+}

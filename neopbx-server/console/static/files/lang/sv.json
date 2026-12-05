@@ -1,0 +1,270 @@
+{
+  "accessibility": {
+    "choice_off": "Av",
+    "choice_on": "På",
+    "done": "Klar",
+    "follow_system": "Följ systemet",
+    "more_contrast": "Mer kontrast",
+    "more_contrast_hint": "Starkare färger för text, linjer och kontroller. Ett kontrasttema i Windows går alltid före.",
+    "pause_live_updates": "Pausa liveuppdateringar",
+    "pause_live_updates_hint": "Listor och sidor hämtar inte nya data av sig själva. Uppdatera hämtar dem när du vill.",
+    "readable_font": "Läsbart typsnitt",
+    "readable_font_hint": "Ett enkelt typsnitt med lite mer luft mellan bokstäver och ord.",
+    "reduce_motion": "Minska rörelse",
+    "reduce_motion_hint": "Stänger av övergångar, animationer och bilder som byts.",
+    "save_failed": "Inställningen kunde inte sparas. Försök igen.",
+    "saved": "Sparat",
+    "single_key_shortcuts": "Stäng av kortkommandon med en tangent",
+    "single_key_shortcuts_hint": "Tangenten / öppnar inte längre sökningen. Ctrl+K gör det fortfarande.",
+    "subtitle_account": "Som standard följer konsolen systemets inställningar. Varje ändring sparas direkt för ditt konto.",
+    "subtitle_browser": "Som standard följer konsolen systemets inställningar. Varje ändring sparas direkt i den här webbläsaren.",
+    "title": "Tillgänglighet",
+    "underline_links": "Stryk under länkar",
+    "underline_links_hint": "Gör länkar synliga utan att förlita sig på färg."
+  },
+  "account": {
+    "title": "Ditt konto"
+  },
+  "actions": {
+    "cancel": "Avbryt",
+    "confirm": "Bekräfta",
+    "copy": "Kopiera",
+    "hide_value": "Dölj",
+    "ok": "OK",
+    "retry": "Försök igen",
+    "show_value": "Visa"
+  },
+  "auth": {
+    "logout_confirm": "Är du säker på att du vill logga ut?",
+    "session_end_warning_body": "Din session tar slut kl. {time}. Spara ditt arbete nu och logga sedan in igen.",
+    "session_end_warning_title": "Din session tar snart slut",
+    "session_idle_warning_body": "Du loggas ut på grund av inaktivitet om {{seconds}} sekunder.",
+    "session_idle_warning_title": "Sessionen går snart ut",
+    "session_seconds_left": "{seconds} sekunder kvar",
+    "session_stay_signed_in": "Förbli inloggad"
+  },
+  "chart": {
+    "role": "diagram",
+    "show_table": "Visa siffrorna",
+    "table_label": "{label} som tabell"
+  },
+  "chat": {
+    "my_presence": "Min status",
+    "presence_away": "Borta",
+    "presence_busy": "Upptagen",
+    "presence_offline": "Offline",
+    "presence_online": "Online"
+  },
+  "common": {
+    "cancel": "Avbryt",
+    "close": "Stäng",
+    "copied": "Kopierade till urklipp",
+    "copy_failed": "Det gick inte att kopiera. Markera texten och kopiera den själv.",
+    "copy_value": "Kopiera {value}",
+    "error": "Fel",
+    "loading": "Laddar...",
+    "none": "Ingen",
+    "off": "Av",
+    "ok": "OK",
+    "on": "På",
+    "opens_in_new_tab": "öppnas i en ny flik",
+    "read_only_page": "Du kan visa den här sidan men inte ändra den.",
+    "refresh": "Uppdatera",
+    "required_mark": "(obligatoriskt)",
+    "success": "Klart",
+    "warning": "Varning"
+  },
+  "errors": {
+    "error_details": "Felinformation",
+    "forbidden_message": "Din roll omfattar inte den här sidan. Om du behöver den i ditt arbete, be en administratör ge din roll åtkomst.",
+    "forbidden_title": "Du har inte åtkomst till den här sidan",
+    "go_home": "Gå till instrumentbrädan",
+    "go_sign_in": "Gå till inloggningssidan",
+    "invalid_response": "Servern skickade ett svar som konsolen inte väntade sig.",
+    "language_change_failed": "Det gick inte att byta språk",
+    "logout_failed": "Det gick inte att logga ut",
+    "network": "Det gick inte att nå servern. Kontrollera anslutningen och försök igen.",
+    "no_permission": "Du har inte behörighet att göra detta. Fråga en administratör.",
+    "not_found_message": "Kontrollera att adressen inte har något stavfel. Sidan kan också ha flyttats eller tagits bort.",
+    "not_found_title": "Sidan hittades inte",
+    "page_out_of_date": "Sidan är inaktuell. Läs in den igen och försök på nytt.",
+    "request_failed": "Begäran misslyckades (HTTP {status})",
+    "server_error": "Serverfel",
+    "server_error_log": "Om det fortsätter kan en administratör hitta detaljerna i serverloggen.",
+    "server_error_message": "Servern kunde inte slutföra den här begäran. Försök igen om en stund.",
+    "server_error_title": "Något gick fel på servern",
+    "signed_in_as": "Du är inloggad som {user} med rollen {role}.",
+    "try_again": "Försök igen"
+  },
+  "help": {
+    "panel": {
+      "close": "Stäng",
+      "console": "I konsolen",
+      "link_accessibility": "Tillgänglighetsredogörelse",
+      "link_docs": "Dokumentation",
+      "link_repo": "GitHub-repository",
+      "links": "Användbara länkar",
+      "shortcuts": "Kortkommandon"
+    },
+    "shortcuts": {
+      "close": "Stäng en dialogruta, meny eller panel",
+      "move": "Flytta mellan knappar och fält",
+      "or": "eller",
+      "results": "Gå igenom sökresultaten och öppna ett",
+      "search": "Öppna sökningen"
+    }
+  },
+  "home": {
+    "empty": "Inget att visa. Den här servern erbjuder det inte ännu.",
+    "title": "Instrumentbräda"
+  },
+  "impersonation": {
+    "banner": "Du ser NeoPBX som {username}.",
+    "banner_read_only": "Du kan inte ändra något.",
+    "extend": "Förläng {minutes} minuter",
+    "stop": "Avsluta",
+    "tab_title": "Visar som {username}",
+    "time_left": "{time} kvar"
+  },
+  "live": {
+    "last_updated": "Senast uppdaterad {time}",
+    "new_entries": "Nya poster, visa dem",
+    "new_entries_waiting": "Nya poster har kommit medan liveuppdateringar är pausade.",
+    "paused": "Liveuppdateringar är pausade."
+  },
+  "meta": {
+    "direction": "ltr",
+    "lang": "sv",
+    "name": "Swedish",
+    "native_name": "Svenska"
+  },
+  "mobile_nav": {
+    "label": "Huvudnavigering",
+    "more": "Mer"
+  },
+  "nav": {
+    "fewer": "Visa färre",
+    "help": "Hjälp",
+    "main": "Huvud",
+    "more": "Visa {count} till",
+    "settings": "Inställningar"
+  },
+  "notifications": {
+    "empty": "Inget att visa.",
+    "load_failed": "Det gick inte att läsa in aviseringarna.",
+    "loading": "Läser in aviseringar…",
+    "mark_all_read": "Markera allt som läst",
+    "title": "Aviseringar",
+    "unread": "Oläst"
+  },
+  "pagination": {
+    "label": "Sidor",
+    "next": "Nästa sida",
+    "page": "Sida {page}",
+    "page_of": "Sida {page} av {pages}",
+    "per_page": "Per sida",
+    "previous": "Föregående sida",
+    "showing": "Visar {start}–{end} av {total}"
+  },
+  "search": {
+    "action_accessibility": "Tillgänglighetsalternativ",
+    "action_theme_dark": "Byt till mörkt tema",
+    "action_theme_light": "Byt till ljust tema",
+    "clear_recent": "Rensa senaste sökningar",
+    "count": "{count} träffar",
+    "count_one": "1 resultat",
+    "group_actions": "Åtgärder",
+    "group_count_of": "{shown} av {total}",
+    "group_pages": "Sidor",
+    "group_recent": "Senaste sökningar",
+    "group_settings": "Inställningar",
+    "keys": "Piltangenter flyttar, Enter öppnar, Esc stänger.",
+    "no_results_for": "Inget matchar ”{query}”. Prova färre eller andra ord.",
+    "results": "Resultat",
+    "title": "Sök"
+  },
+  "settings": {
+    "language": "Språk",
+    "page": {
+      "discard_confirm": "Ignorera ändringar",
+      "discard_message": "Ändringarna på den här sidan har inte sparats än.",
+      "discard_title": "Ignorera ändringar som inte har sparats?",
+      "on_this_page": "På den här sidan",
+      "shown_when_off": "Visas när \"{switch}\" är avstängt.",
+      "shown_when_on": "Visas när \"{switch}\" är på.",
+      "shown_when_only": "Visas bara för: {choices}."
+    },
+    "tab_general": "Allmänt"
+  },
+  "settings_ui": {
+    "changed": "Ändrat, inte sparat",
+    "discard": "Släng",
+    "empty": "tomt",
+    "filter": "Filtrera inställningar",
+    "filter_n": "{count} inställningar matchar.",
+    "filter_none": "Inget matchar ”{query}”. Prova färre eller andra ord.",
+    "filter_one": "1 inställning matchar.",
+    "gone_record": "{name} (finns inte längre)",
+    "list_empty": "Inga poster.",
+    "model_instant": "Ändringar här gäller direkt, bara för dig.",
+    "n_changes": "{count} osparade ändringar",
+    "none": "ingen",
+    "not_saved": "Inte sparat:",
+    "off": "av",
+    "on": "på",
+    "one_change": "1 osparad ändring",
+    "open_source": "Öppna",
+    "remove": "Ta bort",
+    "save_changes": "Spara ändringar",
+    "save_failed": "Det gick inte att spara.",
+    "saved_list": "Sparat: {list}.",
+    "saved_list_more": "Sparat: {list} och {count} till.",
+    "sections": "Avsnitt på den här sidan",
+    "show_all_changes": "Visa alla {count}",
+    "show_fewer": "Visa färre",
+    "summary": "Sammanfattning",
+    "undo": "Ångra",
+    "undo_failed": "Det gick inte att ångra.",
+    "undone": "Ändringarna är ångrade.",
+    "unsaved_region": "Osparade ändringar"
+  },
+  "shell": {
+    "loading_console": "Läser in konsolen",
+    "skip_to_content": "Hoppa till huvudinnehållet",
+    "start_failed": "Konsolen kunde inte starta."
+  },
+  "table": {
+    "ascending": "stigande",
+    "columns": "Kolumner",
+    "descending": "fallande",
+    "rows_one": "{count} rad",
+    "rows_other": "{count} rader",
+    "select_all": "Markera alla",
+    "select_row": "Markera {name}",
+    "sorted": "Sorterad efter {column}, {direction}"
+  },
+  "theme": {
+    "console_default": "Konsolens standard",
+    "dark": "Mörkt",
+    "light": "Ljust",
+    "title": "Tema"
+  },
+  "time": {
+    "just_now": "Nyss"
+  },
+  "ui_form": {
+    "save_failed": "Det gick inte att spara. Dina ändringar finns kvar.",
+    "saved": "Sparat",
+    "saving": "Sparar…",
+    "unsaved": "Osparade ändringar"
+  },
+  "user_menu": {
+    "label": "Konto",
+    "sign_out": "Logga ut"
+  },
+  "ux35": {
+    "breadcrumb": "Brödsmulor",
+    "open_menu": "Öppna meny",
+    "resize_sidebar": "Ändra sidopanelens bredd"
+  }
+}

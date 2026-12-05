@@ -1,0 +1,253 @@
+{
+	"success": true,
+	"data": {
+		"user": {
+			"id": "u1",
+			"username": "erika",
+			"display_name": "Erika Mustermann",
+			"role": "owner",
+			"role_label": "Owner",
+			"preferred_language": null,
+			"avatar_version": null,
+			"accessibility": null,
+			"time_zone": "",
+			"formats": "",
+			"clock": ""
+		},
+		"permissions": ["server.config", "user.view", "audit.view"],
+		"access": null,
+		"is_owner": true,
+		"nav": [
+			{
+				"id": "phone",
+				"icon": "call_split",
+				"text": "Phone system",
+				"pages": [
+					{
+						"page": "home",
+						"href": "/",
+						"text": "Overview",
+						"group": "",
+						"core": true,
+						"keywords": "start dashboard",
+						"external": false,
+						"icon": "home",
+						"bottom": true
+					},
+					{
+						"page": "extensions",
+						"href": "/extensions",
+						"text": "Extensions",
+						"group": "",
+						"core": true,
+						"keywords": "users numbers phones",
+						"external": false,
+						"icon": "person",
+						"bottom": true
+					},
+					{
+						"page": "ring-groups",
+						"href": "/ring-groups",
+						"text": "Ring groups",
+						"group": "",
+						"core": true,
+						"keywords": "hunt group",
+						"external": false,
+						"icon": "group",
+						"bottom": false
+					},
+					{
+						"page": "trunks",
+						"href": "/trunks",
+						"text": "Trunks",
+						"group": "Lines",
+						"core": false,
+						"keywords": "sip provider",
+						"external": false,
+						"icon": "router",
+						"bottom": false
+					},
+					{
+						"page": "numbers",
+						"href": "/numbers",
+						"text": "Numbers",
+						"group": "Lines",
+						"core": false,
+						"keywords": "did inbound",
+						"external": false,
+						"icon": "pin",
+						"bottom": false
+					},
+					{
+						"page": "calls",
+						"href": "/calls",
+						"text": "Call log",
+						"group": "Records",
+						"core": false,
+						"keywords": "history cdr",
+						"external": false,
+						"icon": "history",
+						"bottom": true
+					}
+				]
+			},
+			{
+				"id": "system",
+				"icon": "settings",
+				"text": "System",
+				"pages": [
+					{
+						"page": "settings",
+						"href": "/settings",
+						"text": "Settings",
+						"group": "",
+						"core": true,
+						"keywords": "options",
+						"external": false,
+						"icon": "settings",
+						"bottom": false
+					},
+					{
+						"page": "settings-mail",
+						"href": "/settings?tab=mail",
+						"text": "Mail",
+						"group": "",
+						"core": true,
+						"keywords": "smtp",
+						"external": false,
+						"icon": "email",
+						"bottom": false
+					},
+					{
+						"page": "docs",
+						"href": "https://neopbx.org/docs",
+						"text": "Documentation",
+						"group": "",
+						"core": false,
+						"keywords": "",
+						"external": true,
+						"icon": "menu_book",
+						"bottom": false
+					}
+				]
+			},
+			{
+				"id": "developer",
+				"icon": "build",
+				"text": "Developer",
+				"pages": [
+					{
+						"page": "kit",
+						"href": "/kit",
+						"text": "Component kit",
+						"group": "",
+						"core": true,
+						"keywords": "components ui",
+						"external": false,
+						"icon": "apps",
+						"bottom": false
+					}
+				]
+			}
+		],
+		"lang": {
+			"code": "en",
+			"dir": "ltr",
+			"strings_url": "/api/console/strings/en",
+			"available": [
+				{
+					"code": "en",
+					"name": "English",
+					"native": "English",
+					"flag": "gb",
+					"rtl": false
+				},
+				{
+					"code": "de",
+					"name": "German",
+					"native": "Deutsch",
+					"flag": "de",
+					"rtl": false
+				},
+				{
+					"code": "ar",
+					"name": "Arabic",
+					"native": "العربية",
+					"flag": "sa",
+					"rtl": true
+				}
+			]
+		},
+		"branding": {
+			"app_name": "NeoPBX",
+			"app_description": "",
+			"theme_mode": "system",
+			"logo_url": "",
+			"logo_dark_url": "",
+			"footer_text": "",
+			"revision": "1"
+		},
+		"palettes": {
+			"light": {
+				"bgPrimary": "#ffffff",
+				"bgSecondary": "#f3f4f4",
+				"bgTertiary": "#e8ebeb",
+				"bgElevated": "#ffffff",
+				"textPrimary": "#1b1e1f",
+				"textSecondary": "#566064",
+				"accentBlue": "#1b62cf",
+				"accentBlueHover": "#1854b3",
+				"accentBlueMuted": "rgba(27, 98, 207, 0.15)",
+				"accentGreen": "#1c793b",
+				"accentGreenHover": "#135c2b",
+				"accentGreenMuted": "rgba(28, 122, 59, 0.15)",
+				"accentRed": "#b3261e",
+				"accentRedHover": "#8c1d17",
+				"accentRedMuted": "rgba(179, 38, 30, 0.15)",
+				"accentYellow": "#875b00",
+				"accentYellowHover": "#6b4800",
+				"accentYellowMuted": "rgba(135, 91, 0, 0.15)",
+				"accentPurple": "#4a5a62",
+				"accentPurpleHover": "#36444b",
+				"accentPurpleMuted": "rgba(74, 90, 98, 0.15)",
+				"borderPrimary": "#7e888b",
+				"borderSecondary": "#dde1e2"
+			},
+			"dark": {
+				"bgPrimary": "#141616",
+				"bgSecondary": "#1b1e1e",
+				"bgTertiary": "#262a2a",
+				"bgElevated": "#1f2323",
+				"textPrimary": "#e4e7e7",
+				"textSecondary": "#a3abad",
+				"accentBlue": "#58a6ff",
+				"accentBlueHover": "#79b8ff",
+				"accentBlueMuted": "rgba(88, 166, 255, 0.15)",
+				"accentGreen": "#72c98c",
+				"accentGreenHover": "#8fd6a4",
+				"accentGreenMuted": "rgba(114, 201, 140, 0.15)",
+				"accentRed": "#ff8f80",
+				"accentRedHover": "#ffaba0",
+				"accentRedMuted": "rgba(255, 143, 128, 0.15)",
+				"accentYellow": "#e3b85a",
+				"accentYellowHover": "#ecc97c",
+				"accentYellowMuted": "rgba(227, 184, 90, 0.15)",
+				"accentPurple": "#a9bcc4",
+				"accentPurpleHover": "#c2d1d7",
+				"accentPurpleMuted": "rgba(169, 188, 196, 0.15)",
+				"borderPrimary": "#6a7474",
+				"borderSecondary": "#2c3131"
+			}
+		},
+		"session_policy": {
+			"idle_timeout_ms": 1800000,
+			"warn_before_ms": 60000,
+			"max_age_ms": 0
+		},
+		"csrf_token": "csrf-fixture",
+		"app_version": "0.0.2",
+		"server_time_zone": "Europe/Berlin",
+		"formats_locales": ["en-US", "en-GB", "de-DE"],
+		"impersonation": null
+	}
+}

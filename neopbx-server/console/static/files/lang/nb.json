@@ -1,0 +1,270 @@
+{
+  "accessibility": {
+    "choice_off": "Av",
+    "choice_on": "På",
+    "done": "Ferdig",
+    "follow_system": "Følg systemet",
+    "more_contrast": "Mer kontrast",
+    "more_contrast_hint": "Sterkere farger på tekst, linjer og kontroller. Et kontrasttema i Windows går alltid foran.",
+    "pause_live_updates": "Sett direkteoppdateringer på pause",
+    "pause_live_updates_hint": "Lister og sider laster ikke inn nye data av seg selv. Oppdater laster dem inn når du vil.",
+    "readable_font": "Lesbar skrift",
+    "readable_font_hint": "En enkel skrift med litt mer luft mellom bokstaver og ord.",
+    "reduce_motion": "Reduser bevegelse",
+    "reduce_motion_hint": "Slår av overganger, animasjoner og skiftende lysbilder.",
+    "save_failed": "Innstillingen kunne ikke lagres. Prøv igjen.",
+    "saved": "Lagret",
+    "single_key_shortcuts": "Slå av snarveier med én tast",
+    "single_key_shortcuts_hint": "Tasten / åpner ikke lenger søket. Ctrl+K gjør det fortsatt.",
+    "subtitle_account": "Som standard følger konsollen innstillingene i systemet ditt. Hver endring lagres med en gang på kontoen din.",
+    "subtitle_browser": "Som standard følger konsollen innstillingene i systemet ditt. Hver endring lagres med en gang i denne nettleseren.",
+    "title": "Tilgjengelighet",
+    "underline_links": "Understrek lenker",
+    "underline_links_hint": "Gjør koblinger synlige uten å stole på farger."
+  },
+  "account": {
+    "title": "Din konto"
+  },
+  "actions": {
+    "cancel": "Avbryt",
+    "confirm": "Bekreft",
+    "copy": "Kopier",
+    "hide_value": "Skjul",
+    "ok": "OK",
+    "retry": "Prøv igjen",
+    "show_value": "Vis"
+  },
+  "auth": {
+    "logout_confirm": "Er du sikker på at du vil logge ut?",
+    "session_end_warning_body": "Økten din avsluttes kl. {time}. Lagre arbeidet ditt nå, og logg deretter inn på nytt.",
+    "session_end_warning_title": "Økten din avsluttes snart",
+    "session_idle_warning_body": "Du logges ut på grunn av inaktivitet om {{seconds}} sekunder.",
+    "session_idle_warning_title": "Økten utløper snart",
+    "session_seconds_left": "{seconds} sekunder igjen",
+    "session_stay_signed_in": "Forbli innlogget"
+  },
+  "chart": {
+    "role": "diagram",
+    "show_table": "Vis tallene",
+    "table_label": "{label} som tabell"
+  },
+  "chat": {
+    "my_presence": "Min status",
+    "presence_away": "Borte",
+    "presence_busy": "Opptatt",
+    "presence_offline": "Offline",
+    "presence_online": "Online"
+  },
+  "common": {
+    "cancel": "Avbryt",
+    "close": "Lukk",
+    "copied": "Kopiert til utklippstavlen",
+    "copy_failed": "Kunne ikke kopiere. Merk teksten og kopier den selv.",
+    "copy_value": "Kopier {value}",
+    "error": "Feil",
+    "loading": "Laster inn...",
+    "none": "Ingen",
+    "off": "Av",
+    "ok": "OK",
+    "on": "På",
+    "opens_in_new_tab": "åpnes i en ny fane",
+    "read_only_page": "Du kan se denne siden, men ikke endre den.",
+    "refresh": "Oppdater",
+    "required_mark": "(påkrevd)",
+    "success": "Suksess",
+    "warning": "Advarsel"
+  },
+  "errors": {
+    "error_details": "Feildetaljer",
+    "forbidden_message": "Rollen din omfatter ikke denne siden. Hvis du trenger den i arbeidet ditt, be en administrator om å gi rollen din tilgang.",
+    "forbidden_title": "Du har ikke tilgang til denne siden",
+    "go_home": "Gå til dashbordet",
+    "go_sign_in": "Gå til påloggingssiden",
+    "invalid_response": "Serveren sendte et svar konsollen ikke forventet.",
+    "language_change_failed": "Kunne ikke endre språk",
+    "logout_failed": "Avlogging mislyktes",
+    "network": "Får ikke kontakt med serveren. Sjekk tilkoblingen og prøv igjen.",
+    "no_permission": "Du har ikke tillatelse til dette. Spør en administrator.",
+    "not_found_message": "Sjekk adressen for skrivefeil. Siden kan også være flyttet eller fjernet.",
+    "not_found_title": "Fant ikke siden",
+    "page_out_of_date": "Siden er utdatert. Last den inn på nytt og prøv igjen.",
+    "request_failed": "Forespørselen mislyktes (HTTP {status})",
+    "server_error": "Serverfeil",
+    "server_error_log": "Hvis det fortsetter, finner en administrator detaljene i serverloggen.",
+    "server_error_message": "Serveren kunne ikke fullføre denne forespørselen. Prøv igjen om litt.",
+    "server_error_title": "Noe gikk galt på serveren",
+    "signed_in_as": "Du er logget på som {user} med rollen {role}.",
+    "try_again": "Prøv igjen"
+  },
+  "help": {
+    "panel": {
+      "close": "Lukk",
+      "console": "I konsollen",
+      "link_accessibility": "Tilgjengelighetserklæring",
+      "link_docs": "Dokumentasjon",
+      "link_repo": "GitHub-repositorium",
+      "links": "Nyttige lenker",
+      "shortcuts": "Hurtigtaster"
+    },
+    "shortcuts": {
+      "close": "Lukk en dialog, meny eller et panel",
+      "move": "Flytt mellom knapper og felt",
+      "or": "eller",
+      "results": "Gå gjennom søkeresultatene og åpne ett",
+      "search": "Åpne søket"
+    }
+  },
+  "home": {
+    "empty": "Ingenting å vise. Denne serveren tilbyr det ikke ennå.",
+    "title": "Dashbord"
+  },
+  "impersonation": {
+    "banner": "Du ser NeoPBX som {username}.",
+    "banner_read_only": "Du kan ikke endre noe.",
+    "extend": "Forleng {minutes} minutter",
+    "stop": "Stopp",
+    "tab_title": "Ser som {username}",
+    "time_left": "{time} igjen"
+  },
+  "live": {
+    "last_updated": "Sist oppdatert {time}",
+    "new_entries": "Nye oppføringer, vis dem",
+    "new_entries_waiting": "Nye oppføringer har kommet mens direkteoppdateringer er satt på pause.",
+    "paused": "Direkteoppdateringer er satt på pause."
+  },
+  "meta": {
+    "direction": "ltr",
+    "lang": "nb",
+    "name": "Norwegian",
+    "native_name": "Norsk"
+  },
+  "mobile_nav": {
+    "label": "Hovednavigasjon",
+    "more": "Mer"
+  },
+  "nav": {
+    "fewer": "Vis færre",
+    "help": "Hjelp",
+    "main": "Hoved",
+    "more": "Vis {count} til",
+    "settings": "Innstillinger"
+  },
+  "notifications": {
+    "empty": "Ingenting å vise.",
+    "load_failed": "Kunne ikke laste inn varsler.",
+    "loading": "Laster inn varsler…",
+    "mark_all_read": "Merk alt som lest",
+    "title": "Varsler",
+    "unread": "Ulest"
+  },
+  "pagination": {
+    "label": "Sider",
+    "next": "Neste side",
+    "page": "Side {page}",
+    "page_of": "Side {page} av {pages}",
+    "per_page": "Per side",
+    "previous": "Forrige side",
+    "showing": "Viser {start}–{end} av {total}"
+  },
+  "search": {
+    "action_accessibility": "Tilgjengelighetsvalg",
+    "action_theme_dark": "Bytt til mørkt tema",
+    "action_theme_light": "Bytt til lyst tema",
+    "clear_recent": "Tøm nylige søk",
+    "count": "{count} treff",
+    "count_one": "1 treff",
+    "group_actions": "Handlinger",
+    "group_count_of": "{shown} av {total}",
+    "group_pages": "Sider",
+    "group_recent": "Nylige søk",
+    "group_settings": "Innstillinger",
+    "keys": "Piltaster flytter, Enter åpner, Esc lukker.",
+    "no_results_for": "Ingenting passer til «{query}». Prøv færre eller andre ord.",
+    "results": "Resultater",
+    "title": "Søk"
+  },
+  "settings": {
+    "language": "Språk",
+    "page": {
+      "discard_confirm": "Forkast endringer",
+      "discard_message": "Endringene på denne siden er ikke lagret ennå.",
+      "discard_title": "Forkaste endringer som ikke er lagret?",
+      "on_this_page": "På denne siden",
+      "shown_when_off": "Vises når \"{switch}\" er slått av.",
+      "shown_when_on": "Vises når \"{switch}\" er slått på.",
+      "shown_when_only": "Vises bare for: {choices}."
+    },
+    "tab_general": "Generelt"
+  },
+  "settings_ui": {
+    "changed": "Endret, ikke lagret",
+    "discard": "Forkast",
+    "empty": "tom",
+    "filter": "Filtrer innstillinger",
+    "filter_n": "{count} innstillinger passer.",
+    "filter_none": "Ingenting passer med «{query}». Prøv færre eller andre ord.",
+    "filter_one": "1 innstilling passer.",
+    "gone_record": "{name} (finnes ikke lenger)",
+    "list_empty": "Ingen oppføringer.",
+    "model_instant": "Endringer her gjelder med en gang, bare for deg.",
+    "n_changes": "{count} ulagrede endringer",
+    "none": "ingen",
+    "not_saved": "Ikke lagret:",
+    "off": "av",
+    "on": "på",
+    "one_change": "1 ulagret endring",
+    "open_source": "Åpne",
+    "remove": "Fjern",
+    "save_changes": "Lagre endringer",
+    "save_failed": "Lagringen virket ikke.",
+    "saved_list": "Lagret: {list}.",
+    "saved_list_more": "Lagret: {list} og {count} til.",
+    "sections": "Deler av denne siden",
+    "show_all_changes": "Vis alle {count}",
+    "show_fewer": "Vis færre",
+    "summary": "Sammendrag",
+    "undo": "Angre",
+    "undo_failed": "Angringen virket ikke.",
+    "undone": "Endringene er angret.",
+    "unsaved_region": "Ulagrede endringer"
+  },
+  "shell": {
+    "loading_console": "Laster inn konsollen",
+    "skip_to_content": "Gå til hovedinnholdet",
+    "start_failed": "Konsollen kunne ikke starte."
+  },
+  "table": {
+    "ascending": "stigende",
+    "columns": "Kolonner",
+    "descending": "synkende",
+    "rows_one": "{count} rad",
+    "rows_other": "{count} rader",
+    "select_all": "Velg alle",
+    "select_row": "Velg {name}",
+    "sorted": "Sortert etter {column}, {direction}"
+  },
+  "theme": {
+    "console_default": "Konsollens standard",
+    "dark": "Mørk",
+    "light": "Lys",
+    "title": "Tema"
+  },
+  "time": {
+    "just_now": "Akkurat nå"
+  },
+  "ui_form": {
+    "save_failed": "Kunne ikke lagre. Endringene dine er fortsatt her.",
+    "saved": "Lagret",
+    "saving": "Lagrer…",
+    "unsaved": "Endringer er ikke lagret"
+  },
+  "user_menu": {
+    "label": "Konto",
+    "sign_out": "Logg ut"
+  },
+  "ux35": {
+    "breadcrumb": "Brødsmulesti",
+    "open_menu": "Åpne meny",
+    "resize_sidebar": "Endre sidepanelbredde"
+  }
+}

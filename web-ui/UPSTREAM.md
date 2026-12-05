@@ -1,0 +1,32 @@
+# Where web-ui comes from
+
+Copied from neodeskapp/neodesk, `web-ui`, at commit 48f6d3f3d (NeoDesk 4.0.24), as NeoPBX's own
+console kit. Kept as NeoPBX's own code from here on: a fix NeoDesk gets later is copied over by
+hand. The folders under `src/lib` have their own UPSTREAM.md with what changed there.
+
+Kept with the same versions: `package.json` (minus the remote viewer's packages `@xterm/*`,
+`jmuxer`, `protobufjs` and `tweetnacl`), the SvelteKit, Vite, TypeScript, ESLint and Prettier
+configuration, the ESLint rules in `eslint-rules`, `vite-plugins/routes.ts` and `licenses.ts`, the
+icon font tools in `scripts`, the fonts and the language flags in `static`, and the Playwright
+harness (`e2e/fixtures.ts`, `roles.ts`, `global-setup.ts`, `local-origin.ts`, `sinks.ts`).
+
+Removed: every NeoDesk area and page (devices, the remote viewer, CDAP, chat, the studio, the demo
+mode, tickets, the setup guide and the rest), their API files, unit tests and Playwright specs,
+`vite-plugins/protos.ts`, `src/lib/redirects.ts` (NeoDesk's old addresses), `src/lib/limits.ts`,
+`scripts/demo`, the OS icons, the emoji and the "Powered by NeoDesk" art.
+
+Changed:
+
+- Names: `NEOPBX_*` environment variables, `neopbx_*` storage keys, `window.__NEOPBX_BOOT__`,
+  `X-NeoPBX-*` headers, the product name NeoPBX.
+- The NeoPBX logo files in `static/img/brand` (from neodeskapp/branding, see the UPSTREAM.md
+  there) replace NeoDesk's inline logo.
+- `boot/console-boot.js` is new: NeoDesk wrote the boot script in Go
+  (`neodesk-server/console/routes/console/boot.go`); here it is a file the server sends.
+- The answers the console reads follow NeoPBX's API rules: one envelope, snake_case, RFC 3339
+  times, `limit`, `offset` and `total` (API-NEEDS.md).
+- `/kit` is also in a build made with `NEOPBX_KIT=1`, for screenshots and the browser tests.
+- New: `e2e/fixture-server.ts`, `e2e/kit.spec.ts`, `tests/fixtures`, `tests/unit/lang-files.test.ts`
+  (replaces NeoDesk's i18n checks in Go and its `i18n-keys` test),
+  `tests/unit/lint-no-literal-ui-text.test.ts`.
+- The unit tests of everything kept were adapted to the NeoPBX shapes and sample data.

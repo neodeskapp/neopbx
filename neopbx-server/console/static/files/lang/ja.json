@@ -1,0 +1,270 @@
+{
+  "accessibility": {
+    "choice_off": "オフ",
+    "choice_on": "オン",
+    "done": "完了",
+    "follow_system": "システムに合わせる",
+    "more_contrast": "コントラストを上げる",
+    "more_contrast_hint": "文字、線、コントロールの色を濃くします。Windows のコントラスト テーマが常に優先されます。",
+    "pause_live_updates": "ライブ更新を一時停止する",
+    "pause_live_updates_hint": "一覧やページが新しいデータを自動で読み込まなくなります。読み込みたいときは［更新］を使います。",
+    "readable_font": "読みやすいフォント",
+    "readable_font_hint": "シンプルなフォントで、文字と単語の間隔を少し広げます。",
+    "reduce_motion": "動きを減らす",
+    "reduce_motion_hint": "トランジション、アニメーション、自動で切り替わるスライドをオフにします。",
+    "save_failed": "設定を保存できませんでした。もう一度お試しください。",
+    "saved": "保存しました",
+    "single_key_shortcuts": "1 キーのショートカットをオフにする",
+    "single_key_shortcuts_hint": "/ キーで検索が開かなくなります。Ctrl+K では引き続き開きます。",
+    "subtitle_account": "既定では、コンソールはシステムの設定に従います。変更するとすぐにアカウントに保存されます。",
+    "subtitle_browser": "既定では、コンソールはシステムの設定に従います。変更するとすぐにこのブラウザーに保存されます。",
+    "title": "アクセシビリティ",
+    "underline_links": "リンクに下線を引く",
+    "underline_links_hint": "色に依存せずにリンクを可視化します。"
+  },
+  "account": {
+    "title": "アカウント"
+  },
+  "actions": {
+    "cancel": "キャンセル",
+    "confirm": "確認",
+    "copy": "コピー",
+    "hide_value": "非表示",
+    "ok": "OK",
+    "retry": "再試行",
+    "show_value": "表示"
+  },
+  "auth": {
+    "logout_confirm": "ログアウトしてもよろしいですか?",
+    "session_end_warning_body": "セッションは {time} に終了します。今のうちに作業を保存し、その後もう一度サインインしてください。",
+    "session_end_warning_title": "まもなくセッションが終了します",
+    "session_idle_warning_body": "操作がないため {{seconds}} 秒後にサインアウトされます。",
+    "session_idle_warning_title": "セッションまもなく期限切れ",
+    "session_seconds_left": "残り {seconds} 秒",
+    "session_stay_signed_in": "サインインを維持"
+  },
+  "chart": {
+    "role": "グラフ",
+    "show_table": "数値を表示",
+    "table_label": "{label}（表）"
+  },
+  "chat": {
+    "my_presence": "マイステータス",
+    "presence_away": "離席中",
+    "presence_busy": "取り込み中",
+    "presence_offline": "オフライン",
+    "presence_online": "オンライン"
+  },
+  "common": {
+    "cancel": "キャンセル",
+    "close": "閉じる",
+    "copied": "クリップボードにコピーしました",
+    "copy_failed": "コピーできませんでした。テキストを選択して手動でコピーしてください。",
+    "copy_value": "{value} をコピー",
+    "error": "エラー",
+    "loading": "読み込み中...",
+    "none": "なし",
+    "off": "オフ",
+    "ok": "OK",
+    "on": "オン",
+    "opens_in_new_tab": "新しいタブで開きます",
+    "read_only_page": "このページは表示できますが、変更はできません。",
+    "refresh": "更新",
+    "required_mark": "(必須)",
+    "success": "成功",
+    "warning": "警告"
+  },
+  "errors": {
+    "error_details": "エラーの詳細",
+    "forbidden_message": "あなたのロールにはこのページが含まれていません。業務で必要な場合は、管理者にロールへのアクセス権の付与を依頼してください。",
+    "forbidden_title": "このページへのアクセス権がありません",
+    "go_home": "ダッシュボードへ移動",
+    "go_sign_in": "サインインページへ移動",
+    "invalid_response": "サーバーからコンソールが想定していない応答が返されました。",
+    "language_change_failed": "言語の変更に失敗しました",
+    "logout_failed": "ログアウトに失敗しました",
+    "network": "サーバーに接続できませんでした。接続を確認して、もう一度お試しください。",
+    "no_permission": "この操作を行う権限がありません。管理者に依頼してください。",
+    "not_found_message": "アドレスに入力ミスがないか確認してください。ページが移動または削除された可能性もあります。",
+    "not_found_title": "ページが見つかりません",
+    "page_out_of_date": "このページは最新ではありません。再読み込みしてからもう一度お試しください。",
+    "request_failed": "リクエストに失敗しました (HTTP {status})",
+    "server_error": "サーバーエラー",
+    "server_error_log": "繰り返し発生する場合は、管理者がサーバーログで詳細を確認できます。",
+    "server_error_message": "サーバーはこのリクエストを完了できませんでした。しばらくしてからもう一度お試しください。",
+    "server_error_title": "サーバーでエラーが発生しました",
+    "signed_in_as": "{user} として {role} ロールでサインインしています。",
+    "try_again": "再試行"
+  },
+  "help": {
+    "panel": {
+      "close": "閉じる",
+      "console": "コンソール内",
+      "link_accessibility": "アクセシビリティに関する声明",
+      "link_docs": "ドキュメント",
+      "link_repo": "GitHub リポジトリ",
+      "links": "便利なリンク",
+      "shortcuts": "キーボードショートカット"
+    },
+    "shortcuts": {
+      "close": "ダイアログ、メニュー、パネルを閉じる",
+      "move": "ボタンと入力欄の間を移動",
+      "or": "または",
+      "results": "検索結果を移動して開く",
+      "search": "検索を開く"
+    }
+  },
+  "home": {
+    "empty": "表示する項目はありません。このサーバーはまだ対応していません。",
+    "title": "ダッシュボード"
+  },
+  "impersonation": {
+    "banner": "{username} として NeoPBX を表示しています。",
+    "banner_read_only": "何も変更できません。",
+    "extend": "{minutes} 分延長",
+    "stop": "終了",
+    "tab_title": "{username} として表示中",
+    "time_left": "残り {time}"
+  },
+  "live": {
+    "last_updated": "最終更新 {time}",
+    "new_entries": "新しい項目があります。表示する",
+    "new_entries_waiting": "ライブ更新の一時停止中に新しい項目が届きました。",
+    "paused": "ライブ更新は一時停止中です。"
+  },
+  "meta": {
+    "direction": "ltr",
+    "lang": "ja",
+    "name": "Japanese",
+    "native_name": "日本語"
+  },
+  "mobile_nav": {
+    "label": "メインナビゲーション",
+    "more": "その他"
+  },
+  "nav": {
+    "fewer": "表示を減らす",
+    "help": "ヘルプ",
+    "main": "メイン",
+    "more": "さらに {count} 件を表示",
+    "settings": "設定"
+  },
+  "notifications": {
+    "empty": "表示する項目はありません。",
+    "load_failed": "通知を読み込めませんでした。",
+    "loading": "通知を読み込んでいます…",
+    "mark_all_read": "すべて既読としてマークする",
+    "title": "通知",
+    "unread": "未読"
+  },
+  "pagination": {
+    "label": "ページ",
+    "next": "次のページ",
+    "page": "{page} ページ",
+    "page_of": "{pages} ページ中 {page} ページ",
+    "per_page": "1 ページの件数",
+    "previous": "前のページ",
+    "showing": "{total} 件中 {start}–{end} 件"
+  },
+  "search": {
+    "action_accessibility": "アクセシビリティのオプション",
+    "action_theme_dark": "ダークテーマに切り替える",
+    "action_theme_light": "ライトテーマに切り替える",
+    "clear_recent": "最近の検索を消去",
+    "count": "{count} 件",
+    "count_one": "1 件の結果",
+    "group_actions": "操作",
+    "group_count_of": "{total} 件中 {shown} 件",
+    "group_pages": "ページ",
+    "group_recent": "最近の検索",
+    "group_settings": "設定",
+    "keys": "矢印キーで移動、Enter で開く、Esc で閉じる。",
+    "no_results_for": "「{query}」に一致するものはありません。語を減らすか別の語をお試しください。",
+    "results": "結果",
+    "title": "検索"
+  },
+  "settings": {
+    "language": "言語",
+    "page": {
+      "discard_confirm": "変更を破棄",
+      "discard_message": "このページの変更はまだ保存されていません。",
+      "discard_title": "保存していない変更を破棄しますか?",
+      "on_this_page": "このページの内容",
+      "shown_when_off": "「{switch}」がオフのときに表示されます。",
+      "shown_when_on": "\"{switch}\" がオンのときに表示されます。",
+      "shown_when_only": "次の場合のみ表示: {choices}。"
+    },
+    "tab_general": "一般"
+  },
+  "settings_ui": {
+    "changed": "変更あり、未保存",
+    "discard": "破棄",
+    "empty": "空",
+    "filter": "設定を絞り込む",
+    "filter_n": "{count} 件の設定が一致します。",
+    "filter_none": "「{query}」に一致するものはありません。語を減らすか、別の語を試してください。",
+    "filter_one": "1 件の設定が一致します。",
+    "gone_record": "{name} (存在しません)",
+    "list_empty": "エントリーはありません。",
+    "model_instant": "ここでの変更はすぐに、あなたにだけ適用されます。",
+    "n_changes": "未保存の変更 {count} 件",
+    "none": "なし",
+    "not_saved": "未保存:",
+    "off": "オフ",
+    "on": "オン",
+    "one_change": "未保存の変更 1 件",
+    "open_source": "開く",
+    "remove": "削除",
+    "save_changes": "変更を保存",
+    "save_failed": "保存できませんでした。",
+    "saved_list": "保存しました: {list}。",
+    "saved_list_more": "保存しました: {list} ほか {count} 件。",
+    "sections": "このページのセクション",
+    "show_all_changes": "{count} 件すべて表示",
+    "show_fewer": "表示を減らす",
+    "summary": "概要",
+    "undo": "元に戻す",
+    "undo_failed": "元に戻せませんでした。",
+    "undone": "変更を元に戻しました。",
+    "unsaved_region": "未保存の変更"
+  },
+  "shell": {
+    "loading_console": "コンソールを読み込んでいます",
+    "skip_to_content": "メインコンテンツへ移動",
+    "start_failed": "コンソールを起動できませんでした。"
+  },
+  "table": {
+    "ascending": "昇順",
+    "columns": "列",
+    "descending": "降順",
+    "rows_one": "{count} 行",
+    "rows_other": "{count} 行",
+    "select_all": "すべて選択",
+    "select_row": "{name} を選択",
+    "sorted": "{column} で並べ替え（{direction}）"
+  },
+  "theme": {
+    "console_default": "コンソールの既定",
+    "dark": "ダーク",
+    "light": "ライト",
+    "title": "テーマ"
+  },
+  "time": {
+    "just_now": "たった今"
+  },
+  "ui_form": {
+    "save_failed": "保存できませんでした。変更内容は残っています。",
+    "saved": "保存しました",
+    "saving": "保存中…",
+    "unsaved": "未保存の変更があります"
+  },
+  "user_menu": {
+    "label": "アカウント",
+    "sign_out": "サインアウト"
+  },
+  "ux35": {
+    "breadcrumb": "パンくずリスト",
+    "open_menu": "メニューを開く",
+    "resize_sidebar": "サイドバーの幅を変更"
+  }
+}
