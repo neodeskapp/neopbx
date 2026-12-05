@@ -1,0 +1,94 @@
+# NeoPBX on Docker Compose: the server and Asterisk in two containers.
+#
+# neopbx-docker.sh installs this file into /opt/neopbx next to the env file
+# .env and runs it; docs/install.md describes it. By hand, in that folder:
+#
+#   docker compose up -d       start (the server first, Asterisk once the
+#                              server wrote its configuration)
+#   docker compose ps          state and health
+#
+# Both containers use the host's network (Linux only): Asterisk takes SIP and
+# a range of RTP ports, and the server reaches ARI on 127.0.0.1. Ports and
+# addresses are settings in .env.
+#
+# The image tags below are the ones this file was made with; .env may name
+# others (SERVER_TAG, ASTERISK_TAG). repotool bump-version keeps the server's
+# tag at the version in VERSION, and CI checks that the Asterisk tag is what
+# docker/asterisk/ref.sh prints.
+
+name: neopbx
+
+services:
+  server:
+    image: ${SERVER_IMAGE:-ghcr.io/neodeskapp/neopbx}:${SERVER_TAG:-0.0.12}
+    container_name: neopbx-server
+    network_mode: host
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ${DATA_ROOT:-./data}/neopbx:/var/lib/neopbx
+      - ${DATA_ROOT:-./data}/asterisk/etc:/etc/asterisk
+      - ${DATA_ROOT:-./data}/asterisk/spool:/var/spool/asterisk
+      - ${DATA_ROOT:-./data}/asterisk/lib:/var/lib/asterisk
+      - asterisk-run:/run/asterisk
+    # The entrypoint starts as root only to give the folders above their
+    # owner and mode (CHOWN, FOWNER, FSETID for the setgid bit), then runs
+    # the server as neopbx (SETUID, SETGID). Nothing else.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, FOWNER, FSETID, SETUID, SETGID]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: [CMD, /usr/local/bin/neopbx-health]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+    stop_grace_period: 30s
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+  asterisk:
+    image: ${ASTERISK_IMAGE:-ghcr.io/neodeskapp/neopbx-asterisk}:${ASTERISK_TAG:-24.0.0-6f9858e2db1c}
+    container_name: neopbx-asterisk
+    network_mode: host
+    # Asterisk keeps running when the server stops, restarts or is updated:
+    # its failsafe dialplan passes emergency calls and rings the fallback
+    # then. The dependency below only orders the first start; Docker does
+    # not stop or recreate Asterisk with the server.
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+        restart: false
+    environment:
+      TZ: UTC
+    volumes:
+      - ${DATA_ROOT:-./data}/asterisk/etc:/etc/asterisk:ro
+      - ${DATA_ROOT:-./data}/asterisk/spool:/var/spool/asterisk
+      - ${DATA_ROOT:-./data}/asterisk/lib:/var/lib/asterisk
+      - asterisk-run:/run/asterisk
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # Asterisk waits up to ten seconds for ARI's task processor on the way
+    # down (docs/pbx-link.md)
+    stop_grace_period: 30s
+    logging: *logging
+
+volumes:
+  # The control socket's folder: in memory, emptied at each boot, shared by
+  # both containers
+  asterisk-run:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: uid=5060,gid=5060,mode=0750,size=16m
