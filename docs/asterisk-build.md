@@ -46,7 +46,7 @@ Build times of a cold build (no layer cache), tarball and image:
 
 | Where | Time |
 |---|---|
-| t3vm, 12 cores | 6 min 40 s (apt 1.5 min, compile 4 min) |
+| A build machine with 12 cores | 6 min 40 s (apt 1.5 min, compile 4 min) |
 | GitHub runner `ubuntu-24.04` (amd64) | 3 min 40 s |
 | GitHub runner `ubuntu-24.04-arm` (arm64) | 3 min |
 
