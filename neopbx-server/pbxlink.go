@@ -11,9 +11,11 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 )
 
 // startPBX starts the link to Asterisk (package pbx) in the background:
@@ -22,7 +24,7 @@ import (
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
-	tlsSource pbx.TLSSource, calls *calling.Store, registry *jobs.Registry) (*pbx.Service, error) {
+	tlsSource pbx.TLSSource, calls *calling.Store, pres *presence.Service, registry *jobs.Registry) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -48,6 +50,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// Core calling writes its devices, trunks and failsafe into the
 	// configuration and gives the engine its directory and journal.
 	source.Add(calls.Part())
+	// Presence puts the hints into departments, adds the server's own
+	// extension state and gives each device its subscribe scope.
+	source.Add(pres.Part())
 	journal := calling.NewJournal(db)
 	registry.Add("call journal", journal.Run)
 	svc, err := pbx.New(pbx.Options{
@@ -60,11 +65,15 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Control:   pbx.Control{Path: cfg.AsteriskControl},
 		Bus:       bus,
 		Metrics:   mc.Asterisk(),
+		Sink:      pres,
+		Observe:   pres.Observe,
+		Pickup:    engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},
 	})
 	if err != nil {
 		return nil, err
 	}
 	calls.OnChange(svc.Changed)
+	pres.Attach(svc)
 	svc.Start(ctx)
 	log.Printf("Asterisk: configuration in %s, ARI at %s, control socket %s", cfg.AsteriskConfigDir, cfg.AsteriskARIURL, cfg.AsteriskControl)
 	return svc, nil

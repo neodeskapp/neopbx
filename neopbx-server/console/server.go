@@ -28,6 +28,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 )
 
 // Options are what the start hands the console.
@@ -44,6 +45,8 @@ type Options struct {
 	PBX *pbx.Service
 	// Calling is the store of core calling; nil makes one on Store.
 	Calling *calling.Store
+	// Presence follows BLF and presence; nil makes one on Store.
+	Presence *presence.Service
 	// Certs holds the server's certificate. Nil makes a manager without
 	// Asterisk and background work, for tests.
 	Certs *certs.Manager
@@ -177,6 +180,10 @@ func New(o Options) (*Server, error) {
 				return nil, err
 			}
 		}
+		if o.Presence == nil {
+			o.Presence = presence.New(presence.Options{DB: o.Store, Bus: o.Bus})
+			o.Calling.OnChange(o.Presence.Invalidate)
+		}
 		house = housekeeping.New(o.Store)
 		if auth != nil {
 			auth.Housekeeping(house)
@@ -209,6 +216,7 @@ func New(o Options) (*Server, error) {
 		Mail:         mailer,
 		PBX:          o.PBX,
 		Calling:      o.Calling,
+		Presence:     o.Presence,
 		Certs:        o.Certs,
 		Version:      o.Version,
 		Commit:       o.Commit,

@@ -154,3 +154,15 @@ func TestADeviceNeedsAKnownSubscribeScope(t *testing.T) {
 		}
 	}
 }
+
+func TestAHintWithoutDevicesFollowsTheCustomState(t *testing.T) {
+	cfg := sampleConfig()
+	cfg.Hints = append(cfg.Hints, Hint{Extension: "205", CustomState: true, Presence: true, Department: "2"})
+	if got := extensionsOf(t, cfg); !strings.Contains(got, "exten => 205,hint,Stasis:ext-205,CustomPresence:205") {
+		t.Errorf("no hint for 205 in:\n%s", got)
+	}
+	cfg.Hints[len(cfg.Hints)-1].CustomState = false
+	if err := Validate(cfg); err == nil || !strings.Contains(err.Error(), "device_ids") {
+		t.Errorf("a hint without devices and custom state passed: %v", err)
+	}
+}

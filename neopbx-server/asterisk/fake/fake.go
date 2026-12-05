@@ -59,6 +59,7 @@ type Fake struct {
 	phones     map[string]*Phone
 	devices    map[string]asterisk.DeviceState
 	mailboxes  map[string]asterisk.MailboxState
+	presence   map[string]asterisk.Presence
 	actions    []string
 	reloads    []string
 	stalls     map[string]int
@@ -99,6 +100,7 @@ func New(clk clock.Clock, opts Options) *Fake {
 		phones:      map[string]*Phone{},
 		devices:     map[string]asterisk.DeviceState{},
 		mailboxes:   map[string]asterisk.MailboxState{},
+		presence:    map[string]asterisk.Presence{},
 		quiet:       map[asterisk.ChannelID]bool{},
 		mediaLength: opts.MediaLength,
 
@@ -295,6 +297,14 @@ func (f *Fake) DeviceState(name string) asterisk.DeviceState {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.devices[name]
+}
+
+// Presence returns a custom presence set through the port.
+func (f *Fake) Presence(name string) (asterisk.Presence, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	p, ok := f.presence[name]
+	return p, ok
 }
 
 // Mailbox returns a mailbox state set through the port.

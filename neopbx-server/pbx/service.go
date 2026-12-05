@@ -74,6 +74,13 @@ type Options struct {
 	// RingTimeout is the engine's ring time when a user has none. Zero
 	// means the engine's default.
 	RingTimeout time.Duration
+	// Pickup sets the engine's pickup codes; the zero value turns them
+	// off.
+	Pickup engine.Pickup
+	// Observe, when set, sees every event from Asterisk before the engine
+	// does, ConnectionRestored and EndpointStateChange included. It must
+	// not block.
+	Observe func(asterisk.Event)
 }
 
 // RestartWhen says when Asterisk restarts.
@@ -308,6 +315,7 @@ func New(o Options) (*Service, error) {
 		Sink:        o.Sink,
 		Clock:       o.Clock,
 		RingTimeout: o.RingTimeout,
+		Pickup:      o.Pickup,
 	})
 	if err != nil {
 		return nil, err
@@ -460,6 +468,30 @@ func (s *Service) Restart(ctx context.Context, when RestartWhen) error {
 	s.st.scheduled, s.st.scheduledAt = when, at
 	s.mu.Unlock()
 	return nil
+}
+
+// Port returns the port to Asterisk, for parts that set device, presence
+// and mailbox states. A nil service returns nil.
+func (s *Service) Port() asterisk.Port {
+	if s == nil {
+		return nil
+	}
+	return s.o.Link
+}
+
+// OnlineDevices returns the endpoint names (dev-<id>) of the devices that
+// are registered now. A nil service returns none.
+func (s *Service) OnlineDevices() map[string]bool {
+	out := map[string]bool{}
+	if s == nil {
+		return out
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for k := range s.st.online {
+		out[k] = true
+	}
+	return out
 }
 
 // Connected reports whether the ARI connection is up. A nil service
@@ -866,6 +898,9 @@ func (t *tap) run(ctx context.Context) {
 				return
 			}
 			t.svc.observe(ev)
+			if t.svc.o.Observe != nil {
+				t.svc.o.Observe(ev)
+			}
 			select {
 			case t.out <- ev:
 			case <-ctx.Done():

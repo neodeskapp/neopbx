@@ -411,8 +411,8 @@ func Validate(cfg Config) error {
 			c.add(f+".extension", "%q has two hints", h.Extension)
 		}
 		hints[h.Extension] = true
-		if len(h.DeviceIDs) == 0 {
-			c.add(f+".device_ids", "needs at least one device")
+		if len(h.DeviceIDs) == 0 && !h.CustomState {
+			c.add(f+".device_ids", "needs at least one device or the custom state")
 		} else if len(h.DeviceIDs) > MaxRingDevices {
 			c.add(f+".device_ids", "follows at most %d devices", MaxRingDevices)
 		}

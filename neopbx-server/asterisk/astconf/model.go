@@ -401,7 +401,9 @@ type InboundFallback struct {
 // Hint is a dialplan hint: the state of an extension for BLF keys.
 type Hint struct {
 	Extension string
-	// DeviceIDs whose state makes up the extension's state.
+	// DeviceIDs whose state makes up the extension's state. A hint with
+	// CustomState may have none: an extension without devices still has a
+	// state the server sets.
 	DeviceIDs []string
 	// Presence adds the custom presence state "CustomPresence:<extension>"
 	// that the call engine sets.
