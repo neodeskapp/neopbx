@@ -216,6 +216,28 @@ func TestConsoleEventsSocketEndsWithTheSession(t *testing.T) {
 	})
 }
 
+// The account's status is checked on its own: an account that is no longer
+// active closes its socket even when its sessions were left in place.
+func TestConsoleEventsSocketEndsWhenTheAccountIsNoLongerActive(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		ls := newLiveServer(t, db)
+		owner := ls.setup()
+		ls.addUser(owner, "mira", "", "user")
+		mira := ls.login("mira", "mira-password", "192.0.2.21")
+		conn, status := ls.dial(mira)
+		if conn == nil {
+			t.Fatalf("socket refused with %d", status)
+		}
+		if _, err := db.Exec(context.Background(), `UPDATE accounts SET status = 'disabled' WHERE username = ?`, "mira"); err != nil {
+			t.Fatal(err)
+		}
+		waitClosed(t, conn, "after the account was set to disabled")
+		if _, status := ls.dial(mira); status != http.StatusUnauthorized {
+			t.Errorf("an account that is not active: %d, want 401", status)
+		}
+	})
+}
+
 func TestConsoleEventsSocketFollowsThePermissions(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		ls := newLiveServer(t, db)
