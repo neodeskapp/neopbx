@@ -11,10 +11,24 @@ import * as v from 'valibot';
 import { describe, expect, test } from 'vitest';
 import { AccountSettings } from '../../src/lib/api/accountSettings.ts';
 import { AuditEntry, AuditPage } from '../../src/lib/api/audit.ts';
+import {
+	ConferenceLive,
+	ConferenceRoom,
+	ConferenceRoomPage,
+	Participant
+} from '../../src/lib/api/conferences.ts';
 import { Bootstrap, NavPage, NavSection, PanelAccess } from '../../src/lib/api/console.ts';
 import { Department, DepartmentPage, Member, MemberPage, MemberSet } from '../../src/lib/api/departments.ts';
+import { HotDeskDevice, HotDeskDevicePage, HotDeskSettings, HotDeskUser } from '../../src/lib/api/hotdesk.ts';
 import { ImpersonationStatus } from '../../src/lib/api/impersonation.ts';
 import { Me, PasswordChanged, RecoveryCodes, StepUp, TotpStart } from '../../src/lib/api/me.ts';
+import {
+	ParkedCall,
+	ParkedParty,
+	ParkingSettings,
+	ParkSlot,
+	ParkSlotPage
+} from '../../src/lib/api/parking.ts';
 import { CatalogSection, PermissionCatalog, Role, RolePage } from '../../src/lib/api/roles.ts';
 import {
 	AuthState,
@@ -161,7 +175,20 @@ const PAIRS: [string, unknown, string][] = [
 	['UserPage', UserPage, 'UserPage'],
 	['Languages', Languages, 'Languages'],
 	['SignInTotpStart', SignInTotpStart, 'TOTPStart'],
-	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials']
+	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials'],
+	['ParkedParty', ParkedParty, 'ParkedParty'],
+	['ParkedCall', ParkedCall, 'ParkedCall'],
+	['ParkSlot', ParkSlot, 'ParkSlot'],
+	['ParkSlotPage', ParkSlotPage, 'ParkSlotPage'],
+	['ParkingSettings', ParkingSettings, 'ParkingSettings'],
+	['ConferenceRoom', ConferenceRoom, 'ConferenceRoom'],
+	['ConferenceRoomPage', ConferenceRoomPage, 'ConferenceRoomPage'],
+	['Participant', Participant, 'ConferenceParticipant'],
+	['ConferenceLive', ConferenceLive, 'ConferenceLive'],
+	['HotDeskDevice', HotDeskDevice, 'HotDeskDevice'],
+	['HotDeskDevicePage', HotDeskDevicePage, 'HotDeskDevicePage'],
+	['HotDeskSettings', HotDeskSettings, 'HotDeskSettings'],
+	['HotDeskUser', HotDeskUser, 'HotDeskUser']
 ];
 
 describe('the console schemas against openapi.json', () => {

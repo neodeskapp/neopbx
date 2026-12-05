@@ -261,6 +261,36 @@
 				"about": "Change inbound and outbound rules."
 			},
 			{
+				"name": "parking.view",
+				"section": "parking",
+				"system": false,
+				"about": "See parking slots and the calls parked on them."
+			},
+			{
+				"name": "parking.edit",
+				"section": "parking",
+				"system": false,
+				"about": "Add and change parking slots."
+			},
+			{
+				"name": "conference.view",
+				"section": "conferences",
+				"system": false,
+				"about": "See conference rooms and who is in them."
+			},
+			{
+				"name": "conference.edit",
+				"section": "conferences",
+				"system": false,
+				"about": "Add and change conference rooms and their PINs."
+			},
+			{
+				"name": "conference.moderate",
+				"section": "conferences",
+				"system": false,
+				"about": "Mute, remove and call in people, lock and end conferences."
+			},
+			{
 				"name": "call.view",
 				"section": "live_calls",
 				"system": false,
@@ -492,6 +522,16 @@
 				"key": "call_rules",
 				"read": "route.view",
 				"write": "route.edit"
+			},
+			{
+				"key": "parking",
+				"read": "parking.view",
+				"write": "parking.edit"
+			},
+			{
+				"key": "conferences",
+				"read": "conference.view",
+				"write": "conference.edit"
 			},
 			{
 				"key": "live_calls",
