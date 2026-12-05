@@ -44,12 +44,10 @@ dialogs for questions, a save bar per form and the danger zone at the end. No fi
 as it is; the NeoPBX model (departments with a role per membership, system roles, ranks, panel
 access per section, `npt_` tokens, step-up) differs too much.
 
-Left out against NeoDesk: organizations and device groups, invitations by mail and pending
-invites, CSV import and export, bulk actions, temporary passwords and "change at next sign-in",
-passkeys and security keys, personal data export and erase, email confirmation, the role
-filter of the users list, user groups, client features in panel access, and the security
-events list on Your account. They come back as the NeoPBX parts they belong to exist (mail,
-passkeys, LDAP and OIDC).
+Left out against NeoDesk: organizations and device groups, pending invites, CSV import and
+export, bulk actions, temporary passwords and "change at next sign-in", personal data export and
+erase, email confirmation, the role filter of the users list, user groups, client features in
+panel access, and the security events list on Your account.
 
 ## The settings pages and the Asterisk page
 
@@ -76,3 +74,17 @@ sheet per provider instead of one form; the group map gives a role per departmen
 it found. Left out: SAML, the switch that turns password sign-in off, "Prefer single sign-on"
 (the automatic jump to the provider), the RustDesk desktop sign-in and the separate console
 address of NeoDesk's split ports.
+
+## Passkeys and mail
+
+Passkeys on Your account, the passkey buttons of the sign-in page and the step-up dialog, the
+request for a password link on `/set-password`, and Settings › Mail were written after NeoDesk's
+`lib/account/Passkeys.svelte`, `lib/api/passkeys.ts`, `LoginView` and the SMTP part of its mail
+settings at the same commit. `lib/api/passkeys.ts` keeps NeoDesk's browser half of the ceremony
+(base64url, the options as bytes, the answer as JSON, a closed dialog as `PasskeyCancelled`) as
+it is; the calls follow NeoPBX's routes, which hand out a ceremony token instead of keeping the
+challenge in the session. Left out: the passkey a role requires at sign-in, passkeys of other
+accounts on the account page, the proof that NeoDesk hands to code fields (NeoPBX's step-up takes
+the passkey itself), the mail settings' alert address, test mail templates and the mail log
+filters. A password link now goes to the account's address by mail when the server can send it,
+and the link view says so.

@@ -277,3 +277,13 @@ func PageParams(w http.ResponseWriter, r *http.Request, def, max int) (limit, of
 func JSONBytes(w http.ResponseWriter, r *http.Request, status int, body []byte) {
 	httpx.WriteJSONBytes(w, r, status, body)
 }
+
+// BindOptional is Bind for a route whose body may be left out: no body
+// leaves v as it is.
+func BindOptional(w http.ResponseWriter, r *http.Request, v any) bool {
+	if err := middleware.Bind(r, v); err != nil && !errors.Is(err, middleware.ErrNoBody) {
+		FailCode(w, r, http.StatusBadRequest, text(r, "api_errors.invalid_body", "The request body does not have the expected fields."), "invalid_body")
+		return false
+	}
+	return true
+}

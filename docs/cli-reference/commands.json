@@ -2646,6 +2646,84 @@
           ]
         },
         {
+          "name": "settings mail",
+          "action": "mail",
+          "summary": "Show the mail settings: server, connection, sender and which security notices go out.",
+          "description": "The password is never shown; password_set says whether one is stored. Changing the settings needs a step-up in the browser (Settings, Mail), which API tokens cannot do.",
+          "usage": "neopbx settings mail [flags]",
+          "method": "GET",
+          "path": "/api/settings/mail",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings mail",
+            "neopbx settings mail --value configured"
+          ]
+        },
+        {
+          "name": "settings mail-outbox",
+          "action": "mail-outbox",
+          "summary": "List the mail queue, newest first: what was sent, what waits and what failed.",
+          "description": "A mail is tried up to eight times over about a day. Rows stay 30 days.",
+          "usage": "neopbx settings mail-outbox [flags]",
+          "method": "GET",
+          "path": "/api/settings/mail/outbox",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings mail-outbox",
+            "neopbx settings mail-outbox --all --json"
+          ]
+        },
+        {
+          "name": "settings mail-test",
+          "action": "mail-test",
+          "summary": "Send a test mail now and show the mail server's refusal if there is one.",
+          "description": "Without --to the mail goes to the address of the account the token acts as.",
+          "usage": "neopbx settings mail-test [flags]",
+          "method": "POST",
+          "path": "/api/settings/mail/test",
+          "args": [],
+          "flags": [
+            {
+              "name": "to",
+              "in": "body",
+              "type": "string",
+              "help": "the address to send the test mail to"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings mail-test --to it@example.com"
+          ]
+        },
+        {
           "name": "settings network",
           "action": "network",
           "summary": "Show the network settings for calls: SIP ports, audio ports, external address, local networks.",
@@ -2988,7 +3066,7 @@
           "name": "users create",
           "action": "create",
           "summary": "Add an account to a department with a role.",
-          "description": "Without --password the answer holds a one-time link (72 hours) with which the person sets a password; pass it on. The password takes 8 to 128 characters. You may give only roles below your own rank.",
+          "description": "Without --password the answer holds a one-time link (72 hours) with which the person sets a password. When the server can send mail and the account has an address, the link also goes there by mail (mail_queued); --send-mail=false only answers it. The password takes 8 to 128 characters. You may give only roles below your own rank.",
           "usage": "neopbx users create --username USERNAME [flags]",
           "method": "POST",
           "path": "/api/users",
@@ -3053,6 +3131,13 @@
               "type": "string",
               "help": "the time zone (Europe/Berlin)",
               "field": "time_zone"
+            },
+            {
+              "name": "send-mail",
+              "in": "body",
+              "type": "bool",
+              "help": "mail the password link to the account's address (default true)",
+              "field": "send_mail"
             }
           ],
           "permission": "account.create",
@@ -3203,7 +3288,7 @@
           "name": "users password-link",
           "action": "password-link",
           "summary": "Make a one-time link with which the account sets a new password.",
-          "description": "The link works once, for 72 hours; older links of the account end. Pass it on to the person.",
+          "description": "The link works once, for 72 hours; older links of the account end. With --send-mail it also goes to the account's address by mail; else pass it on.",
           "usage": "neopbx users password-link \u003cid\u003e [flags]",
           "method": "POST",
           "path": "/api/users/{id}/password-link",
@@ -3213,7 +3298,15 @@
               "help": "the account's id, from neopbx users list"
             }
           ],
-          "flags": [],
+          "flags": [
+            {
+              "name": "send-mail",
+              "in": "body",
+              "type": "bool",
+              "help": "mail the link to the account's address",
+              "field": "send_mail"
+            }
+          ],
           "permission": "account.edit",
           "public": false,
           "list": false,
@@ -3224,7 +3317,8 @@
           "changes_access": true,
           "asks_first": true,
           "examples": [
-            "neopbx users password-link 15 --value url"
+            "neopbx users password-link 15 --value url",
+            "neopbx users password-link 15 --send-mail"
           ]
         },
         {
@@ -3507,6 +3601,46 @@
       "reason": "Changing the sign-in settings needs a step-up in the browser; API tokens cannot use it. neopbx settings accounts shows them; on the server, neopbx local console-allow-from clear empties the allow list."
     },
     {
+      "route": "PUT /api/settings/mail",
+      "reason": "Changing the mail settings needs a step-up in the browser, because they hold a password; API tokens cannot use it. neopbx settings mail shows them."
+    },
+    {
+      "route": "POST /api/auth/password-reset",
+      "reason": "\"Forgot password\" on the sign-in page, for a person who cannot sign in; the command line signs in with a token. neopbx users password-link --send-mail sends a link for someone else."
+    },
+    {
+      "route": "POST /api/auth/passkey/options",
+      "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
+    },
+    {
+      "route": "POST /api/auth/passkey",
+      "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
+    },
+    {
+      "route": "POST /api/auth/step-up/passkey",
+      "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
+    },
+    {
+      "route": "GET /api/me/passkeys",
+      "reason": "Your own passkeys are sign-in data: API tokens cannot read or change them, and adding one needs the browser's authenticator. Manage them under Your account in the console."
+    },
+    {
+      "route": "POST /api/me/passkeys/options",
+      "reason": "Your own passkeys are sign-in data: API tokens cannot read or change them, and adding one needs the browser's authenticator. Manage them under Your account in the console."
+    },
+    {
+      "route": "POST /api/me/passkeys",
+      "reason": "Your own passkeys are sign-in data: API tokens cannot read or change them, and adding one needs the browser's authenticator. Manage them under Your account in the console."
+    },
+    {
+      "route": "PATCH /api/me/passkeys/{id}",
+      "reason": "Your own passkeys are sign-in data: API tokens cannot read or change them, and adding one needs the browser's authenticator. Manage them under Your account in the console."
+    },
+    {
+      "route": "DELETE /api/me/passkeys/{id}",
+      "reason": "Your own passkeys are sign-in data: API tokens cannot read or change them, and adding one needs the browser's authenticator. Manage them under Your account in the console."
+    },
+    {
       "route": "GET /branding/logo",
       "reason": "The console's colours and icon, which every page of the web console loads in the browser."
     },
@@ -3528,8 +3662,8 @@
     }
   ],
   "counts": {
-    "commands": 70,
-    "excluded": 38,
+    "commands": 73,
+    "excluded": 48,
     "groups": 14
   }
 }

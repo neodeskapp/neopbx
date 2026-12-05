@@ -23,6 +23,8 @@ import (
 // interface is where passkeys join as the next.
 const (
 	MethodTOTP = "totp"
+	// MethodPasskey is an account whose only second factor is passkeys.
+	MethodPasskey = "passkey"
 )
 
 // TOTP parameters (RFC 6238): 30 second steps, 6 digits, SHA-1, and one

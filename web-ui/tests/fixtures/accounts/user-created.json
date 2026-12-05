@@ -36,7 +36,8 @@
 		},
 		"password_link": {
 			"url": "http://localhost:3376/set-password#example-link-token",
-			"expires_at": "2026-12-08T02:51:46.224Z"
+			"expires_at": "2026-12-08T02:51:46.224Z",
+			"mail_queued": false
 		}
 	}
 }

@@ -34,6 +34,7 @@
     "json": {
      "data": {
       "display_name": "Lina Berger",
+      "expires_at": "<time>",
       "username": "l.berger"
      },
      "success": true

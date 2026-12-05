@@ -1,6 +1,7 @@
 <!--
   Settings › Sign-in (server.config): sessions, the lockout after wrong
-  passwords, the mandatory second factor and the network allow list
+  passwords, the mandatory second factor, the sign-in with a passkey alone
+  and the network allow list
   (GET and PATCH /api/settings/accounts, docs/accounts.md "Sessions").
   The page shows times in minutes, hours and days; the server keeps
   seconds. One save for the tab; it asks for the password again
@@ -51,6 +52,7 @@
 		},
 		address_max_failures: { label: t('settings.address_failures') },
 		require_second_factor: { label: t('settings.require_factor') },
+		passkey_sign_in: { label: t('settings.passkey_sign_in') },
 		console_allow_from: { label: t('settings.allow_from') }
 	});
 	$effect(() => draft.track());
@@ -212,6 +214,15 @@
 				checked={draft.values.require_second_factor}
 				changed={draft.isChanged('require_second_factor')}
 				onchange={(on) => draft.set('require_second_factor', on)}
+			/>
+			<SettingRow
+				id="passkey-sign-in"
+				label={t('settings.passkey_sign_in')}
+				help={t('settings.passkey_sign_in_help')}
+				keyName="auth.passkey_sign_in"
+				checked={draft.values.passkey_sign_in}
+				changed={draft.isChanged('passkey_sign_in')}
+				onchange={(on) => draft.set('passkey_sign_in', on)}
 			/>
 		</SettingsGroup>
 

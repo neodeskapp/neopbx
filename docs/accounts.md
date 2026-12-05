@@ -226,6 +226,8 @@ The console reads it from the bootstrap; the sign-in and setup pages from `GET /
 | `login.lockout_seconds` | `NEOPBX_LOGIN_LOCKOUT_SECONDS` | 900 |
 | `login.address_max_failures` | `NEOPBX_ADDRESS_MAX_FAILURES` | 30 |
 | `auth.require_second_factor` | (none) | off |
+| `auth.passkey_sign_in` | (none) | on |
+| `server.public_url` | `NEOPBX_PUBLIC_URL` | empty |
 | `console.allow_from` | (none) | empty |
 
 The saved settings are changed with `PATCH /api/settings/accounts` (server.config and a step-up)
@@ -254,14 +256,41 @@ TOTP secrets are sealed with AES-GCM under a key made from the server secret
 secret changes can no longer read its TOTP secrets: those accounts sign in with a recovery code or
 get the factor removed (`neopbx-server reset-password USERNAME --remove-second-factor`).
 
+**Passkeys** (`console/passkeys`, go-webauthn): an account adds passkeys and security keys under
+Your account (`/api/me/passkeys`, a step-up first, because a passkey signs in without a password).
+The first one of an account without a second factor turns it on and answers recovery codes. A
+passkey then works three ways:
+
+- as the second step after the password, next to the app's code and the recovery codes
+  (`POST /api/auth/passkey` with the `challenge`); a wrong answer counts like a wrong code;
+- as a sign-in without a username or password, when its authenticator keeps it and verified the
+  person, while `auth.passkey_sign_in` is on (the default); the lockout applies as for a password;
+- at a step-up: one that verified the person proves both password and second factor, one that did
+  not (a security key without a PIN) stands for the second factor.
+
+`accounts.second_factor` is `totp` while the app is on, else `passkey` while the account has one,
+else empty; `authn.SyncSecondFactor` keeps it right after every change and drops the recovery codes
+with the last factor. The mandatory second factor counts a passkey, and while it is on a local
+account cannot remove its last factor. An admin's removal of the second factor removes the passkeys
+too.
+
+Passkeys are bound to the host of the page (read with the trusted proxy rules), or to the host of
+the public URL (`NEOPBX_PUBLIC_URL`, saved `server.public_url`) when one is set; an IP address and
+plain HTTP other than localhost cannot use them. Each ceremony waits in `passkey_ceremonies` under a
+token the browser sends back, bound to the session or the sign-in challenge, once and for five
+minutes.
+
 **Sign in as**: `POST /api/impersonation/start` (account.impersonate, a step-up, an account the
 admin may manage, a reason) makes the admin's session speak for the account for 30 minutes,
 extendable once by 15. The bootstrap carries the banner data; audit entries name the admin as
 impersonator. Session-only routes refuse while it lasts.
 
 **Password links**: an account made without a password gets a one-time link
-(`/set-password#<token>`, 72 hours); `POST /api/users/{id}/password-link` makes a new one. Until
-the mail part exists the admin passes the link on.
+(`/set-password#<token>`, 72 hours); `POST /api/users/{id}/password-link` makes a new one. When the
+server can send mail and the account has an address, the link of a new account goes there by mail
+(`send_mail`, on by default), and a new link does with `send_mail`; the answer still carries the
+link and says in `mail_queued` whether it was mailed. "Forgot password" on the sign-in page sends a
+link that works for an hour, and only while the console address is set ([mail.md](mail.md)).
 
 **Disable**: a disabled account cannot sign in, its sessions end at once and its tokens are refused.
 
@@ -314,7 +343,8 @@ applies, and write an audit entry with `via` `local`.
 
 ## Seams for the parts that follow
 
-- A second-factor method implements `authn.Factor`; passkeys are the next one.
+- A second-factor method that takes a code implements `authn.Factor`; one with its own ceremony,
+  like passkeys, answers the sign-in challenge through `authn.AnswerChallengeWith`.
 - `accounts.identity_source` and `external_id` record where an account comes from: `local`,
   `ldap` and `oidc` exist ([identity.md](identity.md)); SAML and SCIM add theirs. Only `local`
   accounts sign in with a password stored here.

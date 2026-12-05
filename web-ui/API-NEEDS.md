@@ -176,6 +176,12 @@ The sign-in page (`/login`), the first-run setup (`/setup`) and the password lin
 | `GET` and `POST /api/auth/password-links/{token}`      | Whose password a link sets, and setting it; 404 `link_invalid` for an unknown, used or expired link.                                                                                                                                    |
 | `GET /api/i18n/languages`, `PUT /api/console/language` | The language menu: the list, and the choice in the `neopbx_lang` cookie.                                                                                                                                                                |
 
+The sign-in page also calls `POST /api/auth/passkey/options` and `POST /api/auth/passkey` for a
+passkey (alone, when `passkey_sign_in` in the state says so, or with the `challenge` as the second
+step), and `/set-password` without a link calls `POST /api/auth/password-reset` with a username or
+an address when `password_reset` says the server can send mail. The answer of the reset is the
+same whether an account fits or not.
+
 The console sends people to `/login?expired=1&return=<path>&reason=<code>` when a session ends;
 `reason` is the code of the 401 (`session_idle`, `session_signed_out`, `session_expired`;
 `session_required` says nothing because nobody was signed in). The page follows `return` only to a
@@ -245,3 +251,13 @@ reconnects with backoff and closes the socket while the tab is hidden.
   once they exist.
 - The keys of `PREF` in `src/lib/util/storage.ts` for the theme, the accessibility settings and
   the sidebar width are read by `boot/console-boot.js` too.
+
+## Passkeys and mail
+
+Your account calls `GET /api/me/passkeys`, `POST /api/me/passkeys/options` (step-up first),
+`POST /api/me/passkeys`, `PATCH` and `DELETE /api/me/passkeys/{id}` (`src/lib/api/passkeys.ts`);
+the step-up dialog calls `POST /api/auth/step-up/passkey` and sends the passkey's answer with
+`POST /api/auth/step-up`. Settings › Mail calls `GET` and `PUT /api/settings/mail`, `POST
+/api/settings/mail/test` and `GET /api/settings/mail/outbox` (`src/lib/api/mail.ts`). The shapes
+are those of `openapi.json` (Passkey, PasskeyPage, PasskeyAdded, PasskeyOptions, MailSettings,
+OutboxPage); docs/accounts.md and docs/mail.md describe the server's side.

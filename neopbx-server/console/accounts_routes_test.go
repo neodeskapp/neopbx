@@ -37,6 +37,9 @@ var publicRoutes = map[string]bool{
 	"GET /api/auth/sign-in-options":         true,
 	"GET /api/auth/oidc/{id}/start":         true,
 	"GET /api/auth/oidc/callback":           true,
+	"POST /api/auth/password-reset":         true,
+	"POST /api/auth/passkey/options":        true,
+	"POST /api/auth/passkey":                true,
 }
 
 // Every route that needs a sign-in answers 401 signed out, every route

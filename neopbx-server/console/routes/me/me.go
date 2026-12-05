@@ -15,10 +15,12 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/branding"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/users"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/securitymail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
@@ -42,6 +44,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Post("/api/me/second-factor/recovery-codes", h.newCodes, d.RequireAuth, a.RequireStepUp)
 	d.Router.Get("/api/settings/accounts", h.settings, d.RequirePermission("server.config"))
 	d.Router.Patch("/api/settings/accounts", h.saveSettings, d.RequirePermission("server.config"), a.RequireStepUp)
+	h.registerPasskeys(d, a)
 }
 
 // meView is the own account with what only its owner sees.
@@ -51,6 +54,13 @@ type meView struct {
 	Theme             string `json:"theme"`
 	RecoveryCodesLeft int    `json:"recovery_codes_left"`
 	MustEnrol         bool   `json:"must_enrol"`
+	// SecondFactorMethods are "totp" and "passkey" as far as they are on.
+	SecondFactorMethods []string `json:"second_factor_methods"`
+	// PasskeysAvailable says passkeys work at this address (a host name
+	// and HTTPS, or localhost); PasskeyRPID is the domain they are made
+	// for, "" when they do not work.
+	PasskeysAvailable bool   `json:"passkeys_available"`
+	PasskeyRPID       string `json:"passkey_rp_id"`
 }
 
 func (h *handlers) view(w http.ResponseWriter, r *http.Request) {
@@ -69,6 +79,13 @@ func (h *handlers) view(w http.ResponseWriter, r *http.Request) {
 	out := meView{User: u, Theme: a.Theme, RecoveryCodesLeft: auth.CountRecoveryCodes(a.RecoveryCodes)}
 	if p.Session != nil && a.SecondFactor == "" {
 		out.MustEnrol = p.Session.MustEnrol
+	}
+	if out.SecondFactorMethods, err = h.a.MethodsOf(ctx, h.d.Store, a); err != nil {
+		routeutil.Internal(w, r, "methods", err)
+		return
+	}
+	if rp, err := h.passkeyRP(r); err == nil {
+		out.PasskeysAvailable, out.PasskeyRPID = true, rp.ID
 	}
 	kit.OK(w, r, out)
 }
@@ -160,12 +177,17 @@ func (h *handlers) password(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	var ended int64
+	sender := securitymail.New(h.d)
 	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		if err := authn.SetPassword(ctx, tx, p.Account.ID, hash, h.a.Now()); err != nil {
 			return err
 		}
 		var err error
 		if ended, err = h.a.Sessions().DeleteAccount(ctx, tx, p.Account.ID, p.Session.ID); err != nil {
+			return err
+		}
+		if _, err := sender.Queue(ctx, tx, securitymail.Notice{Kind: securitymail.KindPasswordChanged, Account: p.Account,
+			Method: securitymail.PasswordBySelf, BaseURL: h.baseURL(r), At: h.a.Now()}); err != nil {
 			return err
 		}
 		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.password_changed", TargetType: "account",
@@ -175,6 +197,7 @@ func (h *handlers) password(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "password", err)
 		return
 	}
+	sender.Wake()
 	kit.OK(w, r, struct {
 		SessionsEnded int64 `json:"sessions_ended"`
 	}{ended})
@@ -295,7 +318,12 @@ func (h *handlers) confirmTOTP(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "codes", err)
 		return
 	}
+	sender := securitymail.New(h.d)
 	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if _, err := sender.Queue(ctx, tx, securitymail.Notice{Kind: securitymail.KindFactorAdded, Account: a, Method: securitymail.MethodTOTP,
+			BaseURL: h.baseURL(r), At: h.a.Now()}); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `UPDATE accounts SET second_factor = ?, totp_secret = ?, totp_pending_secret = '', totp_last_step = ?,
 			recovery_codes = ?, updated_at = ? WHERE id = ?`, auth.MethodTOTP, a.TOTPPending, step, hashed, store.TimeValue(h.a.Now()), a.ID); err != nil {
 			return err
@@ -310,9 +338,13 @@ func (h *handlers) confirmTOTP(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "enable", err)
 		return
 	}
+	sender.Wake()
 	kit.OK(w, r, codes{RecoveryCodes: list})
 }
 
+// removeFactor turns the authenticator app off. Passkeys stay; with none
+// left the second factor is off and the recovery codes go. While the
+// server requires a second factor, a local account keeps its last one.
 func (h *handlers) removeFactor(w http.ResponseWriter, r *http.Request) {
 	p := authn.From(r)
 	ctx := r.Context()
@@ -321,21 +353,42 @@ func (h *handlers) removeFactor(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "settings", err)
 		return
 	}
-	if set.RequireSecondFactor && p.Account.IdentitySource != authn.SourceOIDC {
+	now := h.a.Now()
+	sender := securitymail.New(h.d)
+	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		a, _, err := authn.GetAccount(ctx, tx, p.Account.ID)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE accounts SET totp_secret = '', totp_pending_secret = '', updated_at = ? WHERE id = ?`,
+			store.TimeValue(now), a.ID); err != nil {
+			return err
+		}
+		still, err := authn.SyncSecondFactor(ctx, tx, a.ID, now)
+		if err != nil {
+			return err
+		}
+		if !still && set.RequireSecondFactor && a.IdentitySource != authn.SourceOIDC {
+			return errLastFactor
+		}
+		if a.TOTPSecret != "" {
+			if _, err := sender.Queue(ctx, tx, securitymail.Notice{Kind: securitymail.KindFactorRemoved, Account: a,
+				Method: securitymail.MethodTOTP, BaseURL: h.baseURL(r), At: now}); err != nil {
+				return err
+			}
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.second_factor_removed", TargetType: "account",
+			TargetID: routeutil.IDText(a.ID), Details: map[string]any{"method": auth.MethodTOTP, "second_factor_left": still}})
+	})
+	if errors.Is(err, errLastFactor) {
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.second_factor_required", "second_factor_required")
 		return
 	}
-	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
-		if _, err := tx.Exec(ctx, `UPDATE accounts SET second_factor = '', totp_secret = '', totp_pending_secret = '', recovery_codes = '', updated_at = ? WHERE id = ?`,
-			store.TimeValue(h.a.Now()), p.Account.ID); err != nil {
-			return err
-		}
-		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.second_factor_removed", TargetType: "account", TargetID: routeutil.IDText(p.Account.ID)})
-	})
 	if err != nil {
 		routeutil.Internal(w, r, "remove", err)
 		return
 	}
+	sender.Wake()
 	kit.OK(w, r, nil)
 }
 
@@ -382,6 +435,11 @@ type accountSettings struct {
 	AddressMaxFailures  int      `json:"address_max_failures"`
 	ConsoleAllowFrom    []string `json:"console_allow_from"`
 	YourAddress         string   `json:"your_address"`
+	// PasskeySignIn lets a passkey sign in without a password.
+	PasskeySignIn bool `json:"passkey_sign_in"`
+	// PublicURL is the console's address as people reach it, for links in
+	// mails and passkeys; "" uses each request's address.
+	PublicURL string `json:"public_url"`
 }
 
 func (h *handlers) current(r *http.Request) (accountSettings, error) {
@@ -404,6 +462,7 @@ func (h *handlers) current(r *http.Request) (accountSettings, error) {
 		RememberMeSeconds: int64(set.Session.RememberMaxAge.Seconds()), SessionsPerAccount: set.Session.MaxPerAccount,
 		LoginMaxFailures: set.MaxFailures, LoginLockoutSeconds: int64(set.Lockout.Seconds()), AddressMaxFailures: set.AddressMaxFailures,
 		ConsoleAllowFrom: allow, YourAddress: kit.ClientIP(r),
+		PasskeySignIn: set.PasskeySignIn, PublicURL: set.PublicURL,
 	}, nil
 }
 
@@ -431,11 +490,24 @@ func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
 		LoginLockoutSeconds *int64    `json:"login_lockout_seconds"`
 		AddressMaxFailures  *int64    `json:"address_max_failures"`
 		ConsoleAllowFrom    *[]string `json:"console_allow_from"`
+		PasskeySignIn       *bool     `json:"passkey_sign_in"`
+		PublicURL           *string   `json:"public_url"`
 	}
 	if !kit.Bind(w, r, &in) {
 		return
 	}
 	values := map[string]string{}
+	if in.PasskeySignIn != nil {
+		values[authn.KeyPasskeySignIn] = map[bool]string{true: "1", false: "0"}[*in.PasskeySignIn]
+	}
+	if in.PublicURL != nil {
+		u, err := config.ParsePublicURL(*in.PublicURL)
+		if err != nil {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.public_url_invalid", "public_url_invalid")
+			return
+		}
+		values[authn.KeyPublicURL] = u
+	}
 	changed := []string{}
 	num := func(v *int64, key, name string, min, max int64) bool {
 		if v == nil {
@@ -457,6 +529,12 @@ func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
 		!num(in.LoginLockoutSeconds, authn.KeyLoginLockout, "login_lockout_seconds", 1, 86400) ||
 		!num(in.AddressMaxFailures, authn.KeyAddressMaxFailures, "address_max_failures", 1, 100000) {
 		return
+	}
+	if in.PasskeySignIn != nil {
+		changed = append(changed, "passkey_sign_in")
+	}
+	if in.PublicURL != nil {
+		changed = append(changed, "public_url")
 	}
 	if in.RequireSecondFactor != nil {
 		values[authn.KeyRequireSecond] = map[bool]string{true: "1", false: "0"}[*in.RequireSecondFactor]
@@ -505,4 +583,13 @@ func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	h.a.SettingsChanged()
 	h.settings(w, r)
+}
+
+// baseURL is the console's address for links in mails.
+func (h *handlers) baseURL(r *http.Request) string {
+	set, err := h.a.Settings(r.Context())
+	if err != nil {
+		return routeutil.BaseURL(r, "")
+	}
+	return routeutil.BaseURL(r, set.PublicURL)
 }

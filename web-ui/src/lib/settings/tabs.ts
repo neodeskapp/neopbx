@@ -13,7 +13,7 @@
 
 import { SEARCH_INDEX, TAB_IDS } from './search-index.ts';
 
-export const TABS = ['general', 'appearance', 'network', 'signin', 'sso', 'directory'] as const;
+export const TABS = ['general', 'appearance', 'network', 'signin', 'sso', 'directory', 'mail'] as const;
 export type TabId = (typeof TABS)[number];
 
 /** The permission each tab needs: the server settings, or the sign-in integrations */
@@ -23,7 +23,8 @@ export const TAB_NEED: Readonly<Record<TabId, string>> = {
 	network: 'server.config',
 	signin: 'server.config',
 	sso: 'integration.view',
-	directory: 'integration.view'
+	directory: 'integration.view',
+	mail: 'server.config'
 };
 
 /** The permissions that open the Settings page at all */
@@ -36,7 +37,8 @@ export const TAB_TITLE: Readonly<Record<TabId, string>> = {
 	network: 'settings.tab_network',
 	signin: 'settings.tab_signin',
 	sso: 'settings.tab_sso',
-	directory: 'settings.tab_directory'
+	directory: 'settings.tab_directory',
+	mail: 'settings.tab_mail'
 };
 
 const TAB_DESC: Readonly<Record<TabId, string>> = {
@@ -45,7 +47,8 @@ const TAB_DESC: Readonly<Record<TabId, string>> = {
 	network: 'settings.page.network_desc',
 	signin: 'settings.page.signin_desc',
 	sso: 'settings.page.sso_desc',
-	directory: 'settings.page.directory_desc'
+	directory: 'settings.page.directory_desc',
+	mail: 'settings.page.mail_desc'
 };
 
 /**

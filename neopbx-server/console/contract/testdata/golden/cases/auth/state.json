@@ -32,6 +32,8 @@
      "data": {
       "csrf_token": "<token>",
       "must_enrol": false,
+      "passkey_sign_in": false,
+      "password_reset": true,
       "setup_needed": false,
       "signed_in": false
      },
@@ -71,6 +73,8 @@
      "data": {
       "csrf_token": "<token>",
       "must_enrol": false,
+      "passkey_sign_in": false,
+      "password_reset": true,
       "setup_needed": false,
       "signed_in": true
      },

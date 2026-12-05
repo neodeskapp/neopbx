@@ -4,13 +4,15 @@
   its own component in lib/settings/tabs/ and loads its data:
 
     General         server name, default language, time zone, formats,
-                    multi-company mode
+                    the console address, multi-company mode
     Appearance      product name, theme, accents, logos, favicon, own themes
     Network         SIP and audio ports, external address, local networks
-    Sign-in         sessions, lockout, the mandatory second factor, the
-                    network allow list
+    Sign-in         sessions, lockout, the mandatory second factor, passkey
+                    sign-in, the network allow list
     Single sign-on  OpenID Connect providers (integration.view)
     Directory       LDAP and Active Directory sign-in (integration.view)
+    Mail            the mail server, the sender, the security notices, a
+                    test mail and the outbox
 
   Each tab needs its permission (TAB_NEED); the page shows the tabs the
   person may open.
@@ -42,6 +44,7 @@
 	import AppearanceTab from '#lib/settings/tabs/AppearanceTab.svelte';
 	import GeneralTab from '#lib/settings/tabs/GeneralTab.svelte';
 	import NetworkTab from '#lib/settings/tabs/NetworkTab.svelte';
+	import MailTab from '#lib/settings/tabs/MailTab.svelte';
 	import SignInTab from '#lib/settings/tabs/SignInTab.svelte';
 	import SsoTab from '#lib/settings/tabs/SsoTab.svelte';
 	import DirectoryTab from '#lib/settings/tabs/DirectoryTab.svelte';
@@ -52,7 +55,8 @@
 		network: NetworkTab,
 		signin: SignInTab,
 		sso: SsoTab,
-		directory: DirectoryTab
+		directory: DirectoryTab,
+		mail: MailTab
 	};
 
 	const tab = $derived(allowedTab(parseTab(page.url.searchParams.get('tab')), can));

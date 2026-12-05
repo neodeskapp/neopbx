@@ -140,7 +140,7 @@ func (h *handlers) view(ctx context.Context, r *http.Request, p identity.Provide
 		ClaimEmail: p.ClaimEmail, ClaimName: p.ClaimName, ClaimGroups: p.ClaimGroups, AutoProvision: p.AutoProvision,
 		LinkByEmail: p.LinkByEmail, DefaultDepartmentID: routeutil.IDText(p.Mapping.DefaultDepartmentID),
 		DefaultRole: p.Mapping.DefaultRole, GroupMap: rulesOut(p.Mapping), SignOutAtProvider: p.SignOutAtProvider,
-		LinkedAccounts: n, RedirectURL: redirectURL(r), CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
+		LinkedAccounts: n, RedirectURL: h.registeredRedirectURL(r), CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
 	}, nil
 }
 

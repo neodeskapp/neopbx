@@ -1,0 +1,90 @@
+# Mail
+
+This page is for people who work on the server. It describes how NeoPBX sends mail: the settings,
+the queue, the mails it sends and how tests read them.
+
+The code: `console/mail` (settings, message, transports, queue), `console/brandmail` (the one
+layout), `console/securitymail` (the mails about accounts and sign-in) and the routes in
+`console/routes/mailsettings`.
+
+## Settings
+
+The SMTP settings are one row of `server_config`, key `mail.smtp`, as JSON. An admin with
+`server.config` changes them under Settings, Mail, or with `PUT /api/settings/mail` after a step-up.
+
+| Field | What it holds |
+|---|---|
+| `host`, `port` | The mail server. An empty host turns mail off. Port 0 is the default of the security: 587, 465 or 25. |
+| `security` | `starttls` (default), `tls` from the first byte, or `none` for a relay on the same machine or network. |
+| `username`, `password` | The login, AUTH PLAIN. `none` refuses a user name, so a password never goes over a connection without TLS. |
+| `from_address`, `from_name` | The sender. |
+| `notices` | One switch per security notice, each on unless switched off. |
+
+The password is sealed with the server secret (the same key as the TOTP secrets) and no answer
+carries it; `password_set` says whether one is stored. A save that leaves the password out keeps
+it, unless it changes the host, the port or the user name: then it is refused with
+`mail_password_required`, so the stored password never goes to another server. The mail server's
+certificate is always checked, and a mail server address that is link-local (where cloud metadata
+services answer) is refused.
+
+`POST /api/settings/mail/test` sends a test mail at once, outside the queue, and answers the mail
+server's refusal in its error (502 `mail_test_failed`).
+
+## The queue
+
+Every mail goes into `mail_queue` in the transaction of the change it tells about, then the route
+wakes the worker. The worker (`mail.Service.Run`, a background job) sends due rows one by one over
+a connection of its own. A mail that fails is tried again after 1, 5, 15 and 60 minutes, then every
+3 hours, eight tries in all, then marked `failed`. The rows survive a restart.
+
+While a mail waits, its text and HTML parts are sealed with the server secret, because a password
+link is in them. Once the mail is sent or given up on, its body is emptied; subject, recipient,
+status, tries and the last refusal stay for the outbox list (`GET /api/settings/mail/outbox`).
+Housekeeping deletes rows after 30 days.
+
+## The mails
+
+All mails are written in the recipient's language (the account's, else the server's default
+language) from the keys `server.mail.*` in the language files, and laid out by `brandmail`: an HTML
+part with the NeoPBX logo as an inline image, and a plain-text part that says the same.
+
+| Kind | When | Switch |
+|---|---|---|
+| `welcome` | An account is made without a password and has an address (`send_mail` on `POST /api/users`, on by default) | none |
+| `password_link` | An admin makes a password link with `send_mail` | none |
+| `password_reset` | "Forgot password" on the sign-in page | none |
+| `new_sign_in` | A sign-in from a browser the account has not used before | `new_sign_in` |
+| `password_changed` | The own password changed, or set with a link while the account had one | `password_changed` |
+| `second_factor_added` | The authenticator app or a passkey was added | `second_factor_changed` |
+| `second_factor_removed` | The authenticator app or a passkey was removed, or an admin removed them all | `second_factor_changed` |
+| `token_created` | An API token was made | `token_created` |
+| `test` | The test mail of the settings | none |
+
+A new browser is known by a random value in the cookie `neopbx_browser`; the store keeps its
+SHA-256 per account in `known_browsers` for 400 days. The first sign-in of an account sends no
+notice. A new address alone sends nothing, because addresses of phones change all the time.
+
+## Forgot password
+
+`POST /api/auth/password-reset` takes a username or an email address. Every active local account
+it fits that has an address gets a password link by mail that works for an hour, at most one such
+mail per account in five minutes. The answer is the same whether an account fits or not, and it
+takes at least 400 ms either way. The `Login` rate limiter counts the requests per address.
+
+The link is built from the console address (`NEOPBX_PUBLIC_URL`, saved `server.public_url`) and
+never from the request: whoever asks chooses the request's Host, and a link to their own site would
+hand them the token. The route answers 409 `mail_not_configured` while the server cannot send mail
+and 409 `password_reset_unavailable` while no console address is set. `GET /api/auth/state` says
+in `password_reset` whether the sign-in page offers the link.
+
+## Tests
+
+- `console/mail/mailtest` is an SMTP server inside the test process with STARTTLS, implicit TLS,
+  AUTH PLAIN and a certificate the test trusts (`Server.Roots`). Console tests pass a transport
+  with those roots in `Options.MailTransport` and run the queue with `Mail.RunOnce`.
+- With `NEOPBX_MAIL_SINK_DIR` set, the transport is the sink: every mail becomes a JSON file in
+  that folder (kind, from, to, language, subject, text, html, sent_at) and nothing is sent. The
+  test stack sets it for every instance (`up.sh mail <name>` prints the folder), and devseed saves
+  mail settings for the made-up server `smtp.fernhill.example`, so every mail path runs. The stack
+  also sets `NEOPBX_PUBLIC_URL` to the instance's own address, which "Forgot password" needs. The
+  browser tests read the files with `readMails()` from `web-ui/e2e/stack.ts`.
