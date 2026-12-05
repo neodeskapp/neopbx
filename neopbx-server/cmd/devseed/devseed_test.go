@@ -1,0 +1,244 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+)
+
+const testSecret = "0123456789abcdef0123456789abcdef"
+
+func TestMain(m *testing.M) {
+	auth.UseTestCost()
+	os.Exit(m.Run())
+}
+
+func migrated(t *testing.T, db *store.DB) {
+	t.Helper()
+	if _, err := db.Migrate(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func readSecret(t *testing.T, dir, name string) string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(dir, name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.TrimSpace(string(b))
+}
+
+func TestSeedRefusesADatabaseWithoutTheMarker(t *testing.T) {
+	db := storetest.Migrated(t)
+	ctx := context.Background()
+	err := seed(ctx, db, testSecret, t.TempDir(), &bytes.Buffer{})
+	if !errors.Is(err, ErrNotMarked) {
+		t.Fatalf("seed without the marker: %v", err)
+	}
+	if n, _ := authn.CountAccounts(ctx, db); n != 0 {
+		t.Fatalf("%d accounts written into a database without the marker", n)
+	}
+	// Any other value of the row is no marker either
+	if err := db.SetConfig(ctx, MarkerKey, "yes"); err != nil {
+		t.Fatal(err)
+	}
+	if err := seed(ctx, db, testSecret, t.TempDir(), &bytes.Buffer{}); !errors.Is(err, ErrNotMarked) {
+		t.Fatalf("seed with marker value yes: %v", err)
+	}
+}
+
+func TestMarkRefusesADatabaseWithAccounts(t *testing.T) {
+	db := storetest.Migrated(t)
+	ctx := context.Background()
+	err := db.InTx(ctx, func(tx *store.Tx) error {
+		_, err := authn.CreateAccount(ctx, tx, authn.NewAccount{Username: "someone", SystemRole: auth.RoleOwner}, time.Now())
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := mark(ctx, db); !errors.Is(err, ErrInUse) {
+		t.Fatalf("mark on a database with an account: %v", err)
+	}
+	if ok, _ := marked(ctx, db); ok {
+		t.Fatal("the database in use got the marker")
+	}
+}
+
+func TestSeedFillsFernhillIT(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		migrated(t, db)
+		ctx := context.Background()
+		if err := mark(ctx, db); err != nil {
+			t.Fatal(err)
+		}
+		dir := filepath.Join(t.TempDir(), "secrets")
+		var out bytes.Buffer
+		if err := seed(ctx, db, testSecret, dir, &out); err != nil {
+			t.Fatal(err)
+		}
+		password := readSecret(t, dir, PasswordFile)
+		totp := readSecret(t, dir, TOTPFile)
+		codes := strings.Split(readSecret(t, dir, RecoveryFile), "\n")
+
+		for _, name := range []string{PasswordFile, TOTPFile, RecoveryFile} {
+			if strings.Contains(out.String(), readSecret(t, dir, name)) {
+				t.Errorf("the output names the content of %s", name)
+			}
+			info, err := os.Stat(filepath.Join(dir, name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if info.Mode().Perm() != 0o600 {
+				t.Errorf("%s has mode %v", name, info.Mode().Perm())
+			}
+		}
+		for _, c := range codes {
+			if strings.Contains(out.String(), c) {
+				t.Errorf("the output names a recovery code")
+			}
+		}
+
+		var names []string
+		rows, err := db.Query(ctx, `SELECT name FROM departments ORDER BY id`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for rows.Next() {
+			var n string
+			if err := rows.Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+			names = append(names, n)
+		}
+		rows.Close()
+		if strings.Join(names, ",") != strings.Join(departments, ",") {
+			t.Errorf("departments %v, want %v", names, departments)
+		}
+
+		for _, p := range append(accounts, person{username: SecondFactorUser, department: "Support", role: auth.RoleUser}) {
+			a, found, err := authn.FindAccount(ctx, db, p.username)
+			if err != nil || !found {
+				t.Fatalf("%s: found %v, %v", p.username, found, err)
+			}
+			if !auth.VerifyPassword(a.PasswordHash, password) {
+				t.Errorf("%s does not sign in with the password of %s", p.username, PasswordFile)
+			}
+			if a.SystemRole != p.systemRole {
+				t.Errorf("%s has system role %q, want %q", p.username, a.SystemRole, p.systemRole)
+			}
+			var dept int64
+			if err := db.QueryRow(ctx, `SELECT id FROM departments WHERE name = ?`, p.department).Scan(&dept); err != nil {
+				t.Fatal(err)
+			}
+			role, err := access.MembershipRole(ctx, db, a.ID, dept)
+			if err != nil || role != p.role {
+				t.Errorf("%s is %q in %s, want %q (%v)", p.username, role, p.department, p.role, err)
+			}
+		}
+
+		a, _, err := authn.FindAccount(ctx, db, SecondFactorUser)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a.SecondFactor != auth.MethodTOTP {
+			t.Fatalf("%s has second factor %q", SecondFactorUser, a.SecondFactor)
+		}
+		sealer, err := auth.NewSealer(testSecret)
+		if err != nil {
+			t.Fatal(err)
+		}
+		stored, err := sealer.Open(a.TOTPSecret)
+		if err != nil || stored != totp {
+			t.Fatalf("the stored TOTP secret is not the one in %s (%v)", TOTPFile, err)
+		}
+		code, err := auth.TOTPCode(totp, time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := auth.CheckTOTP(stored, code, time.Now(), 0); !ok {
+			t.Error("a code of the TOTP secret is refused")
+		}
+		if len(codes) != auth.RecoveryCodeCount {
+			t.Fatalf("%d recovery codes", len(codes))
+		}
+		if _, ok, err := auth.UseRecoveryCode(a.RecoveryCodes, codes[0]); err != nil || !ok {
+			t.Errorf("a recovery code of %s is refused (%v)", RecoveryFile, err)
+		}
+
+		var disabled int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM accounts WHERE status = 'disabled'`).Scan(&disabled); err != nil || disabled != 1 {
+			t.Errorf("%d disabled accounts, want 1 (%v)", disabled, err)
+		}
+		var audit int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM audit_log WHERE action LIKE 'devseed.%'`).Scan(&audit); err != nil || audit != len(steps) {
+			t.Errorf("%d devseed audit entries, want one per step (%v)", audit, err)
+		}
+
+		if err := seed(ctx, db, testSecret, dir, &bytes.Buffer{}); !errors.Is(err, ErrSeeded) {
+			t.Errorf("a second seed: %v", err)
+		}
+	})
+}
+
+func TestAnExistingPasswordFileIsKept(t *testing.T) {
+	db := storetest.Migrated(t)
+	ctx := context.Background()
+	if err := mark(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, PasswordFile), []byte("Shared-pass-1234\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := seed(ctx, db, testSecret, dir, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	a, _, err := authn.FindAccount(ctx, db, "e2e_owner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !auth.VerifyPassword(a.PasswordHash, "Shared-pass-1234") {
+		t.Error("the password of the existing file was not used")
+	}
+}
+
+// The command reads the server's settings: mark, then seed, then steps.
+func TestTheCommandMarksAndSeedsTheServersDatabase(t *testing.T) {
+	data := t.TempDir()
+	t.Setenv("NEOPBX_DATA_DIR", data)
+	t.Setenv("NEOPBX_SECRET", testSecret)
+	var out, errs bytes.Buffer
+	if code := run([]string{"seed", filepath.Join(data, "secrets")}, &out, &errs); code != 1 || !strings.Contains(errs.String(), "no devseed marker") {
+		t.Fatalf("seed before mark: %d %q", code, errs.String())
+	}
+	if code := run([]string{"mark"}, &out, &errs); code != 0 {
+		t.Fatalf("mark: %d %q", code, errs.String())
+	}
+	errs.Reset()
+	if code := run([]string{"seed", filepath.Join(data, "secrets")}, &out, &errs); code != 0 {
+		t.Fatalf("seed: %d %q", code, errs.String())
+	}
+	if code := run([]string{"mark"}, &out, &errs); code != 1 {
+		t.Errorf("mark after the seed: %d", code)
+	}
+	out.Reset()
+	if code := run([]string{"steps"}, &out, &errs); code != 0 || !strings.Contains(out.String(), "second-factor") {
+		t.Errorf("steps: %d %q", code, out.String())
+	}
+	if code := run([]string{"seed"}, &out, &errs); code != 2 {
+		t.Errorf("seed without a folder: %d", code)
+	}
+}

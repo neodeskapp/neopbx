@@ -1,0 +1,292 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// The files devseed writes into the secrets folder. The browser tests
+// read them (web-ui/e2e/roles.ts); nothing prints them.
+const (
+	// PasswordFile holds the password every e2e account shares.
+	PasswordFile = "e2e_password"
+	// TOTPFile holds the TOTP secret (base32) of SecondFactorUser.
+	TOTPFile = "second_factor_totp_secret"
+	// RecoveryFile holds the recovery codes of SecondFactorUser, one per line.
+	RecoveryFile = "second_factor_recovery_codes"
+)
+
+// SecondFactorUser is the account that signs in with a TOTP code.
+const SecondFactorUser = "e2e_second_factor"
+
+// step is one part of the sample data. A step runs in its own transaction
+// and may read what the steps before it made from the seeder.
+type step struct {
+	name  string
+	about string
+	run   func(ctx context.Context, s *seeder, tx *store.Tx) (string, error)
+}
+
+// steps run in this order. Later parts of NeoPBX add their sample data
+// (extensions, phones, calls) as steps at the end.
+var steps = []step{
+	{"departments", "the default department named Fernhill IT and three more", seedDepartments},
+	{"accounts", "one e2e account per role and one the lockout test locks, sharing one password", seedAccounts},
+	{"second-factor", "an e2e account with TOTP and recovery codes", seedSecondFactor},
+	{"colleagues", "people of Fernhill IT who have not set a password yet, and one disabled", seedColleagues},
+}
+
+// seeder is what the steps share.
+type seeder struct {
+	secrets string
+	sealer  *auth.Sealer
+	now     time.Time
+	// password is the e2e password, hash its stored form.
+	password, hash string
+	// departments by name, as the departments step made them.
+	departments map[string]int64
+}
+
+var actor = auditlog.Actor{Name: "devseed", Via: auditlog.ViaLocal}
+
+// seed checks the marker and runs every step.
+func seed(ctx context.Context, db *store.DB, serverSecret, secrets string, out io.Writer) error {
+	ok, err := marked(ctx, db)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrNotMarked
+	}
+	if _, done, err := db.GetConfig(ctx, seededKey); err != nil {
+		return err
+	} else if done {
+		return ErrSeeded
+	}
+	sealer, err := auth.NewSealer(serverSecret)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(secrets, 0o700); err != nil {
+		return fmt.Errorf("make the secrets folder: %w", err)
+	}
+	password, err := readOrMakePassword(filepath.Join(secrets, PasswordFile))
+	if err != nil {
+		return err
+	}
+	hash, err := auth.HashPassword(password)
+	if err != nil {
+		return err
+	}
+	s := &seeder{secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{}}
+	for _, st := range steps {
+		var said string
+		err := db.InTx(ctx, func(tx *store.Tx) error {
+			var err error
+			said, err = st.run(ctx, s, tx)
+			return err
+		})
+		if err != nil {
+			return fmt.Errorf("step %s: %w", st.name, err)
+		}
+		fmt.Fprintf(out, "devseed: %s: %s\n", st.name, said)
+	}
+	return db.SetConfig(ctx, seededKey, s.now.UTC().Format(time.RFC3339))
+}
+
+// readOrMakePassword reads the e2e password from its file, or makes one
+// and writes it there. A file that is there already keeps its password,
+// so several instances can share one.
+func readOrMakePassword(path string) (string, error) {
+	if b, err := os.ReadFile(path); err == nil {
+		p := strings.TrimSpace(string(b))
+		if err := auth.CheckNewPassword(p); err != nil {
+			return "", fmt.Errorf("%s: %w", path, err)
+		}
+		return p, nil
+	}
+	p, err := auth.RandomPassword(24)
+	if err != nil {
+		return "", err
+	}
+	return p, writeSecret(path, p)
+}
+
+// writeSecret writes one secret file that only the owner may read.
+func writeSecret(path, value string) error {
+	return os.WriteFile(path, []byte(value+"\n"), 0o600)
+}
+
+// The departments of Fernhill IT. The first is the default department.
+var departments = []string{"Fernhill IT", "Support", "Sales", "Accounting"}
+
+func seedDepartments(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
+	def, err := access.DefaultDepartment(ctx, tx)
+	if err != nil {
+		return "", err
+	}
+	d, _, err := access.GetDepartment(ctx, tx, def)
+	if err != nil {
+		return "", err
+	}
+	d.Name = departments[0]
+	d.Published = true
+	if err := access.UpdateDepartment(ctx, tx, d); err != nil {
+		return "", err
+	}
+	s.departments[departments[0]] = def
+	for _, name := range departments[1:] {
+		id, err := access.CreateDepartment(ctx, tx, access.Department{Name: name, Published: true})
+		if err != nil {
+			return "", err
+		}
+		s.departments[name] = id
+	}
+	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "devseed.departments_seeded", TargetType: "department",
+		Details: map[string]any{"departments": len(departments)}}); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%d departments", len(departments)), nil
+}
+
+// person is an account of the sample company.
+type person struct {
+	username, first, last string
+	// systemRole is "" for none.
+	systemRole string
+	// department and role of the account's membership.
+	department, role string
+}
+
+func (p person) email() string {
+	return strings.ToLower(p.first+"."+p.last) + "@fernhill.example"
+}
+
+// accounts are the e2e accounts, one per role (web-ui/e2e/roles.ts), and
+// one that the lockout test locks so that no other test loses its account.
+var accounts = []person{
+	{"e2e_owner", "Clara", "Fernhill", auth.RoleOwner, "Fernhill IT", auth.RoleUser},
+	{"e2e_system_admin", "Jonas", "Weber", auth.RoleSystemAdmin, "Fernhill IT", auth.RoleUser},
+	{"e2e_manager", "Mira", "Novak", "", "Support", auth.RoleManager},
+	{"e2e_group_admin", "Tobias", "Lang", "", "Sales", auth.RoleGroupAdmin},
+	{"e2e_receptionist", "Lea", "Brandt", "", "Fernhill IT", auth.RoleReceptionist},
+	{"e2e_user", "Ben", "Schulz", "", "Support", auth.RoleUser},
+	{"e2e_lockout", "Pia", "Krause", "", "Accounting", auth.RoleUser},
+}
+
+// create makes the account with its membership; hash is "" for an account
+// without a password.
+func (s *seeder) create(ctx context.Context, tx *store.Tx, p person, hash string) (int64, error) {
+	dept, ok := s.departments[p.department]
+	if !ok {
+		return 0, fmt.Errorf("%s: no department %q", p.username, p.department)
+	}
+	id, err := authn.CreateAccount(ctx, tx, authn.NewAccount{
+		Username: p.username, SystemRole: p.systemRole, PasswordHash: hash,
+		Profile: authn.Profile{Email: p.email(), FirstName: p.first, LastName: p.last},
+	}, s.now)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", p.username, err)
+	}
+	if err := access.SetMembership(ctx, tx, id, dept, p.role); err != nil {
+		return 0, err
+	}
+	return id, nil
+}
+
+func seedAccounts(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
+	for _, p := range accounts {
+		if _, err := s.create(ctx, tx, p, s.hash); err != nil {
+			return "", err
+		}
+	}
+	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "devseed.accounts_seeded", TargetType: "account",
+		Details: map[string]any{"accounts": len(accounts)}}); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%d accounts, password in %s", len(accounts), PasswordFile), nil
+}
+
+func seedSecondFactor(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
+	id, err := s.create(ctx, tx, person{SecondFactorUser, "Ada", "Kim", "", "Support", auth.RoleUser}, s.hash)
+	if err != nil {
+		return "", err
+	}
+	secret, err := auth.NewTOTPSecret()
+	if err != nil {
+		return "", err
+	}
+	sealed, err := s.sealer.Seal(secret)
+	if err != nil {
+		return "", err
+	}
+	codes, err := auth.NewRecoveryCodes()
+	if err != nil {
+		return "", err
+	}
+	hashed, err := auth.HashRecoveryCodes(codes)
+	if err != nil {
+		return "", err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE accounts SET second_factor = ?, totp_secret = ?, recovery_codes = ? WHERE id = ?`,
+		auth.MethodTOTP, sealed, hashed, id); err != nil {
+		return "", err
+	}
+	if err := writeSecret(filepath.Join(s.secrets, TOTPFile), secret); err != nil {
+		return "", err
+	}
+	if err := writeSecret(filepath.Join(s.secrets, RecoveryFile), strings.Join(codes, "\n")); err != nil {
+		return "", err
+	}
+	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "devseed.second_factor_seeded", TargetType: "account",
+		TargetID: fmt.Sprint(id), Details: map[string]any{"method": auth.MethodTOTP}}); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%s with TOTP, secret in %s, recovery codes in %s", SecondFactorUser, TOTPFile, RecoveryFile), nil
+}
+
+// colleagues fill the lists: they have no password yet, as accounts an
+// admin made and whose password link is still out.
+var colleagues = []person{
+	{"m.hoffmann", "Martin", "Hoffmann", "", "Support", auth.RoleUser},
+	{"s.yilmaz", "Selin", "Yilmaz", "", "Support", auth.RoleUser},
+	{"k.berger", "Katrin", "Berger", "", "Sales", auth.RoleUser},
+	{"d.fischer", "David", "Fischer", "", "Sales", auth.RoleUser},
+	{"n.wagner", "Nora", "Wagner", "", "Accounting", auth.RoleManager},
+	{"l.meyer", "Lukas", "Meyer", "", "Fernhill IT", auth.RoleUser},
+}
+
+// leaver is a colleague whose account is disabled.
+var leaver = person{"t.richter", "Tim", "Richter", "", "Sales", auth.RoleUser}
+
+func seedColleagues(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
+	for _, p := range colleagues {
+		if _, err := s.create(ctx, tx, p, ""); err != nil {
+			return "", err
+		}
+	}
+	id, err := s.create(ctx, tx, leaver, "")
+	if err != nil {
+		return "", err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE accounts SET status = ?, disabled_at = ? WHERE id = ?`,
+		access.StatusDisabled, store.TimeValue(s.now), id); err != nil {
+		return "", err
+	}
+	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "devseed.colleagues_seeded", TargetType: "account",
+		Details: map[string]any{"accounts": len(colleagues) + 1}}); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%d colleagues, one of them disabled", len(colleagues)+1), nil
+}
