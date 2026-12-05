@@ -10,7 +10,8 @@ of NeoDesk is gone. What changed:
   English message matching. Errors come as `{ success: false, error, code, permission }`; a refused
   CSRF token is `code: "csrf_invalid"`. `wrapped()` and `Ok` require `success: true`. The lenient
   `BoolLike`, `NumLike` and `Text` schemas are gone. Headers are `X-NeoPBX-Background` and
-  `X-NeoPBX-Viewing-As`.
+  `X-NeoPBX-Viewing-As`. A 403 `second_factor_enrolment_required` sends the console to the sign-in
+  page, which sets the required second factor up.
 - `console.ts`: the NeoPBX bootstrap schema (API-NEEDS.md).
 - `impersonation.ts`: only what the Sign in as bar needs (extend, stop, the tab channel).
 - `signin.ts` is written for NeoPBX after NeoDesk's `signin.ts` and `passwordlinks.ts`: the calls

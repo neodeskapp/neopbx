@@ -285,6 +285,28 @@ describe('the mandatory second factor', () => {
 		expect(go).toHaveBeenCalledWith('/settings');
 	});
 
+	test('a reload in the middle of the set-up comes back to it, without the password', async () => {
+		server.reply(
+			'GET /api/auth/state',
+			authState({ signed_in: true, must_enrol: true, csrf_token: 'csrf-session' }),
+			authState({ signed_in: true, must_enrol: true, csrf_token: 'csrf-session' })
+		);
+		server.reply(
+			'POST /api/me/second-factor/totp',
+			ok({ secret: 'JBSWY3DPEHPK3PXP', otpauth_uri: 'otpauth://totp/x?secret=JBSWY3DPEHPK3PXP' })
+		);
+		server.reply('POST /api/me/second-factor/totp/confirm', ok({ recovery_codes: ['AAAAA-BBBBB'] }));
+		const go = vi.fn();
+		render(LoginView, { query: readLoginQuery('?return=%2Fsettings'), go });
+		await waitFor(() =>
+			expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('auth.enrol_title')
+		);
+		expect(screen.queryByLabelText(/^auth\.password/)).toBeNull();
+		await userEvent.type(await screen.findByLabelText(/^auth\.code/), '123456');
+		await userEvent.click(await screen.findByRole('button', { name: 'auth.codes_saved' }));
+		expect(go).toHaveBeenCalledWith('/settings');
+	});
+
 	test('a failed start says so and offers Try again', async () => {
 		server.reply(
 			'GET /api/auth/state',

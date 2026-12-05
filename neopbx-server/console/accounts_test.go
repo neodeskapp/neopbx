@@ -339,8 +339,18 @@ func TestMandatorySecondFactorAndStepUp(t *testing.T) {
 			t.Errorf("a page before enrolment: %d %s", a.status, a.raw)
 		}
 		c.do("GET", "/api/console/bootstrap", nil).want(t, 200, "bootstrap before enrolment")
+		// The sign-in page learns it, also after a reload in the middle of the set-up
+		if a := c.do("GET", "/api/auth/state", nil); a.data()["must_enrol"] != true || a.data()["signed_in"] != true {
+			t.Errorf("the state before enrolment: %s", a.raw)
+		}
+		if a := owner.do("GET", "/api/auth/state", nil); a.data()["must_enrol"] != false {
+			t.Errorf("a session from before the switch must enrol: %s", a.raw)
+		}
 		secret, _ := enrol(t, s, c)
 		c.do("GET", "/api/users", nil).want(t, 200, "after enrolment")
+		if a := c.do("GET", "/api/auth/state", nil); a.data()["must_enrol"] != false {
+			t.Errorf("the state after enrolment: %s", a.raw)
+		}
 		if a := c.do("POST", "/api/auth/step-up", map[string]any{"password": ownerPassword}); a.status != 403 {
 			t.Errorf("step-up without the code: %d", a.status)
 		}

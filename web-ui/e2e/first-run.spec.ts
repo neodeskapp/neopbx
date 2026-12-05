@@ -14,7 +14,8 @@ import { UI } from './roles.ts';
 import { csrfOf, freshTotp, signInApi, write } from './stack.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
-test.use({ role: 'anonymous' });
+// The console's requests of a session that must set up a second factor are refused
+test.use({ role: 'anonymous', allowProblems: /http 403: GET .*\/api\/|status of 403/ });
 
 test('the seeded server refuses the setup, on the page and through the API', async ({ page, baseURL }) => {
 	await page.goto(`${UI}/setup`);
@@ -102,6 +103,11 @@ test.describe('a new server', () => {
 		await expect(page.getByRole('heading', { level: 1, name: 'Set up a second factor' })).toBeVisible();
 		await expect(page.getByRole('img', { name: 'QR code for your authenticator app' })).toBeVisible();
 		await expectNoAxeViolations(page);
+		// The console refuses such a session and sends it back here, also after a reload
+		await page.goto(`${UI}/?after=enrol`);
+		await expect(page.getByRole('heading', { level: 1, name: 'Set up a second factor' })).toBeVisible({
+			timeout: 15_000
+		});
 		const secret =
 			(await page.locator('.enrol-key .mono, .enrol-key code').first().textContent())?.trim() ?? '';
 		expect(secret).toMatch(/^[A-Z2-7]{16,}$/);

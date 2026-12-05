@@ -1,7 +1,9 @@
 <!--
   The sign-in page. It asks the server first (GET /api/auth/state): a new
   server goes to the first-run setup, a browser that is signed in already
-  goes on to where it was going, and everyone else gets the form.
+  goes on to where it was going (or to the set-up of a second factor the
+  server requires and the session still lacks), and everyone else gets
+  the form.
 
   Steps: the password; for an account with a second factor the code from
   the authenticator app or a recovery code; where the server requires a
@@ -97,6 +99,12 @@
 			setCsrfToken(state.csrf_token);
 			if (state.setup_needed) {
 				go('/setup', true);
+				return;
+			}
+			if (state.signed_in && state.must_enrol) {
+				// Signed in, but the second factor the server requires is not set up yet (a reload in the middle)
+				phase = 'ready';
+				await showEnrol();
 				return;
 			}
 			if (state.signed_in) {

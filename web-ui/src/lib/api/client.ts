@@ -6,6 +6,8 @@
  * - Responses are checked against a schema at the boundary (valibot); a
  *   response that doesn't match is an error, not undefined behaviour later.
  * - 401: the session is gone; go to the login page with a return path.
+ * - 403 second_factor_enrolment_required: the session must set up a second
+ *   factor first; go to the login page, which does it, with a return path.
  * - 403: a plain sentence ("You don't have permission ..."), with the
  *   permission key kept on the error.
  * - Answers come in one envelope: `{ success: true, data }`, or
@@ -124,6 +126,20 @@ export function setUnauthorizedHandler(fn: UnauthorizedHandler): void {
 	onUnauthorized = fn;
 }
 
+/*
+ * The server requires a second factor and the session has none yet (it
+ * left the sign-in page before the set-up ended): every request but the
+ * set-up's is refused, so the sign-in page takes over and comes back here.
+ */
+let enrolling = false;
+function onEnrolmentRequired(): void {
+	if (enrolling) return;
+	enrolling = true;
+	location.assign(
+		'/login?' + new URLSearchParams({ return: location.pathname + location.search }).toString()
+	);
+}
+
 const RETRY_STATUS = new Set([0, 502, 503, 504]);
 
 function safePath(path: string, query?: RequestOptions['query']): string {
@@ -225,6 +241,10 @@ export async function request(path: string, opts: RequestOptions = {}): Promise<
 		}
 		if (res.status === 401 && !opts.allowAnonymous) {
 			onUnauthorized(code);
+			throw last;
+		}
+		if (code === 'second_factor_enrolment_required' && !opts.allowAnonymous) {
+			onEnrolmentRequired();
 			throw last;
 		}
 		if (!RETRY_STATUS.has(res.status)) throw last;

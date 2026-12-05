@@ -16,6 +16,8 @@ import { Ok, api, wrapped } from './client.ts';
 export const AuthState = v.object({
 	setup_needed: v.boolean(),
 	signed_in: v.boolean(),
+	/** The session must set up a second factor before anything else */
+	must_enrol: v.boolean(),
 	csrf_token: v.string()
 });
 export type AuthState = v.InferOutput<typeof AuthState>;

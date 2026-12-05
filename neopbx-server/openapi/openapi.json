@@ -4200,11 +4200,15 @@
       },
       "AuthState": {
         "type": "object",
-        "required": ["setup_needed", "signed_in", "csrf_token"],
+        "required": ["setup_needed", "signed_in", "must_enrol", "csrf_token"],
         "additionalProperties": false,
         "properties": {
           "setup_needed": { "type": "boolean" },
           "signed_in": { "type": "boolean" },
+          "must_enrol": {
+            "type": "boolean",
+            "description": "The session must set up a second factor before anything else (the server requires one and the account has none)."
+          },
           "csrf_token": { "type": "string" }
         }
       },
