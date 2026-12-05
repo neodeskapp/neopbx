@@ -397,12 +397,15 @@ from the public registry packages, by the SHA-256 that `install/neopbx.sh` names
 checks each file against it before anything is installed. It needs no login. The four digests are
 in the script's pinned block, which the workflow Native pins writes on main after each published
 build (see [Images and tags](#images-and-tags)); a checkout whose block is empty refuses
-`--download`.
+`--download`. It also fetches the sound packs the image of that build carries: it reads
+`neopbx-server/prompts/packs.json` of the pinned commit and takes each pack it names from the
+registry by its SHA-256, as `docker/fetch-sounds.sh` does for the image ([prompts.md](prompts.md)).
 
 `--from DIR` takes `neopbx-server-<version>-linux-<arch>` and
 `neopbx-asterisk-<ref>-linux-<arch>.tar.gz` from DIR, each with a `.sha256` file next to it. That
-is how CI installs, and how a machine without internet gets NeoPBX. To build both from a
-checkout:
+is how CI installs, and how a machine without internet gets NeoPBX. Sound pack archives
+(`<name>-<version>.tar.gz`) in `DIR/sounds` are taken too; without them the server keeps the packs
+it has. To build both from a checkout:
 
 ```sh
 docker buildx build -f docker/Dockerfile --target binary --output type=local,dest=dist .
@@ -450,6 +453,8 @@ folders are fixed.
 | `/etc/logrotate.d/neopbx-asterisk` | root | 0644 | The rotation of Asterisk's own log files |
 | `/usr/local/bin/neopbx` | root | 0755 | The command line |
 | `/var/lib/neopbx/` | neopbx:neopbx | 0700 | The server's data: database, secret, ARI password, the first owner password, `before-update/` with the database copy of the last update |
+| `/var/lib/neopbx-media/` | neopbx:asterisk | 2750 | The media folder (`NEOPBX_MEDIA_DIR`): sound packs, uploaded prompts, music on hold. The server writes, Asterisk reads through its group; it lies outside `/var/lib/neopbx`, which only the server may enter |
+| `/usr/share/neopbx/sounds/` | root | 0755 | The sound pack archives of the installed build (`NEOPBX_SOUND_PACKS_DIR`); the server installs them into the media folder at its start |
 | `/etc/asterisk/` | neopbx:asterisk | 2750 | Asterisk's configuration, written by the server; `custom/` for local additions |
 | `/var/lib/asterisk/` | asterisk:asterisk | 0750 | Asterisk's own database |
 | `/var/spool/asterisk/` | asterisk:asterisk | 0750 | Recordings and faxes |
@@ -457,8 +462,9 @@ folders are fixed.
 | `/var/cache/asterisk/` | asterisk:asterisk | 0750 | Asterisk's cache |
 | `/run/asterisk/` | asterisk:asterisk | 0750 | The control socket (0660), made by systemd for the Asterisk unit and gone when it stops |
 
-These are the folders [pbx-link.md](pbx-link.md) names, at their default paths. The installer
-refuses a settings file that moves the data folder or one of Asterisk's: the units allow writes
+These are the folders [pbx-link.md](pbx-link.md) names, at their default paths, and the media
+folder outside the data folder. The installer refuses a settings file that moves the data folder,
+the media folder, the sound packs or one of Asterisk's: the units allow writes
 to these paths only. To keep the data on another disk, mount it at the folder.
 
 The manager gives each folder its owner and mode at every install and update; a folder whose top
@@ -468,8 +474,8 @@ has another owner (a restored backup) gets the owner for everything below it.
 
 `neopbx-server.service` runs `/opt/neopbx/bin/neopbx-server` as `neopbx` with the supplementary
 group `asterisk` and `NEOPBX_ENV_FILE=/etc/neopbx/neopbx.env`. It restarts always, after two
-seconds; exit status 3 is a restart the server asked for. It may write `/var/lib/neopbx` and
-`/etc/asterisk` and nothing else (`ProtectSystem=strict`), and runs with `NoNewPrivileges`,
+seconds; exit status 3 is a restart the server asked for. It may write `/var/lib/neopbx`,
+`/var/lib/neopbx-media` and `/etc/asterisk` and nothing else (`ProtectSystem=strict`), and runs with `NoNewPrivileges`,
 private `/tmp` and devices, no access to home folders, kernel settings, modules, logs, the clock
 or control groups, only IP, Unix and netlink sockets, no new namespaces, no writable and
 executable memory, and the system call filter `@system-service`. It holds no capability, unless
@@ -560,7 +566,7 @@ There are no backup commands yet (#123). By hand:
 
 ```sh
 sudo bash /opt/neopbx/neopbx.sh stop
-sudo tar -czf /root/neopbx-$(date +%F).tar.gz /etc/neopbx /var/lib/neopbx /etc/asterisk /var/lib/asterisk /var/spool/asterisk
+sudo tar -czf /root/neopbx-$(date +%F).tar.gz /etc/neopbx /var/lib/neopbx /var/lib/neopbx-media /etc/asterisk /var/lib/asterisk /var/spool/asterisk
 sudo bash /opt/neopbx/neopbx.sh start
 ```
 
@@ -576,9 +582,10 @@ sudo bash /opt/neopbx/neopbx.sh uninstall           # asks first
 sudo bash /opt/neopbx/neopbx.sh uninstall --purge   # also deletes data, settings and users
 ```
 
-Without `--purge` the units, `/opt/neopbx`, the command `neopbx`, the log rotation,
-`/var/log/asterisk` and `/var/cache/asterisk` go. The data (`/var/lib/neopbx`, `/etc/asterisk`,
-`/var/lib/asterisk`, `/var/spool/asterisk`), the settings in `/etc/neopbx` and the two users
+Without `--purge` the units, `/opt/neopbx`, the command `neopbx`, the log rotation, the sound
+packs in `/usr/share/neopbx/sounds`, `/var/log/asterisk` and `/var/cache/asterisk` go. The data
+(`/var/lib/neopbx`, `/var/lib/neopbx-media`, `/etc/asterisk`, `/var/lib/asterisk`,
+`/var/spool/asterisk`), the settings in `/etc/neopbx` and the two users
 stay; an install uses them again, with the same owner account. `--purge` deletes those too.
 
 ## Images and tags
@@ -618,7 +625,7 @@ stage. `.node-version` and the Dockerfile's `ARG NODE_VERSION` must agree; CI ch
 |---|---|---|
 | `install/test/unit.sh` | CI (install-checks), anywhere | The settings file (written once, missing keys added once, values kept), versions, the supported systems, the update's plan for Asterisk (start, keep, recreate, wait for calls), the arguments, the refusal to install a release |
 | `install/test/remote-update.sh` | CI (install-checks), anywhere | `remote-update.sh`: the arguments (hosts, folders and numbers it refuses), the quoting of commands for the remote shell, the upload folder (made for the ssh user alone, links refused), the host check (sudo, architecture), when Asterisk's image is copied, the health check, and a dry run that prints the whole update and calls no ssh, scp or Docker |
-| `install/test/native-unit.sh` | CI (install-checks), anywhere | The native manager: the settings file, the fixed folders, the database file, `--from` (one file per kind, copies checked and used, the folder left as it is, `.sha256` checked, a binary that is no server refused), a tarball with files outside `opt/neopbx/asterisk` refused, `--download` (refused without pins, both files fetched and read, a blob with another digest refused), both units (no dependency on each other, hardening, the capability only below port 1024, also for the HTTPS ports, the launcher), the update's plan for Asterisk, the calls count, the binary and tree swaps with `.prev`, the database copy, the arguments, `install.sh --native` |
+| `install/test/native-unit.sh` | CI (install-checks), anywhere | The native manager: the settings file, the fixed folders, the database file, `--from` (one file per kind, copies checked and used, the folder left as it is, `.sha256` checked, a binary that is no server refused), a tarball with files outside `opt/neopbx/asterisk` refused, `--download` (refused without pins, both files fetched and read, a blob with another digest refused, the sound packs of the pinned commit's lock fetched and checked), the sound packs of `--from DIR/sounds` and their replacement, both units (no dependency on each other, hardening, the capability only below port 1024, also for the HTTPS ports, the launcher), the update's plan for Asterisk, the calls count, the binary and tree swaps with `.prev`, the database copy, the arguments, `install.sh --native` |
 | ShellCheck | CI (install-checks) | Every script |
 | `install/test/e2e.sh IMAGES` | CI (install), or a container with its own network | Install, owners and modes, first start without restarts, the owner's password in no log, sign-in, `GET /api/pbx/status` connected and matching the disk, the failsafe loaded, an update of the server that leaves Asterisk running, an update of Asterisk, the server stopped alone with Asterisk running on with the failsafe, start, uninstall keeping data, a second install over it, purge, and no `ERROR` in either log outside `install/test/log-allow.txt` |
 | `install/test/native-container.sh SYSTEM FIRST SECOND` | CI (native install, on Debian 12 and 13 and Ubuntu 22.04 and 24.04) | Runs `install/test/native-e2e.sh` in a container of that system that boots systemd: install from the files in FIRST, both units active and started once, their sandbox and that the server's does not name Asterisk, users, owners and modes, the processes' users, groups and capabilities, Asterisk started through the launcher, the owner's password in no log, sign-in, `neopbx local` as `neopbx`, `GET /api/pbx/status` connected and matching the disk, the failsafe loaded, `core restart now` in the same process through the launcher, the log rotation, an update to the server build in SECOND with Asterisk running on, rollback and forward, the server stopped alone with Asterisk answering with the failsafe, an update to a broken binary rolled back, an update of Asterisk to a changed tarball, uninstall keeping only the data, a second install over it, purge leaving no file, and no `ERROR` in the journal outside `install/test/log-allow.txt` |
