@@ -23,6 +23,21 @@ import {
 	LoginResult,
 	TotpStart as SignInTotpStart
 } from '../../src/lib/api/signin.ts';
+import {
+	MyAgent,
+	MyQueue,
+	MyQueuePage,
+	Queue,
+	QueueAgent,
+	QueueAgentCounts,
+	QueueCaller,
+	QueueCounters,
+	QueueListItem,
+	QueueLive,
+	QueueLiveAgent,
+	QueueLiveSummary,
+	QueuePage
+} from '../../src/lib/api/queues.ts';
 import { Token, TokenCreated, TokenPage } from '../../src/lib/api/tokens.ts';
 import {
 	Ended,
@@ -67,10 +82,12 @@ function openNullable(schema: Schema): { schema: Schema; nullable: boolean } {
 	const s = resolved(schema);
 	const types = Array.isArray(s.type) ? (s.type as string[]) : s.type ? [s.type as string] : [];
 	if (types.includes('null')) return { schema: s, nullable: true };
-	if (Array.isArray(s.oneOf)) {
-		const rest = (s.oneOf as Schema[]).filter((x) => resolved(x).type !== 'null');
-		if (rest.length < s.oneOf.length)
-			return { schema: rest.length === 1 ? rest[0]! : { oneOf: rest }, nullable: true };
+	for (const key of ['oneOf', 'anyOf'] as const) {
+		const list = s[key];
+		if (!Array.isArray(list)) continue;
+		const rest = (list as Schema[]).filter((x) => resolved(x).type !== 'null');
+		if (rest.length < list.length)
+			return { schema: rest.length === 1 ? rest[0]! : { [key]: rest }, nullable: true };
 	}
 	return { schema: s, nullable: false };
 }
@@ -159,7 +176,20 @@ const PAIRS: [string, unknown, string][] = [
 	['UserCreated', UserCreated, 'UserCreated'],
 	['UserPage', UserPage, 'UserPage'],
 	['Languages', Languages, 'Languages'],
-	['SignInTotpStart', SignInTotpStart, 'TOTPStart']
+	['SignInTotpStart', SignInTotpStart, 'TOTPStart'],
+	['Queue', Queue, 'Queue'],
+	['QueueAgent', QueueAgent, 'QueueAgent'],
+	['QueueListItem', QueueListItem, 'QueueListItem'],
+	['QueuePage', QueuePage, 'QueuePage'],
+	['QueueCounters', QueueCounters, 'QueueCounters'],
+	['QueueAgentCounts', QueueAgentCounts, 'QueueAgentCounts'],
+	['QueueLiveSummary', QueueLiveSummary, 'QueueLiveSummary'],
+	['QueueCaller', QueueCaller, 'QueueCaller'],
+	['QueueLiveAgent', QueueLiveAgent, 'QueueLiveAgent'],
+	['QueueLive', QueueLive, 'QueueLive'],
+	['MyQueue', MyQueue, 'MyQueue'],
+	['MyQueuePage', MyQueuePage, 'MyQueuePage'],
+	['MyAgent', MyAgent, 'MyAgent']
 ];
 
 describe('the console schemas against openapi.json', () => {

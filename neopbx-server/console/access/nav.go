@@ -106,6 +106,7 @@ var navigation = []navSection{
 	}},
 	{"calls", "call", []navPage{
 		{page: "call-log", href: "/calls", icon: "history", core: true, bottom: true},
+		{page: "my-queues", href: "/my-queues", icon: "support_agent"},
 		{page: "voicemail", href: "/voicemail", icon: "voicemail", core: true, bottom: true},
 		{page: "live-calls", href: "/calls/live", icon: "phone_in_talk", core: true, permission: "call.view", panel: "live_calls"},
 		{page: "chat", href: "/chat", icon: "chat", core: true},
