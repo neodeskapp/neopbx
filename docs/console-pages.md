@@ -103,7 +103,8 @@ step-up refuse until `POST /api/auth/step-up` got the test password.
 - Unit tests for each `.ts` module and each shared component (`components.test.ts` renders
   `PanelAccessEditor`, `SessionsList`, `StepUpHost` with the real English texts). Break the code
   on purpose once and see the test fail.
-- Browser tests per page in `e2e/<area>/`. The steps a person takes are functions in
+- Browser tests per page in `e2e/<area>/`, run in CI against the fixture server (job "browser tests
+  against a seeded server"). The steps a person takes are functions in
   `actions.ts` (`addAccount`, `stepUp`, `rowMenu`); the specs assert on what the page says and
   what it sends, so they move to a real server with other sample names only. Each spec checks
   one page with axe.
