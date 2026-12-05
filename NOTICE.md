@@ -23,6 +23,11 @@ NeoDesk is a modified version of BetterDesk by UNITRONIX
 Every folder that holds copied code has an `UPSTREAM.md` that names the NeoDesk
 commit it was copied from and what was changed.
 
+## Third-party material
+
+Fonts, images and the npm packages the web console bundles are listed with their
+licences in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## Asterisk
 
 NeoPBX runs Asterisk (https://www.asterisk.org, GPL-2.0) as a separate program
