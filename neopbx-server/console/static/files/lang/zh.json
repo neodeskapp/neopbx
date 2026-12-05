@@ -224,6 +224,7 @@
     "department_name_taken": "其他部门已使用此名称。",
     "department_not_empty": "此部门仍有成员。",
     "department_not_found": "此部门不存在。",
+    "destination_in_use": "其他设置仍将来电送到这里。请先修改它们。",
     "destination_invalid": "目标不存在，或属于另一家公司。",
     "device_fixed": "设备保留其分机和类型。请改为添加新设备。",
     "device_kind_invalid": "设备类型为 desk_phone、web、app、adapter 或 sip。",

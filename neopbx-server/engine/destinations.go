@@ -41,7 +41,7 @@ func NewDestinations(ringTimeout time.Duration) *Destinations {
 	d.Register(DestinationExtension, ResolverFunc(func(c *Call, ref Ref) (Application, error) {
 		ctx, cancel := c.e.command()
 		defer cancel()
-		u, err := c.Directory().User(ctx, ref.ID)
+		u, err := c.Directory().Extension(ctx, ref.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -49,7 +49,7 @@ func NewDestinations(ringTimeout time.Duration) *Destinations {
 		if t <= 0 {
 			t = ringTimeout
 		}
-		return NewRingUser(u, t), nil
+		return NewRingExtension(u, t), nil
 	}))
 	return d
 }

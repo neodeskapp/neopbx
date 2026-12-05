@@ -224,6 +224,7 @@
     "department_name_taken": "En annen avdeling har dette navnet.",
     "department_not_empty": "Avdelingen har fremdeles medlemmer.",
     "department_not_found": "Denne avdelingen finnes ikke.",
+    "destination_in_use": "Andre innstillinger sender fortsatt anrop hit. Endre dem først.",
     "destination_invalid": "Destinasjonen finnes ikke eller hører til et annet firma.",
     "device_fixed": "En enhet beholder internnummeret og typen sin. Legg heller til en ny enhet.",
     "device_kind_invalid": "Enhetstypen er desk_phone, web, app, adapter eller sip.",

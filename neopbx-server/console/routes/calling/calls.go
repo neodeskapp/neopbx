@@ -124,7 +124,7 @@ type liveCall struct {
 }
 
 func partyOf(p engine.Party) liveParty {
-	return liveParty{ExtensionID: p.UserID, Extension: p.Extension, Name: p.Name, DeviceID: p.DeviceID, Number: p.Number, TrunkID: p.TrunkID}
+	return liveParty{ExtensionID: p.ExtensionID, Extension: p.Extension, Name: p.Name, DeviceID: p.DeviceID, Number: p.Number, TrunkID: p.TrunkID}
 }
 
 // liveCalls answers the calls up now, from the engine's state.
@@ -142,9 +142,9 @@ func (h *handlers) liveCalls(w http.ResponseWriter, r *http.Request) {
 	for _, c := range calls {
 		var answered string
 		if c.AnsweredBy != nil {
-			answered = c.AnsweredBy.UserID
+			answered = c.AnsweredBy.ExtensionID
 		}
-		if !h.mayRead(r, c.DepartmentID, c.From.UserID, c.To.UserID, answered) {
+		if !h.mayRead(r, c.DepartmentID, c.From.ExtensionID, c.To.ExtensionID, answered) {
 			continue
 		}
 		lc := liveCall{ID: c.ID, State: string(c.State), Direction: string(c.Direction), DepartmentID: c.DepartmentID,
@@ -258,10 +258,10 @@ func (h *handlers) hangUp(w http.ResponseWriter, r *http.Request) {
 	}
 	var answered string
 	if call.AnsweredBy != nil {
-		answered = call.AnsweredBy.UserID
+		answered = call.AnsweredBy.ExtensionID
 	}
 	own, isOwn := h.ownExtension(r)
-	mine := isOwn && (call.From.UserID == idText(own.ID) || call.To.UserID == idText(own.ID) || answered == idText(own.ID))
+	mine := isOwn && (call.From.ExtensionID == idText(own.ID) || call.To.ExtensionID == idText(own.ID) || answered == idText(own.ID))
 	dept, _ := routeutil.ParseID(call.DepartmentID)
 	if !mine {
 		if !h.mayRead(r, call.DepartmentID) {

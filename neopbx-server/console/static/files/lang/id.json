@@ -224,6 +224,7 @@
     "department_name_taken": "Departemen lain sudah memakai nama ini.",
     "department_not_empty": "Departemen ini masih memiliki anggota.",
     "department_not_found": "Departemen ini tidak ada.",
+    "destination_in_use": "Pengaturan lain masih mengirim panggilan ke sini. Ubah dulu.",
     "destination_invalid": "Tujuan tidak ada atau milik perusahaan lain.",
     "device_fixed": "Perangkat tetap memakai ekstensi dan jenisnya. Tambahkan perangkat baru sebagai gantinya.",
     "device_kind_invalid": "Jenis perangkat adalah desk_phone, web, app, adapter, atau sip.",

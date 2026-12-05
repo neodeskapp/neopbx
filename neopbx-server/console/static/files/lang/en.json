@@ -224,6 +224,7 @@
     "department_name_taken": "Another department has this name.",
     "department_not_empty": "The department still has members.",
     "department_not_found": "This department does not exist.",
+    "destination_in_use": "Other settings still send calls here. Change them first.",
     "destination_invalid": "The destination does not exist or lies in another company.",
     "device_fixed": "A device keeps its extension and its kind. Add a new device instead.",
     "device_kind_invalid": "The kind of device is desk_phone, web, app, adapter or sip.",

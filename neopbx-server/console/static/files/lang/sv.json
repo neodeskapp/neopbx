@@ -224,6 +224,7 @@
     "department_name_taken": "En annan avdelning har det här namnet.",
     "department_not_empty": "Avdelningen har fortfarande medlemmar.",
     "department_not_found": "Den här avdelningen finns inte.",
+    "destination_in_use": "Andra inställningar skickar fortfarande samtal hit. Ändra dem först.",
     "destination_invalid": "Destinationen finns inte eller hör till ett annat företag.",
     "device_fixed": "En enhet behåller sin anknytning och sin typ. Lägg till en ny enhet i stället.",
     "device_kind_invalid": "Enhetstypen är desk_phone, web, app, adapter eller sip.",
