@@ -100,6 +100,8 @@ describe('CredentialsDialog', () => {
 		expect(within(dialog).getByText('pbx.fernhill.example:5060')).toBeInTheDocument();
 		expect(within(dialog).getAllByText('dev-12')).toHaveLength(2);
 		expect(within(dialog).getByRole('button', { name: 'Copy SIP password' })).toBeInTheDocument();
+		// The password has a visible label like the other values
+		expect(within(dialog).getByText('SIP password')).toBeVisible();
 		expect(
 			within(dialog).getByRole('img', { name: 'QR code with the SIP login of Headset softphone' })
 		).toBeInTheDocument();

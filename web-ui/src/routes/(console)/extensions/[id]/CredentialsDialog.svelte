@@ -39,7 +39,8 @@
 					{ label: t('extensions.cred_transport'), value: t(TRANSPORT_KEY[secret.transport]) }
 				]),
 		{ label: t('extensions.cred_username'), value: userFact },
-		{ label: t('extensions.cred_auth_name'), value: userFact }
+		{ label: t('extensions.cred_auth_name'), value: userFact },
+		{ label: t('extensions.cred_password'), value: passwordFact }
 	]);
 </script>
 
@@ -48,6 +49,10 @@
 		label={t('extensions.cred_server')}
 	/>{/snippet}
 {#snippet userFact()}<ValueCopy value={secret.sip_username} label={t('extensions.cred_username')} />{/snippet}
+{#snippet passwordFact()}<ValueField
+		value={secret.sip_password}
+		label={t('extensions.cred_password')}
+	/>{/snippet}
 
 <Dialog class="credentials-dialog" title={t('extensions.cred_title', { name: secret.name })} {onclose}>
 	{#if reason === 'new'}
@@ -56,7 +61,6 @@
 	<div class="cred-body">
 		<div class="cred-values">
 			<Facts items={facts} />
-			<ValueField value={secret.sip_password} label={t('extensions.cred_password')} />
 			{#if web}<p class="cred-note">{t('extensions.cred_web_note')}</p>{/if}
 		</div>
 		{#if qr}
