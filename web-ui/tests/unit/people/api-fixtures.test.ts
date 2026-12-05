@@ -15,6 +15,7 @@ import { wrapped } from '../../../src/lib/api/client.ts';
 import { answerSchema, check, fixtureOf, type Json } from '../helpers/openapi.ts';
 import { AccountSettings } from '../../../src/lib/api/accountSettings.ts';
 import { AuditPage } from '../../../src/lib/api/audit.ts';
+import { LdapSettings, OidcProviderPage, SignInOptions } from '../../../src/lib/api/identity.ts';
 import { Department, DepartmentPage, MemberPage, MemberSet } from '../../../src/lib/api/departments.ts';
 import { Me, StepUp, TotpStart } from '../../../src/lib/api/me.ts';
 import { PermissionCatalog, Role, RolePage } from '../../../src/lib/api/roles.ts';
@@ -30,7 +31,9 @@ import {
 } from '../../../src/lib/api/users.ts';
 
 const root = path.resolve(__dirname, '../../..');
-const fixture = fixtureOf('accounts');
+/** A fixture of tests/fixtures/accounts, or of another folder when the name has one ("identity/ldap") */
+const fixture = (name: string): Json =>
+	name.includes('/') ? fixtureOf('.')(name) : fixtureOf('accounts')(name);
 
 /** fixture, operation, and the schema the console reads it with */
 const CASES: [string, string, string, v.GenericSchema][] = [
@@ -57,7 +60,10 @@ const CASES: [string, string, string, v.GenericSchema][] = [
 	['me-sessions', 'get', '/api/me/sessions', SessionPage],
 	['totp-start', 'post', '/api/me/second-factor/totp', TotpStart],
 	['step-up', 'post', '/api/auth/step-up', StepUp],
-	['account-settings', 'get', '/api/settings/accounts', AccountSettings]
+	['account-settings', 'get', '/api/settings/accounts', AccountSettings],
+	['identity/providers', 'get', '/api/settings/oidc/providers', OidcProviderPage],
+	['identity/ldap', 'get', '/api/settings/ldap', LdapSettings],
+	['identity/sign-in-options', 'get', '/api/auth/sign-in-options', SignInOptions]
 ];
 
 describe('the fixtures of the people pages', () => {
@@ -75,7 +81,10 @@ describe('the fixtures of the people pages', () => {
 			.readdirSync(path.join(root, 'tests/fixtures/accounts'))
 			.map((f) => f.replace(/\.json$/, ''))
 			.sort();
-		expect(files).toEqual([...new Set(CASES.map((c) => c[0]))].sort());
+		const identity = fs
+			.readdirSync(path.join(root, 'tests/fixtures/identity'))
+			.map((f) => `identity/${f.replace(/\.json$/, '')}`);
+		expect([...files, ...identity].sort()).toEqual([...new Set(CASES.map((c) => c[0]))].sort());
 	});
 });
 

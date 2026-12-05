@@ -54,6 +54,7 @@ var steps = []step{
 	{"colleagues", "people of Fernhill IT who have not set a password yet, and one disabled", seedColleagues},
 	{"password-links", "an expired password link of a colleague", seedPasswordLinks},
 	{"settings", "the server's name, its time zone and formats, the office network, and a theme of Fernhill's own", seedSettings},
+	{"identity", "the OpenID Connect provider Fernhill Login and the directory, at devseed fake-idp when it runs", seedIdentity},
 }
 
 // seeder is what the steps share.

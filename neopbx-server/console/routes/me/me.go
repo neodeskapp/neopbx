@@ -321,7 +321,7 @@ func (h *handlers) removeFactor(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "settings", err)
 		return
 	}
-	if set.RequireSecondFactor && p.Account.IdentitySource == authn.SourceLocal {
+	if set.RequireSecondFactor && p.Account.IdentitySource != authn.SourceOIDC {
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.second_factor_required", "second_factor_required")
 		return
 	}

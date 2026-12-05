@@ -6,6 +6,7 @@
 
 import { ApiError, clientMessages } from '#lib/api/client.ts';
 import { t } from '#lib/i18n/i18n.svelte.ts';
+import { providerErrorKey } from '#lib/identity/identity.ts';
 import { safeReturnPath } from './returnUrl.ts';
 
 export interface LoginQuery {
@@ -13,6 +14,8 @@ export interface LoginQuery {
 	returnPath: string | null;
 	/** The key of the sentence that says why the session ended, or null for none */
 	endedKey: string | null;
+	/** The key of the sentence why a sign-in through a provider was refused (?error=), or null */
+	providerErrorKey: string | null;
 }
 
 /**
@@ -33,10 +36,14 @@ export function readLoginQuery(search: string): LoginQuery {
 	let endedKey: string | null = null;
 	if (Object.hasOwn(ENDED_BY, reason)) endedKey = ENDED_BY[reason] ?? null;
 	else if (expired && reason !== 'session_required') endedKey = ENDED_BY.session_expired ?? null;
-	return { returnPath: safeReturnPath(q.get('return')), endedKey };
+	return {
+		returnPath: safeReturnPath(q.get('return')),
+		endedKey,
+		providerErrorKey: providerErrorKey(q.get('error'))
+	};
 }
 
-const NOTICES = ['expired', 'reason'];
+const NOTICES = ['expired', 'reason', 'error'];
 
 /** Whether the address carries the one-time notices (expired, reason) */
 export function hasNotices(href: string): boolean {

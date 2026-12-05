@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -80,8 +81,13 @@ func TestMigrateAndItsStatus(t *testing.T) {
 		t.Fatalf("status before: %d %q %q", code, out.String(), errOut.String())
 	}
 	out.Reset()
-	if code := run([]string{"migrate"}, &out, &errOut); code != 0 || !regexp.MustCompile(`at migration (\d{4}) \((\d+) applied now, sqlite\)`).MatchString(out.String()) {
+	if code := run([]string{"migrate"}, &out, &errOut); code != 0 {
 		t.Fatalf("migrate: %d %q %q", code, out.String(), errOut.String())
+	}
+	// Every migration of the folder is applied; the last one's number is their count
+	m := regexp.MustCompile(`at migration (\d{4}) \((\d+) applied now, sqlite\)`).FindStringSubmatch(out.String())
+	if n, _ := strconv.Atoi(m2(m, 2)); m == nil || n < 3 || fmt.Sprintf("%04d", n) != m[1] {
+		t.Fatalf("migrate: %q", out.String())
 	}
 	out.Reset()
 	if code := run([]string{"migrate", "--status"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "0001_start  applied 20") {
@@ -90,6 +96,14 @@ func TestMigrateAndItsStatus(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "neopbx.db")); err != nil {
 		t.Errorf("the database is not in the data folder: %v", err)
 	}
+}
+
+// m2 is match i, "" when there is none.
+func m2(m []string, i int) string {
+	if len(m) <= i {
+		return ""
+	}
+	return m[i]
 }
 
 func TestConfigCheckNamesWrongValuesAndPortClashes(t *testing.T) {

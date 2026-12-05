@@ -52,6 +52,8 @@
        "formats": "",
        "has_password": false,
        "id": "{linked}",
+       "identity_provider_id": "",
+       "identity_provider_name": "",
        "identity_source": "local",
        "language": "",
        "last_name": "Berger",
