@@ -34,6 +34,7 @@ import {
 	TotpStart as SignInTotpStart
 } from '../../src/lib/api/signin.ts';
 import { Token, TokenCreated, TokenPage } from '../../src/lib/api/tokens.ts';
+import { WebCallerCredentials } from '../../src/lib/api/webcaller.ts';
 import {
 	Ended,
 	Membership,
@@ -177,7 +178,8 @@ const PAIRS: [string, unknown, string][] = [
 	['CallFilters', CallFilters, 'CallFilters'],
 	['LiveCall', LiveCall, 'LiveCall'],
 	['LiveCallPage', LiveCallPage, 'LiveCallPage'],
-	['Overview', Overview, 'Overview']
+	['Overview', Overview, 'Overview'],
+	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials']
 ];
 
 describe('the console schemas against openapi.json', () => {

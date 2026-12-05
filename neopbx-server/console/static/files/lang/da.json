@@ -462,7 +462,9 @@
     "trunk_not_found": "Denne trunk findes ikke.",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "Et brugernavn er 1 til 64 små bogstaver, cifre, punktummer, bindestreger, understreger og @.",
-    "username_taken": "En anden konto har dette brugernavn."
+    "username_taken": "En anden konto har dette brugernavn.",
+    "webcaller_device_disabled": "Din webtelefon er slået fra. Bed en administrator om at slå den til.",
+    "webcaller_no_extension": "Din konto har intet lokalnummer, så du kan ikke ringe fra browseren endnu. Bed en administrator om at give dig et."
   },
   "audit": {
     "address": "Adresse",
@@ -497,6 +499,7 @@
     "area_setup": "Installation",
     "area_token": "API-tokens",
     "area_trunk": "Trunks",
+    "area_webcaller": "Webtelefon",
     "as_by": "Udført af {admin} logget ind som denne konto",
     "col_action": "Handling",
     "col_target": "Mål",
@@ -2179,6 +2182,62 @@
     "skip_to_content": "Gå til hovedindholdet",
     "start_failed": "Konsollen kunne ikke starte."
   },
+  "softphone": {
+    "call": {
+      "active": "I opkald",
+      "connecting": "Forbinder",
+      "dialing": "Ringer op",
+      "ended": "Afsluttet",
+      "held": "Parkeret på hold",
+      "recovering": "Genopretter forbindelsen",
+      "remote_held": "Sat på hold af den anden part",
+      "ringing_in": "Indgående opkald",
+      "ringing_out": "Ringer"
+    },
+    "end": {
+      "answered_elsewhere": "Besvaret på en anden enhed.",
+      "busy": "Linjen var optaget.",
+      "declined": "Opkaldet blev afvist.",
+      "failed": "Opkaldet mislykkedes.",
+      "local": "Du afsluttede opkaldet.",
+      "microphone": "Opkaldet kræver en mikrofon.",
+      "network": "Forbindelsen blev afbrudt.",
+      "no_answer": "Ingen svarede.",
+      "not_found": "Dette nummer findes ikke.",
+      "remote": "Den anden part lagde på.",
+      "transferred": "Opkaldet blev viderestillet.",
+      "unavailable": "Ingen kunne nås."
+    },
+    "error": {
+      "device_disabled": "Din webtelefon er slået fra. Bed en administrator om at slå den til.",
+      "microphone_denied": "Browseren blokerer mikrofonen. Tillad den i webstedets indstillinger.",
+      "microphone_unavailable": "Der blev ikke fundet en mikrofon, eller et andet program bruger den.",
+      "network": "Serveren kan ikke nås.",
+      "no_extension": "Din konto har endnu ikke et lokalnummer. Bed en administrator om et.",
+      "registration_refused": "Telefonsystemet afviste login.",
+      "replaced": "Webtelefonen blev åbnet i en anden browser eller fane.",
+      "server": "Serveren sendte et uventet svar.",
+      "signed_out": "Du blev logget ud. Log ind igen for at tage opkald.",
+      "unsupported_browser": "Denne browser kan ikke foretage opkald."
+    },
+    "microphone": {
+      "asking": "Venter på dit svar",
+      "denied": "Blokeret",
+      "granted": "Tilladt",
+      "unavailable": "Ikke tilgængelig",
+      "unknown": "Ikke spurgt endnu"
+    },
+    "registration": {
+      "connecting": "Forbinder",
+      "failed": "Stoppet",
+      "fetching_credentials": "Henter loginoplysninger",
+      "off": "Ikke forbundet",
+      "other_tab": "I brug i en anden fane",
+      "reconnecting": "Forbindelsen blev afbrudt, prøver igen",
+      "registered": "Klar til opkald",
+      "registering": "Logger ind på telefonsystemet"
+    }
+  },
   "stepup": {
     "code": "Kode fra din app",
     "code_hint": "Eller en af dine gendannelseskoder.",
@@ -2423,5 +2482,44 @@
     "breadcrumb": "Brødkrummer",
     "open_menu": "Åbn menu",
     "resize_sidebar": "Tilpas sidepanelbredde"
+  },
+  "web_caller_dev": {
+    "action_failed": "Det virkede ikke. Prøv igen.",
+    "allow_microphone": "Tillad mikrofonen",
+    "answer": "Besvar",
+    "audio_title": "Lyd",
+    "call": "Ring op",
+    "call_title": "Foretag et opkald",
+    "calls_title": "Opkald",
+    "connect": "Forbind",
+    "connect_calls": "Forbind med {number}",
+    "connection_title": "Forbindelse",
+    "decline": "Afvis",
+    "default_device": "Browserens standard",
+    "description": "Til udviklere: viser webtelefonens tilstand og lader dig ringe med den. Produktionsbuilds har ikke denne side.",
+    "device_unnamed": "Enhed {n}",
+    "disconnect": "Afbryd",
+    "extension": "Lokalnummer {extension}, {name}",
+    "hang_up": "Læg på",
+    "hold": "Sæt på hold",
+    "keys": "Taster",
+    "keys_invalid": "Brug cifre, * og #.",
+    "microphone": "Mikrofon",
+    "mute": "Slå mikrofonen fra",
+    "no_calls": "Ingen opkald.",
+    "number": "Nummer",
+    "number_hint": "Et lokalnummer eller et eksternt nummer.",
+    "number_invalid": "Brug cifre, * og #, med et + forrest for et internationalt nummer.",
+    "quality": "Svartid {rtt}, jitter {jitter}, {loss} tabt, codec {codec}",
+    "quality_unknown": "Ingen kvalitetstal endnu.",
+    "resume": "Genoptag",
+    "ringer": "Ring på",
+    "send_keys": "Send taster",
+    "speaker": "Højttaler",
+    "take_over": "Brug den i denne fane",
+    "title": "Testside for webtelefonen",
+    "transfer": "Viderestil",
+    "transfer_to": "Viderestil til",
+    "unknown_caller": "Ukendt opkalder"
   }
 }

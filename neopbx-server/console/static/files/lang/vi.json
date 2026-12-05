@@ -462,7 +462,9 @@
     "trunk_not_found": "Trunk này không tồn tại.",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "Tên người dùng gồm 1 đến 64 chữ thường, chữ số, dấu chấm, gạch ngang, gạch dưới và @.",
-    "username_taken": "Một tài khoản khác đã dùng tên người dùng này."
+    "username_taken": "Một tài khoản khác đã dùng tên người dùng này.",
+    "webcaller_device_disabled": "Điện thoại web của bạn đang tắt. Hãy nhờ quản trị viên bật lên.",
+    "webcaller_no_extension": "Tài khoản của bạn chưa có số máy lẻ nên bạn chưa thể gọi từ trình duyệt. Hãy nhờ quản trị viên cấp cho bạn một số."
   },
   "audit": {
     "address": "Địa chỉ",
@@ -497,6 +499,7 @@
     "area_setup": "Cài đặt ban đầu",
     "area_token": "Token API",
     "area_trunk": "Trunk",
+    "area_webcaller": "Điện thoại web",
     "as_by": "{admin} thực hiện khi đăng nhập thay tài khoản này",
     "col_action": "Hành động",
     "col_target": "Đối tượng",
@@ -2179,6 +2182,62 @@
     "skip_to_content": "Chuyển đến nội dung chính",
     "start_failed": "Không thể khởi động bảng điều khiển."
   },
+  "softphone": {
+    "call": {
+      "active": "Đang trong cuộc gọi",
+      "connecting": "Đang kết nối",
+      "dialing": "Đang gọi",
+      "ended": "Đã kết thúc",
+      "held": "Đang giữ máy",
+      "recovering": "Đang kết nối lại",
+      "remote_held": "Bên kia đang giữ máy",
+      "ringing_in": "Cuộc gọi đến",
+      "ringing_out": "Đang đổ chuông"
+    },
+    "end": {
+      "answered_elsewhere": "Đã nghe trên thiết bị khác.",
+      "busy": "Đường dây bận.",
+      "declined": "Cuộc gọi bị từ chối.",
+      "failed": "Cuộc gọi thất bại.",
+      "local": "Bạn đã kết thúc cuộc gọi.",
+      "microphone": "Cuộc gọi cần micrô.",
+      "network": "Mất kết nối.",
+      "no_answer": "Không ai trả lời.",
+      "not_found": "Số này không tồn tại.",
+      "remote": "Bên kia đã gác máy.",
+      "transferred": "Cuộc gọi đã được chuyển.",
+      "unavailable": "Không liên lạc được với ai."
+    },
+    "error": {
+      "device_disabled": "Điện thoại web của bạn đang tắt. Hãy nhờ quản trị viên bật lên.",
+      "microphone_denied": "Trình duyệt đang chặn micrô. Hãy cho phép trong cài đặt trang web.",
+      "microphone_unavailable": "Không tìm thấy micrô, hoặc chương trình khác đang dùng nó.",
+      "network": "Không thể kết nối tới máy chủ.",
+      "no_extension": "Tài khoản của bạn chưa có số máy lẻ. Hãy xin quản trị viên một số.",
+      "registration_refused": "Tổng đài đã từ chối đăng nhập.",
+      "replaced": "Điện thoại web đã được mở trong trình duyệt hoặc thẻ khác.",
+      "server": "Máy chủ gửi một câu trả lời không mong đợi.",
+      "signed_out": "Bạn đã bị đăng xuất. Hãy đăng nhập lại để nhận cuộc gọi.",
+      "unsupported_browser": "Trình duyệt này không thể gọi điện."
+    },
+    "microphone": {
+      "asking": "Đang chờ bạn trả lời",
+      "denied": "Bị chặn",
+      "granted": "Đã cho phép",
+      "unavailable": "Không khả dụng",
+      "unknown": "Chưa hỏi"
+    },
+    "registration": {
+      "connecting": "Đang kết nối",
+      "failed": "Đã dừng",
+      "fetching_credentials": "Đang lấy thông tin đăng nhập",
+      "off": "Chưa kết nối",
+      "other_tab": "Đang dùng ở thẻ khác",
+      "reconnecting": "Mất kết nối, đang thử lại",
+      "registered": "Sẵn sàng nhận cuộc gọi",
+      "registering": "Đang đăng nhập vào tổng đài"
+    }
+  },
   "stepup": {
     "code": "Mã từ ứng dụng của bạn",
     "code_hint": "Hoặc một trong các mã khôi phục của bạn.",
@@ -2423,5 +2482,44 @@
     "breadcrumb": "Đường dẫn",
     "open_menu": "Mở menu",
     "resize_sidebar": "Đổi độ rộng thanh bên"
+  },
+  "web_caller_dev": {
+    "action_failed": "Không thành công. Hãy thử lại.",
+    "allow_microphone": "Cho phép micrô",
+    "answer": "Trả lời",
+    "audio_title": "Âm thanh",
+    "call": "Gọi",
+    "call_title": "Thực hiện cuộc gọi",
+    "calls_title": "Cuộc gọi",
+    "connect": "Kết nối",
+    "connect_calls": "Nối với {number}",
+    "connection_title": "Kết nối",
+    "decline": "Từ chối",
+    "default_device": "Mặc định của trình duyệt",
+    "description": "Dành cho nhà phát triển: hiển thị trạng thái của điện thoại web và cho phép gọi bằng nó. Bản dựng chính thức không có trang này.",
+    "device_unnamed": "Thiết bị {n}",
+    "disconnect": "Ngắt kết nối",
+    "extension": "Máy lẻ {extension}, {name}",
+    "hang_up": "Gác máy",
+    "hold": "Giữ máy",
+    "keys": "Phím",
+    "keys_invalid": "Dùng chữ số, * và #.",
+    "microphone": "Micrô",
+    "mute": "Tắt tiếng micrô",
+    "no_calls": "Không có cuộc gọi.",
+    "number": "Số",
+    "number_hint": "Số máy lẻ hoặc số bên ngoài.",
+    "number_invalid": "Dùng chữ số, * và #, thêm + ở đầu cho số quốc tế.",
+    "quality": "Thời gian khứ hồi {rtt}, độ trễ biến thiên {jitter}, mất {loss}, codec {codec}",
+    "quality_unknown": "Chưa có số liệu chất lượng.",
+    "resume": "Tiếp tục",
+    "ringer": "Đổ chuông trên",
+    "send_keys": "Gửi phím",
+    "speaker": "Loa",
+    "take_over": "Dùng ở thẻ này",
+    "title": "Trang thử nghiệm điện thoại web",
+    "transfer": "Chuyển",
+    "transfer_to": "Chuyển tới",
+    "unknown_caller": "Người gọi không xác định"
   }
 }

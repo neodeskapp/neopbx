@@ -346,12 +346,12 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| CLI-01 | Web caller | planned | 2 |  |  |
+| CLI-01 | Web caller | planned | 2 | `e2e:the browser calls a phone and both hear each other`<br>`e2e:a phone calls the browser and both hear each other`<br>`go:TestTheSIPSocketFollowsTheSession`<br>`e2e:two tabs: only one registers and rings, the other takes over when it closes` | The softphone core, the SIP socket and the browser call tests are built; the pages come next. |
 | CLI-02 | Install the web caller as an app | planned | 2 |  |  |
 | CLI-03 | Login | planned | 2 |  |  |
 | CLI-04 | Team view | planned | 2 |  |  |
 | CLI-05 | Dialer | planned | 2 |  |  |
-| CLI-06 | In-call actions | planned | 2 |  |  |
+| CLI-06 | In-call actions | planned | 2 | `e2e:the browser holds and resumes, and so does the phone`<br>`e2e:keys go both ways: RFC 4733 from the browser, tones from the phone`<br>`e2e:mute sends silence`<br>`web:a blind transfer refers the call and ends it as transferred` | Hold, switch, mute, keys and transfers are in the softphone core; the call controls page comes next. |
 | CLI-07 | Pop-out dialer | planned | 2 |  |  |
 | CLI-08 | BLF panel | planned | 2 |  |  |
 | CLI-09 | Call history | planned | 2 |  |  |

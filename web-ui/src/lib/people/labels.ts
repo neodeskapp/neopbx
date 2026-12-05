@@ -187,7 +187,8 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	settings: 'audit.area_settings',
 	setup: 'audit.area_setup',
 	token: 'audit.area_token',
-	trunk: 'audit.area_trunk'
+	trunk: 'audit.area_trunk',
+	webcaller: 'audit.area_webcaller'
 };
 
 /** How an audit entry came in */

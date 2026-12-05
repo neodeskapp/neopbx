@@ -46,8 +46,10 @@ func TestIPv6AddsATransportPerListenerWithoutNAT(t *testing.T) {
 	if got := transports[DeviceEndpoint("d2b3")]; len(got) != 0 {
 		t.Errorf("a TLS device is pinned to %v", got)
 	}
-	if got := transports[DeviceEndpoint("w9c8")]; !reflect.DeepEqual(got, []string{TransportName(TransportWS)}) {
-		t.Errorf("the web caller's transport %v", got)
+	// A web caller is reached over the WebSocket it registered on, so it
+	// names no transport with IPv6 either
+	if got := transports[DeviceEndpoint("w9c8")]; len(got) != 0 {
+		t.Errorf("the web caller is pinned to %v", got)
 	}
 	for ep, v := range endpointOptions(t, files[FilePJSIPDevices], "rtp_ipv6") {
 		if !reflect.DeepEqual(v, []string{"yes"}) {

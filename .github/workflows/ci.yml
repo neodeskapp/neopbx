@@ -377,6 +377,96 @@ jobs:
           NEOPBX_ASTERISK_IMAGE: neopbx-asterisk:dev
         run: .github/test-stack/run.sh
 
+  # The web caller in Chromium against a real Asterisk: the browser call
+  # specs (web-ui/e2e/calls) run in a Playwright container on the
+  # sandbox's internal network, with the engine, the console and the phone
+  # farm in the test process (docs/web-caller.md)
+  browser-calls:
+    name: browser calls through Asterisk
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: web-ui/package-lock.json
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull the Asterisk image
+        id: pull
+        run: |
+          . docker/asterisk/versions.env
+          image=$(docker/asterisk/ref.sh --image)
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "ref=$(docker/asterisk/ref.sh)" >> "$GITHUB_OUTPUT"
+          echo "version=$ASTERISK_VERSION" >> "$GITHUB_OUTPUT"
+          if docker pull --quiet "$image"; then
+            echo "pulled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pulled=false" >> "$GITHUB_OUTPUT"
+            echo "The registry has no $image yet; building it."
+          fi
+
+      - if: steps.pull.outputs.pulled != 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Build the Asterisk image
+        if: steps.pull.outputs.pulled != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: image
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.pull.outputs.image }}
+          build-args: |
+            RECIPE_REF=${{ steps.pull.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.pull.outputs.version }}
+          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
+
+      - name: Tag the image for the tests
+        run: docker/asterisk/get.sh
+
+      # The kit build keeps the web caller's test page (/dev/web-caller)
+      - name: Install the web app's packages and build it with the test pages
+        working-directory: web-ui
+        run: |
+          npx -y npm@11.6.2 ci --no-audit --no-fund
+          NEOPBX_KIT=1 npm run build
+
+      - name: Pull the Playwright image of the pinned version
+        run: docker pull --quiet "mcr.microsoft.com/playwright:v$(node -p "require('./web-ui/node_modules/@playwright/test/package.json').version")-noble"
+
+      - name: go vet with the browsercalls tag
+        working-directory: neopbx-server
+        run: go vet -tags browsercalls ./calls/...
+
+      - name: Calls between Chromium and the phone farm
+        working-directory: neopbx-server
+        env:
+          NEOPBX_ASTERISK_IMAGE: neopbx-asterisk:dev
+        run: go test -tags browsercalls -count=1 -timeout 20m -v ./calls/browsercalls/
+
   # The console in Chromium: the kit and the console pages against the
   # fixture server, then every flow against seeded servers of the test stack (docs/test-stack.md),
   # built once from this commit with the web app embedded
@@ -700,7 +790,7 @@ jobs:
         run: install/test/native-container.sh "${{ matrix.system }}" dist/first dist/second
 
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, contract, e2e, install-checks, install, native-install]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest
