@@ -178,3 +178,53 @@ export async function freshTotp(secret: string): Promise<string> {
 		await new Promise((done) => setTimeout(done, left + 50));
 	}
 }
+
+/** A mail the test stack's server wrote into its folder (NEOPBX_MAIL_SINK_DIR) */
+export interface SinkMail {
+	kind: string;
+	from: string;
+	to: string;
+	language: string;
+	subject: string;
+	text: string;
+	html: string;
+	sent_at: string;
+}
+
+/**
+ * The folder the test stack's server writes its mails to: E2E_MAIL_DIR,
+ * else mail/ next to E2E_SECRETS_DIR (.github/test-stack/up.sh makes both)
+ */
+export function mailDir(): string {
+	if (process.env.E2E_MAIL_DIR) return process.env.E2E_MAIL_DIR;
+	const secrets = process.env.E2E_SECRETS_DIR ?? '';
+	return secrets ? path.join(path.dirname(secrets), 'mail') : '';
+}
+
+/** Every mail the server sent so far, oldest first */
+export function readMails(dir = mailDir()): SinkMail[] {
+	if (!dir || !fs.existsSync(dir)) return [];
+	return fs
+		.readdirSync(dir)
+		.filter((f) => f.endsWith('.json') && !f.startsWith('.'))
+		.sort()
+		.map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) as SinkMail);
+}
+
+/** Waits up to timeout for a mail that fits; throws when none comes */
+export async function waitForMail(fits: (m: SinkMail) => boolean, timeout = 20_000): Promise<SinkMail> {
+	const end = Date.now() + timeout;
+	for (;;) {
+		const found = readMails().find(fits);
+		if (found) return found;
+		if (Date.now() > end) throw new Error(`no such mail in ${mailDir()} after ${timeout} ms`);
+		await new Promise((r) => setTimeout(r, 250));
+	}
+}
+
+/** The set-password link in a mail's text */
+export function linkIn(m: SinkMail): string {
+	const found = /https?:\/\/\S+\/set-password#[0-9a-f]{64}/.exec(m.text);
+	if (!found) throw new Error(`no password link in the ${m.kind} mail`);
+	return found[0];
+}

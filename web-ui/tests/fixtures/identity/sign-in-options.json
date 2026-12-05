@@ -1,0 +1,12 @@
+{
+	"success": true,
+	"data": {
+		"providers": [
+			{
+				"id": "1",
+				"name": "Fernhill Login"
+			}
+		],
+		"directory": true
+	}
+}

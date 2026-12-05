@@ -144,7 +144,7 @@
 	{onclose}
 >
 	{#if created}
-		<PasswordLinkView link={created.link} name={created.user.display_name} />
+		<PasswordLinkView link={created.link} name={created.user.display_name} email={created.user.email} />
 	{:else}
 		<form id={form.id} onsubmit={form.onsubmit} novalidate>
 			{#if adding}

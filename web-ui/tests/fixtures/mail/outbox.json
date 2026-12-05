@@ -1,0 +1,46 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "3",
+				"kind": "test",
+				"recipient": "it@fernhill.example",
+				"subject": "Test mail from NeoPBX",
+				"status": "failed",
+				"attempts": 8,
+				"last_error": "550 5.1.1 no such user here",
+				"created_at": "2026-12-05T10:02:00.000Z",
+				"next_attempt_at": null,
+				"sent_at": null
+			},
+			{
+				"id": "2",
+				"kind": "password_reset",
+				"recipient": "ben.schulz@fernhill.example",
+				"subject": "Reset your password",
+				"status": "pending",
+				"attempts": 1,
+				"last_error": "451 4.3.0 try again later",
+				"created_at": "2026-12-05T10:01:00.000Z",
+				"next_attempt_at": "2026-12-05T10:02:00.000Z",
+				"sent_at": null
+			},
+			{
+				"id": "1",
+				"kind": "welcome",
+				"recipient": "lea.brandt@fernhill.example",
+				"subject": "Your NeoPBX account",
+				"status": "sent",
+				"attempts": 1,
+				"last_error": "",
+				"created_at": "2026-12-05T10:00:00.000Z",
+				"next_attempt_at": null,
+				"sent_at": "2026-12-05T10:00:01.000Z"
+			}
+		],
+		"total": 3,
+		"limit": 50,
+		"offset": 0
+	}
+}

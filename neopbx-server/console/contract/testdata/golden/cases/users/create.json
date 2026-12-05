@@ -132,6 +132,7 @@
      "data": {
       "password_link": {
        "expires_at": "<time>",
+       "mail_queued": true,
        "url": "{secret:link}"
       },
       "user": {
@@ -144,6 +145,8 @@
        "formats": "",
        "has_password": false,
        "id": "{user}",
+       "identity_provider_id": "",
+       "identity_provider_name": "",
        "identity_source": "local",
        "language": "",
        "last_name": "Weiss",
