@@ -1,0 +1,345 @@
+package mail_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	stdmail "net/mail"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"mime"
+	"mime/multipart"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/mail/mailtest"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+)
+
+func sealer(t *testing.T) *auth.Sealer {
+	t.Helper()
+	s, err := auth.NewSealer("0123456789abcdef0123456789abcdef")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+func migrated(t *testing.T, db *store.DB) *store.DB {
+	t.Helper()
+	if _, err := db.Migrate(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+
+func TestMailSettingsCheckRefusesWhatCannotWork(t *testing.T) {
+	good := mail.Settings{Host: "smtp.fernhill-it.example", Security: mail.SecurityStartTLS, Username: "pbx", Password: "pw", FromAddress: "pbx@fernhill-it.example"}
+	if s, err := mail.Check(good); err != nil || s.Port != 587 {
+		t.Fatalf("good settings: %+v %v", s, err)
+	}
+	if s, _ := mail.Check(mail.Settings{Host: "smtp.example.com", Security: mail.SecurityTLS, FromAddress: "a@example.com"}); s.Port != 465 {
+		t.Fatalf("TLS default port %d, want 465", s.Port)
+	}
+	cases := []struct {
+		name string
+		edit func(*mail.Settings)
+		want error
+	}{
+		{"bad host", func(s *mail.Settings) { s.Host = "smtp example" }, mail.ErrHost},
+		{"bad port", func(s *mail.Settings) { s.Port = 70000 }, mail.ErrPort},
+		{"bad security", func(s *mail.Settings) { s.Security = "ssl3" }, mail.ErrSecurity},
+		{"password without TLS", func(s *mail.Settings) { s.Security = mail.SecurityNone }, mail.ErrPlainPW},
+		{"bad sender", func(s *mail.Settings) { s.FromAddress = "Fernhill <pbx@fernhill-it.example>" }, mail.ErrFrom},
+		{"sender name with a line break", func(s *mail.Settings) { s.FromName = "PBX\r\nBcc: x@example.com" }, mail.ErrFromName},
+		{"unknown notice", func(s *mail.Settings) { s.Off = []string{"everything"} }, mail.ErrNotice},
+	}
+	for _, c := range cases {
+		s := good
+		c.edit(&s)
+		if _, err := mail.Check(s); !errors.Is(err, c.want) {
+			t.Errorf("%s: %v, want %v", c.name, err, c.want)
+		}
+	}
+	if s, err := mail.Check(mail.Settings{}); err != nil || s.Configured() {
+		t.Fatalf("empty settings turn mail off: %+v %v", s, err)
+	}
+}
+
+func TestMailSettingsKeepThePasswordSealed(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		migrated(t, db)
+		ctx := context.Background()
+		sl := sealer(t)
+		in := mail.Settings{Host: "smtp.fernhill-it.example", Port: 587, Security: mail.SecurityStartTLS, Username: "pbx",
+			Password: "very secret words", FromAddress: "pbx@fernhill-it.example", Off: []string{mail.NoticeTokenCreated}}
+		if err := mail.Store(ctx, db, sl, in, time.Now()); err != nil {
+			t.Fatal(err)
+		}
+		raw, _, err := db.GetConfig(ctx, mail.SettingsKey)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(raw, "very secret words") {
+			t.Fatalf("the stored row holds the password in plain text: %s", raw)
+		}
+		out, err := mail.Load(ctx, db, sl)
+		if err != nil || out.Password != "very secret words" || out.NoticeOn(mail.NoticeTokenCreated) || !out.NoticeOn(mail.NoticeNewSignIn) {
+			t.Fatalf("read back %+v %v", out, err)
+		}
+	})
+}
+
+func TestMailBuildHasBothPartsAndTheLogo(t *testing.T) {
+	raw, err := mail.Build(mail.Message{
+		From: stdmail.Address{Name: "Fernhill IT Telefonanlage", Address: "pbx@fernhill-it.example"}, To: "clara@fernhill-it.example",
+		Lang: "de", Subject: "Dein Konto bei NeoPBX\r\nBcc: evil@example.com", Text: "Hallo Clara,\nwillkommen.", HTML: "<p>Hallo Clara</p>",
+		Inline: []mail.Inline{{ContentID: "logo@neopbx", ContentType: "image/png", Name: "neopbx.png", Data: []byte("png bytes")}},
+	}, time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg, err := stdmail.ReadMessage(strings.NewReader(string(raw)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if msg.Header.Get("Bcc") != "" {
+		t.Fatal("a line break in the subject added a header")
+	}
+	subject, _ := new(mime.WordDecoder).DecodeHeader(msg.Header.Get("Subject"))
+	if subject != "Dein Konto bei NeoPBX Bcc: evil@example.com" {
+		t.Fatalf("subject %q", subject)
+	}
+	if msg.Header.Get("Content-Language") != "de" || msg.Header.Get("Auto-Submitted") != "auto-generated" {
+		t.Fatalf("headers %v", msg.Header)
+	}
+	_, params, err := mime.ParseMediaType(msg.Header.Get("Content-Type"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := multipart.NewReader(msg.Body, params["boundary"])
+	var kinds []string
+	for {
+		p, err := r.NextPart()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		ct, sub, _ := mime.ParseMediaType(p.Header.Get("Content-Type"))
+		kinds = append(kinds, ct)
+		if ct == "text/plain" {
+			body, _ := io.ReadAll(p)
+			if !strings.Contains(string(body), "willkommen") {
+				t.Fatalf("text part %q", body)
+			}
+		}
+		if ct == "multipart/related" {
+			rr := multipart.NewReader(p, sub["boundary"])
+			for {
+				q, err := rr.NextPart()
+				if err == io.EOF {
+					break
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+				kinds = append(kinds, q.Header.Get("Content-Type")+" "+q.Header.Get("Content-ID"))
+			}
+		}
+	}
+	want := "text/plain|multipart/related|text/html; charset=utf-8 |image/png <logo@neopbx>"
+	if got := strings.Join(kinds, "|"); got != want {
+		t.Fatalf("parts %q, want %q", got, want)
+	}
+	if _, err := mail.Build(mail.Message{From: stdmail.Address{Address: "pbx@fernhill-it.example"}, To: "a@example.com\r\nBcc: b@example.com"}, time.Now()); err == nil {
+		t.Fatal("a recipient with a line break was taken")
+	}
+}
+
+func smtpSettings(srv *mailtest.Server, security string) mail.Settings {
+	return mail.Settings{Host: srv.Host, Port: srv.Port, Security: security, Username: "pbx", Password: "relay password",
+		FromAddress: "pbx@fernhill-it.example", FromName: "Fernhill IT"}
+}
+
+func TestMailSMTPSendsOverStartTLSWithTheLogin(t *testing.T) {
+	srv := mailtest.Start(t, mailtest.Options{User: "pbx", Password: "relay password"})
+	tr := &mail.SMTP{RootCAs: srv.Roots, HelloName: "pbx.test"}
+	set := smtpSettings(srv, mail.SecurityStartTLS)
+	m := mail.Message{From: stdmail.Address{Address: set.FromAddress}, To: "ben@fernhill-it.example", Subject: "Test", Text: "hello"}
+	raw, _ := mail.Build(m, time.Now())
+	if err := tr.Send(context.Background(), set, m, raw); err != nil {
+		t.Fatal(err)
+	}
+	got := srv.Mails()
+	if len(got) != 1 || !got[0].TLS || got[0].User != "pbx" || got[0].To[0] != "ben@fernhill-it.example" || got[0].From != set.FromAddress {
+		t.Fatalf("mails %+v", got)
+	}
+	set.Password = "wrong"
+	if err := tr.Send(context.Background(), set, m, raw); err == nil {
+		t.Fatal("a wrong password was taken")
+	}
+}
+
+func TestMailSMTPSpeaksTLSFromTheFirstByte(t *testing.T) {
+	srv := mailtest.Start(t, mailtest.Options{ImplicitTLS: true})
+	set := smtpSettings(srv, mail.SecurityTLS)
+	set.Username, set.Password = "", ""
+	m := mail.Message{From: stdmail.Address{Address: set.FromAddress}, To: "ben@fernhill-it.example", Text: "hello"}
+	raw, _ := mail.Build(m, time.Now())
+	if err := (&mail.SMTP{RootCAs: srv.Roots}).Send(context.Background(), set, m, raw); err != nil {
+		t.Fatal(err)
+	}
+	if got := srv.Mails(); len(got) != 1 || !got[0].TLS {
+		t.Fatalf("mails %+v", got)
+	}
+}
+
+func TestMailSMTPChecksTheCertificateAndRefusesWithoutStartTLS(t *testing.T) {
+	srv := mailtest.Start(t, mailtest.Options{})
+	set := smtpSettings(srv, mail.SecurityStartTLS)
+	set.Username = ""
+	m := mail.Message{From: stdmail.Address{Address: set.FromAddress}, To: "ben@fernhill-it.example", Text: "hello"}
+	raw, _ := mail.Build(m, time.Now())
+	// The system's roots do not know the test certificate
+	if err := (&mail.SMTP{}).Send(context.Background(), set, m, raw); err == nil {
+		t.Fatal("a certificate nobody vouches for was taken")
+	}
+	plain := mailtest.Start(t, mailtest.Options{NoStartTLS: true})
+	set = smtpSettings(plain, mail.SecurityStartTLS)
+	if err := (&mail.SMTP{RootCAs: plain.Roots}).Send(context.Background(), set, m, raw); !errors.Is(err, mail.ErrNoStartTLS) {
+		t.Fatalf("a server without STARTTLS: %v", err)
+	}
+	if len(plain.Mails()) != 0 {
+		t.Fatal("the mail went over a connection without TLS")
+	}
+}
+
+func TestMailSMTPRefusesLinkLocalRelays(t *testing.T) {
+	set := mail.Settings{Host: "169.254.169.254", Port: 25, Security: mail.SecurityNone, FromAddress: "pbx@fernhill-it.example"}
+	m := mail.Message{From: stdmail.Address{Address: set.FromAddress}, To: "ben@fernhill-it.example"}
+	raw, _ := mail.Build(m, time.Now())
+	if err := (&mail.SMTP{}).Send(context.Background(), set, m, raw); !errors.Is(err, mail.ErrRelayRefused) {
+		t.Fatalf("link-local relay: %v", err)
+	}
+}
+
+// flaky fails the first n sends.
+type flaky struct {
+	mu   sync.Mutex
+	fail int
+	sent []mail.Message
+}
+
+func (f *flaky) Send(_ context.Context, _ mail.Settings, m mail.Message, _ []byte) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.fail > 0 {
+		f.fail--
+		return errors.New("451 4.3.0 try again later")
+	}
+	f.sent = append(f.sent, m)
+	return nil
+}
+
+func TestMailQueueRetriesAndSurvivesARestart(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		migrated(t, db)
+		ctx := context.Background()
+		sl := sealer(t)
+		now := time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC)
+		clock := func() time.Time { return now }
+		if err := mail.Store(ctx, db, sl, mail.Settings{Host: "smtp.fernhill-it.example", Port: 587, Security: mail.SecurityStartTLS,
+			FromAddress: "pbx@fernhill-it.example"}, now); err != nil {
+			t.Fatal(err)
+		}
+		tr := &flaky{fail: 2}
+		first := mail.New(mail.Options{Store: db, Sealer: sl, Transport: tr, Now: clock})
+		if err := first.Enqueue(ctx, db, mail.Mail{Kind: "welcome", To: "lea@fernhill-it.example", Lang: "de", Subject: "Willkommen",
+			Text: "link https://pbx.fernhill-it.example/set-password#secret-token", HTML: "<p>x</p>"}); err != nil {
+			t.Fatal(err)
+		}
+		var body string
+		if err := db.QueryRow(ctx, `SELECT body FROM mail_queue`).Scan(&body); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(body, "secret-token") {
+			t.Fatal("the waiting mail's body is stored in plain text")
+		}
+		if n, _ := first.RunOnce(ctx); n != 1 || len(tr.sent) != 0 {
+			t.Fatalf("first try: %d tried, %d sent", n, len(tr.sent))
+		}
+		// Not due again before its wait is over
+		if n, _ := first.RunOnce(ctx); n != 0 {
+			t.Fatalf("tried again at once: %d", n)
+		}
+		// A new process on the same store takes over the row
+		now = now.Add(time.Minute)
+		second := mail.New(mail.Options{Store: db, Sealer: sl, Transport: tr, Now: clock})
+		second.RunOnce(ctx)
+		now = now.Add(5 * time.Minute)
+		second.RunOnce(ctx)
+		if len(tr.sent) != 1 || tr.sent[0].Subject != "Willkommen" || !strings.Contains(tr.sent[0].Text, "secret-token") {
+			t.Fatalf("sent %+v", tr.sent)
+		}
+		list, total, err := second.Outbox(ctx, 10, 0)
+		if err != nil || total != 1 || list[0].Status != mail.StatusSent || list[0].Attempts != 3 || list[0].SentAt == nil {
+			t.Fatalf("outbox %+v %d %v", list, total, err)
+		}
+		if err := db.QueryRow(ctx, `SELECT body FROM mail_queue`).Scan(&body); err != nil || body != "" {
+			t.Fatalf("the sent mail keeps its body: %q %v", body, err)
+		}
+	})
+}
+
+func TestMailQueueGivesUpAfterMaxAttempts(t *testing.T) {
+	db := migrated(t, storetest.SQLite(t))
+	ctx := context.Background()
+	sl := sealer(t)
+	now := time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC)
+	_ = mail.Store(ctx, db, sl, mail.Settings{Host: "smtp.fernhill-it.example", Port: 587, Security: mail.SecurityStartTLS, FromAddress: "pbx@fernhill-it.example"}, now)
+	tr := &flaky{fail: 1000}
+	svc := mail.New(mail.Options{Store: db, Sealer: sl, Transport: tr, Now: func() time.Time { return now }})
+	_ = svc.Enqueue(ctx, db, mail.Mail{Kind: "test", To: "lea@fernhill-it.example", Subject: "s", Text: "t"})
+	for range mail.MaxAttempts + 3 {
+		svc.RunOnce(ctx)
+		now = now.Add(4 * time.Hour)
+	}
+	list, _, _ := svc.Outbox(ctx, 10, 0)
+	if list[0].Status != mail.StatusFailed || list[0].Attempts != mail.MaxAttempts || !strings.Contains(list[0].LastError, "try again later") {
+		t.Fatalf("outbox %+v", list[0])
+	}
+}
+
+func TestMailSinkWritesEveryMailAsAFile(t *testing.T) {
+	db := migrated(t, storetest.SQLite(t))
+	ctx := context.Background()
+	sl := sealer(t)
+	dir := t.TempDir()
+	_ = mail.Store(ctx, db, sl, mail.Settings{Host: "smtp.fernhill-it.example", Port: 587, Security: mail.SecurityStartTLS, FromAddress: "pbx@fernhill-it.example"}, time.Now())
+	svc := mail.New(mail.Options{Store: db, Sealer: sl, Transport: &mail.Sink{Dir: dir}})
+	if !svc.SinkMode() {
+		t.Fatal("not in sink mode")
+	}
+	_ = svc.Enqueue(ctx, db, mail.Mail{Kind: "password_reset", To: "ben@fernhill-it.example", Lang: "en", Subject: "Reset", Text: "link", HTML: "<p>link</p>"})
+	if _, err := svc.RunOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+	files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
+	if len(files) != 1 {
+		t.Fatalf("files %v", files)
+	}
+	raw, _ := os.ReadFile(files[0])
+	var got mail.SinkMail
+	if err := json.Unmarshal(raw, &got); err != nil || got.Kind != "password_reset" || got.To != "ben@fernhill-it.example" || got.Text != "link" {
+		t.Fatalf("sink file %s %v", raw, err)
+	}
+}

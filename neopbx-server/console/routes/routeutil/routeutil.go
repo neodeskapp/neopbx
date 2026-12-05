@@ -10,6 +10,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/passkeys"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 )
 
@@ -66,4 +67,29 @@ func Pointer(t httpx.Time) *httpx.Time {
 		return nil
 	}
 	return &t
+}
+
+// BaseURL is the console's address for links in mails: the public URL
+// when one is set (NEOPBX_PUBLIC_URL or the saved setting), else the
+// request's scheme and host as the trusted proxy rules read them.
+func BaseURL(r *http.Request, publicURL string) string {
+	if publicURL != "" {
+		return publicURL
+	}
+	scheme := "http"
+	if kit.Secure(r) {
+		scheme = "https"
+	}
+	return scheme + "://" + kit.Host(r)
+}
+
+// PasskeyRP is the relying party of passkeys for the request's page: its
+// scheme and host as the trusted proxy rules read them, bound to the
+// public URL's host when one is set.
+func PasskeyRP(r *http.Request, publicURL string) (passkeys.RP, error) {
+	scheme := "http"
+	if kit.Secure(r) {
+		scheme = "https"
+	}
+	return passkeys.RelyingParty(scheme+"://"+kit.Host(r), publicURL, "NeoPBX")
 }

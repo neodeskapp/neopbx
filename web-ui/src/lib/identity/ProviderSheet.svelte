@@ -1,0 +1,421 @@
+<!--
+  Add or change an OpenID Connect provider (integration.edit): what the
+  provider gave (issuer, client ID and secret), the callback address to
+  register there, who gets an account and how a person's groups become
+  roles, and under Advanced the scopes, PKCE, claims, typed endpoints and
+  the private networks the server may reach the provider in.
+
+  The client secret is write-only: the server only says whether one is
+  stored. Typing one replaces it; Remove the stored secret sends ''.
+  Test discovery reads the issuer's discovery document and keys with the
+  values on the sheet, saved or not. Saving asks for the password again
+  when the server wants a step-up (withStepUp, StepUpHost on the page).
+-->
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import { ApiError } from '#lib/api/client.ts';
+	import {
+		createOidcProvider,
+		discoverOidc,
+		updateOidcProvider,
+		type OidcProvider
+	} from '#lib/api/identity.ts';
+	import { formatNumber } from '#lib/i18n/format.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import Disclosure from '#lib/ui/Disclosure.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import FormSection from '#lib/ui/FormSection.svelte';
+	import FormStatus from '#lib/ui/FormStatus.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import Sheet from '#lib/ui/Sheet.svelte';
+	import Switch from '#lib/ui/Switch.svelte';
+	import ValueCopy from '#lib/ui/ValueCopy.svelte';
+	import ListEditor from '#lib/ui/settings/ListEditor.svelte';
+	import { FormError, createForm } from '#lib/ui/form.svelte.ts';
+	import { ICONS } from '#lib/util/display.ts';
+	import GroupMapEditor from './GroupMapEditor.svelte';
+	import { choices } from './choices.svelte.ts';
+	import {
+		fieldOfCode,
+		networkProblem,
+		providerBody,
+		providerProblems,
+		providerValues,
+		type ProviderValues
+	} from './identity.ts';
+
+	interface Props {
+		/** The provider to change; null adds one */
+		provider: OidcProvider | null;
+		onclose: () => void;
+		onsaved: (p: OidcProvider) => void;
+	}
+
+	let { provider, onclose, onsaved }: Props = $props();
+
+	const editing = untrack(() => provider);
+	const loaded = editing ? providerValues(editing, '') : null;
+	const callback = editing?.redirect_url ?? `${location.origin}/api/auth/oidc/callback`;
+
+	const form = createForm<ProviderValues>({
+		initial: providerValues(editing, ''),
+		validate: (v) => {
+			const out: Record<string, string> = {};
+			for (const [field, key] of Object.entries(providerProblems(v))) if (key) out[field] = t(key);
+			return out;
+		},
+		submit: async (v) => {
+			const body = providerBody(v, loaded, choices.systemRoles);
+			try {
+				const saved = await withStepUp(() =>
+					editing ? updateOidcProvider(editing.id, body) : createOidcProvider(body)
+				);
+				onsaved(saved);
+				onclose();
+			} catch (err) {
+				const message = failureText(err, t('identity.save_failed'));
+				if (message === null) return;
+				const field = err instanceof ApiError ? fieldOfCode(err.code ?? undefined) : null;
+				throw new FormError(message, field ?? undefined);
+			}
+		}
+	});
+
+	let ready = $state(choices.loaded);
+	let loadError = $state('');
+	$effect(() => {
+		if (choices.loaded) return;
+		untrack(() =>
+			choices.load().then(
+				() => {
+					if (!editing && !form.values.default_department_id)
+						form.values.default_department_id = choices.defaultDepartment;
+					ready = true;
+				},
+				(err: unknown) => (loadError = failureText(err, t('identity.load_failed')) ?? '')
+			)
+		);
+	});
+	$effect(() => {
+		if (ready && !editing && !form.values.default_department_id)
+			untrack(() => (form.values.default_department_id = choices.defaultDepartment));
+	});
+
+	let test = $state<{ message: string; tone: 'neutral' | 'ok' | 'error' }>({ message: '', tone: 'neutral' });
+	let testing = $state(false);
+
+	async function runTest() {
+		if (testing) return;
+		const v = form.values;
+		if (!v.issuer_url.trim()) {
+			test = { message: t('identity.url_required'), tone: 'error' };
+			document.getElementById('provider-issuer')?.focus();
+			return;
+		}
+		testing = true;
+		test = { message: t('identity.testing'), tone: 'neutral' };
+		try {
+			const r = await discoverOidc({
+				issuer_url: v.issuer_url.trim(),
+				allowed_networks: v.allowed_networks.map((n) => n.trim()).filter(Boolean),
+				authorization_url: v.authorization_url.trim(),
+				token_url: v.token_url.trim(),
+				userinfo_url: v.userinfo_url.trim(),
+				jwks_url: v.jwks_url.trim(),
+				end_session_url: v.end_session_url.trim()
+			});
+			test = {
+				message: t('identity.discovery_ok', { keys: formatNumber(r.signing_keys), issuer: r.issuer }),
+				tone: 'ok'
+			};
+		} catch (err) {
+			test = { message: failureText(err, t('identity.discovery_failed')) ?? '', tone: 'error' };
+		} finally {
+			testing = false;
+		}
+	}
+</script>
+
+<Sheet
+	class="provider-sheet"
+	wide
+	title={editing ? t('identity.edit_provider') : t('identity.add_provider')}
+	subtitle={editing?.name}
+	status={form.status.message}
+	statusTone={form.status.state === 'error' ? 'error' : 'neutral'}
+	beforeclose={() => !form.busy}
+	{onclose}
+>
+	<form id={form.id} onsubmit={form.onsubmit} novalidate>
+		<FormSection title={t('identity.section_provider')}>
+			<p class="note">{t('identity.provider_note')}</p>
+			<Field label={t('identity.name')} hint={t('identity.name_hint')} error={form.errors.name} required>
+				{#snippet children(f)}<Input
+						{...f}
+						data-autofocus
+						maxlength={80}
+						bind:value={form.values.name}
+					/>{/snippet}
+			</Field>
+			<Field
+				id="provider-issuer"
+				label={t('identity.issuer_url')}
+				hint={t('identity.issuer_hint')}
+				error={form.errors.issuer_url}
+				required
+			>
+				{#snippet children(f)}<Input
+						{...f}
+						type="url"
+						inputmode="url"
+						class="mono"
+						spellcheck={false}
+						autocomplete="off"
+						bind:value={form.values.issuer_url}
+					/>{/snippet}
+			</Field>
+			<div class="test-line">
+				<Button size="sm" icon={ICONS.refresh} busy={testing} onclick={() => void runTest()}
+					>{t('identity.test_discovery')}</Button
+				>
+				<FormStatus message={test.message} tone={test.tone} />
+			</div>
+			<Field label={t('identity.client_id')} error={form.errors.client_id} required>
+				{#snippet children(f)}<Input
+						{...f}
+						class="mono"
+						spellcheck={false}
+						autocomplete="off"
+						bind:value={form.values.client_id}
+					/>{/snippet}
+			</Field>
+			<Field
+				label={t('identity.client_secret')}
+				hint={editing?.client_secret_set ? t('identity.secret_set_hint') : t('identity.secret_hint')}
+			>
+				{#snippet children(f)}<Input
+						{...f}
+						type="password"
+						autocomplete="new-password"
+						disabled={form.values.remove_secret}
+						bind:value={form.values.client_secret}
+					/>{/snippet}
+			</Field>
+			{#if editing?.client_secret_set}
+				<Checkbox label={t('identity.remove_secret')} bind:checked={form.values.remove_secret} />
+			{/if}
+			<div class="callback">
+				<span class="callback-label">{t('identity.redirect_url')}</span>
+				<ValueCopy value={callback} label={t('identity.redirect_url')} />
+				<p class="note">{t('identity.redirect_hint')}</p>
+			</div>
+		</FormSection>
+
+		<FormSection title={t('identity.section_accounts')}>
+			<Switch
+				label={t('identity.enabled')}
+				hint={t('identity.enabled_hint')}
+				bind:checked={form.values.enabled}
+			/>
+			<Switch
+				label={t('identity.auto_provision')}
+				hint={t('identity.auto_provision_hint')}
+				bind:checked={form.values.auto_provision}
+			/>
+			<Switch
+				label={t('identity.link_by_email')}
+				hint={t('identity.link_by_email_hint')}
+				bind:checked={form.values.link_by_email}
+			/>
+			<Switch
+				label={t('identity.sign_out_at_provider')}
+				hint={t('identity.sign_out_at_provider_hint')}
+				bind:checked={form.values.sign_out_at_provider}
+			/>
+		</FormSection>
+
+		<FormSection title={t('identity.section_roles')}>
+			<p class="note">{t('identity.roles_note')}</p>
+			{#if loadError}
+				<p class="error" role="alert">{loadError}</p>
+			{:else if ready}
+				<Field
+					label={t('identity.default_department')}
+					error={form.errors.default_department_id}
+					width="medium"
+				>
+					{#snippet children(f)}<Select
+							{...f}
+							options={choices.departmentOptions}
+							bind:value={form.values.default_department_id}
+						/>{/snippet}
+				</Field>
+				<Field
+					label={t('identity.default_role')}
+					hint={t('identity.default_role_hint')}
+					error={form.errors.default_role}
+					width="medium"
+				>
+					{#snippet children(f)}<Select
+							{...f}
+							options={choices.defaultRoles}
+							bind:value={form.values.default_role}
+						/>{/snippet}
+				</Field>
+				<Field
+					label={t('identity.claim_groups')}
+					hint={t('identity.claim_groups_hint')}
+					error={form.errors.claim_groups}
+					width="medium"
+				>
+					{#snippet children(f)}<Input
+							{...f}
+							class="mono"
+							spellcheck={false}
+							bind:value={form.values.claim_groups}
+						/>{/snippet}
+				</Field>
+				<div class="map">
+					<span class="map-label" id="provider-map-label">{t('identity.group_map')}</span>
+					<p class="note" id="provider-map-hint">{t('identity.group_map_hint')}</p>
+					<GroupMapEditor
+						id="provider-map"
+						rows={form.values.group_map}
+						roles={choices.roles}
+						departments={choices.departmentOptions}
+						systemRoles={choices.systemRoles}
+						describedby="provider-map-label provider-map-hint"
+						onchange={(rows) => (form.values.group_map = rows)}
+					/>
+					{#if form.errors.group_map}<p class="error" role="alert">{form.errors.group_map}</p>{/if}
+				</div>
+			{/if}
+		</FormSection>
+
+		<Disclosure title={t('identity.advanced')} level={3}>
+			<div class="advanced">
+				<Field label={t('identity.scopes')} hint={t('identity.scopes_hint')} error={form.errors.scopes}>
+					{#snippet children(f)}<Input
+							{...f}
+							class="mono"
+							spellcheck={false}
+							bind:value={form.values.scopes}
+						/>{/snippet}
+				</Field>
+				<Switch
+					label={t('identity.use_pkce')}
+					hint={t('identity.use_pkce_hint')}
+					bind:checked={form.values.use_pkce}
+				/>
+				{#each [['claim_username', 'identity.claim_username'], ['claim_email', 'identity.claim_email'], ['claim_name', 'identity.claim_name']] as const as [field, label] (field)}
+					<Field label={t(label)} error={form.errors[field]} width="medium">
+						{#snippet children(f)}<Input
+								{...f}
+								class="mono"
+								spellcheck={false}
+								bind:value={form.values[field]}
+							/>{/snippet}
+					</Field>
+				{/each}
+				<p class="note">{t('identity.endpoints_note')}</p>
+				{#each [['authorization_url', 'identity.authorization_url'], ['token_url', 'identity.token_url'], ['userinfo_url', 'identity.userinfo_url'], ['jwks_url', 'identity.jwks_url'], ['end_session_url', 'identity.end_session_url']] as const as [field, label] (field)}
+					<Field label={t(label)} error={form.errors[field]}>
+						{#snippet children(f)}<Input
+								{...f}
+								type="url"
+								inputmode="url"
+								class="mono"
+								spellcheck={false}
+								autocomplete="off"
+								bind:value={form.values[field]}
+							/>{/snippet}
+					</Field>
+				{/each}
+				<div class="map">
+					<span class="map-label" id="provider-networks-label">{t('identity.allowed_networks')}</span>
+					<p class="note" id="provider-networks-hint">{t('identity.allowed_networks_hint')}</p>
+					<ListEditor
+						id="provider-networks"
+						describedby="provider-networks-label provider-networks-hint"
+						items={form.values.allowed_networks}
+						onchange={(items) => (form.values.allowed_networks = items)}
+						itemLabel={(n) => t('identity.network_n', { n: formatNumber(n) })}
+						check={(s) => (networkProblem(s) ? t(networkProblem(s)) : '')}
+						addLabel={t('identity.network_add')}
+					/>
+					{#if form.errors.allowed_networks}<p class="error" role="alert">
+							{form.errors.allowed_networks}
+						</p>{/if}
+				</div>
+			</div>
+		</Disclosure>
+	</form>
+	{#snippet footer()}
+		<Button class="sheet-footer-start" onclick={onclose}>{t('common.cancel')}</Button>
+		<Button variant="primary" type="submit" form={form.id} busy={form.busy}
+			>{editing ? t('identity.save') : t('identity.add')}</Button
+		>
+	{/snippet}
+</Sheet>
+
+<style>
+	.note {
+		margin: 0 0 var(--space-3);
+		max-width: var(--measure);
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+	.error {
+		margin: var(--space-1) 0 0;
+		color: var(--danger);
+		font-size: var(--text-sm);
+	}
+	.test-line {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		margin-block-end: var(--space-4);
+	}
+	.test-line :global(.form-status:empty) {
+		display: none;
+	}
+	.callback {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		margin-block-start: var(--space-3);
+		overflow-wrap: anywhere;
+	}
+	.callback-label,
+	.map-label {
+		font-weight: 600;
+	}
+	.callback .note {
+		margin: 0;
+	}
+	.map {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		margin-block-start: var(--space-3);
+	}
+	.map .note {
+		margin: 0 0 var(--space-2);
+	}
+	.advanced {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+		padding-block: var(--space-3);
+	}
+	@media (pointer: coarse) {
+		.test-line :global(.btn) {
+			min-height: 44px;
+		}
+	}
+</style>

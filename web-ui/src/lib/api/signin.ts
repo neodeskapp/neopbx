@@ -11,6 +11,7 @@
 
 import * as v from 'valibot';
 import { Ok, api, wrapped } from './client.ts';
+import { PasskeyOptions, browserGet } from './passkeys.ts';
 
 /** GET /api/auth/state */
 export const AuthState = v.object({
@@ -18,7 +19,11 @@ export const AuthState = v.object({
 	signed_in: v.boolean(),
 	/** The session must set up a second factor before anything else */
 	must_enrol: v.boolean(),
-	csrf_token: v.string()
+	csrf_token: v.string(),
+	/** The server can send mail: the page offers "Forgot password" */
+	password_reset: v.boolean(),
+	/** The page may offer a sign-in with a passkey */
+	passkey_sign_in: v.boolean()
 });
 export type AuthState = v.InferOutput<typeof AuthState>;
 
@@ -32,7 +37,7 @@ export const LoginResult = v.object({
 	second_factor_required: v.boolean(),
 	/** Sent back with the code when a second factor is required; '' otherwise */
 	challenge: v.string(),
-	/** What the second step takes: "totp", "recovery_code" */
+	/** What the second step takes: "totp", "passkey", "recovery_code" */
 	methods: v.array(v.string()),
 	/** The server requires a second factor and the account has none: it sets one up first */
 	must_enrol: v.boolean(),
@@ -81,8 +86,39 @@ export function runSetup(input: SetupInput): Promise<SetupDone> {
 	return api(wrapped(SetupDone), '/api/setup', { method: 'POST', body: input, allowAnonymous: true });
 }
 
+/**
+ * POST /api/auth/passkey/options, then the browser's passkey dialog, then
+ * POST /api/auth/passkey. With a challenge it is the second step of that
+ * sign-in; without one the passkey names the account.
+ */
+export async function signInWithPasskey(
+	input: { challenge?: string; remember?: boolean } = {}
+): Promise<LoginResult> {
+	const step = input.challenge ? { challenge: input.challenge } : {};
+	const { ceremony, options } = await api(wrapped(PasskeyOptions), '/api/auth/passkey/options', {
+		method: 'POST',
+		body: step,
+		allowAnonymous: true
+	});
+	const credential = await browserGet(options);
+	return api(wrapped(LoginResult), '/api/auth/passkey', {
+		method: 'POST',
+		body: { ...step, ceremony, credential, remember: input.remember ?? false },
+		allowAnonymous: true
+	});
+}
+
+/**
+ * POST /api/auth/password-reset: a password link by mail for the account
+ * with this username or address. The answer is the same whether one
+ * exists or not.
+ */
+export function requestPasswordReset(login: string): Promise<unknown> {
+	return api(Ok, '/api/auth/password-reset', { method: 'POST', body: { login }, allowAnonymous: true });
+}
+
 /** GET /api/auth/password-links/{token} */
-export const LinkInfo = v.object({ username: v.string(), display_name: v.string() });
+export const LinkInfo = v.object({ username: v.string(), display_name: v.string(), expires_at: v.string() });
 export type LinkInfo = v.InferOutput<typeof LinkInfo>;
 
 /** Whose password a link sets; 404 link_invalid for an unknown, used or expired link */

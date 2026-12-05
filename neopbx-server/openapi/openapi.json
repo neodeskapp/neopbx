@@ -79,6 +79,16 @@
       "name": "settings",
       "x-displayName": "Settings",
       "description": "The server's settings pages: general, network for calls, and the console's appearance."
+    },
+    {
+      "name": "identity",
+      "x-displayName": "Single sign-on and directory",
+      "description": "Sign-in through OpenID Connect providers and an LDAP directory, and their settings."
+    },
+    {
+      "name": "mail",
+      "x-displayName": "Mail",
+      "description": "The mail settings, the test mail and the outbox of the mail queue."
     }
   ],
   "paths": {
@@ -476,7 +486,7 @@
         "operationId": "signOut",
         "tags": ["auth"],
         "summary": "End this session",
-        "description": "Always answers success and clears the cookie.",
+        "description": "Always answers success and clears the cookie. A session that came through a provider that signs out there too names the provider's sign-out address, where the browser goes next.",
         "security": [],
         "responses": {
           "200": {
@@ -485,10 +495,11 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["success"],
+                  "required": ["success", "data"],
                   "additionalProperties": false,
                   "properties": {
-                    "success": { "const": true }
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/SignedOut" }
                   }
                 }
               }
@@ -656,7 +667,7 @@
         "operationId": "stepUp",
         "tags": ["auth"],
         "summary": "Prove the password (and second factor) again",
-        "description": "Sensitive routes need a step-up within the last five minutes (403 `step_up_required`).",
+        "description": "The password and, when the account has a second factor, a code of it or a passkey's answer. A passkey whose authenticator verified the person (a PIN, a fingerprint) proves both and needs no password.",
         "security": [
           { "session": [] }
         ],
@@ -666,11 +677,23 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["password"],
+                "required": [],
                 "additionalProperties": false,
                 "properties": {
                   "password": { "type": "string" },
-                  "code": { "type": "string" }
+                  "code": { "type": "string" },
+                  "passkey": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["ceremony", "credential"],
+                    "properties": {
+                      "ceremony": { "type": "string", "description": "From POST /api/auth/step-up/passkey." },
+                      "credential": {
+                        "type": "object",
+                        "description": "The authenticator's answer as the browser's PublicKeyCredential.toJSON() gives it, at most 64 KiB."
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -1568,7 +1591,7 @@
         "operationId": "removeMySecondFactor",
         "tags": ["me"],
         "summary": "Turn the own second factor off",
-        "description": "Needs a step-up; refused while a second factor is required.",
+        "description": "Needs a step-up. Turns the authenticator app off; passkeys stay. Without passkeys the second factor is off and the recovery codes go. While the server requires a second factor, a local account keeps its last one (409 `second_factor_required`).",
         "security": [
           { "session": [] }
         ],
@@ -2480,6 +2503,11 @@
                   "console_allow_from": {
                     "type": "array",
                     "items": { "type": "string" }
+                  },
+                  "passkey_sign_in": { "type": "boolean" },
+                  "public_url": {
+                    "type": "string",
+                    "description": "http:// or https:// with a host and no path; empty uses each request's address."
                   }
                 }
               }
@@ -2853,7 +2881,11 @@
                   "first_name": { "type": "string" },
                   "last_name": { "type": "string" },
                   "language": { "type": "string" },
-                  "time_zone": { "type": "string" }
+                  "time_zone": { "type": "string" },
+                  "send_mail": {
+                    "type": "boolean",
+                    "description": "Mails the password link of an account made without a password to its address, when the server can send mail. On unless false."
+                  }
                 }
               }
             }
@@ -3314,7 +3346,7 @@
         "operationId": "createPasswordLink",
         "tags": ["users"],
         "summary": "Make a one-time password link",
-        "description": "Older links of the account end.",
+        "description": "Older links of the account end. With send_mail the link also goes to the account's address; mail_queued in the answer says whether it did.",
         "x-permission": "account.edit",
         "security": [
           { "session": [] },
@@ -3346,11 +3378,27 @@
               }
             }
           },
+          "400": { "$ref": "#/components/responses/Error" },
           "401": { "$ref": "#/components/responses/SignInRequired" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
           "409": { "$ref": "#/components/responses/Error" },
           "429": { "$ref": "#/components/responses/RateLimited" }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "send_mail": { "type": "boolean" }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -3359,7 +3407,7 @@
         "operationId": "removeUserSecondFactor",
         "tags": ["users"],
         "summary": "Turn an account's second factor off",
-        "description": "Needs a step-up.",
+        "description": "Needs a step-up. Turns the authenticator app off and removes every passkey and the recovery codes of the account.",
         "x-permission": "account.edit",
         "security": [
           { "session": [] }
@@ -4690,6 +4738,1427 @@
           }
         }
       }
+    },
+    "/api/settings/mail": {
+      "get": {
+        "operationId": "getMailSettings",
+        "tags": ["mail"],
+        "summary": "Read the mail settings",
+        "description": "The password is never answered; password_set says whether one is stored.",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/MailSettings" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "put": {
+        "operationId": "saveMailSettings",
+        "tags": ["mail"],
+        "summary": "Change the mail settings",
+        "description": "Needs a step-up. A password left out keeps the stored one, an empty one removes it; 400 `mail_password_required` when it is left out while the host, port or user name changes. An empty host turns mail off. The connection is STARTTLS or TLS with the certificate checked; \"none\" refuses a user name.",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "host": { "type": "string" },
+                  "port": {
+                    "type": "integer",
+                    "description": "0 or left out is the security's default: 587, 465 or 25."
+                  },
+                  "security": {
+                    "type": "string",
+                    "enum": ["starttls", "tls", "none"]
+                  },
+                  "username": { "type": "string" },
+                  "password": { "type": "string", "description": "Write-only." },
+                  "from_address": { "type": "string" },
+                  "from_name": { "type": "string" },
+                  "notices": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "new_sign_in": { "type": "boolean" },
+                      "password_changed": { "type": "boolean" },
+                      "second_factor_changed": { "type": "boolean" },
+                      "token_created": { "type": "boolean" }
+                    },
+                    "description": "Which security notices go out. A notice left out is on."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/MailSettings" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/settings/mail/test": {
+      "post": {
+        "operationId": "sendTestMail",
+        "tags": ["mail"],
+        "summary": "Send a test mail now",
+        "description": "Sends at once, outside the queue, to `to` or the caller's own address, and answers the mail server's refusal (502 `mail_test_failed`).",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "to": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/MailTestSent" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/settings/mail/outbox": {
+      "get": {
+        "operationId": "listOutbox",
+        "tags": ["mail"],
+        "summary": "List the mail queue",
+        "description": "Newest first. Rows stay 30 days.",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/OutboxPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/auth/password-reset": {
+      "post": {
+        "operationId": "requestPasswordReset",
+        "tags": ["auth"],
+        "summary": "Ask for a password link by mail",
+        "description": "Needs no sign-in. Every active local account the username or email address fits gets a link by mail that works for an hour, at most one per account in five minutes. The answer is the same whether an account fits or not. The link is built from the console address (server.public_url), never from the request. 409 `mail_not_configured` when the server cannot send mail, 409 `password_reset_unavailable` when no console address is set.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["login"],
+                "additionalProperties": false,
+                "properties": {
+                  "login": { "type": "string", "description": "A username or an email address." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/auth/step-up/passkey": {
+      "post": {
+        "operationId": "stepUpPasskeyOptions",
+        "tags": ["auth"],
+        "summary": "Start a step-up with a passkey",
+        "description": "The options for navigator.credentials.get with the signed-in account's passkeys. 409 `passkey_none_here` when it has none for this address.",
+        "security": [
+          { "session": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PasskeyOptions" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/auth/passkey/options": {
+      "post": {
+        "operationId": "passkeyOptions",
+        "tags": ["auth"],
+        "summary": "Start a sign-in with a passkey",
+        "description": "Needs no sign-in. With `challenge` (from a password sign-in that needs a second factor) the options allow that account's passkeys; without one they ask for any passkey of this site, whose authenticator must verify the person (403 `passkey_sign_in_off` while the setting is off). 409 `passkey_unavailable` at an address passkeys do not work at.",
+        "security": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "challenge": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PasskeyOptions" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/auth/passkey": {
+      "post": {
+        "operationId": "passkeySignIn",
+        "tags": ["auth"],
+        "summary": "Sign in with a passkey",
+        "description": "Needs no sign-in. Takes the authenticator's answer to the options. With `challenge` it is the second step of that sign-in; a wrong answer counts as a wrong code. Without one the passkey's account signs in, under the same lockout as a password. Sets the session cookie.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["ceremony", "credential"],
+                "additionalProperties": false,
+                "properties": {
+                  "ceremony": { "type": "string" },
+                  "credential": {
+                    "type": "object",
+                    "description": "The authenticator's answer as the browser's PublicKeyCredential.toJSON() gives it, at most 64 KiB."
+                  },
+                  "challenge": { "type": "string" },
+                  "remember": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/LoginResult" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/me/passkeys": {
+      "get": {
+        "operationId": "listMyPasskeys",
+        "tags": ["me"],
+        "summary": "List your passkeys",
+        "description": "Oldest first.",
+        "security": [
+          { "session": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PasskeyPage" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "post": {
+        "operationId": "addMyPasskey",
+        "tags": ["me"],
+        "summary": "Add a passkey",
+        "description": "Takes the authenticator's answer to POST /api/me/passkeys/options. The first passkey of an account without a second factor turns it on and answers recovery codes.",
+        "security": [
+          { "session": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["ceremony", "name", "credential"],
+                "additionalProperties": false,
+                "properties": {
+                  "ceremony": { "type": "string" },
+                  "name": { "type": "string", "description": "1 to 64 characters on one line." },
+                  "credential": {
+                    "type": "object",
+                    "description": "The authenticator's answer as the browser's PublicKeyCredential.toJSON() gives it, at most 64 KiB."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PasskeyAdded" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/me/passkeys/options": {
+      "post": {
+        "operationId": "myPasskeyOptions",
+        "tags": ["me"],
+        "summary": "Start adding a passkey",
+        "description": "Needs a step-up: a passkey signs in without a password. The options for navigator.credentials.create, without the account's passkeys so one authenticator is not added twice. 409 `passkey_unavailable` at an address passkeys do not work at, 409 `passkey_limit` at 20 passkeys.",
+        "security": [
+          { "session": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PasskeyOptions" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/me/passkeys/{id}": {
+      "patch": {
+        "operationId": "renameMyPasskey",
+        "tags": ["me"],
+        "summary": "Rename a passkey",
+        "security": [
+          { "session": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The passkey's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Passkey" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "delete": {
+        "operationId": "removeMyPasskey",
+        "tags": ["me"],
+        "summary": "Remove a passkey",
+        "description": "Needs a step-up. Without passkeys and the authenticator app the second factor is off and the recovery codes go; while the server requires a second factor, a local account keeps its last one (409 `second_factor_required`).",
+        "security": [
+          { "session": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The passkey's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/auth/sign-in-options": {
+      "get": {
+        "operationId": "getSignInOptions",
+        "tags": ["identity"],
+        "summary": "What the sign-in page offers besides the password",
+        "description": "The enabled OpenID Connect providers and whether the directory signs people in. No sign-in needed.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/SignInOptions" }
+                  }
+                }
+              }
+            }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/auth/oidc/{id}/start": {
+      "get": {
+        "operationId": "startProviderSignIn",
+        "tags": ["identity"],
+        "summary": "Start a sign-in through a provider",
+        "description": "Sends the browser to the provider with state, nonce and, by default, a PKCE challenge, and keeps the state in an HttpOnly cookie. A provider that is off or cannot be reached sends the browser to /login?error=provider_unavailable.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The provider's id."
+          },
+          {
+            "name": "return_to",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "A path of this server to open after the sign-in."
+          },
+          {
+            "name": "remember",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "1 for a remembered session."
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "A redirect: to the provider, or back to the console.",
+            "headers": {
+              "Location": {
+                "schema": { "type": "string" },
+                "description": "Where the browser goes next."
+              }
+            },
+            "content": {
+              "text/html": { "schema": { "type": "string", "description": "A link to the same address." } }
+            }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/auth/oidc/callback": {
+      "get": {
+        "operationId": "finishProviderSignIn",
+        "tags": ["identity"],
+        "summary": "The provider's answer",
+        "description": "Works once, and only in the browser whose cookie holds the state. Checks the ID token (signature by the provider's keys, issuer, audience, expiry, nonce) and the userinfo answer, finds, links or makes the account and starts a session. A refusal sends the browser to /login?error=<code>: sign_in_ended, provider_unavailable, provider_refused, no_account, account_disabled, account_signs_in_otherwise or external_name_invalid. A step-up comes back to its path with step_up=done or step_up=failed.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "A redirect: to the provider, or back to the console.",
+            "headers": {
+              "Location": {
+                "schema": { "type": "string" },
+                "description": "Where the browser goes next."
+              }
+            },
+            "content": {
+              "text/html": { "schema": { "type": "string", "description": "A link to the same address." } }
+            }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/auth/oidc/step-up": {
+      "get": {
+        "operationId": "startProviderStepUp",
+        "tags": ["identity"],
+        "summary": "Prove the sign-in again through the provider",
+        "description": "For an account that signs in through a provider: sends the browser to the provider with prompt=login and max_age=0. The callback sets the session's step-up when the same person signed in within the last five minutes.",
+        "security": [
+          { "session": [] }
+        ],
+        "parameters": [
+          {
+            "name": "return_to",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "A path of this server to come back to."
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "A redirect: to the provider, or back to the console.",
+            "headers": {
+              "Location": {
+                "schema": { "type": "string" },
+                "description": "Where the browser goes next."
+              }
+            },
+            "content": {
+              "text/html": { "schema": { "type": "string", "description": "A link to the same address." } }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/settings/oidc/providers": {
+      "get": {
+        "operationId": "listOIDCProviders",
+        "tags": ["identity"],
+        "summary": "The OpenID Connect providers",
+        "description": "In sign-in button order. Client secrets are never answered.",
+        "x-permission": "integration.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/OIDCProviderPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "post": {
+        "operationId": "createOIDCProvider",
+        "tags": ["identity"],
+        "summary": "Add an OpenID Connect provider",
+        "description": "A browser session needs a step-up; an API token with the permission does not. name, issuer_url and client_id are required. Rules that give a system role need the owner (403 `only_owner_assigns`).",
+        "x-permission": "integration.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "issuer_url", "client_id"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string", "description": "The text of the sign-in button, 1 to 80 characters." },
+                  "enabled": { "type": "boolean" },
+                  "position": { "type": "integer", "description": "Order of the sign-in buttons, lowest first." },
+                  "issuer_url": {
+                    "type": "string",
+                    "description": "The issuer; discovery reads <issuer>/.well-known/openid-configuration. https, or http when private networks are allowed."
+                  },
+                  "client_id": { "type": "string" },
+                  "scopes": { "type": "string", "description": "Separated by spaces; openid is always sent." },
+                  "use_pkce": { "type": "boolean", "description": "PKCE with S256. On by default." },
+                  "authorization_url": {
+                    "type": "string",
+                    "description": "Typed endpoints win over discovery; \"\" to use discovery."
+                  },
+                  "token_url": { "type": "string" },
+                  "userinfo_url": { "type": "string" },
+                  "jwks_url": { "type": "string" },
+                  "end_session_url": { "type": "string" },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Private addresses and networks the server may reach the provider in. Empty: public addresses only."
+                  },
+                  "claim_username": { "type": "string" },
+                  "claim_email": { "type": "string" },
+                  "claim_name": { "type": "string" },
+                  "claim_groups": { "type": "string" },
+                  "auto_provision": {
+                    "type": "boolean",
+                    "description": "Make an account at the first sign-in of a person without one."
+                  },
+                  "link_by_email": {
+                    "type": "boolean",
+                    "description": "Link the one local account (without a system role) whose e-mail address is the person's verified one."
+                  },
+                  "default_department_id": { "type": "string" },
+                  "default_role": {
+                    "type": "string",
+                    "description": "A department role, for people no group map rule matches."
+                  },
+                  "group_map": {
+                    "type": "array",
+                    "items": { "$ref": "#/components/schemas/GroupRule" }
+                  },
+                  "sign_out_at_provider": {
+                    "type": "boolean",
+                    "description": "After the console's sign-out, the browser goes to the provider's sign-out."
+                  },
+                  "client_secret": {
+                    "type": "string",
+                    "description": "Write-only. Left out keeps the stored secret, \"\" removes it."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/OIDCProvider" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/settings/oidc/discover": {
+      "post": {
+        "operationId": "discoverOIDCProvider",
+        "tags": ["identity"],
+        "summary": "Test a provider's discovery",
+        "description": "Reads the discovery document and the key set of an issuer, saved or not, through the same guard as a sign-in. Nothing is saved. 502 `target_not_allowed`, `target_tls_failed` or `discovery_failed`, 504 `target_timeout`.",
+        "x-permission": "integration.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["issuer_url"],
+                "additionalProperties": false,
+                "properties": {
+                  "issuer_url": {
+                    "type": "string",
+                    "description": "The issuer; discovery reads <issuer>/.well-known/openid-configuration. https, or http when private networks are allowed."
+                  },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Private addresses and networks the server may reach the provider in. Empty: public addresses only."
+                  },
+                  "authorization_url": {
+                    "type": "string",
+                    "description": "Typed endpoints win over discovery; \"\" to use discovery."
+                  },
+                  "token_url": { "type": "string" },
+                  "userinfo_url": { "type": "string" },
+                  "jwks_url": { "type": "string" },
+                  "end_session_url": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/OIDCDiscovery" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/Error" },
+          "504": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/settings/oidc/providers/{id}": {
+      "get": {
+        "operationId": "getOIDCProvider",
+        "tags": ["identity"],
+        "summary": "One OpenID Connect provider",
+        "description": "",
+        "x-permission": "integration.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The provider's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/OIDCProvider" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "patch": {
+        "operationId": "updateOIDCProvider",
+        "tags": ["identity"],
+        "summary": "Change an OpenID Connect provider",
+        "description": "A browser session needs a step-up; an API token with the permission does not. Only the members sent change. Rules that give a system role change only with the owner (403 `only_owner_assigns`).",
+        "x-permission": "integration.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The provider's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string", "description": "The text of the sign-in button, 1 to 80 characters." },
+                  "enabled": { "type": "boolean" },
+                  "position": { "type": "integer", "description": "Order of the sign-in buttons, lowest first." },
+                  "issuer_url": {
+                    "type": "string",
+                    "description": "The issuer; discovery reads <issuer>/.well-known/openid-configuration. https, or http when private networks are allowed."
+                  },
+                  "client_id": { "type": "string" },
+                  "scopes": { "type": "string", "description": "Separated by spaces; openid is always sent." },
+                  "use_pkce": { "type": "boolean", "description": "PKCE with S256. On by default." },
+                  "authorization_url": {
+                    "type": "string",
+                    "description": "Typed endpoints win over discovery; \"\" to use discovery."
+                  },
+                  "token_url": { "type": "string" },
+                  "userinfo_url": { "type": "string" },
+                  "jwks_url": { "type": "string" },
+                  "end_session_url": { "type": "string" },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Private addresses and networks the server may reach the provider in. Empty: public addresses only."
+                  },
+                  "claim_username": { "type": "string" },
+                  "claim_email": { "type": "string" },
+                  "claim_name": { "type": "string" },
+                  "claim_groups": { "type": "string" },
+                  "auto_provision": {
+                    "type": "boolean",
+                    "description": "Make an account at the first sign-in of a person without one."
+                  },
+                  "link_by_email": {
+                    "type": "boolean",
+                    "description": "Link the one local account (without a system role) whose e-mail address is the person's verified one."
+                  },
+                  "default_department_id": { "type": "string" },
+                  "default_role": {
+                    "type": "string",
+                    "description": "A department role, for people no group map rule matches."
+                  },
+                  "group_map": {
+                    "type": "array",
+                    "items": { "$ref": "#/components/schemas/GroupRule" }
+                  },
+                  "sign_out_at_provider": {
+                    "type": "boolean",
+                    "description": "After the console's sign-out, the browser goes to the provider's sign-out."
+                  },
+                  "client_secret": {
+                    "type": "string",
+                    "description": "Write-only. Left out keeps the stored secret, \"\" removes it."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/OIDCProvider" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteOIDCProvider",
+        "tags": ["identity"],
+        "summary": "Remove an OpenID Connect provider",
+        "description": "A browser session needs a step-up; an API token with the permission does not. A provider accounts sign in through is refused (409 `provider_in_use`).",
+        "x-permission": "integration.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The provider's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/settings/ldap": {
+      "get": {
+        "operationId": "getLDAPSettings",
+        "tags": ["identity"],
+        "summary": "The directory's settings",
+        "description": "The bind password is never answered.",
+        "x-permission": "integration.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/LDAPSettings" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "patch": {
+        "operationId": "saveLDAPSettings",
+        "tags": ["identity"],
+        "summary": "Change the directory's settings",
+        "description": "A browser session needs a step-up; an API token with the permission does not. Only the members sent change. An enabled directory needs a host and a base DN or a direct bind DN. Rules that give a system role change only with the owner.",
+        "x-permission": "integration.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": { "type": "boolean" },
+                  "host": { "type": "string", "description": "Host name or address of the directory." },
+                  "port": {
+                    "type": "integer",
+                    "description": "389 for none and StartTLS, 636 for LDAPS by default."
+                  },
+                  "security": {
+                    "enum": ["none", "starttls", "ldaps"],
+                    "description": "StartTLS by default. none sends passwords unencrypted."
+                  },
+                  "skip_verify": { "type": "boolean", "description": "Turns certificate verification off. Off by default." },
+                  "ca_certificate": {
+                    "type": "string",
+                    "description": "PEM certificate of an authority the directory's certificate may chain to, besides the system's."
+                  },
+                  "bind_dn": { "type": "string", "description": "The service account; \"\" for an anonymous search." },
+                  "base_dn": { "type": "string" },
+                  "user_filter": {
+                    "type": "string",
+                    "description": "Finds a person; {username} stands for the typed name."
+                  },
+                  "direct_bind_dn": {
+                    "type": "string",
+                    "description": "When set, bound directly with {username} in it, without a search."
+                  },
+                  "attr_username": { "type": "string" },
+                  "attr_email": { "type": "string" },
+                  "attr_name": { "type": "string" },
+                  "group_base_dn": { "type": "string" },
+                  "group_filter": {
+                    "type": "string",
+                    "description": "Finds a person's groups when the entry has no memberOf; {dn} and {username} stand for the person."
+                  },
+                  "attr_group_name": { "type": "string" },
+                  "timeout_seconds": { "type": "integer", "description": "1 to 60." },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Private addresses and networks the server may reach the directory in. Empty: public addresses only."
+                  },
+                  "auto_create": {
+                    "type": "boolean",
+                    "description": "Make an account at the first sign-in of a person the directory knows."
+                  },
+                  "default_department_id": { "type": "string" },
+                  "default_role": { "type": "string" },
+                  "group_map": {
+                    "type": "array",
+                    "items": { "$ref": "#/components/schemas/GroupRule" }
+                  },
+                  "bind_password": {
+                    "type": "string",
+                    "description": "Write-only. Left out keeps the stored password, \"\" removes it."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/LDAPSettings" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/settings/ldap/test": {
+      "post": {
+        "operationId": "testLDAPSettings",
+        "tags": ["identity"],
+        "summary": "Test the directory",
+        "description": "Connects with the settings sent over the saved ones, binds the service account and, with a username, finds that person and their groups. Nothing is saved. 502 `target_not_allowed`, `target_tls_failed`, `directory_bind_failed` or `directory_unreachable`, 504 `target_timeout`.",
+        "x-permission": "integration.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": { "type": "boolean" },
+                  "host": { "type": "string", "description": "Host name or address of the directory." },
+                  "port": {
+                    "type": "integer",
+                    "description": "389 for none and StartTLS, 636 for LDAPS by default."
+                  },
+                  "security": {
+                    "enum": ["none", "starttls", "ldaps"],
+                    "description": "StartTLS by default. none sends passwords unencrypted."
+                  },
+                  "skip_verify": { "type": "boolean", "description": "Turns certificate verification off. Off by default." },
+                  "ca_certificate": {
+                    "type": "string",
+                    "description": "PEM certificate of an authority the directory's certificate may chain to, besides the system's."
+                  },
+                  "bind_dn": { "type": "string", "description": "The service account; \"\" for an anonymous search." },
+                  "base_dn": { "type": "string" },
+                  "user_filter": {
+                    "type": "string",
+                    "description": "Finds a person; {username} stands for the typed name."
+                  },
+                  "direct_bind_dn": {
+                    "type": "string",
+                    "description": "When set, bound directly with {username} in it, without a search."
+                  },
+                  "attr_username": { "type": "string" },
+                  "attr_email": { "type": "string" },
+                  "attr_name": { "type": "string" },
+                  "group_base_dn": { "type": "string" },
+                  "group_filter": {
+                    "type": "string",
+                    "description": "Finds a person's groups when the entry has no memberOf; {dn} and {username} stand for the person."
+                  },
+                  "attr_group_name": { "type": "string" },
+                  "timeout_seconds": { "type": "integer", "description": "1 to 60." },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Private addresses and networks the server may reach the directory in. Empty: public addresses only."
+                  },
+                  "auto_create": {
+                    "type": "boolean",
+                    "description": "Make an account at the first sign-in of a person the directory knows."
+                  },
+                  "default_department_id": { "type": "string" },
+                  "default_role": { "type": "string" },
+                  "group_map": {
+                    "type": "array",
+                    "items": { "$ref": "#/components/schemas/GroupRule" }
+                  },
+                  "bind_password": {
+                    "type": "string",
+                    "description": "Write-only. Left out keeps the stored password, \"\" removes it."
+                  },
+                  "username": {
+                    "type": "string",
+                    "description": "A person to look for, without a password. Empty: connect and bind only."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/LDAPTest" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/Error" },
+          "504": { "$ref": "#/components/responses/Error" }
+        }
+      }
     }
   },
   "components": {
@@ -4902,6 +6371,8 @@
           "clock",
           "status",
           "identity_source",
+          "identity_provider_id",
+          "identity_provider_name",
           "system_role",
           "system_role_label",
           "second_factor",
@@ -4932,11 +6403,14 @@
           "status": {
             "enum": ["active", "disabled"]
           },
-          "identity_source": { "type": "string" },
+          "identity_source": { "enum": ["local", "ldap", "oidc"], "description": "local signs in with a password here, ldap with the directory's password, oidc through a provider." },
+          "identity_provider_id": { "type": "string", "description": "The provider of an oidc account, \"\" otherwise." },
+          "identity_provider_name": { "type": "string", "description": "That provider's name, \"\" otherwise." },
           "system_role": { "type": "string" },
           "system_role_label": { "type": "string" },
           "second_factor": {
-            "enum": ["", "totp"]
+            "enum": ["", "totp", "passkey"],
+            "description": "totp while the authenticator app is on, else passkey while the account has one, else empty."
           },
           "has_password": { "type": "boolean" },
           "memberships": {
@@ -4988,7 +6462,7 @@
       },
       "PasswordLink": {
         "type": "object",
-        "required": ["url", "expires_at"],
+        "required": ["url", "expires_at", "mail_queued"],
         "additionalProperties": false,
         "properties": {
           "url": {
@@ -4999,6 +6473,10 @@
             "type": "string",
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "mail_queued": {
+            "type": "boolean",
+            "description": "The link also went into the mail queue, to the account's address."
           }
         }
       },
@@ -5031,13 +6509,35 @@
         ],
         "description": "Your own account: an account with what only its owner sees.",
         "type": "object",
-        "required": ["recovery_codes_left", "must_enrol", "theme"],
+        "required": [
+          "recovery_codes_left",
+          "must_enrol",
+          "theme",
+          "second_factor_methods",
+          "passkeys_available",
+          "passkey_rp_id"
+        ],
         "properties": {
           "recovery_codes_left": { "type": "integer" },
           "must_enrol": { "type": "boolean" },
           "theme": {
             "enum": ["", "light", "dark", "system"],
             "description": "The account's own theme; \"\" follows the console's default."
+          },
+          "second_factor_methods": {
+            "type": "array",
+            "items": {
+              "enum": ["totp", "passkey"]
+            },
+            "description": "The second-factor methods that are on, besides recovery codes."
+          },
+          "passkeys_available": {
+            "type": "boolean",
+            "description": "Passkeys work at this address: a host name with HTTPS, or localhost, and the public address's host when one is set."
+          },
+          "passkey_rp_id": {
+            "type": "string",
+            "description": "The domain passkeys are made for here; empty when they do not work."
           }
         },
         "unevaluatedProperties": false
@@ -5428,7 +6928,14 @@
       },
       "AuthState": {
         "type": "object",
-        "required": ["setup_needed", "signed_in", "must_enrol", "csrf_token"],
+        "required": [
+          "setup_needed",
+          "signed_in",
+          "must_enrol",
+          "csrf_token",
+          "password_reset",
+          "passkey_sign_in"
+        ],
         "additionalProperties": false,
         "properties": {
           "setup_needed": { "type": "boolean" },
@@ -5437,7 +6944,15 @@
             "type": "boolean",
             "description": "The session must set up a second factor before anything else (the server requires one and the account has none)."
           },
-          "csrf_token": { "type": "string" }
+          "csrf_token": { "type": "string" },
+          "password_reset": {
+            "type": "boolean",
+            "description": "The server can send mail and has a console address, so the sign-in page offers \"Forgot password\"."
+          },
+          "passkey_sign_in": {
+            "type": "boolean",
+            "description": "The sign-in page may offer a sign-in with a passkey: the setting is on and passkeys work at this address."
+          }
         }
       },
       "LoginResult": {
@@ -5520,11 +7035,16 @@
       },
       "LinkInfo": {
         "type": "object",
-        "required": ["username", "display_name"],
+        "required": ["username", "display_name", "expires_at"],
         "additionalProperties": false,
         "properties": {
           "username": { "type": "string" },
-          "display_name": { "type": "string" }
+          "display_name": { "type": "string" },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
         }
       },
       "Impersonation": {
@@ -5598,7 +7118,9 @@
           "login_lockout_seconds",
           "address_max_failures",
           "console_allow_from",
-          "your_address"
+          "your_address",
+          "passkey_sign_in",
+          "public_url"
         ],
         "additionalProperties": false,
         "properties": {
@@ -5615,7 +7137,15 @@
             "type": "array",
             "items": { "type": "string" }
           },
-          "your_address": { "type": "string" }
+          "your_address": { "type": "string" },
+          "passkey_sign_in": {
+            "type": "boolean",
+            "description": "A passkey may sign in without a username or password."
+          },
+          "public_url": {
+            "type": "string",
+            "description": "The console's address as people reach it, for links in mails and passkeys; empty uses each request's address."
+          }
         }
       },
       "NavPage": {
@@ -6766,6 +8296,413 @@
         "additionalProperties": false,
         "required": ["when", "requested_at"],
         "properties": { "when": { "enum": ["idle", "now"] }, "requested_at": { "type": "string", "format": "date-time" } }
+      },
+      "MailSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "configured",
+          "host",
+          "port",
+          "security",
+          "username",
+          "password_set",
+          "from_address",
+          "from_name",
+          "notices",
+          "sink"
+        ],
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "description": "A host and a sender are set: the server sends mail."
+          },
+          "host": { "type": "string" },
+          "port": { "type": "integer" },
+          "security": {
+            "type": "string",
+            "enum": ["starttls", "tls", "none"]
+          },
+          "username": { "type": "string" },
+          "password_set": {
+            "type": "boolean",
+            "description": "A password is stored. The password itself is never answered."
+          },
+          "from_address": { "type": "string" },
+          "from_name": { "type": "string" },
+          "notices": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["new_sign_in", "password_changed", "second_factor_changed", "token_created"],
+            "properties": {
+              "new_sign_in": { "type": "boolean" },
+              "password_changed": { "type": "boolean" },
+              "second_factor_changed": { "type": "boolean" },
+              "token_created": { "type": "boolean" }
+            },
+            "description": "Which security notices go out; each is on unless switched off."
+          },
+          "sink": {
+            "type": "boolean",
+            "description": "NEOPBX_MAIL_SINK_DIR is set: mails go into a test folder and nothing is sent."
+          }
+        }
+      },
+      "MailTestSent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["to"],
+        "properties": {
+          "to": { "type": "string" }
+        }
+      },
+      "OutboxEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "recipient",
+          "subject",
+          "status",
+          "attempts",
+          "last_error",
+          "created_at",
+          "next_attempt_at",
+          "sent_at"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": {
+            "type": "string",
+            "description": "welcome, password_link, password_reset, new_sign_in, password_changed, second_factor_added, second_factor_removed or token_created."
+          },
+          "recipient": { "type": "string" },
+          "subject": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "sent", "failed"]
+          },
+          "attempts": { "type": "integer" },
+          "last_error": { "type": "string", "description": "The mail server's last refusal, one line." },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "next_attempt_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "RFC 3339 in UTC with milliseconds."
+              },
+              { "type": "null" }
+            ]
+          },
+          "sent_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "RFC 3339 in UTC with milliseconds."
+              },
+              { "type": "null" }
+            ]
+          }
+        }
+      },
+      "OutboxPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": { "items": { "$ref": "#/components/schemas/OutboxEntry" } }
+        },
+        "unevaluatedProperties": false
+      },
+      "Passkey": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "rp_id", "passwordless", "synced", "created_at", "last_used_at"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "rp_id": {
+            "type": "string",
+            "description": "The domain the passkey was made for; it signs in only there."
+          },
+          "passwordless": {
+            "type": "boolean",
+            "description": "The authenticator keeps the passkey and verified the person when it was made: it signs in without a password."
+          },
+          "synced": {
+            "type": "boolean",
+            "description": "Backed up by its provider (a password manager, the phone's account); a security key is not."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "last_used_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "RFC 3339 in UTC with milliseconds."
+              },
+              { "type": "null" }
+            ]
+          }
+        }
+      },
+      "PasskeyPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": { "items": { "$ref": "#/components/schemas/Passkey" } }
+        },
+        "unevaluatedProperties": false
+      },
+      "PasskeyAdded": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["passkey", "recovery_codes"],
+        "properties": {
+          "passkey": { "$ref": "#/components/schemas/Passkey" },
+          "recovery_codes": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "New recovery codes when this passkey is the account's first second factor, shown this once; else empty."
+          }
+        }
+      },
+      "PasskeyOptions": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ceremony", "options"],
+        "properties": {
+          "ceremony": {
+            "type": "string",
+            "description": "Sent back with the authenticator's answer. It works once, for five minutes."
+          },
+          "options": {
+            "type": "object",
+            "description": "What navigator.credentials.create or get takes: {\"publicKey\": {...}} with binary values in base64url."
+          }
+        }
+      },
+      "GroupRule": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["group", "role", "department_id"],
+        "properties": {
+          "group": {
+            "type": "string",
+            "description": "The group as the provider or the directory names it: a name, or for a directory a DN or CN."
+          },
+          "role": { "type": "string", "description": "A role key. A system role needs the owner and no department." },
+          "department_id": { "type": "string", "description": "The department of a department role, \"\" for a system role." }
+        }
+      },
+      "SignInOptions": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["providers", "directory"],
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "name"],
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" }
+              }
+            },
+            "description": "Enabled providers in button order."
+          },
+          "directory": { "type": "boolean", "description": "Whether people sign in with their directory password." }
+        }
+      },
+      "SignedOut": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["provider_sign_out_url"],
+        "properties": {
+          "provider_sign_out_url": {
+            "type": "string",
+            "description": "The provider's sign-out address for a session that came through a provider that signs out there too, else \"\"."
+          }
+        }
+      },
+      "OIDCProvider": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "enabled", "position", "issuer_url", "client_id", "scopes", "use_pkce", "authorization_url", "token_url", "userinfo_url", "jwks_url", "end_session_url", "allowed_networks", "claim_username", "claim_email", "claim_name", "claim_groups", "auto_provision", "link_by_email", "default_department_id", "default_role", "group_map", "sign_out_at_provider", "client_secret_set", "linked_accounts", "redirect_url", "created_at", "updated_at"],
+        "properties": {
+          "id": { "type": "string", "description": "An id: digits as text." },
+          "name": { "type": "string", "description": "The text of the sign-in button, 1 to 80 characters." },
+          "enabled": { "type": "boolean" },
+          "position": { "type": "integer", "description": "Order of the sign-in buttons, lowest first." },
+          "issuer_url": {
+            "type": "string",
+            "description": "The issuer; discovery reads <issuer>/.well-known/openid-configuration. https, or http when private networks are allowed."
+          },
+          "client_id": { "type": "string" },
+          "scopes": { "type": "string", "description": "Separated by spaces; openid is always sent." },
+          "use_pkce": { "type": "boolean", "description": "PKCE with S256. On by default." },
+          "authorization_url": { "type": "string", "description": "Typed endpoints win over discovery; \"\" to use discovery." },
+          "token_url": { "type": "string" },
+          "userinfo_url": { "type": "string" },
+          "jwks_url": { "type": "string" },
+          "end_session_url": { "type": "string" },
+          "allowed_networks": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Private addresses and networks the server may reach the provider in. Empty: public addresses only."
+          },
+          "claim_username": { "type": "string" },
+          "claim_email": { "type": "string" },
+          "claim_name": { "type": "string" },
+          "claim_groups": { "type": "string" },
+          "auto_provision": {
+            "type": "boolean",
+            "description": "Make an account at the first sign-in of a person without one."
+          },
+          "link_by_email": {
+            "type": "boolean",
+            "description": "Link the one local account (without a system role) whose e-mail address is the person's verified one."
+          },
+          "default_department_id": { "type": "string" },
+          "default_role": { "type": "string", "description": "A department role, for people no group map rule matches." },
+          "group_map": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/GroupRule" }
+          },
+          "sign_out_at_provider": {
+            "type": "boolean",
+            "description": "After the console's sign-out, the browser goes to the provider's sign-out."
+          },
+          "client_secret_set": {
+            "type": "boolean",
+            "description": "Whether a client secret is stored. The secret itself is never answered."
+          },
+          "linked_accounts": { "type": "integer", "description": "Accounts that sign in through the provider." },
+          "redirect_url": {
+            "type": "string",
+            "description": "The callback to register at the provider: on the console address when one is set (NEOPBX_PUBLIC_URL), else on the host of this request."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "OIDCProviderPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": { "items": { "$ref": "#/components/schemas/OIDCProvider" } }
+        },
+        "unevaluatedProperties": false
+      },
+      "OIDCDiscovery": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["issuer", "authorization_endpoint", "token_endpoint", "userinfo_endpoint", "jwks_uri", "end_session_endpoint", "signing_keys"],
+        "properties": {
+          "issuer": { "type": "string" },
+          "authorization_endpoint": { "type": "string" },
+          "token_endpoint": { "type": "string" },
+          "userinfo_endpoint": { "type": "string" },
+          "jwks_uri": { "type": "string" },
+          "end_session_endpoint": { "type": "string" },
+          "signing_keys": { "type": "integer", "description": "Public signing keys in the provider's key set." }
+        }
+      },
+      "LDAPSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["enabled", "host", "port", "security", "skip_verify", "ca_certificate", "bind_dn", "base_dn", "user_filter", "direct_bind_dn", "attr_username", "attr_email", "attr_name", "group_base_dn", "group_filter", "attr_group_name", "timeout_seconds", "allowed_networks", "auto_create", "default_department_id", "default_role", "group_map", "bind_password_set", "linked_accounts"],
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "host": { "type": "string", "description": "Host name or address of the directory." },
+          "port": { "type": "integer", "description": "389 for none and StartTLS, 636 for LDAPS by default." },
+          "security": {
+            "enum": ["none", "starttls", "ldaps"],
+            "description": "StartTLS by default. none sends passwords unencrypted."
+          },
+          "skip_verify": { "type": "boolean", "description": "Turns certificate verification off. Off by default." },
+          "ca_certificate": {
+            "type": "string",
+            "description": "PEM certificate of an authority the directory's certificate may chain to, besides the system's."
+          },
+          "bind_dn": { "type": "string", "description": "The service account; \"\" for an anonymous search." },
+          "base_dn": { "type": "string" },
+          "user_filter": { "type": "string", "description": "Finds a person; {username} stands for the typed name." },
+          "direct_bind_dn": {
+            "type": "string",
+            "description": "When set, bound directly with {username} in it, without a search."
+          },
+          "attr_username": { "type": "string" },
+          "attr_email": { "type": "string" },
+          "attr_name": { "type": "string" },
+          "group_base_dn": { "type": "string" },
+          "group_filter": {
+            "type": "string",
+            "description": "Finds a person's groups when the entry has no memberOf; {dn} and {username} stand for the person."
+          },
+          "attr_group_name": { "type": "string" },
+          "timeout_seconds": { "type": "integer", "description": "1 to 60." },
+          "allowed_networks": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Private addresses and networks the server may reach the directory in. Empty: public addresses only."
+          },
+          "auto_create": {
+            "type": "boolean",
+            "description": "Make an account at the first sign-in of a person the directory knows."
+          },
+          "default_department_id": { "type": "string" },
+          "default_role": { "type": "string" },
+          "group_map": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/GroupRule" }
+          },
+          "bind_password_set": {
+            "type": "boolean",
+            "description": "Whether a bind password is stored. The password itself is never answered."
+          },
+          "linked_accounts": { "type": "integer", "description": "Accounts that sign in through the directory." }
+        }
+      },
+      "LDAPTest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["found", "username", "display_name", "email", "dn", "groups"],
+        "properties": {
+          "found": {
+            "type": "boolean",
+            "description": "Whether the person asked for was found; false when none was asked for."
+          },
+          "username": { "type": "string" },
+          "display_name": { "type": "string" },
+          "email": { "type": "string" },
+          "dn": { "type": "string" },
+          "groups": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The person's groups: names from the group search, else DNs."
+          }
+        }
       }
     }
   }

@@ -1,0 +1,78 @@
+{
+ "id": "identity/create",
+ "request": {
+  "method": "POST",
+  "path": "/api/settings/oidc/providers",
+  "body": {
+   "client_id": "neopbx",
+   "client_secret": "contract-client-secret",
+   "issuer_url": "https://login.example.com",
+   "name": "Contract Login"
+  },
+  "notes": [
+   "header Authorization: Bearer {secret:token}",
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 201,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "allowed_networks": [],
+      "authorization_url": "",
+      "auto_provision": false,
+      "claim_email": "email",
+      "claim_groups": "groups",
+      "claim_name": "name",
+      "claim_username": "preferred_username",
+      "client_id": "<id>",
+      "client_secret_set": true,
+      "created_at": "<time>",
+      "default_department_id": "<id>",
+      "default_role": "user",
+      "enabled": false,
+      "end_session_url": "",
+      "group_map": [],
+      "id": "{provider}",
+      "issuer_url": "https://login.example.com",
+      "jwks_url": "",
+      "link_by_email": false,
+      "linked_accounts": 0,
+      "name": "Contract Login",
+      "position": 2,
+      "redirect_url": "<base>/api/auth/oidc/callback",
+      "scopes": "openid profile email",
+      "sign_out_at_provider": false,
+      "token_url": "",
+      "updated_at": "<time>",
+      "use_pkce": true,
+      "userinfo_url": ""
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}
