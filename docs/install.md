@@ -290,7 +290,9 @@ folder on the host, default `/opt/neopbx`), `--remote-dir DIR` (where the files 
 default `/var/tmp/neopbx-update`), `--port PORT` (the server's port for the health check, default
 3376), `--force` (hand `--force` to the update), `--timeout SECONDS` (default 240),
 `--keep-images` (leave the tarballs on the host), `--dry-run`. `--help` lists them. After a
-failure the copied files stay on the host for a second try.
+failure the copied files stay on the host for a second try. The scripts in the upload folder run
+as root, so the script makes that folder for the ssh user alone (mode 0700) and refuses one that is
+a link or belongs to another user.
 
 ## Backup
 
@@ -347,7 +349,7 @@ stage. `.node-version` and the Dockerfile's `ARG NODE_VERSION` must agree; CI ch
 | What | Where it runs | What it proves |
 |---|---|---|
 | `install/test/unit.sh` | CI (install-checks), anywhere | The settings file (written once, missing keys added once, values kept), versions, the supported systems, the update's plan for Asterisk (start, keep, recreate, wait for calls), the arguments, the refusal to install a release |
-| `install/test/remote-update.sh` | CI (install-checks), anywhere | `remote-update.sh`: the arguments (hosts, folders and numbers it refuses), the quoting of commands for the remote shell, the host check (sudo, architecture), when Asterisk's image is copied, the health check, and a dry run that prints the whole update and calls no ssh, scp or Docker |
+| `install/test/remote-update.sh` | CI (install-checks), anywhere | `remote-update.sh`: the arguments (hosts, folders and numbers it refuses), the quoting of commands for the remote shell, the upload folder (made for the ssh user alone, links refused), the host check (sudo, architecture), when Asterisk's image is copied, the health check, and a dry run that prints the whole update and calls no ssh, scp or Docker |
 | ShellCheck | CI (install-checks) | Every script |
 | `install/test/e2e.sh IMAGES` | CI (install), or a container with its own network | Install, owners and modes, first start without restarts, the owner's password in no log, sign-in, `GET /api/pbx/status` connected and matching the disk, the failsafe loaded, an update of the server that leaves Asterisk running, an update of Asterisk, the server stopped alone with Asterisk running on with the failsafe, start, uninstall keeping data, a second install over it, purge, and no `ERROR` in either log outside `install/test/log-allow.txt` |
 

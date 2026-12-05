@@ -135,6 +135,24 @@ check "the host has the same Asterisk build: skip it" skip "$(copy sha256:aaa)"
 check "the host has another build: copy it" copy "$(copy sha256:bbb)"
 check "the host has none: copy it" copy "$(copy '')"
 
+# --- The upload folder on the host ---
+
+# prepare DIR: the folder check as on_host sends it, read by a POSIX shell
+# as the host's login shell would; prints ok or refused, then the mode
+prepare() {
+	sh -c "$(quote sh -c "$PREPARE_REMOTE_DIR" sh "$1")" 2>/dev/null && echo "ok $(stat -c %a "$1")" || echo refused
+}
+check "a new upload folder is made for the ssh user only" "ok 700" "$(prepare "$work/up-new")"
+check "the folders for images and install files are there and empty" "images install" \
+	"$(cd "$work/up-new" && echo * && find . -mindepth 2)"
+mkdir -m 0777 "$work/up-open"
+mkdir "$work/up-open/images" && : >"$work/up-open/images/old.tar.gz"
+check "an upload folder open to everyone is closed" "ok 700" "$(prepare "$work/up-open")"
+check "files of an earlier try are removed" "" "$(find "$work/up-open/images" -mindepth 1)"
+mkdir "$work/up-target" && ln -s "$work/up-target" "$work/up-link"
+check "an upload folder that is a link is refused" refused "$(prepare "$work/up-link")"
+check "nothing is made through the link" "" "$(find "$work/up-target" -mindepth 1)"
+
 # --- Health ---
 
 VERSION=0.0.22
@@ -170,20 +188,22 @@ check "a dry run calls no ssh, scp, docker or gzip" "" "$(cat "$work/called" 2>/
 version=$(tr -d '[:space:]' <"$install/../VERSION")
 check "it builds the server image with the checkout's version" yes \
 	"$(grep -qF "+ docker build -f $(cd "$install/.." && pwd)/docker/Dockerfile -t ghcr.io/neodeskapp/neopbx:$version" <<<"$out" && echo yes || echo no)"
+check "it makes the upload folder its own before copying" yes \
+	"$(grep -qF "+ on pbx1: sh -c $(printf '%q' "$PREPARE_REMOTE_DIR") sh /var/tmp/neopbx-update" <<<"$out" && echo yes || echo no)"
 check "it copies both images and the install files" 2 "$(grep -c '^+ scp -q -o BatchMode=yes' <<<"$out")"
 check "it runs the manager's update from the copied files with the images" yes \
 	"$(grep -qx '+ on pbx1: sudo -n bash /var/tmp/neopbx-update/install/neopbx-docker.sh update --images-from /var/tmp/neopbx-update/images --dir /opt/neopbx --timeout 240' <<<"$out" && echo yes || echo no)"
 check "it asks the health of the server's port on the host" yes \
 	"$(grep -qx '+ on pbx1: curl -fsS --max-time 5 http://127.0.0.1:3376/api/health' <<<"$out" && echo yes || echo no)"
 check "it removes the copied files at the end" yes \
-	"$(tail -n 1 <<<"$out" | grep -qx '+ on pbx1: rm -rf /var/tmp/neopbx-update/images /var/tmp/neopbx-update/install' && echo yes || echo no)"
+	"$(grep -qx '+ on pbx1: rm -rf /var/tmp/neopbx-update/images /var/tmp/neopbx-update/install' <<<"$(tail -n 1 <<<"$out")" && echo yes || echo no)"
 
 out=$(dry --install --dir /srv/pbx --remote-dir /srv/up --port 4000 --keep-images pbx1)
 check "--install runs the installer with --yes" yes \
 	"$(grep -qx '+ on pbx1: sudo -n bash /srv/up/install/install.sh --images-from /srv/up/images --dir /srv/pbx --timeout 240 --yes' <<<"$out" && echo yes || echo no)"
 check "--port goes into the health check" yes \
 	"$(grep -qx '+ on pbx1: curl -fsS --max-time 5 http://127.0.0.1:4000/api/health' <<<"$out" && echo yes || echo no)"
-check "--keep-images leaves the files" yes "$(tail -n 1 <<<"$out" | grep -qx 'OK  The tarballs stay in pbx1:/srv/up/images' && echo yes || echo no)"
+check "--keep-images leaves the files" yes "$(grep -qx 'OK  The tarballs stay in pbx1:/srv/up/images' <<<"$(tail -n 1 <<<"$out")" && echo yes || echo no)"
 out=$(dry --force pbx1)
 check "--force goes to the manager's update" yes "$(grep -q 'neopbx-docker.sh update .* --force$' <<<"$out" && echo yes || echo no)"
 check "the dry runs still called nothing" "" "$(cat "$work/called" 2>/dev/null)"

@@ -250,6 +250,13 @@ needs_copy() {
 	[ "$here" != "$there" ]
 }
 
+# The upload folder on the host ($1) holds the scripts that run as root
+# there and the images it loads, and its default is under /var/tmp, where
+# any user may create it first. The script makes it, refuses a link or a
+# folder of another user, closes it to everyone else and empties it.
+# shellcheck disable=SC2016 # $1 is the host shell's
+PREPARE_REMOTE_DIR='mkdir -p -m 0700 "$1" && [ ! -L "$1" ] && [ -O "$1" ] && chmod 0700 "$1" && rm -rf "$1/images" "$1/install" && mkdir "$1/images" "$1/install"'
+
 # copy_images saves the images that the host lacks and copies them with
 # the checkout's install files. The server's image always goes, so the
 # manager has at least one tarball to load.
@@ -272,8 +279,9 @@ copy_images() {
 		tarballs+=("$WORK/$name.tar.gz")
 	done
 	step "Copying to $HOST:$REMOTE_DIR"
-	on_host rm -rf "$REMOTE_DIR/images" "$REMOTE_DIR/install"
-	on_host mkdir -p "$REMOTE_DIR/images" "$REMOTE_DIR/install"
+	on_host sh -c "$PREPARE_REMOTE_DIR" sh "$REMOTE_DIR" ||
+		die "$HOST:$REMOTE_DIR is not a folder of the ssh user's own." \
+			"Remove it on the host, or choose another one with --remote-dir."
 	run scp -q -o BatchMode=yes "${tarballs[@]}" "$HOST:$REMOTE_DIR/images/"
 	run scp -q -o BatchMode=yes "$CHECKOUT/install/compose.yml" "$CHECKOUT/install/neopbx-docker.sh" \
 		"$CHECKOUT/install/install.sh" "$HOST:$REMOTE_DIR/install/"
@@ -300,7 +308,7 @@ apply() {
 # health_ok ANSWER: the answer of GET /api/health names this version and
 # a link to Asterisk
 health_ok() {
-	grep -q "\"version\":\"$VERSION\"" <<<"$1" && grep -q '"asterisk":"connected"' <<<"$1"
+	grep -qF "\"version\":\"$VERSION\"" <<<"$1" && grep -qF '"asterisk":"connected"' <<<"$1"
 }
 
 # wait_health asks the server on the host's loopback until it runs the
