@@ -1,0 +1,62 @@
+{
+  "groups": [
+    {
+      "name": "server",
+      "summary": "The server itself: whether it runs, its version, its API description, its languages and its metrics."
+    }
+  ],
+  "commands": [
+    {
+      "name": "server health",
+      "summary": "Check that the server and its database answer.",
+      "description": "Shows the status, the server's version and whether the database answers. It needs no token, so a monitoring script can call it. The exit status is 8 when the database does not answer.",
+      "route": "GET /api/health",
+      "public": true,
+      "examples": [
+        "neopbx server health --url https://pbx.example.com",
+        "neopbx server health --value version"
+      ]
+    },
+    {
+      "name": "server languages",
+      "summary": "List the languages the console can be in.",
+      "description": "Lists the languages whose files the server has, with the server's default language.",
+      "route": "GET /api/i18n/languages",
+      "public": true,
+      "rows": "data.languages",
+      "columns": ["code", "name", "native_name", "rtl"],
+      "examples": [
+        "neopbx server languages",
+        "neopbx server languages --value code"
+      ]
+    },
+    {
+      "name": "server metrics",
+      "summary": "Print the server's Prometheus metrics.",
+      "description": "Prints the metrics in Prometheus' text format. The route exists only while the metrics are on (NEOPBX_METRICS).",
+      "route": "GET /metrics",
+      "permission": "metrics.view",
+      "examples": [
+        "neopbx server metrics",
+        "neopbx server metrics --output metrics.txt"
+      ]
+    },
+    {
+      "name": "server openapi",
+      "summary": "Save or print the description of the server's API.",
+      "description": "The OpenAPI 3.1 description of every route, with the version of the running server. Save it with --output to feed it to a client generator.",
+      "route": "GET /api/openapi.json",
+      "public": true,
+      "examples": [
+        "neopbx server openapi --output openapi.json",
+        "neopbx server openapi --value info.version"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "route": "GET /api/i18n/strings/{code}",
+      "reason": "The console's texts in one language, which the web app loads for itself. Translators work in the language files; neopbx api GET /api/i18n/strings/<code> still reads them."
+    }
+  ]
+}

@@ -1,0 +1,325 @@
+{
+  "name": "neopbx",
+  "version": "",
+  "summary": "The command line of NeoPBX: every action of the API, with an API token.",
+  "usage": "neopbx \u003cgroup\u003e \u003caction\u003e [arguments] [flags]",
+  "environment": [
+    {
+      "name": "NEOPBX_URL",
+      "help": "the server's address"
+    },
+    {
+      "name": "NEOPBX_TOKEN",
+      "help": "the API token"
+    },
+    {
+      "name": "NEOPBX_CONFIG",
+      "help": "the config file"
+    },
+    {
+      "name": "NEOPBX_CA_CERT",
+      "help": "a CA certificate to trust for the server"
+    },
+    {
+      "name": "NEOPBX_ALLOW_HTTP",
+      "help": "1 allows plain HTTP to another machine"
+    }
+  ],
+  "global_flags": [
+    {
+      "name": "--url URL",
+      "help": "the server's address (or NEOPBX_URL)"
+    },
+    {
+      "name": "--token-file FILE",
+      "help": "read the API token from a file (or NEOPBX_TOKEN)"
+    },
+    {
+      "name": "--token TOKEN",
+      "help": "the API token; it shows in the process list, so prefer NEOPBX_TOKEN or the config file"
+    },
+    {
+      "name": "--config FILE",
+      "help": "the config file (or NEOPBX_CONFIG); default neopbx/config.json in the user's config folder"
+    },
+    {
+      "name": "--json",
+      "help": "print the server's answer as JSON"
+    },
+    {
+      "name": "--value FIELD",
+      "help": "print only this field of the answer, one line per row, for scripts; repeat for more fields, separated by a tab"
+    },
+    {
+      "name": "-o, --output FILE",
+      "help": "save the answer to a file (downloads)"
+    },
+    {
+      "name": "--limit N",
+      "help": "for a list: how many rows one page holds"
+    },
+    {
+      "name": "--offset N",
+      "help": "for a list: how many rows to skip"
+    },
+    {
+      "name": "--all",
+      "help": "for a list: read every page from --offset on"
+    },
+    {
+      "name": "-q key=value",
+      "help": "add a query parameter; repeat for more"
+    },
+    {
+      "name": "-f key=value",
+      "help": "add a text field to the request body"
+    },
+    {
+      "name": "-F key=json",
+      "help": "add a JSON value to the request body: a number, true or false, a list"
+    },
+    {
+      "name": "--data JSON",
+      "help": "the whole request body, or @file.json"
+    },
+    {
+      "name": "--file PATH",
+      "help": "the file to upload, for commands that take one"
+    },
+    {
+      "name": "-y, --yes",
+      "help": "do not ask before deleting or ending something"
+    },
+    {
+      "name": "--insecure",
+      "help": "do not check the server's certificate"
+    },
+    {
+      "name": "--ca-cert FILE",
+      "help": "trust this CA certificate for the server (or NEOPBX_CA_CERT)"
+    },
+    {
+      "name": "--allow-http",
+      "help": "allow plain HTTP to another machine (or NEOPBX_ALLOW_HTTP=1); the token is not encrypted then"
+    },
+    {
+      "name": "--timeout 60s",
+      "help": "how long to wait for an answer"
+    },
+    {
+      "name": "-v, --verbose",
+      "help": "print each request's method, address and status to standard error"
+    },
+    {
+      "name": "-h, --help",
+      "help": "help for the command"
+    }
+  ],
+  "exit_codes": [
+    {
+      "code": 0,
+      "meaning": "done"
+    },
+    {
+      "code": 1,
+      "meaning": "the server said no for another reason, or something unexpected went wrong"
+    },
+    {
+      "code": 2,
+      "meaning": "wrong command, argument or flag"
+    },
+    {
+      "code": 3,
+      "meaning": "no token, or the token was refused (HTTP 401)"
+    },
+    {
+      "code": 4,
+      "meaning": "the account or the token may not do this (HTTP 403)"
+    },
+    {
+      "code": 5,
+      "meaning": "nothing has that id or address (HTTP 404)"
+    },
+    {
+      "code": 6,
+      "meaning": "the server refused the input or it clashes with what is there (HTTP 400, 409, 413, 422)"
+    },
+    {
+      "code": 7,
+      "meaning": "too many requests, try again later (HTTP 429)"
+    },
+    {
+      "code": 8,
+      "meaning": "the server failed (HTTP 5xx)"
+    },
+    {
+      "code": 9,
+      "meaning": "the server could not be reached, or its certificate was refused"
+    },
+    {
+      "code": 10,
+      "meaning": "the config file cannot be used"
+    }
+  ],
+  "meta_commands": [
+    {
+      "name": "api",
+      "help": "Send any request to the server's API: neopbx api GET /api/health"
+    },
+    {
+      "name": "completion",
+      "help": "Print a shell completion script: bash, zsh or fish"
+    },
+    {
+      "name": "config",
+      "help": "Show where the settings come from (never the token)"
+    },
+    {
+      "name": "describe",
+      "help": "Print every command with its arguments and permissions, as JSON or Markdown"
+    },
+    {
+      "name": "help",
+      "help": "Show help for a group or command: neopbx help server health"
+    },
+    {
+      "name": "local",
+      "help": "Run a command of the server binary on this machine (migrate, config check, ...)"
+    },
+    {
+      "name": "login",
+      "help": "Save the server's address and an API token for the next commands"
+    },
+    {
+      "name": "logout",
+      "help": "Forget the saved token (--revoke also revokes it on the server)"
+    },
+    {
+      "name": "mcp",
+      "help": "Serve the commands as tools to an AI agent over MCP (stdio); read only unless --allow-writes"
+    },
+    {
+      "name": "version",
+      "help": "Print this command line's version (the server's: neopbx server health)"
+    },
+    {
+      "name": "whoami",
+      "help": "Show the account and the token the commands use"
+    }
+  ],
+  "groups": [
+    {
+      "name": "server",
+      "summary": "The server itself: whether it runs, its version, its API description, its languages and its metrics.",
+      "commands": [
+        {
+          "name": "server health",
+          "action": "health",
+          "summary": "Check that the server and its database answer.",
+          "description": "Shows the status, the server's version and whether the database answers. It needs no token, so a monitoring script can call it. The exit status is 8 when the database does not answer.",
+          "usage": "neopbx server health [flags]",
+          "method": "GET",
+          "path": "/api/health",
+          "args": [],
+          "flags": [],
+          "permission": "nothing",
+          "public": true,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx server health --url https://pbx.example.com",
+            "neopbx server health --value version"
+          ]
+        },
+        {
+          "name": "server languages",
+          "action": "languages",
+          "summary": "List the languages the console can be in.",
+          "description": "Lists the languages whose files the server has, with the server's default language.",
+          "usage": "neopbx server languages [flags]",
+          "method": "GET",
+          "path": "/api/i18n/languages",
+          "args": [],
+          "flags": [],
+          "permission": "nothing",
+          "public": true,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx server languages",
+            "neopbx server languages --value code"
+          ]
+        },
+        {
+          "name": "server metrics",
+          "action": "metrics",
+          "summary": "Print the server's Prometheus metrics.",
+          "description": "Prints the metrics in Prometheus' text format. The route exists only while the metrics are on (NEOPBX_METRICS).",
+          "usage": "neopbx server metrics [flags]",
+          "method": "GET",
+          "path": "/metrics",
+          "args": [],
+          "flags": [],
+          "permission": "metrics.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx server metrics",
+            "neopbx server metrics --output metrics.txt"
+          ]
+        },
+        {
+          "name": "server openapi",
+          "action": "openapi",
+          "summary": "Save or print the description of the server's API.",
+          "description": "The OpenAPI 3.1 description of every route, with the version of the running server. Save it with --output to feed it to a client generator.",
+          "usage": "neopbx server openapi [flags]",
+          "method": "GET",
+          "path": "/api/openapi.json",
+          "args": [],
+          "flags": [],
+          "permission": "nothing",
+          "public": true,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx server openapi --output openapi.json",
+            "neopbx server openapi --value info.version"
+          ]
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "route": "GET /api/i18n/strings/{code}",
+      "reason": "The console's texts in one language, which the web app loads for itself. Translators work in the language files; neopbx api GET /api/i18n/strings/\u003ccode\u003e still reads them."
+    }
+  ],
+  "counts": {
+    "commands": 4,
+    "excluded": 1,
+    "groups": 1
+  }
+}
