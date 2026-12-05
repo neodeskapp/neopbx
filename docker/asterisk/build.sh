@@ -167,6 +167,11 @@ fi
 mkdir -p "$root/share/neopbx"
 printf '%s\n' $modules > "$root/share/neopbx/modules.txt"
 
+mv "$root/sbin/asterisk" "$root/sbin/asterisk.bin"
+install -m 0755 "$recipe/asterisk-launcher.sh" "$root/sbin/asterisk"
+install -m 0644 "$recipe/openssl.cnf" "$root/share/neopbx/openssl.cnf"
+mkdir -p "$root/lib/ossl-modules"
+
 # Licences of Asterisk and pjproject. bundle.sh adds the libraries'.
 mkdir -p "$root/share/licenses/asterisk" "$root/share/licenses/pjproject"
 cp COPYING LICENSE "$root/share/licenses/asterisk/"

@@ -25,7 +25,7 @@ COPY versions.env /recipe/
 COPY keys/ /recipe/keys/
 COPY fetch.sh /recipe/
 RUN /recipe/fetch.sh /recipe
-COPY modules.txt build.sh bundle.sh /recipe/
+COPY modules.txt build.sh bundle.sh asterisk-launcher.sh openssl.cnf /recipe/
 RUN /recipe/build.sh /recipe && /recipe/bundle.sh /recipe
 # The recipe ref only lands in buildinfo.txt, so a new ref does not rebuild.
 ARG RECIPE_REF=unknown

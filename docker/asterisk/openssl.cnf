@@ -1,0 +1,12 @@
+# The default provider is built into libcrypto. No external modules are needed.
+config_diagnostics = 1
+openssl_conf = openssl_init
+
+[openssl_init]
+providers = providers
+
+[providers]
+default = default_provider
+
+[default_provider]
+activate = 1

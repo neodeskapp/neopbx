@@ -73,11 +73,13 @@ test or to the docs rebuilds nothing.
 
 ```
 /opt/neopbx/asterisk/
-  sbin/asterisk, rasterisk, astgenkey
+  sbin/asterisk                     launcher used on the host and in the image
+  sbin/asterisk.bin, rasterisk, astgenkey
   lib/libasteriskssl.so.1, libasteriskpj.so.2
   lib/asterisk/modules/*.so          exactly the modules in modules.txt
   lib/deps/*.so*                     the libraries Asterisk needs, except glibc
   share/asterisk/                    documentation, static-http, rest-api (read-only)
+  share/neopbx/openssl.cnf            OpenSSL configuration for Asterisk
   share/neopbx/modules.txt           the module list
   share/neopbx/buildinfo.txt         pins, recipe ref, architecture
   share/neopbx/libraries.txt         each bundled library with its package and version
@@ -107,10 +109,12 @@ The tarball holds no sounds and no music on hold. NeoPBX renders its own prompts
 its data folder; ARI plays a file by absolute path, so `astdatadir` can stay at its default.
 
 The tarball carries its own OpenSSL (Ubuntu 22.04's 3.0.2 with Ubuntu's fixes up to the snapshot
-date) and the other libraries listed in `libraries.txt`. A security fix in one of them reaches
-NeoPBX by moving `SNAPSHOT` in `packages.sh` forward, which gives a new recipe ref. For TLS to
-trunks NeoPBX names the CA file itself (`ca_list_file=/etc/ssl/certs/ca-certificates.crt`), because
-the bundled OpenSSL looks for its default store under `/usr/lib/ssl`, which a slim system may lack.
+date) and the other libraries listed in `libraries.txt`. Both the native install and the image
+start Asterisk through `sbin/asterisk`. This launcher resolves its own path and sets
+`OPENSSL_CONF` and `OPENSSL_MODULES` inside the unpacked tree, so the settings follow the tarball
+if it moves. The config enables the built-in default provider. The modules directory is empty.
+For TLS to trunks NeoPBX still names the system CA file explicitly
+(`ca_list_file=/etc/ssl/certs/ca-certificates.crt`).
 
 ## The image
 
@@ -147,7 +151,13 @@ in `test/etc` and a `modules.conf` that loads exactly the listed modules (`autol
 - ulaw, alaw, g722, gsm and opus translate to and from signed linear audio.
 - ARI answers `GET /ari/asterisk/info` for its user with the pinned version, and refuses a wrong
   password.
-- The PJSIP transports for UDP, TCP and WebSocket exist, and UDP and TCP port 5060 are bound.
+- The PJSIP transports for UDP, TCP, TLS and WebSocket exist. UDP and TCP port 5060 and TCP
+  port 5061 are bound.
+
+The distro check installs a host `/usr/lib/ssl/openssl.cnf` with diagnostics enabled, a TLS option
+the bundled OpenSSL does not recognise and only the null provider active. The distro and image
+checks use the host's `openssl s_client` to complete a SIP TLS 1.2 handshake and verify a freshly
+generated test certificate. Install the `openssl` command on the machine that runs the checks.
 
 The files in `test/etc` are also the list of configuration files NeoPBX has to write so that every
 module loads without errors: `asterisk.conf`, `modules.conf`, `logger.conf`, `http.conf`,
