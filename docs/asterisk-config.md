@@ -123,6 +123,11 @@ The names the call engine relies on (decision P8):
   towards providers. `sslv23` takes every version OpenSSL allows, and the OpenSSL configuration of
   the Asterisk build sets TLS 1.2 as the lowest (see asterisk-build.md). Without a method pjproject
   would speak TLS 1.0 only.
+- The certificate and key of the TLS transport are one file the server writes,
+  `keys/neopbx-tls.pem` (`System.TLSCertFile` and `TLSKeyFile`, the same path). `System.TLSCertID`,
+  the certificate's SHA-256, goes into `pjsip.conf` as a comment: a new certificate changes that
+  file, its reload reloads `res_pjsip.so`, and Asterisk reads the certificate and key again when
+  their file's time changed and its name did not. Everything else of a transport takes a restart.
 - Asterisk checks the certificate of every server it connects to over TLS (`verify_server = yes`):
   it must chain to a trusted authority and name the host the trunk connects to. The trusted list is
   `System.TLSCAFile`, else the system's `/etc/ssl/certs/ca-certificates.crt`. This covers every
