@@ -59,7 +59,9 @@ FROM ${RUN_BASE} AS image
 ARG UID=5061
 ARG GID=5061
 ARG ASTERISK_GID=5060
-RUN apk add --no-cache ca-certificates tzdata su-exec setpriv \
+# postgresql18-client: pg_dump and psql for backups of a PostgreSQL
+# database (docs/backup.md). They work with servers up to version 18.
+RUN apk add --no-cache ca-certificates tzdata su-exec setpriv postgresql18-client \
 	&& addgroup -S -g "$ASTERISK_GID" asterisk \
 	&& addgroup -S -g "$GID" neopbx \
 	&& adduser -S -D -H -u "$UID" -G neopbx -h /var/lib/neopbx -s /sbin/nologin neopbx \
