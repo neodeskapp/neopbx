@@ -47,6 +47,7 @@
 	import AppearanceTab from '#lib/settings/tabs/AppearanceTab.svelte';
 	import GeneralTab from '#lib/settings/tabs/GeneralTab.svelte';
 	import NetworkTab from '#lib/settings/tabs/NetworkTab.svelte';
+	import MediaTab from '#lib/settings/tabs/MediaTab.svelte';
 	import MailTab from '#lib/settings/tabs/MailTab.svelte';
 	import SignInTab from '#lib/settings/tabs/SignInTab.svelte';
 	import SsoTab from '#lib/settings/tabs/SsoTab.svelte';
@@ -58,6 +59,7 @@
 		general: GeneralTab,
 		appearance: AppearanceTab,
 		network: NetworkTab,
+		media: MediaTab,
 		certificates: CertificatesTab,
 		signin: SignInTab,
 		sso: SsoTab,

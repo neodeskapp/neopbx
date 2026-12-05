@@ -6,7 +6,8 @@
 
 import { ApiError } from '#lib/api/client.ts';
 import { issueWebCallerCredentials } from '#lib/api/webcaller.ts';
-import { createJsSIPUA } from './jssip.ts';
+import { getICEServers } from '#lib/api/media.ts';
+import { createJsSIPUA, setICEServers } from './jssip.ts';
 import { browserMedia } from './media.ts';
 import { tabOwner } from './owner.ts';
 import type { CredentialsFailure, SoftphoneDeps } from './softphone.ts';
@@ -36,7 +37,14 @@ export function browserSoftphoneDeps(): SoftphoneDeps {
 	return {
 		async credentials() {
 			try {
-				return await issueWebCallerCredentials();
+				const credentials = await issueWebCallerCredentials();
+				// The relay is a help, not a need: without it calls go on as
+				// before.
+				await getICEServers().then(
+					(r) => setICEServers(r.ice_servers),
+					() => undefined
+				);
+				return credentials;
 			} catch (err) {
 				const failure: CredentialsFailure =
 					err instanceof ApiError ? { status: err.status, code: err.code } : { status: 0, code: null };

@@ -1,0 +1,178 @@
+{
+	"success": true,
+	"data": {
+		"kinds": {
+			"desk_phone": {
+				"codecs": ["opus", "g722", "alaw", "ulaw"],
+				"srtp": "off",
+				"tls": "optional",
+				"dtmf": "rfc4733",
+				"nat": "auto"
+			},
+			"web": {
+				"codecs": ["opus", "g722", "alaw", "ulaw"],
+				"srtp": "required",
+				"tls": "required",
+				"dtmf": "rfc4733",
+				"nat": "ice"
+			},
+			"app": {
+				"codecs": ["opus", "g722", "alaw", "ulaw"],
+				"srtp": "optional",
+				"tls": "optional",
+				"dtmf": "rfc4733",
+				"nat": "auto"
+			},
+			"adapter": {
+				"codecs": ["alaw", "ulaw"],
+				"srtp": "off",
+				"tls": "optional",
+				"dtmf": "rfc4733",
+				"nat": "auto"
+			},
+			"sip": {
+				"codecs": ["g722", "alaw", "ulaw"],
+				"srtp": "off",
+				"tls": "optional",
+				"dtmf": "rfc4733",
+				"nat": "auto"
+			},
+			"trunk": {
+				"codecs": ["alaw", "ulaw"],
+				"srtp": "",
+				"tls": "optional",
+				"dtmf": "",
+				"nat": ""
+			}
+		},
+		"defaults": {
+			"desk_phone": {
+				"codecs": ["g722", "alaw", "ulaw"],
+				"srtp": "off",
+				"tls": "optional",
+				"dtmf": "rfc4733",
+				"nat": "auto"
+			},
+			"web": {
+				"codecs": ["opus", "g722", "alaw", "ulaw"],
+				"srtp": "required",
+				"tls": "required",
+				"dtmf": "rfc4733",
+				"nat": "ice"
+			},
+			"app": {
+				"codecs": ["opus", "g722", "alaw", "ulaw"],
+				"srtp": "optional",
+				"tls": "optional",
+				"dtmf": "rfc4733",
+				"nat": "auto"
+			},
+			"adapter": {
+				"codecs": ["alaw", "ulaw"],
+				"srtp": "off",
+				"tls": "optional",
+				"dtmf": "rfc4733",
+				"nat": "auto"
+			},
+			"sip": {
+				"codecs": ["g722", "alaw", "ulaw"],
+				"srtp": "off",
+				"tls": "optional",
+				"dtmf": "rfc4733",
+				"nat": "auto"
+			},
+			"trunk": {
+				"codecs": ["alaw", "ulaw"],
+				"srtp": "",
+				"tls": "optional",
+				"dtmf": "",
+				"nat": ""
+			}
+		},
+		"codecs": [
+			{
+				"name": "opus",
+				"transcoded": true,
+				"browsers": true,
+				"wideband": true
+			},
+			{
+				"name": "g722",
+				"transcoded": true,
+				"browsers": true,
+				"wideband": true
+			},
+			{
+				"name": "alaw",
+				"transcoded": true,
+				"browsers": true,
+				"wideband": false
+			},
+			{
+				"name": "ulaw",
+				"transcoded": true,
+				"browsers": true,
+				"wideband": false
+			},
+			{
+				"name": "gsm",
+				"transcoded": true,
+				"browsers": false,
+				"wideband": false
+			},
+			{
+				"name": "g729",
+				"transcoded": false,
+				"browsers": false,
+				"wideband": false
+			}
+		],
+		"dtmf_modes": ["rfc4733", "inband", "info", "auto", "auto_info"],
+		"stun_server": "stun.example.net:3478",
+		"turn_server": "",
+		"turn_username": "",
+		"has_turn_password": false,
+		"has_turn_secret": false,
+		"ice_host_candidates": [
+			{
+				"local": "192.168.1.10",
+				"public": "203.0.113.10",
+				"keep_local": true
+			}
+		],
+		"tone_zone": "",
+		"tone_zone_in_use": "de",
+		"tone_zones": [
+			{
+				"zone": "at",
+				"description": "Austria",
+				"dial": "420",
+				"ring": "420/1000,0/5000",
+				"busy": "420/400,0/400"
+			},
+			{
+				"zone": "de",
+				"description": "Germany",
+				"dial": "425",
+				"ring": "425/1000,0/4000",
+				"busy": "425/480,0/480"
+			}
+		],
+		"warnings": [
+			{
+				"target": "desk_phone",
+				"code": "opus_desk_phones",
+				"message": "Few desk phones offer Opus. They fall back to the next codec, so put one they have first."
+			}
+		],
+		"held": [
+			{
+				"target": "device",
+				"id": "12",
+				"name": "Lobby phone",
+				"reason": "tls_required",
+				"message": "It does not use TLS, which its settings require. It can call emergency numbers only."
+			}
+		]
+	}
+}

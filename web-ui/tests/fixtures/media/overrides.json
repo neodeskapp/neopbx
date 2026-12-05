@@ -1,0 +1,22 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"target": "device",
+				"id": "12",
+				"name": "Lobby phone",
+				"kind": "desk_phone",
+				"codecs": ["alaw"],
+				"srtp": "off",
+				"tls": "optional",
+				"dtmf": "info",
+				"nat": "",
+				"updated_at": "2026-12-05T10:00:00.000Z"
+			}
+		],
+		"total": 1,
+		"limit": 1000,
+		"offset": 0
+	}
+}

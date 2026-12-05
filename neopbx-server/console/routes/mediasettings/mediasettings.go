@@ -130,7 +130,7 @@ func (h *handlers) answer(r *http.Request, s mediaconf.Settings) (Answer, error)
 		}
 		a.Kinds[t] = p
 		for _, w := range mediaconf.Warnings(t, p) {
-			a.Warnings = append(a.Warnings, Warning{Target: w.Target, Code: w.Code, Message: kit.T(r, "media.warning."+w.Code, nil)})
+			a.Warnings = append(a.Warnings, Warning{Target: w.Target, Code: w.Code, Message: kit.T(r, "server.media.warning."+w.Code, nil)})
 		}
 	}
 	for _, z := range astconf.ToneZones() {
@@ -142,7 +142,7 @@ func (h *handlers) answer(r *http.Request, s mediaconf.Settings) (Answer, error)
 		return a, err
 	}
 	for _, x := range held {
-		a.Held = append(a.Held, Held{Held: x, Message: kit.T(r, "media.held."+x.Reason, nil)})
+		a.Held = append(a.Held, Held{Held: x, Message: kit.T(r, "server.media.held."+x.Reason, nil)})
 	}
 	return a, nil
 }

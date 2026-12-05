@@ -28,10 +28,10 @@ func TestEveryBridgeAndMediaTextIsInEveryLanguage(t *testing.T) {
 		}
 	}
 	for _, code := range mediaconf.WarningCodes {
-		keys = append(keys, "media.warning."+code)
+		keys = append(keys, "server.media.warning."+code)
 	}
 	for _, r := range mediaconf.Reasons {
-		keys = append(keys, "media.held."+r)
+		keys = append(keys, "server.media.held."+r)
 	}
 	files, err := filepath.Glob(filepath.Join("static", "files", "lang", "*.json"))
 	if err != nil || len(files) != 26 {
