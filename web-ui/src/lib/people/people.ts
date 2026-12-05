@@ -231,15 +231,32 @@ export function detailRows(details: Record<string, unknown>): { name: string; va
 		});
 }
 
-/** Whether a number range is whole: both ends or neither, digits, start not after end */
-export function rangeProblem(start: string, end: string): 'both' | 'digits' | 'order' | null {
+/**
+ * Whether a number range is whole: both ends or neither, digits, both of
+ * the same length, start not after end (the server's rule)
+ */
+export function rangeProblem(start: string, end: string): 'both' | 'digits' | 'length' | 'order' | null {
 	const s = start.trim();
 	const e = end.trim();
 	if (!s && !e) return null;
 	if (!s || !e) return 'both';
 	if (!/^\d+$/.test(s) || !/^\d+$/.test(e)) return 'digits';
-	if (s.length !== e.length ? s.length > e.length : s > e) return 'order';
+	if (s.length !== e.length) return 'length';
+	if (s > e) return 'order';
 	return null;
+}
+
+/**
+ * The members of `next` whose value differs from `before`, for a PATCH
+ * that sends only what the person changed (a company admin may not send
+ * the range or the published flag at all in multi-company mode, P22)
+ */
+export function changedOnly<T extends Record<string, unknown>>(before: Partial<T>, next: T): Partial<T> {
+	const out: Partial<T> = {};
+	for (const key of Object.keys(next) as (keyof T)[]) {
+		if (before[key] !== next[key]) out[key] = next[key];
+	}
+	return out;
 }
 
 /** Seconds as whole minutes for a field, and back */

@@ -10,7 +10,7 @@
 	import { createDepartment, updateDepartment, type Department } from '#lib/api/departments.ts';
 	import { timeZones } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
-	import { rangeProblem } from '#lib/people/people.ts';
+	import { changedOnly, rangeProblem } from '#lib/people/people.ts';
 	import { session } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
@@ -46,6 +46,7 @@
 	const RANGE_TEXT: Record<string, string> = {
 		both: 'departments.range_both',
 		digits: 'departments.range_digits',
+		length: 'api_errors.number_range_invalid',
 		order: 'departments.range_order'
 	};
 
@@ -72,7 +73,9 @@
 				number_range_start: v.number_range_start.trim(),
 				number_range_end: v.number_range_end.trim()
 			};
-			const saved = department ? await updateDepartment(department.id, body) : await createDepartment(body);
+			const saved = department
+				? await updateDepartment(department.id, changedOnly(department, body))
+				: await createDepartment(body);
 			toast.success(t(adding ? 'departments.added_done' : 'departments.saved_done', { name: saved.name }));
 			onsaved(saved);
 			onclose();

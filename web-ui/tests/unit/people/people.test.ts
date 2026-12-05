@@ -12,6 +12,7 @@ import {
 import {
 	accountStatus,
 	assignableRoles,
+	changedOnly,
 	auditArea,
 	auditViewFromParams,
 	auditViewSearch,
@@ -245,13 +246,26 @@ describe('audit log', () => {
 });
 
 describe('number ranges', () => {
-	test('both ends or neither, digits, in order', () => {
+	test('both ends or neither, digits, the same length, in order', () => {
 		expect(rangeProblem('', '')).toBeNull();
 		expect(rangeProblem('200', '299')).toBeNull();
 		expect(rangeProblem('200', '')).toBe('both');
 		expect(rangeProblem('2a0', '299')).toBe('digits');
 		expect(rangeProblem('300', '299')).toBe('order');
-		expect(rangeProblem('900', '1000')).toBeNull();
-		expect(rangeProblem('1000', '999')).toBe('order');
+		// The server refuses ends of different lengths (access.ErrNumberRange)
+		expect(rangeProblem('900', '1000')).toBe('length');
+		expect(rangeProblem('1000', '999')).toBe('length');
+	});
+});
+
+describe('changedOnly', () => {
+	test('keeps only the members whose value changed', () => {
+		const before = { name: 'Sales', published: true, number_range_start: '200', number_range_end: '299' };
+		expect(changedOnly(before, { ...before, name: 'Sales team' })).toEqual({ name: 'Sales team' });
+		expect(changedOnly(before, { ...before })).toEqual({});
+		expect(changedOnly(before, { ...before, published: false, number_range_end: '298' })).toEqual({
+			published: false,
+			number_range_end: '298'
+		});
 	});
 });
