@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/settings/HEAD_api_settings_appearance.json
- "id": "HEAD /api/settings/appearance",
+ "id": "HEAD /api/phones",
  "request": {
   "method": "HEAD",
-  "path": "/api/settings/appearance"
-========
- "id": "HEAD /api/numbers/{number}",
- "request": {
-  "method": "HEAD",
-  "path": "/api/numbers/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/extensions/HEAD_api_numbers__number.json
+  "path": "/api/phones"
  },
  "answers": [
   {
@@ -40,9 +33,7 @@
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -67,13 +58,14 @@
   },
   {
    "roles": [
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],
    "status": 200,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -85,7 +77,6 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },

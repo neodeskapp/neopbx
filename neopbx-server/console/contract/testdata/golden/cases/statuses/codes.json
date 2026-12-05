@@ -62,10 +62,17 @@
      "data": {
       "items": [
        {
+        "code": "*20*",
+        "enabled": true,
+        "feature": "pickup",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*30",
         "enabled": true,
         "feature": "status.available",
-        "id": "{code}",
+        "id": "{ext200}",
         "updated_at": "<time>"
        },
        {
@@ -104,9 +111,9 @@
         "updated_at": "<time>"
        }
       ],
-      "limit": 6,
+      "limit": 7,
       "offset": 0,
-      "total": 6
+      "total": 7
      },
      "success": true
     }
@@ -139,10 +146,17 @@
      "data": {
       "items": [
        {
+        "code": "*20*",
+        "enabled": true,
+        "feature": "pickup",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*30",
         "enabled": true,
         "feature": "status.available",
-        "id": "{code}",
+        "id": "{ext200}",
         "updated_at": "<time>"
        },
        {
@@ -181,9 +195,9 @@
         "updated_at": "<time>"
        }
       ],
-      "limit": 6,
+      "limit": 7,
       "offset": 0,
-      "total": 6
+      "total": 7
      },
      "success": true
     }
@@ -216,10 +230,17 @@
      "data": {
       "items": [
        {
+        "code": "*20*",
+        "enabled": true,
+        "feature": "pickup",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*30",
         "enabled": true,
         "feature": "status.available",
-        "id": "{code}",
+        "id": "{ext200}",
         "updated_at": "<time>"
        },
        {
@@ -258,9 +279,9 @@
         "updated_at": "<time>"
        }
       ],
-      "limit": 6,
+      "limit": 7,
       "offset": 0,
-      "total": 6
+      "total": 7
      },
      "success": true
     }
@@ -293,10 +314,17 @@
      "data": {
       "items": [
        {
+        "code": "*20*",
+        "enabled": true,
+        "feature": "pickup",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*30",
         "enabled": true,
         "feature": "status.available",
-        "id": "{code}",
+        "id": "{ext200}",
         "updated_at": "<time>"
        },
        {
@@ -335,9 +363,9 @@
         "updated_at": "<time>"
        }
       ],
-      "limit": 6,
+      "limit": 7,
       "offset": 0,
-      "total": 6
+      "total": 7
      },
      "success": true
     }
@@ -370,10 +398,17 @@
      "data": {
       "items": [
        {
+        "code": "*20*",
+        "enabled": true,
+        "feature": "pickup",
+        "id": "{code}",
+        "updated_at": "<time>"
+       },
+       {
         "code": "*30",
         "enabled": true,
         "feature": "status.available",
-        "id": "{code}",
+        "id": "{ext200}",
         "updated_at": "<time>"
        },
        {
@@ -412,9 +447,9 @@
         "updated_at": "<time>"
        }
       ],
-      "limit": 6,
+      "limit": 7,
       "offset": 0,
-      "total": 6
+      "total": 7
      },
      "success": true
     }
@@ -487,11 +522,18 @@
         "feature": "status.dnd_toggle",
         "id": "<id>",
         "updated_at": "<time>"
+       },
+       {
+        "code": "*70",
+        "enabled": true,
+        "feature": "pickup",
+        "id": "<id>",
+        "updated_at": "<time>"
        }
       ],
-      "limit": 6,
+      "limit": 7,
       "offset": 0,
-      "total": 6
+      "total": 7
      },
      "success": true
     }

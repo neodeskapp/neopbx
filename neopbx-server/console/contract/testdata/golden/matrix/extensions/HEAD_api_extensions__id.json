@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_phones__id_provisioning.json
- "id": "HEAD /api/phones/{id}/provisioning",
- "request": {
-  "method": "HEAD",
-  "path": "/api/phones/999999999/provisioning"
-========
  "id": "HEAD /api/extensions/{id}",
  "request": {
   "method": "HEAD",
   "path": "/api/extensions/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/extensions/HEAD_api_extensions__id.json
  },
  "answers": [
   {
