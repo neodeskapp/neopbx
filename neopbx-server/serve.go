@@ -34,6 +34,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/reload"
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
 	"github.com/neodeskapp/neopbx/neopbx-server/timesync"
+	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 )
 
 // flagVars are the server's flags and the variables they set. A flag
@@ -263,14 +264,28 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	}
 	// BLF and presence follow the engine's live state and write their
 	// hints into Asterisk's configuration after core calling's.
-	pres := presence.New(presence.Options{DB: db, Bus: bus})
+	// Voicemail gives every extension a box, takes the messages and runs
+	// the dial-in menu; presence shows its message lamps.
+	vm, err := voicemail.New(voicemail.Options{DB: db, Secret: secret, MediaDir: cfg.MediaDir, Library: mediaFolder.Library,
+		DefaultLanguage: func() string { return cfg.DefaultLanguage }})
+	if err != nil {
+		log.Printf("FATAL: voicemail: %v", err)
+		return exitFailed
+	}
+	calls.OnChange(vm.Changed)
+	registry.Add("voicemail", func(ctx context.Context) {
+		if err := vm.Run(ctx); err != nil {
+			log.Printf("WARN: voicemail: %v", err)
+		}
+	})
+	pres := presence.New(presence.Options{DB: db, Bus: bus, Mailboxes: vm})
 	calls.OnChange(pres.Invalidate)
 	registry.Add("presence", func(ctx context.Context) {
 		if err := pres.Run(ctx); err != nil {
 			log.Printf("WARN: presence: %v", err)
 		}
 	})
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, pres, registry)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, pres, vm, registry)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -286,7 +301,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Calling: calls, Presence: pres, Certs: certManager, Media: mediaFolder,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Calling: calls, Presence: pres, Voicemail: vm, Certs: certManager, Media: mediaFolder,
 		Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {

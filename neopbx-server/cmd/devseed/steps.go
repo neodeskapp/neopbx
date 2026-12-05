@@ -64,14 +64,17 @@ var steps = []step{
 	{"calls", "some calls in the call journal", seedCalls},
 	{"transfers", "calls that were held, transferred blind and attended, and a conference of three, and the call handling settings", seedTransfers},
 	{"presence", "BLF and speed dial keys on two desk phones, a shared department and a pickup rule", seedPresence},
+	{"voicemail", "a box per extension, the shared box 600 of Support, messages in three boxes, a greeting and a PIN of the owner's box", seedVoicemail},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 }
 
 // seeder is what the steps share.
 type seeder struct {
 	secrets string
-	sealer  *auth.Sealer
-	now     time.Time
+	// serverSecret is the server's secret, for the voicemail PIN's key.
+	serverSecret string
+	sealer       *auth.Sealer
+	now          time.Time
 	// password is the e2e password, hash its stored form.
 	password, hash string
 	// departments by name, as the departments step made them.
@@ -121,7 +124,7 @@ func seed(ctx context.Context, db *store.DB, serverSecret, secrets string, out i
 	if err != nil {
 		return err
 	}
-	s := &seeder{secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{}, calling: calls,
+	s := &seeder{secrets: secrets, serverSecret: serverSecret, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{}, calling: calls,
 		offsite: filepath.Join(filepath.Dir(filepath.Clean(secrets)), "offsite")}
 	for _, st := range steps {
 		var said string

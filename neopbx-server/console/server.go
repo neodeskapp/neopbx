@@ -34,6 +34,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
+	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 )
 
 // Options are what the start hands the console.
@@ -52,6 +53,8 @@ type Options struct {
 	Calling *calling.Store
 	// Presence follows BLF and presence; nil makes one on Store.
 	Presence *presence.Service
+	// Voicemail is the voicemail service; nil makes one on Store.
+	Voicemail *voicemail.Service
 	// Certs holds the server's certificate. Nil makes a manager without
 	// Asterisk and background work, for tests.
 	Certs *certs.Manager
@@ -203,6 +206,13 @@ func New(o Options) (*Server, error) {
 			o.Presence = presence.New(presence.Options{DB: o.Store, Bus: o.Bus})
 			o.Calling.OnChange(o.Presence.Invalidate)
 		}
+		if o.Voicemail == nil {
+			if o.Voicemail, err = voicemail.New(voicemail.Options{DB: o.Store, Secret: o.Secret, MediaDir: cfg.MediaDir, Now: o.Now,
+				DefaultLanguage: func() string { return cfg.DefaultLanguage }}); err != nil {
+				return nil, err
+			}
+			o.Calling.OnChange(o.Voicemail.Changed)
+		}
 		house = housekeeping.New(o.Store)
 		if auth != nil {
 			auth.Housekeeping(house)
@@ -247,6 +257,7 @@ func New(o Options) (*Server, error) {
 		PBX:          o.PBX,
 		Calling:      o.Calling,
 		Presence:     o.Presence,
+		Voicemail:    o.Voicemail,
 		Certs:        o.Certs,
 		Media:        mediaFolder,
 		Version:      o.Version,

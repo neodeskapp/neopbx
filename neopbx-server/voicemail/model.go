@@ -336,6 +336,7 @@ var (
 	ErrRecordingTooLong  = invalid("voicemail_recording_too_long")
 	ErrBoxFull           = &Problem{Status: http.StatusConflict, Code: "voicemail_box_full"}
 	ErrPersonalBoxDelete = &Problem{Status: http.StatusConflict, Code: "voicemail_box_personal"}
+	ErrNoExtension       = &Problem{Status: http.StatusConflict, Code: "voicemail_no_extension"}
 )
 
 // cleanName trims a shared box's name; it must have 1 to 80 characters.

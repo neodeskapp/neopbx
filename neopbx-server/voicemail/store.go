@@ -108,7 +108,7 @@ const boxColumns = `b.id, b.kind, b.department_id, b.extension_id,
 	COALESCE(e.number, n.number, ''), CASE WHEN b.kind = 'extension' THEN COALESCE(e.name, '') ELSE b.name END,
 	b.enabled, b.take_unanswered, b.pin_hash, b.pin_failures, b.locked_until, b.skip_pin_own_device, b.play_caller_id, b.play_received_at,
 	b.language, b.temporary_greeting, b.temporary_until, b.delivery, b.mail_address,
-	b.operator_destination_kind, b.operator_destination_id, b.max_messages, b.created_at, b.updated_at,
+	b.operator_kind, b.operator_id, b.max_messages, b.created_at, b.updated_at,
 	(SELECT COUNT(*) FROM voicemail_messages m WHERE m.box_id = b.id AND m.heard_at IS NULL),
 	(SELECT COUNT(*) FROM voicemail_messages m WHERE m.box_id = b.id),
 	(SELECT COALESCE(SUM(m.size_bytes), 0) FROM voicemail_messages m WHERE m.box_id = b.id)`
@@ -451,8 +451,8 @@ func UpdateBox(ctx context.Context, tx *store.Tx, b Box, p Patch, languages []st
 		}
 	}
 	_, err := tx.Exec(ctx, `UPDATE voicemail_boxes SET name = ?, enabled = ?, take_unanswered = ?, skip_pin_own_device = ?, play_caller_id = ?, play_received_at = ?,
-		language = ?, temporary_greeting = ?, temporary_until = ?, delivery = ?, mail_address = ?, operator_destination_kind = ?,
-		operator_destination_id = ?, max_messages = ?, updated_at = ? WHERE id = ?`,
+		language = ?, temporary_greeting = ?, temporary_until = ?, delivery = ?, mail_address = ?, operator_kind = ?,
+		operator_id = ?, max_messages = ?, updated_at = ? WHERE id = ?`,
 		b.Name, boolInt(b.Enabled), boolInt(b.TakeUnanswered), boolInt(b.SkipPINOwnDevice), boolInt(b.PlayCallerID), boolInt(b.PlayReceivedAt), b.Language,
 		boolInt(b.TemporaryGreeting), nullTime(b.TemporaryUntil), b.Delivery, b.MailAddress, b.Operator.Kind, b.Operator.ID,
 		b.MaxMessages, store.TimeValue(now), b.ID)

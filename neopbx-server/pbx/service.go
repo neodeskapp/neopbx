@@ -84,6 +84,12 @@ type Options struct {
 	// does, ConnectionRestored and EndpointStateChange included. It must
 	// not block.
 	Observe func(asterisk.Event)
+	// Destinations is the engine's registry of destination kinds; nil
+	// means the engine's default (an extension rings its devices).
+	Destinations *engine.Destinations
+	// Next picks what follows when an application gives up (voicemail
+	// after no answer); nil ends the call.
+	Next engine.Next
 }
 
 // RestartWhen says when Asterisk restarts.
@@ -346,6 +352,9 @@ func New(o Options) (*Service, error) {
 		Clock:       o.Clock,
 		RingTimeout: o.RingTimeout,
 		Pickup:      o.Pickup,
+
+		Destinations: o.Destinations,
+		Next:         o.Next,
 	})
 	if err != nil {
 		return nil, err

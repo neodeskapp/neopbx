@@ -158,11 +158,19 @@
         "name": "Ada Kim",
         "number": "302",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "voicemail",
+        "name": "",
+        "number": "600",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 3
+      "total": 4
      },
      "success": true
     }
@@ -268,11 +276,19 @@
         "name": "Nora Wagner",
         "number": "500",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "voicemail",
+        "name": "",
+        "number": "600",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 9
+      "total": 10
      },
      "success": true
     }

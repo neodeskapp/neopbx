@@ -19,6 +19,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
+	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 )
 
 // Deps is what a route group gets in Register: the route table, the
@@ -54,6 +55,10 @@ type Deps struct {
 	// Presence follows BLF and presence (package presence). Nil without
 	// a store.
 	Presence *presence.Service
+
+	// Voicemail is the voicemail service (package voicemail). Nil without
+	// a store.
+	Voicemail *voicemail.Service
 
 	// Certs holds the server's certificate (package certs). nil in tests
 	// that do not need it.

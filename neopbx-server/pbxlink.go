@@ -6,7 +6,9 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
 	"log"
 	"os"
+	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/ari"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
@@ -16,6 +18,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
+	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 )
 
 // startPBX starts the link to Asterisk (package pbx) in the background:
@@ -24,7 +27,7 @@ import (
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
-	tlsSource pbx.TLSSource, calls *calling.Store, pres *presence.Service, registry *jobs.Registry) (*pbx.Service, error) {
+	tlsSource pbx.TLSSource, calls *calling.Store, pres *presence.Service, vm *voicemail.Service, registry *jobs.Registry) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -61,26 +64,40 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// The directory reads the store again after each change in the
 	// background, so the engine never waits for the database.
 	registry.Add("call directory", calls.Directory().Run)
+	// Voicemail adds its destinations (a box, the dial-in menu), its
+	// numbers (the dial codes, shared boxes) and takes the calls nobody
+	// answered.
+	dests := engine.NewDestinations(30 * time.Second)
+	vm.Register(dests)
 	svc, err := pbx.New(pbx.Options{
-		Directory: calls.Directory(),
-		Routing:   calls.Directory(),
-		Features:  calls.Features(),
-		Journal:   journal,
-		ConfigDir: cfg.AsteriskConfigDir,
-		Source:    source,
-		Link:      client,
-		Control:   pbx.Control{Path: cfg.AsteriskControl},
-		Bus:       bus,
-		Metrics:   mc.Asterisk(),
-		Sink:      pres,
-		Observe:   pres.Observe,
-		Pickup:    engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},
+		Destinations: dests,
+		Next:         vm.Next,
+		Directory:    vm.Directory(calls.Directory()),
+		Routing:      calls.Directory(),
+		Features:     calls.Features(),
+		Journal:      journal,
+		ConfigDir:    cfg.AsteriskConfigDir,
+		Source:       source,
+		Link:         client,
+		Control:      pbx.Control{Path: cfg.AsteriskControl},
+		Bus:          bus,
+		Metrics:      mc.Asterisk(),
+		Sink:         pres,
+		Observe: func(ev asterisk.Event) {
+			pres.Observe(ev)
+			vm.Observe(ev)
+		},
+		Pickup: engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},
 	})
 	if err != nil {
 		return nil, err
 	}
 	calls.OnChange(svc.Changed)
 	pres.Attach(svc)
+	// Voicemail reads its recordings over ARI and lights the lamps
+	// through presence.
+	vm.Attach(client, pres, svc.Changed)
+	vm.SetCalls(svc)
 	// New web caller credentials work once Asterisk has them.
 	calls.SetApply(func(ctx context.Context) error {
 		_, err := svc.Apply(ctx)

@@ -107,6 +107,7 @@ var navigation = []navSection{
 	{"calls", "call", []navPage{
 		{page: "call-log", href: "/calls", icon: "history", core: true, bottom: true},
 		{page: "voicemail", href: "/voicemail", icon: "voicemail", core: true, bottom: true},
+		{page: "voicemail-boxes", href: "/voicemail/boxes", icon: "inbox", group: "records", permission: "voicemail.view", panel: "voicemail"},
 		{page: "live-calls", href: "/calls/live", icon: "phone_in_talk", core: true, permission: "call.view", panel: "live_calls"},
 		{page: "chat", href: "/chat", icon: "chat", core: true},
 		{page: "meetings", href: "/meetings", icon: "videocam"},

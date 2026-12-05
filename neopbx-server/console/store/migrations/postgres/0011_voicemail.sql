@@ -28,8 +28,8 @@ CREATE TABLE voicemail_boxes (
     temporary_until TIMESTAMPTZ,
     delivery TEXT NOT NULL DEFAULT 'notify',
     mail_address TEXT NOT NULL DEFAULT '',
-    operator_destination_kind TEXT NOT NULL DEFAULT '',
-    operator_destination_id TEXT NOT NULL DEFAULT '',
+    operator_kind TEXT NOT NULL DEFAULT '',
+    operator_id TEXT NOT NULL DEFAULT '',
     max_messages INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL
