@@ -91,11 +91,17 @@ type Grants struct {
 	limit auth.Set
 	// ReadOnly is set for a read-only token.
 	ReadOnly bool
+	// disabled is set for a disabled account: it holds no permission, but
+	// its roles and ranks stay for CanManage and RankIn.
+	disabled bool
 }
 
-// allowed applies what caps every permission: the token's set and the
-// panel level of the permission's section.
+// allowed applies what caps every permission: the account's status, the
+// token's set and the panel level of the permission's section.
 func (g *Grants) allowed(p string) bool {
+	if g.disabled {
+		return false
+	}
 	if g.limit != nil && !g.limit.Has(p) {
 		return false
 	}
@@ -215,7 +221,7 @@ func (g *Grants) Scope(p string) Scope {
 // In multi-company mode a published department stays inside its company.
 func (g *Grants) Directory(published []int64, multiCompany bool) Scope {
 	s := g.Scope("presence.view")
-	if s.All || g == nil {
+	if s.All || g == nil || g.disabled {
 		return s
 	}
 	seen := map[int64]bool{}
@@ -365,7 +371,7 @@ func (g *Grants) PanelLevel(section string) Level {
 
 // has is Has without the panel cap.
 func (g *Grants) has(p string) bool {
-	if g.limit != nil && !g.limit.Has(p) {
+	if g.disabled || (g.limit != nil && !g.limit.Has(p)) {
 		return false
 	}
 	if g.Owner || g.system.Has(p) {

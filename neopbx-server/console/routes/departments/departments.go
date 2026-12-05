@@ -272,9 +272,9 @@ func (h *handlers) member(w http.ResponseWriter, r *http.Request, d access.Depar
 			routeutil.Internal(w, r, "scope", err)
 			return a, "", false
 		}
-		// An account in no department may be placed by anyone who may
-		// manage members here.
-		see = see || len(tg.Memberships()) == 0
+		// An account in no department and without a system role may be
+		// placed by anyone who may manage members here.
+		see = see || (len(tg.Memberships()) == 0 && tg.SystemRole == "")
 	}
 	if !found || !see {
 		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.account_not_found", "account_not_found")
@@ -285,7 +285,7 @@ func (h *handlers) member(w http.ResponseWriter, r *http.Request, d access.Depar
 		return a, "", false
 	}
 	current := tg.Memberships()[d.ID]
-	if current != "" && !g.Owner && tg.RankIn(d.ID) >= g.RankIn(d.ID) {
+	if !g.Owner && tg.RankIn(d.ID) >= g.RankIn(d.ID) {
 		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.cannot_manage_account", "permission_denied")
 		return a, "", false
 	}

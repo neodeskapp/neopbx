@@ -405,6 +405,54 @@ func TestTheLastOwnerStays(t *testing.T) {
 	})
 }
 
+// A disabled account keeps its roles for the checks of who may manage it:
+// a system admin cannot reach a disabled owner, a manager still reaches
+// the disabled people of its own department and no one else's, and an
+// account with a system role is not pulled into a department by a
+// manager.
+func TestDisabledAccountsKeepTheirRank(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		dept := defaultDepartment(t, owner)
+		d2 := s.department(owner, "Sales")
+		d3 := s.department(owner, "Support")
+		otto := s.addUser(owner, "otto", dept, "user")
+		owner.do("PUT", "/api/users/"+otto+"/system-role", map[string]any{"role": "owner"}).want(t, 200, "second owner")
+		sam := s.addUser(owner, "sam", dept, "user")
+		owner.do("PUT", "/api/users/"+sam+"/system-role", map[string]any{"role": "system_admin"}).want(t, 200, "system admin")
+		s.addUser(owner, "mia", d2, "manager")
+		anna := s.addUser(owner, "anna", d2, "user")
+		bert := s.addUser(owner, "bert", d3, "user")
+		sven := s.addUser(owner, "sven", dept, "user")
+		owner.do("DELETE", "/api/departments/"+dept+"/members/"+sven, nil).want(t, 200, "no department")
+		owner.do("PUT", "/api/users/"+sven+"/system-role", map[string]any{"role": "system_admin"}).want(t, 200, "second system admin")
+		for _, id := range []string{otto, anna, bert} {
+			owner.do("POST", "/api/users/"+id+"/disable", nil).want(t, 200, "disable")
+		}
+
+		admin := s.login("sam", "sam-password", "192.0.2.72")
+		for _, req := range []struct{ method, path string }{
+			{"POST", "/api/users/" + otto + "/password-link"},
+			{"POST", "/api/users/" + otto + "/enable"},
+			{"DELETE", "/api/users/" + otto},
+		} {
+			if a := admin.do(req.method, req.path, nil); a.status != 403 {
+				t.Errorf("a system admin, %s %s of a disabled owner: %d %s", req.method, req.path, a.status, a.raw)
+			}
+		}
+
+		mia := s.login("mia", "mia-password", "192.0.2.73")
+		mia.do("POST", "/api/users/"+anna+"/enable", nil).want(t, 200, "a manager enables its own person")
+		if a := mia.do("PUT", "/api/departments/"+d2+"/members/"+bert, map[string]any{"role": "user"}); a.status != 404 {
+			t.Errorf("a manager takes a disabled person of another department: %d %s", a.status, a.raw)
+		}
+		if a := mia.do("PUT", "/api/departments/"+d2+"/members/"+sven, map[string]any{"role": "user"}); a.status != 404 {
+			t.Errorf("a manager takes a system admin into its department: %d %s", a.status, a.raw)
+		}
+	})
+}
+
 var tokenShape = regexp.MustCompile(`\bnpt_[a-km-z2-9]{12}_[A-Za-z0-9]{40}\b`)
 
 func TestAPITokensFollowTheirCreator(t *testing.T) {

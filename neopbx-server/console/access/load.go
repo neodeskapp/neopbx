@@ -118,7 +118,9 @@ func RolePermissions(r RoleInfo, o Overrides) auth.Set {
 }
 
 // Load works out the grants of an account from the store. A disabled
-// account gets no permissions; the sign-in step refuses it before this.
+// account gets no permissions (the sign-in step refuses it before this),
+// but keeps its roles and ranks, so the checks of who may manage it see
+// what it is.
 func Load(ctx context.Context, q store.Querier, accountID int64) (*Grants, error) {
 	var systemRole, status string
 	err := q.QueryRow(ctx, `SELECT system_role, status FROM accounts WHERE id = ?`, accountID).Scan(&systemRole, &status)
@@ -131,9 +133,7 @@ func Load(ctx context.Context, q store.Querier, accountID int64) (*Grants, error
 	g := &Grants{
 		AccountID: accountID, system: auth.Set{},
 		departments: map[int64]auth.Set{}, roles: map[int64]string{}, ranks: map[int64]int{},
-	}
-	if status != StatusActive {
-		return g, nil
+		disabled: status != StatusActive,
 	}
 	rows, err := q.Query(ctx, `SELECT department_id, role FROM memberships WHERE account_id = ?`, accountID)
 	if err != nil {
