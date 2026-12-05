@@ -214,6 +214,10 @@ type Plan struct {
 	// "" for none (an empty install).
 	SafetyBackup string    `json:"safety_backup"`
 	PreparedAt   time.Time `json:"prepared_at"`
+	// RequestedBy and RequestedByID name who asked for the restore, for
+	// the audit entry the server writes once it is done.
+	RequestedBy   string `json:"requested_by"`
+	RequestedByID int64  `json:"requested_by_id"`
 }
 
 type postgresRestore struct {
@@ -361,9 +365,11 @@ func hit(step string) error {
 
 // Result is what Apply did.
 type Result struct {
-	Backup       RestoredBackup `json:"backup"`
-	SafetyBackup string         `json:"safety_backup"`
-	RestoredAt   time.Time      `json:"restored_at"`
+	Backup        RestoredBackup `json:"backup"`
+	SafetyBackup  string         `json:"safety_backup"`
+	RestoredAt    time.Time      `json:"restored_at"`
+	RequestedBy   string         `json:"requested_by"`
+	RequestedByID int64          `json:"requested_by_id"`
 }
 
 // Apply runs the plan's swap: it must run while no server uses the data
@@ -443,7 +449,8 @@ func Apply(ctx context.Context, env Env) (*Result, error) {
 	if err := writePlan(cfg.DataDir, p); err != nil {
 		return nil, err
 	}
-	res := &Result{Backup: p.Backup, SafetyBackup: p.SafetyBackup, RestoredAt: env.now().UTC()}
+	res := &Result{Backup: p.Backup, SafetyBackup: p.SafetyBackup, RestoredAt: env.now().UTC(),
+		RequestedBy: p.RequestedBy, RequestedByID: p.RequestedByID}
 	if raw, err := json.Marshal(res); err == nil {
 		_ = writeFileAtomic(filepath.Join(restoreDir(cfg.DataDir), lastFile+".pending"), raw)
 	}
