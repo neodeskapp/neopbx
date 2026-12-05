@@ -3383,6 +3383,44 @@
         }
       }
     },
+    "/css/branding.css": {
+      "get": {
+        "operationId": "getBrandingCSS",
+        "tags": ["console"],
+        "summary": "The console's palettes as CSS variables",
+        "description": "One block per theme (`:root[data-theme='light']`, `:root[data-theme='dark']`) with the variables web-ui/src/lib/styles/tokens.css reads. Needs no sign-in.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The stylesheet.",
+            "content": {
+              "text/css": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branding/favicon.svg": {
+      "get": {
+        "operationId": "getFavicon",
+        "tags": ["console"],
+        "summary": "The console's favicon",
+        "description": "The NeoPBX favicon. Needs no sign-in.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "image/svg+xml": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/console-boot.js": {
       "get": {
         "operationId": "getConsoleBoot",

@@ -276,3 +276,23 @@ func TestRateLimitOnAPIWithoutSignIn(t *testing.T) {
 		t.Errorf("third request: %d", res.StatusCode)
 	}
 }
+
+func TestBrandingStylesheetAndFavicon(t *testing.T) {
+	h := newHarness(t, nil, Seams{})
+	res := h.do("GET", "/css/branding.css", "", nil)
+	b, _ := io.ReadAll(res.Body)
+	css := string(b)
+	if res.StatusCode != 200 || !strings.HasPrefix(res.Header.Get("Content-Type"), "text/css") {
+		t.Fatalf("%d %q", res.StatusCode, res.Header.Get("Content-Type"))
+	}
+	for _, want := range []string{":root[data-theme='light'] {", ":root[data-theme='dark'] {", "\t--bg-primary: #141616;", "\t--accent-blue-muted: rgba(88, 166, 255, 0.15);"} {
+		if !strings.Contains(css, want) {
+			t.Errorf("the stylesheet lacks %q:\n%s", want, css)
+		}
+	}
+	res = h.do("GET", "/branding/favicon.svg", "", nil)
+	b, _ = io.ReadAll(res.Body)
+	if res.StatusCode != 200 || res.Header.Get("Content-Type") != "image/svg+xml" || !strings.Contains(string(b), "<svg") {
+		t.Errorf("favicon: %d %q", res.StatusCode, res.Header.Get("Content-Type"))
+	}
+}
