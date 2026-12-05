@@ -6,6 +6,7 @@ package console
 
 import (
 	"fmt"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"net/http"
 	"time"
 
@@ -37,6 +38,8 @@ type Options struct {
 	Jobs    *jobs.Registry
 	// PBX is the link to Asterisk, nil when NEOPBX_ASTERISK is off.
 	PBX *pbx.Service
+	// Calling is the store of core calling; nil makes one on Store.
+	Calling *calling.Store
 	// Secret signs the CSRF tokens (config.LoadSecret).
 	Secret string
 
@@ -130,10 +133,16 @@ func New(o Options) (*Server, error) {
 	})
 	var house *housekeeping.Service
 	if o.Store != nil {
+		if o.Calling == nil {
+			if o.Calling, err = calling.New(o.Store, o.Secret); err != nil {
+				return nil, err
+			}
+		}
 		house = housekeeping.New(o.Store)
 		if auth != nil {
 			auth.Housekeeping(house)
 		}
+		house.Add(calling.JournalRule(o.Store))
 		house.Register(o.Jobs)
 	}
 	if o.Metrics != nil {
@@ -151,6 +160,7 @@ func New(o Options) (*Server, error) {
 		Housekeeping: house,
 		Metrics:      o.Metrics,
 		PBX:          o.PBX,
+		Calling:      o.Calling,
 		Version:      o.Version,
 		Commit:       o.Commit,
 		BuildDate:    o.BuildDate,

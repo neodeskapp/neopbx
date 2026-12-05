@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -31,6 +32,9 @@ type Store struct {
 	// onChange runs after Changed: the directory's cache and the link to
 	// Asterisk (pbx.Service.Changed) hang here.
 	onChange []func()
+
+	dirOnce sync.Once
+	dir     *Directory
 }
 
 // SealPurpose is the purpose of the key SIP passwords are sealed with.
@@ -68,7 +72,7 @@ const (
 	KeyEmergencyCallerID = "calling.emergency_caller_id"
 	KeyRangesSeeded      = "calling.refused_ranges_seeded"
 	KeyRetentionDays     = "calling.journal_retention_days"
-	KeyFallbackDevices   = "calling.inbound_fallback_devices"
+	KeyFallbackExtension = "calling.inbound_fallback_extension_id"
 )
 
 // DefaultCountry is the country of a server that has not chosen one.
