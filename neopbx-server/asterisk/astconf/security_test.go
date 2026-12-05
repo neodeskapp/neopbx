@@ -346,7 +346,7 @@ func TestContactUserReachesTheEngine(t *testing.T) {
 func TestEmergencyTrunkCarriesTheCallerID(t *testing.T) {
 	cfg := sampleConfig()
 	cfg.Trunks[1].SendPAI = false // t1, the emergency trunk, sets from_user
-	if _, ok := fieldErrors(t, cfg)["emergency.trunk_id"]; !ok {
+	if _, ok := fieldErrors(t, cfg)["emergency.route[0].trunk_id"]; !ok {
 		t.Error("an emergency trunk with from_user and without send_pai was accepted")
 	}
 	cfg.Trunks[1].FromUser = ""
@@ -354,8 +354,10 @@ func TestEmergencyTrunkCarriesTheCallerID(t *testing.T) {
 		t.Errorf("an emergency trunk without from_user was refused: %v", errs)
 	}
 	cfg = sampleConfig()
-	cfg.Emergency.TrunkID = "t2"
-	cfg.Trunks[1].SendPAI = false // t1 is no longer the emergency trunk
+	cfg.Emergency.Route = []EmergencyHop{{TrunkID: "t2"}, {TrunkID: "t1"}}
+	cfg.Devices[0].EmergencyRoute, cfg.Devices[1].EmergencyRoute = nil, nil
+	cfg.Devices[2].EmergencyRoute = cfg.Devices[2].EmergencyRoute[:1]
+	cfg.Trunks[1].SendPAI = false // t1 is no longer the first emergency trunk
 	if errs := fieldErrors(t, cfg); len(errs) > 0 {
 		t.Errorf("a trunk with from_user that is not the emergency trunk was refused: %v", errs)
 	}

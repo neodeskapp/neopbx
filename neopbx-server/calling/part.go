@@ -11,7 +11,9 @@ import (
 // Part is the pbx.Part of core calling: it adds the devices, trunks,
 // hints, emergency route and inbound fallback to Asterisk's
 // configuration, and the extensions and devices to the engine's model.
-// It reads the store's current state at every apply.
+// It writes the directory's reading that includes every change made
+// before the apply (Directory.Fresh), so Asterisk and the engine know the
+// same devices.
 type Part struct{ s *Store }
 
 var _ pbx.Part = Part{}
@@ -21,11 +23,11 @@ func (s *Store) Part() Part { return Part{s: s} }
 
 // Fill adds core calling's data to the model.
 func (p Part) Fill(ctx context.Context, m *pbx.Model) error {
-	snap, err := p.s.load(ctx)
+	view, err := p.s.Directory().Fresh(ctx)
 	if err != nil {
 		return err
 	}
-	pm := snap.model
+	pm := view.snap.model
 	sys := m.Asterisk.System
 	offered := func(t astconf.Transport) bool {
 		switch t {
@@ -58,9 +60,7 @@ func (p Part) Fill(ctx context.Context, m *pbx.Model) error {
 			logging.Logf("calling", "WARN: device %s is left out of Asterisk: the server does not offer %s", d.ID, d.Transport)
 			continue
 		}
-		if d.EmergencyTrunkID != "" && !trunks[d.EmergencyTrunkID] {
-			d.EmergencyTrunkID = ""
-		}
+		d.EmergencyRoute = offeredHops(d.EmergencyRoute, trunks)
 		devices[d.ID] = true
 		m.Asterisk.Devices = append(m.Asterisk.Devices, d)
 	}
@@ -77,12 +77,7 @@ func (p Part) Fill(ctx context.Context, m *pbx.Model) error {
 		}
 	}
 	m.Asterisk.Emergency = pm.emergency
-	if !trunks[pm.emergency.TrunkID] {
-		m.Asterisk.Emergency.TrunkID, m.Asterisk.Emergency.CallerID = "", ""
-		for i := range m.Asterisk.Devices {
-			m.Asterisk.Devices[i].EmergencyTrunkID = ""
-		}
-	}
+	m.Asterisk.Emergency.Route = offeredHops(pm.emergency.Route, trunks)
 	m.Asterisk.InboundFallback = pm.fallback
 	var fb []string
 	for _, id := range pm.fallback.DeviceIDs {
@@ -94,4 +89,16 @@ func (p Part) Fill(ctx context.Context, m *pbx.Model) error {
 	m.Extensions = append(m.Extensions, pm.extensions...)
 	m.Devices = append(m.Devices, pm.engDevs...)
 	return nil
+}
+
+// offeredHops keeps the hops of an emergency route whose trunk went into
+// the configuration.
+func offeredHops(route []astconf.EmergencyHop, trunks map[string]bool) []astconf.EmergencyHop {
+	var out []astconf.EmergencyHop
+	for _, hop := range route {
+		if trunks[hop.TrunkID] {
+			out = append(out, hop)
+		}
+	}
+	return out
 }

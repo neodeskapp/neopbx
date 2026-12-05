@@ -50,6 +50,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	source.Add(calls.Part())
 	journal := calling.NewJournal(db)
 	registry.Add("call journal", journal.Run)
+	// The directory reads the store again after each change in the
+	// background, so the engine never waits for the database.
+	registry.Add("call directory", calls.Directory().Run)
 	svc, err := pbx.New(pbx.Options{
 		Directory: calls.Directory(),
 		Routing:   calls.Directory(),

@@ -74,6 +74,10 @@ type Device struct {
 	// EmergencyCallerID is the number the failsafe sends with this
 	// device's emergency calls; empty means Setup.EmergencyCallerID.
 	EmergencyCallerID string
+	// Password is the device's SIP password; empty makes one. A test that
+	// writes the configuration from a store (Setup.Configure) sets the
+	// store's.
+	Password string
 }
 
 // Setup describes the phone system of one test.
@@ -102,6 +106,11 @@ type Setup struct {
 	// once the carrier simulator runs. Nil means internal calls only.
 	// SimRouting is the routing of the simulator's two trunks.
 	Routing func(p *PBX) *engine.Routing
+	// Configure changes the configuration after the harness built it and
+	// before Asterisk starts, once the carrier simulator runs: a test
+	// that takes the configuration from the store's calling.Part puts it
+	// in here. The trunks it leaves must still point at the simulator.
+	Configure func(p *PBX, cfg *astconf.Config) error
 }
 
 // DefaultEmergencyCallerID is the server's emergency caller ID when the
@@ -145,7 +154,9 @@ type PBX struct {
 	ariURL string
 	// routing is what Setup.Routing gave.
 	routing *engine.Routing
-	port    *tracingPort
+	// emergencyCallerID is the server's emergency caller ID.
+	emergencyCallerID string
+	port              *tracingPort
 }
 
 type engineRun struct {
@@ -321,7 +332,12 @@ func (p *PBX) waitOnline(ctx context.Context, deviceID string) error {
 // accepts it and no phone check takes it for a phone.
 var MusicOnHoldTones = []float64{523, 659, 784}
 
-func (p *PBX) devicePassword(id string) string { return "test-only-device-" + id }
+func (p *PBX) devicePassword(id string) string {
+	if d, ok := p.devices[id]; ok && d.Password != "" {
+		return d.Password
+	}
+	return "test-only-device-" + id
+}
 
 // config builds the configuration astconf writes.
 func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
@@ -356,7 +372,7 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 			cfg.Devices = append(cfg.Devices, astconf.Device{
 				ID: d.ID, Extension: u.Number, DisplayName: u.Name,
 				Password: p.devicePassword(d.ID), Transport: astconf.TransportUDP,
-				Codecs: []string{"ulaw", "alaw"}, EmergencyCallerID: d.EmergencyCallerID,
+				Codecs: []string{"ulaw", "alaw"},
 			})
 			hint.DeviceIDs = append(hint.DeviceIDs, d.ID)
 		}
@@ -387,12 +403,30 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 	if ecid == "" {
 		ecid = DefaultEmergencyCallerID
 	}
-	cfg.Emergency = astconf.Emergency{Countries: []string{"DE"}, TrunkID: TrunkAddress, CallerID: ecid}
+	p.emergencyCallerID = ecid
+	cfg.Emergency = astconf.Emergency{Countries: []string{"DE"}, Route: []astconf.EmergencyHop{{TrunkID: TrunkAddress, CallerID: ecid}}}
+	for i, d := range cfg.Devices {
+		cfg.Devices[i].EmergencyRoute = p.deviceRoute(p.devices[d.ID])
+	}
 	cfg.InboundFallback = astconf.InboundFallback{DeviceIDs: s.Fallback, RingSeconds: 30}
+	if s.Configure != nil {
+		if err := s.Configure(p, &cfg); err != nil {
+			return cfg, err
+		}
+	}
 	if err := CheckTrunkHosts(cfg, []string{host}); err != nil {
 		return cfg, err
 	}
 	return cfg, nil
+}
+
+// deviceRoute is a device's own emergency route: the address-based trunk
+// with the device's caller ID, when it has one.
+func (p *PBX) deviceRoute(d Device) []astconf.EmergencyHop {
+	if d.EmergencyCallerID == "" || p.Carrier == nil {
+		return nil
+	}
+	return []astconf.EmergencyHop{{TrunkID: TrunkAddress, CallerID: d.EmergencyCallerID}}
 }
 
 // CheckTrunkHosts makes sure every trunk and every extra address a trunk
@@ -664,7 +698,7 @@ func (p *PBX) AddDevice(ctx context.Context, extensionID string, d Device) *phon
 		c.Devices = append(c.Devices, astconf.Device{
 			ID: d.ID, Extension: u.Number, DisplayName: u.Name,
 			Password: p.devicePassword(d.ID), Transport: astconf.TransportUDP,
-			Codecs: []string{"ulaw", "alaw"}, EmergencyCallerID: d.EmergencyCallerID,
+			Codecs: []string{"ulaw", "alaw"}, EmergencyRoute: p.deviceRoute(d),
 		})
 	}); err != nil {
 		p.t.Fatalf("calls: add device %s: %v", d.ID, err)
@@ -904,7 +938,7 @@ func SimRouting(p *PBX, dids map[string]string) *engine.Routing {
 		},
 		DIDs:      map[string]engine.DID{},
 		Outbound:  []engine.OutboundRule{{ID: "r1", TrunkIDs: []string{TrunkAddress, TrunkRegistration}}},
-		Emergency: engine.EmergencyRoute{TrunkID: TrunkAddress, CallerID: p.Config.Emergency.CallerID},
+		Emergency: engine.EmergencyRoute{TrunkID: TrunkAddress, CallerID: p.emergencyCallerID},
 	}
 	for number, user := range dids {
 		trunkID := TrunkAddress

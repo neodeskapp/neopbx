@@ -453,8 +453,13 @@ func (h *handlers) decide(w http.ResponseWriter, r *http.Request, emergencyOnly 
 		problem(w, r, calling.ErrExtensionNotFound)
 		return
 	}
-	dir := h.s.Directory()
 	ctx := r.Context()
+	// A reading that includes every change made before this request.
+	dir, err := h.s.Directory().Fresh(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "directory", err)
+		return
+	}
 	u, err := dir.Extension(ctx, idText(x.ID))
 	if err != nil {
 		// A disabled extension calls nobody; the dry run shows what its

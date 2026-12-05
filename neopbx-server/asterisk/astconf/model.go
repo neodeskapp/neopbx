@@ -38,15 +38,18 @@ const (
 	// FailsafeInboundContext rings the fallback destination for inbound
 	// calls when Stasis fails.
 	FailsafeInboundContext = "neopbx-failsafe-inbound"
-	// EmergencyCallerIDVar is the channel variable a device endpoint sets
-	// with the caller ID that its emergency calls carry. Channel variables
-	// start with NPBX_: names that start with NEOPBX_ are environment
-	// variables of the server, and console/config checks that each one is
-	// a documented setting.
-	EmergencyCallerIDVar = "NPBX_EMERGENCY_CALLERID"
-	// EmergencyTrunkVar is the channel variable a device endpoint sets with
-	// the PJSIP endpoint of its department's emergency trunk.
-	EmergencyTrunkVar = "NPBX_EMERGENCY_TRUNK"
+	// EmergencyTrunkVar and EmergencyCallerIDVar, each followed by the
+	// position from 1, are the channel variables of a device's own
+	// emergency route (Device.EmergencyRoute): the PJSIP endpoint of each
+	// trunk the failsafe tries in turn, and the caller ID that goes out on
+	// it. A device without them takes the server's route. Channel
+	// variables start with NPBX_: names that start with NEOPBX_ are
+	// environment variables of the server, and console/config checks that
+	// each one is a documented setting.
+	EmergencyTrunkVar    = "NPBX_EMERGENCY_TRUNK_"
+	EmergencyCallerIDVar = "NPBX_EMERGENCY_CALLERID_"
+	// MaxEmergencyHops is how many trunks an emergency route may name.
+	MaxEmergencyHops = 16
 	// MailboxContext is the context part of every mailbox name
 	// ("<extension>@neopbx").
 	MailboxContext = "neopbx"
@@ -229,14 +232,10 @@ type Device struct {
 	// MaxContacts is how many registrations the device may hold. Zero means
 	// one; a newer registration replaces the old one.
 	MaxContacts int
-	// EmergencyCallerID is the number the failsafe sends with this device's
-	// emergency calls, in the format the emergency trunk expects. Empty
-	// means Emergency.CallerID.
-	EmergencyCallerID string
-	// EmergencyTrunkID is the trunk the failsafe sends this device's
-	// emergency calls through, when its department has one of its own.
-	// Empty means Emergency.TrunkID.
-	EmergencyTrunkID string
+	// EmergencyRoute is the device's own emergency route for the
+	// failsafe: its department's emergency trunk first, or its own
+	// emergency caller ID on every trunk. Empty means Emergency.Route.
+	EmergencyRoute []EmergencyHop
 	// Mailbox is the mailbox whose message lamp the device shows,
 	// "<extension>@neopbx". Empty means none.
 	Mailbox string
@@ -355,16 +354,23 @@ type Emergency struct {
 	Countries []string
 	// Numbers are more emergency numbers on top of the countries' lists.
 	Numbers []string
-	// TrunkID is the trunk emergency calls go out through. Empty means the
-	// failsafe has no emergency route.
-	TrunkID string
-	// CallerID is the number sent with emergency calls from devices that
-	// have no EmergencyCallerID, in the format the trunk expects.
-	CallerID string
+	// Route is the server's emergency route: the trunks the failsafe tries
+	// in turn for a device without a route of its own, the next one after
+	// any failure. Empty means devices without their own route have no
+	// emergency route.
+	Route []EmergencyHop
 	// Aliases are other forms of the emergency numbers that people dial,
 	// mapped to the number that goes out: "0112" to "112" where an
 	// outside-line 0 is a habit. The country's number plan supplies them.
 	Aliases map[string]string
+}
+
+// EmergencyHop is one trunk of an emergency route, with the caller ID
+// that goes out on it, in the format the trunk expects. An empty CallerID
+// leaves the caller ID as it is.
+type EmergencyHop struct {
+	TrunkID  string
+	CallerID string
 }
 
 // InboundFallback is where inbound calls ring when the call engine is down.
