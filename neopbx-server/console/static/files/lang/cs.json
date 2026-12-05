@@ -229,6 +229,7 @@
     "device_kind_invalid": "Druh zařízení je desk_phone, web, app, adapter nebo sip.",
     "device_not_found": "Toto zařízení neexistuje.",
     "did_not_found": "Toto číslo neexistuje.",
+    "did_range_invalid": "Rozsah potřebuje dvě čísla se stejným počtem číslic, první nesmí být větší než poslední a nejvýše 1000 čísel.",
     "did_taken": "Toto číslo už je na trunku.",
     "directory_bind_failed": "Adresář odmítl servisní účet. Zkontrolujte jeho DN a heslo.",
     "directory_settings_invalid": "Nastavení adresáře je neplatné. Zkontrolujte hostitele, port, zabezpečení, filtry a časový limit.",
@@ -361,6 +362,7 @@
     "role_not_system": "Toto není systémová role.",
     "rule_invalid": "Pole pravidla jsou neplatná: zkontroluj předvolbu, délky, linky, číslice a jeho jeden až pět trunků.",
     "rule_not_found": "Toto pravidlo neexistuje.",
+    "rule_order_stale": "Pravidla se mezitím změnila. Načtěte seznam znovu a přesuňte pravidla ještě jednou.",
     "scopes_invalid": "Scopes jsou slova oddělená mezerami.",
     "second_factor_enrolment_required": "Než budete pokračovat, zapněte druhý faktor.",
     "second_factor_required": "Tento server vyžaduje druhý ověřovací faktor.",
@@ -403,6 +405,7 @@
     "trunk_name_taken": "Jiný trunk má tento název.",
     "trunk_not_assigned": "Oddělení nesmí tento trunk používat. Nejdřív mu ho přiřaď.",
     "trunk_not_found": "Tento trunk neexistuje.",
+    "trunk_not_registering": "Tento trunk se neregistruje: je vypnutý, připojuje se přes adresu, nebo ho Asterisk ještě nepřevzal.",
     "username_invalid": "Uživatelské jméno má 1 až 64 malých písmen, číslic, teček, pomlček, podtržítek a @.",
     "username_taken": "Toto uživatelské jméno má jiný účet."
   },

@@ -229,6 +229,7 @@
     "device_kind_invalid": "Laitteen laji on desk_phone, web, app, adapter tai sip.",
     "device_not_found": "Tätä laitetta ei ole.",
     "did_not_found": "Tätä numeroa ei ole.",
+    "did_range_invalid": "Alue tarvitsee kaksi numeroa, joissa on yhtä monta numeroa, ensimmäinen ei suurempi kuin viimeinen, ja enintään 1000 numeroa.",
     "did_taken": "Tämä numero on jo trunkilla.",
     "directory_bind_failed": "Hakemisto hylkäsi palvelutilin. Tarkista sen DN ja salasana.",
     "directory_settings_invalid": "Jokin hakemiston asetus on virheellinen. Tarkista palvelin, portti, suojaus, suodattimet ja aikakatkaisu.",
@@ -361,6 +362,7 @@
     "role_not_system": "Tämä ei ole järjestelmärooli.",
     "rule_invalid": "Säännön kentät ovat virheelliset: tarkista etuliite, pituudet, alanumerot, numerot ja sen yhdestä viiteen trunkia.",
     "rule_not_found": "Tätä sääntöä ei ole.",
+    "rule_order_stale": "Säännöt ovat muuttuneet välillä. Lataa luettelo uudelleen ja siirrä säännöt vielä kerran.",
     "scopes_invalid": "Scopet ovat välilyönneillä erotettuja sanoja.",
     "second_factor_enrolment_required": "Ota toinen tunnistustapa käyttöön ennen kuin jatkat.",
     "second_factor_required": "Tämä palvelin edellyttää toista tunnistustapaa.",
@@ -403,6 +405,7 @@
     "trunk_name_taken": "Toisella trunkilla on tämä nimi.",
     "trunk_not_assigned": "Osasto ei saa käyttää tätä trunkia. Määritä trunk sille ensin.",
     "trunk_not_found": "Tätä trunkia ei ole.",
+    "trunk_not_registering": "Tämä trunk ei rekisteröidy: se on pois päältä, yhdistää osoitteella, tai Asterisk ei ole vielä ottanut sitä käyttöön.",
     "username_invalid": "Käyttäjätunnus on 1–64 pientä kirjainta, numeroa, pistettä, yhdysmerkkiä, alaviivaa ja @.",
     "username_taken": "Toisella tilillä on tämä käyttäjätunnus."
   },

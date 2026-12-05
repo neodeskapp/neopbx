@@ -229,6 +229,7 @@
     "device_kind_invalid": "设备类型为 desk_phone、web、app、adapter 或 sip。",
     "device_not_found": "该设备不存在。",
     "did_not_found": "该号码不存在。",
+    "did_range_invalid": "范围需要两个位数相同的号码，第一个不大于最后一个，且最多 1000 个号码。",
     "did_taken": "该号码已在某个中继上。",
     "directory_bind_failed": "目录拒绝了服务账户。请检查其 DN 和密码。",
     "directory_settings_invalid": "某项目录设置无效。请检查主机、端口、安全、过滤器和超时。",
@@ -361,6 +362,7 @@
     "role_not_system": "这不是系统角色。",
     "rule_invalid": "规则字段无效：请检查前缀、长度、分机、数字及其一到五个中继。",
     "rule_not_found": "该规则不存在。",
+    "rule_order_stale": "规则在此期间已更改。请重新加载列表，再移动一次规则。",
     "scopes_invalid": "作用域是以空格分隔的词。",
     "second_factor_enrolment_required": "继续之前请开启第二重验证。",
     "second_factor_required": "此服务器要求使用第二重验证。",
@@ -403,6 +405,7 @@
     "trunk_name_taken": "另一个中继已使用此名称。",
     "trunk_not_assigned": "该部门不能使用此中继。请先将中继分配给它。",
     "trunk_not_found": "该中继不存在。",
+    "trunk_not_registering": "此中继不注册：它已关闭、通过地址连接，或 Asterisk 尚未载入它。",
     "username_invalid": "用户名由 1 到 64 个小写字母、数字、点、连字符、下划线和 @ 组成。",
     "username_taken": "其他账户已使用此用户名。"
   },

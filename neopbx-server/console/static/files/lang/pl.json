@@ -229,6 +229,7 @@
     "device_kind_invalid": "Rodzaj urządzenia to desk_phone, web, app, adapter lub sip.",
     "device_not_found": "To urządzenie nie istnieje.",
     "did_not_found": "Ten numer nie istnieje.",
+    "did_range_invalid": "Zakres wymaga dwóch numerów o tej samej liczbie cyfr, pierwszy nie większy niż ostatni, i najwyżej 1000 numerów.",
     "did_taken": "Ten numer jest już na trunku.",
     "directory_bind_failed": "Katalog odrzucił konto usługowe. Sprawdź jego DN i hasło.",
     "directory_settings_invalid": "Ustawienie katalogu jest nieprawidłowe. Sprawdź host, port, zabezpieczenia, filtry i limit czasu.",
@@ -361,6 +362,7 @@
     "role_not_system": "To nie jest rola systemowa.",
     "rule_invalid": "Pola reguły są nieprawidłowe: sprawdź prefiks, długości, numery wewnętrzne, cyfry i jej od jednego do pięciu trunków.",
     "rule_not_found": "Ta reguła nie istnieje.",
+    "rule_order_stale": "Reguły zmieniły się w międzyczasie. Wczytaj listę ponownie i przenieś reguły jeszcze raz.",
     "scopes_invalid": "Zakresy to słowa oddzielone spacjami.",
     "second_factor_enrolment_required": "Włącz drugi składnik, zanim przejdziesz dalej.",
     "second_factor_required": "Ten serwer wymaga drugiego składnika uwierzytelniania.",
@@ -403,6 +405,7 @@
     "trunk_name_taken": "Inny trunk ma tę nazwę.",
     "trunk_not_assigned": "Dział nie może używać tego trunka. Najpierw mu go przypisz.",
     "trunk_not_found": "Ten trunk nie istnieje.",
+    "trunk_not_registering": "Ten trunk się nie rejestruje: jest wyłączony, łączy się przez adres albo Asterisk jeszcze go nie przejął.",
     "username_invalid": "Nazwa użytkownika ma od 1 do 64 małych liter, cyfr, kropek, myślników, podkreśleń i @.",
     "username_taken": "Inne konto ma już tę nazwę użytkownika."
   },

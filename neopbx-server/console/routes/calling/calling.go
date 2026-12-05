@@ -41,6 +41,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	h.registerTrunks()
 	h.registerRules()
 	h.registerCalls()
+	h.registerPages()
 }
 
 // fail answers an error: a refusal of the store with its code, anything

@@ -229,6 +229,7 @@
     "device_kind_invalid": "Az eszköz fajtája desk_phone, web, app, adapter vagy sip.",
     "device_not_found": "Ez az eszköz nem létezik.",
     "did_not_found": "Ez a szám nem létezik.",
+    "did_range_invalid": "Egy tartományhoz két, azonos számjegyű szám kell, az első nem lehet nagyobb az utolsónál, és legfeljebb 1000 szám.",
     "did_taken": "Ez a szám már egy trönkön van.",
     "directory_bind_failed": "A címtár elutasította a szolgáltatásfiókot. Ellenőrizd a DN-t és a jelszót.",
     "directory_settings_invalid": "Egy címtárbeállítás érvénytelen. Ellenőrizd a gazdagépet, a portot, a biztonságot, a szűrőket és az időkorlátot.",
@@ -361,6 +362,7 @@
     "role_not_system": "Ez nem rendszerszerepkör.",
     "rule_invalid": "A szabály mezői érvénytelenek: ellenőrizd az előtagot, a hosszakat, a mellékeket, a számjegyeket és az egy–öt trönkjét.",
     "rule_not_found": "Ez a szabály nem létezik.",
+    "rule_order_stale": "A szabályok közben megváltoztak. Töltsd be újra a listát, és helyezd át ismét a szabályokat.",
     "scopes_invalid": "A scope-ok szóközzel elválasztott szavak.",
     "second_factor_enrolment_required": "A folytatás előtt kapcsolj be egy második faktort.",
     "second_factor_required": "Ezen a kiszolgálón kötelező a második hitelesítési faktor.",
@@ -403,6 +405,7 @@
     "trunk_name_taken": "Egy másik trönknek is ez a neve.",
     "trunk_not_assigned": "Az osztály nem használhatja ezt a trönköt. Előbb rendeld hozzá.",
     "trunk_not_found": "Ez a trönk nem létezik.",
+    "trunk_not_registering": "Ez a trönk nem regisztrál: ki van kapcsolva, cím alapján kapcsolódik, vagy az Asterisk még nem vette át.",
     "username_invalid": "A felhasználónév 1–64 kisbetűből, számjegyből, pontból, kötőjelből, aláhúzásjelből és @-ből áll.",
     "username_taken": "Egy másik fióknak már ez a felhasználóneve."
   },

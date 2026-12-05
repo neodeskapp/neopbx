@@ -1,0 +1,213 @@
+package console
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// The routes the console pages of trunks, numbers and call rules use
+// besides the records. Numbers come from the Bundesnetzagentur's range
+// for made-up numbers in Berlin.
+
+func TestDIDRangeAddsEveryNumberOrNone(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		trunk := owner.do("POST", "/api/trunks", map[string]any{"name": "Carrier", "template_id": "generic", "transport": "udp",
+			"numbers":  []string{"+493023125105"},
+			"settings": map[string]any{"mode": "address", "host": "192.0.2.10"}}).want(t, 201, "trunk").data()["id"].(string)
+		got := owner.do("POST", "/api/dids/range", map[string]any{"first": "+493023125100", "last": "+493023125104", "trunk_id": trunk, "name": "Block"}).
+			want(t, 201, "range").data()["items"].([]any)
+		if len(got) != 5 || got[0].(map[string]any)["number"] != "+493023125100" || got[4].(map[string]any)["number"] != "+493023125104" {
+			t.Fatalf("range made %v", got)
+		}
+		// 105 is on the trunk already: the whole range is refused.
+		if a := owner.do("POST", "/api/dids/range", map[string]any{"first": "+493023125106", "last": "+493023125110", "trunk_id": trunk}); a.status != 201 {
+			t.Fatalf("a free range: %d %s", a.status, a.raw)
+		}
+		if a := owner.do("POST", "/api/dids/range", map[string]any{"first": "+493023125103", "last": "+493023125120", "trunk_id": trunk}); a.code() != "did_taken" {
+			t.Fatalf("a range over taken numbers: %d %s", a.status, a.raw)
+		}
+		for _, bad := range [][2]string{{"+493023125200", "+493023125199"}, {"+49302312520", "+493023125299"}, {"+493023120000", "+493023121000"}} {
+			if a := owner.do("POST", "/api/dids/range", map[string]any{"first": bad[0], "last": bad[1], "trunk_id": trunk}); a.code() != "did_range_invalid" {
+				t.Errorf("range %v: %d %s", bad, a.status, a.raw)
+			}
+		}
+		list := owner.do("GET", "/api/dids?limit=100", nil).want(t, 200, "list")
+		if n := len(list.items()); n != 11 {
+			t.Fatalf("%d DIDs after the ranges", n)
+		}
+		if !strings.Contains(string(owner.do("GET", "/api/audit-log?limit=50", nil).want(t, 200, "audit").raw), `"did.range_created"`) {
+			t.Error("no audit entry did.range_created")
+		}
+		// The list filters by the digits and the name.
+		if items := owner.do("GET", "/api/dids?q=125104", nil).want(t, 200, "search").items(); len(items) != 1 {
+			t.Errorf("search by digits: %v", items)
+		}
+		if items := owner.do("GET", "/api/dids?q=block", nil).want(t, 200, "search").items(); len(items) != 5 {
+			t.Errorf("search by name: %d", len(items))
+		}
+	})
+}
+
+func TestDIDsFilterByDepartment(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		sales := s.department(owner, "Sales")
+		trunk := owner.do("POST", "/api/trunks", map[string]any{"name": "Carrier", "template_id": "generic", "transport": "udp",
+			"settings": map[string]any{"mode": "address", "host": "192.0.2.10"}}).want(t, 201, "trunk").data()["id"].(string)
+		owner.do("POST", "/api/dids", map[string]any{"number": "+493023125300", "trunk_id": trunk}).want(t, 201, "head office")
+		owner.do("POST", "/api/dids", map[string]any{"number": "+493023125301", "trunk_id": trunk, "department_id": sales}).want(t, 201, "sales")
+		items := owner.do("GET", "/api/dids?department_id="+sales, nil).want(t, 200, "sales").items()
+		if len(items) != 1 || items[0].(map[string]any)["number"] != "+493023125301" {
+			t.Errorf("Sales lists %v", items)
+		}
+		if a := owner.do("GET", "/api/dids?department_id=x", nil); a.code() != "filter_invalid" {
+			t.Errorf("a bad filter: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+func TestDestinationsListTheNumberSpaceInScope(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		sales := s.department(owner, "Sales")
+		s.addUser(owner, "gina", sales, "group_admin")
+		gina := s.login("gina", "gina-password", "192.0.2.171")
+		owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Head office"}).want(t, 201, "head office")
+		mine := owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Sales desk", "department_id": sales}).
+			want(t, 201, "sales").data()["id"].(string)
+
+		all := owner.do("GET", "/api/destinations", nil).want(t, 200, "owner")
+		if n := len(all.items()); n != 2 {
+			t.Fatalf("the owner sees %d destinations", n)
+		}
+		first := all.items()[0].(map[string]any)
+		if first["kind"] != "extension" || first["number"] != "201" || first["name"] != "Head office" {
+			t.Errorf("first destination %v", first)
+		}
+		items := gina.do("GET", "/api/destinations", nil).want(t, 200, "group admin").items()
+		if len(items) != 1 || items[0].(map[string]any)["id"] != mine {
+			t.Errorf("the group admin sees %v", items)
+		}
+		if items := owner.do("GET", "/api/destinations?q=sales", nil).want(t, 200, "search").items(); len(items) != 1 {
+			t.Errorf("search: %v", items)
+		}
+		if items := owner.do("GET", "/api/destinations?ref=extension:"+mine, nil).want(t, 200, "refs").items(); len(items) != 1 ||
+			items[0].(map[string]any)["number"] != "301" {
+			t.Errorf("by reference: %v", items)
+		}
+		if items := owner.do("GET", "/api/destinations?kind=queue", nil).want(t, 200, "unknown kind").items(); len(items) != 0 {
+			t.Errorf("a kind that does not exist: %v", items)
+		}
+		if a := owner.do("GET", "/api/destinations?ref=nothing", nil); a.code() != "filter_invalid" {
+			t.Errorf("a bad reference: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+func TestOutboundRulesTakeANewOrder(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		sales := s.department(owner, "Sales")
+		trunk := owner.do("POST", "/api/trunks", map[string]any{"name": "Carrier", "template_id": "generic", "transport": "udp",
+			"settings": map[string]any{"mode": "address", "host": "192.0.2.10"}}).want(t, 201, "trunk").data()["id"].(string)
+		owner.do("PUT", "/api/trunks/"+trunk+"/departments", map[string]any{"departments": []any{map[string]any{"department_id": sales}}}).
+			want(t, 200, "assign")
+		var ids []string
+		for i, name := range []string{"Mobile", "National", "Sales"} {
+			body := map[string]any{"name": name, "position": (i + 1) * 10, "trunk_ids": []string{trunk}}
+			if name == "Sales" {
+				body["department_id"] = sales
+			}
+			ids = append(ids, owner.do("POST", "/api/outbound-rules", body).want(t, 201, name).data()["id"].(string))
+		}
+		order := []string{ids[2], ids[0], ids[1]}
+		got := owner.do("PUT", "/api/outbound-rules/order", map[string]any{"ids": order}).want(t, 200, "order").items()
+		var names []string
+		for _, x := range got {
+			names = append(names, x.(map[string]any)["name"].(string))
+		}
+		if strings.Join(names, ",") != "Sales,Mobile,National" {
+			t.Fatalf("order after the move: %v", names)
+		}
+		// The engine sees the same order.
+		dir := s.srv.Deps().Calling.Directory()
+		r, err := dir.Routing(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Outbound[0].ID != ids[2] {
+			t.Errorf("the engine's first rule is %q", r.Outbound[0].ID)
+		}
+		// An order made from an old list is refused.
+		if a := owner.do("PUT", "/api/outbound-rules/order", map[string]any{"ids": order[:2]}); a.code() != "rule_order_stale" {
+			t.Errorf("an order without every rule: %d %s", a.status, a.raw)
+		}
+		if a := owner.do("PUT", "/api/outbound-rules/order", map[string]any{"ids": []string{ids[0], ids[0], ids[1]}}); a.code() != "rule_order_stale" {
+			t.Errorf("an order with a rule twice: %d %s", a.status, a.raw)
+		}
+		if !strings.Contains(string(owner.do("GET", "/api/audit-log?limit=50", nil).want(t, 200, "audit").raw), `"outbound_rule.reordered"`) {
+			t.Error("no audit entry outbound_rule.reordered")
+		}
+		// A group admin sees the server's rules but may not move them.
+		s.addUser(owner, "gina", sales, "group_admin")
+		gina := s.login("gina", "gina-password", "192.0.2.172")
+		if a := gina.do("PUT", "/api/outbound-rules/order", map[string]any{"ids": []string{ids[0], ids[2], ids[1]}}); a.status != 403 {
+			t.Errorf("a department role moved the server's rules: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+func TestRuleOrderMovesAsFewRulesAsItCan(t *testing.T) {
+	list := []calling.OutboundRule{{ID: 1, Position: 10}, {ID: 2, Position: 20}, {ID: 3, Position: 30}, {ID: 4, Position: 40}}
+	moves, err := calling.RuleOrder(list, []string{"1", "3", "2", "4"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fmt.Sprint(moves) != "map[2:30 3:20]" {
+		t.Errorf("moves %v", moves)
+	}
+	// Equal positions are spread out first.
+	same := []calling.OutboundRule{{ID: 1}, {ID: 2}, {ID: 3}}
+	if moves, _ := calling.RuleOrder(same, []string{"3", "1", "2"}); fmt.Sprint(moves) != "map[1:20 2:30 3:10]" {
+		t.Errorf("moves of equal positions %v", moves)
+	}
+	if _, err := calling.RuleOrder(list, []string{"1", "2", "3", "9"}); err != calling.ErrOrderStale {
+		t.Errorf("an unknown rule: %v", err)
+	}
+}
+
+func TestTrunkRegisterNeedsAsterisk(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		trunk := owner.do("POST", "/api/trunks", map[string]any{"name": "Carrier", "template_id": "generic", "transport": "udp",
+			"settings": map[string]any{"mode": "address", "host": "192.0.2.10"}}).want(t, 201, "trunk").data()["id"].(string)
+		if a := owner.do("POST", "/api/trunks/"+trunk+"/register", nil); a.status != 409 || a.code() != "asterisk_off" {
+			t.Errorf("register without Asterisk: %d %s", a.status, a.raw)
+		}
+		if a := owner.do("POST", "/api/trunks/999999/register", nil); a.status != 404 {
+			t.Errorf("register of no trunk: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+func TestCountriesNameTheirEmergencyNumbers(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		items := owner.do("GET", "/api/calling/countries", nil).want(t, 200, "countries").items()
+		de := items[0].(map[string]any)
+		if de["country"] != "DE" || de["country_code"] != "49" || fmt.Sprint(de["emergency_numbers"]) != "[110 112]" {
+			t.Errorf("countries %v", items)
+		}
+	})
+}

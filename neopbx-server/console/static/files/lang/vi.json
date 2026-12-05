@@ -229,6 +229,7 @@
     "device_kind_invalid": "Loại thiết bị là desk_phone, web, app, adapter hoặc sip.",
     "device_not_found": "Thiết bị này không tồn tại.",
     "did_not_found": "Số này không tồn tại.",
+    "did_range_invalid": "Một dải cần hai số có cùng số chữ số, số đầu không lớn hơn số cuối, và tối đa 1000 số.",
     "did_taken": "Số này đã ở trên một trunk.",
     "directory_bind_failed": "Thư mục đã từ chối tài khoản dịch vụ. Hãy kiểm tra DN và mật khẩu.",
     "directory_settings_invalid": "Một thiết lập thư mục không hợp lệ. Hãy kiểm tra máy chủ, cổng, bảo mật, bộ lọc và thời gian chờ.",
@@ -361,6 +362,7 @@
     "role_not_system": "Đây không phải là vai trò hệ thống.",
     "rule_invalid": "Các trường của quy tắc không hợp lệ: hãy kiểm tra tiền tố, độ dài, máy nhánh, chữ số và từ một đến năm trunk của nó.",
     "rule_not_found": "Quy tắc này không tồn tại.",
+    "rule_order_stale": "Các quy tắc đã thay đổi trong lúc đó. Tải lại danh sách và di chuyển quy tắc một lần nữa.",
     "scopes_invalid": "Scope là các từ cách nhau bằng dấu cách.",
     "second_factor_enrolment_required": "Hãy bật yếu tố thứ hai trước khi tiếp tục.",
     "second_factor_required": "Máy chủ này yêu cầu yếu tố xác thực thứ hai.",
@@ -403,6 +405,7 @@
     "trunk_name_taken": "Một trunk khác đã có tên này.",
     "trunk_not_assigned": "Phòng ban không được dùng trunk này. Hãy gán trunk cho nó trước.",
     "trunk_not_found": "Trunk này không tồn tại.",
+    "trunk_not_registering": "Trunk này không đăng ký: nó đang tắt, kết nối theo địa chỉ, hoặc Asterisk chưa nhận nó.",
     "username_invalid": "Tên người dùng gồm 1 đến 64 chữ thường, chữ số, dấu chấm, gạch ngang, gạch dưới và @.",
     "username_taken": "Một tài khoản khác đã dùng tên người dùng này."
   },

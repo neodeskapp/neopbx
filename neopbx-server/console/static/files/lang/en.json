@@ -229,6 +229,7 @@
     "device_kind_invalid": "The kind of device is desk_phone, web, app, adapter or sip.",
     "device_not_found": "This device does not exist.",
     "did_not_found": "This number does not exist.",
+    "did_range_invalid": "A range needs two numbers with the same number of digits, the first not above the last, and at most 1000 numbers.",
     "did_taken": "This number is on a trunk already.",
     "directory_bind_failed": "The directory refused the service account. Check its DN and password.",
     "directory_settings_invalid": "A directory setting does not read. Check host, port, security, the filters and the timeout.",
@@ -361,6 +362,7 @@
     "role_not_system": "This is not a system role.",
     "rule_invalid": "The rule's fields are not valid: check the prefix, the lengths, the extensions, the digits and its one to five trunks.",
     "rule_not_found": "This rule does not exist.",
+    "rule_order_stale": "The rules changed in the meantime. Load the list again and move the rules once more.",
     "scopes_invalid": "Scopes are words separated by spaces.",
     "second_factor_enrolment_required": "Turn on a second factor before you continue.",
     "second_factor_required": "A second factor is required on this server.",
@@ -403,6 +405,7 @@
     "trunk_name_taken": "Another trunk has this name.",
     "trunk_not_assigned": "The department may not use this trunk. Assign the trunk to it first.",
     "trunk_not_found": "This trunk does not exist.",
+    "trunk_not_registering": "This trunk does not register: it is off, connects by address, or Asterisk has not taken it in yet.",
     "username_invalid": "A username is 1 to 64 lower-case letters, digits, dots, dashes, underscores and @.",
     "username_taken": "Another account has this username."
   },

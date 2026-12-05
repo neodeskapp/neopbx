@@ -229,6 +229,7 @@
     "device_kind_invalid": "O tipo de dispositivo é desk_phone, web, app, adapter ou sip.",
     "device_not_found": "Este dispositivo não existe.",
     "did_not_found": "Este número não existe.",
+    "did_range_invalid": "Um intervalo precisa de dois números com a mesma quantidade de dígitos, o primeiro não acima do último, e no máximo 1000 números.",
     "did_taken": "Este número já está num trunk.",
     "directory_bind_failed": "O diretório recusou a conta de serviço. Verifique o DN e a palavra-passe.",
     "directory_settings_invalid": "Uma definição do diretório não é válida. Verifique o host, a porta, a segurança, os filtros e o tempo limite.",
@@ -361,6 +362,7 @@
     "role_not_system": "Esta função não é uma função de sistema.",
     "rule_invalid": "Os campos da regra são inválidos: verifique o prefixo, os comprimentos, os ramais, os dígitos e os seus um a cinco trunks.",
     "rule_not_found": "Esta regra não existe.",
+    "rule_order_stale": "As regras mudaram entretanto. Carregue a lista de novo e mova as regras mais uma vez.",
     "scopes_invalid": "Os scopes são palavras separadas por espaços.",
     "second_factor_enrolment_required": "Ative um segundo fator antes de continuar.",
     "second_factor_required": "Este servidor exige um segundo fator de autenticação.",
@@ -403,6 +405,7 @@
     "trunk_name_taken": "Outro trunk tem este nome.",
     "trunk_not_assigned": "O departamento não pode usar este trunk. Atribua-lhe o trunk primeiro.",
     "trunk_not_found": "Este trunk não existe.",
+    "trunk_not_registering": "Este trunk não se regista: está desligado, liga-se por endereço, ou o Asterisk ainda não o assumiu.",
     "username_invalid": "Um nome de utilizador tem 1 a 64 letras minúsculas, dígitos, pontos, hífenes, sublinhados e @.",
     "username_taken": "Outra conta já tem este nome de utilizador."
   },

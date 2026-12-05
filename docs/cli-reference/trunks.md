@@ -134,6 +134,26 @@ Needs the permission trunk.view; only reads. Calls `GET /api/providers`.
 neopbx trunks providers --country DE
 ```
 
+### neopbx trunks register
+
+Have Asterisk send a trunk's registration again now.
+
+The provider answers after the command returns; neopbx trunks status shows the result.
+
+```sh
+neopbx trunks register <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the trunk's id, from neopbx trunks list |
+
+Needs the permission trunk.edit; changes something, so the token needs read and write access; runs something on the server or a phone. Calls `POST /api/trunks/{id}/register`.
+
+```sh
+neopbx trunks register 2
+```
+
 ### neopbx trunks show
 
 Show one trunk, without its password.

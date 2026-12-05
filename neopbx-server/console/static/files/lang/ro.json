@@ -229,6 +229,7 @@
     "device_kind_invalid": "Tipul dispozitivului este desk_phone, web, app, adapter sau sip.",
     "device_not_found": "Acest dispozitiv nu există.",
     "did_not_found": "Acest număr nu există.",
+    "did_range_invalid": "Un interval are nevoie de două numere cu același număr de cifre, primul nu mai mare decât ultimul, și cel mult 1000 de numere.",
     "did_taken": "Acest număr este deja pe un trunk.",
     "directory_bind_failed": "Directorul a refuzat contul de serviciu. Verifică DN-ul și parola.",
     "directory_settings_invalid": "O setare a directorului nu este validă. Verifică gazda, portul, securitatea, filtrele și timpul de așteptare.",
@@ -361,6 +362,7 @@
     "role_not_system": "Acesta nu este un rol de sistem.",
     "rule_invalid": "Câmpurile regulii nu sunt valide: verifică prefixul, lungimile, extensiile, cifrele și cele unu până la cinci trunk-uri ale sale.",
     "rule_not_found": "Această regulă nu există.",
+    "rule_order_stale": "Regulile s-au schimbat între timp. Încarcă din nou lista și mută regulile încă o dată.",
     "scopes_invalid": "Scope-urile sunt cuvinte separate prin spații.",
     "second_factor_enrolment_required": "Activează un al doilea factor înainte să continui.",
     "second_factor_required": "Pe acest server este obligatoriu un al doilea factor de autentificare.",
@@ -403,6 +405,7 @@
     "trunk_name_taken": "Alt trunk are acest nume.",
     "trunk_not_assigned": "Departamentul nu poate folosi acest trunk. Atribuie-i mai întâi trunk-ul.",
     "trunk_not_found": "Acest trunk nu există.",
+    "trunk_not_registering": "Acest trunk nu se înregistrează: este oprit, se conectează prin adresă sau Asterisk nu l-a preluat încă.",
     "username_invalid": "Un nume de utilizator are între 1 și 64 de litere mici, cifre, puncte, cratime, liniuțe de subliniere și @.",
     "username_taken": "Alt cont are deja acest nume de utilizator."
   },

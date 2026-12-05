@@ -229,6 +229,7 @@
     "device_kind_invalid": "裝置類型為 desk_phone、web、app、adapter 或 sip。",
     "device_not_found": "這個裝置不存在。",
     "did_not_found": "這個號碼不存在。",
+    "did_range_invalid": "範圍需要兩個位數相同的號碼，第一個不大於最後一個，且最多 1000 個號碼。",
     "did_taken": "這個號碼已在某條中繼上。",
     "directory_bind_failed": "目錄拒絕了服務帳戶。請檢查其 DN 和密碼。",
     "directory_settings_invalid": "某項目錄設定無效。請檢查主機、連接埠、安全性、篩選器和逾時。",
@@ -361,6 +362,7 @@
     "role_not_system": "這不是系統角色。",
     "rule_invalid": "規則欄位無效：請檢查前綴、長度、分機、數字及其一到五條中繼。",
     "rule_not_found": "這條規則不存在。",
+    "rule_order_stale": "規則在此期間已變更。請重新載入清單，再移動一次規則。",
     "scopes_invalid": "範圍是以空格分隔的字詞。",
     "second_factor_enrolment_required": "繼續之前請開啟第二重驗證。",
     "second_factor_required": "此伺服器要求使用第二重驗證。",
@@ -403,6 +405,7 @@
     "trunk_name_taken": "另一條中繼已使用此名稱。",
     "trunk_not_assigned": "這個部門不能使用此中繼。請先將中繼指派給它。",
     "trunk_not_found": "這條中繼不存在。",
+    "trunk_not_registering": "此中繼不註冊：它已關閉、透過位址連線，或 Asterisk 尚未載入它。",
     "username_invalid": "使用者名稱由 1 到 64 個小寫字母、數字、點、連字號、底線和 @ 組成。",
     "username_taken": "其他帳號已使用此使用者名稱。"
   },

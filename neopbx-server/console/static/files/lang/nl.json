@@ -229,6 +229,7 @@
     "device_kind_invalid": "Het soort apparaat is desk_phone, web, app, adapter of sip.",
     "device_not_found": "Dit apparaat bestaat niet.",
     "did_not_found": "Dit nummer bestaat niet.",
+    "did_range_invalid": "Een reeks heeft twee nummers met evenveel cijfers nodig, het eerste niet boven het laatste, en hoogstens 1000 nummers.",
     "did_taken": "Dit nummer staat al op een trunk.",
     "directory_bind_failed": "De directory weigerde het serviceaccount. Controleer de DN en het wachtwoord.",
     "directory_settings_invalid": "Een directory-instelling klopt niet. Controleer host, poort, beveiliging, de filters en de time-out.",
@@ -361,6 +362,7 @@
     "role_not_system": "Dit is geen systeemrol.",
     "rule_invalid": "De velden van de regel zijn ongeldig: controleer het voorvoegsel, de lengtes, de toestelnummers, de cijfers en de één tot vijf trunks.",
     "rule_not_found": "Deze regel bestaat niet.",
+    "rule_order_stale": "De regels zijn intussen gewijzigd. Laad de lijst opnieuw en verplaats de regels nog een keer.",
     "scopes_invalid": "Scopes zijn woorden, gescheiden door spaties.",
     "second_factor_enrolment_required": "Zet een tweede factor aan voordat je verdergaat.",
     "second_factor_required": "Deze server vereist een tweede verificatiefactor.",
@@ -403,6 +405,7 @@
     "trunk_name_taken": "Een andere trunk heeft deze naam.",
     "trunk_not_assigned": "De afdeling mag deze trunk niet gebruiken. Wijs de trunk eerst toe.",
     "trunk_not_found": "Deze trunk bestaat niet.",
+    "trunk_not_registering": "Deze trunk registreert niet: hij staat uit, verbindt via een adres, of Asterisk heeft hem nog niet overgenomen.",
     "username_invalid": "Een gebruikersnaam bestaat uit 1 tot 64 kleine letters, cijfers, punten, streepjes, liggende streepjes en @.",
     "username_taken": "Een ander account heeft deze gebruikersnaam."
   },

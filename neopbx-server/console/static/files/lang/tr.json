@@ -229,6 +229,7 @@
     "device_kind_invalid": "Cihaz türü desk_phone, web, app, adapter veya sip olmalı.",
     "device_not_found": "Bu cihaz yok.",
     "did_not_found": "Bu numara yok.",
+    "did_range_invalid": "Bir aralık için aynı sayıda haneye sahip iki numara gerekir; ilki sonuncudan büyük olmamalı ve en fazla 1000 numara olmalı.",
     "did_taken": "Bu numara zaten bir trunk üzerinde.",
     "directory_bind_failed": "Dizin hizmet hesabını reddetti. DN'yi ve parolayı kontrol et.",
     "directory_settings_invalid": "Bir dizin ayarı geçersiz. Sunucuyu, bağlantı noktasını, güvenliği, filtreleri ve zaman aşımını kontrol et.",
@@ -361,6 +362,7 @@
     "role_not_system": "Bu bir sistem rolü değil.",
     "rule_invalid": "Kuralın alanları geçersiz: öneki, uzunlukları, dahili hatları, haneleri ve bir ila beş trunk'ını kontrol et.",
     "rule_not_found": "Bu kural yok.",
+    "rule_order_stale": "Kurallar bu arada değişti. Listeyi yeniden yükleyin ve kuralları bir kez daha taşıyın.",
     "scopes_invalid": "Scope'lar boşlukla ayrılmış sözcüklerdir.",
     "second_factor_enrolment_required": "Devam etmeden önce ikinci bir faktörü aç.",
     "second_factor_required": "Bu sunucu ikinci bir kimlik doğrulama faktörü gerektiriyor.",
@@ -403,6 +405,7 @@
     "trunk_name_taken": "Başka bir trunk bu ada sahip.",
     "trunk_not_assigned": "Bölüm bu trunk'ı kullanamaz. Önce trunk'ı ona ata.",
     "trunk_not_found": "Bu trunk yok.",
+    "trunk_not_registering": "Bu trunk kayıt olmuyor: kapalı, adresle bağlanıyor ya da Asterisk onu henüz almadı.",
     "username_invalid": "Kullanıcı adı 1 ile 64 arasında küçük harf, rakam, nokta, tire, alt çizgi ve @ içerir.",
     "username_taken": "Bu kullanıcı adı başka bir hesapta var."
   },

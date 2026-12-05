@@ -229,6 +229,7 @@
     "device_kind_invalid": "Die Geräteart ist desk_phone, web, app, adapter oder sip.",
     "device_not_found": "Dieses Gerät gibt es nicht.",
     "did_not_found": "Diese Rufnummer gibt es nicht.",
+    "did_range_invalid": "Ein Bereich braucht zwei Nummern mit gleich vielen Ziffern, die erste nicht größer als die letzte, und höchstens 1000 Nummern.",
     "did_taken": "Diese Rufnummer liegt schon auf einem Trunk.",
     "directory_bind_failed": "Der Verzeichnisdienst hat das Dienstkonto abgelehnt. Prüfe DN und Passwort.",
     "directory_settings_invalid": "Eine Verzeichnis-Einstellung ist ungültig. Prüfe Host, Port, Sicherheit, die Filter und die Zeitüberschreitung.",
@@ -361,6 +362,7 @@
     "role_not_system": "Das ist keine Systemrolle.",
     "rule_invalid": "Die Felder der Regel sind ungültig: Prüf das Präfix, die Längen, die Nebenstellen, die Ziffern und ihre ein bis fünf Trunks.",
     "rule_not_found": "Diese Regel gibt es nicht.",
+    "rule_order_stale": "Die Regeln haben sich inzwischen geändert. Lade die Liste neu und verschieb die Regeln noch einmal.",
     "scopes_invalid": "Scopes sind Wörter, getrennt durch Leerzeichen.",
     "second_factor_enrolment_required": "Richte einen zweiten Faktor ein, bevor du weitermachst.",
     "second_factor_required": "Auf diesem Server ist ein zweiter Faktor Pflicht.",
@@ -403,6 +405,7 @@
     "trunk_name_taken": "Ein anderer Trunk hat diesen Namen.",
     "trunk_not_assigned": "Die Abteilung darf diesen Trunk nicht nutzen. Weis ihr den Trunk zuerst zu.",
     "trunk_not_found": "Diesen Trunk gibt es nicht.",
+    "trunk_not_registering": "Dieser Trunk registriert sich nicht: Er ist aus, verbindet sich über seine Adresse, oder Asterisk hat ihn noch nicht übernommen.",
     "username_invalid": "Ein Benutzername hat 1 bis 64 Kleinbuchstaben, Ziffern, Punkte, Bindestriche, Unterstriche und @.",
     "username_taken": "Ein anderes Konto hat diesen Benutzernamen."
   },

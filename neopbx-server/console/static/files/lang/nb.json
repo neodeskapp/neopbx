@@ -229,6 +229,7 @@
     "device_kind_invalid": "Enhetstypen er desk_phone, web, app, adapter eller sip.",
     "device_not_found": "Denne enheten finnes ikke.",
     "did_not_found": "Dette nummeret finnes ikke.",
+    "did_range_invalid": "Et område trenger to numre med like mange sifre, det første ikke over det siste, og høyst 1000 numre.",
     "did_taken": "Dette nummeret ligger allerede på en trunk.",
     "directory_bind_failed": "Katalogen avviste tjenestekontoen. Sjekk DN og passord.",
     "directory_settings_invalid": "En kataloginnstilling er ugyldig. Sjekk vert, port, sikkerhet, filtrene og tidsavbruddet.",
@@ -361,6 +362,7 @@
     "role_not_system": "Dette er ikke en systemrolle.",
     "rule_invalid": "Regelens felt er ugyldige: sjekk prefikset, lengdene, internnumrene, sifrene og dens én til fem trunker.",
     "rule_not_found": "Denne regelen finnes ikke.",
+    "rule_order_stale": "Reglene er endret i mellomtiden. Last inn listen på nytt og flytt reglene en gang til.",
     "scopes_invalid": "Scopes er ord adskilt med mellomrom.",
     "second_factor_enrolment_required": "Slå på en andre faktor før du fortsetter.",
     "second_factor_required": "Denne serveren krever en andre autentiseringsfaktor.",
@@ -403,6 +405,7 @@
     "trunk_name_taken": "En annen trunk har dette navnet.",
     "trunk_not_assigned": "Avdelingen kan ikke bruke denne trunken. Tildel den trunken først.",
     "trunk_not_found": "Denne trunken finnes ikke.",
+    "trunk_not_registering": "Denne trunken registrerer seg ikke: den er av, kobler til via adresse, eller Asterisk har ikke tatt den inn ennå.",
     "username_invalid": "Et brukernavn har 1 til 64 små bokstaver, sifre, punktum, bindestreker, understreker og @.",
     "username_taken": "En annen konto har dette brukernavnet."
   },

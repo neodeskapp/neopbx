@@ -229,6 +229,7 @@
     "device_kind_invalid": "Jenis perangkat adalah desk_phone, web, app, adapter, atau sip.",
     "device_not_found": "Perangkat ini tidak ada.",
     "did_not_found": "Nomor ini tidak ada.",
+    "did_range_invalid": "Rentang butuh dua nomor dengan jumlah digit yang sama, yang pertama tidak lebih besar dari yang terakhir, dan paling banyak 1000 nomor.",
     "did_taken": "Nomor ini sudah ada di sebuah trunk.",
     "directory_bind_failed": "Direktori menolak akun layanan. Periksa DN dan kata sandinya.",
     "directory_settings_invalid": "Sebuah pengaturan direktori tidak valid. Periksa host, port, keamanan, filter, dan batas waktu.",
@@ -361,6 +362,7 @@
     "role_not_system": "Ini bukan peran sistem.",
     "rule_invalid": "Kolom aturan tidak valid: periksa awalan, panjang, ekstensi, digit, dan satu sampai lima trunk-nya.",
     "rule_not_found": "Aturan ini tidak ada.",
+    "rule_order_stale": "Aturan berubah sementara itu. Muat ulang daftar dan pindahkan aturan sekali lagi.",
     "scopes_invalid": "Scope adalah kata yang dipisahkan spasi.",
     "second_factor_enrolment_required": "Aktifkan faktor kedua sebelum melanjutkan.",
     "second_factor_required": "Server ini mewajibkan penggunaan faktor autentikasi kedua.",
@@ -403,6 +405,7 @@
     "trunk_name_taken": "Trunk lain memakai nama ini.",
     "trunk_not_assigned": "Departemen tidak boleh memakai trunk ini. Tetapkan trunk untuknya dulu.",
     "trunk_not_found": "Trunk ini tidak ada.",
+    "trunk_not_registering": "Trunk ini tidak mendaftar: sedang mati, terhubung lewat alamat, atau Asterisk belum mengambilnya.",
     "username_invalid": "Nama pengguna terdiri dari 1 sampai 64 huruf kecil, angka, titik, tanda hubung, garis bawah, dan @.",
     "username_taken": "Akun lain sudah memakai nama pengguna ini."
   },

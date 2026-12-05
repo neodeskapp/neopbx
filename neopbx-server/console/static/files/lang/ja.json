@@ -229,6 +229,7 @@
     "device_kind_invalid": "デバイスの種類は desk_phone、web、app、adapter、sip のいずれかです。",
     "device_not_found": "このデバイスはありません。",
     "did_not_found": "この番号はありません。",
+    "did_range_invalid": "範囲には桁数が同じ 2 つの番号が必要です。最初の番号は最後の番号以下で、最大 1000 件です。",
     "did_taken": "この番号は既にトランクにあります。",
     "directory_bind_failed": "ディレクトリがサービスアカウントを拒否しました。DN とパスワードを確認してください。",
     "directory_settings_invalid": "ディレクトリの設定が正しくありません。ホスト、ポート、セキュリティ、フィルター、タイムアウトを確認してください。",
@@ -361,6 +362,7 @@
     "role_not_system": "これはシステムロールではありません。",
     "rule_invalid": "ルールの項目が無効です。プレフィックス、長さ、内線、桁、1〜5個のトランクを確認してください。",
     "rule_not_found": "このルールはありません。",
+    "rule_order_stale": "その間にルールが変更されました。一覧を読み込み直して、もう一度ルールを移動してください。",
     "scopes_invalid": "スコープはスペースで区切った語です。",
     "second_factor_enrolment_required": "続ける前に2つ目の要素をオンにしてください。",
     "second_factor_required": "このサーバーでは第2の認証要素が必須です。",
@@ -403,6 +405,7 @@
     "trunk_name_taken": "別のトランクがこの名前を使っています。",
     "trunk_not_assigned": "部署はこのトランクを使えません。先にトランクを割り当ててください。",
     "trunk_not_found": "このトランクはありません。",
+    "trunk_not_registering": "このトランクは登録しません。オフになっているか、アドレスで接続しているか、Asterisk がまだ取り込んでいません。",
     "username_invalid": "ユーザー名は英小文字、数字、ピリオド、ハイフン、アンダースコア、@ の1〜64文字です。",
     "username_taken": "このユーザー名は別のアカウントが使っています。"
   },

@@ -229,6 +229,7 @@
     "device_kind_invalid": "El tipo de dispositivo es desk_phone, web, app, adapter o sip.",
     "device_not_found": "Este dispositivo no existe.",
     "did_not_found": "Este número no existe.",
+    "did_range_invalid": "Un rango necesita dos números con la misma cantidad de dígitos, el primero no mayor que el último, y como mucho 1000 números.",
     "did_taken": "Este número ya está en un trunk.",
     "directory_bind_failed": "El directorio rechazó la cuenta de servicio. Revisa su DN y su contraseña.",
     "directory_settings_invalid": "Un ajuste del directorio no es válido. Revisa el host, el puerto, la seguridad, los filtros y el tiempo de espera.",
@@ -361,6 +362,7 @@
     "role_not_system": "Este no es un rol del sistema.",
     "rule_invalid": "Los campos de la regla no son válidos: revisa el prefijo, las longitudes, las extensiones, los dígitos y sus uno a cinco trunks.",
     "rule_not_found": "Esta regla no existe.",
+    "rule_order_stale": "Las reglas cambiaron entretanto. Vuelve a cargar la lista y mueve las reglas otra vez.",
     "scopes_invalid": "Los scopes son palabras separadas por espacios.",
     "second_factor_enrolment_required": "Activa un segundo factor antes de continuar.",
     "second_factor_required": "Este servidor exige un segundo factor de autenticación.",
@@ -403,6 +405,7 @@
     "trunk_name_taken": "Otro trunk tiene este nombre.",
     "trunk_not_assigned": "El departamento no puede usar este trunk. Asígnale primero el trunk.",
     "trunk_not_found": "Este trunk no existe.",
+    "trunk_not_registering": "Este trunk no se registra: está apagado, se conecta por dirección o Asterisk aún no lo ha tomado.",
     "username_invalid": "Un nombre de usuario tiene de 1 a 64 letras minúsculas, dígitos, puntos, guiones, guiones bajos y @.",
     "username_taken": "Otra cuenta ya tiene este nombre de usuario."
   },
