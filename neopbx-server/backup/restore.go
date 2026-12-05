@@ -1,0 +1,705 @@
+package backup
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// The restore's folder in the data folder and its files.
+const (
+	restoreDirName = "restore"
+	planFile       = "plan.json"
+	lastFile       = "last.json"
+	stagedDirName  = "staged"
+	// RestoredEnvFile is where a restore puts the backup's settings file:
+	// it is never swapped in, since it holds this machine's addresses and
+	// paths. The admin compares it with their own.
+	RestoredEnvFile = "restored-settings.env"
+)
+
+// Suffixes of the copies a restore keeps next to each part.
+const (
+	stagedSuffix = ".neopbx-restore"
+	oldSuffix    = ".neopbx-before-restore"
+)
+
+// Errors of a backup a restore refuses.
+var (
+	// ErrNewer: the backup was made by a newer NeoPBX.
+	ErrNewer = errors.New("the backup was made by a newer NeoPBX; update this server first")
+	// ErrDialect: SQLite into PostgreSQL or the other way round.
+	ErrDialect = errors.New("the backup's database is of another kind than this server's")
+	// ErrSecret: a backup without keys from a server with another secret.
+	ErrSecret = errors.New("the backup has no keys and was made by a server with another secret")
+	// ErrSecretEnv: NEOPBX_SECRET is set to another secret than the
+	// backup's.
+	ErrSecretEnv = errors.New("NEOPBX_SECRET is set to another secret than the backup's")
+	// ErrPending: a restore is staged or half done.
+	ErrPending = errors.New("a restore is waiting for the server's restart")
+	// ErrNotEmpty: the install has accounts and the caller did not say to
+	// replace it.
+	ErrNotEmpty = errors.New("this server has accounts; replacing them needs a safety backup first")
+	// ErrInterrupted: the start found a restore a crash interrupted and
+	// rolled it back.
+	ErrInterrupted = errors.New("a restore was interrupted and rolled back; the server runs on its data from before")
+)
+
+func restoreDir(dataDir string) string { return filepath.Join(dataDir, restoreDirName) }
+
+// StageOptions are what a restore needs besides the file.
+type StageOptions struct {
+	Passphrase string
+	// Secret is the old server's secret, for a backup without keys made
+	// by another server; "" for none.
+	Secret string
+}
+
+// Staged is a checked backup unpacked in the restore folder.
+type Staged struct {
+	Manifest *Manifest
+	Dir      string
+	// secret is the secret the restore writes, "" to keep the install's.
+	secret string
+	schema string
+}
+
+// installSecret is the install's secret without making one: NEOPBX_SECRET
+// or DATA_DIR/secret, "" for none.
+func installSecret(env Env) string {
+	if env.Config.Secret != "" {
+		return env.Config.Secret
+	}
+	b, err := os.ReadFile(filepath.Join(env.Config.DataDir, "secret"))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(b))
+}
+
+// Stage checks a backup file and unpacks it into the restore folder: the
+// manifest and its version against this server, the checksums, the
+// passphrase, the database's kind and integrity, and the server secret.
+// Nothing outside the restore folder changes. A staged backup that was
+// not prepared is replaced by the next Stage.
+func Stage(ctx context.Context, env Env, path string, o StageOptions) (*Staged, error) {
+	cfg := env.Config
+	if p, err := readPlan(cfg.DataDir); err != nil {
+		return nil, err
+	} else if p != nil {
+		return nil, ErrPending
+	}
+	dir := filepath.Join(restoreDir(cfg.DataDir), stagedDirName)
+	if err := os.RemoveAll(dir); err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, err
+	}
+	s, err := stage(ctx, env, path, o, dir)
+	if err != nil {
+		_ = os.RemoveAll(dir)
+		return nil, err
+	}
+	return s, nil
+}
+
+func stage(ctx context.Context, env Env, path string, o StageOptions, dir string) (*Staged, error) {
+	cfg := env.Config
+	head, err := ReadManifest(path)
+	if err != nil {
+		return nil, err
+	}
+	// The version before anything is unpacked
+	dialect := store.SQLite
+	if cfg.Database.Postgres {
+		dialect = store.Postgres
+	}
+	known, err := store.Migrations(dialect)
+	if err != nil {
+		return nil, err
+	}
+	if head.SchemaVersion > len(known) {
+		return nil, ErrNewer
+	}
+	if c, ok := compareVersions(head.ProductVersion, env.Version); ok && c > 0 {
+		return nil, ErrNewer
+	}
+	if head.Database.Dialect != dialect.String() {
+		return nil, ErrDialect
+	}
+	m, _, err := extract(path, o.Passphrase, dir)
+	if err != nil {
+		return nil, err
+	}
+	s := &Staged{Manifest: m, Dir: dir}
+	dbFile := filepath.Join(dir, filepath.FromSlash(m.Database.File))
+	if _, err := os.Stat(dbFile); err != nil {
+		return nil, fmt.Errorf("%w: the database is missing", ErrCorrupt)
+	}
+	if m.Database.Dialect == "sqlite" {
+		v, err := checkSQLiteCopy(ctx, dbFile)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %v", ErrCorrupt, err)
+		}
+		if v != m.SchemaVersion {
+			return nil, fmt.Errorf("%w: the database is at migration %d and the manifest says %d", ErrCorrupt, v, m.SchemaVersion)
+		}
+	} else {
+		b, err := os.ReadFile(filepath.Join(dir, "database", "schema"))
+		if err != nil || strings.TrimSpace(string(b)) == "" {
+			return nil, fmt.Errorf("%w: the database's schema name is missing", ErrCorrupt)
+		}
+		s.schema = strings.TrimSpace(string(b))
+	}
+
+	have := installSecret(env)
+	stagedSecret := filepath.Join(dir, "keys", "secret")
+	if b, err := os.ReadFile(stagedSecret); err == nil {
+		secret := strings.TrimSpace(string(b))
+		if Fingerprint(secret) != m.SecretFingerprint {
+			return nil, fmt.Errorf("%w: the secret does not match the manifest", ErrCorrupt)
+		}
+		if cfg.Secret != "" && cfg.Secret != secret {
+			return nil, ErrSecretEnv
+		}
+	} else {
+		switch {
+		case Fingerprint(have) == m.SecretFingerprint:
+		case o.Secret != "" && Fingerprint(strings.TrimSpace(o.Secret)) == m.SecretFingerprint:
+			if cfg.Secret != "" {
+				return nil, ErrSecretEnv
+			}
+			s.secret = strings.TrimSpace(o.Secret)
+		default:
+			return nil, ErrSecret
+		}
+	}
+	return s, nil
+}
+
+// part is one thing a restore swaps in.
+type part struct {
+	// Name is the item's name, or "database".
+	Name   string `json:"name"`
+	Target string `json:"target"`
+	// Companions are files that go with the target and are moved aside
+	// with it (SQLite's -wal and -shm).
+	Companions []string `json:"companions,omitempty"`
+	// HadTarget says the target existed and was moved to Target+oldSuffix.
+	HadTarget bool `json:"had_target"`
+	Swapped   bool `json:"swapped"`
+}
+
+// Plan is a prepared restore and how far its swap went. It lives in
+// DATA_DIR/restore/plan.json from Prepare until the swap is done or rolled
+// back.
+type Plan struct {
+	ID string `json:"id"`
+	// State is "prepared", "swapping" or "committed".
+	State    string           `json:"state"`
+	Backup   RestoredBackup   `json:"backup"`
+	Parts    []part           `json:"parts"`
+	Postgres *postgresRestore `json:"postgres,omitempty"`
+	// SafetyBackup is the id of the backup made of the install before,
+	// "" for none (an empty install).
+	SafetyBackup string    `json:"safety_backup"`
+	PreparedAt   time.Time `json:"prepared_at"`
+}
+
+type postgresRestore struct {
+	Dump      string `json:"dump"`
+	Schema    string `json:"schema"`
+	Committed bool   `json:"committed"`
+}
+
+// RestoredBackup describes the backup a restore brought back.
+type RestoredBackup struct {
+	ID             string    `json:"id"`
+	Name           string    `json:"name"`
+	CreatedAt      time.Time `json:"created_at"`
+	ProductVersion string    `json:"product_version"`
+	SchemaVersion  int       `json:"schema_version"`
+	Contents       []string  `json:"contents"`
+}
+
+// Prepare puts every staged part next to its place on disk and writes the
+// plan; the swap is Apply's. safetyBackup is the id of the backup of the
+// install made before ("" for none).
+func Prepare(ctx context.Context, env Env, s *Staged, safetyBackup string) (*Plan, error) {
+	cfg := env.Config
+	m := s.Manifest
+	p := &Plan{
+		ID: m.ID, State: "prepared", SafetyBackup: safetyBackup, PreparedAt: env.now().UTC(),
+		Backup: RestoredBackup{ID: m.ID, Name: m.Name, CreatedAt: m.CreatedAt, ProductVersion: m.ProductVersion,
+			SchemaVersion: m.SchemaVersion, Contents: append([]string{}, m.Contents...)},
+	}
+	fail := func(err error) (*Plan, error) {
+		for _, pt := range p.Parts {
+			_ = os.RemoveAll(pt.Target + stagedSuffix)
+		}
+		return nil, err
+	}
+	stagePart := func(name, src, target string, companions ...string) error {
+		if err := os.MkdirAll(filepath.Dir(target), 0o750); err != nil {
+			return err
+		}
+		dst := target + stagedSuffix
+		_ = os.RemoveAll(dst)
+		_ = os.RemoveAll(target + oldSuffix)
+		for _, c := range companions {
+			_ = os.RemoveAll(c + oldSuffix)
+		}
+		if err := copyTree(src, dst); err != nil {
+			return fmt.Errorf("put %s in place: %w", name, err)
+		}
+		p.Parts = append(p.Parts, part{Name: name, Target: target, Companions: companions})
+		return nil
+	}
+
+	if m.Database.Dialect == "sqlite" {
+		target := cfg.DatabasePath
+		if cfg.Database.DSN != "" {
+			target = cfg.Database.DSN
+		}
+		if err := stagePart("database", filepath.Join(s.Dir, filepath.FromSlash(m.Database.File)), target, target+"-wal", target+"-shm"); err != nil {
+			return fail(err)
+		}
+	} else {
+		p.Postgres = &postgresRestore{Dump: filepath.Join(s.Dir, filepath.FromSlash(m.Database.File)), Schema: s.schema}
+	}
+	if s.secret != "" {
+		src := filepath.Join(s.Dir, "secret.given")
+		if err := os.WriteFile(src, []byte(s.secret+"\n"), 0o600); err != nil {
+			return fail(err)
+		}
+		if err := stagePart("secret", src, filepath.Join(cfg.DataDir, "secret")); err != nil {
+			return fail(err)
+		}
+	}
+	for _, it := range Items() {
+		if !m.Has(it.Group) {
+			continue
+		}
+		src := filepath.Join(s.Dir, filepath.FromSlash(it.payloadPath()))
+		info, err := os.Stat(src)
+		if errors.Is(err, fs.ErrNotExist) {
+			// The group is in the backup, this item of it was not on
+			// the old server: the install's own stays.
+			continue
+		}
+		if err != nil {
+			return fail(err)
+		}
+		if info.IsDir() != it.Dir {
+			return fail(fmt.Errorf("%w: %s has the wrong type", ErrCorrupt, it.Name))
+		}
+		target := it.Path(env.Config)
+		if target == "" {
+			continue
+		}
+		if it.RestoreOnlyIfMissing {
+			if _, err := os.Stat(target); err == nil {
+				continue
+			}
+		}
+		if err := stagePart(it.Name, src, target); err != nil {
+			return fail(err)
+		}
+	}
+	if envFile := filepath.Join(s.Dir, "settings", "neopbx.env"); fileExists(envFile) {
+		if err := copyTree(envFile, filepath.Join(cfg.DataDir, RestoredEnvFile)+".tmp"); err != nil {
+			return fail(err)
+		}
+		if err := os.Rename(filepath.Join(cfg.DataDir, RestoredEnvFile)+".tmp", filepath.Join(cfg.DataDir, RestoredEnvFile)); err != nil {
+			return fail(err)
+		}
+	}
+	if err := writePlan(cfg.DataDir, p); err != nil {
+		return fail(err)
+	}
+	return p, nil
+}
+
+// Cancel drops a prepared restore that has not started its swap.
+func Cancel(dataDir string) error {
+	p, err := readPlan(dataDir)
+	if err != nil || p == nil {
+		return err
+	}
+	if p.State != "prepared" {
+		return ErrPending
+	}
+	for _, pt := range p.Parts {
+		_ = os.RemoveAll(pt.Target + stagedSuffix)
+	}
+	return os.RemoveAll(restoreDir(dataDir))
+}
+
+// Pending is the prepared restore, nil for none.
+func Pending(dataDir string) (*Plan, error) { return readPlan(dataDir) }
+
+// failpoint lets tests stop a swap after a step: an error rolls back, a
+// panic stands for a crash.
+var failpoint func(step string) error
+
+func hit(step string) error {
+	if failpoint != nil {
+		return failpoint(step)
+	}
+	return nil
+}
+
+// Result is what Apply did.
+type Result struct {
+	Backup       RestoredBackup `json:"backup"`
+	SafetyBackup string         `json:"safety_backup"`
+	RestoredAt   time.Time      `json:"restored_at"`
+}
+
+// Apply runs the plan's swap: it must run while no server uses the data
+// folder (the caller holds the exclusive lock) and before the store is
+// opened. Without a plan it returns nil, nil. A plan whose swap a crash
+// interrupted is finished when the database part committed and rolled
+// back when it did not. A failure rolls the swap back and returns the
+// error; the install is then as it was.
+func Apply(ctx context.Context, env Env) (*Result, error) {
+	cfg := env.Config
+	p, err := readPlan(cfg.DataDir)
+	if err != nil || p == nil {
+		return nil, err
+	}
+	switch p.State {
+	case "swapping":
+		// Interrupted. Files alone can always be rolled back: every part
+		// not renamed yet still has its staged copy and every renamed one
+		// its old copy. Once the PostgreSQL transaction committed, the
+		// database is the backup's, so the files go forward instead.
+		committed := false
+		if p.Postgres != nil {
+			committed = p.Postgres.Committed
+			if !committed {
+				if committed, err = postgresCommitted(ctx, env, p.ID); err != nil {
+					return nil, fmt.Errorf("check the interrupted restore: %w", err)
+				}
+			}
+		}
+		if !committed {
+			rollback(p)
+			cleanup(cfg.DataDir, p)
+			return nil, ErrInterrupted
+		}
+		p.Postgres.Committed = true
+		if err := swapFiles(p, cfg.DataDir); err != nil {
+			return nil, fmt.Errorf("finish the interrupted restore: %w", err)
+		}
+	case "prepared":
+		p.State = "swapping"
+		if err := writePlan(cfg.DataDir, p); err != nil {
+			return nil, err
+		}
+		if err := swapFiles(p, cfg.DataDir); err != nil {
+			rollback(p)
+			cleanup(cfg.DataDir, p)
+			return nil, err
+		}
+		if p.Postgres != nil {
+			if err := hit("before database"); err != nil {
+				rollback(p)
+				cleanup(cfg.DataDir, p)
+				return nil, err
+			}
+			target, err := targetSchema(ctx, env)
+			if err == nil {
+				err = restorePostgres(ctx, cfg.Database.DSN, env.tools(), target, p.Postgres.Schema, p.Postgres.Dump, p.ID)
+			}
+			if err != nil {
+				rollback(p)
+				cleanup(cfg.DataDir, p)
+				return nil, fmt.Errorf("restore the database: %w", err)
+			}
+			if err := hit("after database"); err != nil {
+				return nil, err
+			}
+			p.Postgres.Committed = true
+			if err := writePlan(cfg.DataDir, p); err != nil {
+				return nil, err
+			}
+		}
+	case "committed":
+	default:
+		return nil, fmt.Errorf("the restore plan has the state %q", p.State)
+	}
+	p.State = "committed"
+	if err := writePlan(cfg.DataDir, p); err != nil {
+		return nil, err
+	}
+	res := &Result{Backup: p.Backup, SafetyBackup: p.SafetyBackup, RestoredAt: env.now().UTC()}
+	if raw, err := json.Marshal(res); err == nil {
+		_ = writeFileAtomic(filepath.Join(restoreDir(cfg.DataDir), lastFile+".pending"), raw)
+	}
+	cleanup(cfg.DataDir, p)
+	return res, nil
+}
+
+// TakeResult returns the result of the restore the last start applied and
+// forgets it, so the server reports it once (audit entry, sessions).
+func TakeResult(dataDir string) (*Result, error) {
+	path := filepath.Join(restoreDir(dataDir), lastFile+".pending")
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var res Result
+	if err := json.Unmarshal(raw, &res); err != nil {
+		_ = os.Remove(path)
+		return nil, err
+	}
+	if err := os.Rename(path, filepath.Join(restoreDir(dataDir), lastFile)); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+// LastResult is the last restore the server applied, nil for none.
+func LastResult(dataDir string) *Result {
+	for _, name := range []string{lastFile + ".pending", lastFile} {
+		raw, err := os.ReadFile(filepath.Join(restoreDir(dataDir), name))
+		if err != nil {
+			continue
+		}
+		var res Result
+		if json.Unmarshal(raw, &res) == nil {
+			return &res
+		}
+	}
+	return nil
+}
+
+// swapFiles renames each part that is not swapped yet into place,
+// recording each step in the plan.
+func swapFiles(p *Plan, dataDir string) error {
+	for i := range p.Parts {
+		pt := &p.Parts[i]
+		if pt.Swapped {
+			continue
+		}
+		if err := hit("swap " + pt.Name); err != nil {
+			return err
+		}
+		if !pt.HadTarget {
+			if _, err := os.Lstat(pt.Target); err == nil {
+				pt.HadTarget = true
+				if err := writePlan(dataDir, p); err != nil {
+					return err
+				}
+				if err := os.Rename(pt.Target, pt.Target+oldSuffix); err != nil {
+					return err
+				}
+			} else if !errors.Is(err, fs.ErrNotExist) {
+				return err
+			}
+		}
+		for _, c := range pt.Companions {
+			if _, err := os.Lstat(c); err == nil {
+				if err := os.Rename(c, c+oldSuffix); err != nil {
+					return err
+				}
+			}
+		}
+		if err := os.Rename(pt.Target+stagedSuffix, pt.Target); err != nil {
+			return err
+		}
+		pt.Swapped = true
+		if err := writePlan(dataDir, p); err != nil {
+			return err
+		}
+		syncDir(filepath.Dir(pt.Target))
+	}
+	return nil
+}
+
+// rollback puts back what a swap moved, in reverse order.
+func rollback(p *Plan) {
+	for i := len(p.Parts) - 1; i >= 0; i-- {
+		pt := p.Parts[i]
+		old := pt.Target + oldSuffix
+		if pt.Swapped {
+			_ = os.RemoveAll(pt.Target)
+		}
+		if _, err := os.Lstat(old); err == nil {
+			_ = os.RemoveAll(pt.Target)
+			_ = os.Rename(old, pt.Target)
+		}
+		for _, c := range pt.Companions {
+			if _, err := os.Lstat(c + oldSuffix); err == nil {
+				_ = os.RemoveAll(c)
+				_ = os.Rename(c+oldSuffix, c)
+			}
+		}
+		_ = os.RemoveAll(pt.Target + stagedSuffix)
+	}
+}
+
+// cleanup removes the copies a restore left and its folder, but the
+// result of the last restore.
+func cleanup(dataDir string, p *Plan) {
+	for _, pt := range p.Parts {
+		_ = os.RemoveAll(pt.Target + stagedSuffix)
+		_ = os.RemoveAll(pt.Target + oldSuffix)
+		for _, c := range pt.Companions {
+			_ = os.RemoveAll(c + oldSuffix)
+		}
+	}
+	dir := restoreDir(dataDir)
+	_ = os.RemoveAll(filepath.Join(dir, stagedDirName))
+	_ = os.Remove(filepath.Join(dir, planFile))
+}
+
+// targetSchema opens the install's database for a moment and asks for
+// its schema.
+func targetSchema(ctx context.Context, env Env) (string, error) {
+	db, err := store.OpenPostgres(ctx, env.Config.Database.DSN)
+	if err != nil {
+		return "", err
+	}
+	defer db.Close()
+	return currentSchema(ctx, db)
+}
+
+func postgresCommitted(ctx context.Context, env Env, id string) (bool, error) {
+	db, err := store.OpenPostgres(ctx, env.Config.Database.DSN)
+	if err != nil {
+		return false, err
+	}
+	defer db.Close()
+	return postgresRestored(ctx, db, id)
+}
+
+func readPlan(dataDir string) (*Plan, error) {
+	raw, err := os.ReadFile(filepath.Join(restoreDir(dataDir), planFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var p Plan
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return nil, fmt.Errorf("the restore plan %s does not read: %w", filepath.Join(restoreDir(dataDir), planFile), err)
+	}
+	return &p, nil
+}
+
+func writePlan(dataDir string, p *Plan) error {
+	raw, err := json.MarshalIndent(p, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(restoreDir(dataDir), 0o700); err != nil {
+		return err
+	}
+	return writeFileAtomic(filepath.Join(restoreDir(dataDir), planFile), raw)
+}
+
+// writeFileAtomic writes through a temporary file that is synced and
+// renamed into place.
+func writeFileAtomic(path string, data []byte) error {
+	tmp := path + ".tmp"
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(data); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		return err
+	}
+	syncDir(filepath.Dir(path))
+	return nil
+}
+
+func fileExists(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular()
+}
+
+// copyTree copies a file or a folder with its regular files and modes.
+func copyTree(src, dst string) error {
+	info, err := os.Lstat(src)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() {
+		return copyFile(src, dst, info.Mode().Perm())
+	}
+	return filepath.WalkDir(src, func(at string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(src, at)
+		if err != nil {
+			return err
+		}
+		to := filepath.Join(dst, rel)
+		fi, err := d.Info()
+		if err != nil {
+			return err
+		}
+		switch {
+		case d.IsDir():
+			if err := os.MkdirAll(to, 0o700); err != nil {
+				return err
+			}
+			return os.Chmod(to, fi.Mode().Perm())
+		case d.Type().IsRegular():
+			return copyFile(at, to, fi.Mode().Perm())
+		}
+		return nil
+	})
+}
+
+func copyFile(src, dst string, mode fs.FileMode) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		out.Close()
+		return err
+	}
+	if err := out.Sync(); err != nil {
+		out.Close()
+		return err
+	}
+	if err := out.Close(); err != nil {
+		return err
+	}
+	return os.Chmod(dst, mode)
+}

@@ -89,6 +89,9 @@ var Settings = []Setting{
 	{Env: "NEOPBX_LOGIN_MAX_FAILURES", Default: "10", About: "Failed sign-ins that lock an account for one address.", Saved: "login.max_failures"},
 	{Env: "NEOPBX_LOGIN_LOCKOUT_SECONDS", Default: "900", About: "How long a lockout lasts, and the window failures count in.", Saved: "login.lockout_seconds"},
 	{Env: "NEOPBX_ADDRESS_MAX_FAILURES", Default: "30", About: "Failed sign-ins that block an address for every account.", Saved: "login.address_max_failures"},
+	{Env: "NEOPBX_BACKUP_DIR", About: "Folder of the server's backups (default DATA_DIR/backups)."},
+	{Env: "NEOPBX_POSTGRES_BIN_DIR", About: "Folder with pg_dump and psql for backups of a PostgreSQL database (default: PATH)."},
+	{Env: "NEOPBX_BACKUP_UPLOAD_MAX_BYTES", Default: "21474836480", About: "Largest backup file the console takes as an upload."},
 }
 
 // Config is the server's configuration for one start.
@@ -169,6 +172,15 @@ type Config struct {
 	LoginMaxFailures        int64
 	LoginLockoutSeconds     int64
 	LoginAddressMaxFailures int64
+
+	// EnvFile is NEOPBX_ENV_FILE, "" for none. A backup with a passphrase
+	// holds it.
+	EnvFile string
+	// BackupDir holds the server's backups; PostgresBinDir has pg_dump
+	// and psql, "" to find them on PATH.
+	BackupDir            string
+	PostgresBinDir       string
+	BackupUploadMaxBytes int64
 }
 
 // reader reads settings: a saved value first, where the setting can be
@@ -349,6 +361,9 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		LoginMaxFailures:        r.number("NEOPBX_LOGIN_MAX_FAILURES", 1, 1000),
 		LoginLockoutSeconds:     r.number("NEOPBX_LOGIN_LOCKOUT_SECONDS", 1, 86400),
 		LoginAddressMaxFailures: r.number("NEOPBX_ADDRESS_MAX_FAILURES", 1, 100000),
+
+		EnvFile:              r.text("NEOPBX_ENV_FILE"),
+		BackupUploadMaxBytes: r.number("NEOPBX_BACKUP_UPLOAD_MAX_BYTES", 1<<20, 1<<42),
 	}
 	c.AsteriskARIURL, c.ARIHost, c.ARIPort = r.ariURL("NEOPBX_ASTERISK_ARI_URL")
 	if c.RTPPortStart >= c.RTPPortEnd {
@@ -361,6 +376,13 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		c.DataDir = defaultDataDir(os.Geteuid(), getenv, os.UserHomeDir)
 	}
 	c.DatabasePath = filepath.Join(c.DataDir, "neopbx.db")
+	c.BackupDir = filepath.Join(c.DataDir, "backups")
+	if r.text("NEOPBX_BACKUP_DIR") != "" {
+		c.BackupDir = r.absPath("NEOPBX_BACKUP_DIR")
+	}
+	if r.text("NEOPBX_POSTGRES_BIN_DIR") != "" {
+		c.PostgresBinDir = r.absPath("NEOPBX_POSTGRES_BIN_DIR")
+	}
 	if c.LogFormat != "text" && c.LogFormat != "json" {
 		r.fail("NEOPBX_LOG_FORMAT", "%q is neither text nor json", c.LogFormat)
 		c.LogFormat = "text"
