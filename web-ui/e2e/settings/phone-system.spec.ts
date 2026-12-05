@@ -38,6 +38,9 @@ test.describe('with Asterisk', () => {
 		await page.goto(`${UI}/phone-system`);
 		await expect(page.getByText('Connected', { exact: true })).toBeVisible();
 		await expect(page.getByText('24.0.0')).toBeVisible();
+		// SIP over TLS comes from the certificate's state (GET /api/certificates)
+		await expect(page.getByText('SIP over TLS', { exact: true })).toBeVisible();
+		await expect(page.getByText(/^On \(.?5061.?\)$/)).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Restart of Asterisk' })).toBeVisible();
 		await expect(page.getByText('pjsip_transports.conf')).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Changed by hand' })).toBeVisible();
