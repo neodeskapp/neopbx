@@ -29,7 +29,7 @@ var methods = map[string]bool{
 // checkFromBrowser decides whether a message the browser sent may go to
 // Asterisk on the socket of the device whose SIP user is username.
 //
-// Responses pass. A request must be one of methods; a request that is not
+// Keep-alives (CRLF) and responses pass. A request must be one of methods; a request that is not
 // inside a dialog (its To has no tag) must name the device's user in From,
 // because Asterisk finds the endpoint by that user; and credentials in
 // Authorization or Proxy-Authorization must be the device's. A request
@@ -37,6 +37,11 @@ var methods = map[string]bool{
 // took, the address Asterisk called), which Asterisk matches by Call-ID and
 // tags, not by user.
 func checkFromBrowser(msg []byte, username string) error {
+	// A keep-alive of RFC 5626: Asterisk pings each connection with a
+	// double CRLF and the browser answers with one.
+	if len(msg) > 0 && len(bytes.Trim(msg, "\r\n")) == 0 && len(msg) <= 4 {
+		return nil
+	}
 	head, _, _ := bytes.Cut(msg, []byte("\r\n\r\n"))
 	lines := strings.Split(string(head), "\r\n")
 	first := lines[0]
