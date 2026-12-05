@@ -105,6 +105,15 @@ func newACMEFixture(t *testing.T) *acmeFixture {
 	return &acmeFixture{fixture: f, dir: dir}
 }
 
+// start runs the manager as the server does, until the test ends.
+func (f *acmeFixture) start(t *testing.T, m *Manager) {
+	t.Helper()
+	if err := m.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(m.Stop)
+}
+
 // settle waits until no order runs.
 func (f *acmeFixture) settle(t *testing.T) Status {
 	t.Helper()
@@ -126,9 +135,7 @@ func (f *acmeFixture) settle(t *testing.T) Status {
 // account is registered once.
 func TestFailedOrdersBackOff(t *testing.T) {
 	f := newACMEFixture(t)
-	if err := f.m.Load(context.Background()); err != nil {
-		t.Fatal(err)
-	}
+	f.start(t, f.m)
 	st := f.settle(t)
 	if f.dir.orders.Load() != 1 || st.ACME.LastErrorCode != ErrorRefused || st.ACME.Failures != 1 {
 		t.Fatalf("after the first order: %d orders, %+v", f.dir.orders.Load(), st.ACME)
@@ -165,9 +172,7 @@ func TestFailedOrdersBackOff(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := g.Load(context.Background()); err != nil {
-		t.Fatal(err)
-	}
+	f.start(t, g)
 	if g.Status().ACME.Ordering || f.dir.orders.Load() != 2 {
 		t.Error("a restart ordered within the backoff")
 	}
@@ -179,9 +184,7 @@ func TestFailedOrdersBackOff(t *testing.T) {
 func TestRateLimitIsRespected(t *testing.T) {
 	f := newACMEFixture(t)
 	f.dir.answer(http.StatusTooManyRequests, "urn:ietf:params:acme:error:rateLimited", "7200")
-	if err := f.m.Load(context.Background()); err != nil {
-		t.Fatal(err)
-	}
+	f.start(t, f.m)
 	st := f.settle(t)
 	if f.dir.orders.Load() != 1 {
 		t.Fatalf("%d requests for one order: the client retried against the limit", f.dir.orders.Load())
@@ -205,6 +208,30 @@ func TestRateLimitIsRespected(t *testing.T) {
 	}
 	if want := f.clock.Now().Add(minRateLimitWait); !st.ACME.NextAttemptAt.Equal(want) {
 		t.Errorf("a limit without Retry-After holds until %s, want %s", st.ACME.NextAttemptAt, want)
+	}
+}
+
+// Load alone orders nothing: the server loads the certificate before its
+// listeners for the challenges are open and starts the manager after
+// them. Stop ends an order that runs and leaves nothing behind.
+func TestOrdersWaitForStart(t *testing.T) {
+	f := newACMEFixture(t)
+	if err := f.m.Load(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	f.m.Refresh(context.Background())
+	if st := f.m.Status(); st.ACME.Ordering || f.dir.orders.Load() != 0 || !st.ACME.LastAttemptAt.IsZero() {
+		t.Fatalf("an order before Start: %d orders, %+v", f.dir.orders.Load(), st.ACME)
+	}
+	if err := f.m.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	f.m.Stop()
+	if f.m.Status().ACME.Ordering {
+		t.Error("an order runs after Stop")
+	}
+	if f.m.Status().ACME.LastAttemptAt.IsZero() {
+		t.Error("Start ordered nothing")
 	}
 }
 

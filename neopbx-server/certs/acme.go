@@ -136,11 +136,11 @@ func (m *Manager) dueForOrder(s Settings, now time.Time) bool {
 	return !RenewAt(b.Info).After(now)
 }
 
-// maybeOrder starts an order in the background when one is due and no
-// backoff holds it.
+// maybeOrder starts an order in the background when the manager runs, one
+// is due and no backoff holds it.
 func (m *Manager) maybeOrder(s Settings, now time.Time) {
 	m.mu.Lock()
-	due := m.dueForOrder(s, now) && !m.ordering && !now.Before(m.acme.NotBefore)
+	due := m.started && m.dueForOrder(s, now) && !m.ordering && !now.Before(m.acme.NotBefore)
 	m.mu.Unlock()
 	if !due || m.canOrder(s) != nil {
 		return

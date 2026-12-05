@@ -235,10 +235,6 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	if link != nil {
 		certManager.SetChanged(link.Changed)
 	}
-	if err := certManager.Start(ctx); err != nil {
-		log.Printf("FATAL: the certificate: %v", err)
-		return exitFailed
-	}
 
 	restart := make(chan struct{})
 	var restartOnce sync.Once
@@ -268,7 +264,15 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	if err != nil {
 		log.Printf("FATAL: %v", err)
 		httpSrv.Close()
-		certManager.Stop()
+		link.Stop()
+		return exitFailed
+	}
+	// The manager's background work, and with it the first ACME order,
+	// starts once the listeners that answer the challenges are open.
+	if err := certManager.Start(ctx); err != nil {
+		log.Printf("FATAL: the certificate: %v", err)
+		web.shutdown(context.Background())
+		httpSrv.Close()
 		link.Stop()
 		return exitFailed
 	}

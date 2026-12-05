@@ -113,8 +113,12 @@ type Manager struct {
 	asteriskErr  error
 	acme         acmeState
 	ordering     bool
-	lastWarnDay  string
-	settingsErr  error
+	// started is set by Start: only then does a check start an ACME order
+	// by itself, so an order neither runs before the listeners that answer
+	// its challenges are open nor outlives Stop.
+	started     bool
+	lastWarnDay string
+	settingsErr error
 
 	challengeMu sync.RWMutex
 	httpTokens  map[string]string
@@ -199,8 +203,8 @@ func (m *Manager) SetChanged(f func()) {
 func (m *Manager) Store() *Store { return m.store }
 
 // Load reads the settings and the certificates and picks the one to use,
-// without starting the background work. The HTTPS listener can serve once
-// it returned. Start calls it.
+// without starting the background work or an ACME order. The HTTPS
+// listener can serve once it returned. Start calls it.
 func (m *Manager) Load(ctx context.Context) error {
 	if err := mkdirPrivate(m.store.Path()); err != nil {
 		return err
@@ -212,16 +216,20 @@ func (m *Manager) Load(ctx context.Context) error {
 	return nil
 }
 
-// Start loads the certificates and runs the checks in the background
-// until Stop or ctx's end.
+// Start loads the certificates, starts an ACME order when one is due, and
+// runs the checks in the background until Stop or ctx's end. Call it once
+// the listeners that answer ACME's challenges are open.
 func (m *Manager) Start(ctx context.Context) error {
+	ctx, stop := context.WithCancel(ctx)
+	m.mu.Lock()
+	m.base, m.started = ctx, true
+	m.mu.Unlock()
 	if err := m.Load(ctx); err != nil {
+		stop()
+		m.wg.Wait()
 		return err
 	}
-	ctx, m.stop = context.WithCancel(ctx)
-	m.mu.Lock()
-	m.base = ctx
-	m.mu.Unlock()
+	m.stop = stop
 	m.done = make(chan struct{})
 	go m.run(ctx)
 	return nil
