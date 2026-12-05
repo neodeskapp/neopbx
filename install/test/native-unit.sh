@@ -273,6 +273,15 @@ check "the server on 80 holds only the capability to bind it" \
 	"AmbientCapabilities=CAP_NET_BIND_SERVICE CapabilityBoundingSet=CAP_NET_BIND_SERVICE" \
 	"$(server_unit | grep -E '^(Ambient|CapabilityBounding)' | xargs)"
 echo 'NEOPBX_PORT=3376' >>"$env_file"
+echo 'NEOPBX_HTTPS=on' >>"$env_file"
+check "the server with HTTPS on 443 holds only the capability to bind it" \
+	"AmbientCapabilities=CAP_NET_BIND_SERVICE CapabilityBoundingSet=CAP_NET_BIND_SERVICE" \
+	"$(server_unit | grep -E '^(Ambient|CapabilityBounding)' | xargs)"
+check "the ports of the server with HTTPS on" "3376 443 80" "$(server_ports | xargs)"
+printf '%s\n' 'NEOPBX_HTTPS_PORT=8443' 'NEOPBX_HTTP_PORT=0' >>"$env_file"
+check "the server with HTTPS on high ports holds no capability" "CapabilityBoundingSet=" \
+	"$(server_unit | grep -E '^(Ambient|CapabilityBounding)' | xargs)"
+echo 'NEOPBX_HTTPS=off' >>"$env_file"
 check "the command line runs local commands as the server's user" yes \
 	"$(cli_wrapper | grep -q 'setpriv --reuid=neopbx --regid=neopbx --init-groups -- /opt/neopbx/bin/neopbx' && echo yes || echo no)"
 check "the rotation reopens Asterisk's log files" yes "$(logrotate_conf | grep -q "rx 'logger reload'" && echo yes || echo no)"

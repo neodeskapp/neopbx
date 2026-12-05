@@ -675,13 +675,36 @@ copy_self() {
 	place "$SCRIPT_PATH" "$OPT/neopbx.sh" 0755
 }
 
+# https_on: NEOPBX_HTTPS is on in the settings file (the server's on/off
+# words)
+https_on() {
+	case "$(env_get NEOPBX_HTTPS off | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')" in
+	1 | true | yes | y | on) return 0 ;;
+	esac
+	return 1
+}
+
+# server_ports prints the TCP ports the server listens on: NEOPBX_PORT, and
+# with NEOPBX_HTTPS on the HTTPS port and the HTTP port (0 is none)
+server_ports() {
+	env_get NEOPBX_PORT 3376
+	if https_on; then
+		env_get NEOPBX_HTTPS_PORT 443
+		local http
+		http=$(env_get NEOPBX_HTTP_PORT 80)
+		[ "$http" = 0 ] || printf '%s\n' "$http"
+	fi
+}
+
 # low_ports: the server listens on a port below 1024 and needs the one
 # capability to bind it
 low_ports() {
 	local p
-	p=$(env_get NEOPBX_PORT 3376)
-	case "$p" in '' | *[!0-9]*) return 1 ;; esac
-	[ "$p" -lt 1024 ]
+	while read -r p; do
+		case "$p" in '' | *[!0-9]*) continue ;; esac
+		[ "$p" -lt 1024 ] && return 0
+	done < <(server_ports)
+	return 1
 }
 
 # server_unit prints neopbx-server.service. The unit asks for nothing of
@@ -1034,8 +1057,9 @@ check_ports() {
 		warn "ss is missing (package iproute2), so the ports are not checked."
 		return
 	fi
-	local port sip tls ari rtp_start rtp_end busy=()
-	port=$(env_get NEOPBX_PORT 3376)
+	local port sip tls ari rtp_start rtp_end busy=() ports=()
+	mapfile -t ports < <(server_ports)
+	port=${ports[*]}
 	sip=$(env_get NEOPBX_SIP_PORT 5060)
 	tls=$(env_get NEOPBX_SIP_TLS_PORT 5061)
 	ari=$(env_get NEOPBX_ASTERISK_ARI_URL http://127.0.0.1:8088)
@@ -1046,7 +1070,7 @@ check_ports() {
 	local tcp udp p
 	tcp=$(ss -Hltn 2>/dev/null | awk '{n = split($4, a, ":"); print a[n]}' | sort -u)
 	udp=$(ss -Hlun 2>/dev/null | awk '{n = split($4, a, ":"); print a[n]}' | sort -u)
-	for p in "$port" "$sip" "$tls" "$ari"; do
+	for p in "${ports[@]}" "$sip" "$tls" "$ari"; do
 		grep -qx "$p" <<<"$tcp" && busy+=("TCP $p")
 	done
 	grep -qx "$sip" <<<"$udp" && busy+=("UDP $sip")

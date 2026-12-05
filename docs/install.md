@@ -19,8 +19,9 @@ What is there today, plainly:
   (`--from`), or the build of main the script pins by its SHA-256 (`--download`).
 - **HTTPS by NeoPBX.** The server answers HTTPS on port 443 with its own certificate: a
   self-signed one until you set the host name and choose Let's Encrypt (see [HTTPS](#https)).
-  Port 3376 stays plain HTTP for a reverse proxy. The native install does not turn HTTPS on yet:
-  it serves plain HTTP on port 3376 until its server unit may open ports below 1024 for it (#207).
+  Port 3376 stays plain HTTP for a reverse proxy. The native install does not turn HTTPS on by
+  itself yet (#207): it serves plain HTTP on port 3376 until you set `NEOPBX_HTTPS=on` in its
+  settings file and run an update, which writes the unit again.
 - **Linux only.** Both containers use the host's network. Docker Desktop on Windows and macOS
   runs containers in a virtual machine, whose network is not the computer's, so phones cannot
   reach Asterisk there the way this compose file expects.
@@ -468,7 +469,9 @@ seconds; exit status 3 is a restart the server asked for. It may write `/var/lib
 private `/tmp` and devices, no access to home folders, kernel settings, modules, logs, the clock
 or control groups, only IP, Unix and netlink sockets, no new namespaces, no writable and
 executable memory, and the system call filter `@system-service`. It holds no capability, unless
-`NEOPBX_PORT` is below 1024: then it gets `CAP_NET_BIND_SERVICE` as its one ambient capability.
+it listens on a port below 1024 (`NEOPBX_PORT`, and with `NEOPBX_HTTPS` on `NEOPBX_HTTPS_PORT`
+and `NEOPBX_HTTP_PORT`): then it gets `CAP_NET_BIND_SERVICE` as its one ambient capability. The
+install checks the same ports before it starts.
 
 `neopbx-asterisk.service` runs `/opt/neopbx/asterisk/sbin/asterisk -f -n -C
 /etc/asterisk/asterisk.conf` as `asterisk`, in UTC. That is the tarball's launcher, which sets
@@ -611,7 +614,7 @@ stage. `.node-version` and the Dockerfile's `ARG NODE_VERSION` must agree; CI ch
 |---|---|---|
 | `install/test/unit.sh` | CI (install-checks), anywhere | The settings file (written once, missing keys added once, values kept), versions, the supported systems, the update's plan for Asterisk (start, keep, recreate, wait for calls), the arguments, the refusal to install a release |
 | `install/test/remote-update.sh` | CI (install-checks), anywhere | `remote-update.sh`: the arguments (hosts, folders and numbers it refuses), the quoting of commands for the remote shell, the upload folder (made for the ssh user alone, links refused), the host check (sudo, architecture), when Asterisk's image is copied, the health check, and a dry run that prints the whole update and calls no ssh, scp or Docker |
-| `install/test/native-unit.sh` | CI (install-checks), anywhere | The native manager: the settings file, the fixed folders, the database file, `--from` (one file per kind, copies checked and used, the folder left as it is, `.sha256` checked, a binary that is no server refused), a tarball with files outside `opt/neopbx/asterisk` refused, `--download` (refused without pins, both files fetched and read, a blob with another digest refused), both units (no dependency on each other, hardening, the capability only below port 1024, the launcher), the update's plan for Asterisk, the calls count, the binary and tree swaps with `.prev`, the database copy, the arguments, `install.sh --native` |
+| `install/test/native-unit.sh` | CI (install-checks), anywhere | The native manager: the settings file, the fixed folders, the database file, `--from` (one file per kind, copies checked and used, the folder left as it is, `.sha256` checked, a binary that is no server refused), a tarball with files outside `opt/neopbx/asterisk` refused, `--download` (refused without pins, both files fetched and read, a blob with another digest refused), both units (no dependency on each other, hardening, the capability only below port 1024, also for the HTTPS ports, the launcher), the update's plan for Asterisk, the calls count, the binary and tree swaps with `.prev`, the database copy, the arguments, `install.sh --native` |
 | ShellCheck | CI (install-checks) | Every script |
 | `install/test/e2e.sh IMAGES` | CI (install), or a container with its own network | Install, owners and modes, first start without restarts, the owner's password in no log, sign-in, `GET /api/pbx/status` connected and matching the disk, the failsafe loaded, an update of the server that leaves Asterisk running, an update of Asterisk, the server stopped alone with Asterisk running on with the failsafe, start, uninstall keeping data, a second install over it, purge, and no `ERROR` in either log outside `install/test/log-allow.txt` |
 | `install/test/native-container.sh SYSTEM FIRST SECOND` | CI (native install, on Debian 12 and 13 and Ubuntu 22.04 and 24.04) | Runs `install/test/native-e2e.sh` in a container of that system that boots systemd: install from the files in FIRST, both units active and started once, their sandbox and that the server's does not name Asterisk, users, owners and modes, the processes' users, groups and capabilities, Asterisk started through the launcher, the owner's password in no log, sign-in, `neopbx local` as `neopbx`, `GET /api/pbx/status` connected and matching the disk, the failsafe loaded, `core restart now` in the same process through the launcher, the log rotation, an update to the server build in SECOND with Asterisk running on, rollback and forward, the server stopped alone with Asterisk answering with the failsafe, an update to a broken binary rolled back, an update of Asterisk to a changed tarball, uninstall keeping only the data, a second install over it, purge leaving no file, and no `ERROR` in the journal outside `install/test/log-allow.txt` |
