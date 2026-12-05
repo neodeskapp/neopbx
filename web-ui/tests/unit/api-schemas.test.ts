@@ -26,6 +26,20 @@ import {
 import { Token, TokenCreated, TokenPage } from '../../src/lib/api/tokens.ts';
 import { WebCallerCredentials } from '../../src/lib/api/webcaller.ts';
 import {
+	CallLimitsAnswer,
+	Country,
+	PasswordPolicy,
+	SecurityCheck,
+	SecurityEntry,
+	SecurityEntryPage,
+	SecurityEventPage,
+	SecurityFeedAnswer,
+	SecurityFeedPage,
+	SecuritySettings,
+	SecurityStatus,
+	WeakPasswordPage
+} from '../../src/lib/api/security.ts';
+import {
 	Ended,
 	Membership,
 	PanelAccessRows,
@@ -161,7 +175,19 @@ const PAIRS: [string, unknown, string][] = [
 	['UserPage', UserPage, 'UserPage'],
 	['Languages', Languages, 'Languages'],
 	['SignInTotpStart', SignInTotpStart, 'TOTPStart'],
-	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials']
+	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials'],
+	['SecurityEntry', SecurityEntry, 'SecurityEntry'],
+	['SecurityEntryPage', SecurityEntryPage, 'SecurityEntryPage'],
+	['SecurityStatus', SecurityStatus, 'SecurityStatus'],
+	['SecurityCheck', SecurityCheck, 'SecurityCheck'],
+	['SecuritySettings', SecuritySettings, 'SecuritySettings'],
+	['SecurityEventPage', SecurityEventPage, 'SecurityEventPage'],
+	['SecurityFeedPage', SecurityFeedPage, 'SecurityFeedPage'],
+	['SecurityFeedAnswer', SecurityFeedAnswer, 'SecurityFeedAnswer'],
+	['PasswordPolicy', PasswordPolicy, 'SecurityPasswordPolicy'],
+	['WeakPasswordPage', WeakPasswordPage, 'SecurityWeakPasswordPage'],
+	['CallLimitsAnswer', CallLimitsAnswer, 'SecurityCallLimitsAnswer'],
+	['Country', Country, 'SecurityCountry']
 ];
 
 describe('the console schemas against openapi.json', () => {

@@ -289,3 +289,17 @@ the step-up dialog calls `POST /api/auth/step-up/passkey` and sends the passkey'
 /api/settings/mail/test` and `GET /api/settings/mail/outbox` (`src/lib/api/mail.ts`). The shapes
 are those of `openapi.json` (Passkey, PasskeyPage, PasskeyAdded, PasskeyOptions, MailSettings,
 OutboxPage); docs/accounts.md and docs/mail.md describe the server's side.
+
+## Security
+
+The Security page (`/security`, server.config) calls `GET /api/security/status`, `GET` and `POST
+/api/security/addresses`, `PATCH` and `DELETE /api/security/addresses/{id}`, `POST
+/api/security/addresses/check`, `GET` and `PATCH /api/security/settings`, `GET
+/api/security/events`, `GET` and `POST /api/security/feeds`, `PATCH` and `DELETE
+/api/security/feeds/{id}`, `POST /api/security/feeds/{id}/fetch`, `GET` and `PUT
+/api/security/password-policy`, `GET /api/security/weak-passwords`, `GET` and `PUT
+/api/security/call-limits`, `PUT /api/security/call-limits/departments/{id}` and `GET
+/api/security/countries` (`src/lib/api/security.ts`). Changes need a step-up in the browser. A
+request from a blocked address gets 403 `address_blocked` on every route. The shapes are those of
+`openapi.json` (SecurityEntry, SecurityStatus, SecuritySettings, SecurityFeed, SecurityCallLimits
+and the rest); docs/security.md describes the server's side.
