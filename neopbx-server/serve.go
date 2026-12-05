@@ -31,6 +31,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
+	"github.com/neodeskapp/neopbx/neopbx-server/provisioning/dbstore"
 	"github.com/neodeskapp/neopbx/neopbx-server/reload"
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
 	"github.com/neodeskapp/neopbx/neopbx-server/timesync"
@@ -282,12 +283,19 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		reloadAfterRestore(ctx, cfg, link)
 	}
 
+	// Desk phones and their fetch log are kept in the database
+	phones, err := dbstore.New(db, calls, secret)
+	if err != nil {
+		log.Printf("FATAL: provisioning: %v", err)
+		return exitFailed
+	}
+
 	restart := make(chan struct{})
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
 		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Calling: calls, Presence: pres, Certs: certManager, Media: mediaFolder,
-		Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
+		PhoneStore: phones, Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {
 		log.Printf("FATAL: %v", err)

@@ -34,6 +34,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
+	"github.com/neodeskapp/neopbx/neopbx-server/provisioning/dbstore"
 )
 
 // Options are what the start hands the console.
@@ -58,8 +59,7 @@ type Options struct {
 	// Secret signs the CSRF tokens (config.LoadSecret).
 	Secret string
 	// PhoneStore holds the provisioned desk phones and their devices; nil
-	// makes an empty provisioning.MemoryStore (the phone tables come
-	// with the device model).
+	// makes the database's (provisioning/dbstore) when there is a store.
 	PhoneStore provisioning.Store
 
 	Version, Commit, BuildDate string
@@ -216,6 +216,12 @@ func New(o Options) (*Server, error) {
 			o.Jobs.Add("mail", mailer.Run)
 		}
 		house.Add(calling.JournalRule(o.Store))
+		house.Add(dbstore.FetchRule())
+		if o.PhoneStore == nil {
+			if o.PhoneStore, err = dbstore.New(o.Store, o.Calling, o.Secret); err != nil {
+				return nil, err
+			}
+		}
 		o.Jobs.Add("device credentials", o.Calling.RunCredentialExpiry)
 		house.Register(o.Jobs)
 	}

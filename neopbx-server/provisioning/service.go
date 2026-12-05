@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // Settings are the server-wide provisioning settings.
@@ -275,6 +276,11 @@ func (s *Service) Profile(ctx context.Context, set Settings, ph Phone) (Profile,
 	if p.Lines[0].DisplayName == "" {
 		p.Lines[0].DisplayName = dev.Extension
 	}
+	// The device's keys (presence's device_keys, which the device's own
+	// person may change) win over the phone's own when it has any (#293)
+	if len(dev.Keys) > 0 {
+		p.Keys = FitKeys(dev.Keys, m, len(p.Lines))
+	}
 	if ps.LLDP != nil {
 		p.Network.LLDP = *ps.LLDP
 	}
@@ -317,6 +323,37 @@ type RenderedFile struct {
 	Name     string   `json:"name"`
 	Content  string   `json:"content"`
 	Warnings []string `json:"warnings"`
+}
+
+// FitKeys keeps the keys a model can carry: keys past the model's
+// capacity are left out, and a key the profile cannot write (a line the
+// phone does not have, a value that is not a number) becomes an empty
+// key, so one odd key does not stop the phone's whole file.
+func FitKeys(keys []Key, m *Model, lines int) []Key {
+	out := make([]Key, 0, len(keys))
+	for _, k := range keys {
+		if k.Index < 1 || k.Index > m.KeyCapacity() {
+			continue
+		}
+		if len(k.Label) > 32 {
+			k.Label = strings.TrimSpace(truncateUTF8(k.Label, 32))
+		}
+		probe := Profile{Lines: make([]Line, lines), Keys: []Key{k}}
+		if probe.validateKeys() != nil {
+			k = Key{Index: k.Index, Kind: KeyNone}
+		}
+		out = append(out, k)
+	}
+	return out
+}
+
+// truncateUTF8 cuts s to at most n bytes without splitting a character.
+func truncateUTF8(s string, n int) string {
+	for len(s) > n {
+		_, size := utf8.DecodeLastRuneInString(s)
+		s = s[:len(s)-size]
+	}
+	return s
 }
 
 // Preview renders every file of a phone with its passwords and the token

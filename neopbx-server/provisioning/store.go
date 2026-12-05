@@ -76,8 +76,13 @@ type Phone struct {
 	// the old URL useless.
 	TokenGeneration int
 	// WindowUntil is the end of the provisioning window: until then the
-	// phone gets its files from any address.
+	// phone gets its files from any address, or only from WindowAddress
+	// when that is set.
 	WindowUntil time.Time
+	// WindowAddress binds the window to one address (an IPv6 address as
+	// its /64): a resync or reboot opens a short window for the address
+	// the phone is registered from, not for everyone (#246).
+	WindowAddress string
 	// KnownAddresses are the addresses the phone fetched from while its
 	// window was open (an IPv6 address as its /64).
 	KnownAddresses []string
@@ -163,6 +168,12 @@ type Device struct {
 	// Language is the user's language, "" for the server's.
 	Language string
 	Enabled  bool
+	// Kind is the device's kind in core calling (desk_phone, adapter,
+	// sip, web, app); "" when the store does not know it.
+	Kind string
+	// Keys are the device's programmable keys (the presence part's
+	// device_keys). When there are any they replace the phone's own.
+	Keys []Key
 }
 
 // PhoneFilter narrows a list of phones.
