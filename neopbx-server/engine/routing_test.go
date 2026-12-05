@@ -44,12 +44,13 @@ func newRoutingHarness(t *testing.T, change ...func(*Routing)) *routingHarness {
 				NetworkHeader: "pai", CallerIDFormat: numbering.FormatE164, DialFormat: numbering.FormatE164,
 				InboundFormat: numbering.FormatNational, InboundSource: "request_uri"},
 			"2": {ID: "2", Name: "Carrier B", Enabled: true, Inbound: true, Outbound: true, MainNumber: "+494066969000",
-				Domain: "carrier-b.example", NetworkHeader: "ppi", CallerIDFormat: numbering.FormatNational,
+				Numbers: []string{"+494066969002"}, Domain: "carrier-b.example", NetworkHeader: "ppi", CallerIDFormat: numbering.FormatNational,
 				DialFormat: numbering.FormatNational, InboundFormat: numbering.FormatE164, InboundSource: "to"},
 		},
 		DIDs: map[string]DID{
 			"+493023125001": {Number: "+493023125001", TrunkID: "1", DepartmentID: "d1", Destination: Ref{Kind: DestinationExtension, ID: "alice"}},
 			"+493023125002": {Number: "+493023125002", TrunkID: "1", DepartmentID: "d1", Destination: Ref{Kind: DestinationExtension, ID: "bob"}},
+			"+494066969002": {Number: "+494066969002", TrunkID: "2", DepartmentID: "d1", Destination: Ref{Kind: DestinationExtension, ID: "bob"}},
 		},
 		Outbound:  []OutboundRule{{ID: "r1", TrunkIDs: []string{"1", "2"}}},
 		Emergency: EmergencyRoute{TrunkID: "1", CallerID: "+493023125000"},
@@ -156,14 +157,14 @@ func TestInboundNumberFromTheToHeader(t *testing.T) {
 	// Carrier B sends its calls to the registered contact and names the
 	// number in To.
 	h.carrierB.CallIn("inbound-calls", asterisk.Party{Number: "+494066969001"},
-		map[string]string{"To": "<sip:+493023125002@pbx.example>"})
+		map[string]string{"To": "<sip:+494066969002@pbx.example>"})
 	h.settle()
 	if !h.b1.Ringing() {
 		t.Fatal("the call for Bob's DID in To did not ring Bob")
 	}
 	h.carrierB.HangUp()
 	h.settle()
-	if rec := h.call("c1"); rec.DID != "+493023125002" || rec.TrunkID != "2" {
+	if rec := h.call("c1"); rec.DID != "+494066969002" || rec.TrunkID != "2" {
 		t.Fatalf("record %+v", rec)
 	}
 	h.assertClean()
@@ -397,7 +398,7 @@ func TestEmergencyCallFromABarredExtensionTakesTheEmergencyRoute(t *testing.T) {
 	alice.EmergencyCallerID = "+493023125009"
 	h.dir.AddExtension(alice)
 	// Carrier B is full: an ordinary call holds its one line.
-	h.carrierB.CallIn("+493023125002", asterisk.Party{Number: "+494066969001"}, map[string]string{"To": "<sip:+493023125002@x>"})
+	h.carrierB.CallIn("+494066969002", asterisk.Party{Number: "+494066969001"}, map[string]string{"To": "<sip:+494066969002@x>"})
 	h.settle()
 	h.b1.Answer()
 	h.settle()

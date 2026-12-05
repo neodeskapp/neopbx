@@ -157,11 +157,18 @@ from a device with it, and the dry runs of the API answer with it, so both alway
    (`barred`), the block list (`blocked`) and the refused ranges (`refused`) come before any trunk.
    They look at the number that goes out, after the matching rule took and added digits, so a
    rule that strips an outside-line 0 cannot reach a refused range.
-5. The first outbound rule that matches wins. A rule matches on the number as dialled (prefix,
-   length), the calling extension (`200-299,301`) and its department (a rule of a department
-   applies only to its calls; a rule without one to all). It strips digits and prepends some, and
-   names up to five trunks in order. Trunks the caller's department may not use, that are off or
-   do not carry outbound calls are listed with the reason and not tried.
+5. The first outbound rule that matches and names a trunk the caller may use wins. A rule matches
+   on the number as dialled (prefix, length), the calling extension (`200-299,301`) and its
+   department (a rule of a department applies only to its calls; a rule without one to all). It
+   strips digits and prepends some, and names up to five trunks in order. Trunks the caller's
+   department may not use, that are off or do not carry outbound calls are listed with the reason
+   and not tried. A matching rule whose trunks are all skipped does not end the search: the next
+   matching rule is tried, and when none has a usable trunk the answer is `no_route` with the
+   first matching rule and the reasons of its trunks.
+   A number given in E.164 (`+49...`, as the API takes it) also matches a rule in the form it is
+   dialled in the server's country: nationally for its own numbers (`040...`), with the
+   international prefix for the others (`0044...`). It goes out as given; strip and prepend apply
+   to dialled numbers only.
 6. The caller ID: the extension's outbound caller ID when it is one of the DIDs of the trunk (or its
    main number), else the trunk's main number, in the format the trunk's profile says. An anonymous
    call carries the number restricted: Asterisk then sends `Privacy: id` with P-Asserted-Identity
@@ -218,6 +225,11 @@ A call from a trunk:
    rule is refused.
 6. Otherwise the DID's destination; a DID without one, or a number nobody owns, goes to the
    trunk's default destination, or is refused with cause 1 (Asterisk sends 404).
+
+A trunk brings calls only for its own DIDs. A call on one trunk for a DID of another is a number
+this trunk does not know: it goes to the trunk's default destination or is refused, and counts
+against no department's limit. In multi-company mode one company's trunk thus never reaches
+another company's numbers.
 
 ## The call journal and the live calls
 
