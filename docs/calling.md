@@ -83,7 +83,9 @@ department's range, else 100 to 999), `GET /api/numbers/{number}` says who owns 
 ### Destinations
 
 Where a call goes is a typed reference `{kind, id}`: `calling.Destination` in the store and the
-API, `engine.Ref` in the engine. Phase 1 has the kind `extension`. DIDs, inbound rules and a
+API, `engine.Ref` in the engine. Phase 1 has the kind `extension`; an extension rings by its status
+and forwarding rules, and forwards add the kinds `external_number` and `my_mobile`
+([forwarding.md](forwarding.md)). DIDs, inbound rules and a
 trunk's default destination point at destinations; forwarding, ring groups, queues and every
 later feature do the same.
 
@@ -356,7 +358,9 @@ control API is phase 9.
   with `calling.RegisterDestinationColumns` and the release that fits.
 - **An internal number**: reserve it with `calling.Reserve(ctx, tx, number, kind, ownerID,
   departmentID, now)` in the transaction that makes the owner, `calling.Move` when it changes,
-  `calling.Release` when the owner goes. Teach `Directory.ResolveNumber` the kind.
+  `calling.Release` when the owner goes. The directory resolves the numbers of every kind to
+  `{kind, owner id}`, and `calling.RegisterNumberNames` lets the number space show their names.
+  Ring groups and paging groups do this ([ring-groups.md](ring-groups.md)).
 - **An application** (engine.md, "Adding an application"): a type that implements
   `engine.Application`, entered through its resolver.
 - **A journal segment**: open one with the kind's name while the application runs (`ring`, `talk`
@@ -367,8 +371,7 @@ control API is phase 9.
 
 ## Left for the parts after this one
 
-Console pages for all of the above; statuses and forwarding rules (they hook in as `engine.Next`
-and new applications); BLF and presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings pages; bridges
+Console pages for all of the above; BLF and presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings pages; bridges
 between servers; the Plusnet real-network test (the dry run is what it uses instead of dialling);
 provisioning; the web caller's routes on the short-lived credentials (#257); office hours for
 inbound rules; a second registrar and an alternative proxy for a trunk (#213); RFC 6140 bulk

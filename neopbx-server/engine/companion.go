@@ -264,10 +264,10 @@ func (e *Engine) forgetSnoops(c *Call) {
 	}
 }
 
-// AddSegment adds a stretch to the call's journal that runs next to the
+// AddSpan adds a stretch to the call's journal that runs next to the
 // others, such as a recorded span, and returns its index for
-// UpdateSegment. It does not close the open segment.
-func (c *Call) AddSegment(s Segment) int {
+// UpdateSpan. It does not close the open segment.
+func (c *Call) AddSpan(s Segment) int {
 	if s.StartedAt.IsZero() {
 		s.StartedAt = c.e.now()
 	}
@@ -276,8 +276,8 @@ func (c *Call) AddSegment(s Segment) int {
 	return len(c.rec.Segments) - 1
 }
 
-// UpdateSegment changes a segment AddSegment added.
-func (c *Call) UpdateSegment(i int, fn func(s *Segment)) {
+// UpdateSpan changes a segment AddSpan added.
+func (c *Call) UpdateSpan(i int, fn func(s *Segment)) {
 	if i < 0 || i >= len(c.rec.Segments) {
 		return
 	}

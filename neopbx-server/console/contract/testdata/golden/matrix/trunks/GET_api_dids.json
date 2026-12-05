@@ -337,9 +337,12 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
-        "destination": null,
+        "destination": {
+         "id": "<id>",
+         "kind": "ring_group"
+        },
         "id": "<id>",
-        "name": "",
+        "name": "Support hotline",
         "number": "+493023125005",
         "trunk_id": "<id>",
         "updated_at": "<time>"

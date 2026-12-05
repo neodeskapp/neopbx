@@ -203,12 +203,12 @@ func (r *recorder) begin(c *engine.Call, reason, by string, account int64, ruleI
 		}
 		// A notice the law asks for that cannot play: no recording.
 		c.Logger().Warn("the recording notice did not resolve; the call is not recorded", "prompt", key, "err", err)
-		c.AddSegment(engine.Segment{Kind: "recording", Result: "notice_failed", EndedAt: c.Now()})
+		c.AddSpan(engine.Segment{Kind: "recording", Result: "notice_failed", EndedAt: c.Now()})
 		return
 	}
 	id, err := c.PlayFor(r, nil, media...)
 	if err != nil {
-		c.AddSegment(engine.Segment{Kind: "recording", Result: "notice_failed", EndedAt: c.Now()})
+		c.AddSpan(engine.Segment{Kind: "recording", Result: "notice_failed", EndedAt: c.Now()})
 		return
 	}
 	r.pending = &pendingStart{reason: reason, by: by, account: account, playback: id}
@@ -219,7 +219,7 @@ func (r *recorder) begin(c *engine.Call, reason, by string, account int64, ruleI
 
 func (r *recorder) startSpan(c *engine.Call) {
 	if !r.svc.MayRecord() {
-		c.AddSegment(engine.Segment{Kind: "recording", Result: "storage_full", ExtensionID: r.by, EndedAt: c.Now()})
+		c.AddSpan(engine.Segment{Kind: "recording", Result: "storage_full", ExtensionID: r.by, EndedAt: c.Now()})
 		r.svc.storageFullHit()
 		return
 	}
@@ -234,7 +234,7 @@ func (r *recorder) startSpan(c *engine.Call) {
 	}
 	now := c.Now()
 	sp := &span{id: newID(), start: now, pauseSeg: -1, key: partyKey(c)}
-	sp.segment = c.AddSegment(engine.Segment{Kind: "recording", RecordingID: sp.id, ExtensionID: r.by, StartedAt: now})
+	sp.segment = c.AddSpan(engine.Segment{Kind: "recording", RecordingID: sp.id, ExtensionID: r.by, StartedAt: now})
 	settings := r.svc.settings()
 	if settings.Stereo && len(parties) == 2 {
 		ok := true
@@ -261,7 +261,7 @@ func (r *recorder) startSpan(c *engine.Call) {
 		t := &trackState{name: fmt.Sprintf("%s%s-m", NamePrefix, sp.id), asked: true}
 		if err := c.RecordFor(r, asterisk.RecordRequest{Name: t.name, Format: "wav"}); err != nil {
 			c.Logger().Warn("could not record the call", "err", err)
-			c.UpdateSegment(sp.segment, func(s *engine.Segment) { s.EndedAt, s.Result = c.Now(), "failed" })
+			c.UpdateSpan(sp.segment, func(s *engine.Segment) { s.EndedAt, s.Result = c.Now(), "failed" })
 			return
 		}
 		sp.tracks = []*trackState{t}
@@ -420,7 +420,7 @@ func (r *recorder) object(c *engine.Call, leg *engine.Leg) {
 	r.pending = nil
 	r.objected = true
 	_ = c.StopPlaybackFor(p.playback)
-	c.AddSegment(engine.Segment{Kind: "recording", Result: "objected", ExtensionID: leg.Device.ExtensionID,
+	c.AddSpan(engine.Segment{Kind: "recording", Result: "objected", ExtensionID: leg.Device.ExtensionID,
 		TrunkID: leg.Trunk, EndedAt: c.Now()})
 	if media, err := r.svc.notice("recording.objected", ""); err == nil && len(media) > 0 {
 		_, _ = c.PlayFor(r, nil, media...)
@@ -475,7 +475,7 @@ func (r *recorder) control(c *engine.Call, action, ext string, account int64) er
 				r.svc.mute(t.name, true)
 			}
 		}
-		r.span.pauseSeg = c.AddSegment(engine.Segment{Kind: "recording_paused", RecordingID: r.span.id, ExtensionID: ext})
+		r.span.pauseSeg = c.AddSpan(engine.Segment{Kind: "recording_paused", RecordingID: r.span.id, ExtensionID: ext})
 		r.play(c, "recording.paused")
 		r.svc.publish(c, "recording.paused", r.span.id)
 	case ActionResume:
@@ -498,7 +498,7 @@ func (r *recorder) resume(c *engine.Call) {
 		}
 	}
 	sp.pauses = append(sp.pauses, Pause{FromMS: sp.pausedAt.Sub(sp.start).Milliseconds(), ToMS: now.Sub(sp.start).Milliseconds()})
-	c.UpdateSegment(sp.pauseSeg, func(s *engine.Segment) { s.EndedAt, s.Result = now, "resumed" })
+	c.UpdateSpan(sp.pauseSeg, func(s *engine.Segment) { s.EndedAt, s.Result = now, "resumed" })
 	sp.paused, sp.pauseSeg = false, -1
 }
 
@@ -521,7 +521,7 @@ func (r *recorder) endSpan(c *engine.Call, result string) {
 	now := c.Now()
 	if sp.paused {
 		sp.pauses = append(sp.pauses, Pause{FromMS: sp.pausedAt.Sub(sp.start).Milliseconds(), ToMS: now.Sub(sp.start).Milliseconds()})
-		c.UpdateSegment(sp.pauseSeg, func(s *engine.Segment) { s.EndedAt, s.Result = now, result })
+		c.UpdateSpan(sp.pauseSeg, func(s *engine.Segment) { s.EndedAt, s.Result = now, result })
 	}
 	var first time.Time
 	for _, t := range sp.tracks {
@@ -542,7 +542,7 @@ func (r *recorder) endSpan(c *engine.Call, result string) {
 		}
 		e.Tracks = append(e.Tracks, trackInfo{Name: t.name, OffsetMS: t.started.Sub(first).Milliseconds()})
 	}
-	c.UpdateSegment(sp.segment, func(s *engine.Segment) { s.EndedAt, s.Result = now, result })
+	c.UpdateSpan(sp.segment, func(s *engine.Segment) { s.EndedAt, s.Result = now, result })
 	r.svc.enqueue(e)
 	r.svc.publish(c, "recording.stopped", sp.id)
 }

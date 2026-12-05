@@ -128,6 +128,8 @@
       "description": "The call journal, the live calls and call control: make a call for an extension, hold, resume, transfer, merge and end calls."
     },
     {"name": "presence", "x-displayName": "BLF and presence", "description": "What every extension is doing, the programmable keys of devices, and who may see and pick up whose calls."},
+    {"name": "statuses", "x-displayName": "Statuses and forwarding", "description": "Statuses of extensions with their messages and temporary statuses, forwarding by status for no answer, busy and not registered, exceptions, the status schedule and the dial codes."},
+    {"name": "ring_groups", "x-displayName": "Ring groups and paging", "description": "Ring groups with their strategies and no-answer destination, paging groups, and the intercom settings."},
     {"name": "recordings", "x-displayName": "Recordings", "description": "Call recording: the rules that say which calls are recorded, the recordings with their audio, and the recording settings with storage, retention, archive and encryption."}
   ],
   "paths": {
@@ -13431,6 +13433,2448 @@
           }
         }
       },
+    "/api/me/status": {
+      "get": {
+        "operationId": "getMyStatus",
+        "tags": [
+          "statuses"
+        ],
+        "summary": "Read your own status",
+        "description": "The status of the extension of the signed-in account. 404 no_extension when it has none.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExtensionStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/statuses": {
+      "get": {
+        "operationId": "listStatuses",
+        "tags": [
+          "statuses"
+        ],
+        "summary": "List the statuses of extensions",
+        "description": "By number, of the extensions in the departments presence.view reaches; empty without it.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this status."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExtensionStatusPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/extensions/{id}/status": {
+      "get": {
+        "operationId": "getExtensionStatus",
+        "tags": [
+          "statuses"
+        ],
+        "summary": "Read an extension's status",
+        "description": "Your own extension needs no permission. Another extension needs, in its department, presence.view, extension.view, status.edit or extension.edit.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The extension's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExtensionStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "setExtensionStatus",
+        "tags": [
+          "statuses"
+        ],
+        "summary": "Set an extension's status",
+        "description": "Your own extension needs no permission. Another extension needs, in its department, status.edit or extension.edit. With until or duration_seconds (at least 60) the status is temporary and then becomes revert_to, by default the status before. Codes: status_invalid, status_message_invalid, status_until_invalid.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The extension's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "available",
+                      "away",
+                      "dnd",
+                      "custom_1",
+                      "custom_2"
+                    ]
+                  },
+                  "message": {
+                    "type": "string",
+                    "description": "Up to 120 characters; empty for none."
+                  },
+                  "until": {
+                    "type": "string",
+                    "description": "RFC 3339; the end of a temporary status."
+                  },
+                  "duration_seconds": {
+                    "type": "integer",
+                    "description": "Instead of until: how long the status lasts."
+                  },
+                  "revert_to": {
+                    "type": "string",
+                    "enum": [
+                      "available",
+                      "away",
+                      "dnd",
+                      "custom_1",
+                      "custom_2"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExtensionStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/extensions/{id}/forwarding": {
+      "get": {
+        "operationId": "getForwarding",
+        "tags": [
+          "statuses"
+        ],
+        "summary": "Read an extension's forwarding settings",
+        "description": "Your own extension needs no permission. Another extension needs, in its department, status.edit, extension.view or extension.edit.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The extension's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Forwarding"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateForwarding",
+        "tags": [
+          "statuses"
+        ],
+        "summary": "Change an extension's forwarding settings",
+        "description": "Your own extension needs no permission. Another extension needs, in its department, status.edit or extension.edit. Each profile sent replaces that status's profile. A forward to an outside number follows the barring, block lists, refused ranges and outbound rules of the extension and of the caller when the call is placed. Codes: forward_target_invalid, status_profile_invalid, phone_number_invalid.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The extension's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "mobile_number": {
+                    "type": "string",
+                    "description": "The mobile number as people dial it; empty for none."
+                  },
+                  "mobile_confirm": {
+                    "type": "boolean"
+                  },
+                  "custom_1_name": {
+                    "type": "string"
+                  },
+                  "custom_2_name": {
+                    "type": "string"
+                  },
+                  "profiles": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/StatusProfile"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Forwarding"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/extensions/{id}/forwarding/exceptions": {
+      "get": {
+        "operationId": "listForwardExceptions",
+        "tags": [
+          "statuses"
+        ],
+        "summary": "List an extension's forwarding exceptions",
+        "description": "Your own extension needs no permission. Another extension needs, in its department, status.edit, extension.view or extension.edit. In order; at most 50.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The extension's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ForwardExceptionPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createForwardException",
+        "tags": [
+          "statuses"
+        ],
+        "summary": "Add a forwarding exception",
+        "description": "Your own extension needs no permission. Another extension needs, in its department, status.edit or extension.edit. It goes last. Codes: hours_invalid, pattern_invalid, forward_target_invalid, too_many_exceptions.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The extension's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "position": {
+                    "type": "integer",
+                    "description": "1 for the first; only on a change."
+                  },
+                  "caller_pattern": {
+                    "type": "string"
+                  },
+                  "did": {
+                    "type": "string"
+                  },
+                  "hours": {
+                    "$ref": "#/components/schemas/ForwardHours"
+                  },
+                  "destination": {
+                    "$ref": "#/components/schemas/ForwardTarget"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ForwardException"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/extensions/{id}/forwarding/exceptions/{exception_id}": {
+      "patch": {
+        "operationId": "updateForwardException",
+        "tags": [
+          "statuses"
+        ],
+        "summary": "Change a forwarding exception",
+        "description": "Your own extension needs no permission. Another extension needs, in its department, status.edit or extension.edit.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The extension's id."
+          },
+          {
+            "name": "exception_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The exception's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "position": {
+                    "type": "integer",
+                    "description": "1 for the first; only on a change."
+                  },
+                  "caller_pattern": {
+                    "type": "string"
+                  },
+                  "did": {
+                    "type": "string"
+                  },
+                  "hours": {
+                    "$ref": "#/components/schemas/ForwardHours"
+                  },
+                  "destination": {
+                    "$ref": "#/components/schemas/ForwardTarget"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ForwardException"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteForwardException",
+        "tags": [
+          "statuses"
+        ],
+        "summary": "Delete a forwarding exception",
+        "description": "Your own extension needs no permission. Another extension needs, in its department, status.edit or extension.edit.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The extension's id."
+          },
+          {
+            "name": "exception_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The exception's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/extensions/{id}/status-schedule": {
+      "get": {
+        "operationId": "listStatusSchedule",
+        "tags": [
+          "statuses"
+        ],
+        "summary": "List an extension's status schedule",
+        "description": "Your own extension needs no permission. Another extension needs, in its department, status.edit, extension.view or extension.edit. By time; at most 50.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The extension's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StatusSchedulePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createStatusScheduleEntry",
+        "tags": [
+          "statuses"
+        ],
+        "summary": "Add a status change at a time of the week",
+        "description": "Your own extension needs no permission. Another extension needs, in its department, status.edit or extension.edit. Codes: status_invalid, hours_invalid, too_many_schedule_entries.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The extension's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "time",
+                  "status"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "days": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "ISO weekdays; empty for every day."
+                  },
+                  "time": {
+                    "type": "string",
+                    "description": "HH:MM."
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "available",
+                      "away",
+                      "dnd",
+                      "custom_1",
+                      "custom_2"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StatusScheduleEntry"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/extensions/{id}/status-schedule/{entry_id}": {
+      "delete": {
+        "operationId": "deleteStatusScheduleEntry",
+        "tags": [
+          "statuses"
+        ],
+        "summary": "Delete a status schedule entry",
+        "description": "Your own extension needs no permission. Another extension needs, in its department, status.edit or extension.edit.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The extension's id."
+          },
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The entry's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/feature-codes": {
+      "get": {
+        "operationId": "listFeatureCodes",
+        "tags": [
+          "statuses"
+        ],
+        "summary": "List the dial codes",
+        "description": "The feature code table, by code. Every signed-in account may read it.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FeatureCodePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/feature-codes/{id}": {
+      "patch": {
+        "operationId": "updateFeatureCode",
+        "tags": [
+          "statuses"
+        ],
+        "summary": "Change a dial code",
+        "description": "Codes: feature_code_invalid (the form, or a code that starts another one), feature_code_taken.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FeatureCode"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/status-settings": {
+      "get": {
+        "operationId": "getStatusSettings",
+        "tags": [
+          "statuses"
+        ],
+        "summary": "Read the server's names of the custom statuses",
+        "description": "Every signed-in account may read them.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StatusNames"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateStatusSettings",
+        "tags": [
+          "statuses"
+        ],
+        "summary": "Change the server's names of the custom statuses",
+        "description": "Up to 40 characters each; empty for the default words.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "custom_1": {
+                    "type": "string"
+                  },
+                  "custom_2": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StatusNames"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/ring-groups": {
+      "get": {
+        "operationId": "listRingGroups",
+        "tags": [
+          "ring_groups"
+        ],
+        "summary": "List ring groups",
+        "description": "The ring groups ringgroup.view reaches, by number, with their members.",
+        "x-permission": "ringgroup.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only groups whose number or name holds this."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department's."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RingGroupPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createRingGroup",
+        "tags": [
+          "ring_groups"
+        ],
+        "summary": "Add a ring group",
+        "description": "Reserves the number in the number space. Members must be extensions the account can see; in multi-company mode they are of the group's department.",
+        "x-permission": "ringgroup.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number",
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "description": "The internal number, from the number space."
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "Empty or missing: the default department."
+                  },
+                  "strategy": {
+                    "type": "string",
+                    "enum": [
+                      "ring_all",
+                      "hunt",
+                      "prioritised_hunt"
+                    ]
+                  },
+                  "ring_seconds": {
+                    "type": "integer",
+                    "description": "5 to 600. The whole ring time for ring_all, the time per member for the hunts. 20 by default."
+                  },
+                  "no_answer_destination": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where unanswered calls go; null ends them."
+                  },
+                  "member_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The members' extension ids, in the order they ring."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RingGroup"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/ring-groups/{id}": {
+      "get": {
+        "operationId": "getRingGroup",
+        "tags": [
+          "ring_groups"
+        ],
+        "summary": "Read a ring group",
+        "description": "One ring group with its members.",
+        "x-permission": "ringgroup.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RingGroup"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateRingGroup",
+        "tags": [
+          "ring_groups"
+        ],
+        "summary": "Change a ring group",
+        "description": "Sends only what changes. member_ids replaces the members and their order; a new number moves the reservation.",
+        "x-permission": "ringgroup.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "description": "The internal number, from the number space."
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "Empty or missing: the default department."
+                  },
+                  "strategy": {
+                    "type": "string",
+                    "enum": [
+                      "ring_all",
+                      "hunt",
+                      "prioritised_hunt"
+                    ]
+                  },
+                  "ring_seconds": {
+                    "type": "integer",
+                    "description": "5 to 600. The whole ring time for ring_all, the time per member for the hunts. 20 by default."
+                  },
+                  "no_answer_destination": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where unanswered calls go; null ends them."
+                  },
+                  "member_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The members' extension ids, in the order they ring."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RingGroup"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteRingGroup",
+        "tags": [
+          "ring_groups"
+        ],
+        "summary": "Delete a ring group",
+        "description": "Its number becomes free. DIDs and ring groups that sent calls to it lose that destination; inbound rules that did go.",
+        "x-permission": "ringgroup.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/paging-groups": {
+      "get": {
+        "operationId": "listPagingGroups",
+        "tags": [
+          "ring_groups"
+        ],
+        "summary": "List paging groups",
+        "description": "The paging groups ringgroup.view reaches, by number, with their members and senders.",
+        "x-permission": "ringgroup.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only groups whose number or name holds this."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department's."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PagingGroupPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createPagingGroup",
+        "tags": [
+          "ring_groups"
+        ],
+        "summary": "Add a paging group",
+        "description": "Reserves the number in the number space.",
+        "x-permission": "ringgroup.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number",
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "description": "The internal number, from the number space."
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "Empty or missing: the default department."
+                  },
+                  "senders": {
+                    "type": "string",
+                    "enum": [
+                      "everyone",
+                      "department",
+                      "listed"
+                    ],
+                    "description": "Who may page the group. department by default."
+                  },
+                  "sender_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "With senders listed: the extension ids that may page."
+                  },
+                  "include_busy": {
+                    "type": "boolean",
+                    "description": "Page devices that are in a call too. A device in an emergency call is never paged."
+                  },
+                  "max_seconds": {
+                    "type": "integer",
+                    "description": "A page ends after this long; 0 for no limit, else 5 to 3600. 300 by default."
+                  },
+                  "member_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The members' extension ids, in order."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PagingGroup"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/paging-groups/{id}": {
+      "get": {
+        "operationId": "getPagingGroup",
+        "tags": [
+          "ring_groups"
+        ],
+        "summary": "Read a paging group",
+        "description": "One paging group with its members and senders.",
+        "x-permission": "ringgroup.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PagingGroup"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updatePagingGroup",
+        "tags": [
+          "ring_groups"
+        ],
+        "summary": "Change a paging group",
+        "description": "Sends only what changes. member_ids and sender_ids replace their lists; a mode of senders other than listed empties the list.",
+        "x-permission": "ringgroup.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "description": "The internal number, from the number space."
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "Empty or missing: the default department."
+                  },
+                  "senders": {
+                    "type": "string",
+                    "enum": [
+                      "everyone",
+                      "department",
+                      "listed"
+                    ],
+                    "description": "Who may page the group. department by default."
+                  },
+                  "sender_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "With senders listed: the extension ids that may page."
+                  },
+                  "include_busy": {
+                    "type": "boolean",
+                    "description": "Page devices that are in a call too. A device in an emergency call is never paged."
+                  },
+                  "max_seconds": {
+                    "type": "integer",
+                    "description": "A page ends after this long; 0 for no limit, else 5 to 3600. 300 by default."
+                  },
+                  "member_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The members' extension ids, in order."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PagingGroup"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deletePagingGroup",
+        "tags": [
+          "ring_groups"
+        ],
+        "summary": "Delete a paging group",
+        "description": "Its number becomes free; DIDs that pointed at it lose their destination.",
+        "x-permission": "ringgroup.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/intercom/settings": {
+      "get": {
+        "operationId": "getIntercomSettings",
+        "tags": [
+          "ring_groups"
+        ],
+        "summary": "Read the intercom settings",
+        "description": "The intercom code and who may call whom over intercom.",
+        "x-permission": "ringgroup.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IntercomSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "setIntercomSettings",
+        "tags": [
+          "ring_groups"
+        ],
+        "summary": "Change the intercom settings",
+        "description": "Needs ringgroup.edit from a system role: the settings belong to the whole server.",
+        "x-permission": "ringgroup.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "* or # and one to three digits, *9 by default."
+                  },
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "department",
+                      "everyone"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IntercomSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/recording-rules": {
       "get": {
         "operationId": "listRecordingRules",
@@ -19864,6 +22308,742 @@
         "properties": {
           "id": { "type": "string", "description": "The call's id in the journal and the live list." }
         }
+      },
+      "ForwardTarget": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "extension, external_number, my_mobile or busy; later features add their kinds."
+          },
+          "id": {
+            "type": "string",
+            "description": "The extension's id, the number for external_number (E.164 in answers; a number as people dial it in a request); empty for busy, the extension itself for my_mobile."
+          }
+        },
+        "description": "Where a forward sends a call: a destination {kind, id}."
+      },
+      "ForwardRule": {
+        "type": "object",
+        "required": [
+          "internal",
+          "external"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "internal": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ForwardTarget"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For callers of this server; null forwards nowhere."
+          },
+          "external": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ForwardTarget"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For callers from outside; null forwards nowhere."
+          }
+        },
+        "description": "Where one condition sends internal and external callers."
+      },
+      "ForwardRules": {
+        "type": "object",
+        "required": [
+          "no_answer",
+          "busy",
+          "unregistered"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "no_answer": {
+            "$ref": "#/components/schemas/ForwardRule"
+          },
+          "busy": {
+            "$ref": "#/components/schemas/ForwardRule"
+          },
+          "unregistered": {
+            "$ref": "#/components/schemas/ForwardRule"
+          }
+        },
+        "description": "The rules of a status: on no answer, when busy and when no device is registered."
+      },
+      "StatusProfile": {
+        "type": "object",
+        "required": [
+          "status",
+          "no_answer_seconds",
+          "ring_devices",
+          "ring_mobile",
+          "accept_multiple_calls",
+          "push",
+          "ignore_ring_group_calls",
+          "queues",
+          "forward"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "away",
+              "dnd",
+              "custom_1",
+              "custom_2"
+            ]
+          },
+          "no_answer_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 600,
+            "description": "How long the devices ring before the call counts as not answered; 0 takes the extension's ring time. 5 to 600 otherwise."
+          },
+          "ring_devices": {
+            "type": "boolean",
+            "description": "Ring the extension's devices; off sends calls to the no-answer rule at once. Do not disturb never rings them."
+          },
+          "ring_mobile": {
+            "type": "boolean",
+            "description": "Ring the mobile number together with the devices."
+          },
+          "accept_multiple_calls": {
+            "type": "boolean",
+            "description": "Ring while the extension is on a call (call waiting); off takes the busy rule then."
+          },
+          "push": {
+            "type": "boolean",
+            "description": "Send the apps a push for incoming calls."
+          },
+          "ignore_ring_group_calls": {
+            "type": "boolean",
+            "description": "Keep ring group calls away."
+          },
+          "queues": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "log_in",
+              "log_out"
+            ],
+            "description": "What a change to this status does to queue logins."
+          },
+          "forward": {
+            "$ref": "#/components/schemas/ForwardRules"
+          }
+        },
+        "description": "What one status does with a call."
+      },
+      "StatusNames": {
+        "type": "object",
+        "required": [
+          "custom_1",
+          "custom_2"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "custom_1": {
+            "type": "string"
+          },
+          "custom_2": {
+            "type": "string"
+          }
+        },
+        "description": "The names of the two custom statuses; empty means the console's default words (Lunch, Business trip)."
+      },
+      "ExtensionStatus": {
+        "type": "object",
+        "required": [
+          "extension_id",
+          "number",
+          "name",
+          "department_id",
+          "status",
+          "message",
+          "until",
+          "revert_to",
+          "on_call",
+          "names",
+          "changed_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "away",
+              "dnd",
+              "custom_1",
+              "custom_2"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When a temporary status ends; null for one without an end."
+          },
+          "revert_to": {
+            "type": "string",
+            "description": "The status after a temporary one; empty without one."
+          },
+          "on_call": {
+            "type": "boolean",
+            "description": "The extension is on a call now: people see it as busy."
+          },
+          "names": {
+            "$ref": "#/components/schemas/StatusNames"
+          },
+          "changed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the status was last set; null when never."
+          }
+        },
+        "description": "An extension's status."
+      },
+      "ExtensionStatusPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExtensionStatus"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "Forwarding": {
+        "type": "object",
+        "required": [
+          "extension_id",
+          "mobile_number",
+          "mobile_confirm",
+          "custom_1_name",
+          "custom_2_name",
+          "profiles"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "mobile_number": {
+            "type": "string",
+            "description": "E.164, empty for none."
+          },
+          "mobile_confirm": {
+            "type": "boolean",
+            "description": "The mobile accepts a call with 1 first (rebound); otherwise it counts as not answered."
+          },
+          "custom_1_name": {
+            "type": "string",
+            "description": "The extension's own name of custom_1; empty takes the server's."
+          },
+          "custom_2_name": {
+            "type": "string"
+          },
+          "profiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusProfile"
+            },
+            "description": "One per status, in the order available, away, dnd, custom_1, custom_2."
+          }
+        },
+        "description": "The forwarding settings of an extension."
+      },
+      "ForwardHours": {
+        "type": "object",
+        "required": [
+          "days",
+          "from",
+          "to"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "description": "ISO weekdays (1 Monday); empty for every day."
+          },
+          "from": {
+            "type": "string",
+            "description": "HH:MM; empty with to for the whole day."
+          },
+          "to": {
+            "type": "string",
+            "description": "HH:MM; before from runs past midnight."
+          }
+        },
+        "description": "Days and times, in the zone of the extension's department."
+      },
+      "ForwardException": {
+        "type": "object",
+        "required": [
+          "id",
+          "extension_id",
+          "position",
+          "name",
+          "caller_pattern",
+          "did",
+          "hours",
+          "destination",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "position": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "caller_pattern": {
+            "type": "string",
+            "description": "An E.164 number or an extension number, anonymous, *, or digits with * at the start or the end; empty for every caller."
+          },
+          "did": {
+            "type": "string",
+            "description": "Only calls to this number (E.164); empty for all."
+          },
+          "hours": {
+            "$ref": "#/components/schemas/ForwardHours"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/ForwardTarget"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A forwarding exception: tried in order before the status rules."
+      },
+      "ForwardExceptionPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ForwardException"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "StatusScheduleEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "extension_id",
+          "days",
+          "time",
+          "status",
+          "created_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "time": {
+            "type": "string",
+            "description": "HH:MM in the zone of the extension's department."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "away",
+              "dnd",
+              "custom_1",
+              "custom_2"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A status change at a time of the week."
+      },
+      "StatusSchedulePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StatusScheduleEntry"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "FeatureCode": {
+        "type": "object",
+        "required": [
+          "id",
+          "feature",
+          "code",
+          "enabled",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "feature": {
+            "type": "string",
+            "description": "What the code starts, such as status.dnd."
+          },
+          "code": {
+            "type": "string",
+            "description": "What a phone dials: * or # and up to seven more of 0-9, * and #."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A dial code of the feature code table."
+      },
+      "FeatureCodePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureCode"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "GroupMember": {
+        "type": "object",
+        "required": [
+          "extension_id",
+          "number",
+          "name",
+          "department_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          }
+        },
+        "description": "An extension in a group."
+      },
+      "RingGroup": {
+        "type": "object",
+        "required": [
+          "id",
+          "department_id",
+          "number",
+          "name",
+          "strategy",
+          "ring_seconds",
+          "no_answer_destination",
+          "members",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string",
+            "description": "The internal number."
+          },
+          "name": {
+            "type": "string"
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "ring_all",
+              "hunt",
+              "prioritised_hunt"
+            ],
+            "description": "ring_all rings every member at once; hunt rings one after the other from a member picked at random; prioritised_hunt one after the other in the list's order."
+          },
+          "ring_seconds": {
+            "type": "integer",
+            "description": "The whole ring time for ring_all, the time per member for the hunts."
+          },
+          "no_answer_destination": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where unanswered calls go; null ends them."
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupMember"
+            },
+            "description": "In the order they ring."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A ring group: an internal number that rings its members by a strategy and sends unanswered calls on."
+      },
+      "RingGroupPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RingGroup"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "PagingGroup": {
+        "type": "object",
+        "required": [
+          "id",
+          "department_id",
+          "number",
+          "name",
+          "senders",
+          "sender_extensions",
+          "include_busy",
+          "max_seconds",
+          "members",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string",
+            "description": "The internal number."
+          },
+          "name": {
+            "type": "string"
+          },
+          "senders": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "department",
+              "listed"
+            ],
+            "description": "Who may page the group."
+          },
+          "sender_extensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupMember"
+            },
+            "description": "With senders listed: who may page."
+          },
+          "include_busy": {
+            "type": "boolean",
+            "description": "Devices in a call are paged too; one in an emergency call never is."
+          },
+          "max_seconds": {
+            "type": "integer",
+            "description": "A page ends after this long; 0 for no limit."
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupMember"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A paging group: its number answers the members' phones by themselves and carries the caller's voice one way to all of them."
+      },
+      "PagingGroupPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PagingGroup"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "IntercomSettings": {
+        "type": "object",
+        "required": [
+          "code",
+          "scope"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Dialled before an extension's number, or a paging group's, for intercom."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "off",
+              "department",
+              "everyone"
+            ],
+            "description": "Who may call whom over intercom."
+          }
+        },
+        "description": "The server's intercom settings."
       },
       "RecordingRule": {
         "type": "object",

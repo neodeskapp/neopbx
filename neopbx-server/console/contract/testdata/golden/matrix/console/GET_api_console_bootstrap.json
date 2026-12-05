@@ -221,6 +221,10 @@
          "section": "ring_groups"
         },
         {
+         "prefix": "/paging-groups",
+         "section": "ring_groups"
+        },
+        {
          "prefix": "/queues",
          "section": "queues"
         },
@@ -609,6 +613,28 @@
          },
          {
           "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
+         },
+         {
+          "bottom": false,
           "core": false,
           "external": false,
           "group": "",
@@ -966,6 +992,10 @@
         },
         {
          "prefix": "/ring-groups",
+         "section": "ring_groups"
+        },
+        {
+         "prefix": "/paging-groups",
          "section": "ring_groups"
         },
         {
@@ -1354,6 +1384,28 @@
           "keywords": "",
           "page": "home",
           "text": "Overview"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
          },
          {
           "bottom": false,
@@ -1801,6 +1853,10 @@
          "section": "ring_groups"
         },
         {
+         "prefix": "/paging-groups",
+         "section": "ring_groups"
+        },
+        {
          "prefix": "/queues",
          "section": "queues"
         },
@@ -2188,6 +2244,28 @@
           "text": "Overview"
          },
          {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
+         },
+         {
           "bottom": true,
           "core": true,
           "external": false,
@@ -2208,6 +2286,17 @@
           "keywords": "",
           "page": "ring-groups",
           "text": "Ring groups"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/paging-groups",
+          "icon": "cell_tower",
+          "keywords": "",
+          "page": "paging-groups",
+          "text": "Paging groups"
          },
          {
           "bottom": false,
@@ -2799,6 +2888,10 @@
          "section": "ring_groups"
         },
         {
+         "prefix": "/paging-groups",
+         "section": "ring_groups"
+        },
+        {
          "prefix": "/queues",
          "section": "queues"
         },
@@ -3186,6 +3279,28 @@
           "text": "Overview"
          },
          {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
+         },
+         {
           "bottom": true,
           "core": true,
           "external": false,
@@ -3206,6 +3321,17 @@
           "keywords": "",
           "page": "ring-groups",
           "text": "Ring groups"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/paging-groups",
+          "icon": "cell_tower",
+          "keywords": "",
+          "page": "paging-groups",
+          "text": "Paging groups"
          },
          {
           "bottom": false,
@@ -3841,6 +3967,10 @@
          "section": "ring_groups"
         },
         {
+         "prefix": "/paging-groups",
+         "section": "ring_groups"
+        },
+        {
          "prefix": "/queues",
          "section": "queues"
         },
@@ -4228,6 +4358,28 @@
           "text": "Overview"
          },
          {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
+         },
+         {
           "bottom": true,
           "core": true,
           "external": false,
@@ -4248,6 +4400,17 @@
           "keywords": "",
           "page": "ring-groups",
           "text": "Ring groups"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/paging-groups",
+          "icon": "cell_tower",
+          "keywords": "",
+          "page": "paging-groups",
+          "text": "Paging groups"
          },
          {
           "bottom": false,
@@ -5020,6 +5183,28 @@
           "text": "Overview"
          },
          {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
+         },
+         {
           "bottom": true,
           "core": true,
           "external": false,
@@ -5040,6 +5225,17 @@
           "keywords": "",
           "page": "ring-groups",
           "text": "Ring groups"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/paging-groups",
+          "icon": "cell_tower",
+          "keywords": "",
+          "page": "paging-groups",
+          "text": "Paging groups"
          },
          {
           "bottom": false,

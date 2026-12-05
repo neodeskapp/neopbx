@@ -106,6 +106,9 @@ type Config struct {
 	// Next picks what follows when an application gives up. The default
 	// ends the call.
 	Next Next
+	// DialCodes runs dial codes (*30 and the like) a device dials. Nil
+	// means no number is a feature code.
+	DialCodes *DialCodes
 	// Pickup sets the pickup codes; the zero value turns them off.
 	Pickup Pickup
 	// Features gives the settings for hold and transfer. Nil means
