@@ -285,3 +285,64 @@ func TestAYealinkPhoneProvisionsAndRegisters(t *testing.T) {
 	}
 	must(t, alice.Unregister(e.pbx.Context()))
 }
+
+func TestFanvilAndGrandstreamPhonesProvisionAndRegister(t *testing.T) {
+	for _, tc := range []struct {
+		vendor, model, ua string
+	}{
+		{"fanvil", "fanvil-x303", fanvilTestAgent},
+		{"grandstream", "grandstream-grp2624", grandstreamTestAgent},
+	} {
+		t.Run(tc.vendor, func(t *testing.T) {
+			t.Parallel()
+			e := startE2E(t)
+			ph := e.env.phone(macFor(tc.vendor), tc.model, "a1")
+			folder, err := e.env.svc.PhoneURL(e.env.set, ph)
+			must(t, err)
+			d := e.env.svc.Drivers[tc.vendor]
+			m := e.env.svc.Catalog.Model(tc.model)
+			spec := d.Files(m, ph.MAC)[0]
+			fake := e.phone(tc.ua, nil)
+			if tc.vendor == "grandstream" {
+				macPath, err := e.env.svc.MACURL(e.env.set)
+				must(t, err)
+				status, body := fake.fetch(macPath + spec.Name)
+				if status != http.StatusOK {
+					t.Fatalf("Grandstream bootstrap: HTTP %d", status)
+				}
+				_, params := grandstreamParameters(t, []byte(body))
+				if got := one(t, params, "provisioning.config.serverPath"); got != folder {
+					t.Fatalf("Grandstream bootstrap pointed to %q", got)
+				}
+				status, _ = fake.fetch(folder + strings.TrimSuffix(spec.Name, ".xml"))
+				if status != http.StatusNotFound {
+					t.Fatalf("Grandstream binary probe: HTTP %d", status)
+				}
+			}
+			status, body := fake.fetch(folder + spec.Name)
+			if status != http.StatusOK {
+				t.Fatalf("%s configuration: HTTP %d", tc.vendor, status)
+			}
+			var user, password, registrar string
+			switch tc.vendor {
+			case "fanvil":
+				// Fanvil transport is selected on the phone.
+				p := fanvilParameters(t, []byte(body))
+				user = one(t, p, "SIP1 Register User")
+				password = one(t, p, "SIP1 Register Pswd")
+				registrar = net.JoinHostPort(one(t, p, "SIP1 Register Addr"), one(t, p, "SIP1 Register Port"))
+			case "grandstream":
+				_, p := grandstreamParameters(t, []byte(body))
+				user = one(t, p, "account.1.sip.subscriber.userid")
+				password = one(t, p, "account.1.sip.subscriber.password")
+				registrar = one(t, p, "account.1.sip.server.1.address")
+				if got := one(t, p, "account.1.sip.transport"); got != "UDP" {
+					t.Fatalf("Grandstream transport: %s", got)
+				}
+			}
+			alice := e.register(user, password, registrar)
+			e.callBob(alice)
+			must(t, alice.Unregister(e.pbx.Context()))
+		})
+	}
+}

@@ -1,0 +1,23 @@
+{{- /* How to use auto config to automatically batch production configuration files,
+       V1.1, section 2, the text template and exported file in steps 2 and 4. */ -}}
+<<VOIP CONFIG FILE>>Version:2.0002
+
+<SIP CONFIG MODULE>
+--SIP Line List--  :
+{{- range $index, $line := .Lines}}
+{{- $lineNumber := printf "SIP%d" (lineNumber $index)}}
+{{- if $line.User}}
+{{$lineNumber}} Phone Number :{{v $line.User}}
+{{$lineNumber}} Display Name :{{v $line.DisplayName}}
+{{$lineNumber}} Register Addr :{{v $.Server.Host}}
+{{$lineNumber}} Register Port :{{$.Server.Port}}
+{{$lineNumber}} Register User :{{v $line.User}}
+{{$lineNumber}} Register Pswd :{{v $line.Password}}
+{{$lineNumber}} Enable Reg :1
+{{$lineNumber}} Enable Rport :1
+{{- else}}
+{{$lineNumber}} Enable Reg :0
+{{- end}}
+{{- end}}
+
+<<END OF FILE>>
