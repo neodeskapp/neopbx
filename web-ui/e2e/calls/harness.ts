@@ -56,6 +56,12 @@ export async function openWebCaller(page: Page, state = 'registered'): Promise<v
 			{ timeout: 30_000, message: 'the web caller registers' }
 		)
 		.toBe(state);
+	// Asterisk answers the REGISTER before it has checked the contact, and
+	// the engine rings only devices that are online.
+	if (state === 'registered')
+		await expect
+			.poll(() => deviceState('web1'), { timeout: 20_000, message: 'the web device is online' })
+			.toBe('online');
 }
 
 /** Passes the page's console to the test's output, for a failed run. */

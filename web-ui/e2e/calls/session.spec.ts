@@ -50,6 +50,7 @@ test('two tabs: only one registers and rings, the other takes over when it close
 
 	await page.close();
 	await expect(registration(second)).toHaveAttribute('data-state', 'registered', { timeout: 30_000 });
+	await expect.poll(() => deviceState('web1'), { timeout: 20_000 }).toBe('online');
 	const again = await ben.dial('201');
 	const id2 = await newestCallId(second);
 	await expectCallState(second, id2, 'ringing_in');
