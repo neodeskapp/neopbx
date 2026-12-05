@@ -482,6 +482,9 @@ func TestAPITokensFollowTheirCreator(t *testing.T) {
 		if a := c.do("POST", "/api/tokens", map[string]any{"name": "more", "full": true}); a.status != 403 {
 			t.Errorf("a token makes a token: %d", a.status)
 		}
+		if a := c.do("GET", "/api/auth/verify", nil); a.status != 403 || a.code() != "token_not_allowed" {
+			t.Errorf("a token asks for its session: %d %s", a.status, a.raw)
+		}
 		ro := mia.do("POST", "/api/tokens", map[string]any{"name": "ro", "full": true, "read_only": true}).want(t, 201, "read-only").data()["token"].(string)
 		roc := s.client("192.0.2.82")
 		roc.bearer = ro
@@ -550,6 +553,9 @@ func TestSignInAsShowsTheBannerAndEnds(t *testing.T) {
 		}
 		if a := owner.do("PUT", "/api/me/password", map[string]any{"current_password": "x", "new_password": "yyyyyyyyy"}); a.status != 403 || a.code() != "not_while_impersonating" {
 			t.Errorf("a password change while signed in as: %d %s", a.status, a.raw)
+		}
+		if a := owner.do("GET", "/api/auth/verify", nil).want(t, 200, "the session guard while signed in as"); a.data()["idle_timeout_ms"] == nil {
+			t.Errorf("verify while signed in as: %s", a.raw)
 		}
 		owner.do("POST", "/api/impersonation/extend", nil).want(t, 200, "extend")
 		if a := owner.do("POST", "/api/impersonation/extend", nil); a.status != 409 {

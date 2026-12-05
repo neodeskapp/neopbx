@@ -42,7 +42,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Post("/api/auth/login/second-factor", h.secondFactor, second)
 	d.Router.Post("/api/auth/logout", h.logout)
 	d.Router.Post("/api/auth/logout-everywhere", h.logoutEverywhere, d.RequireAuth, a.SessionOnly)
-	d.Router.Get("/api/auth/verify", h.verify, d.RequireAuth, a.SessionOnly)
+	d.Router.Get("/api/auth/verify", h.verify, d.RequireAuth)
 	d.Router.Post("/api/auth/step-up", h.stepUp, d.RequireAuth, a.SessionOnly, second)
 	d.Router.Get("/api/auth/password-links/{token}", h.peekLink, login)
 	d.Router.Post("/api/auth/password-links/{token}", h.useLink, login)
@@ -407,8 +407,15 @@ func Policy(set authn.Settings, s *session.Session) (idleMS, maxAgeMS int64, end
 	return idleMS, maxAgeMS, end
 }
 
+// verify answers the session's state, also while the session views the
+// console as another account: the console's session guard keeps asking
+// then. An API token has no session to answer for.
 func (h *handlers) verify(w http.ResponseWriter, r *http.Request) {
 	p := authn.From(r)
+	if p.Session == nil {
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.token_not_allowed", "token_not_allowed")
+		return
+	}
 	set, err := h.a.Settings(r.Context())
 	if err != nil {
 		routeutil.Internal(w, r, "settings", err)
