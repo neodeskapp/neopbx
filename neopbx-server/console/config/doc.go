@@ -75,7 +75,7 @@
 //	                                                 Asterisk through it when a change needs a restart.
 //	NEOPBX_SIP_PORT              5060                Port of SIP over UDP and TCP. Saved: sip.port.
 //	NEOPBX_SIP_TLS_PORT          5061                Port of SIP over TLS. Saved: sip.tls_port.
-//	NEOPBX_SIP_IPV6              auto                SIP and audio over IPv6 next to IPv4: on, off, or auto, which is
+//	NEOPBX_SIP_IPV6              off                 SIP and audio over IPv6 next to IPv4: on, off, or auto, which is
 //	                                                 on when the machine has a public IPv6 address (not a private
 //	                                                 fc00::/7 or link-local one). Asterisk then gets an IPv6
 //	                                                 transport per SIP listener; the NAT settings stay on IPv4.

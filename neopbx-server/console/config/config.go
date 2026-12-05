@@ -81,7 +81,7 @@ var Settings = []Setting{
 	{Env: "NEOPBX_ASTERISK_CONTROL", Default: "/run/asterisk/asterisk.ctl", About: "Asterisk's control socket, for reloads and restarts."},
 	{Env: "NEOPBX_SIP_PORT", Default: "5060", About: "Port of SIP over UDP and TCP.", Saved: "sip.port"},
 	{Env: "NEOPBX_SIP_TLS_PORT", Default: "5061", About: "Port of SIP over TLS.", Saved: "sip.tls_port"},
-	{Env: "NEOPBX_SIP_IPV6", Default: "auto", About: "SIP and audio over IPv6 too: on, off, or auto (on when the machine has a public IPv6 address)."},
+	{Env: "NEOPBX_SIP_IPV6", Default: "off", About: "SIP and audio over IPv6 too: on, off, or auto (on when the machine has a public IPv6 address)."},
 	{Env: "NEOPBX_RTP_PORT_START", Default: "10000", About: "First UDP port for audio and video.", Saved: "rtp.port_start"},
 	{Env: "NEOPBX_RTP_PORT_END", Default: "10999", About: "Last UDP port for audio and video.", Saved: "rtp.port_end"},
 	{Env: "NEOPBX_EXTERNAL_ADDRESS", About: "Public IP address or host name for phones outside the local networks.", Saved: "nat.external_address"},

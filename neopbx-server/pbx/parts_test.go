@@ -274,7 +274,8 @@ func TestControlSendDoesNotWaitForTheCommand(t *testing.T) {
 }
 
 // NEOPBX_SIP_IPV6 turns the IPv6 transports on and off; auto follows
-// whether the machine has a public IPv6 address (#154).
+// whether the machine has a public IPv6 address (#154). Without the
+// setting they stay off, also on a machine with a public address (#256).
 func TestSIPOverIPv6FollowsTheSetting(t *testing.T) {
 	had := HasPublicIPv6
 	t.Cleanup(func() { HasPublicIPv6 = had })
@@ -283,7 +284,7 @@ func TestSIPOverIPv6FollowsTheSetting(t *testing.T) {
 		public bool
 		want   string
 	}{
-		{"on", false, "::"}, {"off", true, ""}, {"auto", true, "::"}, {"auto", false, ""}, {"", false, ""},
+		{"on", false, "::"}, {"off", true, ""}, {"auto", true, "::"}, {"auto", false, ""}, {"", true, ""},
 	} {
 		HasPublicIPv6 = func() bool { return tc.public }
 		cfg, err := config.Load(func(k string) string {
