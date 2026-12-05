@@ -92,7 +92,8 @@ var Permissions = []Permission{
 	{"audit.view", "audit", false, "Read the audit log."},
 	{"log.view", "logs", true, "Read the event and activity logs."},
 	{"backup.view", "backup", true, "See backups and their schedule."},
-	{"backup.run", "backup", true, "Make, restore and schedule backups."},
+	{"backup.run", "backup", true, "Make backups, download them without keys, and manage the schedule and targets."},
+	{"backup.restore", "backup", true, "Download backups with keys, upload backups and restore them."},
 	{"server.config", "settings", true, "Change the server's settings, security and updates."},
 	{"metrics.view", "", true, "Read GET /metrics."},
 }

@@ -7,6 +7,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/branding"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/backups"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/certificates"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/departments"
@@ -55,6 +56,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service)
 	me.Register(d, a)
 	identity.Register(d, a)
 	mailsettings.Register(d, a)
+	backups.Register(d, a)
 	prompts.Register(d, d.Media)
 	provroutes.Register(d, a, phones)
 }

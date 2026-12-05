@@ -1,0 +1,375 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/backup"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+)
+
+// The local commands of backups (docs/backup.md). They run on the server
+// machine with the server's settings: "backup" while the server runs,
+// "restore" while it is stopped, or with --at-next-start while it runs.
+
+func init() {
+	subcommands["backup"] = subcommand{
+		usage: "backup [--passphrase-file FILE] [--name NAME] [--leave-out GROUPS] [--env-file FILE] [--out DIR] | backup list   make a backup, or list them",
+		run:   func(args []string, stdout, stderr io.Writer) int { return runBackup(args, os.Stdin, stdout, stderr) },
+	}
+	subcommands["restore"] = subcommand{
+		usage: "restore FILE [--passphrase-file FILE] [--secret-file FILE] [--yes] [--at-next-start]   restore a backup",
+		run:   func(args []string, stdout, stderr io.Writer) int { return runRestore(args, os.Stdin, stdout, stderr) },
+	}
+}
+
+// readSecretArg reads a passphrase or secret from a file, "-" for standard
+// input: one line, without its line end. "" for no file.
+func readSecretArg(path string, stdin io.Reader) (string, error) {
+	if path == "" {
+		return "", nil
+	}
+	var raw []byte
+	var err error
+	if path == "-" {
+		raw, err = io.ReadAll(io.LimitReader(stdin, 64<<10))
+	} else {
+		raw, err = os.ReadFile(path)
+	}
+	if err != nil {
+		return "", err
+	}
+	line, _, _ := strings.Cut(string(raw), "\n")
+	return strings.TrimRight(line, "\r"), nil
+}
+
+func runBackup(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "list" {
+		return runBackupList(args[1:], stdout, stderr)
+	}
+	fs := flag.NewFlagSet("backup", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	passFile := fs.String("passphrase-file", "", "file with the passphrase that encrypts the backup (- for standard input); without one the backup holds no keys")
+	name := fs.String("name", "", "a name for the backup")
+	leaveOut := fs.String("leave-out", "", "optional groups to leave out, comma separated (recordings)")
+	envFile := fs.String("env-file", "", "the settings file to put in (- for standard input); default NEOPBX_ENV_FILE")
+	out := fs.String("out", "", "the folder for the file; default the backup folder")
+	if err := fs.Parse(args); err != nil || fs.NArg() > 0 {
+		fmt.Fprintln(stderr, "usage: neopbx-server "+subcommands["backup"].usage)
+		return exitUsage
+	}
+	if *passFile == "-" && *envFile == "-" {
+		fmt.Fprintln(stderr, "neopbx-server: the passphrase and the settings file cannot both come from standard input")
+		return exitUsage
+	}
+	pass, err := readSecretArg(*passFile, stdin)
+	if err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: read the passphrase: %v\n", err)
+		return exitFailed
+	}
+	opts := backup.CreateOptions{Kind: backup.KindManual, Name: strings.TrimSpace(*name), Passphrase: pass, Dir: *out}
+	for _, g := range strings.Split(*leaveOut, ",") {
+		if g = strings.TrimSpace(g); g != "" {
+			opts.LeaveOut = append(opts.LeaveOut, g)
+		}
+	}
+	switch *envFile {
+	case "":
+	case "-":
+		if opts.EnvFile, err = io.ReadAll(io.LimitReader(stdin, 1<<20)); err != nil {
+			fmt.Fprintf(stderr, "neopbx-server: read the settings file: %v\n", err)
+			return exitFailed
+		}
+	default:
+		if opts.EnvFile, err = os.ReadFile(*envFile); err != nil {
+			fmt.Fprintf(stderr, "neopbx-server: read the settings file: %v\n", err)
+			return exitFailed
+		}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Hour)
+	defer cancel()
+	cfg, db, ok := backupStore(ctx, stderr)
+	if !ok {
+		return exitFailed
+	}
+	defer db.Close()
+	info, err := backup.Create(ctx, backup.Env{Config: cfg, Store: db, Version: version()}, opts)
+	if err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: the backup failed: %v\n", err)
+		return exitFailed
+	}
+	actor := localActor()
+	_ = auditlog.Write(ctx, db, actor, auditlog.Entry{Action: "backup.created", TargetType: "backup", TargetID: info.Manifest.ID,
+		Details: map[string]any{"trigger": "local"}})
+	m := info.Manifest
+	fmt.Fprintf(stdout, "Wrote %s (%d bytes): %s.\n", info.Path, info.SizeBytes, strings.Join(m.Contents, ", "))
+	for _, l := range m.LeftOut {
+		switch l.Reason {
+		case "passphrase":
+			fmt.Fprintf(stdout, "Left out %s: only a backup with a passphrase holds it.\n", l.Group)
+		case "asked":
+			fmt.Fprintf(stdout, "Left out %s, as asked.\n", l.Group)
+		}
+	}
+	if !m.Encrypted {
+		fmt.Fprintln(stdout, "The backup has no keys. A restore on another server needs this server's secret file too.")
+	}
+	return exitOK
+}
+
+// backupStore reads the settings and opens the store, migrated.
+func backupStore(ctx context.Context, stderr io.Writer) (*config.Config, *store.DB, bool) {
+	cfg, err := config.Load(os.Getenv, nil)
+	if err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
+		return nil, nil, false
+	}
+	db, err := openStore(ctx, cfg)
+	if err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
+		return nil, nil, false
+	}
+	if _, err := db.Migrate(ctx); err != nil {
+		db.Close()
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
+		return nil, nil, false
+	}
+	saved, err := db.AllConfig(ctx)
+	if err == nil {
+		var withSaved *config.Config
+		if withSaved, err = config.Load(os.Getenv, saved); err == nil {
+			cfg = withSaved
+		}
+	}
+	return cfg, db, true
+}
+
+func runBackupList(args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 {
+		fmt.Fprintln(stderr, "usage: neopbx-server "+subcommands["backup"].usage)
+		return exitUsage
+	}
+	cfg, err := config.Load(os.Getenv, nil)
+	if err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
+		return exitFailed
+	}
+	list, err := backup.List(cfg.BackupDir)
+	if err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
+		return exitFailed
+	}
+	for _, in := range list {
+		m := in.Manifest
+		enc := "no keys"
+		if m.Encrypted {
+			enc = "encrypted"
+		}
+		fmt.Fprintf(stdout, "%s  %s  %s  %d bytes  %s  %s\n", m.ID, m.CreatedAt.UTC().Format("2006-01-02T15:04:05.000Z"), m.ProductVersion, in.SizeBytes, enc, m.Name)
+	}
+	if len(list) == 0 {
+		fmt.Fprintf(stdout, "No backups in %s.\n", cfg.BackupDir)
+	}
+	return exitOK
+}
+
+func runRestore(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("restore", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	passFile := fs.String("passphrase-file", "", "file with the backup's passphrase (- for standard input)")
+	secretFile := fs.String("secret-file", "", "the old server's secret file, for a backup without keys made by another server")
+	yes := fs.Bool("yes", false, "replace a server that has accounts (a safety backup is made first)")
+	later := fs.Bool("at-next-start", false, "prepare the restore while the server runs; it swaps it in at its next start")
+	var file string
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		file, args = args[0], args[1:]
+	}
+	if err := fs.Parse(args); err != nil || file == "" || fs.NArg() > 0 {
+		fmt.Fprintln(stderr, "usage: neopbx-server "+subcommands["restore"].usage)
+		return exitUsage
+	}
+	pass, err := readSecretArg(*passFile, stdin)
+	if err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: read the passphrase: %v\n", err)
+		return exitFailed
+	}
+	secret, err := readSecretArg(*secretFile, stdin)
+	if err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: read the secret: %v\n", err)
+		return exitFailed
+	}
+	cfg, err := config.Load(os.Getenv, nil)
+	if err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
+		return exitFailed
+	}
+	lock, err := backup.LockDataDir(cfg.DataDir, true)
+	switch {
+	case errors.Is(err, backup.ErrLocked) && !*later:
+		fmt.Fprintln(stderr, "neopbx-server: the server is running. Stop it first, or add --at-next-start and restart it after this command.")
+		return exitFailed
+	case errors.Is(err, backup.ErrLocked):
+		lock = nil
+	case err != nil:
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
+		return exitFailed
+	}
+	defer lock.Release()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Hour)
+	defer cancel()
+	cfg, db, ok := backupStore(ctx, stderr)
+	if !ok {
+		return exitFailed
+	}
+	env := backup.Env{Config: cfg, Store: db, Version: version()}
+	staged, err := backup.Stage(ctx, env, file, backup.StageOptions{Passphrase: pass, Secret: secret})
+	if err != nil {
+		db.Close()
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", restoreHint(err))
+		return exitFailed
+	}
+	var accounts int
+	if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM accounts`).Scan(&accounts); err != nil {
+		db.Close()
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
+		return exitFailed
+	}
+	safety := ""
+	if accounts > 0 {
+		if !*yes {
+			db.Close()
+			_ = backup.Cancel(cfg.DataDir)
+			fmt.Fprintf(stderr, "neopbx-server: this server has %d accounts. The restore replaces them and everything else; run again with --yes to do it (a safety backup is made first).\n", accounts)
+			return exitUsage
+		}
+		info, err := backup.Create(ctx, env, backup.CreateOptions{Kind: backup.KindSafety, Name: staged.Manifest.ID, Passphrase: pass})
+		if err != nil {
+			db.Close()
+			_ = backup.Cancel(cfg.DataDir)
+			fmt.Fprintf(stderr, "neopbx-server: the safety backup failed, nothing was restored: %v\n", err)
+			return exitFailed
+		}
+		safety = info.Manifest.ID
+		fmt.Fprintf(stdout, "Made the safety backup %s.\n", info.Path)
+	}
+	plan, err := backup.Prepare(ctx, env, staged, safety)
+	if err == nil {
+		actor := localActor()
+		plan.RequestedBy = actor.Name
+		err = backup.SavePlan(cfg.DataDir, plan)
+	}
+	db.Close()
+	if err != nil {
+		_ = backup.Cancel(cfg.DataDir)
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
+		return exitFailed
+	}
+	if lock == nil {
+		fmt.Fprintf(stdout, "The backup %s is checked and prepared. Restart the server: it swaps the backup in at its start.\n", staged.Manifest.ID)
+		return exitOK
+	}
+	res, err := backup.Apply(ctx, backup.Env{Config: cfg, Version: version()})
+	if err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: the restore failed and was rolled back: %v\n", err)
+		return exitFailed
+	}
+	fmt.Fprintf(stdout, "Restored %s from %s. Start the server: it updates the database, ends every session and writes Asterisk's configuration.\n",
+		res.Backup.ID, res.Backup.CreatedAt.UTC().Format("2006-01-02T15:04:05.000Z"))
+	if _, err := os.Stat(cfg.DataDir + "/" + backup.RestoredEnvFile); err == nil {
+		fmt.Fprintf(stdout, "The backup's settings file is in %s/%s; compare it with this server's.\n", cfg.DataDir, backup.RestoredEnvFile)
+	}
+	return exitOK
+}
+
+// restoreHint adds what to do to the errors a person can act on.
+func restoreHint(err error) error {
+	switch {
+	case errors.Is(err, backup.ErrSecret):
+		return fmt.Errorf("%w. Give the old server's secret file with --secret-file", err)
+	case errors.Is(err, backup.ErrPassphrase):
+		return fmt.Errorf("%w. Give it with --passphrase-file", err)
+	}
+	return err
+}
+
+// startWithRestore takes the data folder's lock and swaps in a restore
+// that waits for this start. It returns the lock, which the server holds
+// shared while it runs. A failed restore was rolled back and the server
+// starts on its data from before.
+func startWithRestore(ctx context.Context, cfg *config.Config) (*backup.Lock, error) {
+	if err := os.MkdirAll(cfg.DataDir, 0o750); err != nil {
+		return nil, fmt.Errorf("make the data folder: %w", err)
+	}
+	lock, err := backup.LockDataDir(cfg.DataDir, true)
+	if errors.Is(err, backup.ErrLocked) {
+		return nil, fmt.Errorf("%w (%s): a restore runs, or another server uses it", err, cfg.DataDir)
+	}
+	if err != nil {
+		return nil, err
+	}
+	res, err := backup.Apply(ctx, backup.Env{Config: cfg, Version: version()})
+	switch {
+	case errors.Is(err, backup.ErrInterrupted):
+		log.Printf("WARN: %v", err)
+	case err != nil:
+		log.Printf("ERROR: the restore failed and was rolled back; the server starts on its data from before: %v", err)
+	case res != nil:
+		log.Printf("Restored the backup %s from %s", res.Backup.ID, res.Backup.CreatedAt.UTC().Format("2006-01-02T15:04:05.000Z"))
+	}
+	if err := lock.Share(); err != nil {
+		lock.Release()
+		return nil, err
+	}
+	return lock, nil
+}
+
+// afterRestore finishes a restore the start swapped in, once the store is
+// migrated: every session ends (the accounts are the backup's; API tokens
+// stay as the backup has them), and the audit log says who restored what.
+func afterRestore(ctx context.Context, cfg *config.Config, db *store.DB) *backup.Result {
+	res, err := backup.TakeResult(cfg.DataDir)
+	if err != nil {
+		log.Printf("WARN: read the last restore: %v", err)
+		return nil
+	}
+	if res == nil {
+		return nil
+	}
+	if _, err := db.Exec(ctx, `DELETE FROM sessions`); err != nil {
+		log.Printf("ERROR: end the sessions after the restore: %v", err)
+	}
+	actor := auditlog.Actor{ID: res.RequestedByID, Name: res.RequestedBy, Via: auditlog.ViaSystem}
+	if err := auditlog.Write(ctx, db, actor, auditlog.Entry{Action: "backup.restored", TargetType: "backup", TargetID: res.Backup.ID,
+		Details: map[string]any{"safety_backup_id": res.SafetyBackup, "product_version": res.Backup.ProductVersion}}); err != nil {
+		log.Printf("WARN: audit entry of the restore: %v", err)
+	}
+	return res
+}
+
+// reloadAfterRestore writes Asterisk's configuration from the restored
+// store and has Asterisk read all of it again, its custom/ folder too,
+// which an apply alone does not look at.
+func reloadAfterRestore(ctx context.Context, cfg *config.Config, link *pbx.Service) {
+	if link == nil {
+		return
+	}
+	go func() {
+		if _, err := link.Apply(ctx); err != nil {
+			log.Printf("WARN: apply Asterisk's configuration after the restore: %v", err)
+		}
+		if _, err := (pbx.Control{Path: cfg.AsteriskControl}).Command(ctx, "core reload"); err != nil && !errors.Is(err, pbx.ErrNotRunning) {
+			log.Printf("WARN: reload Asterisk after the restore: %v", err)
+		}
+	}()
+}

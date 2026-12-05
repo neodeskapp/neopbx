@@ -102,6 +102,9 @@ case "$cmd" in
         mkdir -p "$dir/data" "$dir/secrets" "$dir/logs" "$dir/mail"
         chmod 700 "$dir" "$dir/secrets" "$dir/mail"
         port="$(free_port)"
+        # Read once: grep -q in a pipe would end the writer early, which
+        # pipefail counts as a failure
+        template="$("$bin/neopbx-server" env template 2>/dev/null || true)"
         {
             echo "NEOPBX_HOST=127.0.0.1"
             echo "NEOPBX_PORT=$port"
@@ -116,11 +119,7 @@ case "$cmd" in
             if [ "${STACK_SESSION_LIMIT:-}" = "off" ]; then
                 echo "NEOPBX_SESSIONS_PER_ACCOUNT=1000"
             fi
-            # No Asterisk next to a test server, once the server knows the
-            # setting. The template is read once and whole: grep -q would end
-            # the pipe early, and with pipefail the server's write to the
-            # closed pipe made the test fail now and then.
-            template=$("$bin/neopbx-server" env template 2>/dev/null || true)
+            # No Asterisk next to a test server, once the server knows the setting
             if grep -q '^#\? *NEOPBX_ASTERISK=' <<<"$template"; then
                 echo "NEOPBX_ASTERISK=off"
             fi
@@ -159,6 +158,15 @@ case "$cmd" in
                 exit 1
             fi
             echo "NEOPBX_DATABASE_URL=postgres://postgres:$password@127.0.0.1:$pgport/postgres?sslmode=disable" >>"$dir/env"
+            # Backups need pg_dump and psql of the server's version: the
+            # ones of its image, on the host's network
+            mkdir -p "$dir/pgbin"
+            for tool in pg_dump psql; do
+                printf '#!/bin/sh\nexec docker run --rm -i --network host -e PGPASSWORD -e PGCONNECT_TIMEOUT -e PGAPPNAME postgres:17-alpine %s "$@"\n' \
+                    "$tool" >"$dir/pgbin/$tool"
+                chmod 755 "$dir/pgbin/$tool"
+            done
+            echo "NEOPBX_POSTGRES_BIN_DIR=$dir/pgbin" >>"$dir/env"
         fi
         chmod 600 "$dir/env"
         (

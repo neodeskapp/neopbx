@@ -63,6 +63,10 @@ Starts a sign-in through a provider in the browser; neopbx oidc options lists th
 
 - `GET /api/auth/oidc/{id}/start`
 
+Takes a backup file as the raw body. On the server, neopbx-server restore FILE takes it directly; a script sends it with curl --data-binary @FILE -H 'Content-Type: application/x-tar'.
+
+- `POST /api/backups/upload`
+
 The console's colours and icon, which every page of the web console loads in the browser.
 
 - `GET /branding/favicon.svg`
