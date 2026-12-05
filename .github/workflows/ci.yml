@@ -333,7 +333,8 @@ jobs:
   # stop the server alone, start, uninstall (install/test/e2e.sh)
   install:
     name: docker install from start to end
-    runs-on: ubuntu-latest
+    # A system the installer supports (ubuntu-latest moved past them)
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
