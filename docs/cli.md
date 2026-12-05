@@ -21,7 +21,7 @@ neopbx mcp                                     # MCP tools for an AI agent, read
 ## Sign-in and the config file
 
 `neopbx login --url URL` reads an API token (prefix `npt_`) from standard input or the terminal,
-asks the server who it belongs to (`GET /api/api-tokens/current`), and saves the address and the
+asks the server who it belongs to (`GET /api/tokens/current`), and saves the address and the
 token in `neopbx/config.json` in the user's config folder (`$XDG_CONFIG_HOME` or `~/.config` on
 Linux). The file is written with mode 600 through a temporary file. Every command refuses a
 config file that group or others may read or write, or that another user owns, and says
@@ -45,9 +45,16 @@ Rules:
   given. Redirects are not followed.
 - `--ca-cert FILE` is saved; `--insecure` is never saved and warns on every use.
 - `neopbx logout` forgets the token; `--revoke` first revokes it on the server
-  (`DELETE /api/api-tokens/{id}`). `neopbx whoami` shows the account, the token's name, whether it
-  only reads, when it expires and its permissions. `neopbx config` shows where the address and
-  the token come from, never the token.
+  (`DELETE /api/tokens/{id}`; a token may always revoke itself, a read-only one too).
+  `neopbx whoami` shows the account with its roles, the token's name, whether it follows the
+  account or holds its own permissions, whether it only reads, when it expires and the
+  permissions it may use now. `neopbx config` shows where the address and the token come from,
+  never the token.
+- Tokens are made in the console (Your account, API tokens): a token never makes another one.
+  `neopbx api-tokens list` and `neopbx api-tokens revoke` handle the account's own tokens without
+  a permission.
+
+## Environment variables of the command line
 
 | Variable | What it is |
 |---|---|
@@ -57,9 +64,11 @@ Rules:
 | `NEOPBX_CA_CERT` | a CA certificate to trust for the server |
 | `NEOPBX_ALLOW_HTTP` | 1 allows plain HTTP to another machine |
 
-These are the command line's variables, not settings of the server. console/config's check of
-`NEOPBX_` names lets them through in package pbxcli only, and refuses one that is also a server
-setting.
+These are the command line's own variables. They are not settings of the server, so they are not
+in the server's settings list, `neopbx-server env template` leaves them out and the console never
+saves them. They keep these names, although they share the `NEOPBX_` prefix with the server's
+settings. console/config's check of `NEOPBX_` names lets them through in package pbxcli only, and
+refuses one that is also a server setting.
 
 ## Output and exit statuses
 
@@ -123,7 +132,7 @@ A command:
 
 ## How to add a command for a new route
 
-Every route needs a command or an exclusion in the same pull request as the route. Four tests
+Every route needs a command or an exclusion in the same pull request as the route. Five tests
 guard it:
 
 - `TestEveryRouteHasACommandOrAReason` (pbxcli, against `openapi.json`) and
@@ -132,6 +141,15 @@ guard it:
 - `TestCommandsFollowTheOpenAPIFile` fails when `permission`, `public` or `list` differ from the
   route's operation, or a DELETE command is not destructive.
 - `TestTheReferenceInTheRepositoryIsCurrent` fails until `docs/cli-reference` is generated again.
+- `TestTheTableIsValidAndCoversItsGroups` fails for a group without a command and for a summary
+  that is no sentence. Loading the table also refuses an unknown field, a flag name the command
+  line itself takes, and args that differ from the route's path parameters.
+
+First decide whether the route belongs on the command line at all. The command line signs in only
+with an API token, so a route a token cannot use gets an exclusion, not a command: routes behind
+`a.SessionOnly` or `a.RequireStepUp` (the own password, profile and sessions, second-factor
+enrolment, step-up, sign in as), the sign-in routes themselves, and what only the web console
+loads.
 
 The steps, for a new route `GET /api/extensions/{id}` with the permission `extension.view` and a
 route `GET /api/extensions` that takes `limit`, `offset` and `search`:
@@ -166,7 +184,19 @@ route `GET /api/extensions` that takes `limit`, `offset` and `search`:
    }
    ```
 
-   A write takes its fields as `"in": "body"` flags; a delete gets `"destructive": true`.
+   A write takes its fields as `"in": "body"` flags; a delete gets `"destructive": true`, and so
+   does a write that ends something for good (disabling an account, ending sessions). Also mark:
+
+   - `"changes_access": true` for every write to accounts, departments and memberships, roles,
+     panel access, sessions and tokens;
+   - `"secrets": true` when the answer holds a password, a key, a token or a one-time link;
+   - `"secret": true` on a flag that takes a password, so people can use `--<name>-stdin`.
+
+   Flag names are words with hyphens. Names the command line takes itself (`--limit`,
+   `--offset`, `--all`, `--value`, `--json`, `--yes`, `--url`, `--token` and the rest of
+   `reserved` in `table.go`) are refused: give the flag another name and the server's name in
+   `field` (`api-tokens list --everyone` sends `all`). A query flag of type `bool` sends `true`
+   or `false` as text, so the route must accept those words.
 
 3. Or, for a route people never call from a shell (a websocket, a file the web app loads, a
    callback of an identity provider), add it to `excluded` with a reason of a sentence:
@@ -181,6 +211,9 @@ route `GET /api/extensions` that takes `limit`, `offset` and `search`:
    go run ./cmd/clidocs -out ../docs/cli-reference
    go test ./pbxcli/ ./console/
    ```
+
+   Shell completion is built from the table when it runs (`neopbx completion bash`), so there
+   is no file to generate for it.
 
 5. If the group is new, the website needs its German summary and icon (`GERMAN` and `ICONS` in
    neopbx-website's `cli-reference.ts`), or its reference build stops.
