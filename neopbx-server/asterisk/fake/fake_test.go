@@ -352,3 +352,45 @@ func drainEvents(f *Fake) []asterisk.Event {
 		}
 	}
 }
+
+func TestHoldFromThePhoneSilencesTheCall(t *testing.T) {
+	f, _ := newFake()
+	a := f.AddPhone("dev-a", asterisk.Party{}, Behaviour{})
+	b := f.AddPhone("dev-b", asterisk.Party{}, Behaviour{AnswerAfter: time.Millisecond})
+	ca := a.Dial("202")
+	f.Answer(ctx, ca)
+	f.Originate(ctx, asterisk.OriginateRequest{ID: "leg", Endpoint: "PJSIP/dev-b"})
+	b.Answer()
+	f.CreateBridge(ctx, asterisk.BridgeRequest{ID: "br"})
+	f.AddToBridge(ctx, "br", ca, asterisk.BridgeOptions{})
+	f.AddToBridge(ctx, "br", "leg", asterisk.BridgeOptions{})
+	drain(f)
+
+	// A phone that holds stops sending audio, and Asterisk stops sending
+	// it any. A bridge of the application plays no music on its own: the
+	// other side hears silence until the engine starts music on hold.
+	if !a.Hold() {
+		t.Fatal("nothing to hold")
+	}
+	if evs := drain(f); len(evs) != 1 || evs[0] != "ChannelHold" {
+		t.Fatalf("events %v, want ChannelHold", evs)
+	}
+	if a.TalksTo(b) || b.TalksTo(a) {
+		t.Fatal("talking while a phone holds")
+	}
+	if got := b.Hears(); got != "silence" {
+		t.Errorf("the held side hears %s, want silence", got)
+	}
+	if got := a.Hears(); got != "silence" {
+		t.Errorf("the holding phone hears %s, want silence", got)
+	}
+	if !a.Resume() {
+		t.Fatal("nothing to resume")
+	}
+	if evs := drain(f); len(evs) != 1 || evs[0] != "ChannelUnhold" {
+		t.Fatalf("events %v, want ChannelUnhold", evs)
+	}
+	if !a.TalksTo(b) || b.Hears() != "PJSIP/dev-a" {
+		t.Fatal("not talking after the phone resumed")
+	}
+}

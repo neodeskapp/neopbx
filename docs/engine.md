@@ -88,6 +88,16 @@ What Asterisk 24.0.0 does, checked with the integration tests and the samples in
   contain a comma. The client refuses one with `ErrInvalid`.
 - Channels stay in the application while no client is connected, and are still there after the
   reconnect.
+- Every event about a channel in the application comes twice, once for the channel and once for
+  its PJSIP endpoint, because the application also subscribes to `endpoint:PJSIP`. The two copies
+  are the same message byte for byte. The client drops a message that equals one of the last 16 it
+  read on the connection, so the engine gets each event once.
+- A phone that puts the call on hold sends `ChannelHold`. The application's bridge does not pass the
+  hold on to the other phone and plays no music: both sides hear silence until the engine starts
+  music on hold. The fake's `Hold` and `Resume` do the same.
+- After the event socket closes, Asterisk keeps the application registered but inactive while it
+  has subscriptions (`endpoint:PJSIP`), so `ari show apps` still lists it. `Stasis()` fails all the
+  same. `ari show websocket sessions` shows whether a client is connected.
 
 What happens to calls while the connection is down:
 
@@ -253,7 +263,7 @@ bob := ast.AddPhone("dev-b1", asterisk.Party{Name: "Bob", Number: "202"},
 | `RespondAfter` | waits that long before it rings or says busy |
 
 A phone can also act by hand: `Dial(number)`, `Answer()`, `HangUp()` (declines a ringing call),
-`SendDTMF`, `Hold`, `SetOnline(false)`. A test asserts on the phone (`Ringing`, `Calls`, `Hears`,
+`SendDTMF`, `Hold` and `Resume` (the phone stops and starts its audio), `SetOnline(false)`. A test asserts on the phone (`Ringing`, `Calls`, `Hears`,
 `TalksTo`, `ShownCaller`, `ReceivedDTMF`), on the operations the engine called (`Actions`, `Did`,
 `Count`) and on what is left (`Leftovers`). `Disconnect` and `Reconnect` drop the connection.
 

@@ -95,6 +95,7 @@ type channel struct {
 	timers    []clock.Timer
 	vars      map[string]string
 	held      bool
+	phoneHeld bool // the phone put the call on hold
 	muted     asterisk.Direction
 	moh       string
 	ringing   bool // the far end hears ringing from us (Ring)
