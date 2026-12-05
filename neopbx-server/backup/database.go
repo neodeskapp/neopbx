@@ -100,6 +100,15 @@ func splitPostgresDSN(dsn string) (pgConn, error) {
 			u.User = url.User(u.User.Username())
 		}
 	}
+	// pgx takes search_path as a parameter of its own; libpq knows it
+	// only through options.
+	q := u.Query()
+	if sp := q.Get("search_path"); sp != "" {
+		q.Del("search_path")
+		opt := strings.TrimSpace(q.Get("options") + " -c search_path=" + sp)
+		q.Set("options", opt)
+	}
+	u.RawQuery = strings.ReplaceAll(q.Encode(), "+", "%20")
 	c.dsn = u.String()
 	return c, nil
 }

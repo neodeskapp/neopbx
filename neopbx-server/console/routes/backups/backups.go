@@ -1,0 +1,778 @@
+// Package backups holds the routes of Settings › Backups: the server's
+// backups (list, make, download, upload, restore, delete), the schedule
+// and the targets backups are copied to (docs/backup.md).
+//
+// Reading asks for backup.view, every change for backup.run, both system
+// permissions. Download, upload and restore hand over or replace the
+// whole install, so a browser session needs a step-up for them; an API
+// token does not (decision P26). Every change writes an audit entry.
+package backups
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/backup"
+	"github.com/neodeskapp/neopbx/neopbx-server/backup/target"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/middleware"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+)
+
+// TypeBackupFailed is the event of a failed backup or of a copy to a
+// target that failed; Data has "trigger", "backup_id" and "error".
+const TypeBackupFailed events.Type = "backup_failed"
+
+// The media types an upload may have.
+var uploadTypes = []string{"application/x-tar", "application/octet-stream"}
+
+type handlers struct {
+	d   *kit.Deps
+	svc *backup.Service
+}
+
+// Register adds the group's routes and starts the schedule with the
+// server's jobs.
+func Register(d *kit.Deps, a *authn.Service) {
+	svc := backup.NewService(backup.Options{
+		Env:     backup.Env{Config: d.Config, Store: d.Store, Version: d.Version},
+		Sealer:  a.Sealer(),
+		Restart: d.Restart,
+		Notify:  func(op backup.Operation) { notify(d, op) },
+	})
+	RegisterService(d, a, svc)
+	if d.Jobs != nil {
+		d.Job("backup schedule", func(ctx context.Context) {
+			svc.Start(ctx)
+			<-ctx.Done()
+			svc.Stop()
+		})
+	}
+}
+
+// RegisterService adds the routes over a service a test made.
+func RegisterService(d *kit.Deps, a *authn.Service, svc *backup.Service) {
+	h := &handlers{d: d, svc: svc}
+	view := d.RequirePermission("backup.view")
+	run := d.RequirePermission("backup.run")
+	d.Router.Get("/api/backups", h.list, view)
+	d.Router.Post("/api/backups", h.create, run)
+	d.Router.Get("/api/backups/status", h.status, view)
+	d.Router.Post("/api/backups/upload", h.upload, run, a.StepUpForSessions, kit.TakesUpload(uploadTypes...))
+	d.Router.Get("/api/backups/schedule", h.schedule, view)
+	d.Router.Put("/api/backups/schedule", h.setSchedule, run)
+	d.Router.Get("/api/backup-targets", h.targets, view)
+	d.Router.Post("/api/backup-targets", h.createTarget, run)
+	d.Router.Get("/api/backup-targets/{id}", h.target, view)
+	d.Router.Patch("/api/backup-targets/{id}", h.updateTarget, run)
+	d.Router.Delete("/api/backup-targets/{id}", h.deleteTarget, run)
+	d.Router.Post("/api/backup-targets/{id}/test", h.testTarget, run)
+	d.Router.Get("/api/backups/{id}", h.get, view)
+	d.Router.Delete("/api/backups/{id}", h.delete, run)
+	d.Router.Get("/api/backups/{id}/download", h.download, run, a.StepUpForSessions)
+	d.Router.Post("/api/backups/{id}/restore", h.restore, run, a.StepUpForSessions)
+}
+
+// notify tells the server's parts of a failed operation: an event on the
+// bus, and the log.
+func notify(d *kit.Deps, op backup.Operation) {
+	code := op.ErrorCode
+	if code == "" {
+		code = "backup_upload_failed"
+	}
+	logging.Logf("backup", "ERROR: the %s backup %s failed: %s %s", op.Trigger, op.BackupID, code, op.Error)
+	if d.Bus != nil {
+		d.Bus.Publish(events.Event{Type: TypeBackupFailed, Data: map[string]string{"trigger": op.Trigger, "backup_id": op.BackupID, "error": code}})
+	}
+}
+
+func (h *handlers) audit(r *http.Request, action, targetType, targetID string, details map[string]any) {
+	if err := auditlog.Write(r.Context(), h.d.Store, authn.Actor(r), auditlog.Entry{Action: action, TargetType: targetType, TargetID: targetID, Details: details}); err != nil {
+		log.Printf("WARN: backups: audit entry %s: %v", action, err)
+	}
+}
+
+// fail answers a backup error with its code and sentence.
+func fail(w http.ResponseWriter, r *http.Request, err error) {
+	var se *target.SettingsError
+	if errors.As(err, &se) {
+		kit.FailCode(w, r, http.StatusBadRequest, kit.T(r, "api_errors.backup_target_invalid", kit.Vars{"field": se.Field}), "backup_target_invalid")
+		return
+	}
+	code := backup.ErrorCode(err)
+	status := http.StatusInternalServerError
+	switch {
+	case errors.Is(err, backup.ErrTargetName):
+		code, status = "backup_target_name", http.StatusBadRequest
+	case errors.Is(err, backup.ErrTargetNameUsed):
+		code, status = "backup_target_name_taken", http.StatusConflict
+	case errors.Is(err, backup.ErrTargetInUse):
+		code, status = "backup_target_in_use", http.StatusConflict
+	case errors.Is(err, backup.ErrSchedule):
+		code, status = "backup_schedule_invalid", http.StatusBadRequest
+	case code == "backup_failed":
+		routeutil.Internal(w, r, "backup", err)
+		return
+	}
+	switch code {
+	case "backup_not_found", "backup_target_not_found":
+		status = http.StatusNotFound
+	case "backup_busy", "restore_pending", "backup_exists":
+		status = http.StatusConflict
+	case "backup_too_large":
+		status = http.StatusRequestEntityTooLarge
+	case "backup_passphrase_wrong", "backup_passphrase_short", "backup_corrupt", "backup_not_backup", "backup_newer",
+		"backup_database_kind", "backup_secret_missing", "backup_secret_env", "backup_leave_out":
+		status = http.StatusUnprocessableEntity
+	case "backup_postgres_tools":
+		status = http.StatusServiceUnavailable
+	}
+	routeutil.Fail(w, r, status, "api_errors."+code, code)
+}
+
+// errorText is the sentence of a backup error code for people.
+func errorText(r *http.Request, code string) string {
+	if code == "" {
+		return ""
+	}
+	return kit.T(r, "api_errors."+code, nil)
+}
+
+// Backup is a backup as the API answers it.
+type Backup struct {
+	ID             string         `json:"id"`
+	Name           string         `json:"name"`
+	Kind           string         `json:"kind"`
+	CreatedAt      httpx.Time     `json:"created_at"`
+	ProductVersion string         `json:"product_version"`
+	SchemaVersion  int            `json:"schema_version"`
+	Database       string         `json:"database"`
+	Encrypted      bool           `json:"encrypted"`
+	Contents       []string       `json:"contents"`
+	LeftOut        []leftOutGroup `json:"left_out"`
+	SizeBytes      int64          `json:"size_bytes"`
+	FilesCount     int            `json:"files_count"`
+	FilesBytes     int64          `json:"files_bytes"`
+	// SecretMatches says this server's secret is the one the backup's
+	// database needs, so a backup without keys restores here.
+	SecretMatches bool `json:"secret_matches"`
+}
+
+type leftOutGroup struct {
+	Group  string `json:"group"`
+	Reason string `json:"reason"`
+}
+
+func (h *handlers) backupOf(in backup.Info) Backup {
+	m := in.Manifest
+	b := Backup{
+		ID: m.ID, Name: m.Name, Kind: m.Kind, CreatedAt: httpx.TimeOf(m.CreatedAt), ProductVersion: m.ProductVersion,
+		SchemaVersion: m.SchemaVersion, Database: m.Database.Dialect, Encrypted: m.Encrypted,
+		Contents: append([]string{}, m.Contents...), LeftOut: []leftOutGroup{}, SizeBytes: in.SizeBytes,
+		FilesCount: m.FilesCount, FilesBytes: m.FilesBytes,
+	}
+	for _, l := range m.LeftOut {
+		b.LeftOut = append(b.LeftOut, leftOutGroup{Group: l.Group, Reason: l.Reason})
+	}
+	if secret, err := h.d.Config.LoadSecret(); err == nil {
+		b.SecretMatches = backup.Fingerprint(secret) == m.SecretFingerprint
+	}
+	return b
+}
+
+// list answers GET /api/backups: the backups in the server's folder,
+// newest first.
+func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	all, err := backup.List(h.d.Config.BackupDir)
+	if err != nil {
+		routeutil.Internal(w, r, "list backups", err)
+		return
+	}
+	items := []Backup{}
+	for i := offset; i < len(all) && i < offset+limit; i++ {
+		items = append(items, h.backupOf(all[i]))
+	}
+	kit.OK(w, r, kit.Page[Backup]{Items: items, Total: len(all), Limit: limit, Offset: offset})
+}
+
+// get answers GET /api/backups/{id}.
+func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
+	in, err := backup.Get(h.d.Config.BackupDir, r.PathValue("id"))
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	kit.OK(w, r, h.backupOf(*in))
+}
+
+// Operation is a running or finished backup or restore.
+type Operation struct {
+	ID             string        `json:"id"`
+	Kind           string        `json:"kind"`
+	Trigger        string        `json:"trigger"`
+	State          string        `json:"state"`
+	Step           string        `json:"step"`
+	StartedAt      httpx.Time    `json:"started_at"`
+	FinishedAt     *httpx.Time   `json:"finished_at"`
+	BackupID       *string       `json:"backup_id"`
+	SafetyBackupID *string       `json:"safety_backup_id"`
+	ErrorCode      *string       `json:"error_code"`
+	Error          *string       `json:"error"`
+	Uploads        []uploadState `json:"uploads"`
+}
+
+type uploadState struct {
+	TargetID   string  `json:"target_id"`
+	TargetName string  `json:"target_name"`
+	OK         bool    `json:"ok"`
+	Error      *string `json:"error"`
+}
+
+func optional(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+func operationOf(r *http.Request, op *backup.Operation) *Operation {
+	if op == nil {
+		return nil
+	}
+	out := &Operation{ID: op.ID, Kind: op.Kind, Trigger: op.Trigger, State: op.State, Step: op.Step,
+		StartedAt: httpx.TimeOf(op.StartedAt), FinishedAt: routeutil.TimeOrNil(op.FinishedAt),
+		BackupID: optional(op.BackupID), SafetyBackupID: optional(op.SafetyBackupID),
+		ErrorCode: optional(op.ErrorCode), Error: optional(errorText(r, op.ErrorCode)), Uploads: []uploadState{}}
+	for _, u := range op.Uploads {
+		var e *string
+		if !u.OK {
+			e = optional(kit.T(r, "api_errors.backup_upload_failed", nil) + " " + u.Error)
+		}
+		out.Uploads = append(out.Uploads, uploadState{TargetID: routeutil.IDText(u.TargetID), TargetName: u.TargetName, OK: u.OK, Error: e})
+	}
+	return out
+}
+
+type groupSize struct {
+	Group     string `json:"group"`
+	SizeBytes *int64 `json:"size_bytes"`
+	Optional  bool   `json:"optional"`
+	Key       bool   `json:"key"`
+}
+
+type lastRestore struct {
+	BackupID             string     `json:"backup_id"`
+	BackupCreatedAt      httpx.Time `json:"backup_created_at"`
+	RestoredAt           httpx.Time `json:"restored_at"`
+	SafetyBackupID       *string    `json:"safety_backup_id"`
+	RestartPending       bool       `json:"restart_pending"`
+	RestoredEnvFile      *string    `json:"restored_env_file"`
+	RequestedBy          string     `json:"requested_by"`
+	BackupProductVersion string     `json:"backup_product_version"`
+}
+
+type statusAnswer struct {
+	Running             *Operation   `json:"running"`
+	Last                *Operation   `json:"last"`
+	NextRunAt           *httpx.Time  `json:"next_run_at"`
+	LastRestore         *lastRestore `json:"last_restore"`
+	Folder              string       `json:"folder"`
+	FreeBytes           *int64       `json:"free_bytes"`
+	Contents            []groupSize  `json:"contents"`
+	PassphraseMinLength int          `json:"passphrase_min_length"`
+	UploadMaxBytes      int64        `json:"upload_max_bytes"`
+}
+
+// status answers GET /api/backups/status: what runs, what ran last, the
+// next scheduled run, the last restore, and what a backup would hold.
+func (h *handlers) status(w http.ResponseWriter, r *http.Request) {
+	running, last, next := h.svc.Status()
+	out := statusAnswer{
+		Running: operationOf(r, running), Last: operationOf(r, last), NextRunAt: routeutil.TimeOrNil(next),
+		Folder: h.d.Config.BackupDir, Contents: []groupSize{}, PassphraseMinLength: backup.MinPassphraseLength,
+		UploadMaxBytes: h.d.Config.BackupUploadMaxBytes,
+	}
+	if free, ok := freeBytes(h.d.Config.BackupDir, h.d.Config.DataDir); ok {
+		out.FreeBytes = &free
+	}
+	for _, g := range backup.Sizes(h.d.Config) {
+		gs := groupSize{Group: g.Group, Optional: g.Optional, Key: g.Key}
+		if g.SizeBytes >= 0 {
+			size := g.SizeBytes
+			gs.SizeBytes = &size
+		}
+		out.Contents = append(out.Contents, gs)
+	}
+	if p, _ := backup.Pending(h.d.Config.DataDir); p != nil {
+		out.LastRestore = &lastRestore{BackupID: p.Backup.ID, BackupCreatedAt: httpx.TimeOf(p.Backup.CreatedAt),
+			SafetyBackupID: optional(p.SafetyBackup), RestartPending: true, RequestedBy: p.RequestedBy, BackupProductVersion: p.Backup.ProductVersion}
+	} else if res := backup.LastResult(h.d.Config.DataDir); res != nil {
+		out.LastRestore = &lastRestore{BackupID: res.Backup.ID, BackupCreatedAt: httpx.TimeOf(res.Backup.CreatedAt),
+			RestoredAt: httpx.TimeOf(res.RestoredAt), SafetyBackupID: optional(res.SafetyBackup), RequestedBy: res.RequestedBy,
+			BackupProductVersion: res.Backup.ProductVersion}
+		if _, err := os.Stat(filepath.Join(h.d.Config.DataDir, backup.RestoredEnvFile)); err == nil {
+			out.LastRestore.RestoredEnvFile = optional(filepath.Join(h.d.Config.DataDir, backup.RestoredEnvFile))
+		}
+	}
+	kit.OK(w, r, out)
+}
+
+// freeBytes is the free space of the backup folder's file system, or of
+// the data folder while the backup folder does not exist yet.
+func freeBytes(dirs ...string) (int64, bool) {
+	for _, d := range dirs {
+		var st syscall.Statfs_t
+		if err := syscall.Statfs(d, &st); err == nil {
+			return int64(st.Bavail) * int64(st.Bsize), true
+		}
+	}
+	return 0, false
+}
+
+type operationAnswer struct {
+	Success bool       `json:"success"`
+	Data    *Operation `json:"data"`
+}
+
+func accepted(w http.ResponseWriter, r *http.Request, op *Operation) {
+	kit.JSON(w, r, http.StatusAccepted, operationAnswer{Success: true, Data: op})
+}
+
+type createBody struct {
+	Name       string   `json:"name"`
+	Passphrase string   `json:"passphrase"`
+	LeaveOut   []string `json:"leave_out"`
+	TargetIDs  []string `json:"target_ids"`
+}
+
+func parseIDs(list []string) ([]int64, bool) {
+	out := make([]int64, 0, len(list))
+	for _, s := range list {
+		id, ok := routeutil.ParseID(s)
+		if !ok {
+			return nil, false
+		}
+		out = append(out, id)
+	}
+	return out, true
+}
+
+// create answers POST /api/backups: a backup starts in the background.
+func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
+	var in createBody
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	in.Name = strings.TrimSpace(in.Name)
+	if len([]rune(in.Name)) > 100 {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.backup_name_long", "backup_name_long")
+		return
+	}
+	ids, ok := parseIDs(in.TargetIDs)
+	if !ok {
+		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.backup_target_not_found", "backup_target_not_found")
+		return
+	}
+	op, err := h.svc.StartBackup(r.Context(), backup.BackupRequest{Name: in.Name, Passphrase: in.Passphrase, LeaveOut: in.LeaveOut, TargetIDs: ids}, authn.Actor(r))
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	h.audit(r, "backup.started", "backup", "", map[string]any{"encrypted": in.Passphrase != "", "targets": len(ids)})
+	accepted(w, r, operationOf(r, op))
+}
+
+// download answers GET /api/backups/{id}/download with the file.
+func (h *handlers) download(w http.ResponseWriter, r *http.Request) {
+	in, err := backup.Get(h.d.Config.BackupDir, r.PathValue("id"))
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	f, err := os.Open(in.Path)
+	if err != nil {
+		routeutil.Internal(w, r, "open the backup", err)
+		return
+	}
+	defer f.Close()
+	h.audit(r, "backup.downloaded", "backup", in.Manifest.ID, nil)
+	w.Header().Set("Content-Type", "application/x-tar")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+backup.FileName(in.Manifest.ID)+`"`)
+	w.Header().Set("Content-Length", strconv.FormatInt(in.SizeBytes, 10))
+	w.Header().Set("Cache-Control", "no-store")
+	// A large file takes longer than the server's write timeout allows
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
+	http.ServeContent(w, r, "", in.Manifest.CreatedAt, f)
+}
+
+// upload answers POST /api/backups/upload: the body is a backup file.
+func (h *handlers) upload(w http.ResponseWriter, r *http.Request) {
+	limit := h.d.Config.BackupUploadMaxBytes
+	if r.ContentLength > limit {
+		fail(w, r, backup.ErrTooLarge)
+		return
+	}
+	// A large file takes longer than the pipeline's body deadline
+	_ = http.NewResponseController(w).SetReadDeadline(time.Time{})
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
+	in, err := backup.Import(h.d.Config.BackupDir, r.Body, limit)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	h.audit(r, "backup.uploaded", "backup", in.Manifest.ID, map[string]any{"size_bytes": in.SizeBytes})
+	kit.Created(w, r, h.backupOf(*in))
+}
+
+// delete answers DELETE /api/backups/{id}.
+func (h *handlers) delete(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if running, _, _ := h.svc.Status(); running != nil && running.BackupID == id {
+		fail(w, r, backup.ErrBusy)
+		return
+	}
+	if err := backup.Delete(h.d.Config.BackupDir, id); err != nil {
+		fail(w, r, err)
+		return
+	}
+	h.audit(r, "backup.deleted", "backup", id, nil)
+	kit.OK(w, r, nil)
+}
+
+type restoreBody struct {
+	Passphrase string `json:"passphrase"`
+	Secret     string `json:"secret"`
+}
+
+// restore answers POST /api/backups/{id}/restore: the backup is checked
+// and prepared in the background, then the server restarts and swaps it
+// in.
+func (h *handlers) restore(w http.ResponseWriter, r *http.Request) {
+	var in restoreBody
+	if len(middleware.Body(r)) > 0 && !kit.Bind(w, r, &in) {
+		return
+	}
+	id := r.PathValue("id")
+	op, err := h.svc.StartRestore(r.Context(), backup.RestoreRequest{ID: id, Passphrase: in.Passphrase, Secret: in.Secret}, authn.Actor(r))
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	h.audit(r, "backup.restore_started", "backup", id, nil)
+	accepted(w, r, operationOf(r, op))
+}
+
+// Schedule is the schedule as the API answers it.
+type Schedule struct {
+	Enabled       bool        `json:"enabled"`
+	Frequency     string      `json:"frequency"`
+	Time          string      `json:"time"`
+	Weekday       int         `json:"weekday"`
+	KeepCount     int         `json:"keep_count"`
+	KeepDays      int         `json:"keep_days"`
+	LeaveOut      []string    `json:"leave_out"`
+	TargetIDs     []string    `json:"target_ids"`
+	PassphraseSet bool        `json:"passphrase_set"`
+	TimeZone      string      `json:"time_zone"`
+	NextRunAt     *httpx.Time `json:"next_run_at"`
+}
+
+func (h *handlers) scheduleOf(r *http.Request, s backup.Schedule) Schedule {
+	out := Schedule{Enabled: s.Enabled, Frequency: s.Frequency, Time: s.Time, Weekday: s.Weekday, KeepCount: s.KeepCount,
+		KeepDays: s.KeepDays, LeaveOut: append([]string{}, s.LeaveOut...), TargetIDs: []string{},
+		PassphraseSet: h.svc.SchedulePassphraseSet(r.Context()), TimeZone: h.zone()}
+	for _, id := range s.TargetIDs {
+		out.TargetIDs = append(out.TargetIDs, routeutil.IDText(id))
+	}
+	_, _, next := h.svc.Status()
+	out.NextRunAt = routeutil.TimeOrNil(next)
+	return out
+}
+
+func (h *handlers) zone() string {
+	if h.d.Config != nil && h.d.Config.TimeZone != nil {
+		return h.d.Config.TimeZone.String()
+	}
+	return "UTC"
+}
+
+// schedule answers GET /api/backups/schedule.
+func (h *handlers) schedule(w http.ResponseWriter, r *http.Request) {
+	s, err := h.svc.Schedule(r.Context())
+	if err != nil {
+		routeutil.Internal(w, r, "read the schedule", err)
+		return
+	}
+	kit.OK(w, r, h.scheduleOf(r, s))
+}
+
+type scheduleBody struct {
+	Enabled   bool     `json:"enabled"`
+	Frequency string   `json:"frequency"`
+	Time      string   `json:"time"`
+	Weekday   int      `json:"weekday"`
+	KeepCount int      `json:"keep_count"`
+	KeepDays  int      `json:"keep_days"`
+	LeaveOut  []string `json:"leave_out"`
+	TargetIDs []string `json:"target_ids"`
+	// Passphrase: missing keeps the saved one, "" removes it.
+	Passphrase *string `json:"passphrase"`
+}
+
+// setSchedule answers PUT /api/backups/schedule.
+func (h *handlers) setSchedule(w http.ResponseWriter, r *http.Request) {
+	var in scheduleBody
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	ids, ok := parseIDs(in.TargetIDs)
+	if !ok {
+		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.backup_target_not_found", "backup_target_not_found")
+		return
+	}
+	s, err := h.svc.SetSchedule(r.Context(), backup.Schedule{Enabled: in.Enabled, Frequency: in.Frequency, Time: in.Time,
+		Weekday: in.Weekday, KeepCount: in.KeepCount, KeepDays: in.KeepDays, LeaveOut: in.LeaveOut, TargetIDs: ids}, in.Passphrase)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	details := map[string]any{"enabled": s.Enabled, "frequency": s.Frequency, "targets": len(s.TargetIDs)}
+	if in.Passphrase != nil {
+		details["passphrase_changed"] = true
+	}
+	h.audit(r, "backup.schedule_changed", "settings", "backup.schedule", details)
+	kit.OK(w, r, h.scheduleOf(r, s))
+}
+
+// Target is a target as the API answers it; its secrets are never in it.
+type Target struct {
+	ID                 string      `json:"id"`
+	Name               string      `json:"name"`
+	Kind               string      `json:"kind"`
+	Enabled            bool        `json:"enabled"`
+	Path               string      `json:"path"`
+	Host               string      `json:"host"`
+	Port               int         `json:"port"`
+	User               string      `json:"user"`
+	Folder             string      `json:"folder"`
+	HostKey            string      `json:"host_key"`
+	Endpoint           string      `json:"endpoint"`
+	Region             string      `json:"region"`
+	Bucket             string      `json:"bucket"`
+	Prefix             string      `json:"prefix"`
+	PathStyle          bool        `json:"path_style"`
+	AccessKeyID        string      `json:"access_key_id"`
+	AllowedNetworks    []string    `json:"allowed_networks"`
+	PasswordSet        bool        `json:"password_set"`
+	PrivateKeySet      bool        `json:"private_key_set"`
+	SecretAccessKeySet bool        `json:"secret_access_key_set"`
+	CreatedAt          httpx.Time  `json:"created_at"`
+	UpdatedAt          httpx.Time  `json:"updated_at"`
+	LastUploadAt       *httpx.Time `json:"last_upload_at"`
+	LastError          *string     `json:"last_error"`
+}
+
+func targetOf(t backup.TargetRow) Target {
+	s := t.Settings
+	out := Target{ID: routeutil.IDText(t.ID), Name: t.Name, Kind: s.Kind, Enabled: t.Enabled, Path: s.Path, Host: s.Host,
+		Port: s.Port, User: s.User, Folder: s.Folder, HostKey: s.HostKey, Endpoint: s.Endpoint, Region: s.Region,
+		Bucket: s.Bucket, Prefix: s.Prefix, PathStyle: s.PathStyle, AccessKeyID: s.AccessKeyID,
+		AllowedNetworks: append([]string{}, s.AllowedNetworks...), PasswordSet: s.Password != "",
+		PrivateKeySet: s.PrivateKey != "", SecretAccessKeySet: s.SecretAccessKey != "",
+		CreatedAt: httpx.TimeOf(t.CreatedAt), UpdatedAt: httpx.TimeOf(t.UpdatedAt), LastUploadAt: routeutil.TimeOrNil(t.LastUploadAt),
+		LastError: optional(t.LastError)}
+	return out
+}
+
+// targets answers GET /api/backup-targets.
+func (h *handlers) targets(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 200)
+	if !ok {
+		return
+	}
+	all, err := h.svc.Targets(r.Context())
+	if err != nil {
+		routeutil.Internal(w, r, "list targets", err)
+		return
+	}
+	items := []Target{}
+	for i := offset; i < len(all) && i < offset+limit; i++ {
+		items = append(items, targetOf(all[i]))
+	}
+	kit.OK(w, r, kit.Page[Target]{Items: items, Total: len(all), Limit: limit, Offset: offset})
+}
+
+func (h *handlers) targetID(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	return routeutil.ID(w, r, "id", "api_errors.backup_target_not_found", "backup_target_not_found")
+}
+
+// target answers GET /api/backup-targets/{id}.
+func (h *handlers) target(w http.ResponseWriter, r *http.Request) {
+	id, ok := h.targetID(w, r)
+	if !ok {
+		return
+	}
+	t, err := h.svc.Target(r.Context(), id)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	kit.OK(w, r, targetOf(t))
+}
+
+type targetBody struct {
+	Name            string   `json:"name"`
+	Kind            string   `json:"kind"`
+	Enabled         *bool    `json:"enabled"`
+	Path            string   `json:"path"`
+	Host            string   `json:"host"`
+	Port            int      `json:"port"`
+	User            string   `json:"user"`
+	Folder          string   `json:"folder"`
+	HostKey         string   `json:"host_key"`
+	Password        string   `json:"password"`
+	PrivateKey      string   `json:"private_key"`
+	Endpoint        string   `json:"endpoint"`
+	Region          string   `json:"region"`
+	Bucket          string   `json:"bucket"`
+	Prefix          string   `json:"prefix"`
+	PathStyle       bool     `json:"path_style"`
+	AccessKeyID     string   `json:"access_key_id"`
+	SecretAccessKey string   `json:"secret_access_key"`
+	AllowedNetworks []string `json:"allowed_networks"`
+}
+
+func (b targetBody) settings() target.Settings {
+	return target.Settings{Kind: b.Kind, Path: strings.TrimSpace(b.Path), Host: strings.TrimSpace(b.Host), Port: b.Port,
+		User: strings.TrimSpace(b.User), Folder: strings.TrimSpace(b.Folder), HostKey: strings.TrimSpace(b.HostKey),
+		Password: b.Password, PrivateKey: b.PrivateKey, Endpoint: strings.TrimSpace(b.Endpoint), Region: strings.TrimSpace(b.Region),
+		Bucket: strings.TrimSpace(b.Bucket), Prefix: strings.TrimSpace(b.Prefix), PathStyle: b.PathStyle,
+		AccessKeyID: strings.TrimSpace(b.AccessKeyID), SecretAccessKey: b.SecretAccessKey, AllowedNetworks: b.AllowedNetworks}
+}
+
+// createTarget answers POST /api/backup-targets.
+func (h *handlers) createTarget(w http.ResponseWriter, r *http.Request) {
+	var in targetBody
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	enabled := in.Enabled == nil || *in.Enabled
+	t, err := h.svc.CreateTarget(r.Context(), in.Name, enabled, in.settings())
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	h.audit(r, "backup.target_created", "backup_target", routeutil.IDText(t.ID), map[string]any{"name": t.Name, "kind": t.Settings.Kind})
+	kit.Created(w, r, targetOf(t))
+}
+
+// updateTarget answers PATCH /api/backup-targets/{id}: the whole target;
+// a secret left empty keeps the stored one.
+func (h *handlers) updateTarget(w http.ResponseWriter, r *http.Request) {
+	id, ok := h.targetID(w, r)
+	if !ok {
+		return
+	}
+	var in targetBody
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	have, err := h.svc.Target(r.Context(), id)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	enabled := have.Enabled
+	if in.Enabled != nil {
+		enabled = *in.Enabled
+	}
+	t, err := h.svc.UpdateTarget(r.Context(), id, in.Name, enabled, in.settings())
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	h.audit(r, "backup.target_changed", "backup_target", routeutil.IDText(id), map[string]any{"name": t.Name, "kind": t.Settings.Kind})
+	kit.OK(w, r, targetOf(t))
+}
+
+// deleteTarget answers DELETE /api/backup-targets/{id}.
+func (h *handlers) deleteTarget(w http.ResponseWriter, r *http.Request) {
+	id, ok := h.targetID(w, r)
+	if !ok {
+		return
+	}
+	t, err := h.svc.Target(r.Context(), id)
+	if err == nil {
+		err = h.svc.DeleteTarget(r.Context(), id)
+	}
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	h.audit(r, "backup.target_deleted", "backup_target", routeutil.IDText(id), map[string]any{"name": t.Name})
+	kit.OK(w, r, nil)
+}
+
+type hostKey struct {
+	Presented   string `json:"presented"`
+	Fingerprint string `json:"fingerprint"`
+}
+
+type testAnswer struct {
+	OK           bool     `json:"ok"`
+	BackupsCount int      `json:"backups_count"`
+	ErrorCode    *string  `json:"error_code"`
+	Error        *string  `json:"error"`
+	HostKey      *hostKey `json:"host_key"`
+}
+
+// testTarget answers POST /api/backup-targets/{id}/test: connect and
+// list. A refused host key comes back with the key the server showed, so
+// the admin can compare and trust it.
+func (h *handlers) testTarget(w http.ResponseWriter, r *http.Request) {
+	id, ok := h.targetID(w, r)
+	if !ok {
+		return
+	}
+	if _, err := h.svc.Target(r.Context(), id); err != nil {
+		fail(w, r, err)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), time.Minute)
+	defer cancel()
+	objs, err := h.svc.TestTarget(ctx, id)
+	out := testAnswer{OK: err == nil, BackupsCount: len(objs)}
+	if err != nil {
+		code := "backup_target_failed"
+		var hk *target.HostKeyError
+		if errors.As(err, &hk) {
+			code = "backup_target_host_key"
+			out.HostKey = &hostKey{Presented: hk.Presented, Fingerprint: hk.Fingerprint}
+		}
+		out.ErrorCode = &code
+		msg := kit.T(r, "api_errors."+code, nil)
+		if code == "backup_target_failed" {
+			msg = fmt.Sprintf("%s %s", msg, err.Error())
+		}
+		out.Error = &msg
+	}
+	kit.OK(w, r, out)
+}

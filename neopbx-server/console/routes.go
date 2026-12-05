@@ -7,6 +7,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/branding"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/backups"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/departments"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/identity"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/languages"
@@ -44,6 +45,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service) {
 	tokens.Register(d, a)
 	me.Register(d, a)
 	identity.Register(d, a)
+	backups.Register(d, a)
 }
 
 // newBranding is the console's appearance over the store, with the

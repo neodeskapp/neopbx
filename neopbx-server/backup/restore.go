@@ -710,3 +710,11 @@ func copyFile(src, dst string, mode fs.FileMode) error {
 	}
 	return os.Chmod(dst, mode)
 }
+
+// SavePlan writes a changed plan back, before its swap started.
+func SavePlan(dataDir string, p *Plan) error {
+	if p.State != "prepared" {
+		return ErrPending
+	}
+	return writePlan(dataDir, p)
+}
