@@ -25,6 +25,10 @@
       "summary": "Which console sections a role or an account may read or change."
     },
     {
+      "name": "pbx",
+      "summary": "Asterisk under the server: the link's state, writing its configuration and restarting it."
+    },
+    {
       "name": "roles",
       "summary": "Built-in and custom roles with their permissions."
     },
@@ -458,6 +462,54 @@
       "examples": [
         "neopbx panel-access user-set 15 --sections '{\"recordings\":\"none\"}'",
         "neopbx panel-access user-set 15 --sections '{}'"
+      ]
+    },
+    {
+      "name": "pbx status",
+      "summary": "Show the link to Asterisk: whether it is up, the applied configuration and whether Asterisk needs a restart.",
+      "description": "Also shows Asterisk's version and start, the last failed apply, and how many devices are registered and how many calls are up. On a server that runs without Asterisk only enabled is false.",
+      "route": "GET /api/pbx/status",
+      "permission": "server.config",
+      "examples": [
+        "neopbx pbx status",
+        "neopbx pbx status --value restart"
+      ]
+    },
+    {
+      "name": "pbx apply",
+      "summary": "Write Asterisk's configuration now and reload the modules that read it.",
+      "description": "The server does this by itself after every change; this command does it at once. Files that differ from the server's data are written again, files changed by hand included; the custom folder is never touched. Files Asterisk reads only at its start are named in restart_files: run neopbx pbx restart for them.",
+      "route": "POST /api/pbx/apply",
+      "permission": "server.config",
+      "exec": true,
+      "examples": [
+        "neopbx pbx apply",
+        "neopbx pbx apply --value restart_needed"
+      ]
+    },
+    {
+      "name": "pbx restart",
+      "summary": "Restart Asterisk, once no call is up or at once.",
+      "description": "With --when idle Asterisk keeps taking calls and restarts once none is up; with --when now it restarts at once and ends every call. The server never restarts Asterisk by itself.",
+      "route": "POST /api/pbx/restart",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "when",
+          "in": "body",
+          "type": "string",
+          "help": "idle: once no call is up; now: at once, ending every call",
+          "required": true,
+          "enum": [
+            "idle",
+            "now"
+          ]
+        }
+      ],
+      "destructive": true,
+      "exec": true,
+      "examples": [
+        "neopbx pbx restart --when idle --yes"
       ]
     },
     {

@@ -927,6 +927,95 @@
       ]
     },
     {
+      "name": "pbx",
+      "summary": "Asterisk under the server: the link's state, writing its configuration and restarting it.",
+      "commands": [
+        {
+          "name": "pbx apply",
+          "action": "apply",
+          "summary": "Write Asterisk's configuration now and reload the modules that read it.",
+          "description": "The server does this by itself after every change; this command does it at once. Files that differ from the server's data are written again, files changed by hand included; the custom folder is never touched. Files Asterisk reads only at its start are named in restart_files: run neopbx pbx restart for them.",
+          "usage": "neopbx pbx apply [flags]",
+          "method": "POST",
+          "path": "/api/pbx/apply",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx pbx apply",
+            "neopbx pbx apply --value restart_needed"
+          ]
+        },
+        {
+          "name": "pbx restart",
+          "action": "restart",
+          "summary": "Restart Asterisk, once no call is up or at once.",
+          "description": "With --when idle Asterisk keeps taking calls and restarts once none is up; with --when now it restarts at once and ends every call. The server never restarts Asterisk by itself.",
+          "usage": "neopbx pbx restart --when idle|now [flags]",
+          "method": "POST",
+          "path": "/api/pbx/restart",
+          "args": [],
+          "flags": [
+            {
+              "name": "when",
+              "in": "body",
+              "type": "string",
+              "help": "idle: once no call is up; now: at once, ending every call",
+              "required": true,
+              "enum": [
+                "idle",
+                "now"
+              ]
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx pbx restart --when idle --yes"
+          ]
+        },
+        {
+          "name": "pbx status",
+          "action": "status",
+          "summary": "Show the link to Asterisk: whether it is up, the applied configuration and whether Asterisk needs a restart.",
+          "description": "Also shows Asterisk's version and start, the last failed apply, and how many devices are registered and how many calls are up. On a server that runs without Asterisk only enabled is false.",
+          "usage": "neopbx pbx status [flags]",
+          "method": "GET",
+          "path": "/api/pbx/status",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx pbx status",
+            "neopbx pbx status --value restart"
+          ]
+        }
+      ]
+    },
+    {
       "name": "roles",
       "summary": "Built-in and custom roles with their permissions.",
       "commands": [
@@ -1970,8 +2059,8 @@
     }
   ],
   "counts": {
-    "commands": 46,
+    "commands": 49,
     "excluded": 31,
-    "groups": 11
+    "groups": 12
   }
 }

@@ -800,7 +800,11 @@ func TestDestructiveCommandsAskFirst(t *testing.T) {
 			}
 			for _, fl := range c.Flags {
 				if fl.Required {
-					args = append(args, "--"+fl.Name, "1")
+					value := "1"
+					if len(fl.Enum) > 0 {
+						value = fl.Enum[0]
+					}
+					args = append(args, "--"+fl.Name, value)
 				}
 			}
 			code, _, stderr := cliRun{table: tab, env: envFor(f)}.run(t, args...)

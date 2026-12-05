@@ -20,6 +20,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [departments](departments.md) | Departments and their members, with each member's role. | 8 |
 | [notifications](notifications.md) | The notifications of the account the token acts as. | 3 |
 | [panel-access](panel-access.md) | Which console sections a role or an account may read or change. | 4 |
+| [pbx](pbx.md) | Asterisk under the server: the link's state, writing its configuration and restarting it. | 3 |
 | [roles](roles.md) | Built-in and custom roles with their permissions. | 7 |
 | [server](server.md) | The server itself: whether it runs, its version, its API description, its languages and its metrics. | 4 |
 | [sessions](sessions.md) | Console sign-ins: the browsers an account is signed in on. | 3 |
