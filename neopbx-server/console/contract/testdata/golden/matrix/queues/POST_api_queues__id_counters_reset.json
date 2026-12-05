@@ -1,8 +1,9 @@
 {
- "id": "HEAD /api/providers",
+ "id": "POST /api/queues/{id}/counters/reset",
  "request": {
-  "method": "HEAD",
-  "path": "/api/providers"
+  "method": "POST",
+  "path": "/api/queues/999999999/counters/reset",
+  "body": {}
  },
  "answers": [
   {
@@ -27,7 +28,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -53,7 +59,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission queue.edit.",
+     "success": false
+    }
    }
   },
   {
@@ -63,10 +74,9 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -78,12 +88,16 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "queue_not_found",
+     "error": "This queue does not exist.",
+     "success": false
+    }
    }
   }
  ]

@@ -243,6 +243,15 @@ type Call struct {
 	// fired.
 	forget    *timer
 	forgetDue bool
+	// hold is the holding bridge a caller waits in (WaitWithMusic).
+	holdBridge      asterisk.BridgeID
+	holdBridgeAlive bool
+	// holds counts the holding bridges the call made, so each one gets an
+	// id of its own and a late BridgeDestroyed of the last one cannot be
+	// taken for the next.
+	holds int
+	// onEnd runs once when the call ends (OnEnd).
+	onEnd []func(*Call)
 	// values are what features and applications keep on the call (Value,
 	// SetValue): the caller's language, the menus it went through;
 	// visited and forwards are its forwards so far (Forward).
@@ -812,6 +821,8 @@ func (c *Call) Connect(leg *Leg) {
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
 		return
 	}
+	// A caller who waited with music has left the holding bridge.
+	c.ReleaseHold()
 	// A call answered before keeps its first answer: a transfer target
 	// that answers is a new talk segment, not a new answer.
 	again := !c.rec.AnsweredAt.IsZero()
@@ -879,8 +890,16 @@ func (c *Call) addToBridge(l *Leg) error {
 	return err
 }
 
-func (c *Call) bridgeGone() {
-	c.bridgeAlive = false
+func (c *Call) bridgeGone(id asterisk.BridgeID) {
+	switch id {
+	case c.bridge:
+		c.bridgeAlive = false
+	case c.holdBridge:
+		c.holdBridgeAlive = false
+	default:
+		// A holding bridge the call let go of before it made the next.
+		delete(c.e.bridges, id)
+	}
 	c.e.maybeRemove(c)
 }
 
@@ -928,6 +947,7 @@ func (c *Call) End(outcome Outcome, by EndedBy, cause asterisk.Cause) {
 	c.cleanup()
 	c.save()
 	c.publish(LiveCallEnded)
+	c.runOnEnd()
 	c.e.maybeRemove(c)
 	c.retryCleanup()
 }
@@ -972,6 +992,7 @@ func (c *Call) cleanup() {
 			c.bridgeAlive = false
 		}
 	}
+	c.ReleaseHold()
 }
 
 // cleanupTries is how often the engine tries the clean-up of an ended

@@ -172,6 +172,10 @@ type Setup struct {
 	// destination kinds of later features, a directory that knows their
 	// numbers.
 	Engine func(p *PBX, cfg *engine.Config)
+	// RunInEngine, when set, may change the engine's configuration before
+	// each start of the engine and gets the engine once it runs: a feature
+	// that runs inside the engine (queues) wires itself in here.
+	RunInEngine func(cfg *engine.Config) func(*engine.Engine)
 }
 
 // resolver is the directory of a test with Setup.Resolve in front.
@@ -720,6 +724,10 @@ func (p *PBX) StartEngine() {
 	if p.setup.Engine != nil {
 		p.setup.Engine(p, &cfg)
 	}
+	var started func(*engine.Engine)
+	if p.setup.RunInEngine != nil {
+		started = p.setup.RunInEngine(&cfg)
+	}
 	eng, err := engine.New(cfg)
 	if err != nil {
 		p.mu.Unlock()
@@ -743,6 +751,9 @@ func (p *PBX) StartEngine() {
 	}()
 	go func() { wg.Wait(); close(r.done) }()
 	p.run = r
+	if started != nil {
+		started(eng)
+	}
 	p.t.Cleanup(func() {
 		if twice := port.Twice(); len(twice) > 0 {
 			p.t.Errorf("calls: the engine got these events twice:\n%s", strings.Join(twice, "\n"))
