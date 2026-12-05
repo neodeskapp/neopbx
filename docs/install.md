@@ -84,7 +84,9 @@ The installer:
 2. Refuses when NeoPBX is installed already (`/opt/neopbx/compose.yml` or a container named
    `neopbx-server` or `neopbx-asterisk`).
 3. Writes `/opt/neopbx/.env` from its template. An existing `.env` is never overwritten; the
-   settings it lacks are added at its end. To start with your own values, write `.env` before the
+   settings it lacks are added at its end, commented out, so an update never changes how the server
+   runs (an install from before HTTPS stays on plain HTTP). To start with your own values, write
+   `.env` before the
    install.
 4. Checks the ports, copies `compose.yml` and `neopbx-docker.sh` into `/opt/neopbx`, and makes the
    data folders with their owners (see [Folders and owners](#folders-and-owners)).

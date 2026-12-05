@@ -21,6 +21,8 @@
 #   STACK_SESSION_LIMIT=off
 #                          1000 sessions per account instead of 10, for
 #                          suites that sign the same account in many times
+#   FAKEIDP_BROWSER_URL    the address browsers reach the fake provider at,
+#                          when a proxy is in front of it (a dev instance)
 #
 # The folder is ${RUNNER_TEMP:-$TMPDIR}/neopbx-stack-<name>: data/ (the
 # database and the server's secret), secrets/ (e2e_password and the second
@@ -37,7 +39,7 @@ set -euo pipefail
 cmd="${1:-}"
 name="${2:-}"
 if [ -z "$cmd" ] || [ -z "$name" ]; then
-    sed -n '2,34p' "$0"
+    sed -n '2,36p' "$0"
     exit 2
 fi
 if ! [[ "$name" =~ ^[a-z0-9][a-z0-9-]{0,40}$ ]]; then
@@ -228,7 +230,7 @@ case "$cmd" in
         done
         ;;
     *)
-        sed -n '2,34p' "$0"
+        sed -n '2,36p' "$0"
         exit 2
         ;;
 esac

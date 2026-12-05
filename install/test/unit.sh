@@ -56,8 +56,10 @@ check "an existing file keeps every line it had" "$before" "$(head -n "$(wc -l <
 check "the keys it lacks are added once" \
 	"SERVER_IMAGE SERVER_TAG ASTERISK_IMAGE ASTERISK_TAG DATA_ROOT NEOPBX_HTTPS NEOPBX_HTTPS_PORT NEOPBX_HTTP_PORT NEOPBX_PUBLIC_HOST NEOPBX_RTP_PORT_START NEOPBX_RTP_PORT_END NEOPBX_LOCAL_NETWORKS NEOPBX_TRUST_PROXY NEOPBX_TIMEZONE NEOPBX_LOG_LEVEL" \
 	"$(tail -n +"$(($(wc -l <<<"$before") + 1))" <<<"$after" | sed -n 's/^#\{0,1\} \{0,1\}\([A-Z][A-Z0-9_]*\)=.*/\1/p' | xargs)"
-check "an added key keeps the template's form (set or commented out)" "NEOPBX_RTP_PORT_START=10000 # NEOPBX_TRUST_PROXY=off" \
-	"$(grep -E '^(NEOPBX_RTP_PORT_START|# NEOPBX_TRUST_PROXY)=' "$DIR/.env" | xargs)"
+check "an added key is commented out, also one the template sets" "# NEOPBX_RTP_PORT_START=10000 # NEOPBX_TRUST_PROXY=off" \
+	"$(grep -E '^# (NEOPBX_RTP_PORT_START|NEOPBX_TRUST_PROXY)=' "$DIR/.env" | xargs)"
+check "an update leaves an install from before HTTPS on plain HTTP" "off http://pbx2.example.net:4000/" \
+	"$(https_on && echo on || echo off) $(console_url)"
 check "a commented-out key counts as present" 1 "$(grep -c 'NEOPBX_SIP_TLS_PORT' "$DIR/.env")"
 write_env >/dev/null
 check "a second run adds nothing" "$after" "$(cat "$DIR/.env")"
