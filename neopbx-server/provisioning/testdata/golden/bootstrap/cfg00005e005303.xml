@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gs_provision version="1">
+  <mac>00005e005303</mac>
+  <config version="1">
+    <P212>2</P212>
+    <P237>pbx.example.com/provisioning/7/TOKEN/</P237>
+    <P145>0</P145>
+    <P22030>1</P22030>
+    <P8463>1</P8463>
+  </config>
+</gs_provision>
