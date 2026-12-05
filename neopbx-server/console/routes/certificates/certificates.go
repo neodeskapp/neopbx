@@ -369,7 +369,7 @@ func (h *handlers) upload(w http.ResponseWriter, r *http.Request) {
 		}
 		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "certificate.uploaded", TargetType: "certificate",
 			Details: map[string]any{"names": info.Names, "issuer": info.Issuer, "fingerprint_sha256": info.Fingerprint,
-				"not_after": info.NotAfter.UTC().Format(time.RFC3339), "use": use}})
+				"not_after": httpx.ISOTime(info.NotAfter), "use": use}})
 	})
 	if err != nil {
 		routeutil.Internal(w, r, "save", err)

@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"golang.org/x/crypto/acme"
 )
 
@@ -253,13 +254,13 @@ func (m *Manager) finishOrder(ctx context.Context, s Settings, b *Bundle, err er
 		log.Printf("WARN: certificates: the ACME order for %s failed (%s): %s; next try after %s", s.PublicHost,
 			state.LastErrorCode, state.LastError, state.NotBefore.UTC().Format("2006-01-02T15:04:05.000Z"))
 		m.audit(ctx, "certificate.acme_failed", map[string]any{"host": s.PublicHost, "error": state.LastErrorCode,
-			"next_attempt_at": state.NotBefore.UTC().Format(time.RFC3339)})
+			"next_attempt_at": httpx.ISOTime(state.NotBefore)})
 		return
 	}
 	log.Printf("Certificates: Let's Encrypt or the ACME directory issued a certificate for %s, valid until %s",
 		s.PublicHost, b.Info.NotAfter.UTC().Format("2006-01-02T15:04:05.000Z"))
 	m.audit(ctx, "certificate.acme_issued", map[string]any{"host": s.PublicHost, "renewal": renewal,
-		"fingerprint_sha256": b.Info.Fingerprint, "not_after": b.Info.NotAfter.UTC().Format(time.RFC3339)})
+		"fingerprint_sha256": b.Info.Fingerprint, "not_after": httpx.ISOTime(b.Info.NotAfter)})
 	m.check(ctx)
 }
 

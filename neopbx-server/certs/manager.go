@@ -16,6 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 )
@@ -476,7 +477,7 @@ func (m *Manager) makeSelfSigned(ctx context.Context, s Settings, now time.Time)
 	m.stamps[SourceSelfSigned], _ = stampOf(filepath.Join(m.store.sourceDir(SourceSelfSigned), CertFile), filepath.Join(m.store.sourceDir(SourceSelfSigned), KeyFile))
 	m.setBundle(SourceSelfSigned, b, nil)
 	m.mu.Unlock()
-	m.audit(ctx, "certificate.self_signed_made", map[string]any{"names": b.Info.Names, "not_after": b.Info.NotAfter.Format(time.RFC3339)})
+	m.audit(ctx, "certificate.self_signed_made", map[string]any{"names": b.Info.Names, "not_after": httpx.ISOTime(b.Info.NotAfter)})
 }
 
 // usable reports whether a certificate may be served: valid now, and
@@ -518,7 +519,7 @@ func (m *Manager) choose(ctx context.Context, s Settings, now time.Time) {
 		}
 		if old != nil || oldSource != "" {
 			m.audit(ctx, "certificate.activated", map[string]any{"source": string(src), "names": b.Info.Names,
-				"fingerprint_sha256": b.Info.Fingerprint, "not_after": b.Info.NotAfter.Format(time.RFC3339)})
+				"fingerprint_sha256": b.Info.Fingerprint, "not_after": httpx.ISOTime(b.Info.NotAfter)})
 		}
 	}
 }

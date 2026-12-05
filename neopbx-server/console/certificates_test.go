@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -185,6 +186,10 @@ func TestCertificateRoutes(t *testing.T) {
 		}
 		if !strings.Contains(details, b.Info.Fingerprint) || strings.Contains(details, "PRIVATE") {
 			t.Errorf("audit details %s", details)
+		}
+		// Times in the API's form: UTC with milliseconds and Z
+		if !regexp.MustCompile(`"not_after":\s*"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z"`).MatchString(details) {
+			t.Errorf("audit not_after not in the API's time form: %s", details)
 		}
 
 		// Settings: checked, saved, and an empty text removes the value.
