@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/departments",
+ "id": "parking/settings",
  "request": {
-  "method": "HEAD",
-  "path": "/api/departments"
+  "method": "GET",
+  "path": "/api/parking/settings"
  },
  "answers": [
   {
@@ -27,7 +27,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -52,7 +57,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission parking.view.",
+     "success": false
+    }
    }
   },
   {
@@ -81,7 +91,15 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "max_parked_calls": 0,
+      "park_code": "*00*",
+      "retrieve_code": "*10*"
+     },
+     "success": true
+    }
    }
   }
  ]

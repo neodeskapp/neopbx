@@ -122,6 +122,18 @@
         "devices_online": 0,
         "extension_id": "<id>",
         "line": "offline",
+        "name": "Hot desk",
+        "number": "290",
+        "ringing": false,
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "changed_at": "<time>",
+        "department_id": "<id>",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
         "name": "Mira Novak",
         "number": "300",
         "ringing": false,
@@ -179,7 +191,7 @@
       ],
       "limit": 100,
       "offset": 0,
-      "total": 9
+      "total": 10
      },
      "success": true
     }

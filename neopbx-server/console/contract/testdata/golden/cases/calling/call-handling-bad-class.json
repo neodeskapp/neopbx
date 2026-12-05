@@ -33,7 +33,7 @@
     "kind": "json",
     "json": {
      "code": "music_class_invalid",
-     "error": "A music on hold class has 1 to 40 lowercase letters, digits, dashes or underscores.",
+     "error": "The music on hold class is 1 to 40 lowercase letters, digits, dashes or underscores.",
      "success": false
     }
    }

@@ -285,6 +285,21 @@
         "updated_at": "<time>"
        },
        {
+        "account_id": null,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "devices": 2,
+        "emergency_caller_id": "",
+        "enabled": true,
+        "id": "<id>",
+        "name": "Hot desk",
+        "number": "290",
+        "outbound_caller_id": "",
+        "outbound_calls": "internal",
+        "ring_seconds": 0,
+        "updated_at": "<time>"
+       },
+       {
         "account_id": "<id>",
         "created_at": "<time>",
         "department_id": "<id>",
@@ -362,7 +377,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 9
+      "total": 10
      },
      "success": true
     }
@@ -457,6 +472,21 @@
         "updated_at": "<time>"
        },
        {
+        "account_id": null,
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "devices": 2,
+        "emergency_caller_id": "",
+        "enabled": true,
+        "id": "<id>",
+        "name": "Hot desk",
+        "number": "290",
+        "outbound_caller_id": "",
+        "outbound_calls": "internal",
+        "ring_seconds": 0,
+        "updated_at": "<time>"
+       },
+       {
         "account_id": "<id>",
         "created_at": "<time>",
         "department_id": "<id>",
@@ -534,7 +564,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 9
+      "total": 10
      },
      "success": true
     }

@@ -134,7 +134,7 @@
       "id": "{device}",
       "kind": "desk_phone",
       "name": "Front desk",
-      "sip_username": "dev-14",
+      "sip_username": "dev-16",
       "transport": "udp",
       "updated_at": "<time>"
      },
@@ -176,7 +176,7 @@
       "id": "{device}",
       "kind": "desk_phone",
       "name": "Front desk",
-      "sip_username": "dev-15",
+      "sip_username": "dev-17",
       "transport": "udp",
       "updated_at": "<time>"
      },

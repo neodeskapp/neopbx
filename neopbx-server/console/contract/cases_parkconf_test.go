@@ -1,0 +1,120 @@
+//go:build contract
+
+package contract_test
+
+import (
+	"net/url"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/contract"
+)
+
+// Parking, conference rooms and hot desking. The seed has the slots 700,
+// 701 and 710, the rooms 800 to 802 and two shared desk phones of the
+// extension 290, Mira (300) logged in at the first. The stack runs
+// without Asterisk, so parking, retrieving and the moderator's actions
+// answer asterisk_off. Every case leaves the server as the seed left it.
+func init() {
+	owner := contract.Role("owner")
+	ext := func(name, number string) contract.Case {
+		return contract.Case{
+			Name: "seed-" + name, Path: "/api/extensions", Query: url.Values{"q": {number}}, As: owner,
+			Capture: map[string]string{name: "data.items[0].id"},
+		}
+	}
+	contract.Group("parking",
+		contract.Case{Name: "seed-slot", Path: "/api/park-slots", As: owner, Capture: map[string]string{"slot": "data.items[0].id"}},
+		ext("ext300", "300"),
+		contract.Case{Name: "list", Path: "/api/park-slots", Query: url.Values{"limit": {"10"}}},
+		contract.Case{Name: "show", Path: "/api/park-slots/{slot}"},
+		contract.Case{
+			Name: "create", Method: "POST", Path: "/api/park-slots",
+			Body:    map[string]any{"number": "705", "name": "Spare slot", "timeout_seconds": 60, "capacity": 2},
+			Capture: map[string]string{"made": "data.id"},
+		},
+		contract.Case{
+			Name: "update", Method: "PATCH", Path: "/api/park-slots/{made}",
+			Body: map[string]any{"name": "Spare slot by the stairs", "return_destination": map[string]any{"kind": "extension", "id": "{ext300}"}},
+		},
+		contract.Case{
+			Name: "update-bad-timeout", Method: "PATCH", Path: "/api/park-slots/{made}", Roles: contract.Roles("owner"),
+			Body: map[string]any{"timeout_seconds": 5},
+		},
+		contract.Case{
+			Name: "create-number-taken", Method: "POST", Path: "/api/park-slots", Roles: contract.Roles("owner"),
+			Body: map[string]any{"number": "300", "name": "Clash"},
+		},
+		contract.Case{Name: "delete", Method: "DELETE", Path: "/api/park-slots/{made}"},
+		contract.Case{Name: "delete-left", Method: "DELETE", Path: "/api/park-slots/{made}", As: owner},
+		contract.Case{Name: "settings", Path: "/api/parking/settings"},
+		contract.Case{
+			Name: "settings-set", Method: "PATCH", Path: "/api/parking/settings",
+			Body: map[string]any{"park_code": "*00*", "retrieve_code": "*10*", "max_parked_calls": 0},
+		},
+		contract.Case{
+			Name: "settings-clash", Method: "PATCH", Path: "/api/parking/settings", Roles: contract.Roles("owner"),
+			Body: map[string]any{"park_code": "*1"},
+		},
+		contract.Case{Name: "park", Method: "POST", Path: "/api/calls/c1/park", Body: map[string]any{"slot_id": "{slot}"}},
+		contract.Case{Name: "retrieve", Method: "POST", Path: "/api/park-slots/{slot}/retrieve", Body: map[string]any{}},
+	)
+
+	contract.Group("conferences",
+		contract.Case{Name: "seed-room", Path: "/api/conference-rooms", As: owner, Capture: map[string]string{"room": "data.items[0].id"}},
+		ext("ext200", "200"),
+		contract.Case{Name: "list", Path: "/api/conference-rooms", Query: url.Values{"limit": {"10"}}},
+		contract.Case{Name: "show", Path: "/api/conference-rooms/{room}"},
+		contract.Case{Name: "participants", Path: "/api/conference-rooms/{room}/participants"},
+		contract.Case{
+			Name: "create", Method: "POST", Path: "/api/conference-rooms",
+			Body: map[string]any{"number": "805", "name": "Project review", "participant_pin": "582946",
+				"moderator_extension_ids": []string{"{ext200}"}, "announce": "none", "max_participants": 10},
+			Capture: map[string]string{"made": "data.id"},
+		},
+		contract.Case{
+			Name: "update", Method: "PATCH", Path: "/api/conference-rooms/{made}",
+			Body: map[string]any{"name": "Project review (monthly)", "participant_pin": "", "mute_on_join": true,
+				"opens_at": "2026-12-08T09:00:00Z", "closes_at": "2026-12-08T10:00:00Z"},
+		},
+		contract.Case{
+			Name: "update-simple-pin", Method: "PATCH", Path: "/api/conference-rooms/{made}", Roles: contract.Roles("owner"),
+			Body: map[string]any{"moderator_pin": "1234"},
+		},
+		contract.Case{
+			Name: "update-bad-schedule", Method: "PATCH", Path: "/api/conference-rooms/{made}", Roles: contract.Roles("owner"),
+			Body: map[string]any{"closes_at": "2026-12-08T08:00:00Z"},
+		},
+		contract.Case{Name: "invite", Method: "POST", Path: "/api/conference-rooms/{room}/participants", Body: map[string]any{"extension_id": "{ext200}"}},
+		contract.Case{Name: "mute-one", Method: "PATCH", Path: "/api/conference-rooms/{room}/participants/c1", Body: map[string]any{"muted": true}},
+		contract.Case{Name: "remove", Method: "DELETE", Path: "/api/conference-rooms/{room}/participants/c1"},
+		contract.Case{Name: "lock", Method: "POST", Path: "/api/conference-rooms/{room}/lock", Body: map[string]any{"locked": true}},
+		contract.Case{Name: "mute-all", Method: "POST", Path: "/api/conference-rooms/{room}/mute", Body: map[string]any{"muted": true}},
+		contract.Case{Name: "end", Method: "POST", Path: "/api/conference-rooms/{room}/end"},
+		contract.Case{Name: "delete", Method: "DELETE", Path: "/api/conference-rooms/{made}"},
+		contract.Case{Name: "delete-left", Method: "DELETE", Path: "/api/conference-rooms/{made}", As: owner},
+	)
+
+	contract.Group("hotdesk",
+		contract.Case{Name: "seed-desk", Path: "/api/hotdesk/devices", As: owner, Capture: map[string]string{"desk": "data.items[0].device_id"}},
+		ext("ext200", "200"),
+		ext("ext300", "300"),
+		contract.Case{Name: "list", Path: "/api/hotdesk/devices", Query: url.Values{"limit": {"10"}}},
+		contract.Case{Name: "show", Path: "/api/hotdesk/devices/{desk}"},
+		contract.Case{Name: "share", Method: "PUT", Path: "/api/hotdesk/devices/{desk}", Body: map[string]any{"logout_time": "18:00"}},
+		contract.Case{Name: "logout", Method: "POST", Path: "/api/hotdesk/devices/{desk}/logout"},
+		contract.Case{Name: "login", Method: "POST", Path: "/api/hotdesk/devices/{desk}/login", Body: map[string]any{"extension_id": "{ext300}"}},
+		contract.Case{
+			Name: "login-not-allowed", Method: "POST", Path: "/api/hotdesk/devices/{desk}/login", Roles: contract.Roles("owner"),
+			Body: map[string]any{"extension_id": "{ext200}"},
+		},
+		contract.Case{Name: "login-restore", Method: "POST", Path: "/api/hotdesk/devices/{desk}/login", As: owner, Body: map[string]any{"extension_id": "{ext300}"}},
+		contract.Case{Name: "settings", Path: "/api/hotdesk/settings"},
+		contract.Case{Name: "settings-set", Method: "PATCH", Path: "/api/hotdesk/settings", Body: map[string]any{"dial_code": "*77*"}},
+		contract.Case{Name: "user", Path: "/api/extensions/{ext300}/hotdesk"},
+		contract.Case{Name: "user-allow", Method: "PATCH", Path: "/api/extensions/{ext300}/hotdesk", Body: map[string]any{"allowed": true}},
+		contract.Case{
+			Name: "user-simple-pin", Method: "PATCH", Path: "/api/extensions/{ext300}/hotdesk", Roles: contract.Roles("owner"),
+			Body: map[string]any{"pin": "0000"},
+		},
+		contract.Case{Name: "unshare-missing", Method: "DELETE", Path: "/api/hotdesk/devices/999999999", Roles: contract.Roles("owner")},
+	)
+}
