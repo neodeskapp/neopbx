@@ -227,7 +227,8 @@ describe('PasswordLinkView', () => {
 		render(PasswordLinkView, {
 			link: {
 				url: 'http://localhost:3376/set-password#example-link-token',
-				expires_at: '2026-12-08T10:00:00.000Z'
+				expires_at: '2026-12-08T10:00:00.000Z',
+				mail_queued: false
 			},
 			name: 'Noah Wolf'
 		});
@@ -235,5 +236,19 @@ describe('PasswordLinkView', () => {
 		expect(screen.getByText(/Noah Wolf sets a password with this link/)).toBeInTheDocument();
 		expect(screen.getByText('http://localhost:3376/set-password#example-link-token')).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: /Copy/ })).toBeInTheDocument();
+	});
+
+	test('says where the link went when it was mailed too', () => {
+		render(PasswordLinkView, {
+			link: {
+				url: 'http://localhost:3376/set-password#example-link-token',
+				expires_at: '2026-12-08T10:00:00.000Z',
+				mail_queued: true
+			},
+			name: 'Noah Wolf',
+			email: 'noah.wolf@fernhill.example'
+		});
+		expect(screen.getByText('The link also went to noah.wolf@fernhill.example by mail.')).toBeInTheDocument();
+		expect(screen.queryByText('Copy the link now. It is not shown again.')).toBeNull();
 	});
 });

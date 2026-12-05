@@ -59,6 +59,7 @@
 	import DangerZone from '#lib/ui/DangerZone.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
+	import { signInMethod } from '#lib/identity/identity.ts';
 	import FormStatus from '#lib/ui/FormStatus.svelte';
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
@@ -183,7 +184,8 @@
 		if (!user) return;
 		busy = 'link';
 		try {
-			passwordLink = await createPasswordLink(user.id);
+			// An account with an address gets the link by mail too, when the server can send mail
+			passwordLink = await createPasswordLink(user.id, !!user.email);
 		} catch (err) {
 			failed(err, t('users.action_failed'));
 		} finally {
@@ -303,6 +305,10 @@
 					{ label: t('users.username'), value: user.username },
 					{ label: t('users.email'), value: user.email },
 					{ label: t('users.col_status'), value: statusFact },
+					{
+						label: t('identity.signs_in_with'),
+						value: t(signInMethod(user).key, signInMethod(user).values)
+					},
 					{ label: t('users.col_second_factor'), value: factorFact },
 					{
 						label: t('users.password'),
@@ -596,7 +602,7 @@
 			title={t('users.password_link_title')}
 			onclose={() => (passwordLink = null)}
 		>
-			<PasswordLinkView link={passwordLink} name={user.display_name} />
+			<PasswordLinkView link={passwordLink} name={user.display_name} email={user.email} />
 			{#snippet footer()}
 				<Button variant="primary" onclick={() => (passwordLink = null)}>{t('users.done')}</Button>
 			{/snippet}

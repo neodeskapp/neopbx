@@ -13,12 +13,15 @@ type listener struct {
 	setting string
 }
 
-// startListeners are the ports of this start: the server's listener and
+// startListeners are the ports of this start: the server's listeners and
 // the TCP ports Asterisk takes on the same machine (SIP over TCP and TLS,
 // its HTTP server for ARI), from the settings. With NEOPBX_ASTERISK off
 // only the server's own.
 func startListeners(cfg *config.Config) []listener {
 	out := []listener{{cfg.Port, "NEOPBX_PORT (the console, the API and the web caller)"}}
+	if cfg.HTTPS {
+		out = append(out, listener{cfg.HTTPSPort, "NEOPBX_HTTPS_PORT (HTTPS)"}, listener{cfg.HTTPPort, "NEOPBX_HTTP_PORT (ACME and the redirect to HTTPS)"})
+	}
 	if !cfg.Asterisk {
 		return out
 	}

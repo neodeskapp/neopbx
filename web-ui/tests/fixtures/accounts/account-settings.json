@@ -11,6 +11,8 @@
 		"login_lockout_seconds": 900,
 		"address_max_failures": 30,
 		"console_allow_from": [],
-		"your_address": "127.0.0.1"
+		"your_address": "127.0.0.1",
+		"passkey_sign_in": true,
+		"public_url": ""
 	}
 }

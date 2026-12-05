@@ -27,13 +27,17 @@ CI builds once this way for both runs. Leave it out for screenshots of a product
 .github/test-stack/up.sh start main /tmp/neopbx-bin       # prints http://127.0.0.1:<port>
 .github/test-stack/up.sh url main
 .github/test-stack/up.sh secrets main                     # the secrets folder
+.github/test-stack/up.sh mail main                        # the folder its mails go to
 .github/test-stack/up.sh logs main                        # the end of the logs, without secrets
 .github/test-stack/up.sh stop main                        # stops it and removes its data
 ```
 
 Each instance has a name (lower-case letters, digits and dashes) and a folder
-`${RUNNER_TEMP:-$TMPDIR}/neopbx-stack-<name>` with `data/`, `secrets/` (mode 0700), `logs/`, `env`
-(the server's settings) and `url`. Settings after the binary folder go to the server:
+`${RUNNER_TEMP:-$TMPDIR}/neopbx-stack-<name>` with `data/`, `secrets/` (mode 0700), `mail/` (mode
+0700), `logs/`, `env` (the server's settings) and `url`. Every instance runs with
+`NEOPBX_MAIL_SINK_DIR` set to its `mail/` folder: each mail the server sends is a JSON file there,
+and nothing goes to a mail server. `NEOPBX_PUBLIC_URL` is the instance's own address, so "Forgot
+password" can build its links. Settings after the binary folder go to the server:
 
 ```sh
 .github/test-stack/up.sh start idle /tmp/neopbx-bin NEOPBX_SESSION_IDLE_SECONDS=10
@@ -46,6 +50,7 @@ Environment of `start`:
 | `STACK_DB=postgres`       | PostgreSQL 17 in a container `neopbx-<name>-pg` instead of SQLite; `stop` removes it    |
 | `STACK_SEED=0`            | No seed: a new server, for the first-run setup                                          |
 | `STACK_SESSION_LIMIT=off` | 1000 sessions per account instead of 10, for suites that sign one account in many times |
+| `FAKEIDP_BROWSER_URL`     | The address browsers reach the fake provider at when a proxy is in front of it, such as a dev instance on a tailnet |
 
 Every instance runs with the rate limits and the per-address failure limit raised, because the
 suites send everything from one address. The account lockout keeps its default (10 failures).
@@ -69,7 +74,9 @@ database without accounts; `devseed seed DIR` then runs every step once and writ
 | `e2e_second_factor` (Ada Kim)    | user, signs in with TOTP         | Support     |
 | `e2e_lockout` (Pia Krause)       | user, locked by the lockout test | Accounting  |
 
-All of them share one password. Seven colleagues without a password (one of them disabled) fill
+All of them share one password and have an address at `fernhill.example`. The seed also saves
+mail settings for the made-up mail server `smtp.fernhill.example`, so the server writes every mail
+into the folder. Seven colleagues without a password (one of them disabled) fill
 the lists, and `m.hoffmann` has an expired password link. The departments are Fernhill IT (the
 default), Support, Sales and Accounting. The people are invented.
 
@@ -81,8 +88,23 @@ The secrets folder holds:
 | `second_factor_totp_secret`    | The TOTP secret of `e2e_second_factor`, base32                                             |
 | `second_factor_recovery_codes` | Its eight recovery codes, one per line                                                     |
 | `expired_password_link`        | The token of the expired link                                                              |
+| `fake_idp_client_secret`       | The client secret the fake OpenID Connect provider takes                                   |
+| `fake_ldap_password`           | The password of the fake directory's people and its service account                       |
+| `fake_ldap_ca.pem`             | The fake directory's certificate                                                           |
 
 Nothing prints them. Don't copy them into the repository, an issue or a screenshot.
+
+### The fake identity provider and directory
+
+A seeded instance also runs `devseed fake-idp` on two free ports of 127.0.0.1: an OpenID Connect
+provider and an LDAP directory with StartTLS (`internal/fakeoidc`, `internal/fakeldap`). The seed
+step `identity` points the provider **Fernhill Login** and the directory settings at them, with
+127.0.0.1 as their allowed network; `idp_url` in the instance's folder holds the provider's
+address and `stop` ends it. The provider's sign-in page has a button per invented person:
+Nora Vogel (group `fernhill-support-leads`, so manager in Support) and Emil Hartmann. The
+directory knows `lena.richter` (group `reception`, so receptionist) and `paul.schmitt`, with the
+password in `fake_ldap_password`. Without `devseed fake-idp` the step seeds the same settings,
+switched off. `web-ui/e2e/identity` signs them in.
 
 ## Browser tests
 
@@ -105,7 +127,8 @@ npx playwright test --project chromium
   `e2e/.auth/<role>.json`; a test picks one with `test.use({ role: 'manager' })`, or
   `role: 'anonymous'` for a page without a session.
 - `e2e/stack.ts` has what tests need besides the browser: an API session, accounts and password
-  links made as the owner, TOTP codes (a code works once, so `freshTotp` waits for the next one).
+  links made as the owner, TOTP codes (a code works once, so `freshTotp` waits for the next one),
+  and `readMails()`, the mails of the instance from the folder next to `E2E_SECRETS_DIR`.
 - `expectNoAxeViolations(page)` from `e2e/fixtures.ts` runs axe with the WCAG 2.2 AA rules; every
   page a test opens is checked with it. Every test also fails on a console error, a failed request
   or an HTTP error, unless it allows the pattern (`test.use({ allowProblems: /.../ })`).

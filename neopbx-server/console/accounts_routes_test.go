@@ -34,6 +34,12 @@ var publicRoutes = map[string]bool{
 	"POST /api/auth/logout":                 true,
 	"GET /api/auth/password-links/{token}":  true,
 	"POST /api/auth/password-links/{token}": true,
+	"GET /api/auth/sign-in-options":         true,
+	"GET /api/auth/oidc/{id}/start":         true,
+	"GET /api/auth/oidc/callback":           true,
+	"POST /api/auth/password-reset":         true,
+	"POST /api/auth/passkey/options":        true,
+	"POST /api/auth/passkey":                true,
 	// Desk phones fetch their files with their URL, user agent and
 	// certificate, not a sign-in (docs/provisioning.md)
 	"GET /provisioning/{id}/{token}/{file}": true,

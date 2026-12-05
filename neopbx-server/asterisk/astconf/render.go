@@ -240,6 +240,12 @@ func renderPJSIP(cfg Config) *confWriter {
 	// does the address count. Asterisk sorts its identifiers when their
 	// modules load, so a change here takes a restart.
 	w.set("endpoint_identifier_order", "username,ip")
+	if s.TLSCertID != "" {
+		w.blank()
+		w.comment("The TLS transport's certificate. A new one changes this line, and the",
+			"reload of res_pjsip reads the certificate and key files again.",
+			"sha256 "+s.TLSCertID)
+	}
 	w.blank()
 	w.directive("include", FilePJSIPTransport)
 	w.directive("include", FilePJSIPDevices)

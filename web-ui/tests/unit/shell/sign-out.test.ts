@@ -38,6 +38,14 @@ describe('sign-out', () => {
 		expect(location.assign).toHaveBeenCalledWith('/login');
 	});
 
+	test('a session from a provider that signs out there too goes on to the provider', async () => {
+		logout.mockImplementation(
+			async () => ({ provider_sign_out_url: 'https://login.fernhill.example/logout' }) as never
+		);
+		await signOut();
+		expect(location.assign).toHaveBeenCalledWith('https://login.fernhill.example/logout');
+	});
+
 	test('nothing happens when the question is answered no', async () => {
 		answer.ok = false;
 		await signOut();

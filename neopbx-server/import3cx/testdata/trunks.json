@@ -1,0 +1,30 @@
+{
+  "value": [
+    {
+      "Id": 7,
+      "Number": "0900",
+      "ExternalNumber": "+49 30 23125003",
+      "AuthID": "fernhill-registration",
+      "SeparateAuthId": "fernhill-digest",
+      "UseSeparateAuthId": true,
+      "AuthPassword": {"Concealed": false, "Value": "synthetic-trunk-marker"},
+      "Gateway": {
+        "Name": "Fernhill SIP",
+        "TemplateFilename": "fernhill.pv.xml",
+        "Type": "Provider",
+        "Host": "sip.fernhill.example",
+        "Port": 5061,
+        "RequireRegistrationFor": "InOutCalls",
+        "Codecs": ["PCMA", "PCMU"]
+      },
+      "DidNumbers": ["+49 30 23125003"],
+      "RoutingRules": [{"RuleName": "Fernhill main", "Condition": "BasedOnDID", "Data": "+49 30 23125003", "OfficeHoursDestination": {"To": "Queue", "Number": "0400"}}]
+    },
+    {
+      "Id": 8,
+      "Number": "0901",
+      "AuthPassword": {"Concealed": true, "Value": "synthetic-concealed-marker"},
+      "Gateway": {"Host": "second.fernhill.example", "Port": "not-an-integer"}
+    }
+  ]
+}

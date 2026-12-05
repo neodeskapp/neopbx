@@ -7,8 +7,11 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/branding"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/certificates"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/departments"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/identity"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/languages"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/mailsettings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/me"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/pbx"
 	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
@@ -37,6 +40,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service)
 	}
 	brand := newBranding(d)
 	signin.Register(d, a)
+	certificates.Register(d, a)
 	shell.Register(d, a, brand)
 	settings.Register(d, a, brand)
 	users.Register(d, a)
@@ -44,6 +48,8 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service)
 	roles.Register(d, a)
 	tokens.Register(d, a)
 	me.Register(d, a)
+	identity.Register(d, a)
+	mailsettings.Register(d, a)
 	provroutes.Register(d, a, phones)
 }
 

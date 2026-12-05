@@ -187,9 +187,10 @@ With `client_certificates = require`, a phone of a vendor with a known authority
 The phone-facing routes are on the server's own listener. A listener that also serves browsers must
 not ask for client certificates (a browser would offer the person's own), so the check needs a
 listener of its own: `provisioning.TLSConfig` makes its `tls.Config` (the client certificate is
-asked for and checked by the handler, TLS 1.2 or later). That listener comes with the server's
-certificate handling, which is not on main yet; until then the rule sees no certificates and the
-other rules hold. Behind a reverse proxy the proxy ends TLS and NeoPBX sees no certificate either.
+asked for and checked by the handler, TLS 1.2 or later), to be laid over the certificate part's
+`certs.ServerTLSConfig`. The listener itself is not wired into the server yet; until it is, the rule
+sees no certificates and the other rules hold. Behind a reverse proxy the proxy ends TLS and NeoPBX
+sees no certificate either.
 
 ## Resync and reboot
 

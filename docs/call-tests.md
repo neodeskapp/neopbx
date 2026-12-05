@@ -59,6 +59,7 @@ go test -tags calls ./carriersim/ ./phonefarm/                 # the simulator, 
 go test -tags calls ./provisioning/                            # desk phones provisioned and registered
 go test -tags asterisk ./asterisk/...                          # ARI integration, the config writer
 go test -tags asterisk -run TestRealAsterisk ./pbx/             # the server's link to Asterisk
+go test -tags asterisk ./certs/certtest/                       # ACME against Pebble, SIP over TLS
 ```
 
 `NEOPBX_ASTERISK_IMAGE` names another image. The tests use Docker's Unix socket (`DOCKER_HOST`
