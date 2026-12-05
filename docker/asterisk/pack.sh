@@ -85,7 +85,7 @@ or with curl, by its SHA-256:
   echo "$source_sum  $source_name" | sha256sum -c
 
 A workflow run that built this tarball also keeps the file as the artifact
-neopbx-asterisk-$ref-source next to the tarballs.
+neopbx-asterisk-$ref-source-$arch next to the tarball.
 
 share/neopbx/sources.txt lists every program and library file here with its
 SHA-256, its sources and its licence. The licence texts are in
