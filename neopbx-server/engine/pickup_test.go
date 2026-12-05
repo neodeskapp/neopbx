@@ -20,9 +20,9 @@ type pickupOffice struct {
 func newPickupOffice(t *testing.T, change ...func(*Config)) *pickupOffice {
 	h := newHarness(t, append([]func(*Config){func(c *Config) { c.Pickup.Code = "*20*" }}, change...)...)
 	o := &pickupOffice{harness: h}
-	add := func(id, ext, name, dept string) User {
-		u := User{ID: id, Extension: ext, Name: name, DepartmentID: dept}
-		h.dir.AddUser(u)
+	add := func(id, ext, name, dept string) Extension {
+		u := Extension{ID: id, Number: ext, Name: name, DepartmentID: dept}
+		h.dir.AddExtension(u)
 		return u
 	}
 	o.a1 = h.device(add("alice", "201", "Alice", "d1"), "a1", fake.Behaviour{})
@@ -54,7 +54,7 @@ func TestDirectedPickupTakesTheCallThatRingsAtTheExtension(t *testing.T) {
 		t.Fatalf("live calls %+v", live)
 	}
 	rec := o.call("c1")
-	if rec.AnsweredBy == nil || rec.AnsweredBy.UserID != "carol" || rec.AnsweredBy.Extension != "203" {
+	if rec.AnsweredBy == nil || rec.AnsweredBy.ExtensionID != "carol" || rec.AnsweredBy.Extension != "203" {
 		t.Errorf("answered by %+v", rec.AnsweredBy)
 	}
 	if l := o.legResult(rec, "b1"); l.Result != LegAnsweredElsewhere || l.Cause != asterisk.CauseAnsweredElsewhere {
@@ -66,10 +66,10 @@ func TestDirectedPickupTakesTheCallThatRingsAtTheExtension(t *testing.T) {
 			picked = &rec.Legs[i]
 		}
 	}
-	if picked == nil || picked.DeviceID != "c1" || picked.UserID != "carol" || picked.AnsweredAt.IsZero() {
+	if picked == nil || picked.DeviceID != "c1" || picked.ExtensionID != "carol" || picked.AnsweredAt.IsZero() {
 		t.Fatalf("no pickup leg for carol's phone: %+v", rec.Legs)
 	}
-	if len(rec.Segments) < 2 || rec.Segments[0].Kind != "ring" || rec.Segments[0].Result != "picked_up" || rec.Segments[1].Kind != "talk" || rec.Segments[1].UserID != "carol" {
+	if len(rec.Segments) < 2 || rec.Segments[0].Kind != "ring" || rec.Segments[0].Result != "picked_up" || rec.Segments[1].Kind != "talk" || rec.Segments[1].ExtensionID != "carol" {
 		t.Errorf("segments %+v", rec.Segments)
 	}
 	if _, ok := o.journal.Get("c2"); ok {
@@ -118,7 +118,7 @@ func TestGroupPickupSkipsExtensionsThePickerMayNotPickUp(t *testing.T) {
 	if !o.b1.Ringing() || o.a1.TalksTo(o.e1) {
 		t.Fatal("a phone of another department picked up the call")
 	}
-	if rec := o.call("c2"); rec.Outcome != OutcomeNothingToPickUp || rec.From.UserID != "erik" {
+	if rec := o.call("c2"); rec.Outcome != OutcomeNothingToPickUp || rec.From.ExtensionID != "erik" {
 		t.Errorf("the pickup's record %+v", rec)
 	}
 	o.a1.HangUp()
@@ -140,7 +140,7 @@ func TestDirectedPickupAcrossDepartmentsIsRefused(t *testing.T) {
 		t.Error("the refused pickup was not hung up")
 	}
 	rec := o.call("c2")
-	if rec.Outcome != OutcomePickupRefused || rec.To.UserID != "bob" || rec.Cause != asterisk.CauseRejected {
+	if rec.Outcome != OutcomePickupRefused || rec.To.ExtensionID != "bob" || rec.Cause != asterisk.CauseRejected {
 		t.Errorf("the pickup's record %+v", rec)
 	}
 	o.a1.HangUp()
@@ -151,7 +151,7 @@ func TestDirectedPickupAcrossDepartmentsIsRefused(t *testing.T) {
 func TestPickupRulesComeFromTheConfig(t *testing.T) {
 	var asked [][2]string
 	o := newPickupOffice(t, func(c *Config) {
-		c.Pickup.Allowed = func(_ context.Context, picker, target User) bool {
+		c.Pickup.Allowed = func(_ context.Context, picker, target Extension) bool {
 			asked = append(asked, [2]string{picker.ID, target.ID})
 			return picker.ID == "erik"
 		}

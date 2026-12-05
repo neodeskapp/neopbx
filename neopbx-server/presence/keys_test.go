@@ -61,7 +61,7 @@ func TestKeysAreCheckedNumberedAndKeptInOrder(t *testing.T) {
 		}
 
 		// A deleted extension leaves its key in place without a target.
-		o.tx(func(tx *store.Tx) error { return o.calls.DeleteExtension(o.ctx, tx, o.ada) })
+		o.tx(func(tx *store.Tx) error { _, err := o.calls.DeleteExtension(o.ctx, tx, o.ada); return err })
 		got, _ = Keys(o.ctx, db, o.dev[o.ben])
 		if len(got) != 5 || got[1].ExtensionID != nil || got[1].Kind != KeyBLF {
 			t.Errorf("after the delete %+v", got)

@@ -81,6 +81,10 @@ func TrunkEndpoint(id string) string { return "trk-" + id }
 // TransportName returns the name of the PJSIP transport for a protocol.
 func TransportName(t Transport) string { return "transport-" + string(t) }
 
+// TransportName6 returns the name of the IPv6 transport for a protocol,
+// "transport-udp6". It exists when System.IPv6Address is set.
+func TransportName6(t Transport) string { return TransportName(t) + "6" }
+
 // Transport is a SIP transport protocol.
 type Transport string
 
@@ -133,6 +137,13 @@ type System struct {
 	UDP Listener
 	TCP Listener
 	TLS Listener
+	// IPv6Address, when set, adds an IPv6 transport next to each enabled
+	// UDP, TCP and TLS listener, bound to this address on the same port:
+	// "::" for every IPv6 address. pjproject needs a transport per
+	// address family. Devices then send audio over IPv6 too. The NAT
+	// settings stay on the IPv4 transports: IPv6 has no NAT. Empty means
+	// SIP and audio over IPv4 only. Trunks stay on IPv4.
+	IPv6Address string
 	// WebSocket adds the "ws" transport for web calling. It runs on
 	// Asterisk's HTTP server (see HTTP); the server proxies it.
 	WebSocket bool

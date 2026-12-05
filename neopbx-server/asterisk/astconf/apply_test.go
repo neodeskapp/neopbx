@@ -112,7 +112,11 @@ func TestApplyFirstWriteAddsEverything(t *testing.T) {
 		wantRestart = append(wantRestart, name)
 	}
 	sort.Strings(wantRestart)
-	if !res.RestartNeeded || !reflect.DeepEqual(res.RestartFiles, wantRestart) {
+	// pjsip.conf reloads, but its endpoint_identifier_order takes effect
+	// only at a start (#126).
+	wantApply := append([]string{FilePJSIP}, wantRestart...)
+	sort.Strings(wantApply)
+	if !res.RestartNeeded || !reflect.DeepEqual(res.RestartFiles, wantApply) {
 		t.Errorf("restart: %v %v", res.RestartNeeded, res.RestartFiles)
 	}
 	var restartOnly []string

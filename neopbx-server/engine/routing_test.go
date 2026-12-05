@@ -20,7 +20,7 @@ import (
 type routingHarness struct {
 	*harness
 	r                  *Routing
-	alice, bob         User
+	alice, bob         Extension
 	a1, a2, b1         *fake.Phone
 	carrierA, carrierB *fake.Phone
 }
@@ -58,10 +58,10 @@ func newRoutingHarness(t *testing.T, change ...func(*Routing)) *routingHarness {
 		fn(r)
 	}
 	h := &routingHarness{harness: newHarness(t, func(c *Config) { c.Routing = StaticRouting{R: r} }), r: r}
-	h.alice = User{ID: "alice", Extension: "201", Name: "Alice", DepartmentID: "d1", OutboundCallerID: "+493023125001"}
-	h.bob = User{ID: "bob", Extension: "202", Name: "Bob", DepartmentID: "d1"}
-	h.dir.AddUser(h.alice)
-	h.dir.AddUser(h.bob)
+	h.alice = Extension{ID: "alice", Number: "201", Name: "Alice", DepartmentID: "d1", OutboundCallerID: "+493023125001"}
+	h.bob = Extension{ID: "bob", Number: "202", Name: "Bob", DepartmentID: "d1"}
+	h.dir.AddExtension(h.alice)
+	h.dir.AddExtension(h.bob)
 	h.a1 = h.device(h.alice, "a1", fake.Behaviour{})
 	h.a2 = h.device(h.alice, "a2", fake.Behaviour{})
 	h.b1 = h.device(h.bob, "b1", fake.Behaviour{})
@@ -92,7 +92,7 @@ func TestInboundCallToADIDRingsTheExtensionsDevices(t *testing.T) {
 	rec := h.call("c1")
 	if rec.Direction != DirectionInbound || rec.DID != "+493023125001" || rec.TrunkID != "1" || rec.DepartmentID != "d1" ||
 		rec.From.Number != "+494066969123" || rec.CallerIDReceived != "04066969123" || rec.Anonymous ||
-		rec.AnsweredBy == nil || rec.AnsweredBy.DeviceID != "a2" || rec.To.UserID != "alice" || rec.Outcome != OutcomeAnswered {
+		rec.AnsweredBy == nil || rec.AnsweredBy.DeviceID != "a2" || rec.To.ExtensionID != "alice" || rec.Outcome != OutcomeAnswered {
 		t.Fatalf("record %+v", rec)
 	}
 	h.assertClean()
@@ -310,7 +310,7 @@ func TestBlockedRefusedAndBarredNumbersNeverReachATrunk(t *testing.T) {
 	h.settle()
 	alice := h.alice
 	alice.OutboundCalls = OutboundNational
-	h.dir.AddUser(alice)
+	h.dir.AddExtension(alice)
 	h.a1.Dial("0044 20 7946 0000")
 	h.settle()
 	for id, want := range map[string]Outcome{"c1": OutcomeBlocked, "c2": OutcomeBlocked, "c3": OutcomeBarred} {
@@ -338,7 +338,7 @@ func TestRewrittenNumbersAreCheckedAgain(t *testing.T) {
 	})
 	alice := h.alice
 	alice.OutboundCalls = OutboundNational
-	h.dir.AddUser(alice)
+	h.dir.AddExtension(alice)
 	ctx := context.Background()
 	// Bob may call everything, Alice only numbers of the country.
 	for _, c := range []struct {
@@ -395,7 +395,7 @@ func TestEmergencyCallFromABarredExtensionTakesTheEmergencyRoute(t *testing.T) {
 	alice := h.alice
 	alice.OutboundCalls = OutboundInternal
 	alice.EmergencyCallerID = "+493023125009"
-	h.dir.AddUser(alice)
+	h.dir.AddExtension(alice)
 	// Carrier B is full: an ordinary call holds its one line.
 	h.carrierB.CallIn("+493023125002", asterisk.Party{Number: "+494066969001"}, map[string]string{"To": "<sip:+493023125002@x>"})
 	h.settle()
@@ -428,7 +428,7 @@ func TestEmergencyCallFromABarredExtensionTakesTheEmergencyRoute(t *testing.T) {
 
 func TestEmergencyCallerIDOfTheDeviceComesFirst(t *testing.T) {
 	h := newRoutingHarness(t)
-	h.dir.AddDevice(Device{ID: "a1", UserID: "alice", Name: "a1", EmergencyCallerID: "+493023125077"})
+	h.dir.AddDevice(Device{ID: "a1", ExtensionID: "alice", Name: "a1", EmergencyCallerID: "+493023125077"})
 	h.a1.Dial("110")
 	h.advance(time.Second)
 	if d := h.carrierA.Dials(); len(d) != 1 || d[0].Number != "110" || d[0].CallerID.Number != "+493023125077" {
@@ -514,7 +514,7 @@ func TestDepartmentRulesAndTrunkAssignments(t *testing.T) {
 		t.Fatalf("all: %+v", d)
 	}
 	d, _ = h.eng.Route(context.Background(), "alice", "", "202", false)
-	if d.Kind != DecideInternal || d.Destination.User.ID != "bob" {
+	if d.Kind != DecideInternal || d.Destination.Extension.ID != "bob" {
 		t.Fatalf("internal: %+v", d)
 	}
 	d, _ = h.eng.Route(context.Background(), "alice", "a1", "112", true)

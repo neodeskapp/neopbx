@@ -207,7 +207,7 @@ func (s *Service) Observe(ev asterisk.Event) {
 
 // MayPickUp is the engine's pickup rule (engine.Pickup.Allowed). It runs
 // in the engine's loop and reads only what the service holds.
-func (s *Service) MayPickUp(_ context.Context, picker, target engine.User) bool {
+func (s *Service) MayPickUp(_ context.Context, picker, target engine.Extension) bool {
 	s.mu.Lock()
 	w := s.world
 	s.mu.Unlock()
@@ -510,9 +510,9 @@ func entries(w *World, statuses map[int64]Status, calls []engine.CallSnapshot, o
 				get(x).ringing++
 			}
 		}
-		parties := []string{c.From.UserID}
+		parties := []string{c.From.ExtensionID}
 		if c.AnsweredBy != nil {
-			parties = append(parties, c.AnsweredBy.UserID)
+			parties = append(parties, c.AnsweredBy.ExtensionID)
 		}
 		for i, p := range parties {
 			x, ok := extID(p)

@@ -338,9 +338,9 @@ func TestEntriesFollowTheCallsAndTheRegistrations(t *testing.T) {
 	online := map[string]bool{"dev-" + dev(o.ben): true, "dev-" + dev(o.mira): true, "dev-" + dev(o.x400): true}
 	calls := []engine.CallSnapshot{
 		// 400 calls Ben, Ben's phone rings.
-		{ID: "c1", State: engine.CallRinging, From: engine.Party{UserID: ext(o.x400)}, Ringing: []string{dev(o.ben)}},
+		{ID: "c1", State: engine.CallRinging, From: engine.Party{ExtensionID: ext(o.x400)}, Ringing: []string{dev(o.ben)}},
 		// Mira talks to someone outside and holds the call.
-		{ID: "c2", State: engine.CallTalking, From: engine.Party{UserID: ext(o.mira)}, AnsweredBy: &engine.Party{TrunkID: "1"}, Held: []string{dev(o.mira)}},
+		{ID: "c2", State: engine.CallTalking, From: engine.Party{ExtensionID: ext(o.mira)}, AnsweredBy: &engine.Party{TrunkID: "1"}, Held: []string{dev(o.mira)}},
 	}
 	got := map[string]Entry{}
 	for _, e := range entries(w, nil, calls, online, nil) {
@@ -356,7 +356,7 @@ func TestEntriesFollowTheCallsAndTheRegistrations(t *testing.T) {
 	check("400", LineCalling, false)
 	check("300", LineOnHold, false)
 	check("201", LineOffline, false)
-	calls[0].State, calls[0].Ringing, calls[0].AnsweredBy = engine.CallTalking, nil, &engine.Party{UserID: ext(o.ben)}
+	calls[0].State, calls[0].Ringing, calls[0].AnsweredBy = engine.CallTalking, nil, &engine.Party{ExtensionID: ext(o.ben)}
 	calls[1].Held = nil
 	got = map[string]Entry{}
 	for _, e := range entries(w, nil, calls, online, nil) {

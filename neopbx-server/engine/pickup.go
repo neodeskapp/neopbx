@@ -23,10 +23,10 @@ type Pickup struct {
 	Code string
 	// Allowed says whether picker may pick up a call that rings at target.
 	// Nil allows extensions of the same department.
-	Allowed func(ctx context.Context, picker, target User) bool
+	Allowed func(ctx context.Context, picker, target Extension) bool
 }
 
-func (p Pickup) allowed(ctx context.Context, picker, target User) bool {
+func (p Pickup) allowed(ctx context.Context, picker, target Extension) bool {
 	if p.Allowed == nil {
 		return picker.DepartmentID != "" && picker.DepartmentID == target.DepartmentID
 	}
@@ -35,7 +35,7 @@ func (p Pickup) allowed(ctx context.Context, picker, target User) bool {
 
 // pickup handles a call c of a device that dialled a pickup code. rest is
 // what follows the code: an extension's number, or nothing.
-func (e *Engine) pickup(c *Call, from User, dialled, rest string) {
+func (e *Engine) pickup(c *Call, from Extension, dialled, rest string) {
 	c.rec.To = Party{Number: dialled}
 	ctx, cancel := e.command()
 	defer cancel()
@@ -44,9 +44,9 @@ func (e *Engine) pickup(c *Call, from User, dialled, rest string) {
 	if rest != "" {
 		dest, err := e.cfg.Directory.ResolveNumber(ctx, rest)
 		if err == nil && dest.Kind == DestinationExtension {
-			c.rec.To = Party{UserID: dest.User.ID, Extension: dest.User.Extension, Name: dest.User.Name, Number: dialled}
-			if t := e.ringingAt(dest.User.ID, from.ID); t != nil {
-				if e.cfg.Pickup.allowed(ctx, from, dest.User) {
+			c.rec.To = Party{ExtensionID: dest.Extension.ID, Extension: dest.Extension.Number, Name: dest.Extension.Name, Number: dialled}
+			if t := e.ringingAt(dest.Extension.ID, from.ID); t != nil {
+				if e.cfg.Pickup.allowed(ctx, from, dest.Extension) {
 					target = t
 				} else {
 					refused = true
@@ -74,7 +74,7 @@ func (e *Engine) ringingAt(userID, pickerID string) *Call {
 			continue
 		}
 		for _, l := range t.legs {
-			if ringingLeg(l) && l.Device.UserID == userID {
+			if ringingLeg(l) && l.Device.ExtensionID == userID {
 				return t
 			}
 		}
@@ -84,20 +84,20 @@ func (e *Engine) ringingAt(userID, pickerID string) *Call {
 
 // groupPickup returns the call that has rung longest at an extension the
 // picker may pick up.
-func (e *Engine) groupPickup(ctx context.Context, picker User) *Call {
+func (e *Engine) groupPickup(ctx context.Context, picker Extension) *Call {
 	decided := map[string]bool{}
 	for _, t := range e.order {
 		if !pickable(t, picker.ID) {
 			continue
 		}
 		for _, l := range t.legs {
-			id := l.Device.UserID
+			id := l.Device.ExtensionID
 			if !ringingLeg(l) || id == "" || id == picker.ID {
 				continue
 			}
 			ok, seen := decided[id]
 			if !seen {
-				target, err := e.cfg.Directory.User(ctx, id)
+				target, err := e.cfg.Directory.Extension(ctx, id)
 				ok = err == nil && e.cfg.Pickup.allowed(ctx, picker, target)
 				decided[id] = ok
 			}
@@ -112,7 +112,7 @@ func (e *Engine) groupPickup(ctx context.Context, picker User) *Call {
 // pickable reports whether a call rings and someone else than the picker
 // made it.
 func pickable(t *Call, pickerID string) bool {
-	return !t.ended && !t.precall && t.state == CallRinging && t.app != nil && t.rec.From.UserID != pickerID
+	return !t.ended && !t.precall && t.state == CallRinging && t.app != nil && t.rec.From.ExtensionID != pickerID
 }
 
 func ringingLeg(l *Leg) bool {
@@ -145,7 +145,7 @@ func (e *Engine) takeOver(c *Call, t *Call) bool {
 	leg.up(e.now())
 	t.syncLeg(leg)
 	t.pickedUp = true
-	t.Logger().Info("picked up", "device", leg.Device.ID, "extension", leg.Device.UserID)
+	t.Logger().Info("picked up", "device", leg.Device.ID, "extension", leg.Device.ExtensionID)
 	t.Connect(leg)
 	return true
 }

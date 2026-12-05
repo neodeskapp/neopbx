@@ -11,15 +11,15 @@ import (
 )
 
 // directory is the engine's directory in memory. The service replaces its
-// whole content after each apply, so the engine knows the same users and
+// whole content after each apply, so the engine knows the same extensions and
 // devices as Asterisk's files.
 type directory struct {
 	data atomic.Pointer[directoryData]
 }
 
 type directoryData struct {
-	users   map[string]engine.User
-	devices map[string]engine.Device
+	extensions map[string]engine.Extension
+	devices    map[string]engine.Device
 }
 
 var _ engine.Directory = (*directory)(nil)
@@ -30,10 +30,10 @@ func newDirectory() *directory {
 	return d
 }
 
-func (d *directory) set(users []engine.User, devices []engine.Device) {
-	next := &directoryData{users: map[string]engine.User{}, devices: map[string]engine.Device{}}
-	for _, u := range users {
-		next.users[u.ID] = u
+func (d *directory) set(extensions []engine.Extension, devices []engine.Device) {
+	next := &directoryData{extensions: map[string]engine.Extension{}, devices: map[string]engine.Device{}}
+	for _, u := range extensions {
+		next.extensions[u.ID] = u
 	}
 	for _, dev := range devices {
 		next.devices[dev.ID] = dev
@@ -42,9 +42,9 @@ func (d *directory) set(users []engine.User, devices []engine.Device) {
 }
 
 func (d *directory) ResolveNumber(_ context.Context, number string) (engine.Destination, error) {
-	for _, u := range d.data.Load().users {
-		if u.Extension == number {
-			return engine.Destination{Kind: engine.DestinationExtension, ID: u.ID, Number: number, User: u}, nil
+	for _, u := range d.data.Load().extensions {
+		if u.Number == number {
+			return engine.Destination{Kind: engine.DestinationExtension, ID: u.ID, Number: number, Extension: u}, nil
 		}
 	}
 	return engine.Destination{}, engine.ErrUnknown
@@ -62,18 +62,18 @@ func (d *directory) DeviceByResource(_ context.Context, resource string) (engine
 	return dev, nil
 }
 
-func (d *directory) User(_ context.Context, id string) (engine.User, error) {
-	u, ok := d.data.Load().users[id]
+func (d *directory) Extension(_ context.Context, id string) (engine.Extension, error) {
+	u, ok := d.data.Load().extensions[id]
 	if !ok {
-		return engine.User{}, engine.ErrUnknown
+		return engine.Extension{}, engine.ErrUnknown
 	}
 	return u, nil
 }
 
-func (d *directory) Devices(_ context.Context, userID string) ([]engine.Device, error) {
+func (d *directory) Devices(_ context.Context, extensionID string) ([]engine.Device, error) {
 	var out []engine.Device
 	for _, dev := range d.data.Load().devices {
-		if dev.UserID == userID {
+		if dev.ExtensionID == extensionID {
 			out = append(out, dev)
 		}
 	}

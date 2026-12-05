@@ -471,6 +471,11 @@ func (c *checker) system(s System) {
 	c.listener("system.udp", s.UDP)
 	c.listener("system.tcp", s.TCP)
 	c.listener("system.tls", s.TLS)
+	if s.IPv6Address != "" {
+		if ip, err := netip.ParseAddr(s.IPv6Address); err != nil || !ip.Is6() || ip.Is4In6() || ip.Zone() != "" {
+			c.add("system.ipv6_address", "must be an IPv6 address")
+		}
+	}
 	if s.TCP.Enabled && s.TLS.Enabled && s.TCP.Port == s.TLS.Port && sameBind(s.TCP.Address, s.TLS.Address) {
 		c.add("system.tls.port", "TCP already listens on %d", s.TLS.Port)
 	}

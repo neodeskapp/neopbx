@@ -20,18 +20,18 @@ import (
 // department with the server's custom state, and every device subscribes
 // only in its own department. Carol's phone says it is a Digium phone, so
 // Asterisk adds the person's presence to her PIDF bodies.
-func office() []calls.User {
-	return []calls.User{
-		{ID: "alice", Extension: "201", Name: "Alice Example", DepartmentID: "d1", Devices: []calls.Device{{ID: "a1"}}},
-		{ID: "bob", Extension: "202", Name: "Bob Example", DepartmentID: "d1", Devices: []calls.Device{{ID: "b1", Mailbox: true}}},
-		{ID: "carol", Extension: "203", Name: "Carol Example", DepartmentID: "d1", Devices: []calls.Device{{ID: "c1", UserAgent: "Digium D65 2.9.13"}}},
-		{ID: "erik", Extension: "301", Name: "Erik Example", DepartmentID: "d2", Devices: []calls.Device{{ID: "e1"}}},
+func office() []calls.Extension {
+	return []calls.Extension{
+		{ID: "alice", Number: "201", Name: "Alice Example", DepartmentID: "d1", Devices: []calls.Device{{ID: "a1"}}},
+		{ID: "bob", Number: "202", Name: "Bob Example", DepartmentID: "d1", Devices: []calls.Device{{ID: "b1", Mailbox: true}}},
+		{ID: "carol", Number: "203", Name: "Carol Example", DepartmentID: "d1", Devices: []calls.Device{{ID: "c1", UserAgent: "Digium D65 2.9.13"}}},
+		{ID: "erik", Number: "301", Name: "Erik Example", DepartmentID: "d2", Devices: []calls.Device{{ID: "e1"}}},
 	}
 }
 
 func startOffice(t *testing.T) *calls.PBX {
 	t.Helper()
-	pbx := calls.Start(t, calls.Setup{Users: office(), Presence: true, Pickup: engine.Pickup{Code: presence.PickupCode}})
+	pbx := calls.Start(t, calls.Setup{Extensions: office(), Presence: true, Pickup: engine.Pickup{Code: presence.PickupCode}})
 	// The server sets every extension's custom state once it connects.
 	ctx := pbx.Context()
 	for _, n := range []string{"201", "202", "203", "301"} {

@@ -16,6 +16,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/me"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/presence"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/roles"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/settings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/shell"
@@ -52,6 +53,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service) {
 	me.Register(d, a)
 	identity.Register(d, a)
 	mailsettings.Register(d, a)
+	prompts.Register(d, d.Media)
 }
 
 // newBranding is the console's appearance over the store, with the

@@ -646,8 +646,8 @@ type part struct{}
 
 func (part) Fill(ctx context.Context, m *Model) error {
 	for _, u := range []struct{ id, ext, name string }{{"alice", "201", "Alice"}, {"bob", "202", "Bob"}} {
-		m.Users = append(m.Users, engine.User{ID: u.id, Extension: u.ext, Name: u.name})
-		m.Devices = append(m.Devices, engine.Device{ID: u.id + "1", UserID: u.id, Name: u.name})
+		m.Extensions = append(m.Extensions, engine.Extension{ID: u.id, Number: u.ext, Name: u.name})
+		m.Devices = append(m.Devices, engine.Device{ID: u.id + "1", ExtensionID: u.id, Name: u.name})
 		m.Asterisk.Devices = append(m.Asterisk.Devices, astconf.Device{
 			ID: u.id + "1", Extension: u.ext, DisplayName: u.name, Password: "test-only-device-password",
 			Transport: astconf.TransportUDP, Codecs: []string{"alaw"},

@@ -9,6 +9,13 @@
 #
 # There is no "latest" tag: it waits for the first release.
 #
+# The same build's server binary, for the native install, goes out as a
+# workflow artifact neopbx-server-<version>-linux-<arch> with a .sha256
+# file and, on main, as the OCI artifact
+# ghcr.io/neodeskapp/neopbx:<version>-linux-<arch> (one blob, whose digest
+# is the binary's SHA-256). Then Native pins writes the digests into
+# install/neopbx.sh.
+#
 # Version Bump dispatches this workflow on main after it pushed the bump
 # commit, so the image carries the version of the commit it was built from.
 # A push to main starts nothing here: the feature commit would carry the
@@ -95,6 +102,42 @@ jobs:
             ${{ github.ref == 'refs/heads/main' &&
                 format('type=registry,ref={0}:buildcache-{1},mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true', env.IMAGE, matrix.arch) || '' }}
 
+      # The binary of the image, for the native install: the same stage
+      # with the same arguments, so it comes from the build above
+      - name: Build the server binary
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: binary
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=local,dest=dist
+          build-args: |
+            COMMIT=${{ steps.meta.outputs.commit }}
+            BUILD_DATE=${{ steps.meta.outputs.date }}
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache-${{ matrix.arch }}
+
+      - name: Name the binary and check that it runs
+        id: binary
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          f=neopbx-server-$VERSION-linux-${{ matrix.arch }}
+          mv dist/neopbx-server "dist/$f"
+          chmod 0755 "dist/$f"
+          "dist/$f" version | grep -qx "neopbx-server $VERSION (.*)"
+          (cd dist && sha256sum "$f" > "$f.sha256")
+          echo "name=$f" >> "$GITHUB_OUTPUT"
+          ls -l dist
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ steps.binary.outputs.name }}
+          path: |
+            dist/${{ steps.binary.outputs.name }}
+            dist/${{ steps.binary.outputs.name }}.sha256
+          if-no-files-found: error
+
       - name: Keep the digest
         if: github.ref == 'refs/heads/main'
         env:
@@ -117,10 +160,14 @@ jobs:
     name: publish the image
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: write
+      actions: write
+    env:
+      ORAS_VERSION: 1.3.6
+      ORAS_SHA256: 66fb0ad7206f3f6fa77ed5b552049d364ccf4b50b1684554f731f76302b52ca0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -152,6 +199,50 @@ jobs:
           docker buildx imagetools inspect "$IMAGE:$version"
           {
             echo "Published $IMAGE:$version (also dev and sha-$commit)."
-            echo ""
-            echo "The package is private until the first release; docs/install.md says how to install from it."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: neopbx-server-*-linux-*
+          path: ${{ runner.temp }}/binaries
+          merge-multiple: true
+
+      - name: Install oras
+        run: |
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/oras.tar.gz" \
+            "https://github.com/oras-project/oras/releases/download/v$ORAS_VERSION/oras_${ORAS_VERSION}_linux_amd64.tar.gz"
+          echo "$ORAS_SHA256  $RUNNER_TEMP/oras.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/oras.tar.gz" -C "$RUNNER_TEMP/bin" oras
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      # One blob per binary, so the registry's digest is the file's SHA-256,
+      # which install/neopbx.sh pins and checks after the download
+      - name: Publish the server binaries for the native install
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          cd "$RUNNER_TEMP/binaries"
+          for arch in amd64 arm64; do
+            f=neopbx-server-$version-linux-$arch
+            sha256sum -c "$f.sha256"
+            oras push "$IMAGE:$version-linux-$arch" \
+              --artifact-type application/vnd.neopbx.server.binary.v1 \
+              --annotation "org.opencontainers.image.source=https://github.com/neodeskapp/neopbx" \
+              --annotation "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --annotation "org.opencontainers.image.version=$version" \
+              --annotation "org.opencontainers.image.description=The NeoPBX server $version for linux/$arch; its source is the commit it names" \
+              "$f:application/octet-stream"
+            got=$(oras manifest fetch "$IMAGE:$version-linux-$arch" | jq -r '[.layers[] | .digest] | join(" ")')
+            want=sha256:$(cut -d' ' -f1 "$f.sha256")
+            if [ "$got" != "$want" ]; then
+              echo "$IMAGE:$version-linux-$arch holds $got, the binary is $want"
+              exit 1
+            fi
+            echo "Published $IMAGE:$version-linux-$arch ($want)" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Pin the new build in install/neopbx.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run native-pins.yml --ref main

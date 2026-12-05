@@ -393,6 +393,12 @@ func TestCodecs(t *testing.T) {
 	must(t, out.HearsOnly(ctx, bob.Tone()))
 	must(t, in.HearsOnly(ctx, alice.Tone()))
 
+	erin := f.Phone("erin", phonefarm.Codecs(phonefarm.G722, phonefarm.PCMU))
+	frank := f.Phone("frank", phonefarm.Codecs(phonefarm.G722))
+	out, in = connect(t, ctx, erin, frank)
+	must(t, out.HearsOnly(ctx, frank.Tone()))
+	must(t, in.HearsOnly(ctx, erin.Tone()))
+
 	carol := f.Phone("carol", phonefarm.Codecs(phonefarm.PCMU))
 	dave := f.Phone("dave", phonefarm.Codecs(phonefarm.PCMA))
 	c, err := carol.Dial(ctx, dave.URI())
@@ -491,4 +497,41 @@ func TestRefreshRenewsASubscriptionInItsDialog(t *testing.T) {
 		t.Errorf("the refresh was no SUBSCRIBE inside the dialog: To tags %q", tags)
 	}
 	must(t, sub.Unsubscribe(ctx))
+}
+
+// SDES-SRTP (#5): two phones set to SRTP agree on keys in SDP, and the
+// audio goes both ways encrypted. A phone that speaks only plain RTP and
+// one set to SRTP refuse each other with 488.
+func TestSDESSRTP(t *testing.T) {
+	t.Parallel()
+	f := phonefarm.New(t)
+	ctx := f.Context()
+	secure := func(c *phonefarm.Config) { c.Media = phonefarm.SDESSRTP }
+	alice := f.Phone("alice", phonefarm.Configure(secure))
+	bob := f.Phone("bob", phonefarm.Configure(secure))
+	out, in := connect(t, ctx, alice, bob)
+	must(t, out.HearsOnly(ctx, bob.Tone()))
+	must(t, in.HearsOnly(ctx, alice.Tone()))
+	if !strings.Contains(alice.Log(), "RTP/SAVP") || !strings.Contains(alice.Log(), "a=crypto:1 AES_CM_128_HMAC_SHA1_80 inline:") {
+		t.Error("alice's INVITE carries no SDES offer")
+	}
+	must(t, out.Hold(ctx))
+	must(t, out.Resume(ctx))
+	must(t, out.HearsOnly(ctx, bob.Tone()))
+	must(t, out.SendDTMF(ctx, "5"))
+	must(t, in.WaitDTMF(ctx, "5"))
+	must(t, out.Hangup(ctx))
+	must(t, in.WaitEnded(ctx))
+
+	plain := f.Phone("carol")
+	call, err := plain.Dial(ctx, alice.URI())
+	must(t, err)
+	if code, err := call.WaitFailed(ctx); err != nil || code != 488 {
+		t.Errorf("plain RTP to an SRTP phone: %d, %v", code, err)
+	}
+	call, err = alice.Dial(ctx, plain.URI())
+	must(t, err)
+	if code, err := call.WaitFailed(ctx); err != nil || code != 488 {
+		t.Errorf("SRTP to a plain RTP phone: %d, %v", code, err)
+	}
 }
