@@ -384,8 +384,11 @@ func (p *Phone) handleInvite(req *sip.Request, tx sip.ServerTransaction) {
 	c.target = req.Contact().Address
 	c.state = Incoming
 	c.replaces = replaced
-	p.addCall(c)
+	// 100 Trying goes out before the call is listed: sipgo's dialog
+	// session does not take two responses at once, and a listed call can
+	// be rejected at once by a phone that closes.
 	_ = ss.Respond(sip.StatusTrying, "Trying", nil)
+	p.addCall(c)
 	from := req.From()
 	c.logf("incoming from %q <%s>", from.DisplayName, from.Address.String())
 
