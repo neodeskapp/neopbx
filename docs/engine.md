@@ -273,6 +273,10 @@ func (a *announce) Leave(c *engine.Call)              {}
 The engine ends the call itself when the caller hangs up and the application did not, so a
 forgotten case leaves nothing behind.
 
+Prompts are played through a `prompts.Player`, which picks the language and the prompt set and
+speaks numbers, dates and durations; `Player.Announce` is the announcement above, made from
+prompts ([prompts.md](prompts.md#playing-prompts)).
+
 ## Testing against the fake
 
 `asterisk/fake` is an Asterisk in memory on a manual clock. A test adds phones at endpoints and

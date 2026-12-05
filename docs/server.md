@@ -27,6 +27,7 @@ migration, a setting or an environment variable.
 | `console/jobs`, `console/housekeeping` | Background jobs and the deletion of old rows |
 | `pbx` | The link to Asterisk: writes its configuration, keeps the ARI connection, runs the call engine, restarts Asterisk on request ([pbx-link.md](pbx-link.md)) |
 | `asterisk`, `asterisk/ari`, `asterisk/astconf`, `asterisk/fake`, `engine` | The port to Asterisk, the configuration writer and the call engine ([engine.md](engine.md), [asterisk-config.md](asterisk-config.md)) |
+| `prompts`, `prompts/say`, `prompts/pack`, `console/media`, `audio`, `cmd/soundpack` | The prompt catalogue, the rules for speaking numbers and dates, sound packs, the media folder Asterisk plays from, audio formats and loudness, the sound pack build ([prompts.md](prompts.md)) |
 | `events` | The in-process event bus |
 | `metrics` | Prometheus metrics, nil-safe recorders |
 | `logging`, `reload`, `timesync`, `serverzone`, `humanize`, `money`, `exportfile`, `gate` | Generic helpers |
@@ -62,7 +63,9 @@ Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit 
 6. The data folder is made (0750) whatever the database is, the store opened and migrated. A
    warning names the data folder or the SQLite file when other accounts can open it.
 7. The configuration is read again with the saved settings, which win over the environment.
-8. The secret, the language files, the web app, the metrics, the event bus, the jobs, the clock check.
+8. The secret, the language files, the web app, the metrics, the event bus, the jobs, the clock check,
+   the prompt catalogue and the media folder: sound packs installed, recordings loaded, music on
+   hold set up ([prompts.md](prompts.md)). A media folder that cannot be made ends the start.
 9. The link to Asterisk starts in the background (package `pbx`, [pbx-link.md](pbx-link.md)): the
    first apply of Asterisk's configuration, the ARI connection with retries, the call engine. Only
    an ARI password file that cannot be read or made stops the start.
