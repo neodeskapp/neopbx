@@ -6,6 +6,15 @@
     "direction": "ltr"
   },
   "api_errors": {
-    "not_found": "Diese Adresse gibt es nicht."
+    "not_found": "Diese Adresse gibt es nicht.",
+    "pbx_asterisk_not_running": "Asterisk antwortet nicht auf seinem Steuer-Socket. Prüfe, ob es läuft.",
+    "pbx_asterisk_off": "Dieser Server läuft ohne Asterisk.",
+    "pbx_busy": "Die Anfrage endete, bevor die Konfiguration angewendet wurde. Versuch es noch einmal.",
+    "pbx_config_invalid": "Die Einstellungen ergeben keine gültige Asterisk-Konfiguration. Es wurde nichts geschrieben.",
+    "pbx_invalid_when": "Gib an, wann neu gestartet werden soll: idle oder now.",
+    "pbx_reload_failed": "Die Konfiguration wurde geschrieben, aber Asterisk hat sie nicht vollständig neu geladen.",
+    "pbx_restart_failed": "Asterisk hat den Neustart nicht angenommen.",
+    "pbx_source_failed": "Die Daten des Servers konnten nicht gelesen werden, deshalb wurde die Konfiguration von Asterisk nicht geschrieben.",
+    "pbx_write_failed": "Die Konfigurationsdateien von Asterisk konnten nicht geschrieben werden. Die alten Dateien bleiben bestehen."
   }
 }
