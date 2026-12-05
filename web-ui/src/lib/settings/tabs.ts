@@ -22,6 +22,7 @@ export const TABS = [
 	'sso',
 	'directory',
 	'mail',
+	'fax',
 	'backups'
 ] as const;
 export type TabId = (typeof TABS)[number];
@@ -36,6 +37,7 @@ export const TAB_NEED: Readonly<Record<TabId, string>> = {
 	sso: 'integration.view',
 	directory: 'integration.view',
 	mail: 'server.config',
+	fax: 'server.config',
 	backups: 'backup.view'
 };
 
@@ -52,6 +54,7 @@ export const TAB_TITLE: Readonly<Record<TabId, string>> = {
 	sso: 'settings.tab_sso',
 	directory: 'settings.tab_directory',
 	mail: 'settings.tab_mail',
+	fax: 'settings.tab_fax',
 	backups: 'settings.tab_backups'
 };
 
@@ -64,6 +67,7 @@ const TAB_DESC: Readonly<Record<TabId, string>> = {
 	sso: 'settings.page.sso_desc',
 	directory: 'settings.page.directory_desc',
 	mail: 'settings.page.mail_desc',
+	fax: 'settings.page.fax_desc',
 	backups: 'settings.page.backups_desc'
 };
 

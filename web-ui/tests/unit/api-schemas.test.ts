@@ -13,6 +13,16 @@ import { AccountSettings } from '../../src/lib/api/accountSettings.ts';
 import { AuditEntry, AuditPage } from '../../src/lib/api/audit.ts';
 import { Bootstrap, NavPage, NavSection, PanelAccess } from '../../src/lib/api/console.ts';
 import { Department, DepartmentPage, Member, MemberPage, MemberSet } from '../../src/lib/api/departments.ts';
+import {
+	Fax,
+	FaxBox,
+	FaxBoxPage,
+	FaxDetection,
+	FaxDetectionPage,
+	FaxLimits,
+	FaxPage,
+	FaxSettings
+} from '../../src/lib/api/fax.ts';
 import { ImpersonationStatus } from '../../src/lib/api/impersonation.ts';
 import { Me, PasswordChanged, RecoveryCodes, StepUp, TotpStart } from '../../src/lib/api/me.ts';
 import {
@@ -232,7 +242,15 @@ const PAIRS: [string, unknown, string][] = [
 	['PagingGroupPage', PagingGroupPage, 'PagingGroupPage'],
 	['IntercomSettings', IntercomSettings, 'IntercomSettings'],
 	['ExtensionChoice', ExtensionChoice, 'Extension'],
-	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials']
+	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials'],
+	['FaxBox', FaxBox, 'FaxBox'],
+	['FaxBoxPage', FaxBoxPage, 'FaxBoxPage'],
+	['Fax', Fax, 'Fax'],
+	['FaxPage', FaxPage, 'FaxPage'],
+	['FaxLimits', FaxLimits, 'FaxLimits'],
+	['FaxDetection', FaxDetection, 'FaxDetection'],
+	['FaxDetectionPage', FaxDetectionPage, 'FaxDetectionPage'],
+	['FaxSettings', FaxSettings, 'FaxSettings']
 ];
 
 describe('the console schemas against openapi.json', () => {
