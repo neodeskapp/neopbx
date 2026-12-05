@@ -22,7 +22,7 @@ neopbx trunks create --name NAME [flags]
 | `--password-stdin` | read the password from standard input (its first line), so it stays out of the command line |
 | `--password-fd N` | read the password from the open file descriptor N, 3 or higher (its first line) |
 | `--password PASSWORD` | the SIP password |
-| `--settings JSON` | a generic trunk's fields as JSON: mode, host, port, username, caller_id_mode and more |
+| `--settings JSON` | a generic trunk's fields as JSON: mode, host, port, username, auth_username, from_domain, outbound_proxy, caller_id_mode, number_format, inbound_source and more |
 | `--main-number MAIN_NUMBER` | the number (E.164) presented when an extension's own may not be |
 | `--call-limit N` | calls at once; 0 for no limit |
 | `--inbound` | false refuses calls from the provider |
@@ -34,6 +34,7 @@ Needs the permission trunk.edit; changes something, so the token needs read and 
 
 ```sh
 neopbx trunks create --name Plusnet --template plusnet-ipfonie-extended --inputs '{"login":"3023125"}' --password-stdin --numbers +493023125000
+neopbx trunks create --name Carrier --template generic --settings '{"mode":"register","host":"sip.example.net","outbound_proxy":"proxy01.example.net","username":"3023125000","from_domain":"sip.example.net"}' --password-fd 3 --numbers +493023125000 3<password.txt
 ```
 
 ### neopbx trunks delete
@@ -192,7 +193,7 @@ neopbx trunks update <id> [flags]
 | `--password-stdin` | read the password from standard input (its first line), so it stays out of the command line |
 | `--password-fd N` | read the password from the open file descriptor N, 3 or higher (its first line) |
 | `--password PASSWORD` | the SIP password |
-| `--settings JSON` | a generic trunk's fields as JSON: mode, host, port, username, caller_id_mode and more |
+| `--settings JSON` | a generic trunk's fields as JSON: mode, host, port, username, auth_username, from_domain, outbound_proxy, caller_id_mode, number_format, inbound_source and more |
 | `--main-number MAIN_NUMBER` | the number (E.164) presented when an extension's own may not be |
 | `--call-limit N` | calls at once; 0 for no limit |
 | `--inbound` | false refuses calls from the provider |

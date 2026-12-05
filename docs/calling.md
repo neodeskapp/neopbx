@@ -130,6 +130,13 @@ dests.Register("queue", engine.ResolverFunc(func(c *engine.Call, ref engine.Ref)
 - A trunk is made from a provider template (`template_id`, `variant`, `transport`, the inputs the
   template's fields name) or by hand as `generic` (`settings`). Its password is sealed like a
   device's and never answered (`has_password`).
+- A generic trunk's `settings` hold what a provider without a template needs: the registrar or
+  peer (`mode`, `host`, `port`), an `outbound_proxy` (and `outbound_proxy_port`) for a registrar
+  that is a SIP domain reached through a proxy, the login (`username`, `auth_username`,
+  `from_user`, `from_domain`), how the caller's number goes out (`caller_id_mode`: `from`, `pai`
+  or `ppi`; `number_format`), and where the dialled number arrives (`inbound_source`:
+  `request_uri`, `to`, or `header` with `inbound_header`, such as `P-Called-Party-ID`).
+  [provider-templates.md](provider-templates.md) has the checklist for finding these values.
 - `calling.TrunkConfig` turns a trunk into Asterisk's trunk (`astconf.Trunk`) and the provider
   profile the engine follows (`providers.Profile`): which header carries the caller's number
   (From, P-Asserted-Identity or P-Preferred-Identity) and in which format, how dialled numbers go

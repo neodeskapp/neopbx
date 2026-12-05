@@ -4857,7 +4857,7 @@
           "name": "settings",
           "in": "body",
           "type": "json",
-          "help": "a generic trunk's fields as JSON: mode, host, port, username, caller_id_mode and more"
+          "help": "a generic trunk's fields as JSON: mode, host, port, username, auth_username, from_domain, outbound_proxy, caller_id_mode, number_format, inbound_source and more"
         },
         {
           "name": "main-number",
@@ -4900,7 +4900,8 @@
         }
       ],
       "examples": [
-        "neopbx trunks create --name Plusnet --template plusnet-ipfonie-extended --inputs '{\"login\":\"3023125\"}' --password-stdin --numbers +493023125000"
+        "neopbx trunks create --name Plusnet --template plusnet-ipfonie-extended --inputs '{\"login\":\"3023125\"}' --password-stdin --numbers +493023125000",
+        "neopbx trunks create --name Carrier --template generic --settings '{\"mode\":\"register\",\"host\":\"sip.example.net\",\"outbound_proxy\":\"proxy01.example.net\",\"username\":\"3023125000\",\"from_domain\":\"sip.example.net\"}' --password-fd 3 --numbers +493023125000 3<password.txt"
       ]
     },
     {
@@ -4965,7 +4966,7 @@
           "name": "settings",
           "in": "body",
           "type": "json",
-          "help": "a generic trunk's fields as JSON: mode, host, port, username, caller_id_mode and more"
+          "help": "a generic trunk's fields as JSON: mode, host, port, username, auth_username, from_domain, outbound_proxy, caller_id_mode, number_format, inbound_source and more"
         },
         {
           "name": "main-number",
