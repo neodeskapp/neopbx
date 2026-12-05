@@ -32,6 +32,12 @@ type Store interface {
 	UpdatePhone(ctx context.Context, p Phone) error
 	// DeletePhone removes a phone, ErrNotFound for none.
 	DeletePhone(ctx context.Context, id string) error
+	// RecordPhoneFetch sets the phone's last fetch and, when remember is
+	// not "", adds it to the known addresses (the last eight are kept).
+	// It changes nothing else, so a fetch answered while an admin rotates
+	// the URL or moves the phone cannot put the old values back.
+	// ErrNotFound for none.
+	RecordPhoneFetch(ctx context.Context, id string, last LastFetch, remember string) error
 
 	// Device returns a device's SIP identity, ErrNotFound for none.
 	Device(ctx context.Context, id string) (Device, error)
@@ -370,6 +376,28 @@ func (s *MemoryStore) DeletePhone(_ context.Context, id string) error {
 	delete(s.phones, id)
 	return nil
 }
+
+func (s *MemoryStore) RecordPhoneFetch(_ context.Context, id string, last LastFetch, remember string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.phones[id]
+	if !ok {
+		return ErrNotFound
+	}
+	if remember != "" && !slices.Contains(p.KnownAddresses, remember) {
+		p.KnownAddresses = append(slices.Clone(p.KnownAddresses), remember)
+		if len(p.KnownAddresses) > maxKnownAddresses {
+			p.KnownAddresses = p.KnownAddresses[len(p.KnownAddresses)-maxKnownAddresses:]
+		}
+	}
+	p.LastFetch = &last
+	s.phones[id] = p
+	return nil
+}
+
+// maxKnownAddresses is how many addresses a phone keeps: a phone that
+// moves often needs its window.
+const maxKnownAddresses = 8
 
 func (s *MemoryStore) Device(_ context.Context, id string) (Device, error) {
 	s.mu.Lock()

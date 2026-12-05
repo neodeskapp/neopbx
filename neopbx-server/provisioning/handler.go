@@ -383,16 +383,12 @@ func (s *Service) checkPhone(set Settings, req PhoneRequest, d Driver, m *Model,
 // served records what the phone showed and answers the file.
 func (s *Service) served(ctx context.Context, set Settings, req PhoneRequest, ph *Phone, o outcome, reason string, body []byte, ctype string) outcome {
 	now := s.now()
-	key := addressKey(req.Address)
-	if now.Before(ph.WindowUntil) && !slices.Contains(ph.KnownAddresses, key) {
-		ph.KnownAddresses = append(ph.KnownAddresses, key)
-		// Keep the last eight: a phone that moves often needs its window
-		if len(ph.KnownAddresses) > 8 {
-			ph.KnownAddresses = ph.KnownAddresses[len(ph.KnownAddresses)-8:]
-		}
+	remember := ""
+	if now.Before(ph.WindowUntil) {
+		remember = addressKey(req.Address)
 	}
-	ph.LastFetch = &LastFetch{At: now.UTC(), Address: req.Address, UserAgent: truncate(req.UserAgent, 256), Firmware: o.firmware}
-	if err := s.Store.UpdatePhone(ctx, *ph); err != nil {
+	last := LastFetch{At: now.UTC(), Address: req.Address, UserAgent: truncate(req.UserAgent, 256), Firmware: o.firmware}
+	if err := s.Store.RecordPhoneFetch(ctx, ph.ID, last, remember); err != nil {
 		logging.Logf("provisioning", "ERROR: remember the fetch of %s: %v", ph, err)
 	}
 	o.status, o.reason, o.body, o.ctype = http.StatusOK, reason, body, ctype

@@ -264,6 +264,7 @@ The phone tables come with phase 1's device model. Until then the server uses
 |---|---|
 | `Phone(id)`, `PhoneByMAC(mac)`, `Phones(filter, limit, offset)` | a `phones` table and the device's department through a join |
 | `CreatePhone`, `UpdatePhone`, `DeletePhone` | unique MAC, at most one phone per device (`ErrMACTaken`, `ErrDeviceTaken`), the device must exist |
+| `RecordPhoneFetch(id, last, remember)` | one update of the `last_fetch_*` columns and, with `remember`, of `known_addresses` (keep the last eight), in one statement or a row lock; it must not write any other column, so a fetch answered while an admin rotates the URL or moves the phone cannot bring the old values back |
 | `Device(id)` | from the devices table: the endpoint name `dev-<id>` (P8), the SIP password in clear (the store unseals it), the user's name, number and language, enabled, the department |
 | `RecordFetch`, `Fetches(filter, limit, offset)` | a `phone_fetches` table, newest first, with housekeeping (keep 30 days) |
 

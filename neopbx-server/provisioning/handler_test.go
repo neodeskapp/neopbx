@@ -464,3 +464,48 @@ func TestTheSnomAuthorityIsShippedAndChains(t *testing.T) {
 		t.Error("Yealink documents no authority, but one loaded")
 	}
 }
+
+// rotatingStore rotates a phone's URL while a fetch of it is being
+// answered, as an admin would at the same moment.
+type rotatingStore struct {
+	*MemoryStore
+	rotate string
+}
+
+func (s *rotatingStore) Device(ctx context.Context, id string) (Device, error) {
+	if s.rotate != "" {
+		ph, err := s.MemoryStore.Phone(ctx, s.rotate)
+		if err != nil {
+			return Device{}, err
+		}
+		ph.TokenGeneration++
+		ph.DeviceID = "18"
+		if err := s.MemoryStore.UpdatePhone(ctx, ph); err != nil {
+			return Device{}, err
+		}
+		s.rotate = ""
+	}
+	return s.MemoryStore.Device(ctx, id)
+}
+
+// TestAFetchKeepsWhatAnAdminChangedMeanwhile: the fetch writes only what
+// the phone showed, so a new URL or another device stays in place.
+func TestAFetchKeepsWhatAnAdminChangedMeanwhile(t *testing.T) {
+	e := newTestEnv(t)
+	ph := e.phone("001565aabb01", "yealink-t54w", "17")
+	rs := &rotatingStore{MemoryStore: e.store, rotate: ph.ID}
+	e.svc.Store = rs
+	if got := e.get(e.own(ph, "001565aabb01.cfg", yealinkUAStr)); got.status != 200 {
+		t.Fatalf("fetch: %d", got.status)
+	}
+	got := e.reload(ph.ID)
+	if got.TokenGeneration != 1 || got.DeviceID != "18" {
+		t.Errorf("the fetch put back the old URL or device: generation %d, device %s", got.TokenGeneration, got.DeviceID)
+	}
+	if got.LastFetch == nil || len(got.KnownAddresses) != 1 {
+		t.Errorf("the fetch was not remembered: %v %+v", got.KnownAddresses, got.LastFetch)
+	}
+	if e.get(e.own(ph, "001565aabb01.cfg", yealinkUAStr)).status != 404 {
+		t.Error("the old URL still opens the files")
+	}
+}
