@@ -213,6 +213,11 @@ func TestCorruptPendingFileOwesEverything(t *testing.T) {
 	if err != nil || len(p.Reload) != 0 || len(p.RestartFiles) == 0 {
 		t.Errorf("state file after the apply: %+v, %v", p, err)
 	}
+	// Nobody knows when the files behind the corrupt list were written, so
+	// only a start after this Apply clears the restart.
+	if p, err := AsteriskStarted(dir, time.Now().Add(-time.Minute)); err != nil || len(p.RestartFiles) == 0 {
+		t.Errorf("an earlier start cleared the restart a corrupt list owes: %+v, %v", p, err)
+	}
 	for _, bad := range []string{`{"reload":["rm -rf"]}`, `{"restart_files":["../x"]}`} {
 		if err := os.WriteFile(filepath.Join(dir, PendingFile), []byte(bad), 0o640); err != nil {
 			t.Fatal(err)

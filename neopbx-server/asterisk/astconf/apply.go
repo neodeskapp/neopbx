@@ -323,7 +323,9 @@ func applyWith(ctx context.Context, fsys fileSystem, dir string, files Files, r 
 	// does not run, and its start reads every file.
 	owe := Pending{Reload: append([]string(nil), res.Reloaded...), RestartFiles: append([]string(nil), res.RestartFiles...),
 		WrittenAt: owed.WrittenAt}
-	if len(todo) > 0 {
+	if len(todo) > 0 || corrupt || owe.WrittenAt.IsZero() {
+		// A corrupt list does not say when its files were written: only
+		// a start from now on proves Asterisk read them.
 		owe.WrittenAt = time.Now()
 	}
 	if r == nil {
