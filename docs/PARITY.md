@@ -200,12 +200,12 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| CALL-01 | Blind transfer | planned | 1 |  |  |
-| CALL-02 | Attended transfer | planned | 1 |  |  |
-| CALL-03 | Transfer back on busy | planned | 1 |  |  |
+| CALL-01 | Blind transfer | planned | 1 | `go:TestBlindTransferByThePhone`<br>`go:TestBlindTransferByTheCaller`<br>`go:TestBlindTransferFollowsTheTransferrersRights`<br>`go:TestBlindTransferByAPhone`<br>`go:TestInboundCallTransferredToAnOutsideNumber`<br>`go:TestCallControlRoutes` | Engine, API, CLI and audit done (docs/transfers.md); console actions wait for the live call list page, dial codes for CALL-23. |
+| CALL-02 | Attended transfer | planned | 1 | `go:TestAttendedTransferByThePhone`<br>`go:TestJoinCallsThroughTheAPI`<br>`go:TestJoinWithARingingCallTransfersBlind`<br>`go:TestAttendedTransferByAPhone` | Engine, API (transfer with call_id), CLI and audit done (docs/transfers.md); console actions wait for the live call list page. |
+| CALL-03 | Transfer back on busy | planned | 1 | `go:TestBlindTransferRingsTheTransferrerBack`<br>`go:TestBlindTransferWithoutRingBackEndsTheCall`<br>`go:TestCallHandlingSettings` | Ring back after no answer, busy or unavailable, with the transfer ring time in the call handling settings; settings page not built. |
 | CALL-04 | Divert | planned | 1 |  |  |
-| CALL-05 | Hold and music on hold | planned | 1 |  |  |
-| CALL-06 | New call / second line | planned | 1 |  |  |
+| CALL-05 | Hold and music on hold | planned | 1 | `go:TestPhoneHoldIsJournalledAsSegments`<br>`go:TestHoldThroughTheAPI`<br>`go:TestHoldPlaysMusicToTheOtherSide`<br>`go:TestMusicPartSetsTheDevicesClass` | Hold from phones and the API with the settings' class; department and queue classes and MOH management belong to CALL-22 and CALL-10. |
+| CALL-06 | New call / second line | planned | 1 | `go:TestCallWaitingAndSwitchingBetweenCalls` | A device takes several calls and switches with hold; the web caller's second line is phase 2. |
 | CALL-07 | Park orbits | planned | 3 |  |  |
 | CALL-08 | Shared parking | planned | 3 |  |  |
 | CALL-09 | Park auto-pickup | planned | 3 |  |  |
@@ -215,7 +215,7 @@ it names exist and pass.
 | CALL-13 | Intercom | planned | 3 |  |  |
 | CALL-14 | Paging group | planned | 3 |  |  |
 | CALL-15 | Multicast paging | planned | 3 |  |  |
-| CALL-16 | Ad hoc conference in call | planned | 2 |  |  |
+| CALL-16 | Ad hoc conference in call | planned | 2 | `go:TestMergeMakesAConferenceOfThree` | Merge of two calls into a call of three through the API and CLI; adding a party directly and the console are open. |
 | CALL-17 | Conference shortcut | planned | 3 |  |  |
 | CALL-18 | Scheduled audio conference | planned | 3 |  |  |
 | CALL-19 | Conference DTMF relay | planned | 3 |  |  |
