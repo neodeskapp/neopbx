@@ -1,0 +1,2430 @@
+{
+ "languages": [
+  "en",
+  "de"
+ ],
+ "groups": [
+  {
+   "name": "general",
+   "about": "Words every caller hears: greetings, waiting, connecting, wrong input."
+  },
+  {
+   "name": "unavailable",
+   "about": "When the person called cannot take the call."
+  },
+  {
+   "name": "error",
+   "about": "Errors of the network and of the phone system."
+  },
+  {
+   "name": "emergency",
+   "about": "Emergency calls and the failsafe. These play while the server is down, from Asterisk's own dialplan."
+  },
+  {
+   "name": "hours",
+   "about": "Office hours, breaks and holidays."
+  },
+  {
+   "name": "ivr",
+   "about": "The digital receptionist's defaults, used until an admin records their own."
+  },
+  {
+   "name": "directory",
+   "about": "Finding someone by name on the keypad."
+  },
+  {
+   "name": "queue",
+   "about": "Call queues: what callers hear while they wait, and what agents hear."
+  },
+  {
+   "name": "voicemail",
+   "about": "Voicemail: the greetings callers hear, the envelope of a message and the menu by phone."
+  },
+  {
+   "name": "status",
+   "about": "The user's status and forwarding, set by feature codes."
+  },
+  {
+   "name": "park",
+   "about": "Parking and pickup."
+  },
+  {
+   "name": "conference",
+   "about": "Conference rooms."
+  },
+  {
+   "name": "recording",
+   "about": "Call recording notices. German law (section 201 of the Criminal Code and the GDPR) asks that callers learn of a recording before it starts and can object."
+  },
+  {
+   "name": "tone",
+   "about": "Tones the phone system plays. They are made from their frequencies, not spoken."
+  },
+  {
+   "name": "say",
+   "about": "Building blocks the server joins to speak numbers, digits, keys, dates, times and durations. The rules are code, per language."
+  }
+ ],
+ "prompts": [
+  {
+   "key": "general.welcome",
+   "group": "general",
+   "about": "A short greeting."
+  },
+  {
+   "key": "general.thank_you_for_calling",
+   "group": "general",
+   "about": "Said before a menu or a queue."
+  },
+  {
+   "key": "general.one_moment",
+   "group": "general",
+   "about": "While something takes a moment."
+  },
+  {
+   "key": "general.please_hold",
+   "group": "general",
+   "about": "Before music or a transfer."
+  },
+  {
+   "key": "general.connecting",
+   "group": "general",
+   "about": "Before the call is put through."
+  },
+  {
+   "key": "general.transferring",
+   "group": "general",
+   "about": "When the call is passed on."
+  },
+  {
+   "key": "general.goodbye",
+   "group": "general",
+   "about": "Before the system hangs up."
+  },
+  {
+   "key": "general.invalid_choice",
+   "group": "general",
+   "about": "A key the menu does not know."
+  },
+  {
+   "key": "general.no_choice",
+   "group": "general",
+   "about": "No key within the time."
+  },
+  {
+   "key": "general.try_again",
+   "group": "general",
+   "about": "After a wrong or missing entry."
+  },
+  {
+   "key": "general.too_many_attempts",
+   "group": "general",
+   "about": "Before hanging up after wrong entries."
+  },
+  {
+   "key": "general.press_hash_when_done",
+   "group": "general",
+   "about": "After a request to enter digits."
+  },
+  {
+   "key": "general.you_entered",
+   "group": "general",
+   "about": "Repeats digits the caller entered.",
+   "vars": {
+    "digits": "digits"
+   }
+  },
+  {
+   "key": "general.confirm_or_retry",
+   "group": "general",
+   "about": "After repeating an entry.",
+   "vars": {
+    "key_yes": "key",
+    "key_retry": "key"
+   }
+  },
+  {
+   "key": "general.enabled",
+   "group": "general",
+   "about": "A feature was switched on."
+  },
+  {
+   "key": "general.disabled",
+   "group": "general",
+   "about": "A feature was switched off."
+  },
+  {
+   "key": "unavailable.person",
+   "group": "unavailable",
+   "about": "Nobody answered or no phone is online."
+  },
+  {
+   "key": "unavailable.busy",
+   "group": "unavailable",
+   "about": "The person is on another call."
+  },
+  {
+   "key": "unavailable.dnd",
+   "group": "unavailable",
+   "about": "The person set do not disturb."
+  },
+  {
+   "key": "unavailable.extension",
+   "group": "unavailable",
+   "about": "Names the extension that does not answer.",
+   "vars": {
+    "extension": "digits"
+   }
+  },
+  {
+   "key": "unavailable.try_later",
+   "group": "unavailable",
+   "about": "After an unavailable message."
+  },
+  {
+   "key": "unavailable.stay_for_voicemail",
+   "group": "unavailable",
+   "about": "Before the voicemail greeting."
+  },
+  {
+   "key": "error.not_in_service",
+   "group": "error",
+   "about": "The number dialled does not exist."
+  },
+  {
+   "key": "error.incomplete_number",
+   "group": "error",
+   "about": "Too few digits."
+  },
+  {
+   "key": "error.number_blocked",
+   "group": "error",
+   "about": "An outbound rule or block refuses the number."
+  },
+  {
+   "key": "error.country_blocked",
+   "group": "error",
+   "about": "The country limits refuse the number."
+  },
+  {
+   "key": "error.all_lines_busy",
+   "group": "error",
+   "about": "No trunk has a free line."
+  },
+  {
+   "key": "error.call_failed",
+   "group": "error",
+   "about": "The call could not be put through."
+  },
+  {
+   "key": "error.no_permission",
+   "group": "error",
+   "about": "The caller may not use a feature."
+  },
+  {
+   "key": "error.service_unavailable",
+   "group": "error",
+   "about": "A feature is switched off or not set up."
+  },
+  {
+   "key": "error.technical",
+   "group": "error",
+   "about": "Something went wrong in the phone system."
+  },
+  {
+   "key": "error.call_limit",
+   "group": "error",
+   "about": "Too many calls at once."
+  },
+  {
+   "key": "error.caller_blocked",
+   "group": "error",
+   "about": "A blocked caller."
+  },
+  {
+   "key": "error.anonymous_rejected",
+   "group": "error",
+   "about": "A caller without a number when such calls are refused."
+  },
+  {
+   "key": "error.unknown_feature_code",
+   "group": "error",
+   "about": "A star code the system does not know."
+  },
+  {
+   "key": "emergency.failsafe",
+   "group": "emergency",
+   "about": "To a non-emergency call while the phone system runs on its failsafe."
+  },
+  {
+   "key": "emergency.no_route",
+   "group": "emergency",
+   "about": "When no trunk takes an emergency call."
+  },
+  {
+   "key": "hours.closed",
+   "group": "hours",
+   "about": "Outside office hours."
+  },
+  {
+   "key": "hours.call_again",
+   "group": "hours",
+   "about": "After the closed message."
+  },
+  {
+   "key": "hours.holiday",
+   "group": "hours",
+   "about": "On a holiday."
+  },
+  {
+   "key": "hours.break",
+   "group": "hours",
+   "about": "During a break."
+  },
+  {
+   "key": "ivr.welcome",
+   "group": "ivr",
+   "about": "The default menu greeting."
+  },
+  {
+   "key": "ivr.dial_extension",
+   "group": "ivr",
+   "about": "When callers may dial an extension in the menu."
+  },
+  {
+   "key": "ivr.press_key",
+   "group": "ivr",
+   "about": "One option without a name.",
+   "vars": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "ivr.option_reception",
+   "group": "ivr",
+   "about": "Option: reception.",
+   "vars": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "ivr.option_sales",
+   "group": "ivr",
+   "about": "Option: sales.",
+   "vars": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "ivr.option_support",
+   "group": "ivr",
+   "about": "Option: support.",
+   "vars": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "ivr.option_accounts",
+   "group": "ivr",
+   "about": "Option: accounts.",
+   "vars": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "ivr.option_voicemail",
+   "group": "ivr",
+   "about": "Option: leave a message.",
+   "vars": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "ivr.option_directory",
+   "group": "ivr",
+   "about": "Option: the company directory.",
+   "vars": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "ivr.option_repeat",
+   "group": "ivr",
+   "about": "Option: hear the menu again.",
+   "vars": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "ivr.option_language_en",
+   "group": "ivr",
+   "about": "Option: English. Always spoken in English.",
+   "vars": {
+    "key": "key"
+   },
+   "languages": [
+    "en"
+   ]
+  },
+  {
+   "key": "ivr.option_language_de",
+   "group": "ivr",
+   "about": "Option: German. Always spoken in German.",
+   "vars": {
+    "key": "key"
+   },
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "directory.instructions",
+   "group": "directory",
+   "about": "How to search."
+  },
+  {
+   "key": "directory.no_match",
+   "group": "directory",
+   "about": "Nothing found."
+  },
+  {
+   "key": "directory.choose",
+   "group": "directory",
+   "about": "After a name was read out.",
+   "vars": {
+    "key_yes": "key",
+    "key_next": "key"
+   }
+  },
+  {
+   "key": "directory.extension_is",
+   "group": "directory",
+   "about": "When a person has no recorded name.",
+   "vars": {
+    "extension": "digits"
+   }
+  },
+  {
+   "key": "queue.welcome",
+   "group": "queue",
+   "about": "When a caller enters the queue."
+  },
+  {
+   "key": "queue.position",
+   "group": "queue",
+   "about": "The caller's place in the queue.",
+   "vars": {
+    "position": "number"
+   }
+  },
+  {
+   "key": "queue.position_next",
+   "group": "queue",
+   "about": "The caller is first."
+  },
+  {
+   "key": "queue.wait_minutes",
+   "group": "queue",
+   "about": "The expected wait, rounded up to whole minutes.",
+   "vars": {
+    "minutes": "number"
+   },
+   "plural": "minutes"
+  },
+  {
+   "key": "queue.wait_less_than_a_minute",
+   "group": "queue",
+   "about": "The expected wait is under a minute."
+  },
+  {
+   "key": "queue.still_busy",
+   "group": "queue",
+   "about": "Comfort message while the caller waits."
+  },
+  {
+   "key": "queue.thanks_for_waiting",
+   "group": "queue",
+   "about": "Comfort message while the caller waits."
+  },
+  {
+   "key": "queue.callback_offer",
+   "group": "queue",
+   "about": "Offers a callback.",
+   "vars": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "queue.callback_number",
+   "group": "queue",
+   "about": "Confirms the number to call back.",
+   "vars": {
+    "number": "phone",
+    "key_yes": "key",
+    "key_other": "key"
+   }
+  },
+  {
+   "key": "queue.callback_enter_number",
+   "group": "queue",
+   "about": "Asks for a callback number."
+  },
+  {
+   "key": "queue.callback_registered",
+   "group": "queue",
+   "about": "The callback is booked."
+  },
+  {
+   "key": "queue.callback_announce",
+   "group": "queue",
+   "about": "To the caller when the callback reaches them."
+  },
+  {
+   "key": "queue.full",
+   "group": "queue",
+   "about": "The queue takes no more callers."
+  },
+  {
+   "key": "queue.no_agents",
+   "group": "queue",
+   "about": "No agent is logged in."
+  },
+  {
+   "key": "queue.leave_message",
+   "group": "queue",
+   "about": "Before voicemail from the queue."
+  },
+  {
+   "key": "queue.agent_incoming",
+   "group": "queue",
+   "about": "Whispered to the agent before a queue call."
+  },
+  {
+   "key": "queue.agent_waited",
+   "group": "queue",
+   "about": "Whispered to the agent: how long the caller waited.",
+   "vars": {
+    "duration": "duration"
+   }
+  },
+  {
+   "key": "queue.agent_logged_in",
+   "group": "queue",
+   "about": "An agent logged in by feature code."
+  },
+  {
+   "key": "queue.agent_logged_out",
+   "group": "queue",
+   "about": "An agent logged out by feature code."
+  },
+  {
+   "key": "queue.agent_break",
+   "group": "queue",
+   "about": "An agent started a break."
+  },
+  {
+   "key": "queue.agent_back",
+   "group": "queue",
+   "about": "An agent ended a break."
+  },
+  {
+   "key": "voicemail.greeting_unavailable",
+   "group": "voicemail",
+   "about": "The default greeting."
+  },
+  {
+   "key": "voicemail.greeting_busy",
+   "group": "voicemail",
+   "about": "The default greeting while the person is on a call."
+  },
+  {
+   "key": "voicemail.greeting_extension",
+   "group": "voicemail",
+   "about": "The default greeting with the extension.",
+   "vars": {
+    "extension": "digits"
+   }
+  },
+  {
+   "key": "voicemail.greeting_name",
+   "group": "voicemail",
+   "about": "The default greeting after the person's recorded name.",
+   "vars": {
+    "name": "media"
+   }
+  },
+  {
+   "key": "voicemail.after_recording",
+   "group": "voicemail",
+   "about": "After the caller stopped speaking.",
+   "vars": {
+    "key_send": "key",
+    "key_listen": "key",
+    "key_again": "key"
+   }
+  },
+  {
+   "key": "voicemail.message_sent",
+   "group": "voicemail",
+   "about": "The caller's message is saved."
+  },
+  {
+   "key": "voicemail.mailbox_full",
+   "group": "voicemail",
+   "about": "The box takes no more messages."
+  },
+  {
+   "key": "voicemail.enter_mailbox",
+   "group": "voicemail",
+   "about": "Dial-in: which box."
+  },
+  {
+   "key": "voicemail.enter_pin",
+   "group": "voicemail",
+   "about": "Dial-in: the PIN."
+  },
+  {
+   "key": "voicemail.wrong_pin",
+   "group": "voicemail",
+   "about": "Dial-in: a wrong PIN."
+  },
+  {
+   "key": "voicemail.locked",
+   "group": "voicemail",
+   "about": "Dial-in: too many wrong PINs."
+  },
+  {
+   "key": "voicemail.new_messages",
+   "group": "voicemail",
+   "about": "How many new messages there are.",
+   "vars": {
+    "count": "number"
+   },
+   "plural": "count"
+  },
+  {
+   "key": "voicemail.saved_messages",
+   "group": "voicemail",
+   "about": "How many saved messages there are.",
+   "vars": {
+    "count": "number"
+   },
+   "plural": "count"
+  },
+  {
+   "key": "voicemail.no_new_messages",
+   "group": "voicemail",
+   "about": "No new messages."
+  },
+  {
+   "key": "voicemail.main_menu",
+   "group": "voicemail",
+   "about": "Dial-in: the main menu.",
+   "vars": {
+    "key_new": "key",
+    "key_saved": "key",
+    "key_greetings": "key",
+    "key_settings": "key"
+   }
+  },
+  {
+   "key": "voicemail.message_number",
+   "group": "voicemail",
+   "about": "Before a message plays.",
+   "vars": {
+    "number": "number"
+   }
+  },
+  {
+   "key": "voicemail.last_message",
+   "group": "voicemail",
+   "about": "Before the last message."
+  },
+  {
+   "key": "voicemail.no_more_messages",
+   "group": "voicemail",
+   "about": "After the last message."
+  },
+  {
+   "key": "voicemail.envelope_received",
+   "group": "voicemail",
+   "about": "When the message came in.",
+   "vars": {
+    "date": "date",
+    "time": "time"
+   }
+  },
+  {
+   "key": "voicemail.envelope_from",
+   "group": "voicemail",
+   "about": "Who left the message.",
+   "vars": {
+    "number": "phone"
+   }
+  },
+  {
+   "key": "voicemail.envelope_from_unknown",
+   "group": "voicemail",
+   "about": "The caller's number was hidden."
+  },
+  {
+   "key": "voicemail.envelope_length",
+   "group": "voicemail",
+   "about": "How long the message is.",
+   "vars": {
+    "duration": "duration"
+   }
+  },
+  {
+   "key": "voicemail.message_menu",
+   "group": "voicemail",
+   "about": "After a message played.",
+   "vars": {
+    "key_repeat": "key",
+    "key_call": "key",
+    "key_delete": "key",
+    "key_save": "key",
+    "key_next": "key"
+   }
+  },
+  {
+   "key": "voicemail.message_deleted",
+   "group": "voicemail",
+   "about": "A message was deleted."
+  },
+  {
+   "key": "voicemail.message_saved",
+   "group": "voicemail",
+   "about": "A message was saved."
+  },
+  {
+   "key": "voicemail.greetings_menu",
+   "group": "voicemail",
+   "about": "Dial-in: the greetings.",
+   "vars": {
+    "key_unavailable": "key",
+    "key_busy": "key",
+    "key_name": "key"
+   }
+  },
+  {
+   "key": "voicemail.record_after_tone",
+   "group": "voicemail",
+   "about": "Before a greeting or name is recorded."
+  },
+  {
+   "key": "voicemail.greeting_saved",
+   "group": "voicemail",
+   "about": "A greeting was recorded."
+  },
+  {
+   "key": "voicemail.settings_menu",
+   "group": "voicemail",
+   "about": "Dial-in: the settings.",
+   "vars": {
+    "key_pin": "key",
+    "key_status": "key"
+   }
+  },
+  {
+   "key": "voicemail.new_pin",
+   "group": "voicemail",
+   "about": "Asks for a new PIN."
+  },
+  {
+   "key": "voicemail.repeat_pin",
+   "group": "voicemail",
+   "about": "Asks for the new PIN again."
+  },
+  {
+   "key": "voicemail.pin_mismatch",
+   "group": "voicemail",
+   "about": "The two PINs differ."
+  },
+  {
+   "key": "voicemail.pin_too_simple",
+   "group": "voicemail",
+   "about": "The PIN is refused."
+  },
+  {
+   "key": "voicemail.pin_changed",
+   "group": "voicemail",
+   "about": "The PIN changed."
+  },
+  {
+   "key": "voicemail.back_to_menu",
+   "group": "voicemail",
+   "about": "How to get back.",
+   "vars": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "status.is",
+   "group": "status",
+   "about": "Says the current status.",
+   "vars": {
+    "status": "prompt"
+   }
+  },
+  {
+   "key": "status.now",
+   "group": "status",
+   "about": "Says the new status.",
+   "vars": {
+    "status": "prompt"
+   }
+  },
+  {
+   "key": "status.available",
+   "group": "status",
+   "about": "A status name."
+  },
+  {
+   "key": "status.away",
+   "group": "status",
+   "about": "A status name."
+  },
+  {
+   "key": "status.do_not_disturb",
+   "group": "status",
+   "about": "A status name."
+  },
+  {
+   "key": "status.lunch",
+   "group": "status",
+   "about": "A status name."
+  },
+  {
+   "key": "status.business_trip",
+   "group": "status",
+   "about": "A status name."
+  },
+  {
+   "key": "forward.enter_number",
+   "group": "status",
+   "about": "Asks for a forwarding number."
+  },
+  {
+   "key": "forward.on",
+   "group": "status",
+   "about": "Forwarding was switched on.",
+   "vars": {
+    "number": "phone"
+   }
+  },
+  {
+   "key": "forward.is_on",
+   "group": "status",
+   "about": "Forwarding is on.",
+   "vars": {
+    "number": "phone"
+   }
+  },
+  {
+   "key": "forward.off",
+   "group": "status",
+   "about": "Forwarding was switched off."
+  },
+  {
+   "key": "forward.dnd_on",
+   "group": "status",
+   "about": "Do not disturb was switched on."
+  },
+  {
+   "key": "forward.dnd_off",
+   "group": "status",
+   "about": "Do not disturb was switched off."
+  },
+  {
+   "key": "forward.rebound",
+   "group": "status",
+   "about": "To a mobile before a forwarded call is put through.",
+   "vars": {
+    "number": "phone",
+    "key": "key"
+   }
+  },
+  {
+   "key": "forward.rebound_unknown",
+   "group": "status",
+   "about": "The same, for a caller without a number.",
+   "vars": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "phone.your_extension",
+   "group": "status",
+   "about": "Says the caller's own extension.",
+   "vars": {
+    "extension": "digits"
+   }
+  },
+  {
+   "key": "phone.hotdesk_in",
+   "group": "status",
+   "about": "Hot desking: logged in.",
+   "vars": {
+    "extension": "digits"
+   }
+  },
+  {
+   "key": "phone.hotdesk_out",
+   "group": "status",
+   "about": "Hot desking: logged out."
+  },
+  {
+   "key": "park.parked",
+   "group": "park",
+   "about": "Where a call was parked.",
+   "vars": {
+    "slot": "number"
+   }
+  },
+  {
+   "key": "park.empty",
+   "group": "park",
+   "about": "Nothing on that slot."
+  },
+  {
+   "key": "park.full",
+   "group": "park",
+   "about": "Every slot is taken."
+  },
+  {
+   "key": "park.returned",
+   "group": "park",
+   "about": "A parked call comes back."
+  },
+  {
+   "key": "pickup.nothing",
+   "group": "park",
+   "about": "No call to pick up."
+  },
+  {
+   "key": "conference.enter_number",
+   "group": "conference",
+   "about": "Asks for the room."
+  },
+  {
+   "key": "conference.enter_pin",
+   "group": "conference",
+   "about": "Asks for the PIN."
+  },
+  {
+   "key": "conference.wrong_pin",
+   "group": "conference",
+   "about": "A wrong PIN."
+  },
+  {
+   "key": "conference.record_name",
+   "group": "conference",
+   "about": "Before the name is recorded."
+  },
+  {
+   "key": "conference.joined",
+   "group": "conference",
+   "about": "The caller is in."
+  },
+  {
+   "key": "conference.alone",
+   "group": "conference",
+   "about": "Nobody else is there."
+  },
+  {
+   "key": "conference.others",
+   "group": "conference",
+   "about": "How many others are there.",
+   "vars": {
+    "count": "number"
+   },
+   "plural": "count"
+  },
+  {
+   "key": "conference.wait_for_host",
+   "group": "conference",
+   "about": "The organiser is not there yet."
+  },
+  {
+   "key": "conference.person_joined",
+   "group": "conference",
+   "about": "After a recorded name.",
+   "vars": {
+    "name": "media"
+   }
+  },
+  {
+   "key": "conference.person_left",
+   "group": "conference",
+   "about": "After a recorded name.",
+   "vars": {
+    "name": "media"
+   }
+  },
+  {
+   "key": "conference.muted",
+   "group": "conference",
+   "about": "The caller is muted."
+  },
+  {
+   "key": "conference.unmuted",
+   "group": "conference",
+   "about": "The caller is no longer muted."
+  },
+  {
+   "key": "conference.locked",
+   "group": "conference",
+   "about": "The room takes nobody new."
+  },
+  {
+   "key": "conference.full",
+   "group": "conference",
+   "about": "The room is full."
+  },
+  {
+   "key": "conference.ended",
+   "group": "conference",
+   "about": "The organiser ended it."
+  },
+  {
+   "key": "recording.notice",
+   "group": "recording",
+   "about": "Before a recorded call, with how to object."
+  },
+  {
+   "key": "recording.notice_key",
+   "group": "recording",
+   "about": "Before a recorded call, objecting by a key.",
+   "vars": {
+    "key": "key"
+   }
+  },
+  {
+   "key": "recording.objected",
+   "group": "recording",
+   "about": "After the caller objected."
+  },
+  {
+   "key": "recording.started",
+   "group": "recording",
+   "about": "To both sides when a recording starts during the call."
+  },
+  {
+   "key": "recording.stopped",
+   "group": "recording",
+   "about": "To both sides when it stops."
+  },
+  {
+   "key": "recording.paused",
+   "group": "recording",
+   "about": "To both sides when it pauses."
+  },
+  {
+   "key": "tone.beep",
+   "group": "tone",
+   "about": "Before a recording starts.",
+   "tone": {
+    "parts": [
+     {
+      "hz": [
+       1000
+      ],
+      "ms": 250
+     }
+    ]
+   }
+  },
+  {
+   "key": "tone.confirm",
+   "group": "tone",
+   "about": "A short double beep for done.",
+   "tone": {
+    "parts": [
+     {
+      "hz": [
+       880
+      ],
+      "ms": 90
+     },
+     {
+      "ms": 60
+     },
+     {
+      "hz": [
+       880
+      ],
+      "ms": 90
+     }
+    ]
+   }
+  },
+  {
+   "key": "tone.error",
+   "group": "tone",
+   "about": "The special information tone before an error message.",
+   "tone": {
+    "parts": [
+     {
+      "hz": [
+       950
+      ],
+      "ms": 330
+     },
+     {
+      "ms": 30
+     },
+     {
+      "hz": [
+       1400
+      ],
+      "ms": 330
+     },
+     {
+      "ms": 30
+     },
+     {
+      "hz": [
+       1800
+      ],
+      "ms": 330
+     }
+    ]
+   }
+  },
+  {
+   "key": "tone.join",
+   "group": "tone",
+   "about": "Someone joined a conference.",
+   "tone": {
+    "parts": [
+     {
+      "hz": [
+       660
+      ],
+      "ms": 120
+     },
+     {
+      "hz": [
+       990
+      ],
+      "ms": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "tone.leave",
+   "group": "tone",
+   "about": "Someone left a conference.",
+   "tone": {
+    "parts": [
+     {
+      "hz": [
+       990
+      ],
+      "ms": 120
+     },
+     {
+      "hz": [
+       660
+      ],
+      "ms": 160
+     }
+    ]
+   }
+  },
+  {
+   "key": "say.number.0",
+   "group": "say",
+   "about": "Zero."
+  },
+  {
+   "key": "say.number.1",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.2",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.3",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.4",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.5",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.6",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.7",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.8",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.9",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.10",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.11",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.12",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.13",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.14",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.15",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.16",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.17",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.18",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.19",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.20",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.21",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.22",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.23",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.24",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.25",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.26",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.27",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.28",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.29",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.30",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.31",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.32",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.33",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.34",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.35",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.36",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.37",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.38",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.39",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.40",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.41",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.42",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.43",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.44",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.45",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.46",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.47",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.48",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.49",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.50",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.51",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.52",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.53",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.54",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.55",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.56",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.57",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.58",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.59",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.60",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.61",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.62",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.63",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.64",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.65",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.66",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.67",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.68",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.69",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.70",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.71",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.72",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.73",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.74",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.75",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.76",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.77",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.78",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.79",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.80",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.81",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.82",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.83",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.84",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.85",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.86",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.87",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.88",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.89",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.90",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.91",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.92",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.93",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.94",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.95",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.96",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.97",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.98",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.99",
+   "group": "say",
+   "about": "A whole number."
+  },
+  {
+   "key": "say.number.100",
+   "group": "say",
+   "about": "Whole hundreds."
+  },
+  {
+   "key": "say.number.200",
+   "group": "say",
+   "about": "Whole hundreds."
+  },
+  {
+   "key": "say.number.300",
+   "group": "say",
+   "about": "Whole hundreds."
+  },
+  {
+   "key": "say.number.400",
+   "group": "say",
+   "about": "Whole hundreds."
+  },
+  {
+   "key": "say.number.500",
+   "group": "say",
+   "about": "Whole hundreds."
+  },
+  {
+   "key": "say.number.600",
+   "group": "say",
+   "about": "Whole hundreds."
+  },
+  {
+   "key": "say.number.700",
+   "group": "say",
+   "about": "Whole hundreds."
+  },
+  {
+   "key": "say.number.800",
+   "group": "say",
+   "about": "Whole hundreds."
+  },
+  {
+   "key": "say.number.900",
+   "group": "say",
+   "about": "Whole hundreds."
+  },
+  {
+   "key": "say.number.thousand",
+   "group": "say",
+   "about": "After a count of thousands."
+  },
+  {
+   "key": "say.number.million",
+   "group": "say",
+   "about": "After one."
+  },
+  {
+   "key": "say.number.millions",
+   "group": "say",
+   "about": "After more than one."
+  },
+  {
+   "key": "say.number.one_masculine",
+   "group": "say",
+   "about": "One before a masculine or neuter word, and in ein Uhr and eintausend.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.number.one_feminine",
+   "group": "say",
+   "about": "One before a feminine word.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.1",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.1",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.2",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.2",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.3",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.3",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.4",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.4",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.5",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.5",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.6",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.6",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.7",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.7",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.8",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.8",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.9",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.9",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.10",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.10",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.11",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.11",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.12",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.12",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.13",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.13",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.14",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.14",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.15",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.15",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.16",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.16",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.17",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.17",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.18",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.18",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.19",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.19",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.20",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.20",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.21",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.21",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.22",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.22",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.23",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.23",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.24",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.24",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.25",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.25",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.26",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.26",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.27",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.27",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.28",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.28",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.29",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.29",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.30",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.30",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.ordinal.31",
+   "group": "say",
+   "about": "A day of the month, as in December fifth; in German after der."
+  },
+  {
+   "key": "say.ordinal_dative.31",
+   "group": "say",
+   "about": "A day of the month after am or dem.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.digit.0",
+   "group": "say",
+   "about": "A digit in a phone number or code. German says zwo for two, as telephony does."
+  },
+  {
+   "key": "say.digit.1",
+   "group": "say",
+   "about": "A digit in a phone number or code. German says zwo for two, as telephony does."
+  },
+  {
+   "key": "say.digit.2",
+   "group": "say",
+   "about": "A digit in a phone number or code. German says zwo for two, as telephony does."
+  },
+  {
+   "key": "say.digit.3",
+   "group": "say",
+   "about": "A digit in a phone number or code. German says zwo for two, as telephony does."
+  },
+  {
+   "key": "say.digit.4",
+   "group": "say",
+   "about": "A digit in a phone number or code. German says zwo for two, as telephony does."
+  },
+  {
+   "key": "say.digit.5",
+   "group": "say",
+   "about": "A digit in a phone number or code. German says zwo for two, as telephony does."
+  },
+  {
+   "key": "say.digit.6",
+   "group": "say",
+   "about": "A digit in a phone number or code. German says zwo for two, as telephony does."
+  },
+  {
+   "key": "say.digit.7",
+   "group": "say",
+   "about": "A digit in a phone number or code. German says zwo for two, as telephony does."
+  },
+  {
+   "key": "say.digit.8",
+   "group": "say",
+   "about": "A digit in a phone number or code. German says zwo for two, as telephony does."
+  },
+  {
+   "key": "say.digit.9",
+   "group": "say",
+   "about": "A digit in a phone number or code. German says zwo for two, as telephony does."
+  },
+  {
+   "key": "say.digit.star",
+   "group": "say",
+   "about": "The star key."
+  },
+  {
+   "key": "say.digit.hash",
+   "group": "say",
+   "about": "The hash key."
+  },
+  {
+   "key": "say.digit.plus",
+   "group": "say",
+   "about": "The plus before a number in international format."
+  },
+  {
+   "key": "say.key.0",
+   "group": "say",
+   "about": "A key on the keypad, as in press one."
+  },
+  {
+   "key": "say.key.1",
+   "group": "say",
+   "about": "A key on the keypad, as in press one."
+  },
+  {
+   "key": "say.key.2",
+   "group": "say",
+   "about": "A key on the keypad, as in press one."
+  },
+  {
+   "key": "say.key.3",
+   "group": "say",
+   "about": "A key on the keypad, as in press one."
+  },
+  {
+   "key": "say.key.4",
+   "group": "say",
+   "about": "A key on the keypad, as in press one."
+  },
+  {
+   "key": "say.key.5",
+   "group": "say",
+   "about": "A key on the keypad, as in press one."
+  },
+  {
+   "key": "say.key.6",
+   "group": "say",
+   "about": "A key on the keypad, as in press one."
+  },
+  {
+   "key": "say.key.7",
+   "group": "say",
+   "about": "A key on the keypad, as in press one."
+  },
+  {
+   "key": "say.key.8",
+   "group": "say",
+   "about": "A key on the keypad, as in press one."
+  },
+  {
+   "key": "say.key.9",
+   "group": "say",
+   "about": "A key on the keypad, as in press one."
+  },
+  {
+   "key": "say.day.monday",
+   "group": "say",
+   "about": "A day of the week."
+  },
+  {
+   "key": "say.day.tuesday",
+   "group": "say",
+   "about": "A day of the week."
+  },
+  {
+   "key": "say.day.wednesday",
+   "group": "say",
+   "about": "A day of the week."
+  },
+  {
+   "key": "say.day.thursday",
+   "group": "say",
+   "about": "A day of the week."
+  },
+  {
+   "key": "say.day.friday",
+   "group": "say",
+   "about": "A day of the week."
+  },
+  {
+   "key": "say.day.saturday",
+   "group": "say",
+   "about": "A day of the week."
+  },
+  {
+   "key": "say.day.sunday",
+   "group": "say",
+   "about": "A day of the week."
+  },
+  {
+   "key": "say.month.1",
+   "group": "say",
+   "about": "A month."
+  },
+  {
+   "key": "say.month.2",
+   "group": "say",
+   "about": "A month."
+  },
+  {
+   "key": "say.month.3",
+   "group": "say",
+   "about": "A month."
+  },
+  {
+   "key": "say.month.4",
+   "group": "say",
+   "about": "A month."
+  },
+  {
+   "key": "say.month.5",
+   "group": "say",
+   "about": "A month."
+  },
+  {
+   "key": "say.month.6",
+   "group": "say",
+   "about": "A month."
+  },
+  {
+   "key": "say.month.7",
+   "group": "say",
+   "about": "A month."
+  },
+  {
+   "key": "say.month.8",
+   "group": "say",
+   "about": "A month."
+  },
+  {
+   "key": "say.month.9",
+   "group": "say",
+   "about": "A month."
+  },
+  {
+   "key": "say.month.10",
+   "group": "say",
+   "about": "A month."
+  },
+  {
+   "key": "say.month.11",
+   "group": "say",
+   "about": "A month."
+  },
+  {
+   "key": "say.month.12",
+   "group": "say",
+   "about": "A month."
+  },
+  {
+   "key": "say.date.today",
+   "group": "say",
+   "about": "A date that is today."
+  },
+  {
+   "key": "say.date.yesterday",
+   "group": "say",
+   "about": "A date that was yesterday."
+  },
+  {
+   "key": "say.date.on",
+   "group": "say",
+   "about": "Before a weekday or a date."
+  },
+  {
+   "key": "say.date.the",
+   "group": "say",
+   "about": "Before the day of a date after a weekday: am Montag, dem fünften.",
+   "languages": [
+    "de"
+   ]
+  },
+  {
+   "key": "say.time.oclock",
+   "group": "say",
+   "about": "After the hour: two o'clock; in German, Uhr."
+  },
+  {
+   "key": "say.time.oh",
+   "group": "say",
+   "about": "Before minutes under ten: two oh five.",
+   "languages": [
+    "en"
+   ]
+  },
+  {
+   "key": "say.time.am",
+   "group": "say",
+   "about": "Before noon.",
+   "languages": [
+    "en"
+   ]
+  },
+  {
+   "key": "say.time.pm",
+   "group": "say",
+   "about": "After noon.",
+   "languages": [
+    "en"
+   ]
+  },
+  {
+   "key": "say.time.noon",
+   "group": "say",
+   "about": "Twelve noon.",
+   "languages": [
+    "en"
+   ]
+  },
+  {
+   "key": "say.time.midnight",
+   "group": "say",
+   "about": "Twelve midnight.",
+   "languages": [
+    "en"
+   ]
+  },
+  {
+   "key": "say.duration.hour",
+   "group": "say",
+   "about": "One hour."
+  },
+  {
+   "key": "say.duration.hours",
+   "group": "say",
+   "about": "More hours."
+  },
+  {
+   "key": "say.duration.minute",
+   "group": "say",
+   "about": "One minute."
+  },
+  {
+   "key": "say.duration.minutes",
+   "group": "say",
+   "about": "More minutes."
+  },
+  {
+   "key": "say.duration.second",
+   "group": "say",
+   "about": "One second."
+  },
+  {
+   "key": "say.duration.seconds",
+   "group": "say",
+   "about": "More seconds."
+  },
+  {
+   "key": "say.and",
+   "group": "say",
+   "about": "Between the last two parts of a duration."
+  }
+ ]
+}
