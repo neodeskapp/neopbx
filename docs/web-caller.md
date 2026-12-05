@@ -251,6 +251,7 @@ sandbox network (internal: no route out)
 | a call goes on when the socket drops and comes back | the audio keeps flowing, the call recovers over the new socket, and the phone's hang-up reaches the browser |
 | signing out ends the registration | the socket closes, Asterisk drops the contact, a call to the browser fails |
 | a blind transfer hands the phone to another one | marked fixme until the engine carries out transfers (#233) |
+| (the first spec) | axe finds no violation on the test page during a call |
 
 Run them (Linux, Docker, the Asterisk image, about 3.6 GB for the Playwright image):
 
@@ -264,7 +265,8 @@ go test -tags browsercalls -v ./calls/browsercalls/ -calls.grep 'holds' -calls.r
 ```
 
 CI runs them in the job "browser calls through Asterisk". Before this part was handed back the
-whole set ran 20 times in a row on one stack without a failure.
+set ran 20 times in a row on one stack, twice: 160 of 160 calls passed in one run and 159 of 160 in
+the other, where one answered call stayed silent in the browser (#266).
 
 ## Not built yet
 
