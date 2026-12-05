@@ -198,6 +198,7 @@
     "mail_login_needs_tls": "Un nom d'utilisateur et un mot de passe exigent STARTTLS ou TLS.",
     "mail_not_configured": "Ce serveur ne peut pas encore envoyer de messages. Un administrateur le configure dans Paramètres, Messagerie.",
     "mail_notice_invalid": "L'une des notifications n'existe pas.",
+    "mail_password_required": "Saisissez à nouveau le mot de passe si vous changez l'hôte, le port ou le nom d'utilisateur. Celui qui est enregistré ne va qu'au serveur pour lequel il a été saisi.",
     "mail_port_invalid": "Le port doit être un nombre de 1 à 65535.",
     "mail_security_invalid": "La connexion doit être STARTTLS, TLS ou aucune.",
     "mail_test_failed": "Le message de test n'est pas parti : {reason}",

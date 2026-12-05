@@ -22,8 +22,10 @@ The SMTP settings are one row of `server_config`, key `mail.smtp`, as JSON. An a
 
 The password is sealed with the server secret (the same key as the TOTP secrets) and no answer
 carries it; `password_set` says whether one is stored. A save that leaves the password out keeps
-it. The mail server's certificate is always checked, and a mail server address that is link-local
-(where cloud metadata services answer) is refused.
+it, unless it changes the host, the port or the user name: then it is refused with
+`mail_password_required`, so the stored password never goes to another server. The mail server's
+certificate is always checked, and a mail server address that is link-local (where cloud metadata
+services answer) is refused.
 
 `POST /api/settings/mail/test` sends a test mail at once, outside the queue, and answers the mail
 server's refusal in its error (502 `mail_test_failed`).

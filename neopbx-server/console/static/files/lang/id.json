@@ -198,6 +198,7 @@
     "mail_login_needs_tls": "Nama pengguna dan kata sandi memerlukan STARTTLS atau TLS.",
     "mail_not_configured": "Server ini belum dapat mengirim email. Administrator mengaturnya di Pengaturan, Email.",
     "mail_notice_invalid": "Salah satu notifikasi tidak ada.",
+    "mail_password_required": "Ketik kata sandi lagi saat Anda mengubah host, port, atau nama pengguna. Kata sandi yang tersimpan hanya dikirim ke server tempat kata sandi itu diketik.",
     "mail_port_invalid": "Port harus berupa angka dari 1 sampai 65535.",
     "mail_security_invalid": "Koneksi harus STARTTLS, TLS, atau tanpa enkripsi.",
     "mail_test_failed": "Email uji tidak terkirim: {reason}",

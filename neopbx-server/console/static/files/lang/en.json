@@ -198,6 +198,7 @@
     "mail_login_needs_tls": "A user name and password need STARTTLS or TLS.",
     "mail_not_configured": "This server cannot send mail yet. An administrator sets it up under Settings, Mail.",
     "mail_notice_invalid": "One of the notices does not exist.",
+    "mail_password_required": "Type the password again when you change the host name, port or user name. The stored one goes only to the server it was typed for.",
     "mail_port_invalid": "The port must be a number from 1 to 65535.",
     "mail_security_invalid": "The connection must be STARTTLS, TLS or none.",
     "mail_test_failed": "The test mail did not go out: {reason}",

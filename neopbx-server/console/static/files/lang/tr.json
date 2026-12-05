@@ -198,6 +198,7 @@
     "mail_login_needs_tls": "Kullanıcı adı ve parola için STARTTLS veya TLS gerekir.",
     "mail_not_configured": "Bu sunucu henüz e-posta gönderemiyor. Bir yönetici bunu Ayarlar, E-posta altında kurar.",
     "mail_notice_invalid": "Bildirimlerden biri mevcut değil.",
+    "mail_password_required": "Ana bilgisayarı, bağlantı noktasını veya kullanıcı adını değiştirdiğinizde parolayı yeniden yazın. Kayıtlı parola yalnızca girildiği sunucuya gider.",
     "mail_port_invalid": "Bağlantı noktası 1 ile 65535 arasında bir sayı olmalı.",
     "mail_security_invalid": "Bağlantı STARTTLS, TLS veya hiçbiri olmalı.",
     "mail_test_failed": "Test e-postası gönderilmedi: {reason}",

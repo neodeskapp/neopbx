@@ -198,6 +198,7 @@
     "mail_login_needs_tls": "Et brukernavn og passord krever STARTTLS eller TLS.",
     "mail_not_configured": "Denne serveren kan ikke sende e-post ennå. En administrator setter det opp under Innstillinger, E-post.",
     "mail_notice_invalid": "Ett av varslene finnes ikke.",
+    "mail_password_required": "Skriv inn passordet på nytt når du endrer vert, port eller brukernavn. Det lagrede går bare til serveren det ble skrevet inn for.",
     "mail_port_invalid": "Porten må være et tall fra 1 til 65535.",
     "mail_security_invalid": "Tilkoblingen må være STARTTLS, TLS eller ingen.",
     "mail_test_failed": "Test-e-posten ble ikke sendt: {reason}",

@@ -198,6 +198,7 @@
     "mail_login_needs_tls": "用户名和密码需要 STARTTLS 或 TLS。",
     "mail_not_configured": "此服务器还不能发送邮件。管理员可在“设置”的“邮件”中设置。",
     "mail_notice_invalid": "其中一个通知不存在。",
+    "mail_password_required": "更改主机、端口或用户名时，请重新输入密码。已保存的密码只会发送到当初为其输入的服务器。",
     "mail_port_invalid": "端口必须是 1 到 65535 之间的数字。",
     "mail_security_invalid": "连接必须是 STARTTLS、TLS 或无。",
     "mail_test_failed": "测试邮件未发出：{reason}",

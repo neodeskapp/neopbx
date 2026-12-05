@@ -198,6 +198,7 @@
     "mail_login_needs_tls": "Un usuario y una contraseña necesitan STARTTLS o TLS.",
     "mail_not_configured": "Este servidor aún no puede enviar correo. Un administrador lo configura en Ajustes, Correo.",
     "mail_notice_invalid": "Uno de los avisos no existe.",
+    "mail_password_required": "Escribe la contraseña de nuevo al cambiar el host, el puerto o el nombre de usuario. La guardada solo va al servidor para el que se escribió.",
     "mail_port_invalid": "El puerto debe ser un número del 1 al 65535.",
     "mail_security_invalid": "La conexión debe ser STARTTLS, TLS o ninguna.",
     "mail_test_failed": "El correo de prueba no salió: {reason}",

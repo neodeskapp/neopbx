@@ -198,6 +198,7 @@
     "mail_login_needs_tls": "Tên người dùng và mật khẩu cần STARTTLS hoặc TLS.",
     "mail_not_configured": "Máy chủ này chưa gửi được thư. Quản trị viên thiết lập trong Cài đặt, Thư.",
     "mail_notice_invalid": "Một trong các thông báo không tồn tại.",
+    "mail_password_required": "Nhập lại mật khẩu khi bạn đổi máy chủ, cổng hoặc tên người dùng. Mật khẩu đã lưu chỉ được gửi tới máy chủ mà nó được nhập cho.",
     "mail_port_invalid": "Cổng phải là số từ 1 đến 65535.",
     "mail_security_invalid": "Kết nối phải là STARTTLS, TLS hoặc không mã hóa.",
     "mail_test_failed": "Thư thử không được gửi: {reason}",

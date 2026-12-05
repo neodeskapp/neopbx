@@ -198,6 +198,7 @@
     "mail_login_needs_tls": "Een gebruikersnaam en wachtwoord vereisen STARTTLS of TLS.",
     "mail_not_configured": "Deze server kan nog geen mail versturen. Een beheerder stelt dat in onder Instellingen, Mail.",
     "mail_notice_invalid": "Een van de meldingen bestaat niet.",
+    "mail_password_required": "Typ het wachtwoord opnieuw als je de host, poort of gebruikersnaam wijzigt. Het opgeslagen wachtwoord gaat alleen naar de server waarvoor het is ingevoerd.",
     "mail_port_invalid": "De poort moet een getal van 1 tot 65535 zijn.",
     "mail_security_invalid": "De verbinding moet STARTTLS, TLS of geen zijn.",
     "mail_test_failed": "De testmail is niet verstuurd: {reason}",

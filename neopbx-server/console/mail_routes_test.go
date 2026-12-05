@@ -351,3 +351,34 @@ func TestForgotPasswordLinksOnlyToTheConsoleAddress(t *testing.T) {
 		}
 	})
 }
+
+// The stored password goes only to the server it was typed for: a save
+// that moves the host, the port or the user name has to bring it again.
+func TestMailSettingsKeepThePasswordOnlyForTheSameServer(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s, fake := mailServer(t, db)
+		owner := s.setup()
+		configureMail(t, owner, fake)
+		body := func(host string, port int, user string) map[string]any {
+			return map[string]any{"host": host, "port": port, "security": "starttls", "username": user,
+				"from_address": "pbx@fernhill-it.example", "from_name": "Fernhill IT"}
+		}
+		for what, b := range map[string]map[string]any{
+			"another host":      body("mail.attacker.example", fake.Port, "pbx"),
+			"another port":      body(fake.Host, fake.Port+1, "pbx"),
+			"another user name": body(fake.Host, fake.Port, "someone"),
+		} {
+			if a := owner.do("PUT", "/api/settings/mail", b); a.status != 400 || a.code() != "mail_password_required" {
+				t.Fatalf("%s without the password: %d %s", what, a.status, a.raw)
+			}
+		}
+		if got := owner.do("GET", "/api/settings/mail", nil).data(); got["host"] != fake.Host || got["password_set"] != true {
+			t.Fatalf("settings after the refusals %v", got)
+		}
+		owner.do("PUT", "/api/settings/mail", body(fake.Host, fake.Port, "pbx")).want(t, 200, "the same server keeps the password")
+		b := body("mail.fernhill-it.example", 0, "pbx")
+		b["password"] = "another password"
+		owner.do("PUT", "/api/settings/mail", b).want(t, 200, "another server with its password")
+		owner.do("PUT", "/api/settings/mail", body("", 0, "")).want(t, 200, "mail off")
+	})
+}

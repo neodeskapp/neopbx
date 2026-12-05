@@ -198,6 +198,7 @@
     "mail_login_needs_tls": "Un nume de utilizator și o parolă necesită STARTTLS sau TLS.",
     "mail_not_configured": "Acest server nu poate trimite încă e-mailuri. Un administrator îl configurează în Setări, E-mail.",
     "mail_notice_invalid": "Una dintre notificări nu există.",
+    "mail_password_required": "Tastează din nou parola când schimbi gazda, portul sau numele de utilizator. Parola salvată merge doar la serverul pentru care a fost introdusă.",
     "mail_port_invalid": "Portul trebuie să fie un număr de la 1 la 65535.",
     "mail_security_invalid": "Conexiunea trebuie să fie STARTTLS, TLS sau niciuna.",
     "mail_test_failed": "E-mailul de test nu a plecat: {reason}",
