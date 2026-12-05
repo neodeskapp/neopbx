@@ -22,7 +22,7 @@ name: neopbx
 
 services:
   server:
-    image: ${SERVER_IMAGE:-ghcr.io/neodeskapp/neopbx}:${SERVER_TAG:-0.0.33}
+    image: ${SERVER_IMAGE:-ghcr.io/neodeskapp/neopbx}:${SERVER_TAG:-0.0.34}
     container_name: neopbx-server
     network_mode: host
     restart: unless-stopped
