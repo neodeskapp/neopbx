@@ -211,7 +211,10 @@ A number of the emergency list, dialled from any device in any state:
 
 - skips outbound rules, block lists, refused ranges, call limits, registration checks and barring;
 - takes the department's emergency trunk if it has one, else the server's, then every other trunk
-  that is on, and moves on to the next one after any failure, busy and refused included;
+  that is on, and moves on to the next one after any failure, busy and refused included. Of the
+  trunks nobody chose, those that can carry the emergency caller ID come first and those that
+  cannot (a trunk that sets `from_user` without `send_pai`, as the PPI templates do) last: they
+  are still tried, because a call with the trunk's own number beats none (decision P42);
 - carries the emergency caller ID of the device, else of the extension, else of the department,
   else of the server, always shown;
 - is never queued behind anything, and is journalled with `emergency: true` and the direction
@@ -222,8 +225,13 @@ device whose route differs (its department's trunk first, or a caller ID of its 
 its own on its endpoint. Both list the trunks in the engine's order, each with the caller ID in
 that trunk's format, and the failsafe tries them in turn after any failure, as the engine does. A
 department's own trunk works without a server trunk. The dialled forms with a prefix go out as the
-number itself.
-`POST /api/emergency/dry-run` shows where an emergency call would go without dialling.
+number itself. Trunks the server does not offer (TLS without a certificate) and trunks that are off
+are left out before the order is made.
+
+`POST /api/emergency/dry-run` shows where an emergency call would go without dialling; each trunk
+says whether it can carry the caller ID (`carries_caller_id`), and `caller_id_warning` is true when
+the first trunk tried cannot. `GET /api/pbx/status` names the failsafe's first emergency trunk as
+the last apply wrote it and says the same (`emergency`).
 
 ### Inbound calls
 
