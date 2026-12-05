@@ -12726,13 +12726,13 @@
                   "greetings": {
                     "type": "array",
                     "items": {
-                      "$ref": "#/components/schemas/IVRGreeting"
+                      "$ref": "#/components/schemas/IVRGreetingInput"
                     }
                   },
                   "options": {
                     "type": "array",
                     "items": {
-                      "$ref": "#/components/schemas/IVROption"
+                      "$ref": "#/components/schemas/IVROptionInput"
                     }
                   },
                   "language_rules": {
@@ -12982,13 +12982,13 @@
                   "greetings": {
                     "type": "array",
                     "items": {
-                      "$ref": "#/components/schemas/IVRGreeting"
+                      "$ref": "#/components/schemas/IVRGreetingInput"
                     }
                   },
                   "options": {
                     "type": "array",
                     "items": {
-                      "$ref": "#/components/schemas/IVROption"
+                      "$ref": "#/components/schemas/IVROptionInput"
                     }
                   },
                   "language_rules": {
@@ -13332,6 +13332,16 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "description": "The recording could not be written into the greetings folder below NEOPBX_ASTERISK_SPOOL_DIR.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -18919,6 +18929,63 @@
           }
         }
       },
+      "IVROptionInput": {
+        "type": "object",
+        "required": [
+          "key",
+          "action"
+        ],
+        "additionalProperties": false,
+        "description": "What a key does, as a create or a PATCH sends it.",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "0",
+              "*",
+              "#"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "destination",
+              "repeat",
+              "end_call",
+              "back",
+              "language"
+            ]
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where destination sends the call, and where language sends it after it set the language."
+          },
+          "language": {
+            "type": "string",
+            "description": "The language a language option sets, such as de."
+          },
+          "prompt": {
+            "type": "string",
+            "description": "What the spoken menu says for the option, a prompt such as ivr.option_sales; empty says nothing."
+          }
+        }
+      },
       "IVRGreeting": {
         "type": "object",
         "required": [
@@ -18928,6 +18995,26 @@
         ],
         "additionalProperties": false,
         "description": "What the menu plays in a language: the prompt and what the options say, or an uploaded recording instead.",
+        "properties": {
+          "language": {
+            "type": "string",
+            "description": "A language code; empty for every language without a greeting of its own."
+          },
+          "prompt": {
+            "type": "string",
+            "description": "A prompt such as ivr.welcome; empty for none."
+          },
+          "has_recording": {
+            "type": "boolean",
+            "description": "A recording was uploaded; it plays instead. Set by the upload route."
+          }
+        }
+      },
+      "IVRGreetingInput": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "description": "A greeting as a create or a PATCH sends it; has_recording is ignored.",
         "properties": {
           "language": {
             "type": "string",

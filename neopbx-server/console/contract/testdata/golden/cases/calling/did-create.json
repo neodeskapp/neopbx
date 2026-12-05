@@ -128,12 +128,16 @@
     "kind": "json",
     "json": {
      "data": {
+      "break_destination": null,
+      "closed_destination": null,
       "created_at": "<time>",
       "department_id": "{ext200}",
       "destination": null,
+      "holiday_destination": null,
       "id": "{did2}",
       "name": "Second line",
       "number": "+493023125201",
+      "schedule_id": "",
       "trunk_id": "{trunk}",
       "updated_at": "<time>"
      },

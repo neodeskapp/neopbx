@@ -60,7 +60,8 @@ func init() {
 		},
 		contract.Case{
 			Name: "create-bad-option", Method: "POST", Path: "/api/ivr-menus", Roles: contract.Roles("owner"),
-			Body: map[string]any{"number": "851", "name": "Bad", "options": []any{map[string]any{"key": "A", "action": "repeat"}}},
+			Body:    map[string]any{"number": "851", "name": "Bad", "options": []any{map[string]any{"key": "A", "action": "repeat"}}},
+			BadBody: "a key no phone has",
 		},
 		contract.Case{Name: "read", Path: "/api/ivr-menus/{menu}"},
 		contract.Case{

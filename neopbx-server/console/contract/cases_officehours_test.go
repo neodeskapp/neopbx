@@ -52,7 +52,7 @@ func init() {
 		},
 		contract.Case{
 			Name: "override-bad-state", Method: "PUT", Path: "/api/schedules/{schedule}/override", Roles: contract.Roles("owner"),
-			Body: map[string]any{"state": "lunch"},
+			Body: map[string]any{"state": "lunch"}, BadBody: "a state that is none",
 		},
 		contract.Case{Name: "override-clear", Method: "DELETE", Path: "/api/schedules/{schedule}/override", Volatile: state},
 		// A seeded DID follows the office hours: outside them its calls go
