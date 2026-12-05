@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -224,4 +225,58 @@ func TestHoldShowsInTheLiveCall(t *testing.T) {
 	o.a1.HangUp()
 	o.settle()
 	o.assertClean()
+}
+
+// With a dial code table the pickup code is the table's: an admin's own
+// code picks up, the default one is just a number then, and a table
+// without the pickup row turns pickup off.
+func TestThePickupCodeComesFromTheDialCodeTable(t *testing.T) {
+	codes := &changingCodes{codes: []FeatureCode{{Code: "*7*", Feature: FeaturePickup}}}
+	o := newPickupOffice(t, func(c *Config) { c.DialCodes = NewDialCodes(codes) })
+	o.a1.Dial("202")
+	o.advance(2 * time.Second)
+	o.c1.Dial("*20*202")
+	o.settle()
+	if !o.b1.Ringing() || o.a1.TalksTo(o.c1) {
+		t.Fatal("the default code picked up although the table names another")
+	}
+	o.c1.HangUp()
+	o.settle()
+	o.c1.Dial("*7*202")
+	o.settle()
+	if o.b1.Calls() != 0 || !o.a1.TalksTo(o.c1) {
+		t.Fatal("the table's code did not pick up")
+	}
+	o.a1.HangUp()
+	o.settle()
+
+	codes.set(nil)
+	o.a1.Dial("202")
+	o.advance(2 * time.Second)
+	o.c1.Dial("*7*202")
+	o.settle()
+	if !o.b1.Ringing() || o.a1.TalksTo(o.c1) {
+		t.Fatal("a table without the pickup row still picks up")
+	}
+	o.c1.HangUp()
+	o.a1.HangUp()
+	o.settle()
+}
+
+// changingCodes is a dial code table a test changes while the engine runs.
+type changingCodes struct {
+	mu    sync.Mutex
+	codes []FeatureCode
+}
+
+func (c *changingCodes) FeatureCodes(context.Context) ([]FeatureCode, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.codes, nil
+}
+
+func (c *changingCodes) set(codes []FeatureCode) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.codes = codes
 }

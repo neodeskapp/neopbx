@@ -32,6 +32,28 @@ func TestTrunksOutsideTheSandboxAreRefused(t *testing.T) {
 	}
 }
 
+func TestATrunkBehindAProxyMustSendToTheSimulator(t *testing.T) {
+	sim := "192.168.48.3"
+	ok := astconf.Defaults()
+	ok.Trunks = []astconf.Trunk{{ID: "prov", Host: "sip.provider.invalid", OutboundProxy: sim}}
+	if err := CheckTrunkHosts(ok, []string{sim}); err != nil {
+		t.Fatalf("a provider domain through the simulator: %v", err)
+	}
+	for _, tr := range []astconf.Trunk{
+		{ID: "real", Host: "sip.plusnet.de", OutboundProxy: sim},
+		{ID: "real", Host: "sip.provider.invalid", OutboundProxy: "proxy01.sip.plusnet.de"},
+		{ID: "real", Host: "sip.provider.invalid", OutboundProxy: "192.0.2.1"},
+		{ID: "real", Host: "sip.provider.invalid"},
+		{ID: "real", Host: "sip.provider.invalid", OutboundProxy: sim, Match: []string{"198.51.100.7"}},
+	} {
+		cfg := astconf.Defaults()
+		cfg.Trunks = []astconf.Trunk{tr}
+		if err := CheckTrunkHosts(cfg, []string{sim}); err == nil {
+			t.Errorf("%+v was taken", tr)
+		}
+	}
+}
+
 func TestHasAppReadsTheSessionList(t *testing.T) {
 	const header = "Connection ID                         Type            RemoteAddr                       State Apps            \n" +
 		"------------------------------------- --------------- -------------------------------- ----- ----------------\n"

@@ -191,9 +191,20 @@ tool's behaviour; NeoPBX's own behaviour is never dialplan.
 |---|---|---|
 | Registration | registers as `neopbx-reg` with a password the simulator makes | the user `neopbx-reg` in From |
 | Address-based | sends to the simulator's address, port 5060, no login | any address of the sandbox network that is not known by its user, from the start; `ConnectPBX` sets where the simulator sends its calls |
+| Provider (`Options.Provider`) | registers as the provider's login at its SIP domain (`ProviderDomain`, `sip.provider.invalid`), which resolves nowhere, with the simulator's address as the outbound proxy | the login in From, or the login it answers a challenge with; the address of record is `<login>@<domain>`, so a REGISTER for any other domain is refused |
 
 NeoPBX's Asterisk registers one to ten seconds after it started; a test that needs the
 registration waits for it with `sim.WaitRegistered`.
+
+The provider trunk plays a provider that has no template, like the variant of Plusnet's that
+registers at `sip.plusnet.de` through a `proxyNN` host. It takes the caller's number from one
+header only (`CallerIDHeader`: `pai`, `ppi` or `from`) and only as one of its own numbers
+(`Numbers`) in one form (`CallerIDFormat`); any other caller ID is replaced with its main number,
+the first of `Numbers`, and the record says `CallerID: "replaced"`. A call to one of its numbers
+goes back to NeoPBX through it, with the caller's number in the national form, and with
+`CalledHeader` the dialled number only in that header (the Request-URI and To then name
+NeoPBX's registered contact). With the provider trunk the address-based trunk no longer takes
+requests from every address of the network.
 
 ### Its number plan
 
@@ -248,11 +259,15 @@ result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Record
 | `calls/connection_test.go` | the engine loses ARI during a call and gets it back (the call goes on, new calls take the failsafe), a call that ended meanwhile is cleaned up, a new engine clears calls it does not know, registrations reach the engine once the first device exists |
 | `calls/transfer_test.go` | a blind transfer by a phone with the connected line on both phones, ring back to the transferrer, an attended transfer by a phone, call waiting and switching between calls, hold through the API, a call of three, an inbound call transferred to an outside number of the simulator ([transfers.md](transfers.md)) |
 | `calls/routing_test.go` | with `Setup.Routing` (`calls.SimRouting`): a DID call with audio both ways, an outbound call with the caller ID in the trunk's format, an anonymous call, failover on 503 and none on 486, a blocked number, an emergency call from a barred device, the trunk call limit ([calling.md](calling.md)) |
+| `calls/forwarding_test.go` | with `Setup.Destinations` and `Setup.DialCodes` (package `forwarding`): a no-answer forward to another extension with audio, do not disturb sending an outside caller back out to the simulator, my mobile ringing with the desk phone and accepting with 1, the status dial code ([forwarding.md](forwarding.md)) |
 | `calls/blf_test.go` | with `Setup.Presence`: BLF lamps and presence for every state through dialog-info and PIDF subscriptions, a subscription across departments refused, directed and group pickup with audio both ways, a pickup from another department refused, the message lamp ([presence.md](presence.md)) |
+| `calls/ringgroups_test.go` | with `Setup.Extend`: a hunt that moves to the next member, ring all, a page whose devices hear only the caller while the caller hears nothing, intercom with its auto-answer headers and audio both ways ([ring-groups.md](ring-groups.md)) |
+| `calls/ivr_test.go` | with `Setup.Engine`: an IVR menu called from the simulator's phone takes a key as RFC 4733 and as a tone on a trunk with in-band DTMF, a phone dials an extension during the menu, closed office hours send a caller past the menu ([ivr.md](ivr.md)) |
 | `calls/failsafe_test.go` | with the engine stopped: an emergency call reaches the emergency trunk with the device's or the server's caller ID and audio both ways, other numbers are refused, inbound calls through either trunk ring the fallback with audio |
 | `calls/store_failsafe_test.go` | with the engine stopped and the configuration calling.Part writes from a store: an emergency call through a department's own trunk on a server without one (in the 0112 form), the next trunk after a 503, and the server's trunk once it has one |
 | `calls/sandbox_test.go` | the guard |
 | `calls/attack` | a SIP scanner in a container of its own blocked through Asterisk's security events and ACL while a real phone keeps calling, the block through a server stop and restart, an allow entry ([security.md](security.md)) |
+| `calls/realnet_test.go` | the real-network smoke test against the simulator's provider trunk: the trunk made with its settings and password on standard input, the probe, the smoke run, the cap and a number off the list refused, the password in no log or file ([real-network-test.md](real-network-test.md)) |
 | `calls/browsercalls` | the web caller in Chromium: calls both ways, hold, keys, mute, two tabs, a dropped socket, sign-out ([web-caller.md](web-caller.md)) |
 | `carriersim/sim_test.go` | the simulator: tone, ringing, busy and failing numbers, number formats, the emergency sink with and without operator, phones calling each other, both trunks and every caller ID format |
 | `phonefarm/asterisk_calls_test.go` | the phone farm through Asterisk: registration, audio, hold, DTMF |

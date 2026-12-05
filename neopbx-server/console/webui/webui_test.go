@@ -146,3 +146,40 @@ func TestTheBinaryWithoutTheEmbedStepHasNoBuild(t *testing.T) {
 		t.Error("a missing build folder was taken")
 	}
 }
+
+// The navigation asks the build which pages it has: routes.json lists
+// them as patterns, and a build without the list cannot tell.
+func TestHasPageFollowsTheBuildsRoutes(t *testing.T) {
+	routes := `[
+	{"id": "/(console)", "pattern": "^\\/$"},
+	{"id": "/(console)/users", "pattern": "^\\/users\\/?$"},
+	{"id": "/(console)/users/[id]", "pattern": "^\\/users\\/([^/]+?)\\/?$"},
+	{"id": "/(console)/settings", "pattern": "^\\/settings\\/?$"}
+]`
+	h := NewFS(fstest.MapFS{
+		"index.html":  {Data: []byte("<html>app</html>")},
+		"routes.json": {Data: []byte(routes)},
+	}, false)
+	for path, want := range map[string]bool{
+		"/": true, "/users": true, "/users/": true, "/users/7": true, "/settings?tab=backups": true,
+		"/ring-groups": false, "/users/7/keys": false, "/settingsx": false,
+	} {
+		has, known := h.HasPage(path)
+		if !known || has != want {
+			t.Errorf("HasPage(%q) = %v (known %v), want %v", path, has, known, want)
+		}
+	}
+
+	without := NewFS(fstest.MapFS{"index.html": {Data: []byte("<html>app</html>")}}, false)
+	if has, known := without.HasPage("/users"); has || known {
+		t.Errorf("a build without routes.json: has %v, known %v, want neither", has, known)
+	}
+	broken := NewFS(fstest.MapFS{"index.html": {Data: []byte("x")}, "routes.json": {Data: []byte("{")}}, false)
+	if _, known := broken.HasPage("/users"); known {
+		t.Error("a routes.json that does not read must leave the navigation whole")
+	}
+	var none *Host
+	if _, known := none.HasPage("/"); known {
+		t.Error("no host knows no pages")
+	}
+}

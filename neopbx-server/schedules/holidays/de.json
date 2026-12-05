@@ -1,0 +1,122 @@
+{
+  "id": "de",
+  "country": "DE",
+  "name": {
+    "en": "Germany, nationwide",
+    "de": "Deutschland, bundesweit"
+  },
+  "sources": [
+    "Einigungsvertrag Art. 2 Abs. 2 (Tag der Deutschen Einheit) and the holiday laws of the 16 states",
+    "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+  ],
+  "holidays": [
+    {
+      "key": "new_year",
+      "name": {
+        "en": "New Year's Day",
+        "de": "Neujahr"
+      },
+      "rule": {
+        "month": 1,
+        "day": 1
+      }
+    },
+    {
+      "key": "good_friday",
+      "name": {
+        "en": "Good Friday",
+        "de": "Karfreitag"
+      },
+      "rule": {
+        "easter": -2
+      }
+    },
+    {
+      "key": "easter_monday",
+      "name": {
+        "en": "Easter Monday",
+        "de": "Ostermontag"
+      },
+      "rule": {
+        "easter": 1
+      }
+    },
+    {
+      "key": "labour_day",
+      "name": {
+        "en": "Labour Day",
+        "de": "Tag der Arbeit"
+      },
+      "rule": {
+        "month": 5,
+        "day": 1
+      }
+    },
+    {
+      "key": "ascension",
+      "name": {
+        "en": "Ascension Day",
+        "de": "Christi Himmelfahrt"
+      },
+      "rule": {
+        "easter": 39
+      }
+    },
+    {
+      "key": "whit_monday",
+      "name": {
+        "en": "Whit Monday",
+        "de": "Pfingstmontag"
+      },
+      "rule": {
+        "easter": 50
+      }
+    },
+    {
+      "key": "german_unity",
+      "name": {
+        "en": "Day of German Unity",
+        "de": "Tag der Deutschen Einheit"
+      },
+      "rule": {
+        "month": 10,
+        "day": 3
+      }
+    },
+    {
+      "key": "reformation_2017",
+      "name": {
+        "en": "Reformation Day (500th anniversary)",
+        "de": "Reformationstag (500. Jahrestag)"
+      },
+      "rule": {
+        "month": 10,
+        "day": 31,
+        "from": 2017,
+        "until": 2017
+      }
+    },
+    {
+      "key": "christmas",
+      "name": {
+        "en": "Christmas Day",
+        "de": "1. Weihnachtsfeiertag"
+      },
+      "rule": {
+        "month": 12,
+        "day": 25
+      }
+    },
+    {
+      "key": "boxing_day",
+      "name": {
+        "en": "Second Day of Christmas",
+        "de": "2. Weihnachtsfeiertag"
+      },
+      "rule": {
+        "month": 12,
+        "day": 26
+      }
+    }
+  ]
+}

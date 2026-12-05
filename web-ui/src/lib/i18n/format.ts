@@ -870,7 +870,7 @@ export function formatList(items: readonly string[], options: { type?: 'and' | '
 const nameFormats = new Map<string, Intl.DisplayNames | null>();
 
 /** Intl's names of languages, regions or currencies in the console language; null where the browser has none */
-function displayNames(type: 'language' | 'currency' | 'region'): Intl.DisplayNames | null {
+function displayNames(type: 'language' | 'region' | 'currency'): Intl.DisplayNames | null {
 	const key = `${i18n.lang}|${type}`;
 	if (!nameFormats.has(key)) {
 		let names: Intl.DisplayNames | null;
@@ -896,15 +896,15 @@ export function languageName(code: string, fallback = ''): string {
 	return name.charAt(0).toLocaleUpperCase(i18n.lang || 'en') + name.slice(1);
 }
 
-/** A region's name in the console language ("DE" is "Germany" for an English console); fallback when Intl has none */
+/** A country's name in the console language from its ISO code ("DE" is "Germany" in English, "Deutschland" in German); fallback when Intl has none */
 export function regionName(code: string, fallback = ''): string {
 	let name: string | undefined;
 	try {
-		name = displayNames('region')?.of(code);
+		name = displayNames('region')?.of(code.toUpperCase());
 	} catch {
 		name = undefined;
 	}
-	if (!name || name === code) return fallback || code;
+	if (!name || name.toUpperCase() === code.toUpperCase()) return fallback || code;
 	return name;
 }
 

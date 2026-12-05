@@ -47,12 +47,18 @@ migration, a setting or an environment variable.
 | `console/contract` | The contract suite: one request per route and role, cases per area, goldens, and the check of every answer against openapi.json ([contract-tests.md](contract-tests.md)) |
 | `pbxcli`, `cmd/clidocs` | The command line `neopbx`, its command table and its reference ([cli.md](cli.md)) |
 | `calls`, `calls/sandbox`, `calls/docker`, `carriersim` | Test tools: calls through a real Asterisk, the carrier simulator ([call-tests.md](call-tests.md)) |
+| `realnet` | The real-network smoke test and the probe through a real trunk, `neopbx-server realnet` ([real-network-test.md](real-network-test.md)) |
 | `cmd/repotool` | Repository checks: `bump-version`, `check-js`, `i18n-check` |
 | `cmd/devseed` | Fills a marked test database with the sample company Fernhill IT ([test-stack.md](test-stack.md)) |
 | `calling`, `console/routes/calling` | Core calling: extensions, devices, the number space, trunks, DIDs, call rules, the emergency route, the call journal, the engine's directory and the `pbx.Part` ([calling.md](calling.md)) |
+| `forwarding`, `console/routes/forwarding` | Statuses, forwarding rules, exceptions, the status schedule, the dial code table, and the application that rings an extension by its status ([forwarding.md](forwarding.md)) |
+| `ringgroups`, `console/routes/ringgroups` | Ring groups, paging groups and intercom: their tables, the engine's applications, the auto-answer headers per vendor ([ring-groups.md](ring-groups.md)) |
+| `schedules`, `console/routes/officehours` | Office hours: schedules, public holiday sets as data, the override and its feature codes ([office-hours.md](office-hours.md)) |
+| `ivr`, `console/routes/ivrmenus` | The digital receptionist: IVR menus, their recordings and the engine application ([ivr.md](ivr.md)) |
 | `numbering` | Number plans per country as data: E.164 conversions, emergency numbers, refused ranges ([calling.md](calling.md)) |
 | `security`, `asterisk/ami`, `console/routes/security` | Attack protection: the address list in the console's pipeline and Asterisk's SIP ACL, automatic blocks from Asterisk's security events and failed sign-ins, feeds, password rules, limits of outside calls ([security.md](security.md)) |
 | `presence`, `console/routes/presence` | BLF and presence: what each extension is doing, who may see whom, hints and subscribe scopes, pickup rules, device keys, message lamps ([presence.md](presence.md)) |
+| `queues`, `queues/queuestore`, `console/routes/queues` | Call queues: the state machine inside the call engine, the tables and the API ([queues.md](queues.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
 
@@ -92,6 +98,8 @@ telling it anything (calls go on, new calls take the failsafe), then closes the 
 
 Commands: `neopbx-server version`, `help`, `migrate [--status]`, `config check`, `cert ...`,
 `env template`, `env add-missing FILE`, `reset-password USERNAME`, `console-allow-from show|clear`,
+`api-token create|revoke` ([accounts.md](accounts.md)),
+`realnet run|probe|status` ([real-network-test.md](real-network-test.md)),
 `backup`, `backup list`, `restore FILE`, `security list|show|unblock`,
 and `cli ...`, the command line, which also runs when the binary is started as `neopbx`
 ([cli.md](cli.md)).

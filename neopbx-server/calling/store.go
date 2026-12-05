@@ -20,6 +20,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 )
 
 // Store reads and writes the calling tables. Writes take the transaction
@@ -47,6 +48,10 @@ type Store struct {
 
 	// apply brings a change into Asterisk and waits for it (SetApply).
 	apply func(ctx context.Context) error
+
+	// schedules are the office hours DIDs and rules follow; their cache
+	// empties with every Changed.
+	schedules *schedules.Store
 }
 
 // SealPurpose is the purpose of the key SIP passwords are sealed with.
@@ -59,8 +64,14 @@ func New(db *store.DB, serverSecret string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Store{db: db, sealer: sealer, now: time.Now}, nil
+	st := &Store{db: db, sealer: sealer, now: time.Now, schedules: schedules.New(db)}
+	st.OnChange(st.schedules.Invalidate)
+	return st, nil
 }
+
+// Schedules is the store of office hours, which the engine asks through
+// the routing data.
+func (s *Store) Schedules() *schedules.Store { return s.schedules }
 
 // DB is the database.
 func (s *Store) DB() *store.DB { return s.db }

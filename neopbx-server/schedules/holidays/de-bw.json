@@ -1,0 +1,50 @@
+{
+  "id": "de-bw",
+  "country": "DE",
+  "region": "BW",
+  "name": {
+    "en": "Germany, Baden-Württemberg",
+    "de": "Deutschland, Baden-Württemberg"
+  },
+  "include": [
+    "de"
+  ],
+  "sources": [
+    "Gesetz über die Sonntage und Feiertage (Feiertagsgesetz, FTG) Baden-Württemberg, § 1",
+    "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+  ],
+  "holidays": [
+    {
+      "key": "epiphany",
+      "name": {
+        "en": "Epiphany",
+        "de": "Heilige Drei Könige"
+      },
+      "rule": {
+        "month": 1,
+        "day": 6
+      }
+    },
+    {
+      "key": "corpus_christi",
+      "name": {
+        "en": "Corpus Christi",
+        "de": "Fronleichnam"
+      },
+      "rule": {
+        "easter": 60
+      }
+    },
+    {
+      "key": "all_saints",
+      "name": {
+        "en": "All Saints' Day",
+        "de": "Allerheiligen"
+      },
+      "rule": {
+        "month": 11,
+        "day": 1
+      }
+    }
+  ]
+}

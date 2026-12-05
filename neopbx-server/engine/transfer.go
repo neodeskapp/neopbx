@@ -169,8 +169,8 @@ func (c *Call) blindTransfer(x *Leg, number string, phone bool) error {
 			return ErrTransferRefused
 		}
 		app = c.e.cfg.Route(c, d.Destination)
-		if rg, ok := app.(*RingExtension); ok && f.TransferRingTimeout > 0 {
-			rg.Timeout = f.TransferRingTimeout
+		if rg, ok := app.(TimedRing); ok && f.TransferRingTimeout > 0 {
+			rg.SetRingTimeout(f.TransferRingTimeout)
 		}
 	case DecideOutbound:
 		if reason := c.e.guardRefusal(routing, c, u, d.Number); reason != "" {

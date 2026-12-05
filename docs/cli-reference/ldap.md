@@ -22,6 +22,7 @@ neopbx ldap change [flags]
 | `--ca-certificate CA_CERTIFICATE` | PEM certificate of an authority the directory's certificate chains to |
 | `--bind-dn BIND_DN` | the service account's DN |
 | `--bind-password-stdin` | read the bind password from standard input (its first line), so it stays out of the command line |
+| `--bind-password-fd N` | read the bind password from the open file descriptor N, 3 or higher (its first line) |
 | `--bind-password BIND_PASSWORD` | the service account's password; "" removes it |
 | `--base-dn BASE_DN` | where people are searched |
 | `--user-filter USER_FILTER` | finds a person; {username} stands for the typed name |
@@ -80,6 +81,7 @@ neopbx ldap test [flags]
 | `--ca-certificate CA_CERTIFICATE` | PEM certificate of an authority the directory's certificate chains to |
 | `--bind-dn BIND_DN` | the service account's DN |
 | `--bind-password-stdin` | read the bind password from standard input (its first line), so it stays out of the command line |
+| `--bind-password-fd N` | read the bind password from the open file descriptor N, 3 or higher (its first line) |
 | `--bind-password BIND_PASSWORD` | the service account's password; "" removes it |
 | `--base-dn BASE_DN` | where people are searched |
 | `--user-filter USER_FILTER` | finds a person; {username} stands for the typed name |
