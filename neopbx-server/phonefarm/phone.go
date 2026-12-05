@@ -130,6 +130,12 @@ type Phone struct {
 	wg     sync.WaitGroup
 	log    phoneLog
 
+	// handlers counts SIP request handlers that are running. Once stopping
+	// is set (under mu), new requests are dropped and shutdown waits for
+	// the running ones.
+	handlers sync.WaitGroup
+	stopping bool
+
 	mu        sync.Mutex
 	changed   chan struct{}
 	closed    bool
@@ -278,18 +284,18 @@ func (p *Phone) start() error {
 	}
 	p.dua = &sipgo.DialogUA{Client: p.client, ContactHDR: p.contact}
 
-	p.srv.OnInvite(p.handleInvite)
-	p.srv.OnAck(p.handleAck)
-	p.srv.OnBye(p.handleBye)
-	p.srv.OnCancel(func(req *sip.Request, tx sip.ServerTransaction) {
+	p.srv.OnInvite(p.guard(p.handleInvite))
+	p.srv.OnAck(p.guard(p.handleAck))
+	p.srv.OnBye(p.guard(p.handleBye))
+	p.srv.OnCancel(p.guard(func(req *sip.Request, tx sip.ServerTransaction) {
 		_ = tx.Respond(sip.NewResponseFromRequest(req, sip.StatusCallTransactionDoesNotExists, "Call/Transaction Does Not Exist", nil))
-	})
-	p.srv.OnRefer(p.handleRefer)
-	p.srv.OnNotify(p.handleNotify)
-	p.srv.OnInfo(p.handleInfo)
-	p.srv.OnOptions(func(req *sip.Request, tx sip.ServerTransaction) {
+	}))
+	p.srv.OnRefer(p.guard(p.handleRefer))
+	p.srv.OnNotify(p.guard(p.handleNotify))
+	p.srv.OnInfo(p.guard(p.handleInfo))
+	p.srv.OnOptions(p.guard(func(req *sip.Request, tx sip.ServerTransaction) {
 		_ = tx.Respond(sip.NewResponseFromRequest(req, sip.StatusOK, "OK", nil))
-	})
+	}))
 
 	p.wg.Add(1)
 	go func() {
@@ -358,7 +364,26 @@ func (p *Phone) Close() error {
 	return nil
 }
 
+// guard runs a SIP request handler unless the phone is stopping, and lets
+// shutdown wait for the handlers that run.
+func (p *Phone) guard(h sipgo.RequestHandler) sipgo.RequestHandler {
+	return func(req *sip.Request, tx sip.ServerTransaction) {
+		p.mu.Lock()
+		if p.stopping {
+			p.mu.Unlock()
+			return
+		}
+		p.handlers.Add(1)
+		p.mu.Unlock()
+		defer p.handlers.Done()
+		h(req, tx)
+	}
+}
+
 func (p *Phone) shutdown() {
+	p.mu.Lock()
+	p.stopping = true
+	p.mu.Unlock()
 	if p.cancel != nil {
 		p.cancel()
 	}
@@ -371,6 +396,7 @@ func (p *Phone) shutdown() {
 	if p.ln != nil {
 		_ = p.ln.Close()
 	}
+	p.handlers.Wait()
 	p.mu.Lock()
 	calls := make([]*Call, 0, len(p.calls))
 	for _, c := range p.calls {
@@ -381,6 +407,12 @@ func (p *Phone) shutdown() {
 		c.endWith(0, "phone closed", false)
 	}
 	p.wg.Wait()
+	if p.ua != nil {
+		// A handler or call goroutine that sent a message after the first
+		// Close made sipgo open a new socket for it, since the old one had
+		// left its pool. Closing again closes those sockets.
+		_ = p.ua.Close()
+	}
 	for _, c := range calls {
 		c.closeMedia()
 	}
