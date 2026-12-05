@@ -223,7 +223,17 @@ A call from a trunk:
 
 The engine saves the whole record of a call at every change (`engine.Journal`). `calling.Journal`
 queues the newest version of each call and writes them in batches of 200 in one transaction, at
-the latest every 250 ms, so a slow database never holds up the engine's loop. The tables:
+the latest every 250 ms, so a slow database never holds up the engine's loop.
+
+- The queue holds at most 20000 calls (`calling.MaxPending`). While it is full, the first record
+  of a new call is dropped and counted (`Journal.Dropped`); calls already queued still get their
+  newer versions, and an emergency call is always taken.
+- A batch the database refuses is split in halves until the record it refuses stands alone. A
+  record that fails alone in three flushes, the first while other records went in, is skipped,
+  logged and counted (`Journal.Refused`). When no record goes in at all the database is at fault
+  (a full disk), and every record waits.
+
+The tables:
 
 - `calls`: direction, department (for scoping), from and to (number, name, extension, device),
   who answered on which device, trunk, DID, outbound rule, the caller ID as received and as
@@ -243,10 +253,19 @@ the calls of the departments it reaches. `GET /api/calls/live` answers from the 
 
 ## The directory and Asterisk's configuration
 
-- `calling.Directory` is the engine's `Directory` and `RoutingSource`. It reads every table once and
-  keeps the answers in memory until a write calls `Store.Changed`, which also tells the link to
-  Asterisk (`pbx.Service.Changed`). Every route that changes what Asterisk or the engine must know
-  calls it after the commit.
+- `calling.Directory` is the engine's `Directory` and `RoutingSource`. It keeps one reading of
+  every table in memory. A write calls `Store.Changed` after the commit, which also tells the link
+  to Asterisk (`pbx.Service.Changed`); every route that changes what Asterisk or the engine must
+  know calls it. The server runs `Directory.Run` as the job "call directory": after each change it
+  reads the tables in the background and swaps the new reading in when it is complete. The engine
+  only ever reads the current reading, so no call waits for the database; while the database is
+  slow or down, calls go on with the last good reading and Run tries again with a growing pause.
+- `Directory.Fresh` waits for a reading that includes every change made before it was called. The
+  `pbx.Part` and the dry runs of the API use it, so Asterisk's configuration and the engine come
+  from the same reading. Without Run (tests, tools) the directory reads the tables on demand.
+- Before the first reading the directory answers `calling.ErrNotLoaded`. The engine then hands a
+  device's call to Asterisk's failsafe dialplan instead of refusing it, so an emergency call goes
+  out even when the database could not be read since the start.
 - `calling.Part` is the `pbx.Part`: it adds the devices (with their emergency caller ID and trunk),
   the trunks that are on, the hints, the emergency route with the dialled prefixes and the inbound
   fallback (the devices of `calling.inbound_fallback_extension_id`). A device or trunk on a
