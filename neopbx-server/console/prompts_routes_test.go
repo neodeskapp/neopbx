@@ -26,6 +26,12 @@ import (
 // upload sends a file as multipart/form-data in the field name.
 func (c *client) upload(path, field, filename string, data []byte) answer {
 	c.t.Helper()
+	return c.uploadWith("PUT", path, field, filename, data)
+}
+
+// uploadWith sends a file as multipart/form-data with method.
+func (c *client) uploadWith(method, path, field, filename string, data []byte) answer {
+	c.t.Helper()
 	var body bytes.Buffer
 	mw := multipart.NewWriter(&body)
 	fw, err := mw.CreateFormFile(field, filename)
@@ -38,7 +44,7 @@ func (c *client) upload(path, field, filename string, data []byte) answer {
 	if c.bearer == "" {
 		tok = c.token()
 	}
-	r := httptest.NewRequest("PUT", path, &body)
+	r := httptest.NewRequest(method, path, &body)
 	r.RemoteAddr = c.ip + ":40000"
 	r.Header.Set("Content-Type", mw.FormDataContentType())
 	for _, ck := range c.cookies {
@@ -175,9 +181,9 @@ func TestPromptSetsAndRecordings(t *testing.T) {
 				t.Errorf("%s: %d %s, want %d %s", tc.path, a.status, a.raw, tc.status, tc.code)
 			}
 		}
-		// A file to a route that takes none is refused by the JSON rule
-		if a := owner.upload("/api/prompts/sets/"+set, "file", "x.wav", speechWAV(8000)); a.status != 415 {
-			t.Errorf("a file to PATCH-only path: %d %s", a.status, a.raw)
+		// A file to a route that takes JSON is refused by the JSON rule
+		if a := owner.uploadWith("PATCH", "/api/prompts/sets/"+set, "file", "x.wav", speechWAV(8000)); a.status != 415 {
+			t.Errorf("a file to a route that takes JSON: %d %s", a.status, a.raw)
 		}
 
 		// An upload becomes the set's recording, in every format
