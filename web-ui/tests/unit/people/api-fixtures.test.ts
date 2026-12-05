@@ -15,6 +15,7 @@ import { wrapped } from '../../../src/lib/api/client.ts';
 import { answerSchema, check, fixtureOf, type Json } from '../helpers/openapi.ts';
 import { AccountSettings } from '../../../src/lib/api/accountSettings.ts';
 import { AuditPage } from '../../../src/lib/api/audit.ts';
+import { CertificateStatus } from '../../../src/lib/api/certificates.ts';
 import { LdapSettings, OidcProviderPage, SignInOptions } from '../../../src/lib/api/identity.ts';
 import { Department, DepartmentPage, MemberPage, MemberSet } from '../../../src/lib/api/departments.ts';
 import { MailSettings, OutboxPage } from '../../../src/lib/api/mail.ts';
@@ -69,7 +70,9 @@ const CASES: [string, string, string, v.GenericSchema][] = [
 	['passkeys', 'get', '/api/me/passkeys', PasskeyPage],
 	['passkey-added', 'post', '/api/me/passkeys', PasskeyAdded],
 	['mail/mail-settings', 'get', '/api/settings/mail', MailSettings],
-	['mail/outbox', 'get', '/api/settings/mail/outbox', OutboxPage]
+	['mail/outbox', 'get', '/api/settings/mail/outbox', OutboxPage],
+	['certificates-self-signed', 'get', '/api/certificates', CertificateStatus],
+	['certificates-uploaded', 'post', '/api/certificates/upload', CertificateStatus]
 ];
 
 describe('the fixtures of the people pages', () => {

@@ -230,6 +230,17 @@ Extend once by 15 minutes, or go back to the admin's own session. `extend` answe
 `{ active, username, admin_username, reason, started_at, expires_at, can_extend }`; `stop` answers
 `{ "success": true }`.
 
+## Certificates
+
+Settings › Certificates (`src/lib/api/certificates.ts`, shape `CertificateStatus`; every route
+needs `server.config`, every write a step-up in a browser session):
+
+- `GET /api/certificates`: the certificate in use, each source, ACME, HTTPS and SIP over TLS. The
+  page asks again every two seconds while `acme.ordering` is true.
+- `PATCH /api/certificates/settings`, then `POST /api/certificates/source`: one save of the tab.
+- `POST /api/certificates/upload` with the PEM texts the browser read from the chosen files.
+- `POST /api/certificates/self-signed` and `POST /api/certificates/acme/order` (202).
+
 ## Live updates
 
 ### `GET /ws/console-events` (WebSocket)

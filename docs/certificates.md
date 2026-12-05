@@ -1,0 +1,198 @@
+# Certificates and HTTPS
+
+NeoPBX holds one certificate for its public host name. The server uses it for HTTPS (the console,
+the API, the web caller and provisioning) and hands the same certificate to Asterisk for SIP over
+TLS. The code is in `neopbx-server/certs`; the routes in `console/routes/certificates`.
+
+## Where the certificate comes from
+
+| Source | What it is | Renewal |
+|---|---|---|
+| `acme` | A certificate from Let's Encrypt or any RFC 8555 directory, for the public host name | By the server, a third of its time before the end |
+| `uploaded` | A certificate and key uploaded in the console, through the API or with `neopbx local cert import` | By you, with a new upload |
+| `files` | A certificate file and a key file on the server that another tool keeps up to date | The server reads them again when their time or size changes |
+| `self_signed` | A certificate the server signs itself, valid for a year | By the server, when a third of its time is left or the host name changes |
+
+The setting `NEOPBX_CERT_SOURCE` (saved: `certs.source`) chooses the source. The certificate in
+use is the chosen source's when it is valid now and names the public host. When it does not, the
+server keeps the certificate it used before while that one is still valid (an ACME order is
+running, a file is being replaced), else it uses the self-signed one. The status then says
+`warning: fallback`. A first start always has the self-signed certificate, so HTTPS and SIP over
+TLS work from the start, with a warning in browsers and phones.
+
+## The store
+
+Everything lives in the data folder, never in the database:
+
+```
+DATA_DIR/certs/                0700
+  acme/cert.pem, key.pem       0600   the ACME certificate with its chain, and its key
+  acme/account.key             0600   the ACME account's key (ECDSA P-256)
+  acme/account.json            0600   the account's URL, directory and mail address
+  acme/state.json              0600   the last order, failures and the backoff, kept over restarts
+  uploaded/cert.pem, key.pem   0600
+  self_signed/cert.pem, key.pem 0600
+```
+
+No answer of the API, no log line and no audit entry holds a private key. The status names the
+certificate (names, issuer, dates, serial, SHA-256 fingerprint, key type), never the key.
+
+## Checks
+
+A certificate and key are refused when:
+
+- the PEM text has no certificate, no key, more than one key, or an encrypted key;
+- the key does not belong to any certificate in the text;
+- the key is RSA below 2048 bits or of another kind than RSA and ECDSA (P-256, P-384, P-521);
+- the certificate of the key is a CA certificate, or does not allow server authentication;
+- a certificate in the text does not continue the chain from the leaf (the chain is put in order:
+  leaf first, then each issuer);
+- the certificate is not valid now, or does not name the public host when one is set (wildcards
+  count for one level).
+
+Each refusal has a code (`certificate_key_mismatch`, `certificate_chain_broken`, ...) and a
+sentence in the request's language.
+
+## ACME
+
+NeoPBX uses the package `acme` of `golang.org/x/crypto` (BSD-3-Clause, maintained by the Go team)
+and runs the orders itself. `autocert` from the same module was not taken: it orders a certificate
+on the first handshake for a name, has no status, no switch of the directory at run time, and no
+way to hand the certificate to Asterisk as a file. Fuller clients such as lego bring every DNS
+provider's library as a dependency; NeoPBX answers HTTP-01 and TLS-ALPN-01 only, which the
+package covers.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `NEOPBX_PUBLIC_HOST` | | The host name the certificate is for. Without it, the host of the console address (`NEOPBX_PUBLIC_URL`) when that is a name. Saved: `server.public_host`. |
+| `NEOPBX_ACME_DIRECTORY` | `letsencrypt` | `letsencrypt`, `letsencrypt-staging` or the `https://` address of any RFC 8555 directory. Saved: `acme.directory`. |
+| `NEOPBX_ACME_EMAIL` | | The account's mail address for the directory's notices. Saved: `acme.email`. |
+| `NEOPBX_ACME_CHALLENGE` | `auto` | `http-01` (port 80), `tls-alpn-01` (port 443) or `auto`: HTTP-01 when the HTTP port is open, else TLS-ALPN-01. Saved: `acme.challenge`. |
+| `NEOPBX_ACME_CA_FILE` | | Authorities to trust for the directory besides the system's, for a private directory. |
+
+The public host name and the console address (`NEOPBX_PUBLIC_URL`, Settings › General, which
+links in mails and passkeys use) are one address. With `NEOPBX_HTTPS` on and no console address
+set, the console address is `https://` on the public host name and the HTTPS port; an `https://`
+console address on another host is refused at the start and when either is saved (409
+`console_address_mismatch`). Behind a proxy (`NEOPBX_HTTPS` off) the two may differ: the proxy's
+name is the console address, the public host name the one phones use for SIP over TLS.
+
+An order needs a host name (not an IP address) that points at this server, and port 80 or 443
+open to the internet. The account is registered once per directory and kept. The order runs in
+the background; the console and `neopbx certificates status` show it.
+
+Renewal and failures:
+
+- A certificate is renewed when a third of its time is left (30 days for Let's Encrypt's 90), a
+  little earlier by a jitter of up to a thirtieth of its time that comes from its fingerprint, so
+  servers spread their renewals and a restart keeps the date.
+- A failed order holds the next one back for an hour, then two, four and so on up to a day. Let's
+  Encrypt allows five failed validations per account, name and hour.
+- A rate limit holds every order back as long as the directory's Retry-After says, three hours
+  when it says nothing. The client does not retry against a limit. An order by hand is refused
+  then too (HTTP 429).
+- The backoff is kept in `state.json`, so a restart does not ask the directory again early.
+
+Try a new setup against `letsencrypt-staging` first: its certificates are not trusted, and its
+limits are much higher.
+
+## HTTPS
+
+| Setting | Default | What it does |
+|---|---|---|
+| `NEOPBX_HTTPS` | `off` (`on` in the Docker install) | Serve the console, the API and the web caller over HTTPS too. |
+| `NEOPBX_HTTPS_PORT` | `443` | The HTTPS port. |
+| `NEOPBX_HTTP_PORT` | `80` | Answers ACME's HTTP-01 challenges and sends every other request to HTTPS (301, 308 for writes). `0` for none. |
+| `NEOPBX_HSTS` | `off` | Send Strict-Transport-Security on HTTPS answers. Turn it on only once the certificate is trusted. |
+| `NEOPBX_PORT` | `3376` | Stays plain HTTP, for a reverse proxy on the same machine. |
+
+The HTTPS listener speaks TLS 1.2 and 1.3, with only AEAD cipher suites and forward secrecy for
+TLS 1.2, HTTP/2 and HTTP/1.1. It takes the certificate on every handshake, so a new certificate
+applies to the next connection while open ones go on: no restart, no dropped call in the web
+caller. Behind your own reverse proxy, set `NEOPBX_HTTPS=off` and let the proxy hold the
+certificate; the server still hands its own certificate to Asterisk for SIP over TLS.
+
+## SIP over TLS
+
+With `NEOPBX_SIP_TLS` on (the default, saved: `sip.tls`) the server writes the certificate for
+Asterisk into its configuration folder, `NEOPBX_ASTERISK_CONFIG_DIR/keys/neopbx-tls.pem`: the key
+and the chain in one file, so Asterisk never reads a key with the wrong certificate. The file has
+mode 0640 and Asterisk's group (the folder's setgid bit gives it), the same way Asterisk reads
+every configuration file. The TLS transport listens on `NEOPBX_SIP_TLS_PORT` (5061) with TLS 1.2
+and 1.3 (`method = sslv23` and the Asterisk build's OpenSSL floor, decision P27).
+
+- Turning SIP over TLS on or off changes the transports, which Asterisk reads only at its start:
+  the status of `GET /api/pbx/status` says a restart is needed.
+- A new certificate keeps the file name and changes one comment in `pjsip.conf` (its SHA-256).
+  That reloads `res_pjsip`, and Asterisk reads the certificate and the key again, because their
+  file is newer than before. No restart, no dropped call.
+
+In the Docker install the configuration folder is the one folder both containers share that the
+server writes, so nothing new is shared (issue #136 is about the folders for audio). A native
+install needs the same: the server's user in Asterisk's group, and the configuration folder
+owned by the server with Asterisk's group and the setgid bit.
+
+## Warnings and metrics
+
+`NEOPBX_CERT_WARN_DAYS` (21, saved: `certs.warn_days`) is how long before its end the certificate
+in use raises a warning. The status then says `warning: expiring`; the log gets a warning once a
+day. The notification in the console's bell and a mail to the admins hang on the same place
+(`certs.Notifier`) and come with the notifications and mail parts.
+
+| Metric | What it is |
+|---|---|
+| `neopbx_tls_certificate_expiry_timestamp_seconds{source}` | When the certificate in use ends (Unix time) |
+| `neopbx_tls_certificate_self_signed` | 1 while it is self-signed |
+| `neopbx_acme_orders_total{result}` | Orders by result: `success`, `failure`, `rate_limited` |
+
+An alert on `neopbx_tls_certificate_expiry_timestamp_seconds - time() < 14 * 86400` catches a
+renewal that does not work.
+
+## Routes, commands and audit
+
+| Route | Command | What it does |
+|---|---|---|
+| `GET /api/certificates` | `neopbx certificates status` | The certificate in use, each source, ACME, HTTPS and SIP over TLS |
+| `PATCH /api/certificates/settings` | `neopbx certificates settings` | Public host, ACME account and directory, files, warning days, SIP over TLS |
+| `POST /api/certificates/source` | `neopbx certificates use` | Choose the source |
+| `POST /api/certificates/upload` | `neopbx certificates upload` | Upload a certificate and key (JSON with the PEM texts) |
+| `POST /api/certificates/self-signed` | `neopbx certificates self-signed` | A new self-signed certificate |
+| `POST /api/certificates/acme/order` | `neopbx certificates order` | Order now; `force` also when none is due |
+
+Every route needs `server.config`. Each write changes the key the server and Asterisk use, so a
+browser session needs a step-up first; an API token with `server.config` does not, so scripts
+keep working (as decision P26 does for an Asterisk restart).
+
+On the server itself, as the server's user:
+
+```sh
+neopbx local cert status
+neopbx local cert check --cert fullchain.pem --key privkey.pem [--host pbx.example.com]
+neopbx local cert import --cert fullchain.pem --key privkey.pem [--no-use]
+neopbx local cert self-signed
+docker exec -u neopbx neopbx-server neopbx local cert status     # in the Docker install
+```
+
+The running server takes an import within a minute, or at once on SIGHUP.
+
+Audit actions: `certificate.uploaded`, `certificate.imported`, `certificate.source_changed`,
+`certificate.settings_changed`, `certificate.self_signed_requested`,
+`certificate.acme_order_requested`, and by the server itself `certificate.activated`,
+`certificate.acme_issued`, `certificate.acme_failed`, `certificate.self_signed_made`.
+
+## Tests
+
+```sh
+cd neopbx-server
+go test ./certs/                                   # the store, the checks, the manager, HTTPS, a fake directory
+go test -run 'Certificate|HTTPS|Cert' ./console/ . # the routes and the server's listeners
+go test -tags asterisk ./certs/certtest/           # Pebble and the real Asterisk, in the sandbox
+```
+
+The tests behind the tag run in the sandbox of [call-tests.md](call-tests.md), on an internal
+Docker network: no test reaches a real certificate authority. Against Pebble (Let's Encrypt's test
+directory) they order with HTTP-01 and with TLS-ALPN-01, serve HTTPS with the result, renew when
+the clock reaches the renewal date while a connection stays open, and fail with a backoff when
+the directory cannot reach the server. Against NeoPBX's Asterisk image a phone of the phone farm
+registers over TLS and checks the certificate, a phone that trusts another authority cannot,
+TLS 1.0 and 1.1 are refused, and a new certificate is taken by a reload.

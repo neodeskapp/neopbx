@@ -32,6 +32,12 @@ fix() {
 	chmod "$3" "$1"
 }
 
+# has_cap N: this process holds capability number N (10 is NET_BIND_SERVICE)
+has_cap() {
+	eff=$(sed -n 's/^CapEff:[[:space:]]*//p' /proc/self/status)
+	[ $(((0x$eff >> $1) & 1)) = 1 ]
+}
+
 is_off() {
 	case "$(printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]')" in
 	0 | false | no | n | off) return 0 ;;
@@ -50,6 +56,14 @@ if [ "$(id -u)" = 0 ]; then
 		fix /var/lib/asterisk "$ASTERISK_ID:$ASTERISK_ID" 0750
 		control=${NEOPBX_ASTERISK_CONTROL:-/run/asterisk/asterisk.ctl}
 		fix "${control%/*}" "$ASTERISK_ID:$ASTERISK_ID" 0750
+	fi
+	# With NET_BIND_SERVICE (compose.yml adds it) the server keeps that one
+	# capability as an ambient capability, so it can open the HTTPS and
+	# HTTP ports below 1024 as neopbx. Ambient capabilities pass
+	# no-new-privileges; file capabilities would not.
+	if has_cap 10; then
+		exec setpriv --reuid=neopbx --regid=neopbx --init-groups \
+			--inh-caps=-all,+net_bind_service --ambient-caps=-all,+net_bind_service -- "$@"
 	fi
 	# su-exec takes neopbx's groups from /etc/group: neopbx and asterisk
 	exec su-exec neopbx "$@"
