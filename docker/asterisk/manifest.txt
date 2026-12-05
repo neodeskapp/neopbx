@@ -1,0 +1,54 @@
+# Every ELF file the tarball ships, with the sources it is built from and its
+# licence. manifest.sh maps each file to the first line whose pattern matches
+# and stops the build when a file matches no line, when a bundled library
+# comes from another Ubuntu source package than its line names, or when a
+# line matches no file.
+#
+# <path>     relative to the prefix; a shell pattern (* also matches /)
+# <sources>  comma-separated; each names files in the source bundle:
+#              asterisk, pjproject, libsrtp, asterisk-opus   upstream/
+#              ubuntu:<source package>   a source package of the Ubuntu
+#                                        snapshot (packages.sh), in ubuntu/
+# <licence>  SPDX expression, the rest of the line. The copyright file of each
+#            library under share/licenses/ has the details, including parts
+#            under other licences.
+#
+# <path>                                         <sources>                <licence>
+sbin/asterisk.bin                                asterisk                 GPL-2.0-only
+lib/libasteriskssl.so.1                          asterisk                 GPL-2.0-only
+lib/libasteriskpj.so.2                           asterisk,pjproject       GPL-2.0-only AND GPL-2.0-or-later
+lib/asterisk/modules/codec_opus_open_source.so   asterisk,asterisk-opus   GPL-2.0-only
+lib/asterisk/modules/*.so                        asterisk                 GPL-2.0-only
+
+# Built here from source
+lib/deps/libsrtp2.so.1                           libsrtp                  BSD-3-Clause
+lib/deps/libtiff.so.5                            ubuntu:tiff              libtiff
+
+# Copied from the Ubuntu packages of the build system
+lib/deps/libbsd.so.0                             ubuntu:libbsd            BSD-3-Clause AND BSD-2-Clause AND ISC AND MIT AND Beerware
+lib/deps/libcrypt.so.1                           ubuntu:libxcrypt         LGPL-2.1-or-later AND BSD-3-Clause AND BSD-2-Clause AND 0BSD
+lib/deps/libcrypto.so.3                          ubuntu:openssl           Apache-2.0
+lib/deps/libssl.so.3                             ubuntu:openssl           Apache-2.0
+lib/deps/libdeflate.so.0                         ubuntu:libdeflate        MIT
+lib/deps/libedit.so.2                            ubuntu:libedit           BSD-3-Clause
+lib/deps/libgcc_s.so.1                           ubuntu:gcc-12            GPL-3.0-or-later WITH GCC-exception-3.1
+lib/deps/libstdc++.so.6                          ubuntu:gcc-12            GPL-3.0-or-later WITH GCC-exception-3.1
+lib/deps/libicudata.so.70                        ubuntu:icu               Unicode-DFS-2016 AND ICU
+lib/deps/libicuuc.so.70                          ubuntu:icu               Unicode-DFS-2016 AND ICU
+lib/deps/libjansson.so.4                         ubuntu:jansson           MIT
+lib/deps/libjpeg.so.8                            ubuntu:libjpeg-turbo     IJG AND BSD-3-Clause AND Zlib
+lib/deps/liblzma.so.5                            ubuntu:xz-utils          LicenseRef-public-domain
+lib/deps/libmd.so.0                              ubuntu:libmd             BSD-2-Clause AND BSD-3-Clause AND ISC AND Beerware
+lib/deps/libogg.so.0                             ubuntu:libogg            BSD-3-Clause
+lib/deps/libopus.so.0                            ubuntu:opus              BSD-3-Clause
+lib/deps/libspandsp.so.2                         ubuntu:spandsp           LGPL-2.1-only
+lib/deps/libsqlite3.so.0                         ubuntu:sqlite3           blessing
+lib/deps/libtinfo.so.6                           ubuntu:ncurses           X11
+lib/deps/libuuid.so.1                            ubuntu:util-linux        BSD-3-Clause
+lib/deps/libvorbis.so.0                          ubuntu:libvorbis         BSD-3-Clause
+lib/deps/libvorbisenc.so.2                       ubuntu:libvorbis         BSD-3-Clause
+lib/deps/libvorbisfile.so.3                      ubuntu:libvorbis         BSD-3-Clause
+lib/deps/libwebp.so.7                            ubuntu:libwebp           BSD-3-Clause
+lib/deps/libxml2.so.2                            ubuntu:libxml2           MIT
+lib/deps/libzstd.so.1                            ubuntu:libzstd           BSD-3-Clause OR GPL-2.0-only
+lib/deps/libz.so.1                               ubuntu:zlib              Zlib
