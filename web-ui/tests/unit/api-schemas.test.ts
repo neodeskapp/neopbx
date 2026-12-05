@@ -35,6 +35,29 @@ import {
 	UserCreated,
 	UserPage
 } from '../../src/lib/api/users.ts';
+import {
+	BlockedNumber,
+	CallingSettings,
+	CountryPlan,
+	DepartmentEmergency,
+	DryRun,
+	DryRunTrunk,
+	Emergency,
+	InboundRule,
+	OutboundRule,
+	RefusedRange
+} from '../../src/lib/api/callrules.ts';
+import {
+	DID,
+	DestinationOption,
+	Provider,
+	ProviderField,
+	ProviderProfile,
+	ProviderVariant,
+	Trunk,
+	TrunkDepartment,
+	TrunkStatus
+} from '../../src/lib/api/trunks.ts';
 import { component, flatObject, resolved, type Schema } from './helpers/openapi.ts';
 
 type Valibot = {
@@ -67,10 +90,13 @@ function openNullable(schema: Schema): { schema: Schema; nullable: boolean } {
 	const s = resolved(schema);
 	const types = Array.isArray(s.type) ? (s.type as string[]) : s.type ? [s.type as string] : [];
 	if (types.includes('null')) return { schema: s, nullable: true };
-	if (Array.isArray(s.oneOf)) {
-		const rest = (s.oneOf as Schema[]).filter((x) => resolved(x).type !== 'null');
-		if (rest.length < s.oneOf.length)
-			return { schema: rest.length === 1 ? rest[0]! : { oneOf: rest }, nullable: true };
+	// A nullable member is oneOf or anyOf with a null part
+	for (const key of ['oneOf', 'anyOf'] as const) {
+		const parts = s[key];
+		if (!Array.isArray(parts)) continue;
+		const rest = (parts as Schema[]).filter((x) => resolved(x).type !== 'null');
+		if (rest.length < parts.length)
+			return { schema: rest.length === 1 ? resolved(rest[0]!) : { [key]: rest }, nullable: true };
 	}
 	return { schema: s, nullable: false };
 }
@@ -159,7 +185,26 @@ const PAIRS: [string, unknown, string][] = [
 	['UserCreated', UserCreated, 'UserCreated'],
 	['UserPage', UserPage, 'UserPage'],
 	['Languages', Languages, 'Languages'],
-	['SignInTotpStart', SignInTotpStart, 'TOTPStart']
+	['SignInTotpStart', SignInTotpStart, 'TOTPStart'],
+	['Provider', Provider, 'Provider'],
+	['ProviderVariant', ProviderVariant, 'ProviderVariant'],
+	['ProviderField', ProviderField, 'ProviderField'],
+	['ProviderProfile', ProviderProfile, 'ProviderProfile'],
+	['Trunk', Trunk, 'Trunk'],
+	['TrunkDepartment', TrunkDepartment, 'TrunkDepartment'],
+	['TrunkStatus', TrunkStatus, 'TrunkStatus'],
+	['DID', DID, 'DID'],
+	['DestinationOption', DestinationOption, 'DestinationOption'],
+	['InboundRule', InboundRule, 'InboundRule'],
+	['OutboundRule', OutboundRule, 'OutboundRule'],
+	['DryRun', DryRun, 'DryRun'],
+	['DryRunTrunk', DryRunTrunk, 'DryRunTrunk'],
+	['BlockedNumber', BlockedNumber, 'BlockedNumber'],
+	['RefusedRange', RefusedRange, 'RefusedRange'],
+	['Emergency', Emergency, 'Emergency'],
+	['DepartmentEmergency', DepartmentEmergency, 'DepartmentEmergency'],
+	['CallingSettings', CallingSettings, 'CallingSettings'],
+	['CountryPlan', CountryPlan, 'CountryPlan']
 ];
 
 describe('the console schemas against openapi.json', () => {

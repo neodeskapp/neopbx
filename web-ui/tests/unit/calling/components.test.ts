@@ -1,0 +1,221 @@
+/**
+ * The parts of the call rule pages, rendered with the real English texts
+ * and the recorded answers of a seeded server: the destination picker,
+ * Try a number, the ordered outbound rules and the emergency tab's
+ * warning.
+ */
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import en from '../../../../neopbx-server/console/static/files/lang/en.json';
+import { setCsrfToken } from '../../../src/lib/api/client.ts';
+import type { Trunk } from '../../../src/lib/api/trunks.ts';
+import DestinationPicker from '../../../src/lib/callrules/DestinationPicker.svelte';
+import EmergencyTab from '../../../src/lib/callrules/EmergencyTab.svelte';
+import OutboundTab from '../../../src/lib/callrules/OutboundTab.svelte';
+import TryNumber from '../../../src/lib/callrules/TryNumber.svelte';
+import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { applyBootstrap } from '../../../src/lib/state/session.svelte.ts';
+import destinations from '../../fixtures/calling/destinations.json';
+import dryRun from '../../fixtures/calling/dry-run.json';
+import emergency from '../../fixtures/calling/emergency.json';
+import outboundRules from '../../fixtures/calling/outbound-rules.json';
+import trunksFixture from '../../fixtures/calling/trunks.json';
+import { bootstrap } from '../helpers/boot.ts';
+
+type Strings = Parameters<typeof setStrings>[2];
+
+const json = (body: unknown, status = 200) =>
+	new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+type Route = (url: URL, init: RequestInit | undefined) => Response | undefined;
+
+/** Answers fetch from a list of routes; records every request */
+function serve(...routes: Route[]) {
+	const calls: { method: string; path: string; body: unknown }[] = [];
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async (input: string, init?: RequestInit) => {
+			const url = new URL(input, 'http://localhost');
+			calls.push({
+				method: init?.method ?? 'GET',
+				path: url.pathname + url.search,
+				body: init?.body ? JSON.parse(String(init.body)) : undefined
+			});
+			for (const r of routes) {
+				const res = r(url, init);
+				if (res) return res;
+			}
+			return json({ success: false, error: 'not here', code: 'not_found' }, 404);
+		})
+	);
+	return calls;
+}
+
+const at =
+	(method: string, path: string, body: () => unknown, status = 200): Route =>
+	(url, init) =>
+		(init?.method ?? 'GET') === method && url.pathname === path ? json(body(), status) : undefined;
+
+beforeEach(() => {
+	setStrings('en', 'ltr', en as unknown as Strings);
+	setCsrfToken('t0k');
+	applyBootstrap(bootstrap({ is_owner: true }));
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+const trunks = trunksFixture.data.items as unknown as Trunk[];
+
+describe('DestinationPicker', () => {
+	test('lists what the number space holds and picks a destination as {kind, id}', async () => {
+		serve(at('GET', '/api/destinations', () => destinations));
+		const onchange = vi.fn();
+		render(DestinationPicker, { value: null, none: 'Nowhere', id: 'd', onchange });
+		const first = destinations.data.items[0]!;
+		const option = await screen.findByRole('option', { name: `Extension ${first.number}, ${first.name}` });
+		await fireEvent.change(screen.getByRole('combobox'), { target: { value: `extension:${first.id}` } });
+		expect(onchange).toHaveBeenCalledWith({ kind: 'extension', id: first.id });
+		expect(option).toBeInTheDocument();
+		expect(screen.getByRole('option', { name: 'Nowhere' })).toBeInTheDocument();
+	});
+
+	test('a kind the console has no word for still shows, with its own word', async () => {
+		const queue = { kind: 'queue', id: '9', number: '600', name: 'Hotline', department_id: '1' };
+		serve(
+			at('GET', '/api/destinations', () => ({
+				...destinations,
+				data: { ...destinations.data, items: [queue] }
+			}))
+		);
+		render(DestinationPicker, { value: { kind: 'queue', id: '9' } });
+		expect(await screen.findByRole('option', { name: 'queue 600, Hotline' })).toBeInTheDocument();
+		expect(screen.getByRole('combobox')).toHaveValue('queue:9');
+	});
+});
+
+describe('TryNumber', () => {
+	test('sends the number from the extension and shows each trunk, with why one is not tried', async () => {
+		const calls = serve(
+			at('GET', '/api/destinations', () => destinations),
+			at('POST', '/api/outbound-rules/dry-run', () => dryRun)
+		);
+		render(TryNumber, { rules: outboundRules.data.items as never });
+		await screen.findByRole('option', { name: /200/ });
+		await fireEvent.input(screen.getByLabelText('Number'), { target: { value: '030 23125999' } });
+		await fireEvent.click(screen.getByRole('button', { name: 'Try' }));
+		expect(await screen.findByText('No rule or trunk takes it')).toBeInTheDocument();
+		expect(screen.getByText('not tried: the trunk is off')).toBeInTheDocument();
+		const sent = calls.find((c) => c.path === '/api/outbound-rules/dry-run');
+		expect(sent?.body).toEqual({
+			extension_id: destinations.data.items[0]!.id,
+			number: '030 23125999',
+			anonymous: false
+		});
+	});
+
+	test('a number the server refuses says why near the box', async () => {
+		serve(
+			at('GET', '/api/destinations', () => destinations),
+			at(
+				'POST',
+				'/api/emergency/dry-run',
+				() => ({
+					success: false,
+					error: "This is no emergency number of the server's country.",
+					code: 'not_emergency_number'
+				}),
+				400
+			)
+		);
+		render(TryNumber, { emergency: true, number: '202' });
+		await screen.findByRole('option', { name: /200/ });
+		await fireEvent.click(screen.getByRole('button', { name: 'Try' }));
+		expect(
+			await screen.findByText("This is no emergency number of the server's country.")
+		).toBeInTheDocument();
+	});
+});
+
+describe('OutboundTab', () => {
+	const rules = outboundRules.data.items;
+
+	test('moving a rule down sends every rule in the new order and says where it went', async () => {
+		const swapped = [rules[1], rules[0]];
+		const calls = serve(
+			at('GET', '/api/outbound-rules', () => outboundRules),
+			at('GET', '/api/destinations', () => destinations),
+			at('PUT', '/api/outbound-rules/order', () => ({
+				...outboundRules,
+				data: { ...outboundRules.data, items: swapped }
+			}))
+		);
+		render(OutboundTab, { trunks, departments: [] });
+		const list = await screen.findByRole('list', { name: 'Outbound rules' });
+		expect(within(list).getAllByRole('listitem')[0]).toHaveAccessibleName(`Rule 1: ${rules[0]!.name}`);
+		await fireEvent.click(screen.getByRole('button', { name: `Move ${rules[0]!.name} down` }));
+		expect(await screen.findByText(`${rules[0]!.name} moved to place 2.`)).toBeInTheDocument();
+		const put = calls.find((c) => c.method === 'PUT');
+		expect(put?.body).toEqual({ ids: [rules[1]!.id, rules[0]!.id] });
+		expect(within(list).getAllByRole('listitem')[0]).toHaveAccessibleName(`Rule 1: ${rules[1]!.name}`);
+	});
+
+	test('a refused order puts the rules back and says why', async () => {
+		serve(
+			at('GET', '/api/outbound-rules', () => outboundRules),
+			at('GET', '/api/destinations', () => destinations),
+			at(
+				'PUT',
+				'/api/outbound-rules/order',
+				() => ({
+					success: false,
+					error: 'You do not have the permission route.edit.',
+					code: 'permission_denied'
+				}),
+				403
+			)
+		);
+		render(OutboundTab, { trunks, departments: [] });
+		const list = await screen.findByRole('list', { name: 'Outbound rules' });
+		await fireEvent.click(screen.getByRole('button', { name: `Move ${rules[0]!.name} down` }));
+		expect(await screen.findByText('You do not have the permission route.edit.')).toBeInTheDocument();
+		await waitFor(() =>
+			expect(within(list).getAllByRole('listitem')[0]).toHaveAccessibleName(`Rule 1: ${rules[0]!.name}`)
+		);
+	});
+
+	test('without route.edit there is nothing to move or add', async () => {
+		applyBootstrap(bootstrap({ is_owner: false, permissions: ['route.view', 'trunk.view'] }));
+		serve(
+			at('GET', '/api/outbound-rules', () => outboundRules),
+			at('GET', '/api/destinations', () => destinations)
+		);
+		render(OutboundTab, { trunks, departments: [] });
+		await screen.findByRole('list', { name: 'Outbound rules' });
+		expect(screen.queryByRole('button', { name: /down$/ })).toBeNull();
+		expect(screen.queryByRole('button', { name: 'Add outbound rule' })).toBeNull();
+	});
+});
+
+describe('EmergencyTab', () => {
+	test('with every trunk off it warns that emergency calls cannot go out', async () => {
+		serve(
+			at('GET', '/api/emergency', () => emergency),
+			at('GET', '/api/destinations', () => destinations)
+		);
+		render(EmergencyTab, { trunks: trunks.map((x) => ({ ...x, enabled: false })), departments: [] });
+		expect(await screen.findByText('Emergency calls cannot go out')).toBeInTheDocument();
+		expect(screen.getByText('110, 112')).toBeInTheDocument();
+	});
+
+	test('with the emergency trunk on there is no warning', async () => {
+		const on = trunks.map((x) => ({ ...x, enabled: true, outbound: true }));
+		serve(
+			at('GET', '/api/emergency', () => ({ ...emergency, data: { ...emergency.data, trunk_id: on[0]!.id } })),
+			at('GET', '/api/destinations', () => destinations)
+		);
+		render(EmergencyTab, { trunks: on, departments: [] });
+		await screen.findByText('110, 112');
+		expect(screen.queryByText('Emergency calls cannot go out')).toBeNull();
+		expect(screen.queryByText(/No emergency trunk is set/)).toBeNull();
+	});
+});

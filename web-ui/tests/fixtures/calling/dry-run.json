@@ -1,0 +1,22 @@
+{
+	"success": true,
+	"data": {
+		"kind": "no_route",
+		"dialled": "030 23125999",
+		"number": "+493023125999",
+		"emergency": false,
+		"anonymous": false,
+		"rule_id": "2",
+		"destination": null,
+		"trunks": [
+			{
+				"trunk_id": "1",
+				"trunk_name": "Plusnet main line",
+				"number": "",
+				"caller_id": "",
+				"caller_id_e164": "",
+				"skipped": "disabled"
+			}
+		]
+	}
+}

@@ -1,0 +1,295 @@
+/**
+ * Trunks and numbers from outside (docs/calling.md): provider templates
+ * (/api/providers), trunks with their state and departments
+ * (/api/trunks, /api/trunks/{id}/status, /register, /departments), DIDs
+ * (/api/dids, /api/dids/range) and the destinations calls can go to
+ * (/api/destinations). Shapes as in openapi.json: Provider,
+ * ProviderVariant, ProviderField, ProviderProfile, Trunk, TrunkInputs,
+ * GenericSettings, TrunkDepartment, TrunkStatus, DID, DIDList,
+ * DestinationOption and their pages.
+ */
+
+import * as v from 'valibot';
+import { Ok, api, wrapped } from './client.ts';
+import { pageOf } from './users.ts';
+
+/* ── Provider templates ── */
+
+export const ProviderField = v.object({ id: v.string(), label_key: v.string(), required: v.boolean() });
+export type ProviderField = v.InferOutput<typeof ProviderField>;
+
+export const ProviderProfile = v.object({
+	network_header: v.string(),
+	caller_id_format: v.string(),
+	from_format: v.string(),
+	dial_format: v.string(),
+	inbound_source: v.string(),
+	inbound_header: v.string(),
+	inbound_format: v.string(),
+	privacy_id: v.boolean(),
+	anonymous_from: v.boolean(),
+	emergency_numbers: v.array(v.string()),
+	call_limit: v.number(),
+	/** The template's notes for the admin, in the provider's documentation language (English) */
+	notes: v.array(v.string())
+});
+export type ProviderProfile = v.InferOutput<typeof ProviderProfile>;
+
+export const ProviderVariant = v.object({
+	id: v.string(),
+	/** register or address */
+	mode: v.string(),
+	transports: v.array(v.string()),
+	recommended_transport: v.string(),
+	fields: v.array(ProviderField),
+	/** Only in the answer of one template */
+	profile: v.optional(ProviderProfile)
+});
+export type ProviderVariant = v.InferOutput<typeof ProviderVariant>;
+
+export const Provider = v.object({
+	id: v.string(),
+	country: v.string(),
+	provider: v.string(),
+	product: v.string(),
+	sources: v.array(v.string()),
+	variants: v.array(ProviderVariant)
+});
+export type Provider = v.InferOutput<typeof Provider>;
+
+export const ProviderPage = pageOf(Provider);
+export type ProviderPage = v.InferOutput<typeof ProviderPage>;
+
+export function listProviders(signal?: AbortSignal): Promise<ProviderPage> {
+	return api(wrapped(ProviderPage), '/api/providers', { query: { limit: 500 }, signal });
+}
+
+export function getProvider(id: string, signal?: AbortSignal): Promise<Provider> {
+	return api(wrapped(Provider), `/api/providers/${encodeURIComponent(id)}`, { signal });
+}
+
+/* ── Trunks ── */
+
+export const Destination = v.object({ kind: v.string(), id: v.string() });
+export type Destination = v.InferOutput<typeof Destination>;
+
+export const TrunkInputs = v.object({
+	login: v.string(),
+	auth_login: v.string(),
+	domain: v.string(),
+	host: v.string(),
+	proxy: v.string()
+});
+export type TrunkInputs = v.InferOutput<typeof TrunkInputs>;
+
+export const GenericSettings = v.object({
+	mode: v.string(),
+	host: v.string(),
+	port: v.number(),
+	username: v.string(),
+	auth_username: v.string(),
+	from_user: v.string(),
+	from_domain: v.string(),
+	match: v.array(v.string()),
+	codecs: v.array(v.string()),
+	caller_id_mode: v.string(),
+	number_format: v.string(),
+	dtmf_mode: v.string(),
+	srtp: v.boolean(),
+	t38: v.boolean()
+});
+export type GenericSettings = v.InferOutput<typeof GenericSettings>;
+
+export const TrunkDepartment = v.object({ department_id: v.string(), call_limit: v.number() });
+export type TrunkDepartment = v.InferOutput<typeof TrunkDepartment>;
+
+export const Trunk = v.object({
+	id: v.string(),
+	name: v.string(),
+	/** A provider template's id, or generic */
+	template_id: v.string(),
+	variant: v.string(),
+	transport: v.string(),
+	enabled: v.boolean(),
+	inputs: TrunkInputs,
+	settings: GenericSettings,
+	has_password: v.boolean(),
+	main_number: v.string(),
+	call_limit: v.number(),
+	inbound: v.boolean(),
+	outbound: v.boolean(),
+	default_destination: v.nullable(Destination),
+	departments: v.array(TrunkDepartment),
+	created_at: v.string(),
+	updated_at: v.string()
+});
+export type Trunk = v.InferOutput<typeof Trunk>;
+
+export const TrunkPage = pageOf(Trunk);
+export type TrunkPage = v.InferOutput<typeof TrunkPage>;
+
+export const TrunkStatus = v.object({
+	trunk_id: v.string(),
+	enabled: v.boolean(),
+	/** off, disconnected or connected */
+	asterisk: v.string(),
+	registered: v.nullable(v.boolean()),
+	/** Asterisk's word for the registration: Registered, Rejected, Unregistered; '' when it has none */
+	registration: v.string(),
+	reachable: v.nullable(v.boolean()),
+	calls_up: v.number(),
+	last_error: v.string(),
+	last_error_at: v.nullable(v.string())
+});
+export type TrunkStatus = v.InferOutput<typeof TrunkStatus>;
+
+export function listTrunks(signal?: AbortSignal): Promise<TrunkPage> {
+	return api(wrapped(TrunkPage), '/api/trunks', { query: { limit: 500 }, signal });
+}
+
+export function getTrunk(id: string, signal?: AbortSignal): Promise<Trunk> {
+	return api(wrapped(Trunk), `/api/trunks/${encodeURIComponent(id)}`, { signal });
+}
+
+export function getTrunkStatus(id: string, signal?: AbortSignal): Promise<TrunkStatus> {
+	return api(wrapped(TrunkStatus), `/api/trunks/${encodeURIComponent(id)}/status`, { signal });
+}
+
+export interface TrunkFields {
+	name?: string;
+	template_id?: string;
+	variant?: string;
+	transport?: string;
+	inputs?: Partial<TrunkInputs>;
+	password?: string;
+	settings?: Partial<GenericSettings>;
+	main_number?: string;
+	call_limit?: number;
+	inbound?: boolean;
+	outbound?: boolean;
+	enabled?: boolean;
+	default_destination?: Destination | null;
+	/** A new trunk's DIDs (E.164) */
+	numbers?: string[];
+	department_id?: string;
+}
+
+export function createTrunk(body: TrunkFields): Promise<Trunk> {
+	return api(wrapped(Trunk), '/api/trunks', { method: 'POST', body });
+}
+
+export function updateTrunk(id: string, body: TrunkFields): Promise<Trunk> {
+	return api(wrapped(Trunk), `/api/trunks/${encodeURIComponent(id)}`, { method: 'PATCH', body });
+}
+
+export function deleteTrunk(id: string): Promise<unknown> {
+	return api(Ok, `/api/trunks/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function registerTrunk(id: string): Promise<unknown> {
+	return api(Ok, `/api/trunks/${encodeURIComponent(id)}/register`, { method: 'POST' });
+}
+
+export function setTrunkDepartments(id: string, departments: TrunkDepartment[]): Promise<Trunk> {
+	return api(wrapped(Trunk), `/api/trunks/${encodeURIComponent(id)}/departments`, {
+		method: 'PUT',
+		body: { departments }
+	});
+}
+
+/* ── DIDs ── */
+
+export const DID = v.object({
+	id: v.string(),
+	number: v.string(),
+	trunk_id: v.string(),
+	department_id: v.string(),
+	name: v.string(),
+	destination: v.nullable(Destination),
+	created_at: v.string(),
+	updated_at: v.string()
+});
+export type DID = v.InferOutput<typeof DID>;
+
+export const DIDPage = pageOf(DID);
+export type DIDPage = v.InferOutput<typeof DIDPage>;
+
+export const DIDList = v.object({ items: v.array(DID) });
+
+export interface DIDQuery {
+	trunk_id?: string;
+	department_id?: string;
+	q?: string;
+	limit: number;
+	offset: number;
+}
+
+export function listDIDs(query: DIDQuery, signal?: AbortSignal): Promise<DIDPage> {
+	return api(wrapped(DIDPage), '/api/dids', { query: { ...query }, signal });
+}
+
+export interface DIDFields {
+	number?: string;
+	trunk_id?: string;
+	department_id?: string;
+	name?: string;
+	destination?: Destination | null;
+}
+
+export function createDID(body: DIDFields): Promise<DID> {
+	return api(wrapped(DID), '/api/dids', { method: 'POST', body });
+}
+
+export interface DIDRangeFields {
+	first: string;
+	last: string;
+	trunk_id: string;
+	department_id?: string;
+	name?: string;
+	destination?: Destination | null;
+}
+
+export async function createDIDRange(body: DIDRangeFields): Promise<DID[]> {
+	return (await api(wrapped(DIDList), '/api/dids/range', { method: 'POST', body })).items;
+}
+
+export function updateDID(id: string, body: DIDFields): Promise<DID> {
+	return api(wrapped(DID), `/api/dids/${encodeURIComponent(id)}`, { method: 'PATCH', body });
+}
+
+export function deleteDID(id: string): Promise<unknown> {
+	return api(Ok, `/api/dids/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+/* ── Destinations ── */
+
+export const DestinationOption = v.object({
+	kind: v.string(),
+	id: v.string(),
+	number: v.string(),
+	name: v.string(),
+	department_id: v.string()
+});
+export type DestinationOption = v.InferOutput<typeof DestinationOption>;
+
+export const DestinationOptionPage = pageOf(DestinationOption);
+
+export interface DestinationQuery {
+	kind?: string;
+	q?: string;
+	department_id?: string;
+	/** One destination, as kind:id */
+	ref?: string;
+	limit?: number;
+}
+
+export async function listDestinations(
+	query: DestinationQuery,
+	signal?: AbortSignal
+): Promise<DestinationOption[]> {
+	const page = await api(wrapped(DestinationOptionPage), '/api/destinations', {
+		query: { limit: 500, ...query },
+		signal
+	});
+	return page.items;
+}

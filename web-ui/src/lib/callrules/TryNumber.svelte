@@ -1,0 +1,185 @@
+<!--
+  Try a number: what a number dialled from an extension would do, with
+  the same code the call engine routes calls with (POST
+  /api/outbound-rules/dry-run, or /api/emergency/dry-run with emergency).
+  It shows the decision, the rule that matched, and the trunks in the
+  order they would be tried with the number and caller ID each would
+  send, or why one is left out. Nothing is dialled.
+-->
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import { dryRun, emergencyDryRun, type DryRun, type OutboundRule } from '#lib/api/callrules.ts';
+	import { listDestinations, type DestinationOption } from '#lib/api/trunks.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import FormStatus from '#lib/ui/FormStatus.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import Status from '#lib/ui/Status.svelte';
+	import { ICONS } from '#lib/util/display.ts';
+	import { decision, skippedKey } from './callrules.ts';
+
+	interface Props {
+		/** Only emergency numbers, through the emergency dry run */
+		emergency?: boolean;
+		/** The rules, to name the one that matched */
+		rules?: OutboundRule[];
+		/** A number to start with */
+		number?: string;
+	}
+
+	let { emergency = false, rules = [], number: start = '' }: Props = $props();
+
+	let extensions = $state.raw<DestinationOption[]>([]);
+	let extension = $state('');
+	let number = $state(untrack(() => start));
+	let anonymous = $state(false);
+	let busy = $state(false);
+	let result = $state.raw<DryRun | null>(null);
+	let error = $state('');
+
+	$effect(() => {
+		const ctrl = new AbortController();
+		listDestinations({ kind: 'extension' }, ctrl.signal).then(
+			(list) => {
+				extensions = list;
+				if (!extension && list[0]) extension = list[0].id;
+			},
+			() => (extensions = [])
+		);
+		return () => ctrl.abort();
+	});
+
+	async function run(e: SubmitEvent) {
+		e.preventDefault();
+		if (!extension || !number.trim()) {
+			error = t('callrules.try_need');
+			return;
+		}
+		busy = true;
+		error = '';
+		try {
+			const body = { extension_id: extension, number: number.trim(), anonymous };
+			result = await (emergency ? emergencyDryRun(body) : dryRun(body));
+		} catch (err) {
+			result = null;
+			error = err instanceof Error && err.message ? err.message : t('callrules.try_failed');
+		} finally {
+			busy = false;
+		}
+	}
+
+	const shown = $derived(result ? decision(result.kind) : null);
+	const ruleName = $derived(result?.rule_id ? (rules.find((r) => r.id === result?.rule_id)?.name ?? '') : '');
+</script>
+
+<form
+	class="try"
+	onsubmit={run}
+	novalidate
+	aria-label={emergency ? t('callrules.try_emergency_title') : t('callrules.try_title')}
+>
+	<div class="try-row">
+		<Field label={t('callrules.try_extension')} width="host">
+			{#snippet children(f)}<Select
+					{...f}
+					options={extensions.map((x) => ({ value: x.id, label: `${x.number} ${x.name}` }))}
+					bind:value={extension}
+				/>{/snippet}
+		</Field>
+		<Field label={t('callrules.try_number')} width="medium">
+			{#snippet children(f)}<Input
+					{...f}
+					class="try-number"
+					inputmode="tel"
+					placeholder={emergency ? '112' : '030 23125999'}
+					bind:value={number}
+				/>{/snippet}
+		</Field>
+		<div class="try-go">
+			<Button type="submit" icon={ICONS.start} {busy}>{t('callrules.try_run')}</Button>
+		</div>
+	</div>
+	{#if !emergency}<Checkbox label={t('callrules.try_anonymous')} bind:checked={anonymous} />{/if}
+	<FormStatus message={error} tone="error" />
+	{#if result && shown}
+		<div class="result" aria-live="polite">
+			<p class="result-head">
+				<Status tone={shown.tone} label={t(shown.key)} />
+				{#if result.number}<span>{t('callrules.try_goes_as', { number: result.number })}</span>{/if}
+				{#if ruleName}<span>{t('callrules.try_rule', { name: ruleName })}</span>{/if}
+				{#if result.anonymous}<span>{t('callrules.try_hidden')}</span>{/if}
+			</p>
+			{#if result.destination}
+				<p>
+					{t('callrules.try_internal', { number: result.destination.number, name: result.destination.name })}
+				</p>
+			{/if}
+			{#if result.trunks.length}
+				<ol class="trunks">
+					{#each result.trunks as tr (tr.trunk_id)}
+						<li class:skipped={!!tr.skipped}>
+							<span class="trunk">{tr.trunk_name || tr.trunk_id}</span>
+							{#if tr.skipped}
+								<span class="muted">{t(skippedKey(tr.skipped))}</span>
+							{:else}
+								<span>{t('callrules.try_dials', { number: tr.number })}</span>
+								<span
+									>{t('callrules.try_caller_id', {
+										number: tr.caller_id || t('callrules.try_no_caller_id')
+									})}</span
+								>
+							{/if}
+						</li>
+					{/each}
+				</ol>
+			{:else if result.kind === 'outbound' || result.kind === 'emergency' || result.kind === 'no_route'}
+				<p class="muted">{t('callrules.try_no_trunk')}</p>
+			{/if}
+		</div>
+	{/if}
+</form>
+
+<style>
+	.try-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: 0 var(--space-4);
+	}
+	.try-go {
+		padding-block-end: var(--space-4);
+	}
+	.result {
+		margin-block-start: var(--space-3);
+		max-width: var(--measure);
+	}
+	.result p {
+		margin: 0 0 var(--space-2);
+	}
+	.result-head {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-3);
+		align-items: center;
+	}
+	.trunks {
+		margin: 0;
+		padding-inline-start: 1.5em;
+	}
+	.trunks > li {
+		padding: var(--space-1) 0;
+	}
+	.trunks > li > span + span {
+		margin-inline-start: var(--space-3);
+	}
+	.trunk {
+		font-weight: 600;
+	}
+	.muted,
+	.skipped {
+		color: var(--text-muted);
+	}
+</style>

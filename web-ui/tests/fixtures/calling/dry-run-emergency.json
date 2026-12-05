@@ -1,0 +1,13 @@
+{
+	"success": true,
+	"data": {
+		"kind": "emergency",
+		"dialled": "112",
+		"number": "112",
+		"emergency": true,
+		"anonymous": false,
+		"rule_id": "",
+		"destination": null,
+		"trunks": []
+	}
+}
