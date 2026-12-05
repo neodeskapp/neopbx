@@ -101,6 +101,9 @@ type Setup struct {
 	// once the carrier simulator runs. Nil means internal calls only.
 	// SimRouting is the routing of the simulator's two trunks.
 	Routing func(p *PBX) *engine.Routing
+	// Features are the engine's settings for hold and transfer; nil means
+	// engine.DefaultFeatures.
+	Features *engine.Features
 }
 
 // DefaultEmergencyCallerID is the server's emergency caller ID when the
@@ -450,7 +453,12 @@ func (p *PBX) StartEngine() {
 	if p.routing != nil {
 		routing = engine.StaticRouting{R: p.routing}
 	}
+	var features engine.FeatureSource
+	if p.setup.Features != nil {
+		features = engine.StaticFeatures{F: *p.setup.Features}
+	}
 	eng, err := engine.New(engine.Config{
+		Features:    features,
 		Routing:     routing,
 		Asterisk:    port,
 		Directory:   p.Directory,
