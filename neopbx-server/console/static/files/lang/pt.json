@@ -624,7 +624,7 @@
     "restart_running_now": "O Asterisk está a reiniciar. Demora cerca de dez segundos.",
     "restart_title": "Reinício do Asterisk",
     "restart_why": "Estes ficheiros mudaram depois de o Asterisk arrancar. O Asterisk só os lê ao arrancar, por isso as alterações aplicam-se após um reinício:",
-    "since": "desde {time} ({at})",
+    "since": "desde {at}",
     "stale": "A última verificação falhou ({error}). Este é o estado anterior.",
     "state_down": "Inacessível",
     "state_off": "O Asterisk está desligado neste servidor",

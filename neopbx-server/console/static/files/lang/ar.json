@@ -624,7 +624,7 @@
     "restart_running_now": "يُعاد تشغيل Asterisk. يستغرق ذلك نحو عشر ثوانٍ.",
     "restart_title": "إعادة تشغيل Asterisk",
     "restart_why": "تغيّرت هذه الملفات بعد بدء Asterisk. يقرؤها Asterisk عند البدء فقط، لذا تسري التغييرات بعد إعادة التشغيل:",
-    "since": "منذ {time} ({at})",
+    "since": "منذ {at}",
     "stale": "لم ينجح الفحص الأخير ({error}). هذه هي الحالة السابقة.",
     "state_down": "لا يمكن الوصول إليه",
     "state_off": "Asterisk متوقف على هذا الخادم",

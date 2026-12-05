@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk se restartuje. Trvá to asi deset sekund.",
     "restart_title": "Restart Asterisku",
     "restart_why": "Tyto soubory se změnily po spuštění Asterisku. Asterisk je čte jen při startu, takže změny platí až po restartu:",
-    "since": "od {time} ({at})",
+    "since": "od {at}",
     "stale": "Poslední kontrola nevyšla ({error}). Toto je předchozí stav.",
     "state_down": "Nedostupné",
     "state_off": "Asterisk je na tomto serveru vypnutý",

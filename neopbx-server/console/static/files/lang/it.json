@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk si sta riavviando. Ci vogliono circa dieci secondi.",
     "restart_title": "Riavvio di Asterisk",
     "restart_why": "Questi file sono cambiati dopo l'avvio di Asterisk. Asterisk li legge solo all'avvio, quindi le modifiche valgono dopo un riavvio:",
-    "since": "da {time} ({at})",
+    "since": "da {at}",
     "stale": "L'ultimo controllo non è riuscito ({error}). Questo è lo stato precedente.",
     "state_down": "Non raggiungibile",
     "state_off": "Asterisk è disattivato su questo server",

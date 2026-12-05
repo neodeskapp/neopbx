@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk käynnistyy uudelleen. Se kestää noin kymmenen sekuntia.",
     "restart_title": "Asteriskin uudelleenkäynnistys",
     "restart_why": "Nämä tiedostot muuttuivat Asteriskin käynnistyksen jälkeen. Asterisk lukee ne vain käynnistyessään, joten muutokset tulevat voimaan uudelleenkäynnistyksen jälkeen:",
-    "since": "{time} alkaen ({at})",
+    "since": "{at} alkaen",
     "stale": "Viimeisin tarkistus epäonnistui ({error}). Tämä on aiempi tila.",
     "state_down": "Ei tavoitettavissa",
     "state_off": "Asterisk on pois päältä tällä palvelimella",

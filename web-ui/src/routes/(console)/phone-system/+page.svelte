@@ -12,7 +12,7 @@
 -->
 <script lang="ts">
 	import { applyPBX, getPBXStatus, type PBXStatus } from '#lib/api/pbx.ts';
-	import { formatDateTime, formatDuration, formatNumber, formatRelative } from '#lib/i18n/format.ts';
+	import { formatDateTime, formatDuration, formatNumber } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import RestartActions from '#lib/pbx/RestartActions.svelte';
@@ -79,8 +79,7 @@
 
 	const linkNow = $derived(status ? linkState(status) : null);
 	const word = $derived(status ? linkStatus(status) : null);
-	const since = (iso: string | null | undefined) =>
-		iso ? t('pbx.since', { time: formatRelative(iso), at: formatDateTime(iso) }) : '';
+	const since = (iso: string | null | undefined) => (iso ? t('pbx.since', { at: formatDateTime(iso) }) : '');
 
 	const linkFacts = $derived.by((): Fact[] => {
 		if (!status || linkNow === 'off') return [];
@@ -116,7 +115,8 @@
 							? t('pbx.disk_matches')
 							: t('pbx.disk_differs')
 			},
-			{ label: t('pbx.fact_folder'), value: c.folder }
+			// A path reads left to right on a right-to-left page too
+			{ label: t('pbx.fact_folder'), value: `\u2066${c.folder}\u2069` }
 		];
 	});
 </script>

@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk startet neu. Das dauert etwa zehn Sekunden.",
     "restart_title": "Neustart von Asterisk",
     "restart_why": "Diese Dateien haben sich nach dem Start von Asterisk geändert. Asterisk liest sie nur beim Start, also wirken die Änderungen erst nach einem Neustart:",
-    "since": "seit {time} ({at})",
+    "since": "seit {at}",
     "stale": "Die letzte Abfrage hat nicht geklappt ({error}). Das ist der Zustand davor.",
     "state_down": "Nicht erreichbar",
     "state_off": "Asterisk ist auf diesem Server ausgeschaltet",

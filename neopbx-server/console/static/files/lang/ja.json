@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk を再起動しています。10 秒ほどかかります。",
     "restart_title": "Asterisk の再起動",
     "restart_why": "これらのファイルは Asterisk の起動後に変更されました。Asterisk は起動時にしか読まないため、変更は再起動後に反映されます:",
-    "since": "{time}から（{at}）",
+    "since": "{at}から",
     "stale": "前回の確認に失敗しました（{error}）。これは以前の状態です。",
     "state_down": "接続できません",
     "state_off": "このサーバーでは Asterisk がオフです",

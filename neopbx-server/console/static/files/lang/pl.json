@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk uruchamia się ponownie. To trwa około dziesięciu sekund.",
     "restart_title": "Restart Asteriska",
     "restart_why": "Te pliki zmieniły się po starcie Asteriska. Asterisk czyta je tylko przy starcie, więc zmiany zadziałają po restarcie:",
-    "since": "od {time} ({at})",
+    "since": "od {at}",
     "stale": "Ostatnie sprawdzenie się nie udało ({error}). To jest poprzedni stan.",
     "state_down": "Nieosiągalny",
     "state_off": "Asterisk jest wyłączony na tym serwerze",

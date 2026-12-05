@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk start opnieuw. Dat duurt ongeveer tien seconden.",
     "restart_title": "Asterisk opnieuw starten",
     "restart_why": "Deze bestanden zijn gewijzigd nadat Asterisk startte. Asterisk leest ze alleen bij het starten, dus de wijzigingen werken pas na een herstart:",
-    "since": "sinds {time} ({at})",
+    "since": "sinds {at}",
     "stale": "De laatste controle is mislukt ({error}). Dit is de vorige status.",
     "state_down": "Niet bereikbaar",
     "state_off": "Asterisk staat uit op deze server",

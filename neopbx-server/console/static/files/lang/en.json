@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk is restarting. This takes about ten seconds.",
     "restart_title": "Restart of Asterisk",
     "restart_why": "These files changed after Asterisk started. Asterisk reads them only when it starts, so the changes take effect after a restart:",
-    "since": "since {time} ({at})",
+    "since": "since {at}",
     "stale": "The last check did not work ({error}). This is the state before.",
     "state_down": "Not reachable",
     "state_off": "Asterisk is switched off on this server",

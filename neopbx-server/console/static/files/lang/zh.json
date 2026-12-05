@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk 正在重启，大约需要十秒。",
     "restart_title": "重启 Asterisk",
     "restart_why": "这些文件在 Asterisk 启动后发生了变化。Asterisk 只在启动时读取它们，因此更改将在重启后生效：",
-    "since": "自 {time}（{at}）",
+    "since": "自 {at}",
     "stale": "上次检查失败（{error}）。这是之前的状态。",
     "state_down": "无法连接",
     "state_off": "此服务器上已关闭 Asterisk",

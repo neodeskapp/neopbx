@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk genstarter. Det tager cirka ti sekunder.",
     "restart_title": "Genstart af Asterisk",
     "restart_why": "Disse filer er ændret, efter Asterisk startede. Asterisk læser dem kun ved start, så ændringerne virker først efter en genstart:",
-    "since": "siden {time} ({at})",
+    "since": "siden {at}",
     "stale": "Seneste tjek mislykkedes ({error}). Dette er tilstanden før.",
     "state_down": "Kan ikke nås",
     "state_off": "Asterisk er slået fra på denne server",

@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk đang khởi động lại. Mất khoảng mười giây.",
     "restart_title": "Khởi động lại Asterisk",
     "restart_why": "Các tệp này đã thay đổi sau khi Asterisk khởi động. Asterisk chỉ đọc chúng khi khởi động, nên thay đổi có hiệu lực sau khi khởi động lại:",
-    "since": "từ {time} ({at})",
+    "since": "từ {at}",
     "stale": "Lần kiểm tra gần nhất thất bại ({error}). Đây là trạng thái trước đó.",
     "state_down": "Không kết nối được",
     "state_off": "Asterisk đang tắt trên máy chủ này",

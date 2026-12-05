@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk starter på nytt. Det tar omtrent ti sekunder.",
     "restart_title": "Omstart av Asterisk",
     "restart_why": "Disse filene er endret etter at Asterisk startet. Asterisk leser dem bare ved oppstart, så endringene virker først etter en omstart:",
-    "since": "siden {time} ({at})",
+    "since": "siden {at}",
     "stale": "Siste sjekk mislyktes ({error}). Dette er tilstanden før.",
     "state_down": "Kan ikke nås",
     "state_off": "Asterisk er slått av på denne serveren",

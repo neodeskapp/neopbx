@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk yeniden başlıyor. Bu yaklaşık on saniye sürer.",
     "restart_title": "Asterisk'i yeniden başlatma",
     "restart_why": "Bu dosyalar Asterisk başladıktan sonra değişti. Asterisk bunları yalnızca başlarken okur, bu yüzden değişiklikler yeniden başlatmadan sonra geçerli olur:",
-    "since": "{time} itibarıyla ({at})",
+    "since": "{at} itibarıyla",
     "stale": "Son kontrol başarısız oldu ({error}). Bu önceki durum.",
     "state_down": "Ulaşılamıyor",
     "state_off": "Asterisk bu sunucuda kapalı",

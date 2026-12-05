@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk redémarre. Cela prend une dizaine de secondes.",
     "restart_title": "Redémarrage d'Asterisk",
     "restart_why": "Ces fichiers ont changé après le démarrage d'Asterisk. Asterisk ne les lit qu'au démarrage, les changements prennent donc effet après un redémarrage :",
-    "since": "depuis {time} ({at})",
+    "since": "depuis {at}",
     "stale": "La dernière vérification a échoué ({error}). Voici l'état précédent.",
     "state_down": "Injoignable",
     "state_off": "Asterisk est désactivé sur ce serveur",

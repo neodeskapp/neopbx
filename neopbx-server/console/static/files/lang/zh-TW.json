@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk 正在重新啟動，大約需要十秒。",
     "restart_title": "重新啟動 Asterisk",
     "restart_why": "這些檔案在 Asterisk 啟動後有所變更。Asterisk 只在啟動時讀取它們，因此變更會在重新啟動後生效：",
-    "since": "自 {time}（{at}）",
+    "since": "自 {at}",
     "stale": "上次檢查失敗（{error}）。這是先前的狀態。",
     "state_down": "無法連線",
     "state_off": "此伺服器上已關閉 Asterisk",

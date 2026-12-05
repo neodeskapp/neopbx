@@ -43,7 +43,11 @@ network and the server shares that network namespace, so ARI on `127.0.0.1:8088`
 | `NEOPBX_METRICS_ASTERISK` | `on` | The `neopbx_asterisk_*` metrics. |
 
 A value saved in the console (a row of `server_config` under the key after "Saved") wins over the
-variable. The ARI password is not a setting: the server makes it on the first start (64 hex
+variable. Settings › Network saves the SIP, RTP and NAT keys (`GET` and `PATCH /api/settings/network`,
+server.config, `neopbx settings network-set`). A save checks the values with `astconf.Validate`,
+writes only the keys that changed, applies Asterisk's configuration at once and answers whether
+Asterisk needs a restart (`apply.restart_needed`, `apply.restart_files`). The SIP ports and the
+NAT settings are in the transports, so they need one; the RTP range reloads. The ARI password is not a setting: the server makes it on the first start (64 hex
 characters) and keeps it in `DATA_DIR/ari-password` with mode 0600. It goes into `ari.conf` and
 nowhere else; no log, answer or error names it. Remove the file to get a new one.
 
@@ -87,7 +91,7 @@ The server never restarts Asterisk by itself, because a restart drops calls. `PO
 | `when` | Console command | What happens |
 |---|---|---|
 | `idle` | `core restart when convenient` | Asterisk keeps taking calls and restarts once none is up. |
-| `now` | `core restart now` | Asterisk restarts at once and ends every call. |
+| `now` | `core restart now` | Asterisk restarts at once and ends every call. A browser session needs a step-up first (403 `step_up_required`); an API token does not (decision P26). |
 
 The command goes over Asterisk's control socket, the way `asterisk -rx` sends it: Asterisk greets
 with `host/pid/version`, the server sends `cli quit after <command>` and a NUL. Asterisk restarts in
@@ -114,6 +118,8 @@ ten seconds: Asterisk waits that long for the ARI application's task processor o
 changed. The OpenAPI file describes every member.
 
 All three routes ask for the permission `server.config`, which the owner and system admins hold.
+The console shows the status on the page Asterisk (`/phone-system`), polled every few seconds, with
+Apply now and the two restarts.
 Changes go into the audit log with the actions `pbx.config_applied`, `pbx.config_apply_failed` and
 `pbx.restart_requested`.
 

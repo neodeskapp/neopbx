@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk startar om. Det tar ungefär tio sekunder.",
     "restart_title": "Omstart av Asterisk",
     "restart_why": "De här filerna ändrades efter att Asterisk startade. Asterisk läser dem bara vid start, så ändringarna gäller först efter en omstart:",
-    "since": "sedan {time} ({at})",
+    "since": "sedan {at}",
     "stale": "Den senaste kontrollen misslyckades ({error}). Det här är tidigare status.",
     "state_down": "Går inte att nå",
     "state_off": "Asterisk är avstängt på den här servern",

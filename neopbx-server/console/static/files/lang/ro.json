@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk repornește. Durează cam zece secunde.",
     "restart_title": "Repornirea Asterisk",
     "restart_why": "Aceste fișiere s-au schimbat după pornirea Asterisk. Asterisk le citește doar la pornire, deci schimbările se aplică după o repornire:",
-    "since": "de {time} ({at})",
+    "since": "de {at}",
     "stale": "Ultima verificare a eșuat ({error}). Aceasta este starea de dinainte.",
     "state_down": "Inaccesibil",
     "state_off": "Asterisk este oprit pe acest server",

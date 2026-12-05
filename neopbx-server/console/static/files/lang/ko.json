@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk가 다시 시작하는 중입니다. 약 10초 걸립니다.",
     "restart_title": "Asterisk 다시 시작",
     "restart_why": "이 파일들은 Asterisk가 시작된 뒤에 바뀌었습니다. Asterisk는 시작할 때만 읽으므로 변경 내용은 다시 시작한 뒤에 적용됩니다:",
-    "since": "{time}부터({at})",
+    "since": "{at}부터",
     "stale": "마지막 확인에 실패했습니다({error}). 이전 상태입니다.",
     "state_down": "연결할 수 없음",
     "state_off": "이 서버에서 Asterisk가 꺼져 있습니다",

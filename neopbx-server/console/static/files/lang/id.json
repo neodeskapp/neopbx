@@ -624,7 +624,7 @@
     "restart_running_now": "Asterisk sedang dimulai ulang. Ini butuh sekitar sepuluh detik.",
     "restart_title": "Mulai ulang Asterisk",
     "restart_why": "File ini berubah setelah Asterisk mulai. Asterisk hanya membacanya saat mulai, jadi perubahan berlaku setelah dimulai ulang:",
-    "since": "sejak {time} ({at})",
+    "since": "sejak {at}",
     "stale": "Pemeriksaan terakhir gagal ({error}). Ini status sebelumnya.",
     "state_down": "Tidak terjangkau",
     "state_off": "Asterisk dimatikan di server ini",

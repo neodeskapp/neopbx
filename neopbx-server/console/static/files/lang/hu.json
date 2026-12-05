@@ -624,7 +624,7 @@
     "restart_running_now": "Az Asterisk újraindul. Ez körülbelül tíz másodperc.",
     "restart_title": "Az Asterisk újraindítása",
     "restart_why": "Ezek a fájlok az Asterisk indulása után változtak. Az Asterisk csak induláskor olvassa őket, így a változások újraindítás után lépnek életbe:",
-    "since": "{time} óta ({at})",
+    "since": "{at} óta",
     "stale": "Az utolsó lekérdezés nem sikerült ({error}). Ez a korábbi állapot.",
     "state_down": "Nem érhető el",
     "state_off": "Az Asterisk ki van kapcsolva ezen a szerveren",
