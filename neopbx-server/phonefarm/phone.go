@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/emiago/sipgo"
@@ -91,6 +92,10 @@ type Config struct {
 	// RejectTransfers makes the phone refuse REFER requests with 603.
 	// By default it follows them like a desk phone does.
 	RejectTransfers bool
+	// PendingReInvites makes the phone answer that many re-INVITEs with
+	// 491 Request Pending, as a far side does whose own re-INVITE crossed
+	// this one's.
+	PendingReInvites int
 	// KeepCallAfterTransfer keeps a call up after this phone transferred
 	// it and the transfer succeeded. By default the phone hangs up, as a
 	// desk phone does.
@@ -139,6 +144,10 @@ type Phone struct {
 	// the running ones.
 	handlers sync.WaitGroup
 	stopping bool
+
+	// pending counts the re-INVITEs still to answer with 491
+	// (Config.PendingReInvites).
+	pending atomic.Int32
 
 	mu        sync.Mutex
 	changed   chan struct{}
@@ -206,6 +215,7 @@ func NewPhone(cfg Config) (*Phone, error) {
 		p.shutdown()
 		return nil, err
 	}
+	p.pending.Store(int32(cfg.PendingReInvites))
 	return p, nil
 }
 

@@ -282,6 +282,24 @@ func (a *analyser) hearsOnly(ctx context.Context, who string, freq float64) erro
 	})
 }
 
+// stopsHearing waits until a whole window after the call has none of freq,
+// for a party that left a conference.
+func (a *analyser) stopsHearing(ctx context.Context, who string, freq float64) error {
+	start := time.Now()
+	return a.wait(ctx, fmt.Sprintf("%s still hears %.0f Hz", who, freq), func(frames []frame, now time.Time) (bool, error) {
+		last := a.recent(frames, now, a.window)
+		if last == nil || last[0].at.Before(start) {
+			return false, nil
+		}
+		for _, f := range last {
+			if f.level >= silenceRMS && toneShare(f.samples, a.rate, freq) >= otherShare {
+				return false, nil
+			}
+		}
+		return true, nil
+	})
+}
+
 // hearsSilence waits until no audible block arrived for a stable window
 // that starts after the call to hearsSilence. Missing packets count as
 // silence.
