@@ -121,7 +121,7 @@ func TestFirstDeviceToAnswerWins(t *testing.T) {
    (registration), the emergency caller IDs and the inbound fallback. It renders the files and
    writes them with `astconf.Apply` into a folder of the test process, as the server will.
 3. Starts NeoPBX's Asterisk with that folder and fails when Asterisk warned while loading it.
-4. Tells the simulator NeoPBX's address, for its address-based trunk.
+4. Tells the simulator NeoPBX's address, where its address-based trunk sends calls.
 5. Runs the call engine in the test process with an in-memory directory and journal. ARI goes
    through a small proxy in the test process so a test can cut the connection.
 6. Starts a phone of the farm for every device and registers it, unless the device is `Offline`.
@@ -166,7 +166,7 @@ tool's behaviour; NeoPBX's own behaviour is never dialplan.
 | Trunk | How NeoPBX connects | How the simulator tells it apart |
 |---|---|---|
 | Registration | registers as `neopbx-reg` with a password the simulator makes | the user `neopbx-reg` in From |
-| Address-based | sends to the simulator's address, port 5060, no login | NeoPBX's address (after `ConnectPBX`) |
+| Address-based | sends to the simulator's address, port 5060, no login | any address of the sandbox network that is not known by its user, from the start; `ConnectPBX` sets where the simulator sends its calls |
 
 NeoPBX's Asterisk registers one to ten seconds after it started; a test that needs the
 registration waits for it with `sim.WaitRegistered`.

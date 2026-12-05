@@ -149,6 +149,7 @@ type templateData struct {
 	RegistrationUser     string
 	RegistrationPassword string
 	ARIPassword          string
+	Network              string
 	PBXHost              string
 	PBXPort              int
 	Phones               []Phone
@@ -178,6 +179,11 @@ func Start(t testing.TB, opts Options) *Sim {
 	for _, hz := range phonefarm.Tones {
 		s.data.Tones = append(s.data.Tones, int(hz))
 	}
+	subnet, err := sandbox.Get(t).Subnet(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.data.Network = subnet
 	for i, p := range opts.Phones {
 		if p.Password == "" {
 			p.Password = secret()
@@ -272,8 +278,9 @@ func (s *Sim) RegistrationPassword() string { return s.data.RegistrationPassword
 func (s *Sim) Phones() []Phone { return append([]Phone(nil), s.data.Phones...) }
 
 // ConnectPBX tells the simulator where NeoPBX is, so the address-based
-// trunk knows whose calls it takes and where to send its calls. host must
-// be an address on the sandbox network.
+// trunk knows where to send its calls. It takes calls from every address
+// of the sandbox network that is not known by its user from the start.
+// host must be an address on the sandbox network.
 func (s *Sim) ConnectPBX(ctx context.Context, host string, port int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -295,9 +302,9 @@ func (s *Sim) ConnectPBX(ctx context.Context, host string, port int) error {
 	if !strings.Contains(out, "reloaded") {
 		return fmt.Errorf("carriersim: reload PJSIP: %s", strings.TrimSpace(out))
 	}
-	ep, err := s.ast.CLI(ctx, "pjsip show endpoint neopbx-addr")
-	if err != nil || !strings.Contains(ep, "neopbx-addr") {
-		return fmt.Errorf("carriersim: the address-based trunk did not load: %v %s", err, ep)
+	aor, err := s.ast.CLI(ctx, "pjsip show aor neopbx-addr")
+	if err != nil || !strings.Contains(aor, "sip:"+host) {
+		return fmt.Errorf("carriersim: the address-based trunk has no contact to NeoPBX: %v %s", err, aor)
 	}
 	return nil
 }

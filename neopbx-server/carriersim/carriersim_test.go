@@ -68,6 +68,7 @@ func TestNumberPlan(t *testing.T) {
 func TestRenderFillsInTheOptions(t *testing.T) {
 	s := &Sim{data: templateData{
 		RegistrationUser: RegistrationUser, RegistrationPassword: "test-only-r", ARIPassword: "test-only-a",
+		Network:       "192.168.48.0/20",
 		EmergencyTone: 2800, Tones: []int{1550, 2800},
 		Phones: []Phone{{User: "operator", Password: "test-only-p", Number: PhoneNumber(1)}},
 	}}
@@ -79,8 +80,10 @@ func TestRenderFillsInTheOptions(t *testing.T) {
 	if sink := sinkOf(ext); !strings.Contains(sink, "MusicOnHold(tone-2800)") || strings.Contains(sink, "Dial(") {
 		t.Errorf("without an operator the sink must play its tone:\n%s", sink)
 	}
-	if strings.Contains(pj, "neopbx-addr") {
-		t.Error("the address-based trunk is there before NeoPBX's address is known")
+	// The address-based trunk takes calls from the start, from the
+	// network; it has no contact before NeoPBX's address is known.
+	if !strings.Contains(pj, "match = 192.168.48.0/20") || strings.Contains(pj, "\ncontact = ") {
+		t.Error("the address-based trunk must take calls from the network and have no contact yet")
 	}
 	if !strings.Contains(string(files["musiconhold.conf"]), "[tone-1550]") {
 		t.Error("no class for a tone")
@@ -96,7 +99,7 @@ func TestRenderFillsInTheOptions(t *testing.T) {
 	if !strings.Contains(sink, "Dial(PJSIP/operator,120)") || strings.Contains(sink, "MusicOnHold") {
 		t.Errorf("with an operator the sink must ring it:\n%s", sink)
 	}
-	if !strings.Contains(pj, "contact = sip:192.168.48.2:5060") || !strings.Contains(pj, "match = 192.168.48.2") {
+	if !strings.Contains(pj, "contact = sip:192.168.48.2:5060") {
 		t.Error("the address-based trunk does not point at NeoPBX")
 	}
 	if !strings.Contains(ext, "exten => +49305557001,1,Dial(PJSIP/operator,120)") {

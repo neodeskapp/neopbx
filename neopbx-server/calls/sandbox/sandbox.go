@@ -354,6 +354,18 @@ func (s *Sandbox) Name(role string) string {
 	return fmt.Sprintf("%s%s-%s-%d", Prefix, s.Run, role, s.seq)
 }
 
+// Subnet returns the network's address range in CIDR form.
+func (s *Sandbox) Subnet(ctx context.Context) (string, error) {
+	n, err := s.Docker.InspectNetwork(ctx, s.Network)
+	if err != nil {
+		return "", err
+	}
+	if len(n.IPAM.Config) == 0 || n.IPAM.Config[0].Subnet == "" {
+		return "", fmt.Errorf("sandbox: network %s has no subnet", s.Network)
+	}
+	return n.IPAM.Config[0].Subnet, nil
+}
+
 // ModuleList returns the Asterisk modules of the image, read from its
 // share/neopbx/modules.txt.
 func (s *Sandbox) ModuleList(ctx context.Context) ([]string, error) {
