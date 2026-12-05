@@ -1,0 +1,136 @@
+# Sign-in through identity providers and a directory
+
+This page is for people who work on the server. NeoPBX signs people in three ways: a password
+stored here (local accounts), the password of an LDAP directory or Active Directory, and an
+OpenID Connect identity provider. [accounts.md](accounts.md) describes accounts, roles and
+sessions; this page describes the two outside sources.
+
+The code: `auth/oidc` (the OpenID Connect client), `auth/ldap` (the directory client),
+`console/identity` (settings, accounts, the provider sign-in), `console/routes/identity` (the
+routes), `console/ssrfguard` (where the server may connect to). The tests use
+`internal/fakeoidc` and `internal/fakeldap`.
+
+NeoPBX is only a client of identity providers. NeoDesk is one too, so one provider signs people
+into both. Neither product is a provider.
+
+## Accounts
+
+An account has an identity source (`accounts.identity_source`):
+
+| Source | Signs in with | `external_id` | Password here |
+|---|---|---|---|
+| `local` | the password stored here | empty | yes |
+| `ldap` | the directory's password, on the sign-in form | the entry's DN | no |
+| `oidc` | a button for its provider (`identity_provider_id`) | the provider's `sub` | no |
+
+A local account never signs in with a directory password, even when the directory has an entry
+of the same name. A directory or provider account has no password link, no password change and
+no `reset-password`.
+
+When a person comes back from the directory or a provider, `identity.Account` decides:
+
+1. The account of that source is the person's: for a provider the account with that provider and
+   `sub`, for the directory the directory account of that name. Its e-mail address and names
+   follow the source. A disabled account is refused.
+2. Otherwise, for a provider with **Link accounts by e-mail address** on and a verified address,
+   the one local account with that address becomes the provider's account. Its password ends.
+   An account with a system role is never linked this way. The audit log says
+   `account.identity_linked`.
+3. Otherwise, with **Create accounts at sign-in** on, a new account (`account.created_at_sign_in`).
+   A name another account has is refused (`account_signs_in_otherwise`); NeoPBX never takes over
+   an account by its name.
+4. Otherwise the sign-in is refused with `no_account`.
+
+## Roles from groups
+
+Each provider and the directory have a default department, a default department role and a
+group map: rules of a group, a role and, for a department role, a department. System roles
+(never owner) may be in a rule only when the owner saves it; the server refuses anyone else with
+`only_owner_assigns`, and keeps such rules as they are when someone else changes other fields.
+
+At a sign-in the matching rules give, per department, the highest role, and the highest system
+role. A person no rule matches gets the default department and role. In multi-company mode only
+the department of the highest role stays. When the map has rules, the groups decide at every
+sign-in: memberships the groups no longer give are removed (`account.roles_synced`). Without
+rules a new account gets the default and an existing one keeps what an admin gave it. The owner
+role is never given or taken this way.
+
+A directory group matches a rule by its full DN (when the rule is written as a DN of several
+parts), by its CN, or by the group name a group search found. A provider group matches by its
+name in the groups claim.
+
+## The provider sign-in
+
+1. The sign-in page lists the enabled providers (`GET /api/auth/sign-in-options`).
+2. `GET /api/auth/oidc/{id}/start` makes a state, a nonce and a PKCE verifier (S256, on by
+   default), stores them in `oidc_sign_ins` (the state as its SHA-256, the verifier sealed), puts
+   the state into the cookie `neopbx_oidc` (HttpOnly, SameSite=Lax, path `/api/auth/oidc`, 10
+   minutes) and sends the browser to the provider.
+3. The provider sends the browser to `GET /api/auth/oidc/callback`. The callback works only when
+   the cookie holds the state, and once: the row is taken out of the table before anything else.
+4. The code is exchanged; the ID token must be a JWS with one asymmetric signature (no `none`, no
+   HMAC) by a key of the provider's JWKS, its `iss` the provider's issuer, its `aud` the client ID
+   (and `azp` the client ID when it is there), `exp` not past and `iat` not ahead (one minute of
+   leeway), `nonce` the sign-in's, `sub` set. The userinfo answer must name the same `sub`.
+5. The account is found, linked or made, and a session starts. The session remembers the
+   provider, so the sign-out can send the browser on to the provider's sign-out when the provider
+   has **Sign out at the provider too** on (`provider_sign_out_url` in the answer of
+   `POST /api/auth/logout`).
+
+A refusal sends the browser to `/login?error=<code>`: `sign_in_ended`, `provider_unavailable`,
+`provider_refused`, `no_account`, `account_disabled`, `account_signs_in_otherwise`,
+`external_name_invalid`. Each writes `auth.provider_sign_in_failed`. Provider accounts get no
+second factor here; the provider asks for one.
+
+**Step-up**: a provider account has no password to prove. `GET /api/auth/oidc/step-up` sends it to
+its provider with `prompt=login` and `max_age=0`; the callback sets the session's step-up when the
+same person (`sub`) signed in again within five minutes, and comes back with `?step_up=done` or
+`?step_up=failed`.
+
+## The directory sign-in
+
+A name without an account here, and a directory account, sign in on the normal form: the server
+binds the service account, searches the person with the user filter (exactly one entry), binds as
+the person with the typed password, and reads the groups from `memberOf` or with the group
+filter (as the service account). The lockout counts these attempts like any other. A directory
+that cannot be reached answers 503 `directory_unavailable`. A second factor of a directory account
+is asked for as for a local one.
+
+Connections are StartTLS by default, LDAPS or plain on request. Certificates are verified against
+the system's authorities and an optional CA certificate unless **Skip certificate check** is on.
+
+## Where the server may connect
+
+The issuer, the endpoints and the directory's host are typed by an admin, so every connection
+goes through `console/ssrfguard`: the dialer checks the address each connection goes to (after
+the name was resolved, also after a redirect) and refuses loopback, private, link-local,
+multicast and reserved addresses, unless the address is inside one of the target's **Allowed
+private networks**. Cloud metadata addresses are refused always. An issuer may be plain http only
+when the provider has allowed networks.
+
+## Secrets
+
+The client secret and the bind password are sealed with the server's secret like the TOTP
+secrets. The API never answers them: `client_secret_set` and `bind_password_set` say whether one
+is stored. In a change, a secret left out stays, an empty one is removed. Audit entries name the
+fields that changed, never their values.
+
+## Routes
+
+| Route | Permission |
+|---|---|
+| `GET /api/auth/sign-in-options` | none |
+| `GET /api/auth/oidc/{id}/start`, `GET /api/auth/oidc/callback` | none |
+| `GET /api/auth/oidc/step-up` | a session |
+| `GET /api/settings/oidc/providers`, `GET /api/settings/oidc/providers/{id}` | integration.view |
+| `POST /api/settings/oidc/providers`, `PATCH` and `DELETE /api/settings/oidc/providers/{id}` | integration.edit |
+| `POST /api/settings/oidc/discover` | integration.edit |
+| `GET /api/settings/ldap` | integration.view |
+| `PATCH /api/settings/ldap`, `POST /api/settings/ldap/test` | integration.edit |
+
+Changes need a step-up in a browser session; an API token with the permission does not need one,
+so the command line (`neopbx oidc ...`, `neopbx ldap ...`) can change them. A provider accounts
+still sign in through cannot be removed (`provider_in_use`).
+
+The directory's settings are the row `ldap.directory` of `server_config`; the providers are rows
+of `oidc_providers`.

@@ -95,8 +95,9 @@ describe('the outbox', () => {
 describe('the Mail tab and the console address', () => {
 	test('Mail is a tab for server.config only', () => {
 		expect(TABS).toContain('mail');
-		expect(tabAllowed('mail', false)).toBe(false);
-		expect(tabAllowed('mail', true)).toBe(true);
+		expect(tabAllowed('mail', () => false)).toBe(false);
+		expect(tabAllowed('mail', (p) => p === 'server.config')).toBe(true);
+		expect(tabAllowed('mail', (p) => p === 'integration.view')).toBe(false);
 		expect(placeHref('mail', 'mail-host')).toBe('/settings?tab=mail#mail-host');
 	});
 

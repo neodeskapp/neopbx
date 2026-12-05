@@ -36,8 +36,11 @@ export const User = v.object({
 	formats: v.string(),
 	clock: v.picklist(['', '12h', '24h']),
 	status: v.picklist(['active', 'disabled']),
-	/** local, or the directory or provider the account comes from */
-	identity_source: v.string(),
+	/** local (a password here), ldap (the directory's password) or oidc (a provider) */
+	identity_source: v.picklist(['local', 'ldap', 'oidc']),
+	/** The provider of an oidc account; '' otherwise */
+	identity_provider_id: v.string(),
+	identity_provider_name: v.string(),
 	/** '' for none */
 	system_role: v.string(),
 	system_role_label: v.string(),

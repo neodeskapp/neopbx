@@ -304,6 +304,12 @@ func signInError(w http.ResponseWriter, r *http.Request, err error) {
 		routeutil.Fail(w, r, http.StatusUnauthorized, "api_errors.challenge_ended", "challenge_ended")
 	case errors.Is(err, authn.ErrCode):
 		routeutil.Fail(w, r, http.StatusUnauthorized, "api_errors.code_invalid", "code_invalid")
+	case errors.Is(err, authn.ErrNoAccount):
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.no_account", "no_account")
+	case errors.Is(err, authn.ErrCollision):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.account_signs_in_otherwise", "account_signs_in_otherwise")
+	case errors.Is(err, authn.ErrDirectoryDown):
+		routeutil.Fail(w, r, http.StatusServiceUnavailable, "api_errors.directory_unavailable", "directory_unavailable")
 	default:
 		routeutil.Internal(w, r, "sign-in", err)
 	}
@@ -328,8 +334,14 @@ func (h *handlers) login(w http.ResponseWriter, r *http.Request) {
 			reason = "locked"
 		case errors.Is(err, authn.ErrDisabled):
 			reason = "disabled"
+		case errors.Is(err, authn.ErrNoAccount):
+			reason = "no_account"
+		case errors.Is(err, authn.ErrCollision):
+			reason = "account_signs_in_otherwise"
+		case errors.Is(err, authn.ErrDirectoryDown):
+			reason = "directory_unavailable"
 		}
-		if errors.Is(err, authn.ErrCredentials) || errors.Is(err, authn.ErrDisabled) || locked != nil {
+		if reason != "invalid_credentials" || errors.Is(err, authn.ErrCredentials) {
 			_ = auditlog.Write(ctx, h.d.Store, auditlog.Actor{Via: auditlog.ViaSession, IP: kit.ClientIP(r)}, auditlog.Entry{
 				Action: "auth.sign_in_failed", TargetType: "account", Details: map[string]any{"username": authn.NormalizeUsername(in.Username), "reason": reason}})
 		}
@@ -376,10 +388,19 @@ func (h *handlers) secondFactor(w http.ResponseWriter, r *http.Request) {
 	h.finish(w, r, a, remember, false, "second_factor")
 }
 
+// signedOut is the answer of a sign-out: the provider's sign-out address
+// when the session came through a provider that signs out there too, so
+// the browser goes there next.
+type signedOut struct {
+	ProviderSignOutURL string `json:"provider_sign_out_url"`
+}
+
 func (h *handlers) logout(w http.ResponseWriter, r *http.Request) {
 	p := authn.From(r)
+	out := signedOut{}
 	if p != nil && p.Session != nil {
 		ctx := r.Context()
+		out.ProviderSignOutURL = h.a.ProviderSignOut(r, p.Session.ID)
 		if err := h.a.Sessions().Delete(ctx, p.Session.ID); err != nil {
 			routeutil.Internal(w, r, "end the session", err)
 			return
@@ -387,7 +408,7 @@ func (h *handlers) logout(w http.ResponseWriter, r *http.Request) {
 		_ = auditlog.Write(ctx, h.d.Store, authn.Actor(r), auditlog.Entry{Action: "auth.signed_out", TargetType: "session", TargetID: routeutil.IDText(p.Session.ID)})
 	}
 	session.ClearCookie(w, kit.Secure(r))
-	kit.OK(w, r, nil)
+	kit.OK(w, r, out)
 }
 
 func (h *handlers) logoutEverywhere(w http.ResponseWriter, r *http.Request) {

@@ -1,9 +1,9 @@
 /**
  * The fixture server's answers for the people pages (Users, Departments,
  * Roles, API tokens, Audit log, Your account, Settings): the answers in
- * tests/fixtures/accounts, recorded from a real server with invented
- * people and checked against openapi.json by
- * tests/unit/people/api-fixtures.test.ts.
+ * tests/fixtures/accounts (and tests/fixtures/settings for the settings
+ * tabs and the Asterisk page), recorded from a real server with invented
+ * people and checked against openapi.json by the api-fixtures tests.
  *
  * Reads answer their fixture. Writes answer the fixture of what the server
  * sends back and change nothing. Two writes need a step-up, as on the
@@ -70,7 +70,14 @@ const ROUTES: Route[] = [
 	['DELETE', /^\/api\/me\/sessions\/\d+$/, null],
 	['POST', /^\/api\/me\/second-factor\/totp$/, 'totp-start'],
 	['GET', /^\/api\/settings\/accounts$/, 'account-settings'],
-	['PATCH', /^\/api\/settings\/accounts$/, 'account-settings']
+	['PATCH', /^\/api\/settings\/accounts$/, 'account-settings'],
+	// The settings pages and the Asterisk page: tests/fixtures/settings
+	['GET', /^\/api\/settings\/general$/, '../settings/general'],
+	['PATCH', /^\/api\/settings\/general$/, '../settings/general'],
+	['GET', /^\/api\/settings\/network$/, '../settings/network'],
+	['PATCH', /^\/api\/settings\/network$/, '../settings/network-saved'],
+	['GET', /^\/api\/settings\/appearance$/, '../settings/appearance'],
+	['GET', /^\/api\/pbx\/status$/, '../settings/pbx-status-up']
 ];
 
 /** Writes the server answers with step_up_required without a recent step-up */

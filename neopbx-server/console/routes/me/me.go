@@ -14,6 +14,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/allowfrom"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/branding"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
@@ -49,8 +50,10 @@ func Register(d *kit.Deps, a *authn.Service) {
 // meView is the own account with what only its owner sees.
 type meView struct {
 	routeutil.User
-	RecoveryCodesLeft int  `json:"recovery_codes_left"`
-	MustEnrol         bool `json:"must_enrol"`
+	// Theme is the account's own theme: "" follows the console's default.
+	Theme             string `json:"theme"`
+	RecoveryCodesLeft int    `json:"recovery_codes_left"`
+	MustEnrol         bool   `json:"must_enrol"`
 	// SecondFactorMethods are "totp" and "passkey" as far as they are on.
 	SecondFactorMethods []string `json:"second_factor_methods"`
 	// PasskeysAvailable says passkeys work at this address (a host name
@@ -73,7 +76,7 @@ func (h *handlers) view(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "view", err)
 		return
 	}
-	out := meView{User: u, RecoveryCodesLeft: auth.CountRecoveryCodes(a.RecoveryCodes)}
+	out := meView{User: u, Theme: a.Theme, RecoveryCodesLeft: auth.CountRecoveryCodes(a.RecoveryCodes)}
 	if p.Session != nil && a.SecondFactor == "" {
 		out.MustEnrol = p.Session.MustEnrol
 	}
@@ -98,8 +101,13 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 		TimeZone  *string `json:"time_zone"`
 		Formats   *string `json:"formats"`
 		Clock     *string `json:"clock"`
+		Theme     *string `json:"theme"`
 	}
 	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if in.Theme != nil && *in.Theme != "" && !branding.ValidThemeMode(*in.Theme) {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.theme_mode_invalid", "theme_mode_invalid")
 		return
 	}
 	p := authn.From(r)
@@ -117,6 +125,11 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		if err := authn.UpdateProfile(ctx, tx, p.Account.ID, prof, h.a.Now()); err != nil {
 			return err
+		}
+		if in.Theme != nil {
+			if _, err := tx.Exec(ctx, `UPDATE accounts SET theme = ? WHERE id = ?`, *in.Theme, p.Account.ID); err != nil {
+				return err
+			}
 		}
 		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.updated", TargetType: "account", TargetID: routeutil.IDText(p.Account.ID)})
 	})
@@ -355,7 +368,7 @@ func (h *handlers) removeFactor(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		if !still && set.RequireSecondFactor && a.IdentitySource == authn.SourceLocal {
+		if !still && set.RequireSecondFactor && a.IdentitySource != authn.SourceOIDC {
 			return errLastFactor
 		}
 		if a.TOTPSecret != "" {

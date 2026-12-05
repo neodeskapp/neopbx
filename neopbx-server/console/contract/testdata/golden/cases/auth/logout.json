@@ -36,6 +36,9 @@
    "body": {
     "kind": "json",
     "json": {
+     "data": {
+      "provider_sign_out_url": ""
+     },
      "success": true
     }
    }

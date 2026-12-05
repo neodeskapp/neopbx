@@ -247,7 +247,7 @@ func (h *handlers) removePasskey(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		if !still && set.RequireSecondFactor && a.IdentitySource == authn.SourceLocal {
+		if !still && set.RequireSecondFactor && a.IdentitySource != authn.SourceOIDC {
 			return errLastFactor
 		}
 		if _, err := sender.Queue(ctx, tx, securitymail.Notice{Kind: securitymail.KindFactorRemoved, Account: a, Method: securitymail.MethodPasskey,

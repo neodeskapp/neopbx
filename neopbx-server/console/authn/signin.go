@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/netip"
 	"strings"
 	"time"
@@ -27,7 +28,46 @@ var (
 	ErrChallenge = errors.New("authn: the sign-in step has ended")
 	// ErrCode: the second-factor code does not fit.
 	ErrCode = errors.New("authn: the code does not fit")
+	// ErrNoAccount: the directory or provider knows the person, but they
+	// have no account here and none is made at sign-in.
+	ErrNoAccount = errors.New("authn: no account for this person")
+	// ErrCollision: the directory or provider knows the person, but the
+	// account of that name signs in another way.
+	ErrCollision = errors.New("authn: the account of this name signs in another way")
+	// ErrDirectoryDown: the directory could not be asked.
+	ErrDirectoryDown = errors.New("authn: the directory did not answer")
 )
+
+// Directory checks the passwords of directory accounts (LDAP). When it is
+// on, a name without an account here and a directory account sign in
+// there; a local account never does.
+type Directory interface {
+	// Enabled reports whether directory sign-in is on.
+	Enabled(ctx context.Context) bool
+	// SignIn checks name and password at the directory and returns the
+	// account, made or brought up to date. Its refusals are
+	// ErrCredentials, ErrDisabled (only after the right password),
+	// ErrNoAccount, ErrCollision and ErrDirectoryDown.
+	SignIn(ctx context.Context, username, password, ip string) (Account, error)
+}
+
+// SetDirectory plugs the directory in; nil takes it out.
+func (s *Service) SetDirectory(d Directory) { s.directory = d }
+
+// SetProviderSignOut plugs in what names the provider's sign-out address
+// of a session signed in through a provider.
+func (s *Service) SetProviderSignOut(fn func(r *http.Request, sessionID int64) string) {
+	s.providerSignOut = fn
+}
+
+// ProviderSignOut is the provider's sign-out address of the session, ""
+// for none. Call it before the session ends.
+func (s *Service) ProviderSignOut(r *http.Request, sessionID int64) string {
+	if s.providerSignOut == nil {
+		return ""
+	}
+	return s.providerSignOut(r, sessionID)
+}
 
 // LockedError is a sign-in refused by the lockout.
 type LockedError struct {
@@ -124,6 +164,17 @@ func (s *Service) CheckPassword(ctx context.Context, username, password, ip stri
 	if err != nil {
 		return Account{}, err
 	}
+	if dir := s.directory; dir != nil && (!found || a.IdentitySource == SourceLDAP) && dir.Enabled(ctx) {
+		a, err := dir.SignIn(ctx, name, password, ip)
+		switch {
+		case err == nil:
+			s.record(ctx, name, addr, true)
+			return a, nil
+		case errors.Is(err, ErrCredentials), errors.Is(err, ErrDisabled), errors.Is(err, ErrNoAccount), errors.Is(err, ErrCollision):
+			s.record(ctx, name, addr, false)
+		}
+		return Account{}, err
+	}
 	if !found || a.PasswordHash == "" || a.IdentitySource != SourceLocal {
 		auth.SpendPasswordTime(password)
 		s.record(ctx, name, addr, false)
@@ -194,7 +245,7 @@ func (s *Service) SignIn(ctx context.Context, username, password, ip string, rem
 	if err != nil {
 		return Outcome{}, err
 	}
-	return Outcome{Account: a, MustEnrol: set.RequireSecondFactor && a.IdentitySource == SourceLocal}, nil
+	return Outcome{Account: a, MustEnrol: set.RequireSecondFactor && a.IdentitySource != SourceOIDC}, nil
 }
 
 func boolInt(b bool) int {

@@ -39,6 +39,8 @@
       "formats": "",
       "has_password": true,
       "id": "{target}",
+      "identity_provider_id": "",
+      "identity_provider_name": "",
       "identity_source": "local",
       "language": "",
       "last_name": "Schulz",
@@ -61,6 +63,7 @@
       "status": "active",
       "system_role": "",
       "system_role_label": "",
+      "theme": "",
       "time_zone": "",
       "updated_at": "<time>",
       "username": "e2e_user"

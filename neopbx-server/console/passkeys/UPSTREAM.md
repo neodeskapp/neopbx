@@ -4,7 +4,7 @@ NeoDesk's `neodesk-server/console/passkeys` (with `passkeytest`) at commit 48f6d
 
 What changed:
 
-- The tables come from the numbered migrations (`0004_passkeys.sql`) instead of `Ensure`, with
+- The tables come from the numbered migrations (`0006_passkeys.sql`) instead of `Ensure`, with
   `account_id` and RFC 3339 times; ids are strings in the API.
 - A ceremony waits in the table `passkey_ceremonies` under a token the browser sends back (`Keep`,
   `Take`), bound to a session or a sign-in challenge. NeoDesk keeps it in the session's key-value

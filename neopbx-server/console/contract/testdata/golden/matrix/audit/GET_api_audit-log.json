@@ -136,7 +136,6 @@
         "at": "<time>",
         "department_id": null,
         "details": {
-         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -182,13 +181,29 @@
         "via": "session"
        },
        {
+        "action": "auth.provider_sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "reason": "sign_in_ended"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "oidc_provider",
+        "via": "session"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_manager",
         "at": "<time>",
         "department_id": null,
         "details": {
-         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -234,13 +249,29 @@
         "via": "session"
        },
        {
+        "action": "auth.provider_sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "reason": "sign_in_ended"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "oidc_provider",
+        "via": "session"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_group_admin",
         "at": "<time>",
         "department_id": null,
         "details": {
-         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -286,13 +317,29 @@
         "via": "session"
        },
        {
+        "action": "auth.provider_sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "reason": "sign_in_ended"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "oidc_provider",
+        "via": "session"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_receptionist",
         "at": "<time>",
         "department_id": null,
         "details": {
-         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -338,13 +385,29 @@
         "via": "session"
        },
        {
+        "action": "auth.provider_sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "reason": "sign_in_ended"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "oidc_provider",
+        "via": "session"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_user",
         "at": "<time>",
         "department_id": null,
         "details": {
-         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -375,21 +438,53 @@
         "via": "session"
        },
        {
-        "action": "devseed.mail_seeded",
+        "action": "auth.provider_sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "reason": "sign_in_ended"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "oidc_provider",
+        "via": "session"
+       },
+       {
+        "action": "devseed.identity_seeded",
         "actor_id": null,
         "actor_name": "devseed",
         "at": "<time>",
         "department_id": null,
         "details": {
-         "host": "smtp.fernhill.example",
-         "outbox": 3
+         "fake_directory": true,
+         "fake_idp": true
         },
         "id": "<id>",
         "impersonator_id": null,
         "impersonator_name": "",
         "ip": "",
         "target_id": "<id>",
-        "target_type": "settings",
+        "target_type": "oidc_provider",
+        "via": "local"
+       },
+       {
+        "action": "devseed.settings_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "<id>",
+        "target_type": "theme",
         "via": "local"
        },
        {
@@ -478,7 +573,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 20
+      "total": 26
      },
      "success": true
     }
@@ -519,7 +614,6 @@
         "at": "<time>",
         "department_id": null,
         "details": {
-         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -529,24 +623,6 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "session",
-        "via": "session"
-       },
-       {
-        "action": "settings.mail_test_sent",
-        "actor_id": "<id>",
-        "actor_name": "e2e_system_admin",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "ok": true,
-         "to": "jonas.weber@fernhill.example"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "<id>",
-        "target_type": "settings",
         "via": "session"
        },
        {
@@ -583,13 +659,29 @@
         "via": "session"
        },
        {
+        "action": "auth.provider_sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "reason": "sign_in_ended"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "oidc_provider",
+        "via": "session"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_system_admin",
         "at": "<time>",
         "department_id": null,
         "details": {
-         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -635,13 +727,29 @@
         "via": "session"
        },
        {
+        "action": "auth.provider_sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "reason": "sign_in_ended"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "oidc_provider",
+        "via": "session"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_manager",
         "at": "<time>",
         "department_id": null,
         "details": {
-         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -687,13 +795,29 @@
         "via": "session"
        },
        {
+        "action": "auth.provider_sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "reason": "sign_in_ended"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "oidc_provider",
+        "via": "session"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_group_admin",
         "at": "<time>",
         "department_id": null,
         "details": {
-         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -739,13 +863,29 @@
         "via": "session"
        },
        {
+        "action": "auth.provider_sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "reason": "sign_in_ended"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "oidc_provider",
+        "via": "session"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_receptionist",
         "at": "<time>",
         "department_id": null,
         "details": {
-         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -791,13 +931,29 @@
         "via": "session"
        },
        {
+        "action": "auth.provider_sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "reason": "sign_in_ended"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "oidc_provider",
+        "via": "session"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_user",
         "at": "<time>",
         "department_id": null,
         "details": {
-         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -828,21 +984,53 @@
         "via": "session"
        },
        {
-        "action": "devseed.mail_seeded",
+        "action": "auth.provider_sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "reason": "sign_in_ended"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "oidc_provider",
+        "via": "session"
+       },
+       {
+        "action": "devseed.identity_seeded",
         "actor_id": null,
         "actor_name": "devseed",
         "at": "<time>",
         "department_id": null,
         "details": {
-         "host": "smtp.fernhill.example",
-         "outbox": 3
+         "fake_directory": true,
+         "fake_idp": true
         },
         "id": "<id>",
         "impersonator_id": null,
         "impersonator_name": "",
         "ip": "",
         "target_id": "<id>",
-        "target_type": "settings",
+        "target_type": "oidc_provider",
+        "via": "local"
+       },
+       {
+        "action": "devseed.settings_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "<id>",
+        "target_type": "theme",
         "via": "local"
        },
        {
@@ -931,7 +1119,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 24
+      "total": 30
      },
      "success": true
     }

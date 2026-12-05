@@ -16,7 +16,7 @@ routes under `console/routes/{signin,shell,users,departments,roles,tokens,me}`.
   renames it. A department has a name, a language, a time zone, a published flag and an optional
   number range. More fields (office hours, prompt set, music on hold) come with their features.
 - An **account** is a person: username, email, names, language, formats, clock, status (`active`
-  or `disabled`), identity source (`local` now; LDAP and OIDC add theirs), password hash, second
+  or `disabled`), identity source (`local`, `ldap` or `oidc`, [identity.md](identity.md)), password hash, second
   factor and last sign-in.
 - An account belongs to departments through **memberships**. Each membership carries the
   account's role in that department.
@@ -345,8 +345,9 @@ applies, and write an audit entry with `via` `local`.
 
 - A second-factor method that takes a code implements `authn.Factor`; one with its own ceremony,
   like passkeys, answers the sign-in challenge through `authn.AnswerChallengeWith`.
-- `accounts.identity_source` and `external_id` are where LDAP, OIDC, SAML and SCIM record where an
-  account comes from; only `local` accounts sign in with a password here.
+- `accounts.identity_source` and `external_id` record where an account comes from: `local`,
+  `ldap` and `oidc` exist ([identity.md](identity.md)); SAML and SCIM add theirs. Only `local`
+  accounts sign in with a password stored here.
 - The bootstrap's `nav` comes from `console/access/nav.go`: a new console page is a line there with
   its permission and panel section, and a text key `server.nav.<page>` in every language file.
 - Notifications, search results and avatars answer empty lists or 404 until their features exist;

@@ -6,7 +6,8 @@
 
 import { goto } from '$app/navigation';
 import { link } from '#lib/nav.ts';
-import { setTheme, theme } from '#lib/state/theme.svelte.ts';
+import { theme } from '#lib/state/theme.svelte.ts';
+import { chooseTheme } from './theme-choice.ts';
 import type { ActionId } from './actions.ts';
 import { a11y } from './a11y.svelte.ts';
 import { INTENT_PAGES, requestIntent } from './intent.svelte.ts';
@@ -28,7 +29,7 @@ export async function runAction(id: ActionId | string): Promise<void> {
 			a11y.open = true;
 			return;
 		case 'theme':
-			setTheme(theme.shown === 'dark' ? 'light' : 'dark');
+			await chooseTheme(theme.shown === 'dark' ? 'light' : 'dark');
 			return;
 		case 'sign-out':
 			await signOut();

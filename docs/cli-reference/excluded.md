@@ -43,6 +43,7 @@ Sign in as happens in a browser after a step-up: API tokens and the command line
 
 Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them.
 
+- `GET /api/auth/oidc/step-up`
 - `POST /api/auth/login`
 - `POST /api/auth/login/second-factor`
 - `POST /api/auth/passkey`
@@ -58,9 +59,15 @@ Signing in and out, second factors, passwords and step-up happen in the browser;
 
 - `POST /api/auth/logout-everywhere`
 
+Starts a sign-in through a provider in the browser; neopbx oidc options lists the providers.
+
+- `GET /api/auth/oidc/{id}/start`
+
 The console's colours and icon, which every page of the web console loads in the browser.
 
 - `GET /branding/favicon.svg`
+- `GET /branding/logo`
+- `GET /branding/logo-dark`
 - `GET /css/branding.css`
 
 The console's idle warning reads its browser session here; a token has no session. neopbx whoami checks the token.
@@ -70,6 +77,10 @@ The console's idle warning reads its browser session here; a token has no sessio
 The console's texts in one language, which the web app loads for itself. Translators work in the language files; neopbx api GET /api/i18n/strings/<code> still reads them.
 
 - `GET /api/i18n/strings/{code}`
+
+The identity provider calls it during a browser sign-in; nobody calls it by hand.
+
+- `GET /api/auth/oidc/callback`
 
 The language picker of the sign-in page; it sets a cookie for the browser. neopbx account show names your account's language, neopbx users update changes it.
 

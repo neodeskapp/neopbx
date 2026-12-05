@@ -1,0 +1,473 @@
+package console
+
+import (
+	"context"
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/fakeoidc"
+)
+
+// Sign-in through an OpenID Connect provider, through the real handler,
+// against a fake provider on 127.0.0.1.
+
+var (
+	mira = fakeoidc.Person{Subject: "sub-mira", Username: "mira.novak", Email: "mira.novak@fernhill.test", EmailVerified: true,
+		Name: "Mira Novak", Groups: []string{"phone-managers"}}
+	ben = fakeoidc.Person{Subject: "sub-ben", Username: "ben.schulz", Email: "ben.schulz@fernhill.test", EmailVerified: true,
+		Name: "Ben Schulz", Groups: []string{"staff"}}
+)
+
+const clientSecret = "fake-client-secret-value"
+
+// idp starts a fake provider on the test's clock.
+func idp(t *testing.T, s *server) *fakeoidc.Provider {
+	t.Helper()
+	p := fakeoidc.Start("neopbx-test", clientSecret, mira, ben)
+	p.SetClock(s.clock.Now)
+	t.Cleanup(p.Close)
+	return p
+}
+
+// addProvider adds the fake provider as the owner (after a step-up) and
+// returns its id. extra members go into the body.
+func addProvider(t *testing.T, owner *client, p *fakeoidc.Provider, extra map[string]any) string {
+	t.Helper()
+	dept := defaultDepartment(t, owner)
+	body := map[string]any{
+		"name": "Fernhill Login", "enabled": true, "issuer_url": p.URL, "client_id": p.ClientID, "client_secret": clientSecret,
+		"allowed_networks": []string{"127.0.0.1"}, "auto_provision": true, "default_department_id": dept, "default_role": "user",
+		"group_map": []map[string]any{{"group": "phone-managers", "role": "manager", "department_id": dept}},
+	}
+	for k, v := range extra {
+		body[k] = v
+	}
+	return owner.do("POST", "/api/settings/oidc/providers", body).want(t, 201, "add provider").data()["id"].(string)
+}
+
+// browse follows the provider's redirect without following the one back.
+func browse(t *testing.T, target string) *url.URL {
+	t.Helper()
+	c := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	res, err := c.Get(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusFound {
+		t.Fatalf("provider answered %d", res.StatusCode)
+	}
+	u, err := url.Parse(res.Header.Get("Location"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return u
+}
+
+// providerSignIn runs a whole sign-in for person in c and returns the
+// callback's answer.
+func providerSignIn(t *testing.T, c *client, p *fakeoidc.Provider, id string, person fakeoidc.Person) answer {
+	t.Helper()
+	start := c.do("GET", "/api/auth/oidc/"+id+"/start?return_to=/users", nil)
+	if start.status != http.StatusFound {
+		t.Fatalf("start: %d %s", start.status, start.raw)
+	}
+	p.Next(person)
+	back := browse(t, start.header.Get("Location"))
+	if back.Path != "/api/auth/oidc/callback" {
+		t.Fatalf("the provider sent the browser to %s", back)
+	}
+	return c.do("GET", back.Path+"?"+back.RawQuery, nil)
+}
+
+func TestProviderSignInMakesTheAccountWithMappedRolesAndUsesPKCE(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		p := idp(t, s)
+		id := addProvider(t, owner, p, nil)
+
+		opts := s.client("192.0.2.30").do("GET", "/api/auth/sign-in-options", nil).want(t, 200, "options").data()
+		list := opts["providers"].([]any)
+		if len(list) != 1 || list[0].(map[string]any)["name"] != "Fernhill Login" || opts["directory"] != false {
+			t.Fatalf("options: %v", opts)
+		}
+
+		c := s.client("192.0.2.31")
+		a := providerSignIn(t, c, p, id, mira)
+		if a.status != http.StatusFound || a.header.Get("Location") != "/users" {
+			t.Fatalf("callback: %d %s %s", a.status, a.header.Get("Location"), a.raw)
+		}
+		q := p.Requests()[0].Query
+		if q.Get("code_challenge_method") != "S256" || len(q.Get("code_challenge")) != 43 || q.Get("nonce") == "" || q.Get("state") == "" ||
+			!strings.HasPrefix(q.Get("scope"), "openid") {
+			t.Errorf("authorization request: %v", q)
+		}
+		me := c.do("GET", "/api/me", nil).want(t, 200, "me").data()
+		if me["username"] != "mira.novak" || me["identity_source"] != "oidc" || me["identity_provider_name"] != "Fernhill Login" ||
+			me["has_password"] != false || me["email"] != "mira.novak@fernhill.test" || me["first_name"] != "Mira" {
+			t.Errorf("account: %v", me)
+		}
+		ms := me["memberships"].([]any)
+		if len(ms) != 1 || ms[0].(map[string]any)["role"] != "manager" {
+			t.Errorf("memberships: %v", ms)
+		}
+		var created, signedIn int
+		_ = db.QueryRow(context.Background(), `SELECT COUNT(*) FROM audit_log WHERE action = 'account.created_at_sign_in'`).Scan(&created)
+		_ = db.QueryRow(context.Background(), `SELECT COUNT(*) FROM audit_log WHERE action = 'auth.signed_in'`).Scan(&signedIn)
+		if created != 1 || signedIn < 1 {
+			t.Errorf("audit: created %d, signed in %d", created, signedIn)
+		}
+
+		// The second sign-in finds the same account; the groups decide the
+		// role again
+		mira2 := mira
+		mira2.Groups = []string{"staff"}
+		c2 := s.client("192.0.2.32")
+		providerSignIn(t, c2, p, id, mira2)
+		me = c2.do("GET", "/api/me", nil).want(t, 200, "me again").data()
+		if ms := me["memberships"].([]any); len(ms) != 1 || ms[0].(map[string]any)["role"] != "user" {
+			t.Errorf("after leaving the group: %v", ms)
+		}
+		var n int
+		_ = db.QueryRow(context.Background(), `SELECT COUNT(*) FROM accounts WHERE identity_source = 'oidc'`).Scan(&n)
+		if n != 1 {
+			t.Errorf("accounts: %d", n)
+		}
+	})
+}
+
+// spoiled signs in with a spoiled ID token and checks that no session
+// comes of it.
+func spoiled(t *testing.T, spoil fakeoidc.Spoil) {
+	t.Helper()
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		p := idp(t, s)
+		id := addProvider(t, owner, p, nil)
+		c := s.client("192.0.2.40")
+		p.SpoilNext(spoil)
+		a := providerSignIn(t, c, p, id, mira)
+		if a.status != http.StatusFound || a.header.Get("Location") != "/login?error=provider_refused" {
+			t.Fatalf("%s: %d %s", spoil, a.status, a.header.Get("Location"))
+		}
+		if c.cookies["neopbx.sid"] != nil {
+			t.Errorf("%s: a session cookie was set", spoil)
+		}
+		var n int
+		_ = db.QueryRow(context.Background(), `SELECT COUNT(*) FROM accounts WHERE identity_source = 'oidc'`).Scan(&n)
+		if n != 0 {
+			t.Errorf("%s: an account was made", spoil)
+		}
+		var failed int
+		_ = db.QueryRow(context.Background(), `SELECT COUNT(*) FROM audit_log WHERE action = 'auth.provider_sign_in_failed'`).Scan(&failed)
+		if failed != 1 {
+			t.Errorf("%s: audit entries %d", spoil, failed)
+		}
+	})
+}
+
+func TestProviderTokenForAnotherAudienceIsRefused(t *testing.T) { spoiled(t, fakeoidc.WrongAudience) }
+func TestProviderTokenThatExpiredIsRefused(t *testing.T)        { spoiled(t, fakeoidc.Expired) }
+func TestProviderTokenWithAnotherNonceIsRefused(t *testing.T)   { spoiled(t, fakeoidc.WrongNonce) }
+func TestProviderTokenWithAlgNoneIsRefused(t *testing.T)        { spoiled(t, fakeoidc.AlgNone) }
+func TestProviderTokenWithoutSignatureIsRefused(t *testing.T)   { spoiled(t, fakeoidc.Unsigned) }
+func TestProviderTokenSignedWithAnotherKeyIsRefused(t *testing.T) {
+	spoiled(t, fakeoidc.WrongKey)
+}
+func TestProviderTokenOfAnotherIssuerIsRefused(t *testing.T) { spoiled(t, fakeoidc.WrongIssuer) }
+func TestProviderUserinfoAboutAnotherPersonIsRefused(t *testing.T) {
+	spoiled(t, fakeoidc.OtherUserinfoSub)
+}
+
+// The callback works once, and only in the browser that started the
+// sign-in.
+func TestProviderCallbackNeedsTheStartingBrowserAndWorksOnce(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		p := idp(t, s)
+		id := addProvider(t, owner, p, nil)
+		victim := s.client("192.0.2.50")
+		start := victim.do("GET", "/api/auth/oidc/"+id+"/start", nil)
+		p.Next(mira)
+		back := browse(t, start.header.Get("Location"))
+		// Another browser with the callback address
+		other := s.client("192.0.2.51")
+		if a := other.do("GET", back.Path+"?"+back.RawQuery, nil); a.header.Get("Location") != "/login?error=sign_in_ended" || other.cookies["neopbx.sid"] != nil {
+			t.Fatalf("callback in another browser: %d %s", a.status, a.header.Get("Location"))
+		}
+		held := victim.cookies["neopbx_oidc"]
+		victim.do("GET", back.Path+"?"+back.RawQuery, nil)
+		if victim.cookies["neopbx.sid"] == nil {
+			t.Fatal("the starting browser got no session")
+		}
+		// The same state again, cookie and all
+		replay := s.client("192.0.2.52")
+		replay.cookies["neopbx_oidc"] = held
+		if a := replay.do("GET", back.Path+"?"+back.RawQuery, nil); a.header.Get("Location") != "/login?error=sign_in_ended" || replay.cookies["neopbx.sid"] != nil {
+			t.Errorf("replayed callback: %d %s", a.status, a.header.Get("Location"))
+		}
+		// A return address on another host is not followed
+		evil := s.client("192.0.2.53")
+		start = evil.do("GET", "/api/auth/oidc/"+id+"/start?return_to=//evil.example/x", nil)
+		p.Next(mira)
+		back = browse(t, start.header.Get("Location"))
+		if a := evil.do("GET", back.Path+"?"+back.RawQuery, nil); a.header.Get("Location") != "/" {
+			t.Errorf("return address: %s", a.header.Get("Location"))
+		}
+	})
+}
+
+func TestProviderAccountRulesLinkByEmailRefuseCollisionsAndWithoutProvisioning(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		dept := defaultDepartment(t, owner)
+		p := idp(t, s)
+		id := addProvider(t, owner, p, map[string]any{"auto_provision": false, "link_by_email": true})
+		// Without an account and without provisioning
+		c := s.client("192.0.2.60")
+		if a := providerSignIn(t, c, p, id, mira); a.header.Get("Location") != "/login?error=no_account" {
+			t.Errorf("no account: %s", a.header.Get("Location"))
+		}
+		// A local account with Ben's address is linked to the provider, but
+		// only once the provider says the address is verified
+		benID := s.addUser(owner, "ben", dept, "user")
+		owner.do("PATCH", "/api/users/"+benID, map[string]any{"email": "Ben.Schulz@fernhill.test"}).want(t, 200, "email")
+		unverified := ben
+		unverified.EmailVerified = false
+		if a := providerSignIn(t, s.client("192.0.2.65"), p, id, unverified); a.header.Get("Location") != "/login?error=no_account" {
+			t.Errorf("unverified address: %s", a.header.Get("Location"))
+		}
+		c = s.client("192.0.2.61")
+		providerSignIn(t, c, p, id, ben)
+		me := c.do("GET", "/api/me", nil).want(t, 200, "linked").data()
+		if me["id"] != benID || me["identity_source"] != "oidc" || me["has_password"] != false {
+			t.Errorf("linked account: %v", me)
+		}
+		if a := s.client("192.0.2.62").do("POST", "/api/auth/login", map[string]any{"username": "ben", "password": "ben-password"}); a.status != 401 {
+			t.Errorf("password after linking: %d", a.status)
+		}
+		// An account with a system role is never linked by its address
+		adminID := s.addUser(owner, "sina", dept, "user")
+		owner.do("PATCH", "/api/users/"+adminID, map[string]any{"email": "sina.berg@fernhill.test"}).want(t, 200, "admin email")
+		owner.do("PUT", "/api/users/"+adminID+"/system-role", map[string]any{"role": "system_admin"}).want(t, 200, "system admin")
+		sina := fakeoidc.Person{Subject: "sub-sina", Username: "sina.berg", Email: "sina.berg@fernhill.test", EmailVerified: true, Name: "Sina Berg"}
+		if a := providerSignIn(t, s.client("192.0.2.66"), p, id, sina); a.header.Get("Location") != "/login?error=no_account" {
+			t.Errorf("a system admin's address linked: %s", a.header.Get("Location"))
+		}
+		// Provisioning on, but the name belongs to a local account
+		owner.do("PATCH", "/api/settings/oidc/providers/"+id, map[string]any{"auto_provision": true, "link_by_email": false}).want(t, 200, "provision")
+		s.addUser(owner, "mira.novak", dept, "user")
+		c = s.client("192.0.2.63")
+		if a := providerSignIn(t, c, p, id, mira); a.header.Get("Location") != "/login?error=account_signs_in_otherwise" {
+			t.Errorf("collision: %s", a.header.Get("Location"))
+		}
+		// A disabled provider account is refused
+		owner.do("POST", "/api/users/"+benID+"/disable", nil).want(t, 200, "disable")
+		c = s.client("192.0.2.64")
+		if a := providerSignIn(t, c, p, id, ben); a.header.Get("Location") != "/login?error=account_disabled" || c.cookies["neopbx.sid"] != nil {
+			t.Errorf("disabled: %s", a.header.Get("Location"))
+		}
+	})
+}
+
+func TestProviderSecretIsSealedWriteOnlyAndNotInTheAuditLog(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		p := idp(t, s)
+		id := addProvider(t, owner, p, nil)
+		v := owner.do("GET", "/api/settings/oidc/providers/"+id, nil).want(t, 200, "get").data()
+		if _, has := v["client_secret"]; has || v["client_secret_set"] != true || v["redirect_url"] != "http://example.com/api/auth/oidc/callback" {
+			t.Errorf("view: %v", v)
+		}
+		var stored, details string
+		_ = db.QueryRow(context.Background(), `SELECT client_secret FROM oidc_providers`).Scan(&stored)
+		if stored == "" || strings.Contains(stored, clientSecret) {
+			t.Errorf("stored secret: %q", stored)
+		}
+		rows, _ := db.Query(context.Background(), `SELECT details FROM audit_log`)
+		for rows.Next() {
+			_ = rows.Scan(&details)
+			if strings.Contains(details, clientSecret) {
+				t.Errorf("the audit log holds the secret: %s", details)
+			}
+		}
+		rows.Close()
+		// Left out keeps it, "" removes it
+		owner.do("PATCH", "/api/settings/oidc/providers/"+id, map[string]any{"name": "Fernhill SSO"}).want(t, 200, "rename")
+		if v := owner.do("GET", "/api/settings/oidc/providers/"+id, nil).data(); v["client_secret_set"] != true || v["name"] != "Fernhill SSO" {
+			t.Errorf("after rename: %v", v)
+		}
+		owner.do("PATCH", "/api/settings/oidc/providers/"+id, map[string]any{"client_secret": ""}).want(t, 200, "clear")
+		if v := owner.do("GET", "/api/settings/oidc/providers/"+id, nil).data(); v["client_secret_set"] != false {
+			t.Errorf("after clearing: %v", v)
+		}
+		// Changes need a step-up
+		s.clock.Add(10 * 60 * 1e9)
+		if a := owner.do("PATCH", "/api/settings/oidc/providers/"+id, map[string]any{"name": "Later"}); a.status != 403 || a.code() != "step_up_required" {
+			t.Errorf("without step-up: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+func TestProviderSettingsCheckPermissionsAndSystemRoleRules(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		dept := defaultDepartment(t, owner)
+		p := idp(t, s)
+		id := addProvider(t, owner, p, nil)
+		s.addUser(owner, "ulf", dept, "manager")
+		ulf := s.login("ulf", "ulf-password", "192.0.2.70")
+		if a := ulf.do("GET", "/api/settings/oidc/providers", nil); a.status != 403 {
+			t.Errorf("a manager lists providers: %d", a.status)
+		}
+		admin := s.addUser(owner, "sina", dept, "user")
+		owner.do("PUT", "/api/users/"+admin+"/system-role", map[string]any{"role": "system_admin"}).want(t, 200, "system admin")
+		sina := s.login("sina", "sina-password", "192.0.2.71")
+		sina.stepUp("sina-password")
+		sina.do("GET", "/api/settings/oidc/providers", nil).want(t, 200, "system admin lists")
+		rules := []map[string]any{{"group": "phone-managers", "role": "manager", "department_id": dept}, {"group": "it", "role": "system_admin"}}
+		if a := sina.do("PATCH", "/api/settings/oidc/providers/"+id, map[string]any{"group_map": rules}); a.status != 403 || a.code() != "only_owner_assigns" {
+			t.Errorf("a system admin maps a system role: %d %s", a.status, a.raw)
+		}
+		created := map[string]any{"name": "Second Login", "issuer_url": p.URL, "client_id": p.ClientID, "allowed_networks": []string{"127.0.0.1"},
+			"group_map": rules}
+		if a := sina.do("POST", "/api/settings/oidc/providers", created); a.status != 403 || a.code() != "only_owner_assigns" {
+			t.Errorf("a system admin adds a provider that maps a system role: %d %s", a.status, a.raw)
+		}
+		owner.do("PATCH", "/api/settings/oidc/providers/"+id, map[string]any{"group_map": rules}).want(t, 200, "the owner maps it")
+		// The system admin may still change other things, and keeps the rule
+		sina.do("PATCH", "/api/settings/oidc/providers/"+id, map[string]any{"name": "Renamed"}).want(t, 200, "rename")
+		for _, bad := range []map[string]any{
+			{"group_map": []map[string]any{{"group": "x", "role": "owner"}}},
+			{"group_map": []map[string]any{{"group": "x", "role": "user"}}},
+			{"default_role": "system_admin"},
+			{"issuer_url": "ftp://idp.example"},
+			{"claim_username": "has space"},
+		} {
+			if a := owner.do("PATCH", "/api/settings/oidc/providers/"+id, bad); a.status != 400 {
+				t.Errorf("%v: %d %s", bad, a.status, a.raw)
+			}
+		}
+		// A provider accounts sign in through cannot be deleted
+		providerSignIn(t, s.client("192.0.2.72"), p, id, mira)
+		if a := owner.do("DELETE", "/api/settings/oidc/providers/"+id, nil); a.status != 409 || a.code() != "provider_in_use" {
+			t.Errorf("delete in use: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+func TestProviderOnAPrivateAddressNeedsAnAllowedNetwork(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		p := idp(t, s)
+		if a := owner.do("POST", "/api/settings/oidc/discover", map[string]any{"issuer_url": p.URL}); a.status != 400 || a.code() != "issuer_invalid" {
+			t.Errorf("http without a private network: %d %s", a.status, a.raw)
+		}
+		if a := owner.do("POST", "/api/settings/oidc/discover", map[string]any{"issuer_url": p.URL, "allowed_networks": []string{"10.0.0.0/8"}}); a.status != 502 || a.code() != "target_not_allowed" {
+			t.Errorf("loopback outside the allowed networks: %d %s", a.status, a.raw)
+		}
+		d := owner.do("POST", "/api/settings/oidc/discover", map[string]any{"issuer_url": p.URL, "allowed_networks": []string{"127.0.0.1"}}).
+			want(t, 200, "discover").data()
+		if d["token_endpoint"] != p.URL+"/token" || d["signing_keys"] != float64(1) {
+			t.Errorf("discovered: %v", d)
+		}
+		id := addProvider(t, owner, p, map[string]any{"allowed_networks": []string{"10.0.0.0/8"}})
+		c := s.client("192.0.2.80")
+		if a := c.do("GET", "/api/auth/oidc/"+id+"/start", nil); a.header.Get("Location") != "/login?error=provider_unavailable" {
+			t.Errorf("start: %d %s", a.status, a.header.Get("Location"))
+		}
+	})
+}
+
+func TestProviderSignOutAndStepUp(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		p := idp(t, s)
+		id := addProvider(t, owner, p, map[string]any{"sign_out_at_provider": true})
+		c := s.client("192.0.2.90")
+		providerSignIn(t, c, p, id, mira)
+		// A step-up through the provider: it is asked to sign the person in again
+		a := c.do("GET", "/api/auth/oidc/step-up?return_to=/account", nil)
+		if a.status != http.StatusFound {
+			t.Fatalf("step-up start: %d %s", a.status, a.raw)
+		}
+		p.Next(mira)
+		back := browse(t, a.header.Get("Location"))
+		reqs := p.Requests()
+		if q := reqs[len(reqs)-1].Query; q.Get("prompt") != "login" || q.Get("max_age") != "0" {
+			t.Errorf("step-up request: %v", q)
+		}
+		if a := c.do("GET", back.Path+"?"+back.RawQuery, nil); a.header.Get("Location") != "/account?step_up=done" {
+			t.Fatalf("step-up: %s", a.header.Get("Location"))
+		}
+		var at *string
+		_ = db.QueryRow(context.Background(), `SELECT CAST(step_up_at AS TEXT) FROM sessions WHERE account_id = (SELECT id FROM accounts WHERE username = 'mira.novak')`).Scan(&at)
+		if at == nil {
+			t.Error("no step-up stored")
+		}
+		// Someone else at the provider does not step this session up, not
+		// even one with an account of their own here
+		providerSignIn(t, s.client("192.0.2.91"), p, id, ben)
+		a = c.do("GET", "/api/auth/oidc/step-up?return_to=/account", nil)
+		p.Next(ben)
+		back = browse(t, a.header.Get("Location"))
+		if a := c.do("GET", back.Path+"?"+back.RawQuery, nil); a.header.Get("Location") != "/account?step_up=failed" {
+			t.Errorf("step-up as another person: %s", a.header.Get("Location"))
+		}
+		out := c.do("POST", "/api/auth/logout", nil).want(t, 200, "logout").data()
+		u, _ := url.Parse(out["provider_sign_out_url"].(string))
+		if u == nil || u.Path != "/logout" || u.Query().Get("post_logout_redirect_uri") != "http://example.com/login" {
+			t.Errorf("sign-out address: %v", out)
+		}
+		// A local account's sign-out names no provider
+		if out := owner.do("POST", "/api/auth/logout", nil).data(); out["provider_sign_out_url"] != "" {
+			t.Errorf("local sign-out: %v", out)
+		}
+	})
+}
+
+// A browser session needs a step-up to change a provider; an API token
+// with the permission does not, so the command line can.
+func TestProviderSettingsTakeAnAPITokenWithoutStepUp(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		p := idp(t, s)
+		body := map[string]any{"name": "Fernhill Login", "issuer_url": p.URL, "client_id": p.ClientID, "allowed_networks": []string{"127.0.0.1"}}
+		if a := owner.do("POST", "/api/settings/oidc/providers", body); a.status != 403 || a.code() != "step_up_required" {
+			t.Fatalf("session without step-up: %d %s", a.status, a.raw)
+		}
+		tok := owner.do("POST", "/api/tokens", map[string]any{"name": "script", "full": true}).want(t, 201, "token").data()["token"].(string)
+		script := s.client("192.0.2.95")
+		script.bearer = tok
+		v := script.do("POST", "/api/settings/oidc/providers", body).want(t, 201, "token adds").data()
+		if v["use_pkce"] != true || v["auto_provision"] != false || v["enabled"] != false {
+			t.Errorf("defaults: %v", v)
+		}
+		ro := owner.do("POST", "/api/tokens", map[string]any{"name": "reader", "full": true, "read_only": true}).want(t, 201, "read-only").data()["token"].(string)
+		reader := s.client("192.0.2.96")
+		reader.bearer = ro
+		if a := reader.do("PATCH", "/api/settings/oidc/providers/"+v["id"].(string), map[string]any{"enabled": true}); a.status != 403 {
+			t.Errorf("a read-only token changes a provider: %d %s", a.status, a.raw)
+		}
+	})
+}

@@ -273,6 +273,12 @@ func TestPBXStatusApplyAndRestart(t *testing.T) {
 	if a := owner.do("POST", "/api/pbx/restart", map[string]any{"when": "later"}); a.status != 400 || a.code() != "invalid_when" {
 		t.Errorf("a wrong mode: %d %s", a.status, a.raw)
 	}
+	// "now" ends every call: a browser session proves the password first
+	// (decision P26)
+	if a := owner.do("POST", "/api/pbx/restart", map[string]any{"when": "now"}); a.status != 403 || a.code() != "step_up_required" {
+		t.Errorf("now without a step-up: %d %s", a.status, a.raw)
+	}
+	owner.stepUp(ownerPassword)
 	a = owner.do("POST", "/api/pbx/restart", map[string]any{"when": "now"})
 	if d := a.data(); a.status != 202 || d["when"] != "now" || d["requested_at"] == nil {
 		t.Errorf("restart %d %s", a.status, a.raw)
@@ -320,5 +326,24 @@ func TestPBXRoutesWithAsteriskOff(t *testing.T) {
 		if a := owner.do(c.method, c.path, c.body); a.status != 409 || a.code() != "asterisk_off" || a.body["error"] != "This server runs without Asterisk." {
 			t.Errorf("%s: %d %s", c.path, a.status, a.raw)
 		}
+	}
+}
+
+// An API token with server.config restarts at once without a step-up, so
+// scripts and the command line keep working (decision P26).
+func TestPBXRestartNowWithAToken(t *testing.T) {
+	svc, control, _ := newPBXService(t)
+	s := newPBXServer(t, svc)
+	owner := s.setup()
+	made := owner.do("POST", "/api/tokens", map[string]any{"name": "restarts", "permissions": []string{"server.config"}}).want(t, 201, "token").data()
+	script := s.client("192.0.2.70")
+	script.bearer = made["token"].(string)
+	if a := script.do("POST", "/api/pbx/restart", map[string]any{"when": "now"}); a.status != 202 {
+		t.Fatalf("token restart now: %d %s", a.status, a.raw)
+	}
+	control.mu.Lock()
+	defer control.mu.Unlock()
+	if len(control.sent) == 0 || control.sent[len(control.sent)-1] != "core restart now" {
+		t.Errorf("sent %v", control.sent)
 	}
 }

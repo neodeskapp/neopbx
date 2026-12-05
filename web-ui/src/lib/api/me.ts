@@ -13,6 +13,8 @@ import { Ended, SessionPage, User, type Session, type UserChange } from './users
 
 export const Me = v.object({
 	...User.entries,
+	/** The account's own theme: '' follows the console's default */
+	theme: v.string(),
 	/** Recovery codes not used yet */
 	recovery_codes_left: v.number(),
 	/** The server asks for a second factor and the account has none yet */
@@ -39,7 +41,12 @@ export function getMe(signal?: AbortSignal): Promise<Me> {
 	return api(wrapped(Me), '/api/me', { signal });
 }
 
-export function updateMe(body: UserChange): Promise<Me> {
+/** A change of the own account: the profile, and the theme ('' follows the console) */
+export interface MeChange extends UserChange {
+	theme?: '' | 'light' | 'dark' | 'system';
+}
+
+export function updateMe(body: MeChange): Promise<Me> {
 	return api(wrapped(Me), '/api/me', { method: 'PATCH', body });
 }
 

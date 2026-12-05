@@ -49,6 +49,32 @@ export, bulk actions, temporary passwords and "change at next sign-in", personal
 erase, email confirmation, the role filter of the users list, user groups, client features in
 panel access, and the security events list on Your account.
 
+## The settings pages and the Asterisk page
+
+Settings › General, › Appearance and › Network and the page Asterisk (`/phone-system`) were written
+for NeoPBX in the frame copied from NeoDesk (`SettingsPageFrame`, `SettingRow`, the draft and the
+changes bar). Appearance keeps the look of NeoDesk's Appearance and Branding tabs at the same
+commit for the product name, the footer, the default theme, the accent, the logos and the
+favicon, and NeoDesk's per-browser theme became a per-account one (`PATCH /api/me`). Left out:
+the client branding for apps, custom CSS, fonts, background pictures, sign-in slides, branding
+profiles with export and import, and the "Powered by" badge (no NeoPBX art yet, neodeskapp/neopbx#39).
+New against NeoDesk: themes of the admin's own with the contrast rule checked while picking
+(`lib/settings/contrast.ts`, the same pairs as the server's check), and the restart prompt is the
+restart of Asterisk (`lib/pbx/RestartActions.svelte`), not of the server.
+
+## Single sign-on and the directory
+
+Settings › Single sign-on and Settings › Directory, the provider buttons of the sign-in page and
+the provider step-up were written for NeoPBX after NeoDesk's `lib/settings/tabs/SsoTab.svelte`,
+`LdapTab.svelte`, `RoleMapEditor.svelte` and the single sign-on part of `LoginView.svelte` at the
+same commit. They keep NeoDesk's settings rows, test actions next to the group they test and
+write-only secrets. Changed: NeoPBX has several providers, so Single sign-on is a list with a
+sheet per provider instead of one form; the group map gives a role per department
+(`lib/identity/GroupMapEditor.svelte`); the directory test takes a username and shows the groups
+it found. Left out: SAML, the switch that turns password sign-in off, "Prefer single sign-on"
+(the automatic jump to the provider), the RustDesk desktop sign-in and the separate console
+address of NeoDesk's split ports.
+
 ## Passkeys and mail
 
 Passkeys on Your account, the passkey buttons of the sign-in page and the step-up dialog, the

@@ -48,6 +48,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -59,6 +60,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -76,6 +78,8 @@
        "formats": "",
        "has_password": true,
        "id": "<id>",
+       "identity_provider_id": "",
+       "identity_provider_name": "",
        "identity_source": "local",
        "language": "en",
        "last_name": "Lang",
@@ -156,6 +160,8 @@
        "formats": "",
        "has_password": true,
        "id": "<id>",
+       "identity_provider_id": "",
+       "identity_provider_name": "",
        "identity_source": "local",
        "language": "en",
        "last_name": "Novak",
@@ -208,6 +214,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -219,6 +226,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -236,6 +244,8 @@
        "formats": "",
        "has_password": true,
        "id": "<id>",
+       "identity_provider_id": "",
+       "identity_provider_name": "",
        "identity_source": "local",
        "language": "en",
        "last_name": "Weber",
@@ -288,6 +298,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -299,6 +310,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -316,6 +328,8 @@
        "formats": "",
        "has_password": true,
        "id": "<id>",
+       "identity_provider_id": "",
+       "identity_provider_name": "",
        "identity_source": "local",
        "language": "en",
        "last_name": "Fernhill",

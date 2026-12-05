@@ -87,8 +87,23 @@ The secrets folder holds:
 | `second_factor_totp_secret`    | The TOTP secret of `e2e_second_factor`, base32                                             |
 | `second_factor_recovery_codes` | Its eight recovery codes, one per line                                                     |
 | `expired_password_link`        | The token of the expired link                                                              |
+| `fake_idp_client_secret`       | The client secret the fake OpenID Connect provider takes                                   |
+| `fake_ldap_password`           | The password of the fake directory's people and its service account                       |
+| `fake_ldap_ca.pem`             | The fake directory's certificate                                                           |
 
 Nothing prints them. Don't copy them into the repository, an issue or a screenshot.
+
+### The fake identity provider and directory
+
+A seeded instance also runs `devseed fake-idp` on two free ports of 127.0.0.1: an OpenID Connect
+provider and an LDAP directory with StartTLS (`internal/fakeoidc`, `internal/fakeldap`). The seed
+step `identity` points the provider **Fernhill Login** and the directory settings at them, with
+127.0.0.1 as their allowed network; `idp_url` in the instance's folder holds the provider's
+address and `stop` ends it. The provider's sign-in page has a button per invented person:
+Nora Vogel (group `fernhill-support-leads`, so manager in Support) and Emil Hartmann. The
+directory knows `lena.richter` (group `reception`, so receptionist) and `paul.schmitt`, with the
+password in `fake_ldap_password`. Without `devseed fake-idp` the step seeds the same settings,
+switched off. `web-ui/e2e/identity` signs them in.
 
 ## Browser tests
 

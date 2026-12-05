@@ -327,6 +327,21 @@ func (s *Service) SessionOnly(next http.Handler) http.Handler {
 // StepUpWindow is how long a step-up counts.
 const StepUpWindow = 5 * time.Minute
 
+// SessionSteppedUp reports whether a request may do what a browser
+// session needs a step-up for: true for an API token (made for scripts on
+// purpose), and for a session whose step-up is within StepUpWindow.
+// Decision P26: restarting Asterisk at once is such an action.
+func (s *Service) SessionSteppedUp(r *http.Request) bool {
+	p := From(r)
+	if p == nil {
+		return false
+	}
+	if p.Session == nil {
+		return p.Token != nil
+	}
+	return !p.Session.StepUpAt.IsZero() && s.now().Sub(p.Session.StepUpAt) <= StepUpWindow
+}
+
 // RequireStepUp is a guard for sensitive routes: the person proved the
 // password (and second factor) again within StepUpWindow. It includes
 // SessionOnly.
@@ -339,6 +354,21 @@ func (s *Service) RequireStepUp(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	}))
+}
+
+// StepUpForSessions is RequireStepUp for a browser session, while an API
+// token passes: a token was made on purpose for scripts and the command
+// line, and has no password to prove. Not while signed in as someone
+// else.
+func (s *Service) StepUpForSessions(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := From(r)
+		if p != nil && p.Token != nil && p.Impersonator == nil {
+			next.ServeHTTP(w, r)
+			return
+		}
+		s.RequireStepUp(next).ServeHTTP(w, r)
+	})
 }
 
 // StartSession starts a session for the account and sets its cookie.

@@ -27,12 +27,17 @@
 # factor of e2e_second_factor, mode 0700), mail/ (every mail the server
 # sends, one JSON file each; nothing goes to a mail server),
 # logs/server.log, env (the server's settings) and url.
+#
+# A seeded instance also runs "devseed fake-idp": a fake OpenID Connect
+# provider and LDAP directory on free ports of 127.0.0.1, which the seed
+# points the provider Fernhill Login and the directory at. Its address is
+# in idp_url.
 set -euo pipefail
 
 cmd="${1:-}"
 name="${2:-}"
 if [ -z "$cmd" ] || [ -z "$name" ]; then
-    sed -n '2,32p' "$0"
+    sed -n '2,34p' "$0"
     exit 2
 fi
 if ! [[ "$name" =~ ^[a-z0-9][a-z0-9-]{0,40}$ ]]; then
@@ -55,7 +60,14 @@ rand() {
     head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n'
 }
 
+stop_idp() {
+    if [ -f "$dir/idp.pid" ]; then
+        kill -TERM "$(cat "$dir/idp.pid")" 2>/dev/null || true
+    fi
+}
+
 stop() {
+    stop_idp
     if running; then
         pid="$(cat "$dir/pid")"
         kill -TERM "$pid" 2>/dev/null || true
@@ -143,6 +155,19 @@ case "$cmd" in
             # shellcheck disable=SC1091
             . "$dir/env"
             set +a
+            if [ "${STACK_SEED:-1}" != "0" ] && "$bin/devseed" steps | grep -q '^identity '; then
+                idp_port="$(free_port)"
+                ldap_port="$(free_port)"
+                nohup setsid "$bin/devseed" fake-idp "$dir/secrets" "127.0.0.1:$idp_port" "127.0.0.1:$ldap_port" \
+                    >>"$dir/logs/idp.log" 2>&1 </dev/null &
+                echo $! >"$dir/idp.pid"
+                for _ in $(seq 1 40); do
+                    curl -sf -o /dev/null "http://127.0.0.1:$idp_port/.well-known/openid-configuration" && break
+                    sleep 0.25
+                done
+                export FAKEIDP_URL="http://127.0.0.1:$idp_port" FAKEIDP_LDAP="127.0.0.1:$ldap_port"
+                echo "$FAKEIDP_URL" >"$dir/idp_url"
+            fi
             if [ "${STACK_SEED:-1}" != "0" ]; then
                 "$bin/devseed" mark >>"$dir/logs/seed.log" 2>&1
                 "$bin/devseed" seed "$dir/secrets" >>"$dir/logs/seed.log" 2>&1
@@ -191,7 +216,7 @@ case "$cmd" in
         done
         ;;
     *)
-        sed -n '2,32p' "$0"
+        sed -n '2,34p' "$0"
         exit 2
         ;;
 esac

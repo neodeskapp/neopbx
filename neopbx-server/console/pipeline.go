@@ -86,13 +86,12 @@ func (s *Server) buildPipeline(o Options, protector *csrf.Protector) http.Handle
 // language picks the request language: the identity's, the cookie's,
 // Accept-Language's, else the default.
 func (s *Server) language(next http.Handler) http.Handler {
-	def := s.deps.Config.DefaultLanguage
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		account := ""
 		if who := kit.Who(r); who != nil {
 			account = who.Language
 		}
-		kit.SetLanguage(r, s.deps.I18n.Pick(r, account, def))
+		kit.SetLanguage(r, s.deps.I18n.Pick(r, account, s.deps.DefaultLanguage()))
 		next.ServeHTTP(w, r)
 	})
 }

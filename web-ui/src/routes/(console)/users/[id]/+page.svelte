@@ -59,6 +59,7 @@
 	import DangerZone from '#lib/ui/DangerZone.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
+	import { signInMethod } from '#lib/identity/identity.ts';
 	import FormStatus from '#lib/ui/FormStatus.svelte';
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
@@ -304,6 +305,10 @@
 					{ label: t('users.username'), value: user.username },
 					{ label: t('users.email'), value: user.email },
 					{ label: t('users.col_status'), value: statusFact },
+					{
+						label: t('identity.signs_in_with'),
+						value: t(signInMethod(user).key, signInMethod(user).values)
+					},
 					{ label: t('users.col_second_factor'), value: factorFact },
 					{
 						label: t('users.password'),

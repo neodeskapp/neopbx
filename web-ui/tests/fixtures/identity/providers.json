@@ -1,0 +1,47 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "1",
+				"name": "Fernhill Login",
+				"enabled": true,
+				"position": 1,
+				"issuer_url": "https://login.fernhill.example/realms/fernhill",
+				"client_id": "neopbx-test-stack",
+				"client_secret_set": true,
+				"scopes": "openid profile email",
+				"use_pkce": true,
+				"authorization_url": "",
+				"token_url": "",
+				"userinfo_url": "",
+				"jwks_url": "",
+				"end_session_url": "",
+				"allowed_networks": ["127.0.0.1"],
+				"claim_username": "preferred_username",
+				"claim_email": "email",
+				"claim_name": "name",
+				"claim_groups": "groups",
+				"auto_provision": true,
+				"link_by_email": false,
+				"default_department_id": "1",
+				"default_role": "user",
+				"group_map": [
+					{
+						"group": "fernhill-support-leads",
+						"role": "manager",
+						"department_id": "2"
+					}
+				],
+				"sign_out_at_provider": false,
+				"linked_accounts": 0,
+				"redirect_url": "https://pbx.fernhill.example/api/auth/oidc/callback",
+				"created_at": "2026-12-05T12:43:52.303Z",
+				"updated_at": "2026-12-05T12:43:52.303Z"
+			}
+		],
+		"total": 1,
+		"limit": 50,
+		"offset": 0
+	}
+}
