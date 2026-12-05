@@ -4,14 +4,14 @@
   "method": "POST",
   "path": "/api/backups/neopbx-20261201-020000-manual-000000/restore",
   "notes": [
-   "header Authorization: Bearer {secret:backups_token}",
+   "header Authorization: Bearer {secret:owner_backups_token}",
    "no cookies"
   ]
  },
  "answers": [
   {
    "roles": [
-    "system_admin"
+    "owner"
    ],
    "status": 404,
    "headers": {

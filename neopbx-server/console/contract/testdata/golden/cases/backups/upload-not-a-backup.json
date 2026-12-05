@@ -6,14 +6,14 @@
   "body": "not a backup file",
   "notes": [
    "raw body, content type \"application/x-tar\"",
-   "header Authorization: Bearer {secret:backups_token}",
+   "header Authorization: Bearer {secret:owner_backups_token}",
    "no cookies"
   ]
  },
  "answers": [
   {
    "roles": [
-    "system_admin"
+    "owner"
    ],
    "status": 422,
    "headers": {

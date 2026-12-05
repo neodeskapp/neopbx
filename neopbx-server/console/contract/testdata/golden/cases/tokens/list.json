@@ -169,7 +169,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 3
+      "total": 4
      },
      "success": true
     }
@@ -217,11 +217,29 @@
         "revoked_at": "<time>",
         "user_id": "<id>",
         "username": "e2e_owner"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Restore script",
+        "permissions": [
+         "backup.restore",
+         "backup.run",
+         "backup.view"
+        ],
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_owner"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 1
+      "total": 2
      },
      "success": true
     }
