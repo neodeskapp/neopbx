@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/console/HEAD_css_branding.css.json
- "id": "HEAD /css/branding.css",
- "request": {
-  "method": "HEAD",
-  "path": "/css/branding.css"
-========
  "id": "backups/owner-token-revoke",
  "request": {
   "method": "DELETE",
   "path": "/api/tokens/{owner_token_id}"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/backups/owner-token-revoke.json
  },
  "answers": [
   {
@@ -18,13 +11,9 @@
    ],
    "status": 200,
    "headers": {
-    "cache-control": "no-cache",
+    "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/console/HEAD_css_branding.css.json
-    "content-type": "text/css; charset=utf-8",
-========
     "content-type": "application/json; charset=utf-8",
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/backups/owner-token-revoke.json
     "cross-origin-opener-policy": "same-origin",
     "cross-origin-resource-policy": "same-origin",
     "etag": "<present>",

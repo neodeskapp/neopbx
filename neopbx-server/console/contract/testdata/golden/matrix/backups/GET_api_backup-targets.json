@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/extension-pages/registrations.json
- "id": "extension-pages/registrations",
- "request": {
-  "method": "GET",
-  "path": "/api/devices/registrations?extension_id=%7Bext200%7D"
-========
  "id": "GET /api/backup-targets",
  "request": {
   "method": "GET",
   "path": "/api/backup-targets"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/backups/GET_api_backup-targets.json
  },
  "answers": [
   {
@@ -69,39 +62,15 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/extension-pages/registrations.json
-   "body": {
-    "kind": "json",
-    "json": {
-     "code": "permission_denied",
-     "error": "You do not have the permission device.view.",
-     "success": false
-    }
-   }
-  },
-  {
-   "roles": [
-    "group_admin",
-    "manager"
-========
    "volatile": [
     "data.items[*].path"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/backups/GET_api_backup-targets.json
    ],
    "body": {
     "kind": "json",
     "json": {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/extension-pages/registrations.json
-     "data": {
-      "asterisk": "off",
-      "items": []
-     },
-     "success": true
-========
      "code": "permission_denied",
      "error": "You do not have the permission backup.view.",
      "success": false
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/backups/GET_api_backup-targets.json
     }
    }
   },
@@ -134,19 +103,6 @@
     "kind": "json",
     "json": {
      "data": {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/extension-pages/registrations.json
-      "asterisk": "off",
-      "items": [
-       {
-        "device_id": "{account200}",
-        "state": "unknown"
-       },
-       {
-        "device_id": "<id>",
-        "state": "unknown"
-       }
-      ]
-========
       "items": [
        {
         "access_key_id": "",
@@ -178,7 +134,6 @@
       "limit": 50,
       "offset": 0,
       "total": 1
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/backups/GET_api_backup-targets.json
      },
      "success": true
     }

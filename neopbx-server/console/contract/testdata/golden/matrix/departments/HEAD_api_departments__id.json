@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/call_rules/HEAD_api_emergency.json
- "id": "HEAD /api/emergency",
- "request": {
-  "method": "HEAD",
-  "path": "/api/emergency"
-========
  "id": "HEAD /api/departments/{id}",
  "request": {
   "method": "HEAD",
   "path": "/api/departments/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/departments/HEAD_api_departments__id.json
  },
  "answers": [
   {
@@ -39,8 +32,7 @@
   },
   {
    "roles": [
-    "user",
-    "receptionist"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -65,6 +57,7 @@
   },
   {
    "roles": [
+    "receptionist",
     "group_admin",
     "manager",
     "system_admin",

@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/extensions/HEAD_api_numbers.json
- "id": "HEAD /api/numbers",
- "request": {
-  "method": "HEAD",
-  "path": "/api/numbers"
-========
  "id": "backups/targets",
  "request": {
   "method": "GET",
   "path": "/api/backup-targets"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/backups/targets.json
  },
  "answers": [
   {

@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/me/HEAD_api_settings_accounts.json
- "id": "HEAD /api/settings/accounts",
+ "id": "HEAD /api/outbound-rules",
  "request": {
   "method": "HEAD",
-  "path": "/api/settings/accounts"
-========
- "id": "HEAD /api/pbx/status",
- "request": {
-  "method": "HEAD",
-  "path": "/api/pbx/status"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/pbx/HEAD_api_pbx_status.json
+  "path": "/api/outbound-rules"
  },
  "answers": [
   {
@@ -40,9 +33,7 @@
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -67,6 +58,8 @@
   },
   {
    "roles": [
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],
