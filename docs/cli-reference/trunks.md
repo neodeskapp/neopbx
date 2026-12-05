@@ -37,7 +37,7 @@ neopbx trunks create --name NAME [flags]
 Needs the permission trunk.edit; changes something, so the token needs read and write access. Calls `POST /api/trunks`.
 
 ```sh
-neopbx trunks create --name Plusnet --template plusnet-ipfonie-extended --inputs '{"login":"3023125"}' --password-stdin --numbers +493023125000
+{ echo '{"login":"3023125"}'; cat password.txt; } | neopbx trunks create --name Plusnet --template plusnet-ipfonie-extended --inputs-stdin --password-stdin --numbers +493023125000
 { jq -c . trunk.json; cat password.txt; } | neopbx trunks create --name Carrier --template generic --settings-stdin --password-stdin --numbers +493023125000
 neopbx trunks create --name Carrier --template generic --settings-stdin --password-fd 3 --numbers +493023125000 < trunk-one-line.json 3< password.txt
 ```
