@@ -38,6 +38,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calls/sandbox"
 )
 
 func envOr(name, def string) string {
@@ -146,15 +148,10 @@ func writeSelfSignedCert(t *testing.T, dir string) {
 	}
 }
 
-// problems returns the WARNING and ERROR lines of a log.
+// problems returns the WARNING and ERROR lines of a log, without the
+// warnings Asterisk logs by chance while it starts (sandbox.ProblemLines).
 func problems(log string) []string {
-	var out []string
-	for _, l := range strings.Split(log, "\n") {
-		if strings.Contains(l, "WARNING[") || strings.Contains(l, "ERROR[") {
-			out = append(out, l)
-		}
-	}
-	return out
+	return sandbox.ProblemLines(log)
 }
 
 func mustContain(t *testing.T, what, out string, want ...string) {
@@ -295,6 +292,9 @@ func TestRealAsterisk(t *testing.T) {
 	t.Cleanup(func() {
 		if t.Failed() {
 			logs, _ := docker("logs", "--tail", "200", c.name)
+			if p := problems(logs); len(p) > 0 {
+				t.Logf("warnings and errors in the container log:\n%s", strings.Join(p, "\n"))
+			}
 			t.Logf("container log:\n%s", logs)
 		}
 		_, _ = docker("rm", "-f", c.name)
@@ -334,9 +334,15 @@ func TestRealAsterisk(t *testing.T) {
 	}
 
 	// Every module of the list runs.
+	running := map[string]bool{}
+	for _, l := range strings.Split(c.cli("module show"), "\n") {
+		if f := strings.Fields(l); len(f) > 0 && strings.HasSuffix(f[0], ".so") && strings.Contains(l, " Running ") {
+			running[strings.TrimSuffix(f[0], ".so")] = true
+		}
+	}
 	for _, m := range modules {
-		if out := c.cli("module show like " + m + ".so"); !strings.Contains(out, "Running") {
-			t.Errorf("module %s is not running:\n%s", m, out)
+		if !running[m] {
+			t.Errorf("module %s is not running", m)
 		}
 	}
 

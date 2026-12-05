@@ -216,7 +216,10 @@ func (p *Phone) SendDTMF(digits string) bool {
 	return true
 }
 
-// Hold puts the phone's newest call on hold from the phone's side.
+// Hold puts the phone's newest call on hold from the phone's side. As with
+// a real phone and Asterisk 24, the phone stops sending audio and gets
+// none, and the bridge passes the hold on to the other channels, which
+// then hear music on hold from Asterisk.
 func (p *Phone) Hold() bool {
 	f := p.f
 	f.mu.Lock()
@@ -225,7 +228,22 @@ func (p *Phone) Hold() bool {
 	if c == nil {
 		return false
 	}
+	c.phoneHeld = true
 	f.emitLocked(asterisk.ChannelHold{At: f.at(), Channel: c.Channel})
+	return true
+}
+
+// Resume takes the phone's newest call off hold from the phone's side.
+func (p *Phone) Resume() bool {
+	f := p.f
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c := p.currentLocked()
+	if c == nil || !c.phoneHeld {
+		return false
+	}
+	c.phoneHeld = false
+	f.emitLocked(asterisk.ChannelUnhold{At: f.at(), Channel: c.Channel})
 	return true
 }
 
@@ -282,9 +300,14 @@ func (p *Phone) Hears() string {
 		return "moh"
 	case c.ringing:
 		return "ringback"
+	case c.phoneHeld:
+		return "silence"
 	}
 	if c.bridge != "" {
 		if b := f.bridges[c.bridge]; b != nil && b.moh != "" {
+			return "moh"
+		}
+		if peer := f.peerLocked(c); peer != nil && peer.phoneHeld {
 			return "moh"
 		}
 		if peer := f.peerLocked(c); peer != nil && peer.phone != nil {
@@ -321,7 +344,7 @@ func (p *Phone) TalksTo(other *Phone) bool {
 }
 
 func talking(c *channel) bool {
-	return c.State == asterisk.StateUp && c.bridge != "" && c.muted == "" && !c.held && c.moh == ""
+	return c.State == asterisk.StateUp && c.bridge != "" && c.muted == "" && !c.held && !c.phoneHeld && c.moh == ""
 }
 
 // peerLocked returns the one other channel in c's bridge, or nil.

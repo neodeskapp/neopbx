@@ -149,29 +149,22 @@ for SRTP with DTLS and for Opus when the web caller tests need them.
 
 ## Running against Asterisk
 
-`asterisk_calls_test.go` registers two phones to an Asterisk and calls through it. It builds only
-with the tag `calls` and skips unless `NEOPBX_TEST_SIP_ADDR` is set:
-
-| Variable | Meaning |
-|---|---|
-| `NEOPBX_TEST_SIP_ADDR` | host:port of Asterisk's SIP UDP listener |
-| `NEOPBX_TEST_PHONE_IP` | address the phones bind to and announce; Asterisk must reach it (default 127.0.0.1) |
-| `NEOPBX_TEST_PHONE_A` | `user:password` of the calling endpoint |
-| `NEOPBX_TEST_PHONE_B` | `user:password` of the called endpoint |
-| `NEOPBX_TEST_DIAL_B` | what A dials to reach B (default B's user) |
+`asterisk_calls_test.go` registers two phones at NeoPBX's Asterisk image and calls through the call
+engine: audio both ways, hold with music on hold, RFC 4733 DTMF both ways, hang up and unregister.
+It builds only with the tag `calls`, and with that tag the package's tests run in the sandbox, on a
+Docker network without a way out:
 
 ```sh
+docker/asterisk/get.sh
 cd neopbx-server
-NEOPBX_TEST_SIP_ADDR=127.0.0.1:5060 NEOPBX_TEST_PHONE_A=dev-a:pw-a NEOPBX_TEST_PHONE_B=dev-b:pw-b \
-  go test -tags calls -run TestAsterisk ./phonefarm/
+go test -tags calls ./phonefarm/
 ```
 
-With Asterisk in a container on Docker's default bridge, bind the phones to the bridge's gateway
-address (`NEOPBX_TEST_PHONE_IP=172.17.0.1`) so RTP from the container reaches them, or run the
-container with the host's network.
+The harness that starts Asterisk and the engine and gives a test its phones is described in
+[call-tests.md](call-tests.md); the call tests there use the farm the same way.
 
-CI vets the `calls` tag on every pull request and runs the self-tests five times in a row with the
-race detector (job "phone farm").
+CI runs it in the job "calls through Asterisk". The job "phone farm" vets the `calls` tag and runs
+the self-tests five times in a row with the race detector.
 
 ## Not covered yet
 
