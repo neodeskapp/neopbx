@@ -26,6 +26,8 @@ Changed:
 - The answers the console reads follow NeoPBX's API rules: one envelope, snake_case, RFC 3339
   times, `limit`, `offset` and `total` (API-NEEDS.md).
 - `/kit` is also in a build made with `NEOPBX_KIT=1`, for screenshots and the browser tests.
+- The public pages `/login`, `/setup` and `/set-password` start from NeoDesk's sign-in and
+  password link pages; `src/lib/public/UPSTREAM.md` lists what was cut.
 - New: `e2e/fixture-server.ts`, `e2e/kit.spec.ts`, `tests/fixtures`, `tests/unit/lang-files.test.ts`
   (replaces NeoDesk's i18n checks in Go and its `i18n-keys` test),
   `tests/unit/lint-no-literal-ui-text.test.ts`.

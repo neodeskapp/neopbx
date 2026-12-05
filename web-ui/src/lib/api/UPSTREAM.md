@@ -13,3 +13,7 @@ of NeoDesk is gone. What changed:
   `X-NeoPBX-Viewing-As`.
 - `console.ts`: the NeoPBX bootstrap schema (API-NEEDS.md).
 - `impersonation.ts`: only what the Sign in as bar needs (extend, stop, the tab channel).
+- `signin.ts` is written for NeoPBX after NeoDesk's `signin.ts` and `passwordlinks.ts`: the calls
+  of the sign-in page, the first-run setup and the password link page in NeoPBX's shapes
+  (`neopbx-server/openapi/openapi.json`). NeoDesk's login page answer, OIDC, SAML, passkeys, the
+  client fingerprint, the reset by mail and the required password change are not part of it.
