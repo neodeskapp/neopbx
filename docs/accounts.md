@@ -1,0 +1,310 @@
+# Accounts, departments and permissions
+
+This page is for people who work on the server. It describes how NeoPBX knows who someone is and
+what they may do: accounts, departments, roles, permissions, sessions, sign-in, API tokens and the
+audit log. Every later part builds on it, so read the section on scoping before you add a table.
+
+The code: `auth` (passwords, TOTP, recovery codes, the permission names and built-in roles),
+`console/access` (grants, the department scope, panel access, the navigation),
+`console/session`, `console/authn` (sign-in and the pipeline steps), `console/admintoken`,
+`console/auditlog`, `console/lifecycle`, `console/passwordlinks`, `console/allowfrom`, and the
+routes under `console/routes/{signin,shell,users,departments,roles,tokens,me}`.
+
+## The model
+
+- A server has **departments**. The first migration makes the default department; first-run setup
+  renames it. A department has a name, a language, a time zone, a published flag and an optional
+  number range. More fields (office hours, prompt set, music on hold) come with their features.
+- An **account** is a person: username, email, names, language, formats, clock, status (`active`
+  or `disabled`), identity source (`local` now; LDAP and OIDC add theirs), password hash, second
+  factor and last sign-in.
+- An account belongs to departments through **memberships**. Each membership carries the
+  account's role in that department.
+- An account may also hold one **system role** on the account itself, valid in every department.
+
+### Roles
+
+| Role | Kind | Rank | Default rights |
+|---|---|---|---|
+| `owner` | system | 100 | Everything, fixed. Only the owner gives and takes system roles. |
+| `system_admin` | system | 90 | Everything except recordings, reports and listening in. |
+| `manager` | department | 40 | Accounts, call handling, recordings, reports and listening in, in the department. |
+| `group_admin` | department | 30 | Accounts and call handling configuration in the department, no recordings or listening in. |
+| `receptionist` | department | 20 | Presence, call control, status of others, office hours override. |
+| `user` | department | 10 | Presence, phonebook, chat, meetings. Their own calls, voicemail and profile need no permission. |
+
+The defaults are in `auth/roles.go`. Each role also has a **ceiling**: the permissions it may ever
+hold. `role_permissions` holds overrides (granted or taken away) of a role's defaults; an override
+above the ceiling is refused, and a department role never holds a permission marked *system*,
+whatever a row says.
+
+A **custom role** has a key, a name and a base role (any built-in role but owner). It has the base
+role's rank, kind and ceiling, and exactly the permissions of its rows.
+
+Ranks decide who may manage whom:
+
+- An account may give a department role only below its own rank in that department (the owner
+  gives every role). Nobody changes their own membership.
+- An account may change, disable, delete or sign in as another account only when it outranks that
+  account in every department the account belongs to, or holds the permission from a system role
+  and outranks the account's top rank (`access.Grants.CanManage`). Only the owner manages an owner.
+- Only the owner and roles above a role's rank change that role's permissions and panel access.
+- The last active owner can be neither disabled, deleted nor lose the owner role.
+
+### Panel access
+
+Panel access sets a level (`none`, `read`, `write`) per console section, for a role or for one
+account. An account's row wins over its roles' rows. A section is capped only when every role the
+account holds has a row for it, and then by the highest of them. Panel access only lowers what the
+permissions allow: a section's read permission needs `read`, any other permission of the section
+needs `write`. The owner is never capped. The sections and their read and write permissions are in
+`console/access/nav.go`.
+
+### Multi-company mode
+
+Decision P14: a server is one company by default. Switching multi-company mode on (setting
+`accounts.multi_company`, in `PATCH /api/settings/accounts`) turns departments into companies:
+
+- an account belongs to at most one department; the switch is refused while one belongs to more;
+- the number ranges of departments may not overlap;
+- a published department stays visible inside its own company only (`Grants.Directory`).
+
+The rest of the mode (number ranges enforced on extensions, trunk limits per company, prompt sets,
+phonebooks) comes with those features. They read `access.MultiCompany`.
+
+## Permissions
+
+Every permission the server checks is in `auth.Permissions`. *Department* permissions count per
+membership; *system* permissions count only from a system role. Later parts use these names and
+add new ones to the list, a role's defaults and this table in the same change.
+
+| Permission | Section | Scope | Allows |
+|---|---|---|---|
+| `account.view` | users | department | See the accounts of a department. |
+| `account.create` | users | department | Add accounts to a department. |
+| `account.edit` | users | department | Change accounts: names, contact, status, password links, second factor. |
+| `account.delete` | users | department | Delete accounts. |
+| `account.sessions` | users | department | See and end other people's sessions. |
+| `account.impersonate` | users | system | Sign in as another account (step-up first). |
+| `department.view` | departments | department | See departments and their members. |
+| `department.create` | departments | system | Add departments. |
+| `department.edit` | departments | department | Change a department's settings. |
+| `department.delete` | departments | system | Delete empty departments. |
+| `department.members` | departments | department | Add and remove members of a department. |
+| `role.view` | roles | department | See roles and their permissions. |
+| `role.assign` | roles | department | Give department roles up to one's own rank. |
+| `role.edit` | roles | system | Change role permissions, panel access and custom roles. |
+| `extension.view` | extensions | department | See extensions. |
+| `extension.edit` | extensions | department | Add and change extensions. |
+| `extension.delete` | extensions | department | Delete extensions. |
+| `device.view` | phones | department | See phones and other devices. |
+| `device.edit` | phones | department | Add, change, provision and restart devices. |
+| `presence.view` | - | department | See the status and presence of others. |
+| `status.edit` | - | department | Set the status and forwarding of others. |
+| `officehours.view` | office_hours | department | See office hours and holidays. |
+| `officehours.edit` | office_hours | department | Change office hours and holidays. |
+| `officehours.override` | office_hours | department | Switch a department to open, closed or break by hand. |
+| `ringgroup.view` | ring_groups | department | See ring groups. |
+| `ringgroup.edit` | ring_groups | department | Change ring groups. |
+| `queue.view` | queues | department | See queues, their agents and the wallboard. |
+| `queue.edit` | queues | department | Change queues. |
+| `queue.agents` | queues | department | Log agents in and out of queues. |
+| `ivr.view` | receptionists | department | See digital receptionists. |
+| `ivr.edit` | receptionists | department | Change digital receptionists. |
+| `callflow.view` | call_flows | department | See call flows. |
+| `callflow.edit` | call_flows | department | Change call flows. |
+| `prompt.view` | prompts | department | See prompts and prompt sets. |
+| `prompt.edit` | prompts | department | Upload and change prompts. |
+| `phonebook.view` | phonebook | department | See the company phonebook. |
+| `phonebook.edit` | phonebook | department | Change the company phonebook. |
+| `trunk.view` | trunks | department | See trunks and bridges. |
+| `trunk.edit` | trunks | system | Add and change trunks and bridges. |
+| `number.view` | numbers | department | See numbers (DIDs). |
+| `number.edit` | numbers | department | Assign and change numbers. |
+| `route.view` | call_rules | department | See inbound and outbound rules. |
+| `route.edit` | call_rules | department | Change inbound and outbound rules. |
+| `call.view` | live_calls | department | See the calls of others, live and in the log. |
+| `call.control` | live_calls | department | Pick up, transfer, divert, park and end the calls of others. |
+| `call.listen` | live_calls | department | Listen, whisper and barge in. |
+| `recording.view` | recordings | department | Play and download the recordings of others. |
+| `recording.delete` | recordings | department | Delete recordings. |
+| `voicemail.view` | voicemail | department | Listen to the voicemail of others and shared boxes. |
+| `voicemail.edit` | voicemail | department | Change voicemail boxes and greetings of others. |
+| `fax.view` | fax | department | See received and sent faxes of others. |
+| `fax.send` | fax | department | Send faxes from the console. |
+| `report.view` | reports | department | Run call, queue and chat reports. |
+| `report.schedule` | reports | department | Schedule reports by mail. |
+| `chat.view` | chat | department | See shared chats and conversations of the department. |
+| `chat.edit` | chat | department | Change chat channels, live chat and SMS settings. |
+| `meeting.view` | meetings | department | See video meetings. |
+| `meeting.edit` | meetings | department | Change meeting settings. |
+| `integration.view` | integrations | system | See webhooks, lookup providers, LDAP and OIDC. |
+| `integration.edit` | integrations | system | Change webhooks, lookup providers, LDAP and OIDC. |
+| `token.create` | tokens | department | Make API tokens with one's own permissions. |
+| `token.manage` | tokens | system | See and revoke everyone's API tokens. |
+| `audit.view` | audit | department | Read the audit log. |
+| `log.view` | logs | system | Read the event and activity logs. |
+| `backup.view` | backup | system | See backups and their schedule. |
+| `backup.run` | backup | system | Make, restore and schedule backups. |
+| `server.config` | settings | system | Change the server's settings, security and updates. |
+| `metrics.view` | - | system | Read GET /metrics. |
+
+## How a route declares its permission
+
+A route names the permission that lets an account reach it at all, first in its middleware list:
+
+```go
+d.Router.Get("/api/extensions", h.list, d.RequirePermission("extension.view"))
+d.Router.Patch("/api/extensions/{id}", h.update, d.RequirePermission("extension.edit"))
+```
+
+The guard answers 401 without a sign-in and 403 `permission_denied` when the account holds the
+permission in no department. `openapi.json` names the same permission in `x-permission`; the test
+compares both. The guard is only the first check: the handler then narrows to the departments the
+permission reaches.
+
+Other guards: `d.RequireAuth` (any signed-in account), `a.SessionOnly` (no API token, not while
+signed in as someone else; for the account's own sign-in data) and `a.RequireStepUp` (the password,
+and the second factor if the account has one, proven again within five minutes).
+
+In a handler, `authn.From(r)` is the principal (account, session or token, impersonator) and
+`authn.Grants(r)` its grants. Changes are written with `auditlog.Write(ctx, tx, authn.Actor(r),
+auditlog.Entry{Action: "extension.updated", ...})` in the same transaction; the action is a literal
+string at the call.
+
+## How a table scopes by department
+
+Every table whose rows belong to a company carries a department id, as memberships do:
+
+```sql
+CREATE TABLE extensions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    department_id INTEGER NOT NULL REFERENCES departments (id),
+    ...
+);
+CREATE INDEX extensions_department ON extensions (department_id);
+```
+
+Lists filter with the scope of the route's permission, never with their own logic:
+
+```go
+scope := authn.Grants(r).Scope("extension.view")
+cond, args := scope.SQL("e.department_id") // "1=1", "e.department_id IN (?,...)" or "1=0"
+rows, err := db.Query(ctx, `SELECT ... FROM extensions e WHERE `+cond+` ORDER BY e.number LIMIT ? OFFSET ?`,
+	append(args, limit, offset)...)
+```
+
+A single record checks its department with `Grants.HasIn(permission, departmentID)` and answers
+404, not 403, for a record the permission does not reach, so ids cannot be probed. A record that
+moves to another department needs the permission in both. Directory-style views (presence,
+phonebook) use `Grants.Directory(published, multiCompany)`. Accounts belong to departments only
+through memberships; `routeutil.Reaches` checks a permission against an account.
+
+The scope comes from `access.Grants`, which also applies API token limits and panel access. It is
+the one place department isolation depends on, and `console/access/access_test.go` tests it.
+
+## Sessions
+
+The cookie is `neopbx.sid`: 64 random hex characters, HttpOnly, SameSite=Lax, Secure over HTTPS.
+The `sessions` table holds its SHA-256. A session ends after the idle time (not with "remember
+me"), at its absolute end, at sign-out, sign-out everywhere, a password change (the other
+sessions), a disable or when the account holds more sessions than allowed (the oldest ends).
+Requests with `X-NeoPBX-Background: 1` do not count as activity. A guard answers an ended session
+with `session_idle`, `session_expired` or `session_signed_out`.
+
+The CSRF token (cookie `neopbx_csrf`, header `X-CSRF-Token`) is bound to the session: its MAC
+covers a value only the session has, so a token from another session or from before sign-in fails.
+The console reads it from the bootstrap; the sign-in and setup pages from `GET /api/auth/state`.
+
+| Setting | Variable | Default |
+|---|---|---|
+| `session.idle_seconds` | `NEOPBX_SESSION_IDLE_SECONDS` | 1800 |
+| `session.max_age_seconds` | `NEOPBX_SESSION_MAX_SECONDS` | 43200 |
+| `session.remember_seconds` | `NEOPBX_REMEMBER_ME_SECONDS` | 2592000 |
+| `session.max_per_account` | `NEOPBX_SESSIONS_PER_ACCOUNT` | 10 |
+| `login.max_failures` | `NEOPBX_LOGIN_MAX_FAILURES` | 10 |
+| `login.lockout_seconds` | `NEOPBX_LOGIN_LOCKOUT_SECONDS` | 900 |
+| `login.address_max_failures` | `NEOPBX_ADDRESS_MAX_FAILURES` | 30 |
+| `auth.require_second_factor` | (none) | off |
+| `console.allow_from` | (none) | empty |
+
+The saved settings are changed with `PATCH /api/settings/accounts` (server.config and a step-up)
+and apply within seconds.
+
+## Sign-in
+
+1. `POST /api/setup` makes the owner while no account exists. A row in `first_run` makes it work
+   once, also for two requests at the same moment.
+2. `POST /api/auth/login` checks the lockout, then the password (PBKDF2-SHA256, 600,000 rounds, 8
+   to 128 characters). An unknown account does the work of a password check too. A wrong password
+   and an unknown account get the same answer.
+3. An account with a second factor gets a challenge; `POST /api/auth/login/second-factor` takes a
+   TOTP code or one of the 8 recovery codes. A TOTP code works once; a recovery code too. A
+   challenge takes five codes and lives five minutes.
+4. With `auth.require_second_factor` on, a local account without one gets a session that may only
+   enrol a factor (`second_factor_enrolment_required` for everything else).
+
+The lockout: `login.max_failures` failures of one account from one address lock that account for
+that address for `login.lockout_seconds`; `login.address_max_failures` failures from one address
+in that window block it for every account. An IPv6 address counts as its /64. The `Login` rate
+limiter counts attempts per address on top.
+
+TOTP secrets are sealed with AES-GCM under a key made from the server secret
+(`NEOPBX_SECRET` or `DATA_DIR/secret`); recovery codes are stored as salted PBKDF2. A server whose
+secret changes can no longer read its TOTP secrets: those accounts sign in with a recovery code or
+get the factor removed (`neopbx-server reset-password USERNAME --remove-second-factor`).
+
+**Sign in as**: `POST /api/impersonation/start` (account.impersonate, a step-up, an account the
+admin may manage, a reason) makes the admin's session speak for the account for 30 minutes,
+extendable once by 15. The bootstrap carries the banner data; audit entries name the admin as
+impersonator. Session-only routes refuse while it lasts.
+
+**Password links**: an account made without a password gets a one-time link
+(`/set-password#<token>`, 72 hours); `POST /api/users/{id}/password-link` makes a new one. Until
+the mail part exists the admin passes the link on.
+
+**Disable**: a disabled account cannot sign in, its sessions end at once and its tokens are refused.
+
+**Network allow list**: with `console.allow_from` set, the console answers only those addresses
+(the health check and the metrics stay open). A list without the admin's own address is refused.
+On the server, `neopbx-server console-allow-from clear` empties it.
+
+## API tokens
+
+`npt_<12 characters>_<40 characters>`, the form the gitleaks rule finds. The store keeps the
+SHA-256. A token is sent as `Authorization: Bearer`, skips the CSRF check, gets no cookie and no
+session. A full token acts with its creator's permissions at every use; a scoped token with the
+permissions chosen at creation that the creator still holds; a read-only token only reads. A token
+of a disabled account, a revoked and an expired one answer 401 `token_invalid`. Tokens cannot make
+tokens or change the account's own sign-in data.
+
+## Audit log
+
+`auditlog.Write` stores who (account, impersonator, `session`, `token`, `local` or `system`, the
+address), what (the action, a target, details) and where (the department). Details whose name holds
+password, secret, token, code, hash or key are stored as `[redacted]`. `GET /api/audit-log` lists
+entries with filters, `limit`, `offset` and `total`: everything for a system role with audit.view,
+else the entries of the departments audit.view reaches. Entries are kept 365 days.
+
+## Local commands
+
+```sh
+neopbx-server reset-password USERNAME                         # prints a new password
+neopbx-server reset-password USERNAME --password-stdin        # reads it from standard input
+neopbx-server reset-password USERNAME --remove-second-factor  # also turns the second factor off
+neopbx-server console-allow-from show
+neopbx-server console-allow-from clear
+```
+
+Both run on the server machine with the server's settings, end the account's sessions where it
+applies, and write an audit entry with `via` `local`.
+
+## Seams for the parts that follow
+
+- A second-factor method implements `authn.Factor`; passkeys are the next one.
+- `accounts.identity_source` and `external_id` are where LDAP, OIDC, SAML and SCIM record where an
+  account comes from; only `local` accounts sign in with a password here.
+- The bootstrap's `nav` comes from `console/access/nav.go`: a new console page is a line there with
+  its permission and panel section, and a text key `server.nav.<page>` in every language file.
+- Notifications, search results and avatars answer empty lists or 404 until their features exist;
+  the shapes are those of `web-ui/API-NEEDS.md`.

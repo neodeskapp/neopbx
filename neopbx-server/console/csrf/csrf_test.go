@@ -111,3 +111,52 @@ func TestShortSecretIsRefused(t *testing.T) {
 		t.Error("a short secret was taken")
 	}
 }
+
+// A token is bound to the session it was made for (issue #22): the pair
+// of one session fails for another, and a GET after the change of session
+// gets a new token.
+func TestATokenIsBoundToItsSession(t *testing.T) {
+	p, err := New(Options{Secret: secret, Binding: func(r *http.Request) string { return r.Header.Get("X-Session") }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	get := func(session string, c *http.Cookie) (*http.Cookie, string) {
+		var token string
+		h := p.Provider(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { token = Token(r) }))
+		r := httptest.NewRequest("GET", "/api/x", nil)
+		r.Header.Set("X-Session", session)
+		if c != nil {
+			r.AddCookie(c)
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, r)
+		if cs := rec.Result().Cookies(); len(cs) == 1 {
+			return cs[0], token
+		}
+		return c, token
+	}
+	write := func(session string, c *http.Cookie, token string) int {
+		r := httptest.NewRequest("POST", "/api/x", nil)
+		r.Header.Set("X-Session", session)
+		r.AddCookie(c)
+		r.Header.Set(HeaderName, token)
+		return gateStatus(p, r)
+	}
+	cookieA, tokenA := get("session-a", nil)
+	if got := write("session-a", cookieA, tokenA); got != 204 {
+		t.Fatalf("own session: %d", got)
+	}
+	if got := write("session-b", cookieA, tokenA); got != 403 {
+		t.Errorf("session a's pair in session b: %d", got)
+	}
+	if got := write("", cookieA, tokenA); got != 403 {
+		t.Errorf("session a's pair signed out: %d", got)
+	}
+	cookieB, tokenB := get("session-b", cookieA)
+	if tokenB == tokenA || cookieB.Value == cookieA.Value {
+		t.Error("the GET in another session kept the old token")
+	}
+	if got := write("session-b", cookieB, tokenB); got != 204 {
+		t.Errorf("the new token: %d", got)
+	}
+}
