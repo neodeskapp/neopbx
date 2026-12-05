@@ -10,7 +10,7 @@ set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 image=${1:-neopbx-asterisk:dev}
-name=neopbx-asterisk-build-smoke
+name=${ASTERISK_TEST_CONTAINER_PREFIX:-neopbx-asterisk-build-}smoke-$$
 
 conf=$(mktemp -d)
 cleanup() {
@@ -19,11 +19,9 @@ cleanup() {
 }
 trap cleanup EXIT
 "$here/make-config.sh" "$conf"
-docker rm -f "$name" > /dev/null 2>&1 || true
-
 # Without /etc/asterisk/asterisk.conf the entrypoint stops with status 78.
 set +e
-out=$(docker run --rm "$image" 2>&1)
+out=$(docker run --rm --name "$name-no-config" "$image" 2>&1)
 status=$?
 set -e
 if [ "$status" != 78 ]; then
@@ -36,7 +34,7 @@ echo "smoke: refuses to start without configuration"
 docker run -d --name "$name" \
 	-v "$conf:/etc/asterisk:ro" \
 	-v "$here/check.sh:/neopbx/check.sh:ro" \
-	-p 127.0.0.1::8088 \
+	-p 127.0.0.1::8088 -p 127.0.0.1::5061 \
 	"$image" > /dev/null
 
 health=starting
@@ -62,6 +60,7 @@ fi
 echo "smoke: runs as uid $uid"
 
 docker exec "$name" /neopbx/check.sh
+"$here/check-tls.sh" "$name" "$conf"
 
 port=$(docker port "$name" 8088/tcp | head -n1 | sed 's/.*://')
 # The test user of test/etc/ari.conf

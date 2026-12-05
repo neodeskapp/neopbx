@@ -1,7 +1,7 @@
 #!/bin/sh
 # Downloads the Asterisk release, the pjproject tarball it bundles, libsrtp
-# and the open-source Opus codec into /src, and stops unless each matches its pinned SHA-256 and the
-# Asterisk release carries a good signature from the pinned release key.
+# libtiff and the open-source Opus codec into /src. Each must match its pinned
+# SHA-256, and Asterisk must have a good signature from the pinned release key.
 #
 # Usage: fetch.sh <recipe dir>
 set -eu
@@ -53,10 +53,24 @@ srtp=libsrtp-$LIBSRTP_VERSION.tar.gz
 download "$LIBSRTP_URL" "$srtp"
 check_sha256 "$srtp" "$LIBSRTP_SHA256"
 
+mkdir -p tiff
+tiff_url=https://snapshot.ubuntu.com/ubuntu/$(cat /etc/neopbx-apt-snapshot)/pool/main/t/tiff
+(
+	cd tiff
+	download_tiff() {
+		download "$tiff_url/$1" "$1"
+		check_sha256 "$1" "$2"
+	}
+	download_tiff "tiff_$TIFF_VERSION.dsc" "$TIFF_DSC_SHA256"
+	download_tiff "tiff_$TIFF_UPSTREAM_VERSION.orig.tar.gz" "$TIFF_ORIG_SHA256"
+	download_tiff "tiff_$TIFF_UPSTREAM_VERSION.orig.tar.gz.asc" "$TIFF_ASC_SHA256"
+	download_tiff "tiff_$TIFF_VERSION.debian.tar.xz" "$TIFF_DEBIAN_SHA256"
+)
+
 mkdir -p opus
 download "$OPUS_CODEC_URL/codec_opus_open_source.c" opus/codec_opus_open_source.c
 download "$OPUS_CODEC_URL/ex_opus.h" opus/ex_opus.h
 check_sha256 opus/codec_opus_open_source.c "$OPUS_CODEC_C_SHA256"
 check_sha256 opus/ex_opus.h "$OPUS_CODEC_H_SHA256"
 
-echo "fetch: asterisk $ASTERISK_VERSION, pjproject $PJPROJECT_VERSION libsrtp $LIBSRTP_VERSION and the Opus codec verified"
+echo "fetch: asterisk $ASTERISK_VERSION, pjproject $PJPROJECT_VERSION libsrtp $LIBSRTP_VERSION, libtiff $TIFF_VERSION and the Opus codec verified"
