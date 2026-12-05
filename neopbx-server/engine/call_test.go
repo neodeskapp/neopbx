@@ -493,3 +493,51 @@ func TestTwoDevicesAnsweringAtOnceGiveOneWinner(t *testing.T) {
 	s.a1.HangUp()
 	s.assertClean()
 }
+
+// The caller is answered only once the bridge exists and the callee is in
+// it (#94).
+func TestTheCallerIsAnsweredAfterTheCalleeIsInTheBridge(t *testing.T) {
+	s := newTwoUsers(t, fake.Behaviour{AnswerAfter: time.Second}, fake.Behaviour{})
+	s.a1.Dial("202")
+	s.advance(time.Second)
+	if !s.a1.TalksTo(s.b1) {
+		t.Fatal("call does not talk")
+	}
+	pos := map[string]int{}
+	for i, a := range s.ast.Actions() {
+		switch {
+		case strings.HasPrefix(a, "bridge-create c1"):
+			pos["create"] = i
+		case a == "bridge-add c1 c1-1":
+			pos["callee"] = i
+		case strings.HasPrefix(a, "answer "):
+			pos["answer"] = i
+		case strings.HasPrefix(a, "bridge-add c1 "):
+			pos["caller"] = i
+		}
+	}
+	if len(pos) != 4 || !(pos["create"] < pos["callee"] && pos["callee"] < pos["answer"] && pos["answer"] < pos["caller"]) {
+		t.Errorf("order %v in %v; want create, callee, answer, caller", pos, s.ast.Actions())
+	}
+	s.a1.HangUp()
+	s.assertClean()
+}
+
+// When the bridge cannot be made, the caller is never answered (#94).
+func TestACallerIsNotAnsweredWhenTheBridgeFails(t *testing.T) {
+	s := newTwoUsers(t, fake.Behaviour{AnswerAfter: time.Second}, fake.Behaviour{})
+	s.cfg.CommandTimeout = 50 * time.Millisecond
+	s.stopEngine()
+	s.startEngine()
+	s.ast.Stall("create bridge", 1)
+	s.a1.Dial("202")
+	s.advance(time.Second)
+	if s.ast.Did("answer ") {
+		t.Errorf("the caller was answered although no bridge exists: %v", s.ast.Actions())
+	}
+	if rec := s.call("c1"); rec.Outcome != OutcomeFailed {
+		t.Errorf("outcome %s, want failed", rec.Outcome)
+	}
+	s.advance(leftGrace)
+	s.assertClean()
+}

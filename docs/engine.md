@@ -219,7 +219,9 @@ How a phase 0 call goes:
 3. `RingUser` asks Asterisk which of the callee's devices are online and dials them all. The caller
    gets ringing. No device online: cause 20, outcome `unavailable`.
 4. The first device to answer wins. The others are hung up with cause 26 (answered elsewhere). The
-   caller is answered, both legs go into a mixing bridge, and the call enters `Talk`.
+   engine makes the call's mixing bridge and adds the answering device, then answers the caller and
+   adds it, and the call enters `Talk`. The caller is answered only once someone is in the bridge,
+   so a failure on the way ends a call that was never answered.
 5. A device that is busy or fails drops out. When none is left, the outcome is `busy` if any was
    busy or declined, otherwise `no_answer` or `unavailable`.
 6. The ring time ends (the user's own or `Config.RingTimeout`): every device stops, the caller is

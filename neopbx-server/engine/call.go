@@ -550,6 +550,11 @@ func (c *Call) GiveUp(outcome Outcome, cause asterisk.Cause) {
 // Connect answers the caller and bridges them with leg: the call is
 // answered. The current application leaves first (the ring application
 // hangs up its other legs then), and the call enters Talk.
+//
+// The bridge is made and leg added before the caller is answered, so a
+// caller is never answered (and a trunk call never billed) while nobody
+// is connected to it, and a failure on the way ends a call that was never
+// answered.
 func (c *Call) Connect(leg *Leg) {
 	if c.ended {
 		return
@@ -564,22 +569,26 @@ func (c *Call) Connect(leg *Leg) {
 	leg.Result = LegAnswered
 	c.syncLeg(leg)
 	c.closeSegment("answered")
-	if err := c.Answer(); err != nil {
-		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
-		return
-	}
 	if err := c.ensureBridge(); err != nil {
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
 		return
 	}
-	for _, l := range []*Leg{c.caller, leg} {
-		id := l.Channel
-		if err := c.Do("add to bridge", func(ctx context.Context, p asterisk.Port) error {
-			return p.AddToBridge(ctx, c.bridge, id, asterisk.BridgeOptions{})
-		}); err != nil {
-			c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
-			return
-		}
+	add := func(l *Leg) error {
+		return c.Do("add to bridge", func(ctx context.Context, p asterisk.Port) error {
+			return p.AddToBridge(ctx, c.bridge, l.Channel, asterisk.BridgeOptions{})
+		})
+	}
+	if err := add(leg); err != nil {
+		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	if err := c.Answer(); err != nil {
+		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	if err := add(c.caller); err != nil {
+		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+		return
 	}
 	c.rec.AnsweredAt = now
 	c.rec.AnsweredBy = &Party{UserID: leg.Device.UserID, DeviceID: leg.Device.ID}
