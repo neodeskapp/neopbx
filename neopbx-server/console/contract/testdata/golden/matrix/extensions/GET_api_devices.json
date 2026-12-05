@@ -159,7 +159,7 @@
        },
        {
         "created_at": "<time>",
-        "credential_expires_at": null,
+        "credential_expires_at": "<time>",
         "department_id": "<id>",
         "emergency_caller_id": "",
         "enabled": true,
@@ -187,7 +187,7 @@
        },
        {
         "created_at": "<time>",
-        "credential_expires_at": null,
+        "credential_expires_at": "<time>",
         "department_id": "<id>",
         "emergency_caller_id": "",
         "enabled": true,
@@ -253,7 +253,7 @@
        },
        {
         "created_at": "<time>",
-        "credential_expires_at": null,
+        "credential_expires_at": "<time>",
         "department_id": "<id>",
         "emergency_caller_id": "",
         "enabled": true,
@@ -295,7 +295,7 @@
        },
        {
         "created_at": "<time>",
-        "credential_expires_at": null,
+        "credential_expires_at": "<time>",
         "department_id": "<id>",
         "emergency_caller_id": "",
         "enabled": true,
@@ -309,7 +309,7 @@
        },
        {
         "created_at": "<time>",
-        "credential_expires_at": null,
+        "credential_expires_at": "<time>",
         "department_id": "<id>",
         "emergency_caller_id": "",
         "enabled": true,
@@ -351,7 +351,7 @@
        },
        {
         "created_at": "<time>",
-        "credential_expires_at": null,
+        "credential_expires_at": "<time>",
         "department_id": "<id>",
         "emergency_caller_id": "",
         "enabled": true,
@@ -379,7 +379,7 @@
        },
        {
         "created_at": "<time>",
-        "credential_expires_at": null,
+        "credential_expires_at": "<time>",
         "department_id": "<id>",
         "emergency_caller_id": "",
         "enabled": true,
