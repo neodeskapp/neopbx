@@ -16880,6 +16880,7 @@
           "pnp",
           "pnp_interface",
           "mac_url",
+          "default_base_url",
           "yealink_rps",
           "untrusted_proxy_seen_at"
         ],
@@ -16922,6 +16923,10 @@
           "mac_url": {
             "type": ["string", "null"],
             "description": "The URL for DHCP option 66 and SIP PnP; null until base_url is set."
+          },
+          "default_base_url": {
+            "type": "string",
+            "description": "The address phones get while base_url is empty: the phones' own HTTPS port (NEOPBX_PROVISIONING_PORT) on the public host; empty without both."
           },
           "yealink_rps": {
             "type": "object",

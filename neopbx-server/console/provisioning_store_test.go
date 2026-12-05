@@ -118,3 +118,27 @@ func TestTheRedirectServiceFollowsANewURLAMoveAndADelete(t *testing.T) {
 		}
 	})
 }
+
+func TestPhonesGetThePhonesPortOnThePublicHostUntilAnAddressIsSet(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServerWith(t, db, map[string]string{"NEOPBX_PROVISIONING_PORT": "3377", "NEOPBX_PUBLIC_HOST": "pbx.example.com"}, nil)
+		owner := s.setup()
+		head := defaultDepartment(t, owner)
+		dev, _ := storeDevice(t, owner, head, "201")
+		set := owner.do("GET", "/api/provisioning/settings", nil).want(t, 200, "settings").data()
+		if set["default_base_url"] != "https://pbx.example.com:3377" || set["base_url"] != "" || set["mac_url"] != "https://pbx.example.com:3377/provisioning/mac/" {
+			t.Fatalf("settings: %v", set)
+		}
+		id := owner.do("POST", "/api/phones", map[string]any{"mac": "000413aabb01", "model": "snom-d385", "device_id": dev}).want(t, 201, "create").data()["id"].(string)
+		url := owner.do("GET", "/api/phones/"+id+"/provisioning", nil).want(t, 200, "provisioning").data()["url"].(string)
+		if !strings.HasPrefix(url, "https://pbx.example.com:3377/provisioning/"+id+"/") {
+			t.Fatalf("the phone's URL: %s", url)
+		}
+		owner.stepUp(ownerPassword)
+		owner.do("PATCH", "/api/provisioning/settings", map[string]any{"base_url": "https://phones.example.com"}).want(t, 200, "settings")
+		url = owner.do("GET", "/api/phones/"+id+"/provisioning", nil).want(t, 200, "provisioning").data()["url"].(string)
+		if !strings.HasPrefix(url, "https://phones.example.com/provisioning/") {
+			t.Fatalf("the phone's URL after an address was set: %s", url)
+		}
+	})
+}

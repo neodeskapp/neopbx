@@ -321,10 +321,19 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		link.Stop()
 		return exitFailed
 	}
+	phoneSrv, err := startPhones(cfg, certManager, srv)
+	if err != nil {
+		log.Printf("FATAL: %v", err)
+		web.shutdown(context.Background())
+		httpSrv.Close()
+		link.Stop()
+		return exitFailed
+	}
 	// The manager's background work, and with it the first ACME order,
 	// starts once the listeners that answer the challenges are open.
 	if err := certManager.Start(ctx); err != nil {
 		log.Printf("FATAL: the certificate: %v", err)
+		phoneSrv.shutdown(context.Background())
 		web.shutdown(context.Background())
 		httpSrv.Close()
 		link.Stop()
@@ -384,6 +393,9 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	case err := <-web.served:
 		log.Printf("ERROR: the HTTPS or HTTP listener stopped: %v", err)
 		code = exitFailed
+	case err := <-phoneSrv.served:
+		log.Printf("ERROR: a listener for desk phones stopped: %v", err)
+		code = exitFailed
 	}
 	shutdown, done := context.WithTimeout(context.Background(), console.ShutdownTimeout)
 	defer done()
@@ -391,6 +403,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		log.Printf("WARN: requests still running at the stop: %v", err)
 	}
 	web.shutdown(shutdown)
+	phoneSrv.shutdown(shutdown)
 	srv.Sockets().Close(console.ShutdownTimeout)
 	registry.Stop()
 	certManager.Stop()

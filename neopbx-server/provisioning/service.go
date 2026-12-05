@@ -21,6 +21,10 @@ type Settings struct {
 	// BaseURL is the server's address as phones reach it, such as
 	// https://pbx.example.com, without a path. Phone URLs start with it.
 	BaseURL string
+	// DefaultBaseURL is used while BaseURL is empty: the phones' own HTTPS
+	// listener on the server's public host, when both are set. It is not
+	// saved.
+	DefaultBaseURL string
 	// SIPHost is the name phones register to; "" takes BaseURL's host.
 	SIPHost string
 	// SIPPort and SIPTLSPort are the server's SIP ports.
@@ -174,10 +178,10 @@ const MACFolder = "mac"
 
 // FolderURL is a phone's own folder: <base>/provisioning/<id>/<token>/.
 func (s *Service) FolderURL(set Settings, ph Phone) (string, error) {
-	if set.BaseURL == "" {
+	if set.Base() == "" {
 		return "", ErrNoServerAddress
 	}
-	return strings.TrimSuffix(set.BaseURL, "/") + URLPrefix + url.PathEscape(ph.ID) + "/" + s.Tokens.For(ph.ID, ph.TokenGeneration) + "/", nil
+	return strings.TrimSuffix(set.Base(), "/") + URLPrefix + url.PathEscape(ph.ID) + "/" + s.Tokens.For(ph.ID, ph.TokenGeneration) + "/", nil
 }
 
 // PhoneURL is the URL a phone is given: its folder in the form its vendor
@@ -197,10 +201,10 @@ func (s *Service) PhoneURL(set Settings, ph Phone) (string, error) {
 // MACURL is the URL for DHCP option 66 and SIP PnP: phones append their
 // file names and are known by their MAC address.
 func (s *Service) MACURL(set Settings) (string, error) {
-	if set.BaseURL == "" {
+	if set.Base() == "" {
 		return "", ErrNoServerAddress
 	}
-	return strings.TrimSuffix(set.BaseURL, "/") + URLPrefix + MACFolder + "/", nil
+	return strings.TrimSuffix(set.Base(), "/") + URLPrefix + MACFolder + "/", nil
 }
 
 func (s *Service) driverOf(modelID string) (Driver, error) {
@@ -215,12 +219,21 @@ func (s *Service) driverOf(modelID string) (Driver, error) {
 	return d, nil
 }
 
+// Base is the address phone URLs start with: BaseURL, else
+// DefaultBaseURL.
+func (set Settings) Base() string {
+	if set.BaseURL != "" {
+		return set.BaseURL
+	}
+	return set.DefaultBaseURL
+}
+
 // sipHost is the host phones register to.
 func (set Settings) sipHost() string {
 	if set.SIPHost != "" {
 		return set.SIPHost
 	}
-	if u, err := url.Parse(set.BaseURL); err == nil && u.Host != "" {
+	if u, err := url.Parse(set.Base()); err == nil && u.Host != "" {
 		return u.Hostname()
 	}
 	return ""
@@ -307,7 +320,7 @@ func (s *Service) Profile(ctx context.Context, set Settings, ph Phone) (Profile,
 	for _, g := range ps.Paging {
 		p.Paging = append(p.Paging, PagingGroup{Address: g.Address, Label: g.Label})
 	}
-	if set.BaseURL != "" {
+	if set.Base() != "" {
 		if p.ProvisioningURL, err = s.PhoneURL(set, ph); err != nil {
 			return Profile{}, err
 		}

@@ -8,8 +8,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -193,7 +195,14 @@ func loadSettings(ctx context.Context, d *kit.Deps) (prov.Settings, error) {
 	if err != nil {
 		return set, err
 	}
-	cfg, _ := config.Load(os.Getenv, saved)
+	// The server's settings with the saved values over its environment,
+	// as the start read them
+	var cfg *config.Config
+	if d.Config != nil {
+		cfg, _ = d.Config.Reload(saved)
+	} else {
+		cfg, _ = config.Load(os.Getenv, saved)
+	}
 	if cfg != nil {
 		set.SIPPort, set.SIPTLSPort = cfg.SIPPort, cfg.SIPTLSPort
 		if cfg.TimeZone != nil {
@@ -203,6 +212,11 @@ func loadSettings(ctx context.Context, d *kit.Deps) (prov.Settings, error) {
 			set.Language = cfg.DefaultLanguage
 		}
 		set.NTPServers = append([]string(nil), cfg.NTPServers...)
+		// With the phones' own HTTPS listener and a public host, phones
+		// reach the server there unless an admin sets another address
+		if cfg.ProvisioningPort > 0 && cfg.PublicHost != "" {
+			set.DefaultBaseURL = "https://" + net.JoinHostPort(cfg.PublicHost, strconv.Itoa(cfg.ProvisioningPort))
+		}
 	}
 	if raw := saved[keySettings]; raw != "" {
 		var s savedSettings
@@ -366,8 +380,11 @@ type settingsAnswer struct {
 	savedSettings
 	// MACURL is the URL for DHCP option 66 and SIP PnP, null until the
 	// base URL is set.
-	MACURL     *string    `json:"mac_url"`
-	YealinkRPS rpsSummary `json:"yealink_rps"`
+	MACURL *string `json:"mac_url"`
+	// DefaultBaseURL is the address phones get while base_url is empty:
+	// the phones' own HTTPS port on the public host; "" without one.
+	DefaultBaseURL string     `json:"default_base_url"`
+	YealinkRPS     rpsSummary `json:"yealink_rps"`
 	// UntrustedProxySeenAt is the last time since the start a phone came
 	// through a proxy NEOPBX_TRUST_PROXY does not name; the console warns
 	// with it. Null for never.
@@ -385,7 +402,8 @@ func (h *handlers) settingsOf(ctx context.Context) (settingsAnswer, error) {
 	if err != nil {
 		return settingsAnswer{}, err
 	}
-	out := settingsAnswer{savedSettings: savedOf(set), UntrustedProxySeenAt: routeutil.TimeOrNil(h.svc.UntrustedProxySeen())}
+	out := settingsAnswer{savedSettings: savedOf(set), UntrustedProxySeenAt: routeutil.TimeOrNil(h.svc.UntrustedProxySeen()),
+		DefaultBaseURL: set.DefaultBaseURL}
 	if u, err := h.svc.MACURL(set); err == nil {
 		out.MACURL = &u
 	}
