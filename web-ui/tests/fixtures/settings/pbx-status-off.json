@@ -7,6 +7,7 @@
 		"config": null,
 		"restart": null,
 		"registered_devices": 0,
-		"active_calls": 0
+		"active_calls": 0,
+		"emergency": null
 	}
 }

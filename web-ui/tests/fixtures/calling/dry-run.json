@@ -15,8 +15,10 @@
 				"number": "",
 				"caller_id": "",
 				"caller_id_e164": "",
-				"skipped": "disabled"
+				"skipped": "disabled",
+				"carries_caller_id": true
 			}
-		]
+		],
+		"caller_id_warning": false
 	}
 }

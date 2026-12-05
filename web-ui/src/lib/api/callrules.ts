@@ -135,7 +135,9 @@ export const DryRunTrunk = v.object({
 	caller_id: v.string(),
 	caller_id_e164: v.string(),
 	/** Why the trunk is not tried: disabled, outbound_off, not_assigned, unknown_trunk; '' when it is */
-	skipped: v.string()
+	skipped: v.string(),
+	/** False when the trunk sends its own number whatever caller ID the call asks for */
+	carries_caller_id: v.boolean()
 });
 export type DryRunTrunk = v.InferOutput<typeof DryRunTrunk>;
 
@@ -155,7 +157,9 @@ export const DryRun = v.object({
 	anonymous: v.boolean(),
 	rule_id: v.string(),
 	destination: v.nullable(DryRunDestination),
-	trunks: v.array(DryRunTrunk)
+	trunks: v.array(DryRunTrunk),
+	/** An emergency call that goes out with the trunk's own number: no usable trunk carries the emergency caller ID */
+	caller_id_warning: v.boolean()
 });
 export type DryRun = v.InferOutput<typeof DryRun>;
 

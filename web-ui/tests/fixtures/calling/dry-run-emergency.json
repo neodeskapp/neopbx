@@ -8,6 +8,7 @@
 		"anonymous": false,
 		"rule_id": "",
 		"destination": null,
-		"trunks": []
+		"trunks": [],
+		"caller_id_warning": false
 	}
 }

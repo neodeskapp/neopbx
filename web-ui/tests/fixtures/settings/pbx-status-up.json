@@ -31,6 +31,10 @@
 			"scheduled_at": null
 		},
 		"registered_devices": 0,
-		"active_calls": 0
+		"active_calls": 0,
+		"emergency": {
+			"trunk_id": "1",
+			"carries_caller_id": true
+		}
 	}
 }
