@@ -69,7 +69,7 @@ What the socket holds a browser to:
 |---|---|---|
 | Message size from the browser | 64 KiB | close 1009 |
 | Messages from the browser | 20 per second on average, 60 at once | close 1008 |
-| What the browser sends | a CRLF keep-alive, a SIP response, or a request of a method a web caller uses (REGISTER, INVITE, ACK, BYE, CANCEL, OPTIONS, INFO, UPDATE, REFER, NOTIFY, SUBSCRIBE, MESSAGE, PRACK); a request outside a dialog names the device's own user in From, and credentials name the device's user | close 1008 |
+| What the browser sends | a CRLF keep-alive, a SIP response, or a request of a method a web caller uses (REGISTER, INVITE, ACK, BYE, CANCEL, OPTIONS, INFO, UPDATE, REFER, NOTIFY, SUBSCRIBE, MESSAGE, PRACK); its header lines end in CRLF and carry From and To once; a request outside a dialog names the device's own user in From, and credentials name the device's user | close 1008 |
 | Sockets per device | one; a newer one closes the older | close 4000 |
 | The session | checked again every 5 seconds; a sign-out, a disabled account or the start of signing in as someone else closes the socket | close 4401 |
 | The device | checked again every 5 seconds; disabled or gone closes the socket | close 4403 |

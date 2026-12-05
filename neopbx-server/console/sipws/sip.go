@@ -16,6 +16,8 @@ var (
 	errMissingFrom  = errors.New("a request without From")
 	errMissingTo    = errors.New("a request without To")
 	errHeaderFolded = errors.New("a folded header line")
+	errLineEnd      = errors.New("a header line that does not end in CRLF")
+	errTwice        = errors.New("a request with From or To twice")
 )
 
 // methods are the requests a web caller sends. Everything else is refused
@@ -48,6 +50,11 @@ func checkFromBrowser(msg []byte, username string) error {
 	if strings.HasPrefix(first, "SIP/2.0 ") {
 		return nil
 	}
+	// Asterisk's parser also ends a line at a bare LF or CR. A header
+	// hidden behind one would reach Asterisk unchecked.
+	if n := bytes.Count(head, []byte("\r\n")); bytes.Count(head, []byte("\n")) != n || bytes.Count(head, []byte("\r")) != n {
+		return errLineEnd
+	}
 	method, rest, ok := strings.Cut(first, " ")
 	if !ok || !strings.HasSuffix(rest, " SIP/2.0") {
 		return errNotSIP
@@ -71,8 +78,14 @@ func checkFromBrowser(msg []byte, username string) error {
 		value = strings.TrimSpace(value)
 		switch strings.ToLower(strings.TrimSpace(name)) {
 		case "from", "f":
+			if haveFrom {
+				return errTwice
+			}
 			from, haveFrom = value, true
 		case "to", "t":
+			if haveTo {
+				return errTwice
+			}
 			to, haveTo = value, true
 		case "authorization", "proxy-authorization":
 			if u, ok := digestUsername(value); !ok || u != username {

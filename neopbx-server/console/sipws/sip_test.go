@@ -43,6 +43,12 @@ func TestOnlyTheDevicesOwnRequestsPass(t *testing.T) {
 		{"not SIP", []byte("GET / HTTP/1.1\r\nHost: x\r\n\r\n"), errNotSIP},
 		{"without From", sipMsg("OPTIONS sip:pbx.example SIP/2.0", "To: <sip:pbx.example>"), errMissingFrom},
 		{"without To", sipMsg("OPTIONS sip:pbx.example SIP/2.0", "From: <sip:dev-web1@pbx.example>;tag=a"), errMissingTo},
+		{"From twice", sipMsg("INVITE sip:202@pbx.example SIP/2.0", "From: <sip:dev-web2@pbx.example>;tag=a", "From: <sip:dev-web1@pbx.example>;tag=a", "To: <sip:202@pbx.example>"), errTwice},
+		{"To twice", sipMsg("INVITE sip:202@pbx.example SIP/2.0", "From: <sip:dev-web2@pbx.example>;tag=a", "To: <sip:202@pbx.example>", "t: <sip:202@pbx.example>;tag=x"), errTwice},
+		{"a header behind a bare LF", sipMsg("INVITE sip:202@pbx.example SIP/2.0", "From: <sip:dev-web1@pbx.example>;tag=a\nFrom: <sip:dev-web2@pbx.example>;tag=a", "To: <sip:202@pbx.example>"), errLineEnd},
+		{"credentials behind a bare CR", sipMsg("REGISTER sip:pbx.example SIP/2.0", "From: <sip:dev-web1@pbx.example>;tag=a", "To: <sip:dev-web1@pbx.example>",
+			`X-Note: a`+"\r"+`Authorization: Digest username="dev-web2", realm="neopbx"`), errLineEnd},
+		{"a body with bare line feeds", []byte("MESSAGE sip:202@pbx.example SIP/2.0\r\nFrom: <sip:dev-web1@pbx.example>;tag=a\r\nTo: <sip:202@pbx.example>\r\n\r\nline one\nline two\r"), nil},
 		{"a folded header", sipMsg("INVITE sip:202@pbx.example SIP/2.0", "From: <sip:dev-web1@pbx.example>;tag=a", " ;x=y", "To: <sip:202@pbx.example>"), errHeaderFolded},
 	}
 	for _, c := range cases {
