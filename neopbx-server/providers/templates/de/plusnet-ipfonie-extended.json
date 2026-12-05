@@ -8,10 +8,6 @@
     {
       "url": "https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise",
       "read_date": "2026-12-05"
-    },
-    {
-      "url": "https://www.plusnet.de/go/ipfonieextended.tk.anlagenliste",
-      "read_date": "2026-12-05"
     }
   ],
   "variants": [
@@ -66,7 +62,8 @@
       },
       "quirks": [
         "Leave the SIP proxy field empty in the standard setup.",
-        "Use the assigned number block prefix, including the area code, as the SIP login."
+        "Use the assigned number block prefix, including the area code, as the SIP login.",
+        "Each block of 10, 100 or 1000 numbers has its own SIP login and registration."
       ],
       "media": {
         "codecs": [
@@ -122,138 +119,6 @@
         ],
         "/registrar": [
           "https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"
-        ],
-        "/transports": [
-          "https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"
-        ]
-      },
-      "unknown": [
-        "/clir",
-        "/dial_formats",
-        "/inbound",
-        "/keep_alive",
-        "/media/opus",
-        "/recommended_transport",
-        "/registrar/dns",
-        "/registration",
-        "/session_timers"
-      ]
-    },
-    {
-      "id": "plusnet-domain",
-      "mode": "register",
-      "registrar": {
-        "host": "sip.plusnet.de"
-      },
-      "transports": [
-        {
-          "protocol": "udp",
-          "port": 5060,
-          "srtp": {
-            "mode": "none"
-          }
-        }
-      ],
-      "auth": {
-        "username": {
-          "input": "login"
-        },
-        "auth_username": {
-          "input": "login"
-        },
-        "from_domain": {
-          "input": "service_host"
-        }
-      },
-      "caller_id": [
-        {
-          "header": "pai",
-          "formats": [
-            "national"
-          ],
-          "purpose": "network",
-          "use": "required"
-        }
-      ],
-      "emergency": {
-        "location_required": true,
-        "notes": "Keep the postal service address correct in the Plusnet account. Plusnet uses it for emergency calls."
-      },
-      "nat": {
-        "notes": [
-          "NAT is allowed. Leave STUN disabled and turn off SIP ALG."
-        ]
-      },
-      "limits": {
-        "multiple_registrations": false,
-        "max_registrations": 1
-      },
-      "quirks": [
-        "Leave the SIP proxy field empty in the standard setup.",
-        "Use the assigned number block prefix, including the area code, as the SIP login.",
-        "Plusnet lists this additional SIP server in its compatibility list. Its installation guide gives sip.ipfonie.de."
-      ],
-      "media": {
-        "codecs": [
-          "g722",
-          "alaw"
-        ],
-        "codec_order": "preferred",
-        "g722": true,
-        "t38": true,
-        "dtmf": "rfc4733"
-      },
-      "fields": [
-        {
-          "id": "login",
-          "label_key": "providers.fields.sip_login",
-          "required": true
-        },
-        {
-          "id": "password",
-          "label_key": "providers.fields.sip_password",
-          "required": true
-        },
-        {
-          "id": "numbers",
-          "label_key": "providers.fields.numbers",
-          "required": true
-        }
-      ],
-      "citations": {
-        "/auth": [
-          "https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"
-        ],
-        "/caller_id": [
-          "https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"
-        ],
-        "/emergency": [
-          "https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"
-        ],
-        "/limits": [
-          "https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"
-        ],
-        "/media": [
-          "https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"
-        ],
-        "/mode": [
-          "https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"
-        ],
-        "/nat": [
-          "https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"
-        ],
-        "/quirks/0": [
-          "https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"
-        ],
-        "/quirks/1": [
-          "https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"
-        ],
-        "/quirks/2": [
-          "https://www.plusnet.de/go/ipfonieextended.tk.anlagenliste",
-          "https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"
-        ],
-        "/registrar": [
-          "https://www.plusnet.de/go/ipfonieextended.tk.anlagenliste"
         ],
         "/transports": [
           "https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"
