@@ -66,8 +66,12 @@ name in the groups claim.
    default), stores them in `oidc_sign_ins` (the state as its SHA-256, the verifier sealed), puts
    the state into the cookie `neopbx_oidc` (HttpOnly, SameSite=Lax, path `/api/auth/oidc`, 10
    minutes) and sends the browser to the provider.
-3. The provider sends the browser to `GET /api/auth/oidc/callback`. The callback works only when
-   the cookie holds the state, and once: the row is taken out of the table before anything else.
+3. The provider sends the browser to `GET /api/auth/oidc/callback` on the host the sign-in started
+   on, where the cookie is. The callback works only when the cookie holds the state, and once: the
+   row is taken out of the table before anything else. The address to register at the provider,
+   which the provider settings show, is on the console address when one is set
+   (`NEOPBX_PUBLIC_URL`, the address mails link to), else on the host the admin uses; a sign-in
+   from another host name needs that host's address registered too.
 4. The code is exchanged; the ID token must be a JWS with one asymmetric signature (no `none`, no
    HMAC) by a key of the provider's JWKS, its `iss` the provider's issuer, its `aud` the client ID
    (and `azp` the client ID when it is there), `exp` not past and `iat` not ahead (one minute of

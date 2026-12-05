@@ -8592,7 +8592,7 @@
           "linked_accounts": { "type": "integer", "description": "Accounts that sign in through the provider." },
           "redirect_url": {
             "type": "string",
-            "description": "The callback to register at the provider, on the host of this request."
+            "description": "The callback to register at the provider: on the console address when one is set (NEOPBX_PUBLIC_URL), else on the host of this request."
           },
           "created_at": {
             "type": "string",

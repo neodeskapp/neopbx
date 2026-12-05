@@ -80,6 +80,18 @@ func redirectURL(r *http.Request) string {
 	return scheme + "://" + kit.Host(r) + CallbackPath
 }
 
+// registeredRedirectURL is the callback address to register at a
+// provider, which the provider settings show: on the console address when
+// one is set (NEOPBX_PUBLIC_URL or the saved setting, the address mails
+// link to), else on the host the browser used. A sign-in itself comes back
+// to the host it started on (redirectURL), where its cookie is.
+func (h *handlers) registeredRedirectURL(r *http.Request) string {
+	if set, err := h.a.Settings(r.Context()); err == nil && set.PublicURL != "" {
+		return strings.TrimSuffix(set.PublicURL, "/") + CallbackPath
+	}
+	return redirectURL(r)
+}
+
 // SafeReturn is a path on this server to send the browser to after the
 // sign-in: it starts with one slash, has no scheme or host and no
 // backslash or control character. Anything else is "/".
