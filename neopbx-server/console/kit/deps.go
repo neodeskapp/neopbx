@@ -20,6 +20,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 )
 
@@ -53,6 +54,9 @@ type Deps struct {
 	// Calling is the store of core calling: extensions, devices, trunks,
 	// DIDs, rules and the call journal. Nil without a store.
 	Calling *calling.Store
+	// Queues is the store and engine side of the call queues. Nil without
+	// a store.
+	Queues *queuestore.Service
 	// Forwarding is the store of statuses and forwarding rules. Nil
 	// without a store.
 	Forwarding *forwarding.Store

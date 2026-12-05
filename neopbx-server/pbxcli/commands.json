@@ -109,6 +109,10 @@
       "summary": "The call journal, the calls up now, and making, holding, transferring, merging and ending calls."
     },
     {
+      "name": "queues",
+      "summary": "Call queues: callers wait with music while agents are offered their calls."
+    },
+    {
       "name": "ring-groups",
       "summary": "Ring groups: a number that rings its members by a strategy."
     },
@@ -6184,6 +6188,731 @@
       "exec": true,
       "examples": [
         "neopbx calls hangup 3f2a9c1e0b7d4a55 --yes"
+      ]
+    },
+    {
+      "name": "queues list",
+      "summary": "List the queues with their live numbers.",
+      "route": "GET /api/queues",
+      "permission": "queue.view",
+      "list": true,
+      "columns": [
+        "id",
+        "number",
+        "name",
+        "strategy"
+      ],
+      "flags": [
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "only queues whose number or name holds this",
+          "field": "q"
+        },
+        {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "help": "only this department's queues",
+          "field": "department_id"
+        }
+      ],
+      "examples": [
+        "neopbx queues list",
+        "neopbx queues list --all --value number"
+      ]
+    },
+    {
+      "name": "queues get",
+      "summary": "Show one queue with its settings and agents.",
+      "route": "GET /api/queues/{id}",
+      "permission": "queue.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the queue's id, from neopbx queues list"
+        }
+      ]
+    },
+    {
+      "name": "queues create",
+      "summary": "Add a queue.",
+      "route": "POST /api/queues",
+      "permission": "queue.edit",
+      "flags": [
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the queue's internal number, 2 to 8 digits",
+          "required": true
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the queue's name",
+          "required": true
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department's id; the default one when left out",
+          "field": "department_id"
+        },
+        {
+          "name": "strategy",
+          "in": "body",
+          "type": "string",
+          "help": "which agents a waiting caller is offered to",
+          "enum": [
+            "ring_all",
+            "hunt",
+            "hunt_random_start",
+            "round_robin",
+            "longest_waiting",
+            "least_talk_time",
+            "fewest_answered",
+            "hunt_by_threes_random",
+            "hunt_by_threes_prioritized",
+            "skills_ring_all",
+            "skills_hunt_random_start",
+            "skills_round_robin",
+            "skills_fewest_answered"
+          ]
+        },
+        {
+          "name": "escalation",
+          "in": "body",
+          "type": "string",
+          "help": "how skills-based strategies reach the next skill level",
+          "enum": [
+            "availability",
+            "time",
+            "cumulative"
+          ]
+        },
+        {
+          "name": "escalation-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "the wait after which the next skill level joins",
+          "field": "escalation_seconds"
+        },
+        {
+          "name": "ring-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how long one offer rings an agent, 5 to 600",
+          "field": "ring_seconds"
+        },
+        {
+          "name": "max-wait-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "the longest wait before the timeout destination; 0 is no limit",
+          "field": "max_wait_seconds"
+        },
+        {
+          "name": "max-callers",
+          "in": "body",
+          "type": "int",
+          "help": "how many callers may wait; 0 is no limit",
+          "field": "max_callers"
+        },
+        {
+          "name": "wrap-up-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "the pause after a queue call before the agent's next one",
+          "field": "wrap_up_seconds"
+        },
+        {
+          "name": "priority",
+          "in": "body",
+          "type": "int",
+          "help": "agents in several queues get this queue's callers first when it is higher, 0 to 100"
+        },
+        {
+          "name": "sla-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "the wait the queue aims to answer within; 0 sets none",
+          "field": "sla_seconds"
+        },
+        {
+          "name": "missed-calls-logout",
+          "in": "body",
+          "type": "int",
+          "help": "log an agent out after this many offers in a row they missed; 0 never",
+          "field": "missed_calls_logout"
+        },
+        {
+          "name": "music-class",
+          "in": "body",
+          "type": "string",
+          "help": "the music on hold class; empty for the default",
+          "field": "music_class"
+        },
+        {
+          "name": "language",
+          "in": "body",
+          "type": "string",
+          "help": "the prompts' language; empty for the server's"
+        },
+        {
+          "name": "intro-prompt",
+          "in": "body",
+          "type": "string",
+          "help": "a prompt played when the caller enters",
+          "field": "intro_prompt"
+        },
+        {
+          "name": "intro-full",
+          "in": "body",
+          "type": "bool",
+          "help": "offer the caller only after the intro played",
+          "field": "intro_full"
+        },
+        {
+          "name": "position-interval-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "announce the caller's place this often; 0 never",
+          "field": "position_interval_seconds"
+        },
+        {
+          "name": "announce-wait",
+          "in": "body",
+          "type": "bool",
+          "help": "add the expected wait to the position announcement",
+          "field": "announce_wait"
+        },
+        {
+          "name": "comfort-prompts",
+          "in": "body",
+          "type": "list",
+          "help": "prompts played while the caller waits, in order",
+          "field": "comfort_prompts"
+        },
+        {
+          "name": "comfort-interval-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how often a comfort prompt plays; 0 never",
+          "field": "comfort_interval_seconds"
+        },
+        {
+          "name": "comfort-random",
+          "in": "body",
+          "type": "bool",
+          "help": "play the comfort prompts in random order",
+          "field": "comfort_random"
+        },
+        {
+          "name": "callback",
+          "in": "body",
+          "type": "string",
+          "help": "offer: callers can book a callback and keep their place",
+          "enum": [
+            "off",
+            "offer"
+          ]
+        },
+        {
+          "name": "callback-after-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "the wait before the callback is offered",
+          "field": "callback_after_seconds"
+        },
+        {
+          "name": "callback-key",
+          "in": "body",
+          "type": "string",
+          "help": "the key that books the callback",
+          "field": "callback_key"
+        },
+        {
+          "name": "callback-on-timeout",
+          "in": "body",
+          "type": "bool",
+          "help": "book a callback instead of the timeout destination",
+          "field": "callback_on_timeout"
+        },
+        {
+          "name": "callback-prefix",
+          "in": "body",
+          "type": "string",
+          "help": "digits dialled before a callback number that is not in E.164",
+          "field": "callback_prefix"
+        },
+        {
+          "name": "priority-callers",
+          "in": "body",
+          "type": "list",
+          "help": "caller number patterns that wait ahead, like +4930* or *1234",
+          "field": "priority_callers"
+        },
+        {
+          "name": "timeout-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where callers go after the maximum wait, as {\"kind\":\"extension\",\"id\":\"5\"} or null",
+          "field": "timeout_destination"
+        },
+        {
+          "name": "full-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where callers go when the queue is full, or null",
+          "field": "full_destination"
+        },
+        {
+          "name": "no-agents-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where callers go when no agent is logged in, or null to let them wait",
+          "field": "no_agents_destination"
+        },
+        {
+          "name": "stats-reset",
+          "in": "body",
+          "type": "string",
+          "help": "when the live counters start again",
+          "field": "stats_reset",
+          "enum": [
+            "never",
+            "daily",
+            "weekly",
+            "monthly"
+          ]
+        },
+        {
+          "name": "agents",
+          "in": "body",
+          "type": "json",
+          "help": "the agents in order, as [{\"extension_id\":\"5\",\"skill\":1}]"
+        }
+      ],
+      "examples": [
+        "neopbx queues create --number 801 --name Support --strategy round_robin --agents '[{\"extension_id\":\"5\"},{\"extension_id\":\"6\"}]'"
+      ]
+    },
+    {
+      "name": "queues update",
+      "summary": "Change a queue. Give only what changes.",
+      "route": "PATCH /api/queues/{id}",
+      "permission": "queue.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the queue's id, from neopbx queues list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the queue's internal number, 2 to 8 digits"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the queue's name"
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department's id; the default one when left out",
+          "field": "department_id"
+        },
+        {
+          "name": "strategy",
+          "in": "body",
+          "type": "string",
+          "help": "which agents a waiting caller is offered to",
+          "enum": [
+            "ring_all",
+            "hunt",
+            "hunt_random_start",
+            "round_robin",
+            "longest_waiting",
+            "least_talk_time",
+            "fewest_answered",
+            "hunt_by_threes_random",
+            "hunt_by_threes_prioritized",
+            "skills_ring_all",
+            "skills_hunt_random_start",
+            "skills_round_robin",
+            "skills_fewest_answered"
+          ]
+        },
+        {
+          "name": "escalation",
+          "in": "body",
+          "type": "string",
+          "help": "how skills-based strategies reach the next skill level",
+          "enum": [
+            "availability",
+            "time",
+            "cumulative"
+          ]
+        },
+        {
+          "name": "escalation-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "the wait after which the next skill level joins",
+          "field": "escalation_seconds"
+        },
+        {
+          "name": "ring-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how long one offer rings an agent, 5 to 600",
+          "field": "ring_seconds"
+        },
+        {
+          "name": "max-wait-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "the longest wait before the timeout destination; 0 is no limit",
+          "field": "max_wait_seconds"
+        },
+        {
+          "name": "max-callers",
+          "in": "body",
+          "type": "int",
+          "help": "how many callers may wait; 0 is no limit",
+          "field": "max_callers"
+        },
+        {
+          "name": "wrap-up-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "the pause after a queue call before the agent's next one",
+          "field": "wrap_up_seconds"
+        },
+        {
+          "name": "priority",
+          "in": "body",
+          "type": "int",
+          "help": "agents in several queues get this queue's callers first when it is higher, 0 to 100"
+        },
+        {
+          "name": "sla-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "the wait the queue aims to answer within; 0 sets none",
+          "field": "sla_seconds"
+        },
+        {
+          "name": "missed-calls-logout",
+          "in": "body",
+          "type": "int",
+          "help": "log an agent out after this many offers in a row they missed; 0 never",
+          "field": "missed_calls_logout"
+        },
+        {
+          "name": "music-class",
+          "in": "body",
+          "type": "string",
+          "help": "the music on hold class; empty for the default",
+          "field": "music_class"
+        },
+        {
+          "name": "language",
+          "in": "body",
+          "type": "string",
+          "help": "the prompts' language; empty for the server's"
+        },
+        {
+          "name": "intro-prompt",
+          "in": "body",
+          "type": "string",
+          "help": "a prompt played when the caller enters",
+          "field": "intro_prompt"
+        },
+        {
+          "name": "intro-full",
+          "in": "body",
+          "type": "bool",
+          "help": "offer the caller only after the intro played",
+          "field": "intro_full"
+        },
+        {
+          "name": "position-interval-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "announce the caller's place this often; 0 never",
+          "field": "position_interval_seconds"
+        },
+        {
+          "name": "announce-wait",
+          "in": "body",
+          "type": "bool",
+          "help": "add the expected wait to the position announcement",
+          "field": "announce_wait"
+        },
+        {
+          "name": "comfort-prompts",
+          "in": "body",
+          "type": "list",
+          "help": "prompts played while the caller waits, in order",
+          "field": "comfort_prompts"
+        },
+        {
+          "name": "comfort-interval-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how often a comfort prompt plays; 0 never",
+          "field": "comfort_interval_seconds"
+        },
+        {
+          "name": "comfort-random",
+          "in": "body",
+          "type": "bool",
+          "help": "play the comfort prompts in random order",
+          "field": "comfort_random"
+        },
+        {
+          "name": "callback",
+          "in": "body",
+          "type": "string",
+          "help": "offer: callers can book a callback and keep their place",
+          "enum": [
+            "off",
+            "offer"
+          ]
+        },
+        {
+          "name": "callback-after-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "the wait before the callback is offered",
+          "field": "callback_after_seconds"
+        },
+        {
+          "name": "callback-key",
+          "in": "body",
+          "type": "string",
+          "help": "the key that books the callback",
+          "field": "callback_key"
+        },
+        {
+          "name": "callback-on-timeout",
+          "in": "body",
+          "type": "bool",
+          "help": "book a callback instead of the timeout destination",
+          "field": "callback_on_timeout"
+        },
+        {
+          "name": "callback-prefix",
+          "in": "body",
+          "type": "string",
+          "help": "digits dialled before a callback number that is not in E.164",
+          "field": "callback_prefix"
+        },
+        {
+          "name": "priority-callers",
+          "in": "body",
+          "type": "list",
+          "help": "caller number patterns that wait ahead, like +4930* or *1234",
+          "field": "priority_callers"
+        },
+        {
+          "name": "timeout-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where callers go after the maximum wait, as {\"kind\":\"extension\",\"id\":\"5\"} or null",
+          "field": "timeout_destination"
+        },
+        {
+          "name": "full-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where callers go when the queue is full, or null",
+          "field": "full_destination"
+        },
+        {
+          "name": "no-agents-destination",
+          "in": "body",
+          "type": "json",
+          "help": "where callers go when no agent is logged in, or null to let them wait",
+          "field": "no_agents_destination"
+        },
+        {
+          "name": "stats-reset",
+          "in": "body",
+          "type": "string",
+          "help": "when the live counters start again",
+          "field": "stats_reset",
+          "enum": [
+            "never",
+            "daily",
+            "weekly",
+            "monthly"
+          ]
+        },
+        {
+          "name": "agents",
+          "in": "body",
+          "type": "json",
+          "help": "the agents in order, as [{\"extension_id\":\"5\",\"skill\":1}]"
+        }
+      ],
+      "examples": [
+        "neopbx queues update 3 --wrap-up-seconds 30 --sla-seconds 20"
+      ]
+    },
+    {
+      "name": "queues delete",
+      "summary": "Delete a queue; callers waiting in it are let go.",
+      "route": "DELETE /api/queues/{id}",
+      "permission": "queue.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the queue's id, from neopbx queues list"
+        }
+      ],
+      "destructive": true
+    },
+    {
+      "name": "queues live",
+      "summary": "Show who waits in a queue and what its agents do now.",
+      "route": "GET /api/queues/{id}/live",
+      "permission": "queue.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the queue's id, from neopbx queues list"
+        }
+      ],
+      "rows": "data.agent_states",
+      "columns": [
+        "number",
+        "name",
+        "state",
+        "answered"
+      ],
+      "examples": [
+        "neopbx queues live 3",
+        "neopbx queues live 3 --json"
+      ]
+    },
+    {
+      "name": "queues reset-counters",
+      "summary": "Start a queue's live counters again.",
+      "route": "POST /api/queues/{id}/counters/reset",
+      "permission": "queue.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the queue's id, from neopbx queues list"
+        }
+      ],
+      "destructive": true
+    },
+    {
+      "name": "queues agent",
+      "summary": "Log an agent into or out of a queue on their behalf.",
+      "route": "PATCH /api/queues/{id}/agents/{extension_id}",
+      "permission": "queue.agents",
+      "args": [
+        {
+          "name": "id",
+          "help": "the queue's id, from neopbx queues list"
+        },
+        {
+          "name": "extension_id",
+          "help": "the agent's extension id"
+        }
+      ],
+      "flags": [
+        {
+          "name": "logged-in",
+          "in": "body",
+          "type": "bool",
+          "help": "true logs in, false logs out",
+          "field": "logged_in",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx queues agent 3 5 --logged-in=false"
+      ]
+    },
+    {
+      "name": "queues mine",
+      "summary": "List the queues your extension is an agent of.",
+      "route": "GET /api/me/queues",
+      "list": true,
+      "columns": [
+        "queue_id",
+        "number",
+        "name",
+        "logged_in",
+        "state"
+      ]
+    },
+    {
+      "name": "queues login",
+      "summary": "Log your extension into or out of one queue.",
+      "route": "PATCH /api/me/queues/{id}",
+      "args": [
+        {
+          "name": "id",
+          "help": "the queue's id, from neopbx queues list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "logged-in",
+          "in": "body",
+          "type": "bool",
+          "help": "true logs in, false logs out",
+          "field": "logged_in",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx queues login 3 --logged-in=true"
+      ]
+    },
+    {
+      "name": "queues agent-state",
+      "summary": "Show your agent state: queues, logins and break.",
+      "route": "GET /api/me/agent"
+    },
+    {
+      "name": "queues set-agent-state",
+      "summary": "Take or end a break, or log into or out of all your queues.",
+      "route": "PATCH /api/me/agent",
+      "flags": [
+        {
+          "name": "on-break",
+          "in": "body",
+          "type": "bool",
+          "help": "true starts a break, false ends it",
+          "field": "on_break"
+        },
+        {
+          "name": "logged-in",
+          "in": "body",
+          "type": "bool",
+          "help": "true logs into every queue, false out of every one",
+          "field": "logged_in"
+        }
+      ],
+      "examples": [
+        "neopbx queues set-agent-state --on-break=true"
       ]
     },
     {

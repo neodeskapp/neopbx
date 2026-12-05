@@ -585,6 +585,23 @@
         "via": "local"
        },
        {
+        "action": "devseed.queues_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "queues": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "queue",
+        "via": "local"
+       },
+       {
         "action": "devseed.ivr_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -886,7 +903,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 44
+      "total": 45
      },
      "success": true
     }
@@ -1587,6 +1604,23 @@
         "via": "local"
        },
        {
+        "action": "devseed.queues_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "queues": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "queue",
+        "via": "local"
+       },
+       {
         "action": "devseed.ivr_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1768,29 +1802,11 @@
         "target_id": "<id>",
         "target_type": "settings",
         "via": "local"
-       },
-       {
-        "action": "devseed.identity_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "fake_directory": true,
-         "fake_idp": true
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "oidc_provider",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 56
+      "total": 57
      },
      "success": true
     }

@@ -22,6 +22,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
 	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
@@ -34,7 +35,7 @@ import (
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
 	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, registry *jobs.Registry,
-	voice *prompts.Library, vm *voicemail.Service) (*pbx.Service, error) {
+	voice *prompts.Library, qs *queuestore.Service, vm *voicemail.Service) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -99,6 +100,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		DefaultLanguage: menus.DepartmentLanguage,
 	})
 	dests.Register(schedules.KindOverride, &schedules.OverrideResolver{DB: db, Store: calls.Schedules(), Changed: calls.Changed})
+	// Queues add their destination kinds and numbers, and run inside the
+	// engine.
+	qs.Manager.Register(dests)
 	// Voicemail adds its destinations (a box, the dial-in menu) and dial
 	// codes (the menu, leaving a message directly), and takes the calls
 	// nobody answered and no forwarding rule took.
@@ -108,7 +112,7 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Destinations: dests,
 		DialCodes:    dialCodes,
 		Next:         vm.Next,
-		Directory:    vm.Directory(groups.Directory(calls.Directory())),
+		Directory:    vm.Directory(qs.Manager.Directory(groups.Directory(calls.Directory()))),
 		Routing:      calls.Directory(),
 		Features:     calls.Features(),
 		Journal:      journal,
@@ -140,6 +144,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		return err
 	})
 	svc.Start(ctx)
+	if err := qs.Manager.Attach(ctx, svc.Engine()); err != nil {
+		log.Printf("WARN: the queues could not start in the call engine: %v", err)
+	}
 	log.Printf("Asterisk: configuration in %s, ARI at %s, control socket %s", cfg.AsteriskConfigDir, cfg.AsteriskARIURL, cfg.AsteriskControl)
 	return svc, nil
 }

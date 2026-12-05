@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/phones/{id}/provisioning",
+ "id": "GET /api/queues/{id}/live",
  "request": {
-  "method": "HEAD",
-  "path": "/api/phones/999999999/provisioning"
+  "method": "GET",
+  "path": "/api/queues/999999999/live"
  },
  "answers": [
   {
@@ -27,13 +27,17 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "user",
-    "receptionist"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -53,11 +57,17 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission queue.view.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
+    "receptionist",
     "group_admin",
     "manager",
     "system_admin",
@@ -81,7 +91,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "queue_not_found",
+     "error": "This queue does not exist.",
+     "success": false
+    }
    }
   }
  ]
