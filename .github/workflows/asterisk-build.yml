@@ -1,17 +1,23 @@
 # Builds NeoPBX's Asterisk for amd64 and arm64, proves each tarball on the
-# four supported systems, smoke-tests each image, then publishes:
+# four supported systems, smoke-tests each image, checks both against their
+# source bundle, then publishes:
 #
 # - the tarballs as workflow artifacts
-#   (neopbx-asterisk-<ref>-linux-<arch>.tar.gz with a .sha256 file), and the
-#   source archives they were built from
-# - the multi-arch image ghcr.io/neodeskapp/neopbx-asterisk:<ref>
+#   (neopbx-asterisk-<ref>-linux-<arch>.tar.gz with a .sha256 file), and next
+#   to them the source bundle neopbx-asterisk-<ref>-source.tar, the complete
+#   corresponding source of the tarballs and the image
+# - the source bundle as an OCI artifact
+#   ghcr.io/neodeskapp/neopbx-asterisk:<ref>-source
+# - the multi-arch image ghcr.io/neodeskapp/neopbx-asterisk:<ref>, tagged only
+#   after its source is in the registry
 #
 # <ref> is what docker/asterisk/ref.sh prints: "<asterisk version>-<hash of the
 # recipe>". There is no "latest" tag. Layer caches live in the same package
 # under buildcache-amd64 and buildcache-arm64.
 #
 # Runs on pushes to main that change the recipe, and by hand. Only main
-# publishes images and writes the registry cache.
+# publishes to the registry and writes the registry cache; other refs build
+# and check everything and keep the artifacts.
 #   gh workflow run asterisk-build.yml --ref <branch>
 name: Asterisk build
 
@@ -60,8 +66,11 @@ jobs:
         id: ref
         run: |
           . docker/asterisk/versions.env
-          echo "ref=$(docker/asterisk/ref.sh)" >> "$GITHUB_OUTPUT"
+          ref=$(docker/asterisk/ref.sh)
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "version=$ASTERISK_VERSION" >> "$GITHUB_OUTPUT"
+          echo "source=$IMAGE:$ref-source" >> "$GITHUB_OUTPUT"
+          echo "bundle=neopbx-asterisk-$ref-source.tar" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
@@ -70,6 +79,25 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build the source bundle
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: sources
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=local,dest=source
+          build-args: |
+            RECIPE_REF=${{ steps.ref.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.ref.outputs.version }}
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache-${{ matrix.arch }}
+
+      - name: Read the bundle's digest
+        id: source
+        run: |
+          (cd source && sha256sum -c "${{ steps.ref.outputs.bundle }}.sha256")
+          echo "digest=sha256:$(cut -d' ' -f1 "source/${{ steps.ref.outputs.bundle }}.sha256")" >> "$GITHUB_OUTPUT"
+          ls -l source
 
       - name: Build the tarball
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
@@ -80,6 +108,7 @@ jobs:
           outputs: type=local,dest=dist
           build-args: |
             RECIPE_REF=${{ steps.ref.outputs.ref }}
+            RECIPE_COMMIT=${{ github.sha }}
             ASTERISK_VERSION=${{ steps.ref.outputs.version }}
           cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache-${{ matrix.arch }}
           cache-to: >-
@@ -97,25 +126,13 @@ jobs:
           echo "path=$dst" >> "$GITHUB_OUTPUT"
           ls -l dist
 
-      - name: Keep the sources
-        if: matrix.arch == 'amd64'
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: docker/asterisk
-          target: sources
-          platforms: linux/${{ matrix.arch }}
-          outputs: type=local,dest=sources
-          build-args: |
-            RECIPE_REF=${{ steps.ref.outputs.ref }}
-            ASTERISK_VERSION=${{ steps.ref.outputs.version }}
-          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache-${{ matrix.arch }}
-
-      - if: matrix.arch == 'amd64'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: neopbx-asterisk-${{ steps.ref.outputs.ref }}-sources
-          path: sources/
-          if-no-files-found: error
+      # The tarball must name the bundle this run publishes, by reference and
+      # digest, and this commit; every ELF file must map to its sources.
+      - name: Check the tarball against its source bundle
+        run: >-
+          docker/asterisk/test/source-check.sh
+          --source-ref "${{ steps.ref.outputs.source }}" --commit "$GITHUB_SHA"
+          "${{ steps.tarball.outputs.path }}" "source/${{ steps.ref.outputs.bundle }}"
 
       - name: Run the tarball on Debian 12 and 13, Ubuntu 22.04 and 24.04
         run: docker/asterisk/test/distro-check.sh "${{ steps.tarball.outputs.path }}"
@@ -130,11 +147,20 @@ jobs:
           tags: neopbx-asterisk:dev
           build-args: |
             RECIPE_REF=${{ steps.ref.outputs.ref }}
+            RECIPE_COMMIT=${{ github.sha }}
             ASTERISK_VERSION=${{ steps.ref.outputs.version }}
+            SOURCE_REF=${{ steps.ref.outputs.source }}
+            SOURCE_DIGEST=${{ steps.source.outputs.digest }}
           cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache-${{ matrix.arch }}
 
       - name: Smoke-test the image
         run: docker/asterisk/test/smoke.sh neopbx-asterisk:dev
+
+      - name: Check the image against its source bundle
+        run: >-
+          docker/asterisk/test/source-check.sh --image neopbx-asterisk:dev
+          --source-ref "${{ steps.ref.outputs.source }}" --commit "$GITHUB_SHA"
+          "${{ steps.tarball.outputs.path }}" "source/${{ steps.ref.outputs.bundle }}"
 
       - name: Push the image by digest
         if: github.ref == 'refs/heads/main'
@@ -147,7 +173,10 @@ jobs:
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
           build-args: |
             RECIPE_REF=${{ steps.ref.outputs.ref }}
+            RECIPE_COMMIT=${{ github.sha }}
             ASTERISK_VERSION=${{ steps.ref.outputs.version }}
+            SOURCE_REF=${{ steps.ref.outputs.source }}
+            SOURCE_DIGEST=${{ steps.source.outputs.digest }}
           cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache-${{ matrix.arch }}
 
       - name: Keep the digest
@@ -158,6 +187,16 @@ jobs:
           mkdir -p "$RUNNER_TEMP/digests"
           touch "$RUNNER_TEMP/digests/${digest#sha256:}"
 
+      # What this architecture's tarball says about its source, for the
+      # publish job to compare with what it pushes.
+      - name: Keep the tarball's source reference
+        run: |
+          mkdir -p "$RUNNER_TEMP/source-ref"
+          tar -xzOf "${{ steps.tarball.outputs.path }}" opt/neopbx/asterisk/share/neopbx/buildinfo.txt |
+            grep -E '^(recipe_ref|recipe_commit|source_ref|source_digest|source_file)=' \
+            > "$RUNNER_TEMP/source-ref/${{ matrix.arch }}.txt"
+          cat "$RUNNER_TEMP/source-ref/${{ matrix.arch }}.txt"
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: neopbx-asterisk-${{ steps.ref.outputs.ref }}-linux-${{ matrix.arch }}
@@ -165,6 +204,25 @@ jobs:
             ${{ steps.tarball.outputs.path }}
             ${{ steps.tarball.outputs.path }}.sha256
           if-no-files-found: error
+
+      # Both architectures make the same bundle; the publish job checks that
+      # the arm64 tarball names this one.
+      - if: matrix.arch == 'amd64'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: neopbx-asterisk-${{ steps.ref.outputs.ref }}-source
+          path: |
+            source/${{ steps.ref.outputs.bundle }}
+            source/${{ steps.ref.outputs.bundle }}.sha256
+          if-no-files-found: error
+          compression-level: 0
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: source-ref-${{ matrix.arch }}
+          path: ${{ runner.temp }}/source-ref/*
+          if-no-files-found: error
+          retention-days: 1
 
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -175,38 +233,139 @@ jobs:
           retention-days: 1
 
   publish:
-    if: github.ref == 'refs/heads/main'
-    name: publish the image
+    name: check the source and publish
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: write
+    env:
+      ORAS_VERSION: 1.3.6
+      ORAS_SHA256: 66fb0ad7206f3f6fa77ed5b552049d364ccf4b50b1684554f731f76302b52ca0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 1
 
+      - name: Name the build
+        id: ref
+        run: |
+          ref=$(docker/asterisk/ref.sh)
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "source=$IMAGE:$ref-source" >> "$GITHUB_OUTPUT"
+          echo "bundle=neopbx-asterisk-$ref-source.tar" >> "$GITHUB_OUTPUT"
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: source-ref-*
+          path: ${{ runner.temp }}/source-ref
+          merge-multiple: true
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: neopbx-asterisk-${{ steps.ref.outputs.ref }}-source
+          path: source
+
+      # Both tarballs must name the bundle this job publishes, under the
+      # reference it pushes to, and this commit.
+      - name: Check that both tarballs name this bundle
+        id: source
+        env:
+          REF: ${{ steps.ref.outputs.ref }}
+          SOURCE: ${{ steps.ref.outputs.source }}
+          BUNDLE: ${{ steps.ref.outputs.bundle }}
+        run: |
+          (cd source && sha256sum -c "$BUNDLE.sha256")
+          digest=sha256:$(sha256sum < "source/$BUNDLE" | cut -d' ' -f1)
+          want=$(printf '%s\n' "recipe_ref=$REF" "recipe_commit=$GITHUB_SHA" \
+            "source_ref=$SOURCE" "source_digest=$digest" "source_file=$BUNDLE")
+          n=0
+          for f in "$RUNNER_TEMP"/source-ref/*.txt; do
+            n=$((n + 1))
+            if [ "$(sort "$f")" != "$(sort <<< "$want")" ]; then
+              echo "$(basename "$f" .txt): the tarball names another source:"
+              diff <(sort <<< "$want") <(sort "$f") || true
+              exit 1
+            fi
+          done
+          test "$n" = 2
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "Both tarballs name $SOURCE ($digest)"
+
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: digest-*
           path: ${{ runner.temp }}/digests
           merge-multiple: true
 
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - if: github.ref == 'refs/heads/main'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+      - if: github.ref == 'refs/heads/main'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Tag the multi-arch image
+      - name: Install oras
+        if: github.ref == 'refs/heads/main'
         run: |
-          ref=$(docker/asterisk/ref.sh)
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/oras.tar.gz" \
+            "https://github.com/oras-project/oras/releases/download/v$ORAS_VERSION/oras_${ORAS_VERSION}_linux_amd64.tar.gz"
+          echo "$ORAS_SHA256  $RUNNER_TEMP/oras.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/oras.tar.gz" -C "$RUNNER_TEMP/bin" oras
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      # The source goes up before the image is tagged, so the tag never
+      # exists without its source. oras stores the file as one blob, so its
+      # registry digest is the file's SHA-256 the tarballs name.
+      - name: Publish the source bundle
+        if: github.ref == 'refs/heads/main'
+        env:
+          SOURCE: ${{ steps.ref.outputs.source }}
+          BUNDLE: ${{ steps.ref.outputs.bundle }}
+          DIGEST: ${{ steps.source.outputs.digest }}
+        run: |
+          cd source
+          oras push "$SOURCE" \
+            --artifact-type application/vnd.neopbx.asterisk.source.v1 \
+            --annotation "org.opencontainers.image.source=https://github.com/neodeskapp/neopbx" \
+            --annotation "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --annotation "org.opencontainers.image.description=Complete corresponding source of $IMAGE:${{ steps.ref.outputs.ref }}" \
+            "$BUNDLE:application/x-tar"
+          got=$(oras manifest fetch "$SOURCE" | jq -r '[.layers[] | .digest] | join(" ")')
+          if [ "$got" != "$DIGEST" ]; then
+            echo "$SOURCE holds $got, the tarballs name $DIGEST"
+            exit 1
+          fi
+          echo "Published $SOURCE ($DIGEST)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tag the multi-arch image
+        if: github.ref == 'refs/heads/main'
+        env:
+          REF: ${{ steps.ref.outputs.ref }}
+          SOURCE: ${{ steps.ref.outputs.source }}
+          DIGEST: ${{ steps.source.outputs.digest }}
+        run: |
           cd "$RUNNER_TEMP/digests"
           test "$(ls | wc -l)" = 2
-          docker buildx imagetools create -t "$IMAGE:$ref" $(printf "$IMAGE@sha256:%s " *)
-          docker buildx imagetools inspect "$IMAGE:$ref"
-          echo "Published $IMAGE:$ref" >> "$GITHUB_STEP_SUMMARY"
+          # Each platform's labels must name the source this job published
+          # before the tag exists.
+          want=$(jq -cn --arg s "$SOURCE" --arg d "$DIGEST" --arg c "$GITHUB_SHA" '[[$s, $d, $c]]')
+          for d in *; do
+            labels=$(docker buildx imagetools inspect "$IMAGE@sha256:$d" --format '{{json .Image}}' |
+              jq -c '[.. | objects | select(has("Labels")) | .Labels
+                | [.["io.neopbx.source"], .["io.neopbx.source-digest"], .["org.opencontainers.image.revision"]]]
+                | unique')
+            if [ "$labels" != "$want" ]; then
+              echo "$IMAGE@sha256:$d: the labels name another source: $labels"
+              exit 1
+            fi
+          done
+          docker buildx imagetools create -t "$IMAGE:$REF" $(printf "$IMAGE@sha256:%s " *)
+          docker buildx imagetools inspect "$IMAGE:$REF"
+          echo "Published $IMAGE:$REF" >> "$GITHUB_STEP_SUMMARY"
