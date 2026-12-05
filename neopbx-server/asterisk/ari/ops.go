@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 )
@@ -443,4 +444,36 @@ func (c *Client) Application(ctx context.Context) (asterisk.Application, error) 
 		app.Bridges = append(app.Bridges, asterisk.BridgeID(id))
 	}
 	return app, nil
+}
+
+// Info is what Asterisk says about itself.
+type Info struct {
+	// Version is Asterisk's version, such as "24.0.0".
+	Version string
+	// StartedAt is when Asterisk started, ReloadedAt when it last
+	// reloaded its configuration. Both are UTC.
+	StartedAt  time.Time
+	ReloadedAt time.Time
+}
+
+// Info asks Asterisk for its version and when it started
+// (GET /asterisk/info).
+func (c *Client) Info(ctx context.Context) (Info, error) {
+	var w struct {
+		System struct {
+			Version string `json:"version"`
+		} `json:"system"`
+		Status struct {
+			StartupTime    string `json:"startup_time"`
+			LastReloadTime string `json:"last_reload_time"`
+		} `json:"status"`
+	}
+	if err := c.do(ctx, "get info", http.MethodGet, "asterisk/info", nil, nil, &w, nil); err != nil {
+		return Info{}, err
+	}
+	return Info{
+		Version:    w.System.Version,
+		StartedAt:  parseTime(w.Status.StartupTime),
+		ReloadedAt: parseTime(w.Status.LastReloadTime),
+	}, nil
 }

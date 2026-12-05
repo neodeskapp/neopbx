@@ -236,6 +236,11 @@ func (f *Fake) Endpoint(ctx context.Context, tech, resource string) (asterisk.En
 	return ph.endpointLocked(), nil
 }
 
+// coreReloads are the parts of Asterisk's core that reload under their own
+// name, as ARI's PUT /asterisk/modules/{name} takes them (checked against
+// Asterisk 24.0.0: each answers 204).
+var coreReloads = map[string]bool{"logger": true, "http": true, "cdr": true, "cel": true, "indications": true}
+
 // ReloadModule records a module reload.
 func (f *Fake) ReloadModule(ctx context.Context, module string) error {
 	f.mu.Lock()
@@ -244,7 +249,7 @@ func (f *Fake) ReloadModule(ctx context.Context, module string) error {
 	if err := f.checkLocked(ctx, op); err != nil {
 		return err
 	}
-	if !strings.HasSuffix(module, ".so") {
+	if !strings.HasSuffix(module, ".so") && !coreReloads[module] {
 		return &asterisk.Error{Op: op, Kind: asterisk.ErrNotFound, Status: 404, Message: "Module could not be found in running modules"}
 	}
 	f.recordLocked("reload %s", module)
