@@ -1,7 +1,8 @@
 #!/bin/bash
 # Runs every test that needs a real Asterisk: the call tests, the carrier
 # simulator, the phone farm through Asterisk (tag "calls"), the ARI
-# integration tests and the config writer's test (tag "asterisk").
+# integration tests, the config writer's test and the server's link to
+# Asterisk (tag "asterisk").
 # docs/call-tests.md describes them.
 #
 # Usage: run.sh [go test flags...]     for example: run.sh -count=20 -failfast
@@ -20,3 +21,6 @@ go=${GO:-go}
 # its self-tests.
 "$go" test -race -count=1 -tags calls -run '^TestAsterisk' "$@" ./phonefarm/
 "$go" test -race -count=1 -tags asterisk "$@" ./asterisk/...
+# Only the link's test through Asterisk: CI's job "go vet and test" runs
+# the rest of the package.
+"$go" test -race -count=1 -tags asterisk -run '^TestRealAsterisk$' "$@" ./pbx/
