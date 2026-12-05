@@ -1,17 +1,22 @@
 # Installing NeoPBX
 
-NeoPBX runs as two containers on Docker Compose: the server (console, API, call engine) and
-Asterisk (SIP and audio). `install/install.sh` checks the system, installs Docker when it is
-missing and hands over to `install/neopbx-docker.sh`, which installs NeoPBX into `/opt/neopbx` and
-manages it from then on.
+NeoPBX is two programs: the server (console, API, call engine) and Asterisk (SIP and audio). It
+installs in one of two ways:
+
+- **On Docker Compose**, as two containers. `install/install.sh` checks the system, installs
+  Docker when it is missing and hands over to `install/neopbx-docker.sh`, which installs NeoPBX
+  into `/opt/neopbx` and manages it from then on.
+- **Natively**, as two systemd units, without Docker: `install/install.sh --native` hands over to
+  `install/neopbx.sh`. See [The native install](#the-native-install).
+
+Both use the same Asterisk build ([asterisk-build.md](asterisk-build.md)) and the same server.
 
 What is there today, plainly:
 
 - **No release yet.** The installer refuses to install a release until there is one with a
   signature it can check (#121). It installs images you load from tarballs (`--images-from`), or
-  the builds of main from the registry (`--pull`), whose packages are private until the first
-  release.
-- **Docker only.** The native install with systemd units is #120.
+  the builds of main from the registry (`--pull`). Natively it installs files you have
+  (`--from`), or the build of main the script pins by its SHA-256 (`--download`).
 - **Plain HTTP.** The server listens on port 3376 without TLS. Put a reverse proxy with HTTPS in
   front of it (see [HTTPS](#https)). Certificates and ACME inside NeoPBX are a later part.
 - **Linux only.** Both containers use the host's network. Docker Desktop on Windows and macOS
@@ -50,8 +55,7 @@ console win over the settings file.
 
 ## Install
 
-Until there is a release, build the two images yourself, or pull them after `docker login
-ghcr.io` with a token that may read the packages.
+Until there is a release, build the two images yourself, or pull the builds of main.
 
 From a checkout of this repository, on the machine NeoPBX is to run on:
 
@@ -65,10 +69,9 @@ docker save -o images/asterisk.tar "$asterisk"
 sudo install/install.sh --images-from images
 ```
 
-Or with access to the registry:
+Or from the registry:
 
 ```sh
-docker login ghcr.io
 sudo install/install.sh --pull
 ```
 
@@ -323,6 +326,215 @@ uses them again, with the same owner account. `--purge` deletes `/opt/neopbx` an
 with `DATA_ROOT` elsewhere it deletes the `neopbx` and `asterisk` folders in it and leaves the
 rest of that folder.
 
+## The native install
+
+Without Docker, NeoPBX runs as two systemd units: `neopbx-server.service` runs the server binary,
+`neopbx-asterisk.service` runs Asterisk from the same tarball the Asterisk image is made from. The
+server binary is the one the server image carries (the `binary` target of `docker/Dockerfile`).
+The units do not depend on each other, so Asterisk keeps running when the server stops (decision
+P20), and its failsafe dialplan carries emergency and inbound calls then.
+
+It needs Debian 12 or 13 or Ubuntu 22.04 or 24.04 on amd64 or arm64, with systemd, and nothing
+else installed that listens on the [ports](#ports). The ports are the same as in the Docker
+install. Asterisk from the distribution must not be installed: the installer refuses an
+`asterisk.service` and an `/etc/asterisk` NeoPBX did not write.
+
+### Install natively
+
+From a checkout of this repository:
+
+```sh
+sudo install/install.sh --native --download     # the build of main install/neopbx.sh pins
+sudo install/install.sh --native --from DIR     # a server binary and an Asterisk tarball you have
+```
+
+`--download` takes the server binary and the Asterisk tarball for the machine's architecture
+from the public registry packages, by the SHA-256 that `install/neopbx.sh` names for each, and
+checks each file against it before anything is installed. It needs no login. The four digests are
+in the script's pinned block, which the workflow Native pins writes on main after each published
+build (see [Images and tags](#images-and-tags)); a checkout whose block is empty refuses
+`--download`.
+
+`--from DIR` takes `neopbx-server-<version>-linux-<arch>` and
+`neopbx-asterisk-<ref>-linux-<arch>.tar.gz` from DIR, each with a `.sha256` file next to it. That
+is how CI installs, and how a machine without internet gets NeoPBX. To build both from a
+checkout:
+
+```sh
+docker buildx build -f docker/Dockerfile --target binary --output type=local,dest=dist .
+mv dist/neopbx-server dist/neopbx-server-$(cat VERSION)-linux-amd64
+(cd dist && sha256sum neopbx-server-*-linux-amd64 > neopbx-server-$(cat ../VERSION)-linux-amd64.sha256)
+docker buildx build docker/asterisk --target tarball --output type=local,dest=dist   # writes its own .sha256
+sudo install/install.sh --native --from dist
+```
+
+The runs of Docker publish and Asterisk build keep the same files as workflow artifacts.
+
+The installer:
+
+1. Checks the system, systemd, `curl` and the tools it calls, and refuses a NeoPBX that is
+   installed already or another Asterisk.
+2. Writes `/etc/neopbx/neopbx.env` (never over an existing one), checks the ports, and gets and
+   checks the build.
+3. Makes the system users `asterisk` and `neopbx`, with the uids and gids 5060 and 5061 of the
+   images when they are free, and puts `neopbx` into the group `asterisk`.
+4. Makes the folders below, unpacks Asterisk into `/opt/neopbx/asterisk`, puts the server binary
+   into `/opt/neopbx/bin`, adds the server's settings to the settings file as commented-out
+   lines, and writes the units, the log rotation and the command `neopbx`.
+5. Starts the server, waits until it answers `GET /api/health` and wrote Asterisk's
+   configuration, then starts Asterisk and waits until it is fully booted and the server is
+   connected to it.
+6. Makes the owner account the way the Docker install does (see
+   [The owner account](#the-owner-account)): the password goes into
+   `/var/lib/neopbx/first-owner-password`, mode 0600, and nowhere else.
+
+A failed install says how to start again: `sudo bash /opt/neopbx/neopbx.sh uninstall --yes`, which
+keeps the data and the settings, then the install once more. Options: `--owner NAME`,
+`--no-setup`, `--timeout SECONDS`, `--yes`, `--any-os`. `--dir` is for Docker only: the native
+folders are fixed.
+
+### Where everything lives
+
+| Path | Owner:group | Mode | What it is |
+|---|---|---|---|
+| `/opt/neopbx/neopbx.sh` | root | 0755 | The manager |
+| `/opt/neopbx/bin/neopbx-server` | root | 0755 | The server binary; `neopbx-server.prev` is the one before the last update, `neopbx` a link to it |
+| `/opt/neopbx/asterisk/` | root | read-only | The unpacked tarball; `asterisk.prev/` is the tree before the last Asterisk update |
+| `/opt/neopbx/state` | root | 0644 | The installed version and ref, and the SHA-256 of each file |
+| `/etc/neopbx/neopbx.env` | root:neopbx | 0640 | The settings |
+| `/etc/systemd/system/neopbx-server.service`, `neopbx-asterisk.service` | root | 0644 | The units, written again by each update |
+| `/etc/logrotate.d/neopbx-asterisk` | root | 0644 | The rotation of Asterisk's own log files |
+| `/usr/local/bin/neopbx` | root | 0755 | The command line |
+| `/var/lib/neopbx/` | neopbx:neopbx | 0700 | The server's data: database, secret, ARI password, the first owner password, `before-update/` with the database copy of the last update |
+| `/etc/asterisk/` | neopbx:asterisk | 2750 | Asterisk's configuration, written by the server; `custom/` for local additions |
+| `/var/lib/asterisk/` | asterisk:asterisk | 0750 | Asterisk's own database |
+| `/var/spool/asterisk/` | asterisk:asterisk | 0750 | Recordings and faxes |
+| `/var/log/asterisk/` | asterisk:asterisk | 0750 | `messages.log` and `security.log` |
+| `/var/cache/asterisk/` | asterisk:asterisk | 0750 | Asterisk's cache |
+| `/run/asterisk/` | asterisk:asterisk | 0750 | The control socket (0660), made by systemd for the Asterisk unit and gone when it stops |
+
+These are the folders [pbx-link.md](pbx-link.md) names, at their default paths. The installer
+refuses a settings file that moves the data folder or one of Asterisk's: the units allow writes
+to these paths only. To keep the data on another disk, mount it at the folder.
+
+The manager gives each folder its owner and mode at every install and update; a folder whose top
+has another owner (a restored backup) gets the owner for everything below it.
+
+### The units
+
+`neopbx-server.service` runs `/opt/neopbx/bin/neopbx-server` as `neopbx` with the supplementary
+group `asterisk` and `NEOPBX_ENV_FILE=/etc/neopbx/neopbx.env`. It restarts always, after two
+seconds; exit status 3 is a restart the server asked for. It may write `/var/lib/neopbx` and
+`/etc/asterisk` and nothing else (`ProtectSystem=strict`), and runs with `NoNewPrivileges`,
+private `/tmp` and devices, no access to home folders, kernel settings, modules, logs, the clock
+or control groups, only IP, Unix and netlink sockets, no new namespaces, no writable and
+executable memory, and the system call filter `@system-service`. It holds no capability, unless
+`NEOPBX_PORT` is below 1024: then it gets `CAP_NET_BIND_SERVICE` as its one ambient capability.
+
+`neopbx-asterisk.service` runs `/opt/neopbx/asterisk/sbin/asterisk -f -n -C
+/etc/asterisk/asterisk.conf` as `asterisk`, in UTC. That is the tarball's launcher, which sets
+the bundled OpenSSL's configuration before it starts `asterisk.bin`. Without
+`/etc/asterisk/asterisk.conf` the start fails at once (`AssertPathExists`). It restarts always,
+may write only its four folders under `/var`, has the same sandbox as the server except the
+memory rule, and holds no capability. systemd makes `/run/asterisk` for it.
+
+Neither unit names the other: stopping, restarting or a crash of the server never touches
+Asterisk. On the first install the manager starts Asterisk after the server wrote its
+configuration; at a boot both start at once, and the configuration is there.
+
+Both programs log to the journal, which rotates itself: `journalctl -u neopbx-server -u
+neopbx-asterisk`. Asterisk also writes `messages.log` and `security.log` into
+`/var/log/asterisk`; logrotate keeps eight weeks of them, at most 50 MB each, and tells Asterisk to
+reopen them.
+
+### The settings file
+
+`/etc/neopbx/neopbx.env` holds the server's settings, as `.env` does in the Docker install, with
+`NEOPBX_HOST=0.0.0.0` and `NEOPBX_DATA_DIR=/var/lib/neopbx` set. It is written once and never
+overwritten; an update adds the keys of its template it lacks, and the server's other settings
+as commented-out lines (`neopbx-server env add-missing`). After a change:
+`sudo systemctl restart neopbx-server`. The same keys as in the [settings](#settings) table apply,
+without the Docker ones (`SERVER_IMAGE`, `DATA_ROOT`, ...).
+
+### Manage natively
+
+`sudo bash /opt/neopbx/neopbx.sh COMMAND`:
+
+| Command | What it does |
+|---|---|
+| `status` | Both units, the versions, `GET /api/health`, the calls Asterisk has up, where the console is |
+| `logs [server\|asterisk] [--follow] [--tail N]` | The journal of both units, or of one |
+| `stop [server\|asterisk]` | Stops both, or one, and keeps it stopped after a reboot. With calls up it asks before Asterisk stops. |
+| `start [server\|asterisk]` | Starts both, or one, and waits until they are up |
+| `update --from DIR \| --download` | See below |
+| `rollback [--with-database]` | See below |
+| `uninstall [--purge]` | See below |
+| `owner-password` | Prints the first owner password file |
+
+The command line is `neopbx` ([cli.md](cli.md)). `neopbx local ...` runs the server's own commands
+with the settings file and, started by root, as the user `neopbx`, so the files they write keep
+their owner. A lost password: `sudo neopbx local reset-password owner`.
+
+### Update and rollback
+
+```sh
+sudo bash /opt/neopbx/neopbx.sh update --download          # the build this copy pins
+sudo bash /opt/neopbx/neopbx.sh update --from DIR          # files you have
+sudo bash install/neopbx.sh update --download              # from a newer checkout
+```
+
+Run from a newer checkout, the script first puts itself into `/opt/neopbx`. Then it adds the
+settings the file lacks, checks the folders and:
+
+1. The server, when its binary changed (`--force`: also when not): it stops the server, keeps a
+   copy of the SQLite database in `/var/lib/neopbx/before-update`, puts the new binary in place
+   and keeps the one before as `neopbx-server.prev`, and starts it. When the server does not
+   answer `GET /api/health` within `--timeout` (240 seconds), or systemd restarted it three
+   times, it rolls back: the binary before and the database copy go back, the server starts
+   again, and the update ends with an error that says so. Calls that are up go on while the
+   server is away; new calls take the failsafe for those seconds.
+2. Asterisk, only when its tarball changed and no call is up. Asterisk counts its calls itself
+   (`core show calls`). With calls up, or when Asterisk does not answer, the old one keeps
+   running and the script says so; `update --force` replaces it anyway and ends those calls. The
+   new tree is unpacked next to the old one and must start (`asterisk -V`) before Asterisk stops.
+   The tree before stays as `asterisk.prev`; when the new Asterisk does not come up, it goes back.
+3. The units are written again; a change to the Asterisk unit applies at its next start.
+
+With PostgreSQL there is no database copy: the update says so, and a rollback works only while
+the new binary added no migration. Take a backup with `pg_dump` first.
+
+`rollback` swaps `neopbx-server` and `neopbx-server.prev`, so a second rollback goes forward
+again. The database stays as it is, which works while the newer binary added no migration; the
+older one refuses a database that is newer than itself and says so. `rollback --with-database`
+also puts back the copy from before the last update, and every change since then is lost.
+
+### Backup by hand
+
+There are no backup commands yet (#123). By hand:
+
+```sh
+sudo bash /opt/neopbx/neopbx.sh stop
+sudo tar -czf /root/neopbx-$(date +%F).tar.gz /etc/neopbx /var/lib/neopbx /etc/asterisk /var/lib/asterisk /var/spool/asterisk
+sudo bash /opt/neopbx/neopbx.sh start
+```
+
+Keep the tarball like a password: it holds the server's secret, the ARI password and every
+account's password hash. To restore, unpack it with `sudo tar -xzf FILE -C /` on a machine
+without NeoPBX, then install; the install keeps the settings and the data it finds and makes no
+new owner.
+
+### Uninstall natively
+
+```sh
+sudo bash /opt/neopbx/neopbx.sh uninstall           # asks first
+sudo bash /opt/neopbx/neopbx.sh uninstall --purge   # also deletes data, settings and users
+```
+
+Without `--purge` the units, `/opt/neopbx`, the command `neopbx`, the log rotation,
+`/var/log/asterisk` and `/var/cache/asterisk` go. The data (`/var/lib/neopbx`, `/etc/asterisk`,
+`/var/lib/asterisk`, `/var/spool/asterisk`), the settings in `/etc/neopbx` and the two users
+stay; an install uses them again, with the same owner account. `--purge` deletes those too.
+
 ## Images and tags
 
 - `ghcr.io/neodeskapp/neopbx`: the server, built from `docker/Dockerfile` for amd64 and arm64.
@@ -331,6 +543,16 @@ rest of that folder.
   first release. Only main writes to the registry; a run by hand on another branch only builds.
 - `ghcr.io/neodeskapp/neopbx-asterisk`: Asterisk, tagged with its recipe's ref
   ([asterisk-build.md](asterisk-build.md)).
+- For the native install, next to the images: `ghcr.io/neodeskapp/neopbx:<version>-linux-<arch>`,
+  the server binary of that version, and `ghcr.io/neodeskapp/neopbx-asterisk:<ref>-linux-<arch>`,
+  the Asterisk tarball, each an OCI artifact with one blob whose digest is the file's SHA-256.
+  Docker publish and Asterisk build push them on main, after the image's source for Asterisk,
+  and then start Native pins (`.github/workflows/native-pins.yml`). That workflow looks up the
+  four digests for the version and the recipe main names, writes them into the pinned block of
+  `install/neopbx.sh` with `repotool native-pins --set` and pushes the commit "chore: pin the
+  native install to <version>". While one of the four is not published yet it does nothing.
+  `repotool native-pins --check` checks the block; `repotool bump-version` moves only the
+  script's own `VERSION`.
 
 `install/compose.yml` names the version of its own commit and the Asterisk ref of its own recipe,
 so a checkout installs the images that belong to it. `repotool bump-version` moves the server tag
@@ -350,8 +572,11 @@ stage. `.node-version` and the Dockerfile's `ARG NODE_VERSION` must agree; CI ch
 |---|---|---|
 | `install/test/unit.sh` | CI (install-checks), anywhere | The settings file (written once, missing keys added once, values kept), versions, the supported systems, the update's plan for Asterisk (start, keep, recreate, wait for calls), the arguments, the refusal to install a release |
 | `install/test/remote-update.sh` | CI (install-checks), anywhere | `remote-update.sh`: the arguments (hosts, folders and numbers it refuses), the quoting of commands for the remote shell, the upload folder (made for the ssh user alone, links refused), the host check (sudo, architecture), when Asterisk's image is copied, the health check, and a dry run that prints the whole update and calls no ssh, scp or Docker |
+| `install/test/native-unit.sh` | CI (install-checks), anywhere | The native manager: the settings file, the fixed folders, the database file, `--from` (one file per kind, `.sha256` checked, a binary that is no server refused), a tarball with files outside `opt/neopbx/asterisk` refused, `--download` (refused without pins, a blob with another digest refused), both units (no dependency on each other, hardening, the capability only below port 1024, the launcher), the update's plan for Asterisk, the calls count, the binary and tree swaps with `.prev`, the database copy, the arguments, `install.sh --native` |
 | ShellCheck | CI (install-checks) | Every script |
 | `install/test/e2e.sh IMAGES` | CI (install), or a container with its own network | Install, owners and modes, first start without restarts, the owner's password in no log, sign-in, `GET /api/pbx/status` connected and matching the disk, the failsafe loaded, an update of the server that leaves Asterisk running, an update of Asterisk, the server stopped alone with Asterisk running on with the failsafe, start, uninstall keeping data, a second install over it, purge, and no `ERROR` in either log outside `install/test/log-allow.txt` |
+
+| `install/test/native-container.sh SYSTEM FIRST SECOND` | CI (native install, on Debian 12 and 13 and Ubuntu 22.04 and 24.04) | Runs `install/test/native-e2e.sh` in a container of that system that boots systemd: install from the files in FIRST, both units active and started once, their sandbox and that the server's does not name Asterisk, users, owners and modes, the processes' users, groups and capabilities, Asterisk started through the launcher, the owner's password in no log, sign-in, `neopbx local` as `neopbx`, `GET /api/pbx/status` connected and matching the disk, the failsafe loaded, an update to the server build in SECOND with Asterisk running on, rollback and forward, the server stopped alone with Asterisk answering with the failsafe, an update to a broken binary rolled back, an update of Asterisk to a changed tarball, uninstall keeping only the data, a second install over it, purge leaving no file, and no `ERROR` in the journal outside `install/test/log-allow.txt` |
 
 `e2e.sh` takes the host's ports; run it only on a machine where nothing else uses them. On a
 shared machine run it inside docker-in-docker:
@@ -364,11 +589,18 @@ docker exec neopbx-e2e bash /src/install/test/e2e.sh /images --any-os
 docker rm -f neopbx-e2e
 ```
 
+`native-container.sh` needs Docker on a host with cgroup v2 and runs the container privileged,
+with a private cgroup namespace and its own network, so it takes no port of the host and several
+systems can run side by side. CI runs it on GitHub's `ubuntu-24.04` runners: their Docker uses
+cgroup v2, so systemd as the container's first process gets a cgroup tree of its own and runs
+the units with their sandbox as on a real machine. A virtual machine image would also work but
+takes minutes to boot and needs an image per system; the container starts in seconds from the
+system's official image. The container is a test bed, not a supported way to run NeoPBX.
+
 ## Not there yet
 
-- The native install with systemd units from the tarballs (#120).
-- Installing a release, with SHA256SUMS and its signature checked against the release key (#121).
-  The registry packages are private until then.
+- Installing a release, with SHA256SUMS and its signature checked against the release key (#121),
+  for both the Docker and the native install.
 - The installer's terminal logo, which the owner draws (#122). The header is one plain line.
 - Backup and restore commands (#123).
 - HTTPS inside NeoPBX, with ACME and certificates handed to Asterisk: a later part of phase 1.
