@@ -54,6 +54,17 @@ Build times of a cold build (no layer cache), tarball and image:
 With the layer cache a change to the module list rebuilds only the compile step. A change to a
 test or to the docs rebuilds nothing.
 
+## Checking reproducibility
+
+Run `docker/asterisk/test/repro.sh` to build the native-architecture tarball twice with the
+layer cache disabled and compare the compressed files byte for byte. It takes about 14 minutes
+on a 12-core amd64 build machine. On a difference the script reports both SHA-256 values,
+changed files in the extracted trees and changes to the archive entries. This is a manual check.
+
+The build uses fixed source paths, a fixed build time and sorted tar entries. Asterisk's XML
+generator also sorts its C, C++ and XML inputs. The local and GitHub builds had different orders
+in both copies of `core-en_US.xml` when the generator used the filesystem's directory order.
+
 ## The steps of the build
 
 1. `packages.sh` installs the build packages from the archive snapshot.
