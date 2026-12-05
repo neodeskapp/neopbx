@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/pbx/status",
+ "id": "HEAD /api/prompts/packs",
  "request": {
   "method": "HEAD",
-  "path": "/api/pbx/status"
+  "path": "/api/prompts/packs"
  },
  "answers": [
   {
@@ -33,9 +33,7 @@
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -60,6 +58,8 @@
   },
   {
    "roles": [
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],
