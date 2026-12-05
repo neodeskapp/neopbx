@@ -51,9 +51,27 @@ Rules:
   account or holds its own permissions, whether it only reads, when it expires and the
   permissions it may use now. `neopbx config` shows where the address and the token come from,
   never the token.
-- Tokens are made in the console (Your account, API tokens): a token never makes another one.
+- Tokens are made in the console (Your account, API tokens), or for automation on the server
+  machine with `neopbx local api-token create` ([accounts.md](accounts.md)): a token never makes
+  another one.
   `neopbx api-tokens list` and `neopbx api-tokens revoke` handle the account's own tokens without
   a permission.
+
+## Passwords and other secrets
+
+A flag that takes a secret (a trunk's password, a backup passphrase, a client secret) has two
+more forms that keep the value out of the command line, where every user of the machine can read
+it in the process list and the shell keeps it in its history:
+
+- `--<name>-stdin` reads the first line of standard input.
+- `--<name>-fd N` reads the first line of the open file descriptor N (3 or higher), so standard
+  input stays free for another secret: `neopbx trunks create ... --password-fd 3 3<password.txt`.
+
+Several `-stdin` flags read one line each, in the order they are given on the command line:
+`--settings-stdin --password-stdin` takes the settings from the first line and the password from
+the second. Both forms read the value once and never print it. The plain `--<name> VALUE` still works and prints a
+warning. Secrets in the environment are no better: the environment of a running process can be
+read by root and the process's own user for as long as it runs.
 
 ## Environment variables of the command line
 
@@ -118,7 +136,7 @@ A command:
 | `description` | optional, a few more sentences |
 | `route` | `"METHOD /path/{param}"`, exactly as in `console/routes` and `openapi.json` |
 | `args` | the path parameters in order: `name` (the parameter's name) and `help` |
-| `flags` | the command's options: `name`, `in` (`query` or `body`), `type` (`string`, `int`, `bool`, `list` for comma-separated texts, `json`), `help`, optional `required`, `enum`, `field` (the server's name when it differs from the flag's, like `ring_seconds` for `--ring-seconds`) and `secret` (adds `--<name>-stdin`) |
+| `flags` | the command's options: `name`, `in` (`query` or `body`), `type` (`string`, `int`, `bool`, `list` for comma-separated texts, `json`), `help`, optional `required`, `enum`, `field` (the server's name when it differs from the flag's, like `ring_seconds` for `--ring-seconds`) and `secret` (adds `--<name>-stdin` and `--<name>-fd`) |
 | `permission` | the route's permission, as `x-permission` in `openapi.json`; empty when a signed-in account is enough |
 | `public` | true when the route needs no sign-in (`"security": []` in `openapi.json`): the command runs without a token |
 | `list` | true when the route answers a page and takes `limit` and `offset`: the command gets `--limit`, `--offset` and `--all` |
@@ -193,7 +211,8 @@ route `GET /api/extensions` that takes `limit`, `offset` and `search`:
      departments and memberships, roles, panel access, sessions and tokens (a change of an
      account's name, mail address or language does not);
    - `"secrets": true` when the answer holds a password, a key, a token or a one-time link;
-   - `"secret": true` on a flag that takes a password, so people can use `--<name>-stdin`.
+   - `"secret": true` on a flag that takes a password, so people can use `--<name>-stdin` or
+     `--<name>-fd N`.
 
    Flag names are words with hyphens. Names the command line takes itself (`--limit`,
    `--offset`, `--all`, `--value`, `--json`, `--yes`, `--url`, `--token` and the rest of

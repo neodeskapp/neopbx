@@ -105,7 +105,7 @@ func usageLine(c *Command) string {
 	for _, f := range c.Flags {
 		switch {
 		case f.Required && f.Secret:
-			parts = append(parts, "(--"+f.Name+"-stdin | --"+f.Name+" "+flagPlaceholder(f)+")")
+			parts = append(parts, "(--"+f.Name+"-stdin | --"+f.Name+"-fd N | --"+f.Name+" "+flagPlaceholder(f)+")")
 		case f.Required:
 			parts = append(parts, strings.TrimSpace("--"+f.Name+" "+flagPlaceholder(f)))
 		}
@@ -138,7 +138,7 @@ func flagPlaceholder(f Flag) string {
 func flagHelp(f Flag) string {
 	switch {
 	case f.Required && f.Secret:
-		return strings.TrimSpace(f.Help + " (this or --" + f.Name + "-stdin is required)")
+		return strings.TrimSpace(f.Help + " (this, --" + f.Name + "-stdin or --" + f.Name + "-fd is required)")
 	case f.Required:
 		return strings.TrimSpace(f.Help + " (required)")
 	}
@@ -177,12 +177,13 @@ func writeCommandHelp(w io.Writer, c *Command) {
 				width = max(width, n)
 			}
 			if f.Secret {
-				width = max(width, len(f.Name)+len("-stdin"))
+				width = max(width, len(f.Name)+len("-stdin"), len(f.Name)+len("-fd N"))
 			}
 		}
 		for _, f := range c.Flags {
 			if f.Secret {
 				fmt.Fprintf(w, "  --%-*s  %s\n", width, f.Name+"-stdin", "read the "+strings.ReplaceAll(f.Name, "-", " ")+" from standard input (its first line), so it stays out of the command line")
+				fmt.Fprintf(w, "  --%-*s  %s\n", width, f.Name+"-fd N", "read the "+strings.ReplaceAll(f.Name, "-", " ")+" from the open file descriptor N, 3 or higher (its first line)")
 			}
 			label := strings.TrimSpace(f.Name + " " + flagPlaceholder(f))
 			if len(label) > width {
