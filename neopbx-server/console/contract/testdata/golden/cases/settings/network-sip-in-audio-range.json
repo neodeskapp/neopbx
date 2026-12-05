@@ -5,7 +5,11 @@
   "path": "/api/settings/network",
   "body": {
    "sip_port": 10500
-  }
+  },
+  "notes": [
+   "header Authorization: Bearer {secret:settings_token}",
+   "no cookies"
+  ]
  },
  "answers": [
   {

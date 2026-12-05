@@ -9,6 +9,7 @@
 	import { removePicture, uploadPicture, type Picture, type PictureKind } from '#lib/api/appearance.ts';
 	import { formatBytes } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import FilePicker from '#lib/ui/FilePicker.svelte';
 	import FormStatus from '#lib/ui/FormStatus.svelte';
@@ -59,13 +60,14 @@
 		}
 		busy = true;
 		try {
-			await uploadPicture(kind, file.type, await toBase64(file));
+			const data = await toBase64(file);
+			await withStepUp(() => uploadPicture(kind, file.type, data));
 			tone = 'ok';
 			message = t('settings.appearance.picture_saved');
 			onchange();
 		} catch (err) {
 			tone = 'error';
-			message = err instanceof Error && err.message ? err.message : t('settings.appearance.picture_failed');
+			message = failureText(err, t('settings.appearance.picture_failed')) ?? '';
 		} finally {
 			busy = false;
 			if (input) input.value = '';
@@ -87,13 +89,13 @@
 		busy = true;
 		message = '';
 		try {
-			await removePicture(kind);
+			await withStepUp(() => removePicture(kind));
 			tone = 'ok';
 			message = t('settings.appearance.picture_removed');
 			onchange();
 		} catch (err) {
 			tone = 'error';
-			message = err instanceof Error && err.message ? err.message : t('settings.appearance.picture_failed');
+			message = failureText(err, t('settings.appearance.picture_failed')) ?? '';
 		} finally {
 			busy = false;
 		}

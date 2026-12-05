@@ -3724,7 +3724,7 @@
           "settings"
         ],
         "summary": "Change the general settings",
-        "description": "Saves the values that changed; the others keep following the environment. Every value applies right away.",
+        "description": "A browser session needs a step-up; an API token with the permission does not. Saves the values that changed; the others keep following the environment. Every value applies right away.",
         "x-permission": "server.config",
         "security": [
           {
@@ -3848,7 +3848,7 @@
           "settings"
         ],
         "summary": "Change the network settings for calls",
-        "description": "Checks the values with Asterisk's configuration writer, saves the ones that changed, then applies Asterisk's configuration and says whether Asterisk needs a restart (POST /api/pbx/restart).",
+        "description": "A browser session needs a step-up; an API token with the permission does not. Checks the values with Asterisk's configuration writer, saves the ones that changed, then applies Asterisk's configuration and says whether Asterisk needs a restart (POST /api/pbx/restart).",
         "x-permission": "server.config",
         "security": [
           {
@@ -3978,7 +3978,7 @@
           "settings"
         ],
         "summary": "Change the console's appearance",
-        "description": "Texts, the default theme, the theme in use and the accents. 422 `contrast_too_low` when a pair of colours of the palettes in effect breaks the console's contrast rule (text 4.5:1, borders, focus, chart colours 3:1, as web-ui/tests/unit/contrast.test.ts checks); the message names the first pair.",
+        "description": "A browser session needs a step-up; an API token with the permission does not. Texts, the default theme, the theme in use and the accents. 422 `contrast_too_low` when a pair of colours of the palettes in effect breaks the console's contrast rule (text 4.5:1, borders, focus, chart colours 3:1, as web-ui/tests/unit/contrast.test.ts checks); the message names the first pair.",
         "x-permission": "server.config",
         "security": [
           {
@@ -4084,7 +4084,7 @@
           "settings"
         ],
         "summary": "Upload a logo or the favicon",
-        "description": "The file as base64. Logos: SVG, PNG, JPEG or WebP up to 512 KiB; the favicon: SVG or PNG up to 128 KiB; PNG and JPEG at most 4096 pixels a side. The bytes must be the type named. SVG with parts that run or load something is refused with those parts named (`picture_svg_parts`).",
+        "description": "A browser session needs a step-up; an API token with the permission does not. The file as base64. Logos: SVG, PNG, JPEG or WebP up to 512 KiB; the favicon: SVG or PNG up to 128 KiB; PNG and JPEG at most 4096 pixels a side. The bytes must be the type named. SVG with parts that run or load something is refused with those parts named (`picture_svg_parts`).",
         "x-permission": "server.config",
         "security": [
           {
@@ -4161,7 +4161,7 @@
           "settings"
         ],
         "summary": "Remove a logo or the favicon",
-        "description": "The console shows NeoPBX's again.",
+        "description": "A browser session needs a step-up; an API token with the permission does not. The console shows NeoPBX's again.",
         "x-permission": "server.config",
         "security": [
           {
@@ -4210,7 +4210,7 @@
           "settings"
         ],
         "summary": "Make a theme",
-        "description": "A name and every colour of both palettes. 422 `contrast_too_low` when a pair of colours of the palettes in effect breaks the console's contrast rule (text 4.5:1, borders, focus, chart colours 3:1, as web-ui/tests/unit/contrast.test.ts checks); the message names the first pair.",
+        "description": "A browser session needs a step-up; an API token with the permission does not. A name and every colour of both palettes. 422 `contrast_too_low` when a pair of colours of the palettes in effect breaks the console's contrast rule (text 4.5:1, borders, focus, chart colours 3:1, as web-ui/tests/unit/contrast.test.ts checks); the message names the first pair.",
         "x-permission": "server.config",
         "security": [
           {
@@ -4299,7 +4299,7 @@
           "settings"
         ],
         "summary": "Change a theme",
-        "description": "A change of the theme in use shows at once. 422 `contrast_too_low` when a pair of colours of the palettes in effect breaks the console's contrast rule (text 4.5:1, borders, focus, chart colours 3:1, as web-ui/tests/unit/contrast.test.ts checks); the message names the first pair.",
+        "description": "A browser session needs a step-up; an API token with the permission does not. A change of the theme in use shows at once. 422 `contrast_too_low` when a pair of colours of the palettes in effect breaks the console's contrast rule (text 4.5:1, borders, focus, chart colours 3:1, as web-ui/tests/unit/contrast.test.ts checks); the message names the first pair.",
         "x-permission": "server.config",
         "security": [
           {
@@ -4379,7 +4379,7 @@
           "settings"
         ],
         "summary": "Delete a theme",
-        "description": "409 `theme_in_use` for the theme in use.",
+        "description": "A browser session needs a step-up; an API token with the permission does not. 409 `theme_in_use` for the theme in use.",
         "x-permission": "server.config",
         "security": [
           {

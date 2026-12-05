@@ -4,17 +4,24 @@
  * change saves and shows after a reload, a colour that breaks the
  * contrast rule is named and refused, a theme of one's own, a logo, and
  * the account's theme. Each test puts the server back as it found it.
+ * A change from a browser session needs a step-up: the owner's kept
+ * session proves its password before each test (ownerSteppedUp).
  *
  *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test settings
  */
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
-import { UI, authFile } from '../roles.ts';
+import { UI, authFile, e2ePassword } from '../roles.ts';
+import { stepUp } from '../people/actions.ts';
 import { keptSession, write } from '../stack.ts';
-import { keepSettings, openTab, saveChanges } from './actions.ts';
+import { keepSettings, openTab, ownerSteppedUp, saveChanges } from './actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 // The tests change server-wide settings: one at a time
 test.describe.configure({ mode: 'serial' });
+
+test.beforeEach(async ({ baseURL }) => {
+	await ownerSteppedUp(baseURL!);
+});
 
 test.describe('General', () => {
 	test('shows the seeded values; a new time zone saves and stays after a reload', async ({
@@ -33,11 +40,40 @@ test.describe('General', () => {
 				await expectNoAxeViolations(page);
 				await page.getByLabel('Time zone of the server').selectOption('Europe/Vienna');
 				await saveChanges(page);
-				await expect(page.getByText(/Saved: Time zone of the server Europe\/Vienna/)).toBeVisible();
+				// The toast; the screen reader's announcer holds the same sentence
+				await expect(
+					page.locator('.toast-message', { hasText: /Saved: Time zone of the server Europe\/Vienna/ })
+				).toBeVisible();
 				await page.reload();
 				await expect(page.getByLabel('Time zone of the server')).toHaveValue('Europe/Vienna');
 			}
 		);
+	});
+
+	test.describe('as a system admin without a step-up', () => {
+		test.use({
+			role: 'system_admin',
+			allowProblems: /http 403: PATCH .*\/api\/settings\/general$|status of 403/
+		});
+		test('a save asks for the password first, then goes through', async ({ page, baseURL }) => {
+			await keepSettings(
+				baseURL!,
+				'/api/settings/general',
+				(g: { server_name: string }) => ({ server_name: g.server_name }),
+				async () => {
+					await openTab(page, 'general');
+					await page.getByLabel('Server name').fill('Fernhill IT branch office');
+					await page
+						.getByRole('region', { name: 'Unsaved changes' })
+						.getByRole('button', { name: 'Save changes' })
+						.click();
+					await stepUp(page, e2ePassword());
+					await expect(page.getByRole('region', { name: 'Unsaved changes' })).toBeHidden();
+					await page.reload();
+					await expect(page.getByLabel('Server name')).toHaveValue('Fernhill IT branch office');
+				}
+			);
+		});
 	});
 
 	test.describe('as a user', () => {

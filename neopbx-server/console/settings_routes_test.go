@@ -60,6 +60,37 @@ func TestSettingsRoutesNeedServerConfig(t *testing.T) {
 	})
 }
 
+// A browser session proves the password again before it changes a
+// setting; an API token with server.config needs no step-up (decision
+// P26). Reads need none.
+func TestSettingsWritesNeedAStepUpFromASession(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		tok := owner.do("POST", "/api/tokens", map[string]any{"name": "settings script", "permissions": []string{"server.config"}}).
+			want(t, 201, "token").data()["token"].(string)
+		script := s.client("192.0.2.23")
+		script.bearer = tok
+		for _, c := range settingsRoutes {
+			a := owner.do(c.method, c.path, c.body)
+			if c.method == "GET" {
+				if a.status != 200 {
+					t.Errorf("%s %s: %d %s", c.method, c.path, a.status, a.raw)
+				}
+				continue
+			}
+			if a.status != 403 || a.code() != "step_up_required" {
+				t.Errorf("%s %s without a step-up: %d %s", c.method, c.path, a.status, a.raw)
+			}
+			if a := script.do(c.method, c.path, c.body); a.code() == "step_up_required" || a.code() == "permission_denied" || a.status == 401 {
+				t.Errorf("%s %s with a token: %d %s", c.method, c.path, a.status, a.raw)
+			}
+		}
+		owner.stepUp(ownerPassword)
+		owner.do("PATCH", "/api/settings/general", map[string]any{"server_name": "After the step-up"}).want(t, 200, "after the step-up")
+	})
+}
+
 func auditActions(t *testing.T, owner *client, action string) []map[string]any {
 	t.Helper()
 	var out []map[string]any
@@ -75,6 +106,7 @@ func TestGeneralSettings(t *testing.T) {
 		t.Cleanup(serverzone.Swap(time.UTC))
 		s := newServer(t, db, nil)
 		owner := s.setup()
+		owner.stepUp(ownerPassword)
 		g := owner.do("GET", "/api/settings/general", nil).want(t, 200, "general").data()
 		if g["server_name"] != "" || g["default_language"] != "en" || g["time_zone"] != "UTC" || g["default_formats"] != "" || g["default_clock"] != "" {
 			t.Fatalf("defaults %v", g)
@@ -127,6 +159,7 @@ func TestNetworkSettings(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s := newServer(t, db, map[string]string{"NEOPBX_PORT": "3376"})
 		owner := s.setup()
+		owner.stepUp(ownerPassword)
 		n := owner.do("GET", "/api/settings/network", nil).want(t, 200, "network").data()
 		if n["sip_port"] != 5060.0 || n["rtp_port_start"] != 10000.0 || n["external_address"] != "" || len(n["local_networks"].([]any)) != 0 {
 			t.Fatalf("defaults %v", n)
@@ -203,6 +236,7 @@ func TestAppearanceSettings(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s := newServer(t, db, nil)
 		owner := s.setup()
+		owner.stepUp(ownerPassword)
 		ap := owner.do("GET", "/api/settings/appearance", nil).want(t, 200, "appearance").data()
 		if ap["app_name"] != "" || ap["theme_mode"] != "system" || ap["theme_id"] != nil || len(ap["themes"].([]any)) != 0 {
 			t.Fatalf("defaults %v", ap)
@@ -275,6 +309,7 @@ func TestAppearancePictures(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s := newServer(t, db, nil)
 		owner := s.setup()
+		owner.stepUp(ownerPassword)
 		anon := s.client("192.0.2.50")
 		if a := anon.do("GET", "/branding/logo", nil); a.status != 404 {
 			t.Errorf("no logo yet: %d", a.status)
@@ -349,6 +384,7 @@ func TestAppearanceThemes(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s := newServer(t, db, nil)
 		owner := s.setup()
+		owner.stepUp(ownerPassword)
 		builtin := owner.do("GET", "/api/settings/appearance", nil).data()["builtin"].(map[string]any)
 		light, dark := builtin["light"].(map[string]any), builtin["dark"].(map[string]any)
 		if len(light) != 13 {
@@ -435,6 +471,7 @@ func TestAccountTheme(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s := newServer(t, db, nil)
 		owner := s.setup()
+		owner.stepUp(ownerPassword)
 		bootMode := func(c *client) string {
 			raw := string(c.do("GET", "/console-boot.js", nil).raw)
 			var obj map[string]any
@@ -501,6 +538,7 @@ func TestNetworkSaveAppliesAndAsksForARestart(t *testing.T) {
 	t.Cleanup(svc.Stop)
 	s := newServerWith(t, db, nil, func(o *Options) { o.PBX = svc })
 	owner := s.setup()
+	owner.stepUp(ownerPassword)
 	// The first apply at the start writes every file; take it as done
 	deadline := time.Now().Add(5 * time.Second)
 	for {

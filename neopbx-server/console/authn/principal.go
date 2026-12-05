@@ -356,6 +356,21 @@ func (s *Service) RequireStepUp(next http.Handler) http.Handler {
 	}))
 }
 
+// StepUpForSessions is RequireStepUp for a browser session, while an API
+// token passes: a token was made on purpose for scripts and the command
+// line, and has no password to prove. Not while signed in as someone
+// else.
+func (s *Service) StepUpForSessions(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := From(r)
+		if p != nil && p.Token != nil && p.Impersonator == nil {
+			next.ServeHTTP(w, r)
+			return
+		}
+		s.RequireStepUp(next).ServeHTTP(w, r)
+	})
+}
+
 // StartSession starts a session for the account and sets its cookie.
 func (s *Service) StartSession(w http.ResponseWriter, r *http.Request, a Account, remember, mustEnrol bool) (session.Session, error) {
 	set, err := s.Settings(r.Context())

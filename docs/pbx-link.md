@@ -44,7 +44,8 @@ network and the server shares that network namespace, so ARI on `127.0.0.1:8088`
 
 A value saved in the console (a row of `server_config` under the key after "Saved") wins over the
 variable. Settings › Network saves the SIP, RTP and NAT keys (`GET` and `PATCH /api/settings/network`,
-server.config, `neopbx settings network-set`). A save checks the values with `astconf.Validate`,
+server.config, `neopbx settings network-set`; a browser session needs a step-up, an API token
+does not). A save checks the values with `astconf.Validate`,
 writes only the keys that changed, applies Asterisk's configuration at once and answers whether
 Asterisk needs a restart (`apply.restart_needed`, `apply.restart_files`). The SIP ports and the
 NAT settings are in the transports, so they need one; the RTP range reloads. The ARI password is not a setting: the server makes it on the first start (64 hex

@@ -17,6 +17,7 @@
 	import { link } from '#lib/nav.ts';
 	import RestartActions from '#lib/pbx/RestartActions.svelte';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
+	import { withStepUp } from '#lib/people/step-up.svelte.ts';
 	import Input from '#lib/ui/Input.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 	import States from '#lib/ui/States.svelte';
@@ -70,10 +71,12 @@
 
 	async function save() {
 		await saveAndConfirm(draft, async (changes) => {
-			const saved = await saveNetworkSettings(
-				networkChange(
-					draft.values,
-					changes.map((c) => c.field)
+			const saved = await withStepUp(() =>
+				saveNetworkSettings(
+					networkChange(
+						draft.values,
+						changes.map((c) => c.field)
+					)
 				)
 			);
 			applied = saved.apply;

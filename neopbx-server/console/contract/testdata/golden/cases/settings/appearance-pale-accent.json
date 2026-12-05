@@ -5,7 +5,11 @@
   "path": "/api/settings/appearance",
   "body": {
    "accent_light": "#9ec5ff"
-  }
+  },
+  "notes": [
+   "header Authorization: Bearer {secret:settings_token}",
+   "no cookies"
+  ]
  },
  "answers": [
   {

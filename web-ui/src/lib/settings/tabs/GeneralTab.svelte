@@ -87,7 +87,7 @@
 			const general = generalChange(draft.values, fields);
 			const saved: string[] = [];
 			if (general) {
-				await saveGeneralSettings(general);
+				await withStepUp(() => saveGeneralSettings(general));
 				saved.push(...Object.keys(general));
 			}
 			if (fields.includes('multi_company')) {

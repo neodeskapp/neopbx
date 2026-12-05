@@ -6,7 +6,11 @@
   "body": {
    "content_type": "image/svg+xml",
    "data_base64": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxzY3JpcHQ+YWxlcnQoMSk8L3NjcmlwdD48L3N2Zz4="
-  }
+  },
+  "notes": [
+   "header Authorization: Bearer {secret:settings_token}",
+   "no cookies"
+  ]
  },
  "answers": [
   {

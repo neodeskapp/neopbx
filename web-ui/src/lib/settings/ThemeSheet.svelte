@@ -11,6 +11,7 @@
 	import { createTheme, updateTheme, type Theme, type ThemePalette } from '#lib/api/appearance.ts';
 	import { formatNumber } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { StepUpCancelled, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import ColorField from '#lib/ui/ColorField.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -49,7 +50,14 @@
 		validate: (v) => ({ name: v.name.trim() ? undefined : t('settings.appearance.theme_name_required') }),
 		submit: async (v) => {
 			const body = { name: v.name.trim(), light: v.light, dark: v.dark };
-			const saved = theme ? await updateTheme(theme.id, body) : await createTheme(body);
+			let saved: Theme;
+			try {
+				saved = await withStepUp(() => (theme ? updateTheme(theme.id, body) : createTheme(body)));
+			} catch (err) {
+				// A cancelled step-up keeps the sheet open without a word
+				if (err instanceof StepUpCancelled) return;
+				throw err;
+			}
 			onsaved(saved);
 		}
 	});

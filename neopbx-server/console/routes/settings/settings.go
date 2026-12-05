@@ -4,9 +4,10 @@
 // (product name, logos, favicon, themes, accents). Sign-in has its routes
 // in package me.
 //
-// Every route asks for server.config. Every change writes one audit entry
-// with the action literal at the call, in the same transaction as the
-// change.
+// Every route asks for server.config, and every change a step-up from a
+// browser session (not from an API token). Every change writes one audit
+// entry with the action literal at the call, in the same transaction as
+// the change.
 package settings
 
 import (
@@ -38,17 +39,20 @@ type handlers struct {
 func Register(d *kit.Deps, a *authn.Service, brand *branding.Service) {
 	h := &handlers{d: d, a: a, brand: brand, getenv: os.Getenv}
 	need := d.RequirePermission(Permission)
+	// A browser session proves the password again before a change; an API
+	// token with server.config does not (decision P26)
+	step := a.StepUpForSessions
 	d.Router.Get("/api/settings/general", h.general, need)
-	d.Router.Patch("/api/settings/general", h.saveGeneral, need)
+	d.Router.Patch("/api/settings/general", h.saveGeneral, need, step)
 	d.Router.Get("/api/settings/network", h.network, need)
-	d.Router.Patch("/api/settings/network", h.saveNetwork, need)
+	d.Router.Patch("/api/settings/network", h.saveNetwork, need, step)
 	d.Router.Get("/api/settings/appearance", h.appearance, need)
-	d.Router.Patch("/api/settings/appearance", h.saveAppearance, need)
-	d.Router.Put("/api/settings/appearance/files/{kind}", h.putFile, need)
-	d.Router.Delete("/api/settings/appearance/files/{kind}", h.deleteFile, need)
-	d.Router.Post("/api/settings/appearance/themes", h.createTheme, need)
-	d.Router.Patch("/api/settings/appearance/themes/{id}", h.updateTheme, need)
-	d.Router.Delete("/api/settings/appearance/themes/{id}", h.deleteTheme, need)
+	d.Router.Patch("/api/settings/appearance", h.saveAppearance, need, step)
+	d.Router.Put("/api/settings/appearance/files/{kind}", h.putFile, need, step)
+	d.Router.Delete("/api/settings/appearance/files/{kind}", h.deleteFile, need, step)
+	d.Router.Post("/api/settings/appearance/themes", h.createTheme, need, step)
+	d.Router.Patch("/api/settings/appearance/themes/{id}", h.updateTheme, need, step)
+	d.Router.Delete("/api/settings/appearance/themes/{id}", h.deleteTheme, need, step)
 }
 
 // now is the sign-in service's clock, so tests move it.

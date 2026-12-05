@@ -5,7 +5,11 @@
   "path": "/api/settings/general",
   "body": {
    "time_zone": "Mars/Base"
-  }
+  },
+  "notes": [
+   "header Authorization: Bearer {secret:settings_token}",
+   "no cookies"
+  ]
  },
  "answers": [
   {

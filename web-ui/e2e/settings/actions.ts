@@ -1,10 +1,11 @@
 /**
  * Steps of the settings and phone system specs: open a tab, save the
  * changes bar, read and put back the server's settings through the API so
- * each spec leaves the seeded server as it found it.
+ * each spec leaves the seeded server as it found it, and the owner's
+ * step-up that a change from a browser session needs.
  */
 import { expect, type Page } from '@playwright/test';
-import { UI, authFile } from '../roles.ts';
+import { UI, authFile, e2ePassword } from '../roles.ts';
 import { keptSession, write, type ApiSession } from '../stack.ts';
 
 export async function openTab(
@@ -27,6 +28,28 @@ export async function owner(baseURL: string): Promise<ApiSession> {
 	return keptSession(baseURL, authFile('owner'));
 }
 
+/**
+ * Proves the owner's password for its kept session when its step-up no
+ * longer counts: a change of the settings from a browser session needs
+ * one. An empty change of the general settings asks whether it counts
+ * and changes nothing; step-ups are counted per address, so the owner
+ * steps up only when it has to.
+ */
+export async function ownerSteppedUp(baseURL: string): Promise<void> {
+	const s = await owner(baseURL);
+	try {
+		const probe = await s.ctx.fetch('/api/settings/general', {
+			method: 'PATCH',
+			headers: { 'X-CSRF-Token': s.csrf },
+			data: {}
+		});
+		if (probe.status() === 403 && (await probe.json()).code === 'step_up_required')
+			await write(s, 'POST', '/api/auth/step-up', { password: e2ePassword() });
+	} finally {
+		await s.ctx.dispose();
+	}
+}
+
 /** Runs fn, then puts the settings of `path` back to what they were */
 export async function keepSettings<T extends object>(
 	baseURL: string,
@@ -39,6 +62,7 @@ export async function keepSettings<T extends object>(
 	try {
 		await fn();
 	} finally {
+		await ownerSteppedUp(baseURL);
 		await write(s, 'PATCH', path, before);
 		await s.ctx.dispose();
 	}

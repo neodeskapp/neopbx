@@ -22,6 +22,8 @@
 	import { formatNumber } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
+	import StepUpHost from '#lib/people/StepUpHost.svelte';
+	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import ColorField from '#lib/ui/ColorField.svelte';
@@ -115,10 +117,12 @@
 
 	async function save() {
 		await saveAndConfirm(draft, async (changes) => {
-			current = await saveAppearance(
-				appearanceChange(
-					draft.values,
-					changes.map((c) => c.field)
+			current = await withStepUp(() =>
+				saveAppearance(
+					appearanceChange(
+						draft.values,
+						changes.map((c) => c.field)
+					)
 				)
 			);
 			draft.load(appearanceValues(current));
@@ -164,14 +168,15 @@
 		)
 			return;
 		try {
-			await deleteTheme(theme.id);
+			await withStepUp(() => deleteTheme(theme.id));
 			themeTone = 'ok';
 			themeMessage = t('settings.appearance.theme_deleted', { name: theme.name });
 			await refresh();
 		} catch (err) {
+			const message = failureText(err, t('settings.appearance.theme_failed'));
+			if (message === null) return;
 			themeTone = 'error';
-			themeMessage =
-				err instanceof Error && err.message ? err.message : t('settings.appearance.theme_failed');
+			themeMessage = message;
 		}
 	}
 
@@ -426,6 +431,7 @@
 			onsaved={(th) => void saved(th, !sheet?.theme)}
 		/>
 	{/if}
+	<StepUpHost />
 {/if}
 
 <style>
