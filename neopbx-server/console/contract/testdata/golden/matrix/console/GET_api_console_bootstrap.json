@@ -269,10 +269,6 @@
          "section": "live_calls"
         },
         {
-         "prefix": "/recordings",
-         "section": "recordings"
-        },
-        {
          "prefix": "/recording-rules",
          "section": "recordings"
         },
@@ -711,6 +707,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -1052,10 +1059,6 @@
         {
          "prefix": "/calls/live",
          "section": "live_calls"
-        },
-        {
-         "prefix": "/recordings",
-         "section": "recordings"
         },
         {
          "prefix": "/recording-rules",
@@ -1529,6 +1532,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -1921,10 +1935,6 @@
         {
          "prefix": "/calls/live",
          "section": "live_calls"
-        },
-        {
-         "prefix": "/recordings",
-         "section": "recordings"
         },
         {
          "prefix": "/recording-rules",
@@ -2515,6 +2525,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -2967,10 +2988,6 @@
         {
          "prefix": "/calls/live",
          "section": "live_calls"
-        },
-        {
-         "prefix": "/recordings",
-         "section": "recordings"
         },
         {
          "prefix": "/recording-rules",
@@ -3573,7 +3590,7 @@
           "external": false,
           "group": "Records",
           "href": "/recording-rules",
-          "icon": "rule",
+          "icon": "fact_check",
           "keywords": "",
           "page": "recording-rules",
           "text": "Recording rules"
@@ -4057,10 +4074,6 @@
         {
          "prefix": "/calls/live",
          "section": "live_calls"
-        },
-        {
-         "prefix": "/recordings",
-         "section": "recordings"
         },
         {
          "prefix": "/recording-rules",
@@ -4645,6 +4658,17 @@
           "keywords": "",
           "page": "meetings",
           "text": "Meetings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
          },
          {
           "bottom": false,
@@ -5499,7 +5523,7 @@
           "external": false,
           "group": "Records",
           "href": "/recording-rules",
-          "icon": "rule",
+          "icon": "fact_check",
           "keywords": "",
           "page": "recording-rules",
           "text": "Recording rules"

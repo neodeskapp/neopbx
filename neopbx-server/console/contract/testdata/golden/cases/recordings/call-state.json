@@ -1,16 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/recordings/call-state.json
  "id": "recordings/call-state",
  "request": {
   "method": "GET",
   "path": "/api/calls/nope/recording"
-========
- "id": "PATCH /api/me/agent",
- "request": {
-  "method": "PATCH",
-  "path": "/api/me/agent",
-  "body": {}
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/queues/PATCH_api_me_agent.json
  },
  "answers": [
   {
@@ -52,11 +44,7 @@
     "system_admin",
     "owner"
    ],
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/recordings/call-state.json
    "status": 404,
-========
-   "status": 400,
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/queues/PATCH_api_me_agent.json
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -76,13 +64,8 @@
    "body": {
     "kind": "json",
     "json": {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/recordings/call-state.json
      "code": "call_not_found",
      "error": "This call does not exist.",
-========
-     "code": "invalid_body",
-     "error": "The request body does not have the expected fields.",
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/queues/PATCH_api_me_agent.json
      "success": false
     }
    }

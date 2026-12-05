@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts.json
- "id": "HEAD /api/prompts",
+ "id": "HEAD /api/settings/mail/outbox",
  "request": {
   "method": "HEAD",
-  "path": "/api/prompts"
-========
- "id": "HEAD /api/prompts/sets/{id}/sounds/{sound}/original",
- "request": {
-  "method": "HEAD",
-  "path": "/api/prompts/sets/999999999/sounds/999999999/original"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts_sets__id_sounds__sound_original.json
+  "path": "/api/settings/mail/outbox"
  },
  "answers": [
   {
@@ -40,7 +33,9 @@
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -65,15 +60,12 @@
   },
   {
    "roles": [
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
    "status": 200,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -85,7 +77,6 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },

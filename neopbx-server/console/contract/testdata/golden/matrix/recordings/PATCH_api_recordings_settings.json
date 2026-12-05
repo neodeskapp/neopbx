@@ -105,7 +105,7 @@
       "stereo": true,
       "storage": {
        "count": 5,
-       "free_bytes": 19135373312,
+       "free_bytes": 11441881088,
        "full": false,
        "min_free_bytes": 524288000,
        "quota_bytes": 0,
@@ -154,7 +154,7 @@
       "stereo": true,
       "storage": {
        "count": 5,
-       "free_bytes": 19015192576,
+       "free_bytes": 11477356544,
        "full": false,
        "min_free_bytes": 524288000,
        "quota_bytes": 0,

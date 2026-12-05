@@ -62,7 +62,7 @@
    "body": {
     "kind": "json",
     "json": {
-     "code": "recording_not_found",
+     "code": "call_recording_not_found",
      "error": "This recording does not exist.",
      "success": false
     }
