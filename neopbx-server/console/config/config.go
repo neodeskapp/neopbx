@@ -79,8 +79,11 @@ var Settings = []Setting{
 	{Env: "NEOPBX_ASTERISK_ARI_URL", Default: "http://127.0.0.1:8088", About: "Asterisk's HTTP server for ARI; Asterisk is set to listen there."},
 	{Env: "NEOPBX_ASTERISK_SPOOL_DIR", Default: "/var/spool/asterisk", About: "Asterisk's spool folder (recordings, fax), shared with the server."},
 	{Env: "NEOPBX_ASTERISK_CONTROL", Default: "/run/asterisk/asterisk.ctl", About: "Asterisk's control socket, for reloads and restarts."},
+	{Env: "NEOPBX_MEDIA_DIR", Default: "DATA_DIR/media", About: "Folder of sound packs, custom prompts and music on hold, which Asterisk reads."},
+	{Env: "NEOPBX_SOUND_PACKS_DIR", Default: "/usr/share/neopbx/sounds", About: "Folder of sound pack archives the server installs at the start."},
 	{Env: "NEOPBX_SIP_PORT", Default: "5060", About: "Port of SIP over UDP and TCP.", Saved: "sip.port"},
 	{Env: "NEOPBX_SIP_TLS_PORT", Default: "5061", About: "Port of SIP over TLS.", Saved: "sip.tls_port"},
+	{Env: "NEOPBX_SIP_IPV6", Default: "off", About: "SIP and audio over IPv6 too: on, off, or auto (on when the machine has a public IPv6 address)."},
 	{Env: "NEOPBX_RTP_PORT_START", Default: "10000", About: "First UDP port for audio and video.", Saved: "rtp.port_start"},
 	{Env: "NEOPBX_RTP_PORT_END", Default: "10999", About: "Last UDP port for audio and video.", Saved: "rtp.port_end"},
 	{Env: "NEOPBX_EXTERNAL_ADDRESS", About: "Public IP address or host name for phones outside the local networks.", Saved: "nat.external_address"},
@@ -107,6 +110,9 @@ var Settings = []Setting{
 	{Env: "NEOPBX_ADDRESS_MAX_FAILURES", Default: "30", About: "Failed sign-ins that block an address for every account.", Saved: "login.address_max_failures"},
 	{Env: "NEOPBX_PUBLIC_URL", About: "The console's address as people reach it (https://pbx.example.com), for links in mails and passkeys behind a proxy.", Saved: "server.public_url"},
 	{Env: "NEOPBX_MAIL_SINK_DIR", About: "For tests: mails are written as files into this folder instead of going to the mail server."},
+	{Env: "NEOPBX_BACKUP_DIR", About: "Folder of the server's backups (default DATA_DIR/backups)."},
+	{Env: "NEOPBX_POSTGRES_BIN_DIR", About: "Folder with pg_dump and psql for backups of a PostgreSQL database (default: PATH)."},
+	{Env: "NEOPBX_BACKUP_UPLOAD_MAX_BYTES", Default: "21474836480", About: "Largest backup file the console takes as an upload."},
 }
 
 // Config is the server's configuration for one start.
@@ -167,14 +173,21 @@ type Config struct {
 	AsteriskConfigDir string
 	AsteriskSpoolDir  string
 	AsteriskControl   string
+	// MediaDir is where the sound packs are installed and custom prompts
+	// and music on hold are kept; Asterisk reads it. SoundPacksDir holds
+	// the pack archives to install.
+	MediaDir      string
+	SoundPacksDir string
 	// AsteriskARIURL is Asterisk's HTTP server, http://<IP>:<port>
 	// without a path. ARIHost and ARIPort are its parts.
 	AsteriskARIURL string
 	ARIHost        string
 	ARIPort        int
 
-	SIPPort         int
-	SIPTLSPort      int
+	SIPPort    int
+	SIPTLSPort int
+	// SIPIPv6 is "on", "off" or "auto" (NEOPBX_SIP_IPV6).
+	SIPIPv6         string
 	RTPPortStart    int
 	RTPPortEnd      int
 	ExternalAddress string
@@ -215,6 +228,15 @@ type Config struct {
 	// MailSinkDir, when set, makes the mail service write each mail into
 	// this folder instead of sending it, for the test stack.
 	MailSinkDir string
+
+	// EnvFile is NEOPBX_ENV_FILE, "" for none. A backup with a passphrase
+	// holds it.
+	EnvFile string
+	// BackupDir holds the server's backups; PostgresBinDir has pg_dump
+	// and psql, "" to find them on PATH.
+	BackupDir            string
+	PostgresBinDir       string
+	BackupUploadMaxBytes int64
 
 	// getenv is the environment Load read, for Reload.
 	getenv func(string) string
@@ -284,6 +306,18 @@ func (r *reader) on(env string) bool {
 		on, _ = envvar.Switch(setting(env).Default)
 	}
 	return on
+}
+
+// oneOf reads a value that must be one of the words given.
+func (r *reader) oneOf(env string, words ...string) string {
+	v := strings.ToLower(r.text(env))
+	for _, w := range words {
+		if v == w {
+			return v
+		}
+	}
+	r.fail(env, "%q is not one of %s", v, strings.Join(words, ", "))
+	return setting(env).Default
 }
 
 func (r *reader) number(env string, min, max int64) int64 {
@@ -468,8 +502,11 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		AsteriskConfigDir: r.absPath("NEOPBX_ASTERISK_CONFIG_DIR"),
 		AsteriskSpoolDir:  r.absPath("NEOPBX_ASTERISK_SPOOL_DIR"),
 		AsteriskControl:   r.absPath("NEOPBX_ASTERISK_CONTROL"),
+		MediaDir:          r.text("NEOPBX_MEDIA_DIR"),
+		SoundPacksDir:     r.absPath("NEOPBX_SOUND_PACKS_DIR"),
 		SIPPort:           int(r.number("NEOPBX_SIP_PORT", 1, 65535)),
 		SIPTLSPort:        int(r.number("NEOPBX_SIP_TLS_PORT", 1, 65535)),
+		SIPIPv6:           r.oneOf("NEOPBX_SIP_IPV6", "on", "off", "auto"),
 		RTPPortStart:      int(r.number("NEOPBX_RTP_PORT_START", 1024, 65535)),
 		RTPPortEnd:        int(r.number("NEOPBX_RTP_PORT_END", 1024, 65535)),
 		ExternalAddress:   r.text("NEOPBX_EXTERNAL_ADDRESS"),
@@ -491,6 +528,9 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		LoginLockoutSeconds:     r.number("NEOPBX_LOGIN_LOCKOUT_SECONDS", 1, 86400),
 		LoginAddressMaxFailures: r.number("NEOPBX_ADDRESS_MAX_FAILURES", 1, 100000),
 		MailSinkDir:             r.text("NEOPBX_MAIL_SINK_DIR"),
+
+		EnvFile:              r.text("NEOPBX_ENV_FILE"),
+		BackupUploadMaxBytes: r.number("NEOPBX_BACKUP_UPLOAD_MAX_BYTES", 1<<20, 1<<42),
 	}
 	c.AsteriskARIURL, c.ARIHost, c.ARIPort = r.ariURL("NEOPBX_ASTERISK_ARI_URL")
 	r.certSettings(c)
@@ -504,6 +544,19 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		c.DataDir = defaultDataDir(os.Geteuid(), getenv, os.UserHomeDir)
 	}
 	c.DatabasePath = filepath.Join(c.DataDir, "neopbx.db")
+	if c.MediaDir == "" || c.MediaDir == "DATA_DIR/media" {
+		c.MediaDir = filepath.Join(c.DataDir, "media")
+	} else if !filepath.IsAbs(c.MediaDir) {
+		r.fail("NEOPBX_MEDIA_DIR", "%q is not an absolute path", c.MediaDir)
+		c.MediaDir = filepath.Join(c.DataDir, "media")
+	}
+	c.BackupDir = filepath.Join(c.DataDir, "backups")
+	if r.text("NEOPBX_BACKUP_DIR") != "" {
+		c.BackupDir = r.absPath("NEOPBX_BACKUP_DIR")
+	}
+	if r.text("NEOPBX_POSTGRES_BIN_DIR") != "" {
+		c.PostgresBinDir = r.absPath("NEOPBX_POSTGRES_BIN_DIR")
+	}
 	if c.LogFormat != "text" && c.LogFormat != "json" {
 		r.fail("NEOPBX_LOG_FORMAT", "%q is neither text nor json", c.LogFormat)
 		c.LogFormat = "text"

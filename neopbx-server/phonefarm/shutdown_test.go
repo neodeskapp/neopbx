@@ -1,6 +1,7 @@
 package phonefarm
 
 import (
+	"context"
 	"net"
 	"runtime"
 	"strings"
@@ -119,4 +120,40 @@ func TestLateRequestLeavesNoSocket(t *testing.T) {
 	if n := p.ua.TransportLayer().Pool("udp").Size(); n > 0 {
 		t.Fatalf("a socket sipgo opened for a request that came while the phone stopped is still open (%d pool entries)", n)
 	}
+}
+
+// Once shutdown has set stopping, no new goroutine joins the phone's
+// WaitGroup: shutdown may already wait on it (#146). Here a call is
+// placed after stopping was set but before the phone is marked closed,
+// the window a test goroutine can hit while another one closes the phone.
+func TestNoCallStartsWhileThePhoneStops(t *testing.T) {
+	alice, err := NewPhone(Config{User: "alice"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob, err := NewPhone(Config{User: "bob"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer bob.Close()
+	alice.mu.Lock()
+	alice.stopping = true
+	alice.mu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	c, err := alice.Dial(ctx, bob.URI())
+	if err == nil {
+		t.Errorf("a call started on a stopping phone: %v", c)
+	}
+	alice.mu.Lock()
+	n := len(alice.calls)
+	alice.stopping = false
+	alice.mu.Unlock()
+	if n != 0 {
+		t.Errorf("the refused call is still listed")
+	}
+	if alice.goTracked(func() {}) == false {
+		t.Error("a phone that is not stopping refused work")
+	}
+	alice.Close()
 }

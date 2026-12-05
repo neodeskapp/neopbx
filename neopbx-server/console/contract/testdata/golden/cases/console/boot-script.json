@@ -7,30 +7,7 @@
  "answers": [
   {
    "roles": [
-    "signed-out"
-   ],
-   "status": 200,
-   "headers": {
-    "cache-control": "no-store",
-    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "application/javascript; charset=utf-8",
-    "cross-origin-opener-policy": "same-origin",
-    "cross-origin-resource-policy": "same-origin",
-    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "referrer-policy": "strict-origin-when-cross-origin",
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY"
-   },
-   "body": {
-    "kind": "bytes",
-    "type": "application/javascript",
-    "length": 4763,
-    "sha256": "18bef19522f0df9abcad25f0a4d16e2f64c76a2c6904b8f30a7a21a02e4ff810",
-    "head": "// The head of /console-boot.js. The server answers GET /console-boot.js\n// with this file followed by the boot object as JSON and \");\" (with every\n// \"<\" in the JSON written as <), so the script runs as\n// (function (boot) { ... })({...});\n// It runs synchronously in <head> before the first paint: "
-   }
-  },
-  {
-   "roles": [
+    "signed-out",
     "owner"
    ],
    "status": 200,
@@ -45,12 +22,12 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "$"
+   ],
    "body": {
     "kind": "bytes",
-    "type": "application/javascript",
-    "length": 4762,
-    "sha256": "deb5a8c46cb2f3693a822e4842cd0245175f0c569176c5c2a0d6bdbe42da532a",
-    "head": "// The head of /console-boot.js. The server answers GET /console-boot.js\n// with this file followed by the boot object as JSON and \");\" (with every\n// \"<\" in the JSON written as <), so the script runs as\n// (function (boot) { ... })({...});\n// It runs synchronously in <head> before the first paint: "
+    "type": "application/javascript"
    }
   }
  ]

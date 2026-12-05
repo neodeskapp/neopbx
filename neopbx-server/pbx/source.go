@@ -5,6 +5,8 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"net"
+	"net/netip"
 	"path/filepath"
 	"sync"
 
@@ -97,10 +99,43 @@ func SystemConfig(cfg *config.Config, ariPassword string, modules []string) astc
 	s.RTPPortEnd = cfg.RTPPortEnd
 	s.ExternalAddress = cfg.ExternalAddress
 	s.LocalNetworks = append([]string(nil), cfg.LocalNetworks...)
+	if cfg.SIPIPv6 == "on" || (cfg.SIPIPv6 == "auto" && HasPublicIPv6()) {
+		s.IPv6Address = "::"
+	}
 	s.ARIPassword = ariPassword
 	s.HTTP = astconf.HTTPServer{Address: cfg.ARIHost, Port: cfg.ARIPort}
+	// The default class plays the music pack the server links there, or
+	// its chime when there is none (console/media)
+	c.MusicOnHold = []astconf.MusicOnHoldClass{{Name: "default", Directory: filepath.Join(cfg.MediaDir, "moh", "default"), Sort: "random"}}
 	c.Modules = append([]string(nil), modules...)
 	return c
+}
+
+// HasPublicIPv6 reports whether the machine has a public IPv6 address:
+// a global unicast address that is neither private (fc00::/7) nor
+// link-local. It decides NEOPBX_SIP_IPV6=auto. Asterisk shares the
+// server's network (decision P20), so the server's view is Asterisk's. A
+// test may replace it.
+var HasPublicIPv6 = func() bool {
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return false
+	}
+	for _, a := range addrs {
+		n, ok := a.(*net.IPNet)
+		if !ok {
+			continue
+		}
+		ip, ok := netip.AddrFromSlice(n.IP)
+		if ok && publicIPv6(ip) {
+			return true
+		}
+	}
+	return false
+}
+
+func publicIPv6(ip netip.Addr) bool {
+	return ip.Is6() && !ip.Is4In6() && ip.IsGlobalUnicast() && !ip.IsPrivate()
 }
 
 //go:embed modules.txt

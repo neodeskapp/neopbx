@@ -78,7 +78,20 @@ type Device struct {
 	// webrtc on and Opus first. No phone of the farm registers there; a
 	// browser does (the browser call tests in calls/browsercalls).
 	WebRTC bool
+	// Codecs are the codecs the phone offers, best first, and its
+	// endpoint allows; empty means PCMU and PCMA.
+	Codecs []phonefarm.Codec
+	// SRTP makes the device a desk phone on SIP over TLS with SDES-SRTP:
+	// its endpoint and its phone speak only TLS and RTP/SAVP. Asterisk
+	// then gets a TLS listener on 5061 with a certificate for the test.
+	SRTP bool
 }
+
+// tlsPaths are where the test's certificate goes in the container.
+const (
+	tlsCertPath = "/etc/neopbx/tls/cert.pem"
+	tlsKeyPath  = "/etc/neopbx/tls/key.pem"
+)
 
 // Setup describes the phone system of one test.
 type Setup struct {
@@ -102,10 +115,31 @@ type Setup struct {
 	// PhoneTimeout is how long the contexts from Context last; zero means
 	// 15 seconds.
 	PhoneTimeout time.Duration
+	// Resolve answers numbers before the directory does, for destinations
+	// a test brings along with its Route.
+	Resolve func(number string) (engine.Destination, bool)
+	// Route picks the application for a destination; nil is the
+	// engine's default.
+	Route engine.Route
+	// Uploads are more files for the Asterisk container, such as prompts.
+	Uploads []sandbox.Upload
 	// Routing gives the engine its trunks, DIDs and rules; it is called
 	// once the carrier simulator runs. Nil means internal calls only.
 	// SimRouting is the routing of the simulator's two trunks.
 	Routing func(p *PBX) *engine.Routing
+}
+
+// resolver is the directory of a test with Setup.Resolve in front.
+type resolver struct {
+	*engine.MemoryDirectory
+	resolve func(number string) (engine.Destination, bool)
+}
+
+func (r resolver) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
+	if d, ok := r.resolve(number); ok {
+		return d, nil
+	}
+	return r.MemoryDirectory.ResolveNumber(ctx, number)
 }
 
 // DefaultEmergencyCallerID is the server's emergency caller ID when the
@@ -150,6 +184,8 @@ type PBX struct {
 	// routing is what Setup.Routing gave.
 	routing *engine.Routing
 	port    *tracingPort
+	// tls is the test's certificate, when a device uses SRTP.
+	tls *testCert
 }
 
 type engineRun struct {
@@ -224,12 +260,23 @@ func Start(t *testing.T, s Setup) *PBX {
 		t.Fatal(err)
 	}
 	music := sandbox.ToneWAV(MusicOnHoldTones, 10*time.Second)
+	uploads := []sandbox.Upload{
+		{Dir: sandbox.ConfigDir, Files: conf},
+		{Dir: "/var/lib", Files: map[string][]byte{"neopbx/moh/default/music.wav": music}},
+	}
+	if cfg.System.TLS.Enabled {
+		p.tls, err = newTestCert(p.ip, p.Sandbox.IP)
+		if err != nil {
+			t.Fatal(err)
+		}
+		uploads = append(uploads, sandbox.Upload{Dir: "/etc", Files: map[string][]byte{
+			strings.TrimPrefix(tlsCertPath, "/etc/"): p.tls.certPEM,
+			strings.TrimPrefix(tlsKeyPath, "/etc/"):  p.tls.keyPEM,
+		}})
+	}
 	p.Asterisk = sandbox.StartAsterisk(t, sandbox.AsteriskSpec{
-		Role: "pbx",
-		Uploads: []sandbox.Upload{
-			{Dir: sandbox.ConfigDir, Files: conf},
-			{Dir: "/var/lib", Files: map[string][]byte{"neopbx/moh/default/music.wav": music}},
-		},
+		Role:     "pbx",
+		Uploads:  append(uploads, s.Uploads...),
 		LogFiles: []string{"full.log"},
 		IP:       p.ip,
 	})
@@ -270,9 +317,7 @@ func Start(t *testing.T, s Setup) *PBX {
 			if d.WebRTC {
 				continue
 			}
-			ph := p.Farm.Phone(astconf.DeviceEndpoint(d.ID),
-				phonefarm.Password(p.devicePassword(d.ID)),
-				phonefarm.DisplayName(u.Name))
+			ph := p.phone(u, d)
 			p.phones[d.ID] = ph
 			if d.Offline {
 				continue
@@ -330,10 +375,6 @@ var MusicOnHoldTones = []float64{523, 659, 784}
 
 func (p *PBX) devicePassword(id string) string { return "test-only-device-" + id }
 
-// DevicePassword is the SIP password the harness gives a device, for a
-// web caller that registers by itself.
-func (p *PBX) DevicePassword(id string) string { return p.devicePassword(id) }
-
 // WaitOnline waits until Asterisk reports the device's endpoint online:
 // it has a registration.
 func (p *PBX) WaitOnline(ctx context.Context, deviceID string) error {
@@ -361,6 +402,56 @@ func (p *PBX) EndpointState(ctx context.Context, deviceID string) (string, error
 		return "", err
 	}
 	return ep.State, nil
+}
+
+// DevicePassword is the SIP password of a device's endpoint, for tests
+// that hand it to a phone another way, such as provisioning or a web
+// caller that registers by itself.
+func (p *PBX) DevicePassword(id string) string { return p.devicePassword(id) }
+
+// deviceConfig is a device's endpoint in astconf.
+func (p *PBX) deviceConfig(u Extension, d Device) astconf.Device {
+	dev := astconf.Device{
+		ID: d.ID, Extension: u.Number, DisplayName: u.Name,
+		Password: p.devicePassword(d.ID), Transport: astconf.TransportUDP,
+		Codecs: []string{"ulaw", "alaw"}, EmergencyCallerID: d.EmergencyCallerID,
+	}
+	if d.SRTP {
+		dev.Transport, dev.SRTP = astconf.TransportTLS, true
+	}
+	if len(d.Codecs) > 0 {
+		dev.Codecs = nil
+		for _, c := range d.Codecs {
+			dev.Codecs = append(dev.Codecs, astCodec[c])
+		}
+	}
+	if d.WebRTC {
+		// What a browser offers: Opus, which Asterisk transcodes to the
+		// phones' G.711 with its Opus module.
+		dev.Transport, dev.WebRTC = astconf.TransportWS, true
+		dev.Codecs = []string{"opus", "ulaw", "alaw"}
+	}
+	return dev
+}
+
+// astCodec maps the farm's codec names to Asterisk's.
+var astCodec = map[phonefarm.Codec]string{phonefarm.PCMU: "ulaw", phonefarm.PCMA: "alaw", phonefarm.G722: "g722", phonefarm.Opus: "opus"}
+
+// phone makes the farm phone of a device.
+func (p *PBX) phone(u Extension, d Device) *phonefarm.Phone {
+	opts := []phonefarm.PhoneOption{phonefarm.Password(p.devicePassword(d.ID)), phonefarm.DisplayName(u.Name)}
+	if len(d.Codecs) > 0 {
+		opts = append(opts, phonefarm.Codecs(d.Codecs...))
+	}
+	if d.SRTP {
+		opts = append(opts, phonefarm.Configure(func(c *phonefarm.Config) {
+			c.Transport = phonefarm.TLS
+			c.TLSConfig = p.tls.config
+			c.Registrar = p.Asterisk.IP + ":5061"
+			c.Media = phonefarm.SDESSRTP
+		}))
+	}
+	return p.Farm.Phone(astconf.DeviceEndpoint(d.ID), opts...)
 }
 
 // config builds the configuration astconf writes.
@@ -393,19 +484,14 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 			seen[d.ID] = true
 			p.devices[d.ID] = d
 			p.Directory.AddDevice(engine.Device{ID: d.ID, ExtensionID: u.ID, Name: u.Name, EmergencyCallerID: d.EmergencyCallerID})
-			dev := astconf.Device{
-				ID: d.ID, Extension: u.Number, DisplayName: u.Name,
-				Password: p.devicePassword(d.ID), Transport: astconf.TransportUDP,
-				Codecs: []string{"ulaw", "alaw"}, EmergencyCallerID: d.EmergencyCallerID,
-			}
-			if d.WebRTC {
-				// What a browser offers: Opus, which Asterisk transcodes
-				// to the phones' G.711 with its Opus module.
-				dev.Transport, dev.WebRTC = astconf.TransportWS, true
-				dev.Codecs = []string{"opus", "ulaw", "alaw"}
-			}
-			cfg.Devices = append(cfg.Devices, dev)
+			cfg.Devices = append(cfg.Devices, p.deviceConfig(u, d))
 			hint.DeviceIDs = append(hint.DeviceIDs, d.ID)
+			if d.SRTP {
+				cfg.System.TLS.Enabled = true
+				cfg.System.TLSCertFile, cfg.System.TLSKeyFile = tlsCertPath, tlsKeyPath
+				// The test's certificate is its own authority.
+				cfg.System.TLSCAFile = tlsCertPath
+			}
 		}
 		if len(hint.DeviceIDs) > 0 {
 			cfg.Hints = append(cfg.Hints, hint)
@@ -494,6 +580,10 @@ func (p *PBX) StartEngine() {
 	}
 	port := newTracingPort(client, p.trace)
 	p.port = port
+	var directory engine.Directory = p.Directory
+	if p.setup.Resolve != nil {
+		directory = resolver{p.Directory, p.setup.Resolve}
+	}
 	var routing engine.RoutingSource
 	if p.routing != nil {
 		routing = engine.StaticRouting{R: p.routing}
@@ -501,7 +591,8 @@ func (p *PBX) StartEngine() {
 	eng, err := engine.New(engine.Config{
 		Routing:     routing,
 		Asterisk:    port,
-		Directory:   p.Directory,
+		Directory:   directory,
+		Route:       p.setup.Route,
 		Journal:     p.Journal,
 		Sink:        p.live,
 		Logger:      logger,
@@ -512,6 +603,10 @@ func (p *PBX) StartEngine() {
 		p.mu.Unlock()
 		p.t.Fatal(err)
 	}
+	// The mark comes before anything runs: an engine that connects before
+	// the test goroutine gets the processor back must not be missed
+	// (#190).
+	since := p.live.mark()
 	ctx, cancel := context.WithCancel(context.Background())
 	r := &engineRun{eng: eng, client: client, cancel: cancel, done: make(chan struct{})}
 	var wg sync.WaitGroup
@@ -531,7 +626,6 @@ func (p *PBX) StartEngine() {
 			p.t.Errorf("calls: the engine got these events twice:\n%s", strings.Join(twice, "\n"))
 		}
 	})
-	since := p.live.mark()
 	p.mu.Unlock()
 	p.t.Cleanup(p.StopEngine)
 
@@ -708,15 +802,11 @@ func (p *PBX) AddDevice(ctx context.Context, extensionID string, d Device) *phon
 	p.devices[d.ID] = d
 	p.Directory.AddDevice(engine.Device{ID: d.ID, ExtensionID: u.ID, Name: u.Name})
 	if _, err := p.Reconfigure(ctx, func(c *astconf.Config) {
-		c.Devices = append(c.Devices, astconf.Device{
-			ID: d.ID, Extension: u.Number, DisplayName: u.Name,
-			Password: p.devicePassword(d.ID), Transport: astconf.TransportUDP,
-			Codecs: []string{"ulaw", "alaw"}, EmergencyCallerID: d.EmergencyCallerID,
-		})
+		c.Devices = append(c.Devices, p.deviceConfig(Extension{ID: u.ID, Number: u.Number, Name: u.Name}, d))
 	}); err != nil {
 		p.t.Fatalf("calls: add device %s: %v", d.ID, err)
 	}
-	ph := p.Farm.Phone(astconf.DeviceEndpoint(d.ID), phonefarm.Password(p.devicePassword(d.ID)), phonefarm.DisplayName(u.Name))
+	ph := p.phone(Extension{ID: u.ID, Number: u.Number, Name: u.Name}, d)
 	p.phones[d.ID] = ph
 	if !d.Offline {
 		if err := ph.Register(ctx); err != nil {

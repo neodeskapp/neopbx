@@ -381,7 +381,14 @@ func load() (*Sandbox, error) {
 	if err := CheckNoDefaultRoute(string(routes)); err != nil {
 		return nil, fmt.Errorf("the test process: %w", err)
 	}
-	return &Sandbox{Docker: docker.New(socket), Network: network, Run: run, IP: ip, Image: Image()}, nil
+	// Without IPv6 in the container the file does not exist.
+	if routes6, err := os.ReadFile("/proc/net/ipv6_route"); err == nil {
+		if err := CheckNoDefaultRoute6(string(routes6)); err != nil {
+			return nil, fmt.Errorf("the test process: %w", err)
+		}
+	}
+	dc := docker.New(socket).OnlyNetwork(network)
+	return &Sandbox{Docker: dc, Network: network, Run: run, IP: ip, Image: Image()}, nil
 }
 
 // ownIP returns the first IPv4 address that is not a loopback address.

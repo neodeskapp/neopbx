@@ -151,6 +151,23 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
+        "name": "Phones script",
+        "permissions": [
+         "device.edit",
+         "server.config"
+        ],
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
         "name": "Identity script",
         "permissions": [
          "integration.edit",
@@ -176,11 +193,46 @@
         "revoked_at": "<time>",
         "user_id": "<id>",
         "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Restore script",
+        "permissions": [
+         "backup.restore",
+         "backup.run",
+         "backup.view"
+        ],
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_owner"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Backup script",
+        "permissions": [
+         "backup.run",
+         "backup.view"
+        ],
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_system_admin"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 5
+      "total": 8
      },
      "success": true
     }
@@ -285,6 +337,23 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
+        "name": "Phones script",
+        "permissions": [
+         "device.edit",
+         "server.config"
+        ],
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
         "name": "Identity script",
         "permissions": [
          "integration.edit",
@@ -310,11 +379,46 @@
         "revoked_at": "<time>",
         "user_id": "<id>",
         "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Restore script",
+        "permissions": [
+         "backup.restore",
+         "backup.run",
+         "backup.view"
+        ],
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_owner"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Backup script",
+        "permissions": [
+         "backup.run",
+         "backup.view"
+        ],
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_system_admin"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 6
+      "total": 9
      },
      "success": true
     }

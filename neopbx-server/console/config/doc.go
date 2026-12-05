@@ -73,8 +73,18 @@
 //	                                                 must see it under this path.
 //	NEOPBX_ASTERISK_CONTROL      /run/asterisk/...   Asterisk's control socket (asterisk.ctl). The server restarts
 //	                                                 Asterisk through it when a change needs a restart.
+//	NEOPBX_MEDIA_DIR             DATA_DIR/media      Folder of the installed sound packs, the prompts admins upload and
+//	                                                 music on hold. Asterisk plays from it, so it must read it under the
+//	                                                 same path, through its group (docs/prompts.md).
+//	NEOPBX_SOUND_PACKS_DIR       /usr/share/...      Folder of sound pack archives (*.tar.gz). At the start the server
+//	                                                 installs each into the media folder and removes older versions.
+//	                                                 Default /usr/share/neopbx/sounds, where the image keeps them.
 //	NEOPBX_SIP_PORT              5060                Port of SIP over UDP and TCP. Saved: sip.port.
 //	NEOPBX_SIP_TLS_PORT          5061                Port of SIP over TLS. Saved: sip.tls_port.
+//	NEOPBX_SIP_IPV6              off                 SIP and audio over IPv6 next to IPv4: on, off, or auto, which is
+//	                                                 on when the machine has a public IPv6 address (not a private
+//	                                                 fc00::/7 or link-local one). Asterisk then gets an IPv6
+//	                                                 transport per SIP listener; the NAT settings stay on IPv4.
 //	NEOPBX_RTP_PORT_START        10000               First UDP port for audio and video. Saved: rtp.port_start.
 //	NEOPBX_RTP_PORT_END          10999               Last UDP port for audio and video. Saved: rtp.port_end.
 //	NEOPBX_EXTERNAL_ADDRESS      (none)              Public IP address or host name that phones outside the local
@@ -133,6 +143,14 @@
 //	                                                 and an https:// address must name that host.
 //	NEOPBX_MAIL_SINK_DIR         (none)              For tests only: every mail is written as a JSON file into this
 //	                                                 folder instead of going to the mail server.
+//	NEOPBX_BACKUP_DIR            DATA_DIR/backups    Folder of the server's backups: the ones made in the console, by
+//	                                                 the schedule and by "neopbx-server backup", and uploads. An
+//	                                                 absolute path.
+//	NEOPBX_POSTGRES_BIN_DIR      (PATH)              Folder with pg_dump and psql, which back up and restore a
+//	                                                 PostgreSQL database. Their major version must be at least the
+//	                                                 server's. The Docker image has them; natively install the
+//	                                                 PostgreSQL client package.
+//	NEOPBX_BACKUP_UPLOAD_MAX_BYTES 21474836480       Largest backup file the console takes as an upload (20 GiB).
 //
 // A setting marked "Saved" can be saved in the console: the saved value
 // (a row of server_config under that key) wins over the variable. The

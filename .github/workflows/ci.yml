@@ -160,16 +160,27 @@ jobs:
         working-directory: neopbx-server
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
-      # The store, migration and housekeeping tests, and the start of the
-      # main package, run on both databases here; the go job runs them on
-      # SQLite only
+      # Backups of a PostgreSQL database need pg_dump and psql of the
+      # server's version: the ones of its image, on the host's network
+      - name: PostgreSQL client tools for the backup tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/pgbin"
+          for tool in pg_dump psql; do
+            printf '#!/bin/sh\nexec docker run --rm -i --network host -e PGPASSWORD -e PGCONNECT_TIMEOUT -e PGAPPNAME postgres:17-alpine %s "$@"\n' "$tool" >"$RUNNER_TEMP/pgbin/$tool"
+            chmod 755 "$RUNNER_TEMP/pgbin/$tool"
+          done
+          echo "NEOPBX_TEST_POSTGRES_BIN_DIR=$RUNNER_TEMP/pgbin" >>"$GITHUB_ENV"
+
+      # The store, migration, housekeeping and backup tests, and the start
+      # of the main package, run on both databases here; the go job runs
+      # them on SQLite only
       - name: Store tests on SQLite and PostgreSQL
         working-directory: neopbx-server
         env:
           NEOPBX_TEST_POSTGRES_DSN: postgres://neopbx:neopbx@127.0.0.1:5432/neopbx_test?sslmode=disable
         run: |
           set -o pipefail
-          go test -race -count=1 -v -run . ./console/store/... ./console/housekeeping/... ./console/ . 2>&1 | tee "$RUNNER_TEMP/store.log"
+          go test -race -count=1 -v -run . ./console/store/... ./console/housekeeping/... ./backup/... ./console/ . 2>&1 | tee "$RUNNER_TEMP/store.log"
           if grep -q -- "--- SKIP" "$RUNNER_TEMP/store.log"; then
             echo "A PostgreSQL test was skipped although the server runs"
             exit 1
@@ -563,6 +574,7 @@ jobs:
       - name: The scripts' tests
         run: |
           install/test/unit.sh
+          install/test/native-unit.sh
           install/test/remote-update.sh
 
       - name: The image builds the web app with the Node.js of .node-version
@@ -675,8 +687,106 @@ jobs:
           STACK_DB: ${{ matrix.db }}
         run: .github/test-stack/contract.sh all "$RUNNER_TEMP/bin"
 
+  # The native install from start to end on each supported system, in a
+  # container that boots systemd (install/test/native-container.sh): the
+  # server binary and the Asterisk tarball are built here as the publish
+  # workflows build them, plus a second server build for the update
+  native-install:
+    name: native install on ${{ matrix.system }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ['debian:12', 'debian:13', 'ubuntu:22.04', 'ubuntu:24.04']
+    permissions:
+      contents: read
+      packages: read
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - name: Name the builds
+        id: meta
+        run: |
+          . docker/asterisk/versions.env
+          {
+            echo "version=$(tr -d '[:space:]' < VERSION)"
+            echo "commit=$(git rev-parse --short=12 HEAD)"
+            echo "date=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
+            echo "ref=$(docker/asterisk/ref.sh)"
+            echo "asterisk=$ASTERISK_VERSION"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      # Read access to the layer caches the publish workflows keep
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build the Asterisk tarball
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: tarball
+          platforms: linux/amd64
+          outputs: type=local,dest=dist/first
+          build-args: |
+            RECIPE_REF=${{ steps.meta.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.meta.outputs.asterisk }}
+          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
+
+      - name: Build the server binary
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: binary
+          platforms: linux/amd64
+          outputs: type=local,dest=dist/bin-first
+          build-args: |
+            COMMIT=${{ steps.meta.outputs.commit }}
+            BUILD_DATE=${{ steps.meta.outputs.date }}
+          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx:buildcache-amd64
+
+      - name: Build a second server binary for the update
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: binary
+          platforms: linux/amd64
+          outputs: type=local,dest=dist/bin-second
+          build-args: |
+            COMMIT=${{ steps.meta.outputs.commit }}-second
+            BUILD_DATE=${{ steps.meta.outputs.date }}
+          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx:buildcache-amd64
+
+      - name: Lay the builds out as the installer takes them
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          f=neopbx-server-$VERSION-linux-amd64
+          mkdir -p dist/second
+          mv dist/bin-first/neopbx-server "dist/first/$f"
+          mv dist/bin-second/neopbx-server "dist/second/$f"
+          for d in first second; do
+            chmod 0755 "dist/$d/$f"
+            (cd "dist/$d" && sha256sum "$f" > "$f.sha256")
+          done
+          ls -l dist/first dist/second
+
+      - name: Install, sign in, update, roll back, stop the server, update Asterisk, uninstall, purge
+        run: install/test/native-container.sh "${{ matrix.system }}" dist/first dist/second
+
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

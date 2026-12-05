@@ -3,10 +3,14 @@
 # NeoPBX installer for Debian 12 and 13 and Ubuntu 22.04 and 24.04. It
 # checks the system, installs Docker from Docker's own repository when it is
 # missing (after asking), and hands over to neopbx-docker.sh, which installs
-# NeoPBX on Docker Compose into /opt/neopbx. docs/install.md describes it.
+# NeoPBX on Docker Compose into /opt/neopbx. With --native it hands over to
+# neopbx.sh instead, which installs the server and Asterisk as two systemd
+# units without Docker. docs/install.md describes both.
 #
 #   sudo bash install/install.sh --images-from DIR   images made by docker save
-#   sudo bash install/install.sh --pull              images from ghcr.io (private for now)
+#   sudo bash install/install.sh --pull              images from ghcr.io
+#   sudo bash install/install.sh --native --from DIR the server binary and the Asterisk tarball
+#   sudo bash install/install.sh --native --download the build of main neopbx.sh pins
 #   sudo bash install/install.sh --help
 #
 # NeoPBX has no release yet, so there is nothing to download and check here:
@@ -20,7 +24,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.36"
+VERSION="0.0.42"
 # The script's folder; the current one when it comes through a pipe
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd) || SCRIPT_DIR=$PWD
 
@@ -29,6 +33,7 @@ DOCKER_KEY_FINGERPRINT=9DC858229FC7DD38854AE2D88D81803C0EBFCD88
 
 MODE=release
 RELEASE=""
+NATIVE=false
 ASSUME_YES=false
 ANY_OS=false
 PASS=()
@@ -58,16 +63,22 @@ usage() {
 NeoPBX installer $VERSION
 
 Usage: sudo bash install.sh [--images-from DIR | --pull] [options]
+       sudo bash install.sh --native [--from DIR | --download] [options]
 
-Where the images come from:
+On Docker Compose, where the images come from:
   --images-from DIR   Load the server's and Asterisk's images from tarballs made by
                       docker save (*.tar, *.tar.gz) in DIR
-  --pull              Pull them from ghcr.io/neodeskapp. The packages are private until
-                      the first release: sign in first with docker login ghcr.io
+  --pull              Pull them from ghcr.io/neodeskapp
   --release VERSION   Install a release. There is none yet, so this is refused.
 
+Without Docker, two systemd units (--native), where the build comes from:
+  --from DIR          The server binary (neopbx-server-*-linux-ARCH) and the Asterisk
+                      tarball (neopbx-asterisk-*-linux-ARCH.tar.gz), each with its .sha256
+  --download          The build of main neopbx.sh pins, from ghcr.io, checked against
+                      the SHA-256 neopbx.sh names
+
 Options:
-  --dir DIR           Install folder (default /opt/neopbx)
+  --dir DIR           Install folder (default /opt/neopbx; Docker only)
   --no-setup          Leave the owner account to the console's first-run page
   --owner NAME        User name of the owner account (default owner)
   --timeout SECONDS   How long to wait for the containers to be healthy (default 240)
@@ -85,6 +96,13 @@ parse_args() {
 			shift
 			;;
 		--pull) MODE=pull PASS+=(--pull) ;;
+		--native) NATIVE=true ;;
+		--from)
+			MODE=from
+			PASS+=(--from "$(cd "${2:?--from needs a folder}" && pwd)")
+			shift
+			;;
+		--download) MODE=download PASS+=(--download) ;;
 		--release)
 			MODE=release
 			if [ $# -gt 1 ] && [ "${2#-}" = "$2" ]; then
@@ -107,6 +125,16 @@ parse_args() {
 		esac
 		shift
 	done
+	case "$NATIVE $MODE" in
+	"true images" | "true pull") die "--images-from and --pull are for the Docker install; with --native use --from or --download." ;;
+	"false from" | "false download") die "--from and --download go with --native." ;;
+	esac
+	if [ "$NATIVE" = true ]; then
+		local a
+		for a in "${PASS[@]}"; do
+			[ "$a" != --dir ] || die "--dir is for the Docker install; the native install has fixed folders."
+		done
+	fi
 }
 
 ask() {
@@ -149,10 +177,16 @@ install_release() {
 	# OPEN (#121): once a release and the release signing key exist, download
 	# the release's SHA256SUMS and SHA256SUMS.sig, check the signature with
 	# the public key in this script, check every downloaded file against
-	# SHA256SUMS, and pull the images by the digests the release names.
+	# SHA256SUMS, and pull the images or download the binaries by the
+	# digests the release names.
+	if [ "$NATIVE" = true ]; then
+		die "NeoPBX has no release yet, and no signing key to check one with, so this script cannot install ${RELEASE:-a release}." \
+			"To try NeoPBX now, install the build of main that neopbx.sh pins: --native --download," \
+			"or a server binary and an Asterisk tarball you have: --native --from DIR"
+	fi
 	die "NeoPBX has no release yet, and no signing key to check one with, so this script cannot install ${RELEASE:-a release}." \
 		"To try NeoPBX now, use images you have: --images-from DIR (tarballs made by docker save)," \
-		"or pull the builds of main from the private packages after docker login ghcr.io: --pull"
+		"or pull the builds of main from the registry: --pull"
 }
 
 apt_install() {
@@ -213,6 +247,19 @@ check_curl() {
 	apt_install ca-certificates curl
 }
 
+# check_native: what the native install needs besides curl: systemd as the
+# service manager and the tools neopbx.sh calls
+check_native() {
+	[ -d /run/systemd/system ] || die "This system does not run systemd, which the native install needs." \
+		"Use the Docker install: install.sh without --native"
+	local tool missing=()
+	for tool in systemctl journalctl tar gzip sha256sum setpriv useradd timeout; do
+		command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
+	done
+	[ ${#missing[@]} -eq 0 ] || die "The native install needs these commands, which are missing: ${missing[*]}."
+	ok "systemd $(systemctl --version | awk 'NR == 1 {print $2}')"
+}
+
 main() {
 	parse_args "$@"
 	say "${BOLD}NeoPBX installer $VERSION${NC}"
@@ -222,6 +269,12 @@ main() {
 	[ "$(id -u)" = 0 ] || die "Run the installer as root: sudo bash $0 $*"
 	check_os /etc/os-release
 	check_curl
+	if [ "$NATIVE" = true ]; then
+		[ -f "$SCRIPT_DIR/neopbx.sh" ] || die "neopbx.sh is not next to this script." \
+			"Run it from a checkout of github.com/neodeskapp/neopbx: sudo bash install/install.sh --native ..."
+		check_native
+		exec bash "$SCRIPT_DIR/neopbx.sh" install "${PASS[@]}"
+	fi
 	check_docker
 	local manager="$SCRIPT_DIR/neopbx-docker.sh"
 	if [ ! -f "$manager" ] || [ ! -f "$SCRIPT_DIR/compose.yml" ]; then

@@ -2,7 +2,9 @@ package kit
 
 import (
 	"fmt"
+	"mime"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 
@@ -22,6 +24,10 @@ type Route struct {
 	// Permissions are what the route's permission guards ask for, in
 	// their order.
 	Permissions []string
+	// Uploads are the media types of a body that is not JSON the route
+	// takes (TakesUpload, and multipart/form-data for Upload); the
+	// pipeline lets them past its JSON rule.
+	Uploads []string
 }
 
 // Router is the server's route table, on http.ServeMux: patterns match
@@ -76,11 +82,16 @@ func (rt *Router) Handle(method, pattern string, h http.Handler, mw ...Middlewar
 	if !strings.HasPrefix(pattern, "/") {
 		panic(fmt.Sprintf("kit: route %q must start with /", pattern))
 	}
-	var needs []string
+	var needs, uploads []string
 	for i := len(mw) - 1; i >= 0; i-- {
 		h = mw[i](h)
-		if g, ok := h.(*permissionGuard); ok {
+		switch g := h.(type) {
+		case *permissionGuard:
 			needs = append([]string{g.need}, needs...)
+		case *uploadMark:
+			uploads = append(uploads, g.types...)
+		case *uploadGuard:
+			uploads = append(uploads, "multipart/form-data")
 		}
 	}
 	full := method + " " + pattern
@@ -88,7 +99,7 @@ func (rt *Router) Handle(method, pattern string, h http.Handler, mw ...Middlewar
 		metrics.SetRoute(r.Context(), pattern)
 		h.ServeHTTP(w, r)
 	}))
-	rt.routes = append(rt.routes, Route{Method: method, Path: pattern, Permissions: needs})
+	rt.routes = append(rt.routes, Route{Method: method, Path: pattern, Permissions: needs, Uploads: uploads})
 }
 
 // Routes lists the routes, sorted by path and method.
@@ -158,4 +169,33 @@ func (rt *Router) Serve(w http.ResponseWriter, r *http.Request) bool {
 	}
 	FailCode(w, r, http.StatusMethodNotAllowed, text(r, "api_errors.method_not_allowed", "This address does not take that method."), "method_not_allowed")
 	return true
+}
+
+// uploadMark is what TakesUpload puts in front of a route.
+type uploadMark struct {
+	http.Handler
+	types []string
+}
+
+// TakesUpload marks a route that takes a file as its body in one of the
+// media types (application/x-tar), which the pipeline's JSON rule then
+// lets through. The route reads the body itself, under its own limit.
+func TakesUpload(mediaTypes ...string) Middleware {
+	return func(next http.Handler) http.Handler {
+		return &uploadMark{Handler: next, types: mediaTypes}
+	}
+}
+
+// TakesUploadOf reports whether the route that answers r takes a body of
+// r's media type as an upload.
+func (rt *Router) TakesUploadOf(r *http.Request) bool {
+	route, ok := rt.Find(r)
+	if !ok || len(route.Uploads) == 0 {
+		return false
+	}
+	mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil {
+		return false
+	}
+	return slices.Contains(route.Uploads, mt)
 }
