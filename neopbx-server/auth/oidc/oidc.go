@@ -98,7 +98,20 @@ func Discover(ctx context.Context, client *http.Client, issuer string) (Metadata
 	if m.AuthorizationEndpoint == "" || m.TokenEndpoint == "" || m.JWKSURI == "" {
 		return Metadata{}, fmt.Errorf("%w: the discovery document lacks an endpoint", ErrProvider)
 	}
+	// The browser is sent to the authorization and sign-out endpoints, so a
+	// javascript: or data: address from the provider must never pass
+	for _, e := range []string{m.AuthorizationEndpoint, m.TokenEndpoint, m.UserinfoEndpoint, m.JWKSURI, m.EndSessionEndpoint} {
+		if e != "" && !webURL(e) {
+			return Metadata{}, fmt.Errorf("%w: the discovery document names an endpoint that is no http or https address", ErrProvider)
+		}
+	}
 	return m, nil
+}
+
+// webURL reports whether s is an absolute http or https address with a host.
+func webURL(s string) bool {
+	u, err := url.Parse(s)
+	return err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != ""
 }
 
 func getJSON(ctx context.Context, client *http.Client, u, bearer string, v any) error {
