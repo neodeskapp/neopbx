@@ -87,6 +87,14 @@ The names the call engine relies on (decision P8):
   loopback address. Other devices can use SDES-SRTP, but only over TLS, because the keys travel in
   the SDP.
 - A device holds one registration by default; a newer one replaces it.
+- The TLS transport speaks TLS 1.2 (`method = tlsv1_2`), as server for phones and as client towards
+  providers. Without a method pjproject would speak TLS 1.0 only. Asterisk has no option for a
+  range of versions, so TLS 1.3 is not offered.
+- Asterisk checks the certificate of every server it connects to over TLS (`verify_server = yes`):
+  it must chain to a trusted authority and name the host the trunk connects to. The trusted list is
+  `System.TLSCAFile`, else the system's `/etc/ssl/certs/ca-certificates.crt`. This covers every
+  connection Asterisk opens on the TLS transport, also one to a device; a TLS phone keeps its own
+  connection open with its registration, so Asterisk reaches it without opening a new one.
 - Trunks are found only by address (`identify_by = ip`, with an identify section for the host and
   any extra addresses) or, for registration trunks, by the line parameter in the contact. A From
   header that names a trunk is not enough, so nobody can call in as a trunk. Registration trunks

@@ -82,13 +82,13 @@ type peer struct {
 }
 
 // startPeer runs sippeer with args in a new container at ip on the network.
-// files, when set, is mounted read-only at /peer/files.
+// files, when set, is mounted read-only at /files.
 func startPeer(t *testing.T, image, name, peerDir string, n testNetwork, ip netip.Addr, files string, args ...string) *peer {
 	t.Helper()
 	run := []string{"run", "-d", "--name", name, "--network", n.name, "--ip", ip.String(),
 		"--user", "65534:65534", "-v", peerDir + ":/peer:ro"}
 	if files != "" {
-		run = append(run, "-v", files+":/peer/files:ro")
+		run = append(run, "-v", files+":/files:ro")
 	}
 	run = append(run, "--entrypoint", "/peer/sippeer", image)
 	run = append(run, args...)

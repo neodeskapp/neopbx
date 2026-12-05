@@ -49,6 +49,11 @@ const (
 	MailboxContext = "neopbx"
 )
 
+// DefaultCAFile is the system's list of certificate authorities on Debian
+// and Ubuntu, in the Asterisk image too. The TLS transport trusts it when
+// System.TLSCAFile is empty.
+const DefaultCAFile = "/etc/ssl/certs/ca-certificates.crt"
+
 // DeviceEndpoint returns the PJSIP endpoint, aor and auth name of a device.
 // It is also the SIP user name the device registers with.
 func DeviceEndpoint(id string) string { return "dev-" + id }
@@ -121,7 +126,9 @@ type System struct {
 	ExternalAddress string
 	LocalNetworks   []string
 
-	// TLS certificate files for the TLS transport. CAFile is optional.
+	// TLS certificate files for the TLS transport. TLSCAFile lists the
+	// certificate authorities Asterisk trusts when it connects to a server
+	// over TLS, a trunk's provider above all; empty means DefaultCAFile.
 	TLSCertFile string
 	TLSKeyFile  string
 	TLSCAFile   string

@@ -58,3 +58,57 @@ func TestMessagesNeverReachTheCallDialplan(t *testing.T) {
 		}
 	}
 }
+
+// sectionOptions returns the options of the first section with the name,
+// as name to values.
+func sectionOptions(t *testing.T, file []byte, name string) map[string][]string {
+	t.Helper()
+	var out map[string][]string
+	section := ""
+	for _, l := range parseConf(t, file) {
+		if l.Name == "[]" {
+			if out != nil && section == name {
+				break
+			}
+			section = l.Section
+			if section == name {
+				out = map[string][]string{}
+			}
+			continue
+		}
+		if out != nil && section == name {
+			out[l.Name] = append(out[l.Name], l.Value)
+		}
+	}
+	return out
+}
+
+// TestTLSTransportSpeaksTLS12AndVerifiesServers checks #58 and #59: the
+// TLS transport names TLS 1.2 (pjproject's default is TLS 1.0 only),
+// checks the certificate of every server it connects to, and always has a
+// list of certificate authorities.
+func TestTLSTransportSpeaksTLS12AndVerifiesServers(t *testing.T) {
+	for _, tc := range []struct {
+		name, caFile, want string
+	}{
+		{"system list", "", DefaultCAFile},
+		{"own list", "/etc/neopbx/tls/ca.pem", "/etc/neopbx/tls/ca.pem"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			files := renderSample(t, func(c *Config) { c.System.TLSCAFile = tc.caFile })
+			o := sectionOptions(t, files[FilePJSIPTransport], TransportName(TransportTLS))
+			if o == nil {
+				t.Fatal("no TLS transport")
+			}
+			for opt, want := range map[string]string{
+				"method":        "tlsv1_2",
+				"verify_server": "yes",
+				"ca_list_file":  tc.want,
+			} {
+				if v := o[opt]; len(v) != 1 || v[0] != want {
+					t.Errorf("%s = %v, want %s", opt, v, want)
+				}
+			}
+		})
+	}
+}

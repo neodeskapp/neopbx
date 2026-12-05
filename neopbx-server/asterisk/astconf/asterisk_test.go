@@ -20,6 +20,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/binary"
@@ -174,7 +175,7 @@ func TestRealAsterisk(t *testing.T) {
 	netB := newTestNetwork(t, name+"-b")
 	netC := newTestNetwork(t, name+"-c")
 	astA, astB, astC := netA.host(10), netB.host(10), netC.host(10)
-	provA, provB, phoneIP := netA.host(20), netB.host(20), netC.host(20)
+	provA, provA2, provB, phoneIP := netA.host(20), netA.host(21), netB.host(20), netC.host(20)
 
 	cfg := sampleConfig()
 	cfg.System.Directories = Directories{}
@@ -184,13 +185,19 @@ func TestRealAsterisk(t *testing.T) {
 		tr := &cfg.Trunks[i]
 		switch tr.ID {
 		case "t1":
-			tr.Host, tr.Port, tr.Transport = provA.String(), 5098, TransportUDP
+			// TLS to a provider whose certificate the test's CA signed.
+			tr.Host, tr.Port, tr.Transport = provA.String(), 5061, TransportTLS
 		case "t2":
 			tr.Host, tr.Port, tr.Transport, tr.Match = provB.String(), 5099, TransportUDP, nil
 		}
 	}
+	// t3 is TLS to a server with a self-signed certificate for another
+	// name: someone posing as a provider. Asterisk must not talk to it.
+	cfg.Trunks = append(cfg.Trunks, Trunk{ID: "t3", Mode: TrunkAddress, Host: provA2.String(), Port: 5061,
+		Transport: TransportTLS, Codecs: []string{"alaw"}})
 	cfg.Emergency.TrunkID = "t2"
 	cfg.InboundFallback.TrunkID = "t2"
+	cfg.System.TLSCAFile = "/etc/neopbx/tls/ca.pem"
 	// ARI is reached from the host on the container's address on network a.
 	cfg.System.HTTP.Address = astA.String()
 	files, err := Render(cfg)
@@ -199,15 +206,24 @@ func TestRealAsterisk(t *testing.T) {
 	}
 
 	peerDir := buildPeer(t)
-	providerA := startPeer(t, image, name+"-prov-a", peerDir, netA, provA, "", "udp", "0.0.0.0:5098")
+	ca := newTestCA(t)
+	certs := t.TempDir()
+	writeServerCert(t, filepath.Join(certs, "a"), &ca, provA, "provider-a")
+	writeServerCert(t, filepath.Join(certs, "a2"), nil, netip.Addr{}, "attacker.invalid")
+	providerA := startPeer(t, image, name+"-prov-a", peerDir, netA, provA, filepath.Join(certs, "a"),
+		"tls", "0.0.0.0:5061", "/files/cert.pem", "/files/key.pem")
+	providerA2 := startPeer(t, image, name+"-prov-a2", peerDir, netA, provA2, filepath.Join(certs, "a2"),
+		"tls", "0.0.0.0:5061", "/files/cert.pem", "/files/key.pem")
 	providerB := startPeer(t, image, name+"-prov-b", peerDir, netB, provB, "", "udp", "0.0.0.0:5099")
 	phone := startPeer(t, image, name+"-phone", peerDir, netC, phoneIP, "", "udp", "0.0.0.0:5060")
-	_, _ = providerA, phone
 
 	etc := t.TempDir()
 	tlsDir := t.TempDir()
 	moh := t.TempDir()
 	writeSelfSignedCert(t, tlsDir)
+	if err := os.WriteFile(filepath.Join(tlsDir, "ca.pem"), ca.pem, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	// A class without files does not load, so each folder gets a short
 	// silence.
 	for _, class := range []string{"default", "jazz"} {
@@ -304,7 +320,7 @@ func TestRealAsterisk(t *testing.T) {
 	mustContain(t, "transports", c.cli("pjsip show transports"),
 		"transport-udp", "transport-tcp", "transport-tls", "transport-ws")
 	mustContain(t, "endpoints", c.cli("pjsip show endpoints"),
-		"dev-d1a2", "dev-d2b3", "dev-w9c8", "trk-t1", "trk-t2")
+		"dev-d1a2", "dev-d2b3", "dev-w9c8", "trk-t1", "trk-t2", "trk-t3")
 	mustContain(t, "registrations", c.cli("pjsip show registrations"), "trk-t1")
 	mustContain(t, "identifies", c.cli("pjsip show identifies"), "trk-t1", "trk-t2")
 	mustContain(t, "endpoint dev-w9c8", c.cli("pjsip show endpoint dev-w9c8"),
@@ -329,6 +345,36 @@ func TestRealAsterisk(t *testing.T) {
 	}
 	mustContain(t, "rtp", c.cli("rtp show settings"), "10000", "10999")
 	mustContain(t, "cdr", c.cli("cdr show status"), "Logging:", "Disabled")
+
+	// TLS (#58): the listener speaks TLS 1.2 and refuses older versions.
+	tlsAddr := netip.AddrPortFrom(astA, 5061).String()
+	if err := tlsHandshake(tlsAddr, tls.VersionTLS12); err != nil {
+		t.Errorf("TLS 1.2 to Asterisk: %v", err)
+	}
+	for _, v := range []uint16{tls.VersionTLS10, tls.VersionTLS11} {
+		if err := tlsHandshake(tlsAddr, v); err == nil {
+			t.Errorf("Asterisk accepted TLS version %x", v)
+		}
+	}
+	// Outbound (#58, #59): the registration reaches the provider whose
+	// certificate the CA signed, over TLS 1.2. The server with the
+	// self-signed certificate gets a handshake and not a single request.
+	if !waitFor(15*time.Second, func() bool { return len(providerA.lines("REQ REGISTER")) > 0 }) {
+		t.Errorf("no REGISTER reached the TLS provider:\n%s", providerA.output())
+	}
+	if v := providerA.lines("TLS "); len(v) == 0 || v[0] != "TLS 303" {
+		t.Errorf("TLS to the provider: %v, want TLS 1.2 (303)", v)
+	}
+	c.cli("pjsip qualify trk-t3")
+	if !waitFor(15*time.Second, func() bool {
+		return len(providerA2.lines("TLS")) > 0 || len(providerA2.lines("CLOSED")) > 0
+	}) {
+		t.Errorf("Asterisk never connected to the server with the self-signed certificate:\n%s", providerA2.output())
+	}
+	time.Sleep(2 * time.Second)
+	if r := providerA2.lines("REQ "); len(r) > 0 {
+		t.Errorf("Asterisk sent requests to a server whose certificate it cannot verify: %v", r)
+	}
 
 	// The failsafe: Stasis fails (no application is connected), so 110 from
 	// a device goes out through the emergency trunk with the emergency
