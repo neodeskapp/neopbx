@@ -12,6 +12,7 @@ image is built from the same tarball.
 | Asterisk 24.0.0 | `versions.env`: URL and SHA-256 of the release tarball | SHA-256, and the release signature against the Asterisk Development Team key in `keys/asterisk-release-key.asc` (fingerprint `F2FC93DB7587BD1FB49E045A5D984BE337191CE7`) |
 | pjproject 2.17 | the version the release names in `third-party/versions.mak`; URL and SHA-256 in `versions.env` | SHA-256 (Asterisk's own check is MD5 only) |
 | libsrtp 2.8.1 | URL and SHA-256 in `versions.env` | SHA-256 |
+| libtiff | Ubuntu 22.04 source version and SHA-256 of each file in `versions.env` | SHA-256 |
 | Opus codec module | commit of traud/asterisk-opus and the SHA-256 of both files | SHA-256 |
 | Build system | `ubuntu:22.04` by digest in the `Dockerfile` | Docker |
 | Build packages | Ubuntu archive snapshot `20261201T000000Z` in `packages.sh` | apt's signature check |
@@ -53,29 +54,44 @@ Build times of a cold build (no layer cache), tarball and image:
 With the layer cache a change to the module list rebuilds only the compile step. A change to a
 test or to the docs rebuilds nothing.
 
+## Checking reproducibility
+
+Run `docker/asterisk/test/repro.sh` to build the native-architecture tarball twice with the
+layer cache disabled and compare the compressed files byte for byte. It takes about 14 minutes
+on a 12-core amd64 build machine. On a difference the script reports both SHA-256 values,
+changed files in the extracted trees and changes to the archive entries. This is a manual check.
+
+The build uses fixed source paths, a fixed build time and sorted tar entries. Asterisk's XML
+generator also sorts its C, C++ and XML inputs. The local and GitHub builds had different orders
+in both copies of `core-en_US.xml` when the generator used the filesystem's directory order.
+
 ## The steps of the build
 
 1. `packages.sh` installs the build packages from the archive snapshot.
 2. `fetch.sh` downloads and checks the sources.
-3. `build.sh` builds libsrtp against OpenSSL, configures Asterisk with bundled pjproject, turns
-   every module off in menuselect and then turns on exactly the ones in `modules.txt`. It turns
+3. `build.sh` builds libsrtp against OpenSSL and rebuilds Ubuntu's patched libtiff with JBIG
+   disabled. It configures Asterisk with bundled pjproject, turns every module off in menuselect and then turns on exactly the ones in `modules.txt`. It turns
    `BUILD_NATIVE` off so the code runs on every CPU of the architecture. It stops when menuselect
    cannot build a listed module (a missing dependency) and when the installed modules differ from
    the list in either direction.
 4. `bundle.sh` copies every shared library the tree needs, except glibc's own, into `lib/deps`,
    sets an `$ORIGIN`-relative RPATH on every binary, strips debug information and checks that every
-   library resolves inside the tree or to glibc. It collects each library's licence file.
+   library resolves inside the tree or to glibc. It checks that the rebuilt libtiff is present and
+   defines the `LIBTIFF_4.0` symbol versions Ubuntu's libspandsp asks for, and that no libjbig is
+   bundled. It collects each library's licence file.
 5. `pack.sh` writes `buildinfo.txt` and packs the tarball.
 
 ## The tarball
 
 ```
 /opt/neopbx/asterisk/
-  sbin/asterisk, rasterisk, astgenkey
+  sbin/asterisk                     launcher used on the host and in the image
+  sbin/asterisk.bin, rasterisk, astgenkey
   lib/libasteriskssl.so.1, libasteriskpj.so.2
   lib/asterisk/modules/*.so          exactly the modules in modules.txt
   lib/deps/*.so*                     the libraries Asterisk needs, except glibc
   share/asterisk/                    documentation, static-http, rest-api (read-only)
+  share/neopbx/openssl.cnf            OpenSSL configuration for Asterisk
   share/neopbx/modules.txt           the module list
   share/neopbx/buildinfo.txt         pins, recipe ref, architecture
   share/neopbx/libraries.txt         each bundled library with its package and version
@@ -105,10 +121,16 @@ The tarball holds no sounds and no music on hold. NeoPBX renders its own prompts
 its data folder; ARI plays a file by absolute path, so `astdatadir` can stay at its default.
 
 The tarball carries its own OpenSSL (Ubuntu 22.04's 3.0.2 with Ubuntu's fixes up to the snapshot
-date) and the other libraries listed in `libraries.txt`. A security fix in one of them reaches
-NeoPBX by moving `SNAPSHOT` in `packages.sh` forward, which gives a new recipe ref. For TLS to
-trunks NeoPBX names the CA file itself (`ca_list_file=/etc/ssl/certs/ca-certificates.crt`), because
-the bundled OpenSSL looks for its default store under `/usr/lib/ssl`, which a slim system may lack.
+date) and the other libraries listed in `libraries.txt`. `sbin/asterisk` is a launcher: it
+resolves its own path, sets `OPENSSL_CONF` and `OPENSSL_MODULES` inside the unpacked tree, so the
+settings follow the tarball if it moves, and starts `sbin/asterisk.bin`. The image's entrypoint
+and health check use it, `rasterisk` links to it, and the native install's service unit must
+start Asterisk through it too; `asterisk.bin` started directly reads the host's `openssl.cnf`.
+The config enables the built-in default provider and sets TLS 1.2 as the lowest TLS version
+(`MinProtocol`). The modules directory is empty. A PJSIP transport with `method = sslv23` takes
+TLS 1.2 and 1.3 and refuses 1.0 and 1.1. A transport without `method` still speaks only TLS 1.0
+(#58). For TLS to trunks NeoPBX still names the system CA file explicitly
+(`ca_list_file=/etc/ssl/certs/ca-certificates.crt`).
 
 ## The image
 
@@ -142,10 +164,19 @@ in `test/etc` and a `modules.conf` that loads exactly the listed modules (`autol
 - `core show version` names the pinned version.
 - Every module of the list is running, and no other module is loaded.
 - The module loader reported no declined or failed module, and Asterisk logged no error.
+- SpanDSP registers T.38 and G.711 fax capabilities.
 - ulaw, alaw, g722, gsm and opus translate to and from signed linear audio.
 - ARI answers `GET /ari/asterisk/info` for its user with the pinned version, and refuses a wrong
   password.
-- The PJSIP transports for UDP, TCP and WebSocket exist, and UDP and TCP port 5060 are bound.
+- The PJSIP transports for UDP, TCP, TLS and WebSocket exist. UDP and TCP port 5060 and TCP
+  port 5061 are bound.
+
+The distro check installs a host `/usr/lib/ssl/openssl.cnf` with diagnostics enabled, a TLS option
+the bundled OpenSSL does not recognise and only the null provider active. The distro and image
+checks use the host's `openssl s_client` against the test transport (`method = sslv23`): TLS 1.2
+and 1.3 handshakes complete and verify a freshly generated test certificate, and TLS 1.0 and 1.1
+get the server's protocol version alert. Install the `openssl` command on the machine that runs
+the checks.
 
 The files in `test/etc` are also the list of configuration files NeoPBX has to write so that every
 module loads without errors: `asterisk.conf`, `modules.conf`, `logger.conf`, `http.conf`,
@@ -161,9 +192,10 @@ module loads without errors: `asterisk.conf`, `modules.conf`, `logger.conf`, `ht
 `.github/workflows/asterisk-build.yml` runs on pushes to main that change `docker/asterisk/**` and
 by hand (`gh workflow run asterisk-build.yml --ref <branch>`). For amd64 (`ubuntu-24.04`) and arm64
 (`ubuntu-24.04-arm`) it builds the tarball, runs the distribution check, builds and smoke-tests the
-image, then pushes the image by digest. A last job tags the multi-arch image with the ref. The
-tarballs and the source archives are workflow artifacts. Layer caches are kept in the same package
-under the tags `buildcache-amd64` and `buildcache-arm64`. Nothing is tagged `latest`.
+image. Every run uploads the tarballs and source archives as workflow artifacts. Runs on main
+also push the images by digest and tag the multi-arch image with the ref. They write the layer
+cache in the same package under `buildcache-amd64` and `buildcache-arm64`. Runs on other refs
+can read those caches. Nothing is tagged `latest`.
 
 The `asterisk` job in `ci.yml` runs on pull requests that change the recipe, and on every nightly
 and manual run: it builds amd64 with the registry layer cache, runs the distribution check and
@@ -305,14 +337,100 @@ turns AMI off (`manager.conf`: `enabled = no`) because nothing needs it, and tur
 | `format_mp3` | An addon with a licence problem. |
 | The Asterisk sound and music packages | NeoPBX renders its own prompts; the packages would be downloaded at install time. |
 
-## Licences
+## Licences of the bundled libraries
 
-Asterisk is GPL-2.0. The tarball and the image carry Asterisk's licence, pjproject's, the Opus
-module's note and the copyright file of every bundled library under `share/licenses/`. NeoPBX talks
-to Asterisk only over its network interfaces, so the NeoPBX server stays a separate program. The
-GPL asks that whoever receives the binaries can get the corresponding source; the workflow keeps
-the source archives of each build as an artifact, and the bundled Ubuntu libraries' sources are on
-the Ubuntu snapshot named above.
+The tarball and image carry the notices for Asterisk and its bundled components under
+`share/licenses/`. The full shared library inventory is in `share/neopbx/libraries.txt`. The
+Asterisk build workflow keeps the Asterisk, pjproject, libsrtp, libtiff and Opus module source
+files as a workflow artifact, which GitHub deletes after 90 days. Ubuntu supplies the other
+library sources in the pinned snapshot. Nothing that ships with the binaries offers that source
+yet, and the image's Debian packages have no source note; #28 tracks both. NeoPBX runs Asterisk
+as a separate program and uses its network interfaces.
+
+The bundled libraries under the GPL or LGPL are spandsp and libxcrypt (LGPL-2.1), and libgcc_s
+and libstdc++ (GPL-3.0-or-later with the GCC Runtime Library Exception, which allows linking
+them into programs under other licences). Each of them still requires its own source to be
+available to whoever receives the binary. The licence notes in `share/licenses/` are Debian's
+copyright files for the whole source package, so some name other licences for parts the tarball
+does not contain.
+
+Asterisk is GPL-2.0-only. Its `LICENSE` says: "Specific permission is also granted to link
+Asterisk with OpenSSL, OpenH323 UniMRCP, and/or the UW IMAP Toolkit and distribute the resulting
+binary files." Sangoma grants it for Asterisk's own code. OpenSSL 3.0.2 is Apache-2.0. The FSF
+lists Apache-2.0 as compatible with GPLv3 and incompatible with GPLv2 without an additional
+permission. GPLv2 section 3 excludes certain system components from corresponding source unless
+the component accompanies the executable. The tarball supplies its own OpenSSL, so this build
+looks to the explicit linking grants. Sources: [Asterisk licence](https://github.com/asterisk/asterisk/blob/24.0.0/LICENSE),
+[OpenSSL licence](https://github.com/openssl/openssl/blob/openssl-3.0.2/LICENSE.txt),
+[FSF licence list](https://www.gnu.org/licenses/license-list.html#apache2),
+[GPLv2 section 3](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html#section3).
+
+Teluu offers pjproject under GPL-2.0-or-later or a separately negotiated licence. The 2.17 source
+has GPLv2 in `COPYING` and GPL-2.0-or-later in the OpenSSL backend's source header. Teluu's
+licence page adds: "As a special exception to GPL, the author of the SOFTWARE gives permission to
+link the SOFTWARE with Open Source Third Party Software in the following section, and distribute
+the linked combinations." Its third-party list names OpenSSL and says the OpenSSL licence is
+"deemed to be incompatible with GPL (hence we give explicit permission to link with it)". The
+exception is published only on docs.pjsip.org: the 2.17 source tarball does not contain it, and
+its `README.md` links to the licence page. The tarball therefore carries the exception's text and
+both addresses in `share/licenses/pjproject/README`. Choosing GPLv3 for pjproject alone would
+still leave Asterisk's GPL-2.0-only terms to satisfy. Whether the published grant covers this
+repackaged combination is a judgement for the owner or counsel before public distribution.
+Sources: [pjproject 2.17 source header](https://github.com/pjsip/pjproject/blob/2.17/pjlib/src/pj/ssl_sock_ossl.c),
+[Teluu's special exception](https://docs.pjsip.org/en/latest/overview/license_pjsip.html#special-exception),
+[Teluu's OpenSSL entry](https://docs.pjsip.org/en/latest/overview/license_3rd_party.html#openssl),
+[Teluu's dual licence](https://www.pjsip.org/licensing.htm).
+
+Asterisk 24's bundled build passes `--with-ssl` to pjproject when Asterisk finds OpenSSL and
+links the pjproject objects into `libasteriskpj.so.2`. Sangoma's FreePBX 17
+`asterisk22-core` binary package (22.12.0-1.sng12, amd64) also includes `libasteriskpj.so.2`
+with `DT_NEEDED` entries for `libssl.so.3` and `libcrypto.so.3`. That package uses the system
+copies. It shows how Sangoma builds its package. The licences and grants above govern this
+bundle. Sources: [Asterisk configure logic](https://github.com/asterisk/asterisk/blob/24.0.0/third-party/pjproject/configure.m4),
+[Asterisk link rule](https://github.com/asterisk/asterisk/blob/24.0.0/main/Makefile),
+[Sangoma package inspected](https://deb.freepbx.org/freepbx17-prod/pool/main/a/asterisk22-core/asterisk22-core_22.12.0-1.sng12_amd64.deb).
+
+### A GnuTLS build trial
+
+The trial installed Ubuntu's `libgnutls28-dev` and passed
+`PJPROJECT_CONFIGURE_OPTS=--with-gnutls=/usr` to Asterisk's configure. The stock link rule
+failed with undefined GnuTLS symbols. Replacing `$(OPENSSL_LIB)` with `-lgnutls` in the Linux
+`libasteriskpj` link rule produced a working build. The resulting `libasteriskpj.so.2`
+required GnuTLS. Asterisk's HTTP, DTLS and SRTP code still used OpenSSL. The tarball gained
+nine shared libraries. Sources: [pjproject 2.17 configure](https://github.com/pjsip/pjproject/blob/2.17/aconfigure.ac),
+[Asterisk DTLS code](https://github.com/asterisk/asterisk/blob/24.0.0/res/res_rtp_asterisk.c).
+
+The trial booted with all 120 modules and bound the SIP TLS port, but the TLS 1.2 client
+received an unexpected EOF. A SIP INVITE over WebSocket returned 200 OK. The call's DTLS 1.2
+handshake negotiated `SRTP_AES128_CM_SHA1_80`. Asterisk also rejected SHA-256 and SHA-512/256
+SIP digest configuration. The same TLS, WebSocket, DTLS and digest checks passed with the
+OpenSSL backend. pjproject 2.17 enables those two digest algorithms only with its OpenSSL
+backend. [pjproject 2.17 digest implementation](https://github.com/pjsip/pjproject/blob/2.17/pjsip/src/pjsip/sip_auth_client.c)
+
+The recipe keeps pjproject on OpenSSL. Switching to GnuTLS would need fixes for SIP TLS and
+both SHA digest algorithms, plus the extra runtime libraries. Linking against the host's
+OpenSSL would give up control of the library version and require checks against each supported
+system version. Teluu also offers a negotiated licence if the owner needs terms beyond the
+published grant. [Teluu alternative licence](https://docs.pjsip.org/en/latest/overview/license_pjsip.html#alternative-license)
+
+### Fax and Opus
+
+SpanDSP (LGPL-2.1-only) uses G3/G4 TIFF fax pages. The build recompiles Ubuntu's patched libtiff
+with JBIG support disabled and Ubuntu's symbol version script, using the compiler's defaults
+instead of Ubuntu's package build flags. This removes GPL-2.0-or-later libjbig from the tarball.
+The build checks the library dependencies and the runtime check verifies that both fax modules
+load and SpanDSP reports T.38 and G.711. libtiff uses the libtiff licence. libsrtp uses BSD-3-Clause.
+
+The two files used from traud/asterisk-opus carry GPL notices. The codec (Copyright 2014 Lorenzo
+Miniero) says it is "distributed under the terms of the GNU General Public License Version 2. See
+the LICENSE file at the top of the source tree." That is Asterisk's standard module header. In
+the traud/asterisk-opus tree, the file at the top is the plain GPLv2 text without an OpenSSL
+grant. In Asterisk's own tree it would be Asterisk's `LICENSE` with the grant. Which tree the
+author meant is a judgement call that the files do not settle. The module links libopus
+(BSD-3-Clause) and runs inside the Asterisk process, which links OpenSSL. The owner or counsel
+should confirm the distribution terms for that combination. Sources: [Codec source](https://github.com/traud/asterisk-opus/blob/a959f072d3f364be983dd27e6e250b038aaef747/codecs/codec_opus_open_source.c),
+[Sample header](https://github.com/traud/asterisk-opus/blob/a959f072d3f364be983dd27e6e250b038aaef747/codecs/ex_opus.h),
+[Opus module licence](https://github.com/traud/asterisk-opus/blob/a959f072d3f364be983dd27e6e250b038aaef747/LICENSE).
 
 ## Changing the recipe
 
@@ -320,7 +438,8 @@ the Ubuntu snapshot named above.
   names a new pjproject in `third-party/versions.mak`, and `SOURCE_DATE_EPOCH`.
 - Another module: add it to `modules.txt` with its reason in the tables above. The build fails if
   menuselect cannot build it; the tests fail if it does not load with the test configuration.
-- Library security fixes: move `SNAPSHOT` in `packages.sh` forward.
+- Library security fixes: move `SNAPSHOT` in `packages.sh` forward. To update libtiff, also update
+  its version and source checksums in `versions.env`.
 
 Each of these changes the recipe ref, so the build workflow publishes a new image on the next push
 to main.

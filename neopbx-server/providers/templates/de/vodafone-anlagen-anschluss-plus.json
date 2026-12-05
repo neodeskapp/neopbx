@@ -1,0 +1,209 @@
+{
+  "format": 1,
+  "id": "vodafone-anlagen-anschluss-plus",
+  "country": "DE",
+  "provider": "Vodafone",
+  "product": "Anlagen-Anschluss Plus",
+  "sources": [
+    {
+      "url": "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf",
+      "read_date": "2026-12-05"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "entr.fixed.vodafone.de"
+      },
+      "transports": [
+        {
+          "protocol": "tcp",
+          "port": 5060
+        },
+        {
+          "protocol": "udp",
+          "port": 5060
+        }
+      ],
+      "recommended_transport": "tcp",
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "auth_username": {
+          "input": "login"
+        },
+        "contact_user": {
+          "input": "login"
+        },
+        "client_domain": {
+          "input": "service_host"
+        }
+      },
+      "outbound_proxy": {
+        "input": "proxy"
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "display"
+        },
+        {
+          "header": "pai",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network",
+          "use": "accepted"
+        },
+        {
+          "header": "ppi",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network",
+          "use": "accepted"
+        }
+      ],
+      "clir": {
+        "privacy": "id",
+        "anonymous_from": true
+      },
+      "inbound": [
+        {
+          "source": "header",
+          "header": "P-Called-Party-ID",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "subscriber",
+        "national",
+        "international_00",
+        "e164"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "location_required": true,
+        "notes": "Arrange site numbers and their addresses with Vodafone. The From header must carry the callback number of the calling extension."
+      },
+      "registration": {
+        "min_seconds": 900,
+        "expiry_seconds": 900
+      },
+      "session_timers": {
+        "min_seconds": 1800
+      },
+      "limits": {
+        "notes": "The number of simultaneous channels is set in the contract."
+      },
+      "quirks": [
+        "Use either PAI or PPI in an outgoing INVITE.",
+        "The registered Contact user can appear in the Request-URI. Read the actual DID from P-Called-Party-ID.",
+        "With TCP the PBX opens a connection that Vodafone reuses for inbound calls."
+      ],
+      "media": {
+        "codecs": [
+          "g722",
+          "amrwb",
+          "amr",
+          "alaw",
+          "ulaw"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.registration_id",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "proxy",
+          "label_key": "providers.fields.account_proxy",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf"
+        ],
+        "/caller_id": [
+          "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf"
+        ],
+        "/clir": [
+          "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf"
+        ],
+        "/dial_formats": [
+          "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf"
+        ],
+        "/emergency": [
+          "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf"
+        ],
+        "/inbound": [
+          "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf"
+        ],
+        "/limits": [
+          "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf"
+        ],
+        "/media": [
+          "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf"
+        ],
+        "/mode": [
+          "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf"
+        ],
+        "/outbound_proxy": [
+          "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf"
+        ],
+        "/quirks": [
+          "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf"
+        ],
+        "/recommended_transport": [
+          "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf"
+        ],
+        "/registrar": [
+          "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf"
+        ],
+        "/registration": [
+          "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf"
+        ],
+        "/session_timers": [
+          "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf"
+        ],
+        "/transports": [
+          "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf"
+        ]
+      },
+      "unknown": [
+        "/keep_alive",
+        "/media/opus",
+        "/nat",
+        "/outbound_proxy/dns",
+        "/registrar/dns",
+        "/transports/0/srtp",
+        "/transports/1/srtp"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,753 @@
+package pbx
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/ari"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
+)
+
+const testPassword = "test-only-ari-password-0123456789"
+
+// testLink is the fake Asterisk as the service's Link: Run forwards the
+// fake's events, connect sends the first ConnectionRestored, and Info
+// answers what the test set.
+type testLink struct {
+	*fake.Fake
+	out chan asterisk.Event
+
+	mu        sync.Mutex
+	info      ari.Info
+	reloadErr map[string]error
+	running   bool
+	stopped   bool
+}
+
+func newTestLink(clk clock.Clock) *testLink {
+	return &testLink{Fake: fake.New(clk, fake.Options{}), out: make(chan asterisk.Event, 64), reloadErr: map[string]error{}}
+}
+
+func (l *testLink) Events() <-chan asterisk.Event { return l.out }
+
+func (l *testLink) Run(ctx context.Context) error {
+	l.mu.Lock()
+	l.running = true
+	l.mu.Unlock()
+	defer func() {
+		l.mu.Lock()
+		l.running, l.stopped = false, true
+		l.mu.Unlock()
+	}()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case ev := <-l.Fake.Events():
+			select {
+			case l.out <- ev:
+			case <-ctx.Done():
+				return nil
+			}
+		}
+	}
+}
+
+// connect is the first connect of the client: Asterisk has been running
+// since startedAt.
+func (l *testLink) connect(startedAt time.Time) {
+	l.setStarted(startedAt)
+	l.out <- asterisk.ConnectionRestored{}
+}
+
+func (l *testLink) setStarted(at time.Time) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.info = ari.Info{Version: "24.0.0", StartedAt: at, ReloadedAt: at}
+}
+
+func (l *testLink) Info(ctx context.Context) (ari.Info, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.info, nil
+}
+
+func (l *testLink) ReloadModule(ctx context.Context, name string) error {
+	l.mu.Lock()
+	err := l.reloadErr[name]
+	l.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	return l.Fake.ReloadModule(ctx, name)
+}
+
+// testControl is Asterisk's remote console: it records the commands, or
+// says Asterisk does not run.
+type testControl struct {
+	mu       sync.Mutex
+	commands []string
+	down     bool
+	// hang, when set, holds each command until it is closed; entered
+	// gets a value as a command starts to wait.
+	hang    chan struct{}
+	entered chan struct{}
+}
+
+func (c *testControl) Command(ctx context.Context, command string) (string, error) {
+	c.mu.Lock()
+	hang, entered := c.hang, c.entered
+	c.mu.Unlock()
+	if hang != nil {
+		select {
+		case entered <- struct{}{}:
+		default:
+		}
+		<-hang
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.down {
+		return "", fmt.Errorf("%w: test", ErrNotRunning)
+	}
+	c.commands = append(c.commands, command)
+	return "", nil
+}
+
+func (c *testControl) Send(ctx context.Context, command string) error {
+	_, err := c.Command(ctx, command)
+	return err
+}
+
+func (c *testControl) got() []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]string(nil), c.commands...)
+}
+
+// testSource is a Source the test edits.
+type testSource struct {
+	mu    sync.Mutex
+	model Model
+	err   error
+}
+
+func (s *testSource) Model(ctx context.Context) (Model, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.err != nil {
+		return Model{}, s.err
+	}
+	m := s.model
+	m.Asterisk.System.LocalNetworks = append([]string(nil), m.Asterisk.System.LocalNetworks...)
+	return m, nil
+}
+
+func (s *testSource) edit(f func(m *Model)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	f(&s.model)
+}
+
+func defaultSettings(t *testing.T) *config.Config {
+	t.Helper()
+	cfg, err := config.Load(func(k string) string {
+		if k == "NEOPBX_DATA_DIR" {
+			return "/srv/neopbx"
+		}
+		return ""
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cfg
+}
+
+type harness struct {
+	t       *testing.T
+	svc     *Service
+	link    *testLink
+	control *testControl
+	src     *testSource
+	clk     *clock.Manual
+	dir     string
+	mc      *metrics.Collector
+}
+
+var testStart = time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
+
+func newHarness(t *testing.T) *harness {
+	t.Helper()
+	clk := clock.NewManual(testStart)
+	h := &harness{
+		t:       t,
+		link:    newTestLink(clk),
+		control: &testControl{},
+		clk:     clk,
+		dir:     t.TempDir(),
+		mc:      metrics.New(metrics.Settings{Asterisk: true}),
+	}
+	cfg := defaultSettings(t)
+	cfg.AsteriskConfigDir = h.dir
+	h.src = &testSource{model: Model{Asterisk: SystemConfig(cfg, testPassword, Modules())}}
+	svc, err := New(Options{
+		ConfigDir: h.dir, Source: h.src, Link: h.link, Control: h.control,
+		Metrics: h.mc.Asterisk(), Clock: clk,
+		Debounce: 500 * time.Millisecond, MaxDelay: 2 * time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.svc = svc
+	return h
+}
+
+func (h *harness) start() {
+	h.svc.Start(context.Background())
+	h.t.Cleanup(h.svc.Stop)
+	h.waitApplies(1)
+}
+
+// eventually waits up to five seconds for cond.
+func (h *harness) eventually(what string, cond func() bool) {
+	h.t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for !cond() {
+		if time.Now().After(deadline) {
+			h.t.Fatalf("timed out waiting for %s", what)
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+}
+
+func (h *harness) waitApplies(n int64) {
+	h.t.Helper()
+	h.eventually(fmt.Sprintf("apply %d", n), func() bool { return h.svc.applies.Load() >= n })
+}
+
+func (h *harness) status() Status {
+	return h.svc.Status(context.Background())
+}
+
+// connect makes the link come up with Asterisk started at startedAt and
+// waits until the service has handled the connect.
+func (h *harness) connect(startedAt time.Time) {
+	h.t.Helper()
+	n := h.svc.connects.Load()
+	h.link.connect(startedAt)
+	h.eventually("the connect", func() bool { return h.svc.connects.Load() > n })
+}
+
+func (h *harness) file(name string) string {
+	h.t.Helper()
+	b, err := os.ReadFile(filepath.Join(h.dir, name))
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	return string(b)
+}
+
+// change edits the model and lets the service apply it after the
+// debounce.
+func (h *harness) change(f func(m *Model)) {
+	h.t.Helper()
+	n := h.svc.applies.Load()
+	h.src.edit(f)
+	h.svc.Changed()
+	h.clk.Advance(500 * time.Millisecond)
+	h.waitApplies(n + 1)
+}
+
+// metric reads one value of the link's metrics.
+func (h *harness) metric(name string) float64 {
+	h.t.Helper()
+	fams, err := h.mc.Registry().Gather()
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	for _, f := range fams {
+		if f.GetName() == name {
+			m := f.GetMetric()[0]
+			if m.GetGauge() != nil {
+				return m.GetGauge().GetValue()
+			}
+			return m.GetCounter().GetValue()
+		}
+	}
+	h.t.Fatalf("no metric %s", name)
+	return 0
+}
+
+// First start: Asterisk is not up yet. The service writes every file,
+// reloads nothing, and the first connect finds Asterisk started after the
+// files were written, so nothing is pending and no restart is needed.
+func TestFirstStartWritesEverythingAndReloadsNothing(t *testing.T) {
+	h := newHarness(t)
+	h.control.down = true
+	h.start()
+	for _, name := range []string{astconf.FileAsterisk, astconf.FileModules, astconf.FilePJSIP, astconf.FileARI, astconf.FileHTTP, astconf.FileExtensions} {
+		if _, err := os.Stat(filepath.Join(h.dir, name)); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if !strings.Contains(h.file(astconf.FileARI), testPassword) {
+		t.Error("ari.conf lacks the ARI password")
+	}
+	if !strings.Contains(h.file(astconf.FileHTTP), "bindaddr = 127.0.0.1") {
+		t.Errorf("http.conf:\n%s", h.file(astconf.FileHTTP))
+	}
+	st := h.status()
+	if !st.Enabled || st.Connected || st.Config.Revision == "" || !st.Config.Checked || !st.Config.MatchesDisk || st.Config.LastError != nil {
+		t.Errorf("status after the first apply: %+v", st)
+	}
+	if len(st.Config.ReloadPending) == 0 {
+		t.Error("no reload pending while Asterisk does not run")
+	}
+	h.connect(time.Now().Add(time.Second))
+	st = h.status()
+	if !st.Connected || st.Asterisk == nil || st.Asterisk.Version != "24.0.0" {
+		t.Errorf("status after the connect: %+v", st)
+	}
+	if len(st.Config.ReloadPending) != 0 || st.Restart.Needed {
+		t.Errorf("pending %v, restart %+v", st.Config.ReloadPending, st.Restart)
+	}
+	if got := h.link.Reloads(); len(got) != 0 {
+		t.Errorf("reloaded %v after a start that read the files", got)
+	}
+	if h.metric("neopbx_asterisk_connected") != 1 || h.metric("neopbx_asterisk_config_applies_total") != 1 {
+		t.Error("metrics do not follow")
+	}
+}
+
+// A change reloads only the modules whose files changed, over ARI, and a
+// second apply of the same model changes nothing.
+func TestAChangeReloadsOnlyWhatChanged(t *testing.T) {
+	h := newHarness(t)
+	h.start()
+	h.connect(time.Now())
+	before := h.status().Config.Revision
+	h.change(func(m *Model) { m.Asterisk.System.RTPPortEnd = 11999 })
+	if got := h.link.Reloads(); !reflect.DeepEqual(got, []string{"res_rtp_asterisk.so"}) {
+		t.Errorf("reloaded %v", got)
+	}
+	if !strings.Contains(h.file(astconf.FileRTP), "rtpend = 11999") {
+		t.Errorf("rtp.conf:\n%s", h.file(astconf.FileRTP))
+	}
+	st := h.status()
+	if st.Config.Revision == before || st.Restart.Needed {
+		t.Errorf("revision %s (before %s), restart %+v", st.Config.Revision, before, st.Restart)
+	}
+	res, err := h.svc.Apply(context.Background())
+	if err != nil || len(res.Changes) != 0 || len(res.Reloaded) != 0 || res.Revision != st.Config.Revision {
+		t.Errorf("an apply without a change: %+v %v", res, err)
+	}
+	if got := h.link.Reloads(); len(got) != 1 {
+		t.Errorf("reloaded again: %v", got)
+	}
+}
+
+// Changes close together are applied once, after the debounce; a stream
+// of changes is applied at the latest after MaxDelay.
+func TestChangesAreDebounced(t *testing.T) {
+	h := newHarness(t)
+	h.start()
+	for i := 0; i < 3; i++ {
+		h.src.edit(func(m *Model) { m.Asterisk.System.RTPPortEnd = 11000 + i })
+		h.svc.Changed()
+	}
+	h.clk.Advance(499 * time.Millisecond)
+	time.Sleep(20 * time.Millisecond)
+	if n := h.svc.applies.Load(); n != 1 {
+		t.Fatalf("%d applies before the debounce ended", n)
+	}
+	h.clk.Advance(time.Millisecond)
+	h.waitApplies(2)
+	if !strings.Contains(h.file(astconf.FileRTP), "rtpend = 11002") {
+		t.Error("the last change is not in the file")
+	}
+
+	// A change every 400 ms never leaves 500 ms of quiet; MaxDelay (2 s)
+	// applies the fifth one with the others.
+	for i := 0; i < 5; i++ {
+		h.src.edit(func(m *Model) { m.Asterisk.System.RTPPortEnd = 12000 + i })
+		h.svc.Changed()
+		h.clk.Advance(400 * time.Millisecond)
+		if i < 4 {
+			time.Sleep(10 * time.Millisecond)
+			if n := h.svc.applies.Load(); n != 2 {
+				t.Fatalf("applied after %d changes, before MaxDelay", i+1)
+			}
+		}
+	}
+	h.waitApplies(3)
+	if !strings.Contains(h.file(astconf.FileRTP), "rtpend = 12004") {
+		t.Error("the last change is not in the file")
+	}
+}
+
+// A model that does not pass validation writes nothing: the old files and
+// the old revision stay, the error is reported, and the next good model
+// clears it.
+func TestAnInvalidModelLeavesTheOldFiles(t *testing.T) {
+	h := newHarness(t)
+	h.start()
+	rtp := h.file(astconf.FileRTP)
+	rev := h.status().Config.Revision
+	h.change(func(m *Model) {
+		m.Asterisk.System.RTPPortEnd = 11999
+		m.Asterisk.System.ExternalAddress = "not a host name"
+	})
+	st := h.status()
+	if st.Config.LastError == nil || st.Config.LastError.Code != ErrCodeInvalid || !strings.Contains(st.Config.LastError.Detail, "system.external_address") {
+		t.Fatalf("last error %+v", st.Config.LastError)
+	}
+	if h.file(astconf.FileRTP) != rtp || st.Config.Revision != rev {
+		t.Error("a refused model changed the files")
+	}
+	if _, err := h.svc.Apply(context.Background()); !errors.As(err, new(*ApplyError)) {
+		t.Errorf("Apply: %v", err)
+	}
+	if h.metric("neopbx_asterisk_config_apply_failures_total") != 2 {
+		t.Error("failures are not counted")
+	}
+	h.change(func(m *Model) { m.Asterisk.System.ExternalAddress = "pbx.example.com" })
+	if st := h.status(); st.Config.LastError != nil || st.Config.Revision == rev {
+		t.Errorf("after the fix: %+v", st.Config)
+	}
+}
+
+// A write that fails leaves every old file in place and reports it.
+func TestAFailedWriteLeavesTheOldFiles(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes into a read-only folder")
+	}
+	h := newHarness(t)
+	h.start()
+	rtp := h.file(astconf.FileRTP)
+	if err := os.Chmod(h.dir, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(h.dir, 0o750) })
+	h.src.edit(func(m *Model) { m.Asterisk.System.RTPPortEnd = 11999 })
+	_, err := h.svc.Apply(context.Background())
+	var ae *ApplyError
+	if !errors.As(err, &ae) || ae.Code != ErrCodeWrite {
+		t.Fatalf("Apply: %v", err)
+	}
+	if h.file(astconf.FileRTP) != rtp {
+		t.Error("rtp.conf changed")
+	}
+	if st := h.status(); st.Config.LastError == nil || st.Config.LastError.Code != ErrCodeWrite {
+		t.Errorf("status %+v", st.Config)
+	}
+}
+
+// A module that does not reload is reported; the files are written and
+// the revision moves on.
+func TestAFailedReloadIsReported(t *testing.T) {
+	h := newHarness(t)
+	h.start()
+	h.connect(time.Now())
+	h.link.mu.Lock()
+	h.link.reloadErr["res_rtp_asterisk.so"] = &asterisk.Error{Op: "reload module", Kind: asterisk.ErrFailed, Status: 409}
+	h.link.mu.Unlock()
+	rev := h.status().Config.Revision
+	h.change(func(m *Model) { m.Asterisk.System.RTPPortEnd = 11999 })
+	st := h.status()
+	if st.Config.LastError == nil || st.Config.LastError.Code != ErrCodeReload || !strings.Contains(st.Config.LastError.Detail, "res_rtp_asterisk.so") {
+		t.Errorf("last error %+v", st.Config.LastError)
+	}
+	if st.Config.Revision == rev || !strings.Contains(h.file(astconf.FileRTP), "11999") {
+		t.Error("the files of a failed reload were not kept")
+	}
+}
+
+// A transport change needs a restart: the service says so and why, does
+// not restart by itself, restarts through the control socket when asked,
+// and sees the restart happen at the next connect.
+func TestATransportChangeNeedsARestart(t *testing.T) {
+	h := newHarness(t)
+	h.start()
+	h.connect(time.Now().Add(-time.Hour))
+	if st := h.status(); !st.Restart.Needed {
+		// Asterisk started an hour before the files were written.
+		t.Fatalf("files newer than Asterisk need no restart: %+v", st.Restart)
+	}
+	h.link.setStarted(time.Now())
+	h.link.Disconnect()
+	h.link.Reconnect()
+	h.eventually("the restart check", func() bool { return !h.status().Restart.Needed })
+
+	mark := len(h.control.got())
+	h.change(func(m *Model) { m.Asterisk.System.UDP.Port, m.Asterisk.System.TCP.Port = 5070, 5070 })
+	st := h.status()
+	if !st.Restart.Needed || !reflect.DeepEqual(st.Restart.Files, []string{astconf.FilePJSIPTransport}) || st.Restart.Since.IsZero() {
+		t.Fatalf("restart %+v", st.Restart)
+	}
+	if got := h.link.Reloads(); len(got) != 0 {
+		t.Errorf("a transport change reloaded %v", got)
+	}
+	if got := h.control.got()[mark:]; len(got) != 0 {
+		t.Errorf("the service restarted by itself: %v", got)
+	}
+	if err := h.svc.Restart(context.Background(), "later"); err == nil {
+		t.Error("an unknown restart mode was taken")
+	}
+	if err := h.svc.Restart(context.Background(), RestartWhenIdle); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.control.got()[mark:]; !reflect.DeepEqual(got, []string{"core restart when convenient"}) {
+		t.Errorf("commands %v", got)
+	}
+	if st := h.status(); st.Restart.Scheduled != RestartWhenIdle {
+		t.Errorf("scheduled %q", st.Restart.Scheduled)
+	}
+	time.Sleep(5 * time.Millisecond)
+	h.link.setStarted(time.Now())
+	h.link.Disconnect()
+	h.link.Reconnect()
+	h.eventually("the restart to be seen", func() bool {
+		st := h.status()
+		return !st.Restart.Needed && st.Restart.Scheduled == ""
+	})
+	if err := h.svc.Restart(context.Background(), RestartNow); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.control.got(); got[len(got)-1] != "core restart now" {
+		t.Errorf("commands %v", got)
+	}
+	h.control.down = true
+	if err := h.svc.Restart(context.Background(), RestartNow); !errors.Is(err, ErrNotRunning) {
+		t.Errorf("restart without Asterisk: %v", err)
+	}
+	if h.metric("neopbx_asterisk_restarts_total") != 2 {
+		t.Error("restarts are not counted")
+	}
+}
+
+// Files changed by hand show as drift with what an apply would overwrite;
+// the next apply writes them back and leaves custom/ alone.
+func TestHandEditedFilesAreReportedAndReplaced(t *testing.T) {
+	h := newHarness(t)
+	h.start()
+	custom := filepath.Join(h.dir, astconf.CustomDir, "pjsip_local.conf")
+	if err := os.WriteFile(custom, []byte("; mine\n"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(h.dir, astconf.FilePJSIP), []byte("; edited by hand\n"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(h.dir, astconf.FileRTP)); err != nil {
+		t.Fatal(err)
+	}
+	st := h.status()
+	want := []astconf.Change{{File: astconf.FilePJSIP, Kind: "changed"}, {File: astconf.FileRTP, Kind: "added"}}
+	if !st.Config.Checked || st.Config.MatchesDisk || !reflect.DeepEqual(st.Config.Drift, want) {
+		t.Errorf("drift %+v", st.Config)
+	}
+	if _, err := h.svc.Apply(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if st := h.status(); !st.Config.MatchesDisk || len(st.Config.Drift) != 0 {
+		t.Errorf("after the apply: %+v", st.Config)
+	}
+	if strings.Contains(h.file(astconf.FilePJSIP), "edited by hand") {
+		t.Error("the hand edit stayed")
+	}
+	if b, _ := os.ReadFile(custom); string(b) != "; mine\n" {
+		t.Errorf("custom/ was touched: %q", b)
+	}
+}
+
+// When the link goes down the status says so and why; a change in between
+// reloads through the control socket, or, when Asterisk does not run,
+// waits for the next connect.
+func TestLinkLostAndRestored(t *testing.T) {
+	h := newHarness(t)
+	h.start()
+	h.connect(time.Now())
+	h.link.Disconnect()
+	h.eventually("the loss", func() bool { return !h.status().Connected })
+	st := h.status()
+	if st.LinkError == "" || h.metric("neopbx_asterisk_connected") != 0 {
+		t.Errorf("status %+v", st)
+	}
+
+	mark := len(h.control.got())
+	h.change(func(m *Model) { m.Asterisk.System.RTPPortEnd = 11999 })
+	if got := h.control.got()[mark:]; !reflect.DeepEqual(got, []string{"module reload res_rtp_asterisk.so"}) {
+		t.Errorf("control commands %v", got)
+	}
+	h.control.down = true
+	h.change(func(m *Model) { m.Asterisk.System.RTPPortEnd = 11998 })
+	if st := h.status(); !reflect.DeepEqual(st.Config.ReloadPending, []string{"res_rtp_asterisk.so"}) || st.Config.LastError != nil {
+		t.Errorf("pending %v, error %+v", st.Config.ReloadPending, st.Config.LastError)
+	}
+
+	// Asterisk kept running: the pending module reloads after the
+	// reconnect.
+	n := h.svc.connects.Load()
+	h.link.Reconnect()
+	h.eventually("the reconnect", func() bool { return h.svc.connects.Load() > n })
+	st = h.status()
+	if !st.Connected || st.Reconnects != 1 || st.LinkError != "" || len(st.Config.ReloadPending) != 0 {
+		t.Errorf("status %+v", st)
+	}
+	if got := h.link.Reloads(); !reflect.DeepEqual(got, []string{"res_rtp_asterisk.so"}) {
+		t.Errorf("reloads %v", got)
+	}
+	if h.metric("neopbx_asterisk_reconnects_total") != 1 || h.metric("neopbx_asterisk_connected") != 1 {
+		t.Error("metrics do not follow")
+	}
+}
+
+// part adds two users with a phone each, as the extensions part will.
+type part struct{}
+
+func (part) Fill(ctx context.Context, m *Model) error {
+	for _, u := range []struct{ id, ext, name string }{{"alice", "201", "Alice"}, {"bob", "202", "Bob"}} {
+		m.Users = append(m.Users, engine.User{ID: u.id, Extension: u.ext, Name: u.name})
+		m.Devices = append(m.Devices, engine.Device{ID: u.id + "1", UserID: u.id, Name: u.name})
+		m.Asterisk.Devices = append(m.Asterisk.Devices, astconf.Device{
+			ID: u.id + "1", Extension: u.ext, DisplayName: u.name, Password: "test-only-device-password",
+			Transport: astconf.TransportUDP, Codecs: []string{"alaw"},
+		})
+	}
+	return nil
+}
+
+// The engine runs on the link with the directory from the same model: a
+// call between two devices of the model counts as active, and online
+// endpoints count as registered.
+func TestTheEngineUsesTheModel(t *testing.T) {
+	h := newHarness(t)
+	src := NewSettingsSource(func(context.Context) (*config.Config, error) {
+		cfg := defaultSettings(t)
+		cfg.AsteriskConfigDir = h.dir
+		return cfg, nil
+	}, testPassword)
+	src.Add(part{})
+	h.svc.o.Source = src
+	alice := h.link.AddPhone("dev-alice1", asterisk.Party{Name: "Alice", Number: "201"}, fake.Behaviour{})
+	h.link.AddPhone("dev-bob1", asterisk.Party{Name: "Bob", Number: "202"}, fake.Behaviour{})
+	h.start()
+	if !strings.Contains(h.file(astconf.FilePJSIPDevices), "[dev-alice1]") {
+		t.Fatal("the part's device is not in pjsip_devices.conf")
+	}
+	h.connect(time.Now())
+	if st := h.status(); st.RegisteredDevices != 2 {
+		t.Errorf("%d registered devices", st.RegisteredDevices)
+	}
+	alice.Dial("202")
+	h.eventually("the call", func() bool { return h.status().ActiveCalls == 1 })
+	h.link.Phone("dev-bob1").SetOnline(false)
+	h.eventually("bob's phone offline", func() bool { return h.status().RegisteredDevices == 1 })
+	h.link.Phone("dev-bob1").SetOnline(true)
+	h.eventually("bob's phone back", func() bool { return h.status().RegisteredDevices == 2 })
+}
+
+// Stop ends the link, the engine and the loop without a word to
+// Asterisk.
+func TestStopLeavesAsteriskAlone(t *testing.T) {
+	h := newHarness(t)
+	h.svc.Start(context.Background())
+	h.waitApplies(1)
+	h.connect(time.Now())
+	before, commands := len(h.link.Actions()), len(h.control.got())
+	h.svc.Stop()
+	h.link.mu.Lock()
+	stopped := h.link.stopped
+	h.link.mu.Unlock()
+	if !stopped {
+		t.Error("the link still runs")
+	}
+	if _, err := h.svc.eng.Calls(context.Background()); !errors.Is(err, engine.ErrStopped) {
+		t.Errorf("the engine still runs: %v", err)
+	}
+	if got := h.link.Actions(); len(got) != before {
+		t.Errorf("the stop sent %v", got[before:])
+	}
+	if got := h.control.got(); len(got) != commands {
+		t.Errorf("the stop used the control socket: %v", got[commands:])
+	}
+	h.svc.Stop() // twice is fine
+}
+
+// A settings change on the event bus counts as a change.
+func TestASettingsChangeIsApplied(t *testing.T) {
+	h := newHarness(t)
+	bus := events.NewBus()
+	h.svc.o.Bus = bus
+	h.start()
+	h.src.edit(func(m *Model) { m.Asterisk.System.RTPPortEnd = 11999 })
+	h.eventually("the subscription", func() bool { return bus.Count() == 1 })
+	bus.SettingsChanged(events.SettingsI18n)
+	bus.SettingsChanged(events.SettingsConfig)
+	h.eventually("the change", func() bool { _, ok := h.svc.due(); return ok })
+	h.clk.Advance(time.Second)
+	h.waitApplies(2)
+	if !strings.Contains(h.file(astconf.FileRTP), "11999") {
+		t.Error("the settings change was not applied")
+	}
+}
+
+// With NEOPBX_ASTERISK off there is no service; a nil one answers as off.
+func TestServiceOff(t *testing.T) {
+	var s *Service
+	if st := s.Status(context.Background()); st.Enabled || st.Connected {
+		t.Errorf("status %+v", st)
+	}
+	if s.Connected() {
+		t.Error("connected")
+	}
+	s.Changed()
+	s.Stop()
+}
+
+// A status asked for while an apply hangs on a reload answers within the
+// wait, without the comparison of the files.
+func TestStatusDoesNotWaitForAHangingApply(t *testing.T) {
+	h := newHarness(t)
+	h.start()
+	hang := make(chan struct{})
+	h.control.mu.Lock()
+	h.control.hang, h.control.entered = hang, make(chan struct{}, 1)
+	h.control.mu.Unlock()
+	n := h.svc.applies.Load()
+	h.src.edit(func(m *Model) { m.Asterisk.System.RTPPortStart = 10100 })
+	h.svc.Changed()
+	h.clk.Advance(500 * time.Millisecond)
+	select {
+	case <-h.control.entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the apply did not reach the reload")
+	}
+	begin := time.Now()
+	st := h.status()
+	if took := time.Since(begin); took > 3*statusFilesWait {
+		t.Errorf("the status took %v", took)
+	}
+	if !st.Enabled || st.Config.Checked {
+		t.Errorf("status during a hanging apply: %+v", st.Config)
+	}
+	close(hang)
+	h.waitApplies(n + 1)
+	if st := h.status(); !st.Config.Checked || !st.Config.MatchesDisk {
+		t.Errorf("status after the apply: %+v", st.Config)
+	}
+}

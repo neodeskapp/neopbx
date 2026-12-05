@@ -5,8 +5,7 @@
 # are bound.
 #
 # Usage: check.sh [--start]
-#   --start   start Asterisk first (the distribution check does this; the
-#             image starts it through its entrypoint)
+#   --start   start Asterisk before checking the running instance
 #
 # Needs only bash and coreutils, so it runs in the plain distribution images
 # and in the slim runtime image alike. The configuration is the one in
@@ -75,6 +74,15 @@ if [ "$loaded" != "$n" ]; then
 fi
 echo "modules: $running of $n running"
 
+# Both fax modules must be running (above) and SpanDSP must register both modes.
+fax=$(rx 'fax show capabilities')
+if grep -Eq '^Capabilities[[:space:]]*: SEND RECEIVE T\.38 G\.711 GATEWAY$' <<<"$fax"; then
+	echo "fax: SpanDSP reports T.38 and G.711"
+else
+	fail "SpanDSP did not register T.38 and G.711 fax"
+	echo "$fax"
+fi
+
 # Every codec translates to and from signed linear audio, which recording,
 # playback and mixing need.
 before=$failed
@@ -121,28 +129,31 @@ if [ "$status" != "HTTP/1.1 401 Unauthorized" ]; then
 	fail "ARI answered '$status' to a wrong password"
 fi
 
-# PJSIP: the transports exist and their sockets are bound. Port 5060 is 13C4
-# in /proc/net; a TCP socket in state 0A is listening.
+# PJSIP: the transports exist and their sockets are bound. /proc/net reports
+# ports in hex and uses state 0A for a listening TCP socket.
 before=$failed
 transports=$(rx 'pjsip show transports')
-for t in transport-udp transport-tcp transport-ws; do
+for t in transport-udp transport-tcp transport-tls transport-ws; do
 	grep -q "Transport:  $t " <<<"$transports" || fail "transport $t is missing"
 done
 listening() {
-	local proto=$1 state=$2 files=()
+	local proto=$1 state=$2 port=$3 files=()
 	for f in "/proc/net/$proto" "/proc/net/${proto}6"; do
 		[ -r "$f" ] && files+=("$f")
 	done
-	awk -v state="$state" 'FNR > 1 { split($2, a, ":"); if (a[2] == "13C4" && (state == "" || $4 == state)) found = 1 }
+	awk -v state="$state" -v port="$(printf '%04X' "$port")" 'FNR > 1 { split($2, a, ":"); if (a[2] == port && (state == "" || $4 == state)) found = 1 }
 		END { exit !found }' "${files[@]}"
 }
-if ! listening udp ""; then
+if ! listening udp "" 5060; then
 	fail "nothing listens on UDP 5060"
 fi
-if ! listening tcp 0A; then
+if ! listening tcp 0A 5060; then
 	fail "nothing listens on TCP 5060"
 fi
-[ "$failed" = "$before" ] && echo "pjsip: udp, tcp and ws transports up"
+if ! listening tcp 0A 5061; then
+	fail "nothing listens on TCP 5061 (SIP TLS)"
+fi
+[ "$failed" = "$before" ] && echo "pjsip: udp, tcp, tls and ws transports up"
 
 if [ "$failed" != 0 ]; then
 	echo "check: FAILED"

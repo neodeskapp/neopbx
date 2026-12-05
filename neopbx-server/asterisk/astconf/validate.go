@@ -354,6 +354,9 @@ func (c *checker) system(s System) {
 	} {
 		c.path("system.directories."+p.field, p.value, false)
 	}
+	if s.ControlSocket != "" && (!reToken.MatchString(s.ControlSocket) || strings.Trim(s.ControlSocket, ".") == "") {
+		c.add("system.control_socket", "must be a file name of 1 to 64 of A-Z a-z 0-9 . _ -")
+	}
 	if s.RunUser != "" && !reSystemUser.MatchString(s.RunUser) {
 		c.add("system.run_user", "is not a system user name")
 	}

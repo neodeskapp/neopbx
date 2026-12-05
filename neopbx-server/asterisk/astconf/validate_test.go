@@ -61,6 +61,8 @@ func TestValidateRefuses(t *testing.T) {
 		{"unclean hold music folder", "music_on_hold[0].directory", func(c *Config) { c.MusicOnHold[0].Directory = "/var/lib/../moh" }},
 		{"module twice", "modules[1]", func(c *Config) { c.Modules[1] = c.Modules[0] + ".so" }},
 		{"required module missing", "modules", func(c *Config) { c.Modules = c.Modules[1:] }},
+		{"control socket with a slash", "system.control_socket", func(c *Config) { c.System.ControlSocket = "../asterisk.ctl" }},
+		{"control socket of dots", "system.control_socket", func(c *Config) { c.System.ControlSocket = ".." }},
 		{"no ARI password", "system.ari_password", func(c *Config) { c.System.ARIPassword = "" }},
 		{"short ARI password", "system.ari_password", func(c *Config) { c.System.ARIPassword = "short-password" }},
 		{"TLS without files", "system.tls", func(c *Config) { c.System.TLSKeyFile = "" }},

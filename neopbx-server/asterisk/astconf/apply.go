@@ -55,12 +55,41 @@ func init() {
 	}
 }
 
+// NeedsRestart reports whether Asterisk reads the file only when it
+// starts, so that a change to it takes effect only after a restart.
+func NeedsRestart(file string) bool {
+	o, ok := fileOwners[file]
+	return ok && o.restart
+}
+
 // reloadOrder is the order modules reload in: logging and the HTTP server
 // first, then what calls use, the dialplan last so it never points at an
 // endpoint that is not there yet.
 var reloadOrder = []string{
 	"logger", "cdr", "cel", "indications", "http", "res_ari.so", "res_rtp_asterisk.so",
 	"res_musiconhold.so", "res_pjsip.so", "pbx_config.so",
+}
+
+// ReloadOrder returns the modules in the order Apply reloads them in.
+// Names Apply does not reload come last, sorted.
+func ReloadOrder(modules []string) []string {
+	want := map[string]bool{}
+	for _, m := range modules {
+		want[m] = true
+	}
+	out := make([]string, 0, len(want))
+	for _, m := range reloadOrder {
+		if want[m] {
+			out = append(out, m)
+			delete(want, m)
+		}
+	}
+	rest := make([]string, 0, len(want))
+	for m := range want {
+		rest = append(rest, m)
+	}
+	sort.Strings(rest)
+	return append(out, rest...)
 }
 
 // FilePerm is the mode of every file Apply writes. The files hold passwords:

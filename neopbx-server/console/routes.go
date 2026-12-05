@@ -6,6 +6,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/departments"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/languages"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/me"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/roles"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/shell"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
@@ -21,6 +22,7 @@ import (
 func registerRoutes(d *kit.Deps, a *authn.Service) {
 	system.Register(d)
 	languages.Register(d)
+	pbx.Register(d)
 	if a == nil {
 		return
 	}

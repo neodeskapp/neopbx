@@ -123,11 +123,13 @@ type serveHooks struct {
 //     settings
 //  6. the secret, the languages, the web app, the metrics, the event bus,
 //     the jobs and the clock check
-//  7. the console's handler, the listener, the jobs
-//  8. SIGHUP reloads; SIGINT and SIGTERM stop; a restart stops with 3
+//  7. the link to Asterisk (package pbx), in the background
+//  8. the console's handler, the listener, the jobs
+//  9. SIGHUP reloads; SIGINT and SIGTERM stop; a restart stops with 3
 //
 // The stop waits up to console.ShutdownTimeout for requests, sockets and
-// jobs to end, then closes the store.
+// jobs to end, disconnects from Asterisk without telling it anything, and
+// closes the store.
 func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	logging.Setup("text", "info")
 	if err := applyFlags(args, stderr); err != nil {
@@ -218,11 +220,17 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		})
 	}
 
+	link, err := startPBX(ctx, cfg, db, bus, mc)
+	if err != nil {
+		log.Printf("FATAL: the link to Asterisk: %v", err)
+		return exitFailed
+	}
+
 	restart := make(chan struct{})
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link,
 		Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {
@@ -296,6 +304,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	}
 	srv.Sockets().Close(console.ShutdownTimeout)
 	registry.Stop()
+	link.Stop()
 	cancel()
 	log.Printf("Stopped")
 	return code
@@ -309,7 +318,7 @@ func newMetrics(cfg *config.Config, db *store.DB, bus *events.Bus) *metrics.Coll
 	}
 	mc := metrics.New(metrics.Settings{
 		Runtime: cfg.MetricsRuntime, HTTP: cfg.MetricsHTTP, DB: cfg.MetricsDB, Auth: cfg.MetricsAuth,
-		Events: cfg.MetricsEvents, Jobs: cfg.MetricsJobs, Version: version(),
+		Events: cfg.MetricsEvents, Jobs: cfg.MetricsJobs, Asterisk: cfg.MetricsAsterisk, Version: version(),
 	})
 	mc.DB().AddPool(func() metrics.PoolStats {
 		s := db.Stats()

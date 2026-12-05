@@ -66,6 +66,12 @@ func eachDB(t *testing.T, fn func(t *testing.T, db *store.DB)) {
 
 func newServer(t *testing.T, db *store.DB, env map[string]string) *server {
 	t.Helper()
+	return newServerWith(t, db, env, nil)
+}
+
+// newServerWith is newServer with a last say over the options.
+func newServerWith(t *testing.T, db *store.DB, env map[string]string, edit func(*Options)) *server {
+	t.Helper()
 	all := map[string]string{
 		"NEOPBX_DATA_DIR":         t.TempDir(),
 		"NEOPBX_RATE_LIMIT_API":   "100000",
@@ -86,11 +92,15 @@ func newServer(t *testing.T, db *store.DB, env map[string]string) *server {
 		t.Fatal(err)
 	}
 	c := &clock{t: time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)}
-	srv, err := New(Options{
+	o := Options{
 		Config: cfg, Store: db, Bus: events.NewBus(), I18n: bundle,
 		WebUI: webui.NewFS(fstest.MapFS{"index.html": {Data: []byte("<html>app</html>")}}, false),
 		Jobs:  jobs.New(), Secret: "a-test-secret-of-length", Version: "9.9.9", Now: c.Now,
-	})
+	}
+	if edit != nil {
+		edit(&o)
+	}
+	srv, err := New(o)
 	if err != nil {
 		t.Fatal(err)
 	}

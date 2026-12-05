@@ -35,7 +35,7 @@ elf_files() {
 
 # The tree's own libraries (libasteriskssl, libasteriskpj) are found through
 # RPATH, so ldd needs them on its path while the RPATHs are not set yet.
-export LD_LIBRARY_PATH=$root/lib
+export LD_LIBRARY_PATH=$root/lib:/usr/local/lib
 
 : > /build/needed
 : > /build/bundled
@@ -76,6 +76,21 @@ for f in $(elf_files); do
 	patchelf --set-rpath "$rp" --force-rpath "$f"
 done
 
+# Check that fax uses the libtiff we built, without the JBIG dependency.
+if ! grep -Eq '^libtiff\.so\.[^ ]+ /usr/local/lib/' /build/bundled; then
+	echo "bundle: the rebuilt libtiff is missing" >&2
+	exit 1
+fi
+# grep without -q reads all of readelf's output, so pipefail sees no SIGPIPE.
+if ! readelf -V "$deps"/libtiff.so.* | grep 'Name: LIBTIFF_4\.0$' > /dev/null; then
+	echo "bundle: libtiff does not define LIBTIFF_4.0, which libspandsp asks for" >&2
+	exit 1
+fi
+if compgen -G "$deps/libjbig.so*" > /dev/null; then
+	echo "bundle: libjbig must not be shipped" >&2
+	exit 1
+fi
+
 # Check: every library of every binary resolves, and only to glibc or to a
 # file inside the tree.
 bad=0
@@ -93,7 +108,7 @@ done
 [ "$bad" = 0 ] || exit 1
 
 # The libraries' licences and versions, from the packages they came from.
-# libsrtp is the one library built here from source.
+# libsrtp and libtiff are built here from source.
 : > "$root/share/neopbx/libraries.txt"
 sort -u /build/bundled | while read -r name path; do
 	case "$path" in
@@ -102,8 +117,13 @@ sort -u /build/bundled | while read -r name path; do
 		mkdir -p "$root/share/licenses/libsrtp"
 		cp "/build/libsrtp-$LIBSRTP_VERSION/LICENSE" "$root/share/licenses/libsrtp/LICENSE"
 		continue ;;
+	/usr/local/lib/libtiff.so.*)
+		printf '%s libtiff %s source\n' "$name" "$TIFF_VERSION" >> "$root/share/neopbx/libraries.txt"
+		mkdir -p "$root/share/licenses/libtiff"
+		cp /build/tiff/COPYRIGHT /build/tiff/debian/copyright "$root/share/licenses/libtiff/"
+		continue ;;
 	/usr/local/*)
-		echo "bundle: $path is from /usr/local but not libsrtp" >&2
+		echo "bundle: no source licence rule for $path" >&2
 		exit 1 ;;
 	esac
 	src=$(dpkg -S "*/$name" 2>/dev/null | head -n1 | cut -d: -f1)

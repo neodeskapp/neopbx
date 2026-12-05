@@ -1,0 +1,118 @@
+package pbx
+
+import (
+	"bytes"
+	"context"
+	_ "embed"
+	"fmt"
+	"path/filepath"
+	"sync"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+)
+
+// Model is everything the service makes Asterisk and the call engine
+// from: the configuration files and the directory the engine looks
+// numbers and devices up in. Both come from the same data, so a device
+// the engine knows is a device Asterisk knows.
+type Model struct {
+	Asterisk astconf.Config
+	Users    []engine.User
+	Devices  []engine.Device
+}
+
+// Source gives the current model. The service asks it at the start and
+// after every Changed; it must answer from the store's current state.
+type Source interface {
+	Model(ctx context.Context) (Model, error)
+}
+
+// Part adds its data to the model: the extensions part adds users,
+// devices and hints, the trunks part adds trunks and the emergency route.
+// A part calls Service.Changed after its data changed.
+type Part interface {
+	Fill(ctx context.Context, m *Model) error
+}
+
+// SettingsSource is the Source of the server: the system part of the
+// model comes from the settings, and each Part added with Add fills in
+// its own data in the order the parts were added.
+type SettingsSource struct {
+	load     func(ctx context.Context) (*config.Config, error)
+	password string
+	modules  []string
+
+	mu    sync.Mutex
+	parts []Part
+}
+
+// NewSettingsSource returns a source that reads the settings with load
+// (the environment and the saved settings, as the server reads them) and
+// gives Asterisk's ARI user the password.
+func NewSettingsSource(load func(ctx context.Context) (*config.Config, error), ariPassword string) *SettingsSource {
+	return &SettingsSource{load: load, password: ariPassword, modules: Modules()}
+}
+
+// Add adds a part.
+func (s *SettingsSource) Add(p Part) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.parts = append(s.parts, p)
+}
+
+// Model builds the model from the settings and the parts.
+func (s *SettingsSource) Model(ctx context.Context) (Model, error) {
+	cfg, err := s.load(ctx)
+	if err != nil {
+		return Model{}, fmt.Errorf("pbx: the settings: %w", err)
+	}
+	m := Model{Asterisk: SystemConfig(cfg, s.password, s.modules)}
+	s.mu.Lock()
+	parts := append([]Part(nil), s.parts...)
+	s.mu.Unlock()
+	for _, p := range parts {
+		if err := p.Fill(ctx, &m); err != nil {
+			return Model{}, err
+		}
+	}
+	return m, nil
+}
+
+// SystemConfig is Asterisk's configuration from the server's settings
+// alone: NeoPBX's defaults with the folders, ports, NAT settings and ARI
+// address of cfg, no devices and no trunks.
+func SystemConfig(cfg *config.Config, ariPassword string, modules []string) astconf.Config {
+	c := astconf.Defaults()
+	s := &c.System
+	s.Directories.Config = cfg.AsteriskConfigDir
+	s.Directories.Spool = cfg.AsteriskSpoolDir
+	s.Directories.Run = filepath.Dir(cfg.AsteriskControl)
+	s.ControlSocket = filepath.Base(cfg.AsteriskControl)
+	s.UDP.Port = cfg.SIPPort
+	s.TCP.Port = cfg.SIPPort
+	s.TLS.Port = cfg.SIPTLSPort
+	s.RTPPortStart = cfg.RTPPortStart
+	s.RTPPortEnd = cfg.RTPPortEnd
+	s.ExternalAddress = cfg.ExternalAddress
+	s.LocalNetworks = append([]string(nil), cfg.LocalNetworks...)
+	s.ARIPassword = ariPassword
+	s.HTTP = astconf.HTTPServer{Address: cfg.ARIHost, Port: cfg.ARIPort}
+	c.Modules = append([]string(nil), modules...)
+	return c
+}
+
+//go:embed modules.txt
+var modulesTxt []byte
+
+// Modules is the module list of the Asterisk build that ships with this
+// server: a copy of docker/asterisk/modules.txt, which a test keeps in
+// step. modules.conf loads exactly these.
+func Modules() []string {
+	m, err := astconf.ParseModuleList(bytes.NewReader(modulesTxt))
+	if err != nil {
+		panic("pbx: modules.txt: " + err.Error())
+	}
+	return m
+}

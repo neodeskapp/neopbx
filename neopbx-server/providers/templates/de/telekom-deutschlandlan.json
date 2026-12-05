@@ -1,0 +1,585 @@
+{
+  "format": 1,
+  "id": "telekom-deutschlandlan",
+  "country": "DE",
+  "provider": "Deutsche Telekom",
+  "product": "DeutschlandLAN SIP-Trunk",
+  "sources": [
+    {
+      "url": "https://geschaeftskunden.telekom.de/hilfe-und-service/festnetz-internet/deutschlandlan-sip-trunk-hilfe/sip-trunk-schritt-fuer-schritt",
+      "read_date": "2026-12-05"
+    },
+    {
+      "url": "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage",
+      "read_date": "2026-12-05"
+    },
+    {
+      "url": "https://www.telekom.de/hilfe/downloads/1tr114",
+      "read_date": "2026-12-05"
+    },
+    {
+      "url": "https://www.telekom.de/hilfe/downloads/1tr118",
+      "read_date": "2026-12-05"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip-trunk.telekom.de",
+        "dns": "via_proxy"
+      },
+      "transports": [
+        {
+          "protocol": "tls",
+          "proxy_port": 5061,
+          "scheme": "sip",
+          "srtp": {
+            "mode": "required",
+            "keying": "sdes"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "proxy_port": 5060,
+          "scheme": "sip",
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "auth_username": {
+          "input": "auth_login"
+        },
+        "from_domain": {
+          "literal": "sip-trunk.telekom.de"
+        },
+        "client_domain": {
+          "literal": "sip-trunk.telekom.de"
+        }
+      },
+      "outbound_proxy": {
+        "host": "reg.sip-trunk.telekom.de",
+        "dns": "naptr_srv"
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ]
+        },
+        {
+          "header": "pai",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network"
+        },
+        {
+          "header": "ppi",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network"
+        }
+      ],
+      "clir": {
+        "privacy": "id",
+        "anonymous_from": true,
+        "notes": "Telekom accepts Privacy: id or an anonymous From."
+      },
+      "dial_formats": [
+        "e164"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "notes": "Dial the emergency codes without a prefix."
+      },
+      "limits": {
+        "max_registrations": 1,
+        "notes": "Telekom documents three backup registrations. It uses the last registered contact for calls, without forking."
+      },
+      "nat": {
+        "notes": [
+          "Do not use STUN."
+        ]
+      },
+      "quirks": [
+        "Enter the registration number from the Telefoniecenter as the SIP user and the telephony access number as the digest user. The registration number is the block prefix followed by the first digit of the extension range.",
+        "The registrar supplies the SIP domain. Resolve and connect to the outbound proxy, leaving its transport port to DNS.",
+        "This variant uses RFC 3261. In that mode the Request-URI can hold the registration contact rather than the DID."
+      ],
+      "media": {
+        "codecs": [
+          "g722",
+          "alaw"
+        ],
+        "codec_order": "preferred",
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.registration_number",
+          "required": true
+        },
+        {
+          "id": "auth_login",
+          "label_key": "providers.fields.telephony_access_number",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.telephony_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "inbound": [
+        {
+          "source": "header",
+          "header": "P-Called-Party-ID",
+          "format": "e164"
+        }
+      ],
+      "keep_alive": {
+        "method": "crlf",
+        "seconds": 120
+      },
+      "registration": {
+        "method": "rfc3261"
+      },
+      "citations": {
+        "/auth": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/caller_id": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/clir": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/dial_formats": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/emergency": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/inbound": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/keep_alive": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/limits": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/media": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage",
+          "https://www.telekom.de/hilfe/downloads/1tr118",
+          "https://www.telekom.de/hilfe/downloads/1tr114"
+        ],
+        "/mode": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/nat": [
+          "https://geschaeftskunden.telekom.de/hilfe-und-service/festnetz-internet/deutschlandlan-sip-trunk-hilfe/sip-trunk-schritt-fuer-schritt"
+        ],
+        "/outbound_proxy": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/quirks": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/registrar": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/registration": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/transports": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ]
+      },
+      "unknown": [
+        "/media/opus",
+        "/recommended_transport",
+        "/session_timers",
+        "/transports/0/port",
+        "/transports/1/port"
+      ]
+    },
+    {
+      "id": "bulk-registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip-trunk.telekom.de",
+        "dns": "via_proxy"
+      },
+      "transports": [
+        {
+          "protocol": "tls",
+          "proxy_port": 5061,
+          "scheme": "sip",
+          "srtp": {
+            "mode": "required",
+            "keying": "sdes"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "proxy_port": 5060,
+          "scheme": "sip",
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "auth_username": {
+          "input": "auth_login"
+        },
+        "from_domain": {
+          "literal": "sip-trunk.telekom.de"
+        },
+        "client_domain": {
+          "literal": "sip-trunk.telekom.de"
+        }
+      },
+      "outbound_proxy": {
+        "host": "reg.sip-trunk.telekom.de",
+        "dns": "naptr_srv"
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ]
+        },
+        {
+          "header": "pai",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network"
+        },
+        {
+          "header": "ppi",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network"
+        }
+      ],
+      "clir": {
+        "privacy": "id",
+        "anonymous_from": true,
+        "notes": "Telekom accepts Privacy: id or an anonymous From."
+      },
+      "dial_formats": [
+        "e164"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "notes": "Dial the emergency codes without a prefix."
+      },
+      "limits": {
+        "max_registrations": 1,
+        "notes": "Telekom documents three backup registrations. It uses the last registered contact for calls, without forking."
+      },
+      "nat": {
+        "notes": [
+          "Do not use STUN."
+        ]
+      },
+      "quirks": [
+        "Enter the registration number from the Telefoniecenter as the SIP user and the telephony access number as the digest user. The registration number is the block prefix followed by the first digit of the extension range.",
+        "The registrar supplies the SIP domain. Resolve and connect to the outbound proxy, leaving its transport port to DNS.",
+        "RFC 6140 bulk number registration uses the bnc parameter. The Request-URI carries the DID."
+      ],
+      "media": {
+        "codecs": [
+          "g722",
+          "alaw"
+        ],
+        "codec_order": "preferred",
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.registration_number",
+          "required": true
+        },
+        {
+          "id": "auth_login",
+          "label_key": "providers.fields.telephony_access_number",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.telephony_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164"
+        }
+      ],
+      "keep_alive": {
+        "method": "crlf",
+        "seconds": 120
+      },
+      "registration": {
+        "method": "rfc6140"
+      },
+      "citations": {
+        "/auth": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/caller_id": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/clir": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/dial_formats": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/emergency": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/inbound": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/keep_alive": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/limits": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/media": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage",
+          "https://www.telekom.de/hilfe/downloads/1tr118",
+          "https://www.telekom.de/hilfe/downloads/1tr114"
+        ],
+        "/mode": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/nat": [
+          "https://geschaeftskunden.telekom.de/hilfe-und-service/festnetz-internet/deutschlandlan-sip-trunk-hilfe/sip-trunk-schritt-fuer-schritt"
+        ],
+        "/outbound_proxy": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/quirks": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/registrar": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/registration": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/transports": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ]
+      },
+      "unknown": [
+        "/media/opus",
+        "/recommended_transport",
+        "/session_timers",
+        "/transports/0/port",
+        "/transports/1/port"
+      ]
+    },
+    {
+      "id": "fixed-ip",
+      "mode": "address",
+      "transports": [
+        {
+          "protocol": "tls",
+          "port": 5061,
+          "scheme": "sip",
+          "srtp": {
+            "mode": "required",
+            "keying": "sdes"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "scheme": "sip",
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "outbound_proxy": {
+        "host": "stat.sip-trunk.telekom.de",
+        "dns": "naptr_srv"
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ]
+        },
+        {
+          "header": "pai",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network"
+        },
+        {
+          "header": "ppi",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network"
+        }
+      ],
+      "clir": {
+        "privacy": "id",
+        "anonymous_from": true,
+        "notes": "Telekom accepts Privacy: id or an anonymous From."
+      },
+      "dial_formats": [
+        "e164"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "notes": "Dial the emergency codes without a prefix."
+      },
+      "limits": {
+        "notes": "The connection uses a fixed public address provisioned by Telekom."
+      },
+      "nat": {
+        "notes": [
+          "Do not use STUN."
+        ]
+      },
+      "quirks": [
+        "Use a provisioned, fixed public IP address. This profile uses the static-mode outbound proxy."
+      ],
+      "media": {
+        "codecs": [
+          "g722",
+          "alaw"
+        ],
+        "codec_order": "preferred",
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "fields": [
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "keep_alive": {
+        "method": "crlf",
+        "seconds": 120
+      },
+      "peer": {
+        "host": "stat.sip-trunk.telekom.de",
+        "dns": "naptr_srv"
+      },
+      "auth": {
+        "from_domain": {
+          "literal": "sip-trunk.telekom.de"
+        }
+      },
+      "citations": {
+        "/auth": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/caller_id": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/clir": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/dial_formats": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/emergency": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/keep_alive": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/limits": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/media": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage",
+          "https://www.telekom.de/hilfe/downloads/1tr118",
+          "https://www.telekom.de/hilfe/downloads/1tr114"
+        ],
+        "/mode": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/nat": [
+          "https://geschaeftskunden.telekom.de/hilfe-und-service/festnetz-internet/deutschlandlan-sip-trunk-hilfe/sip-trunk-schritt-fuer-schritt"
+        ],
+        "/outbound_proxy": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/peer": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/quirks": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ],
+        "/transports": [
+          "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage"
+        ]
+      },
+      "unknown": [
+        "/inbound",
+        "/media/opus",
+        "/recommended_transport",
+        "/session_timers"
+      ]
+    }
+  ]
+}
