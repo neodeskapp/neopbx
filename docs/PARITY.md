@@ -1,0 +1,657 @@
+# Parity with 3CX
+
+This file is generated from [parity/features.json](parity/features.json) by
+`go run ./cmd/repotool parity --write` in `neopbx-server/`. Change the data file, not this one:
+[parity/README.md](parity/README.md) says how.
+
+Each row is one feature of 3CX V20 Update 10. Its status is planned, done, deferred by owner or
+not applicable, and its phase is the build phase that delivers it. A row is done when the tests
+it names exist and pass.
+
+## Summary
+
+| Status | Rows |
+|---|---:|
+| planned | 480 |
+| done | 0 |
+| deferred by owner | 27 |
+| not applicable | 11 |
+| total | 518 |
+
+| Phase | Name | Rows | Done |
+|---:|---|---:|---:|
+| 0 | Foundation | 20 | 0 |
+| 1 | Core calling | 78 | 0 |
+| 2 | Web caller | 22 | 0 |
+| 3 | Groups and call centre | 73 | 0 |
+| 4 | Voicemail, recording, fax | 31 | 0 |
+| 5 | Desk phones | 34 | 0 |
+| 6 | Reports and logs | 29 | 0 |
+| 7 | Security and system | 40 | 0 |
+| 8 | Chat and messaging | 26 | 0 |
+| 9 | Call flows and API | 31 | 0 |
+| 10 | Speech and AI | 28 | 0 |
+| 11 | Video meetings | 26 | 0 |
+| 12 | Apps | 19 | 0 |
+| 13 | Integration and switching | 8 | 0 |
+| 14 | Remote sites and operations | 14 | 0 |
+| 15 | Release readiness | 1 | 0 |
+| none | deferred or not applicable | 38 | |
+
+## Users and extensions (EXT)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| EXT-01 | Create user | planned | 1 |  |  |
+| EXT-02 | Extension number length | planned | 1 |  |  |
+| EXT-03 | Assigned DIDs per user | planned | 1 |  |  |
+| EXT-04 | Outbound caller ID per user | planned | 1 |  |  |
+| EXT-05 | User picks outbound number | planned | 1 |  |  |
+| EXT-06 | Statuses (profiles) | planned | 1 |  |  |
+| EXT-07 | Custom status message | planned | 1 |  |  |
+| EXT-08 | Temporary status | planned | 1 |  |  |
+| EXT-09 | Forwarding rules per status | planned | 1 |  |  |
+| EXT-10 | No-answer timeout per status | planned | 1 |  |  |
+| EXT-11 | Ring my mobile simultaneously | planned | 1 |  |  |
+| EXT-12 | Confirm forwarded calls on the mobile | planned | 1 |  |  |
+| EXT-13 | Accept multiple calls | planned | 1 |  |  |
+| EXT-14 | Push per status | planned | 2 |  |  |
+| EXT-15 | Ignore ring group calls per status | planned | 3 |  |  |
+| EXT-16 | Queue logout per status | planned | 3 |  |  |
+| EXT-17 | Forwarding exceptions | planned | 3 |  |  |
+| EXT-18 | Exception destinations | planned | 3 |  |  |
+| EXT-19 | Personal office hours | planned | 3 |  |  |
+| EXT-20 | Auto status switching | planned | 3 |  |  |
+| EXT-21 | Boss and secretary screening | planned | 3 |  |  |
+| EXT-22 | Forwarding evaluation order | planned | 3 |  |  |
+| EXT-23 | Missed call email | planned | 1 |  |  |
+| EXT-24 | Per-user language and prompt set | planned | 7 |  |  |
+| EXT-25 | Per-user recording mode | planned | 4 |  |  |
+| EXT-26 | Recording rights per user | planned | 4 |  |  |
+| EXT-27 | Recording protection | planned | 4 |  |  |
+| EXT-28 | Per-user transcription | planned | 10 |  |  |
+| EXT-29 | View rights per user | planned | 3 |  |  |
+| EXT-30 | Hide in phonebook | planned | 2 |  |  |
+| EXT-31 | Enable/disable extension | planned | 1 |  |  |
+| EXT-32 | SRTP mode per extension | planned | 1 |  |  |
+| EXT-33 | Network restrictions per extension | planned | 1 |  |  |
+| EXT-34 | E911 location per user | planned | 1 |  |  |
+| EXT-35 | Allow hot desking | planned | 3 |  |  |
+| EXT-36 | SSO and 2FA per user | planned | 0 |  | Sign-in through any OIDC provider. |
+| EXT-37 | Credentials | planned | 1 |  |  |
+| EXT-38 | Personal call and meeting link name | planned | 11 |  |  |
+| EXT-39 | Calendar and contacts sync toggles | deferred by owner | none |  | Status and contacts can be set through the API and lookup providers instead. |
+| EXT-40 | User tags | planned | 1 |  |  |
+| EXT-41 | CSV import and export | planned | 1 |  |  |
+| EXT-42 | Multi-edit | planned | 1 |  |  |
+| EXT-43 | Directory sync from Microsoft 365 and Google Workspace | deferred by owner | none |  | LDAP sync and OIDC sign-in are built instead. |
+| EXT-44 | Avatar | planned | 1 |  |  |
+| EXT-45 | DATEV integration flag | deferred by owner | none |  | Generic lookup providers, webhooks, LDAP and OIDC are built instead. |
+| EXT-46 | Cap on the number of users | planned | 1 |  | A configurable limit; there is no licence. |
+
+## Departments and roles (ROLE)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| ROLE-01 | Departments | planned | 0 |  |  |
+| ROLE-02 | Publish department to all | planned | 0 |  |  |
+| ROLE-03 | Department call routing | planned | 3 |  |  |
+| ROLE-04 | Role: User | planned | 0 |  |  |
+| ROLE-05 | Role: Receptionist | planned | 0 |  |  |
+| ROLE-06 | Role: Supervisor | planned | 0 |  |  |
+| ROLE-07 | Role: Department Administrator | planned | 0 |  |  |
+| ROLE-08 | Role: Manager | planned | 0 |  |  |
+| ROLE-09 | Role: Owner (department) | planned | 0 |  |  |
+| ROLE-10 | Role: System Administrator | planned | 0 |  |  |
+| ROLE-11 | Role: System Owner | planned | 0 |  |  |
+| ROLE-12 | Rights matrix | planned | 0 |  |  |
+| ROLE-13 | Separate report and recording rights | planned | 0 |  |  |
+| ROLE-14 | Multi-company mode | planned | 0 |  |  |
+
+## Phones and devices (PHN)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| PHN-01 | Auto-provisioning | planned | 5 |  |  |
+| PHN-02 | Provisioning through vendor redirect services | planned | 5 |  |  |
+| PHN-03 | Plug and play discovery | planned | 5 |  |  |
+| PHN-04 | DHCP option 66 | planned | 5 |  |  |
+| PHN-05 | Manual configuration | planned | 5 |  |  |
+| PHN-06 | Connection path | planned | 5 |  |  |
+| PHN-07 | Secure provisioning | planned | 5 |  |  |
+| PHN-08 | Phones page | planned | 5 |  |  |
+| PHN-09 | Bulk phone actions | planned | 5 |  |  |
+| PHN-10 | Move phone | planned | 5 |  |  |
+| PHN-11 | Switch template | planned | 5 |  |  |
+| PHN-12 | View configuration | planned | 5 |  |  |
+| PHN-13 | Phone web console access | planned | 5 |  |  |
+| PHN-14 | Per-phone settings | planned | 5 |  |  |
+| PHN-15 | Firmware library | planned | 5 |  |  |
+| PHN-16 | Per-phone firmware exception | planned | 5 |  |  |
+| PHN-17 | Firmware schedule | planned | 5 |  |  |
+| PHN-18 | Phone templates | planned | 5 |  |  |
+| PHN-19 | Phone logo | planned | 5 |  |  |
+| PHN-20 | Directory refresh interval | planned | 5 |  |  |
+| PHN-21 | Queue ringtones | planned | 5 |  |  |
+| PHN-22 | DND key remap | planned | 5 |  |  |
+| PHN-23 | BLF keys | planned | 5 |  |  |
+| PHN-24 | Default BLF transfer method | planned | 5 |  |  |
+| PHN-25 | Hot desking phones | planned | 5 |  |  |
+| PHN-26 | Hot desking admin | planned | 5 |  |  |
+| PHN-27 | DECT | planned | 5 |  |  |
+| PHN-28 | ATAs (FXS) | planned | 5 |  |  |
+| PHN-29 | Door phones, PA, conference phones | planned | 5 |  |  |
+| PHN-30 | Router phones | planned | 14 |  |  |
+| PHN-31 | Supported vendors | planned | 5 |  |  |
+| PHN-32 | Hotel phones | deferred by owner | none |  | The hotel and PMS module is left out for now. |
+| PHN-33 | Multicast paging config | planned | 5 |  |  |
+| PHN-34 | Headset integration | planned | 12 |  |  |
+| PHN-35 | Desk phone control from the client | planned | 5 |  |  |
+| PHN-36 | Desk phones in every installation | planned | 5 |  | No edition gates: every installation can add desk phones. |
+
+## Trunks, gateways, bridges and number handling (TRK)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| TRK-01 | SIP trunk from template | planned | 1 |  |  |
+| TRK-02 | Supported provider list | planned | 1 |  |  |
+| TRK-03 | Generic trunks | planned | 1 |  |  |
+| TRK-04 | Auth types | planned | 1 |  |  |
+| TRK-05 | Registrar, proxy, alternative proxy | planned | 1 |  |  |
+| TRK-06 | DNS NAPTR/SRV failover | planned | 1 |  |  |
+| TRK-07 | Main number and default route | planned | 1 |  |  |
+| TRK-08 | DID list | planned | 1 |  |  |
+| TRK-09 | Simultaneous call limit | planned | 1 |  |  |
+| TRK-10 | Allow inbound/outbound | planned | 1 |  |  |
+| TRK-11 | Trunk media options | planned | 1 |  |  |
+| TRK-12 | Trunk transport and SRTP | planned | 1 |  |  |
+| TRK-13 | Header mapping | planned | 1 |  |  |
+| TRK-14 | Limit trunk to department | planned | 1 |  |  |
+| TRK-15 | Call source identification | planned | 1 |  |  |
+| TRK-16 | Trunk status | planned | 1 |  |  |
+| TRK-17 | SIP trunk checker | planned | 1 |  |  |
+| TRK-18 | Provider template builder | planned | 1 |  |  |
+| TRK-19 | Twilio trunk setup | planned | 1 |  |  |
+| TRK-20 | SMS/MMS over trunk | planned | 8 |  |  |
+| TRK-21 | WhatsApp voice trunk | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
+| TRK-22 | VoIP gateways | planned | 5 |  |  |
+| TRK-23 | Bridges between two servers | planned | 1 |  |  |
+| TRK-24 | Presence over bridges | planned | 1 |  |  |
+| TRK-25 | Inbound DID routing | planned | 1 |  |  |
+| TRK-26 | Inbound rules with hours | planned | 3 |  |  |
+| TRK-27 | Caller ID rules | planned | 1 |  |  |
+| TRK-28 | Outbound rules | planned | 1 |  |  |
+| TRK-29 | Five routes per rule | planned | 1 |  |  |
+| TRK-30 | Route failover logic | planned | 1 |  |  |
+| TRK-31 | Caller ID reformatting | planned | 1 |  |  |
+| TRK-32 | E.164 processing | planned | 1 |  |  |
+| TRK-33 | Call types | planned | 1 |  |  |
+| TRK-34 | Hide caller ID per call | planned | 1 |  |  |
+| TRK-35 | Number blacklist | planned | 1 |  |  |
+| TRK-36 | Allowed country codes | planned | 1 |  |  |
+| TRK-37 | Emergency numbers | planned | 1 |  |  |
+| TRK-38 | Emergency notifications | planned | 8 |  |  |
+| TRK-39 | E911 geolocation | planned | 1 |  |  |
+| TRK-40 | Outbound calls out of hours | planned | 3 |  |  |
+| TRK-41 | Microsoft Teams Direct Routing | deferred by owner | none |  | Generic SIP trunks over TLS are built instead. |
+| TRK-42 | Billing codes | planned | 1 |  |  |
+
+## Call handling basics (CALL)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| CALL-01 | Blind transfer | planned | 1 |  |  |
+| CALL-02 | Attended transfer | planned | 1 |  |  |
+| CALL-03 | Transfer back on busy | planned | 1 |  |  |
+| CALL-04 | Divert | planned | 1 |  |  |
+| CALL-05 | Hold and music on hold | planned | 1 |  |  |
+| CALL-06 | New call / second line | planned | 1 |  |  |
+| CALL-07 | Park orbits | planned | 3 |  |  |
+| CALL-08 | Shared parking | planned | 3 |  |  |
+| CALL-09 | Park auto-pickup | planned | 3 |  |  |
+| CALL-10 | Parking MOH per department | planned | 3 |  |  |
+| CALL-11 | Max parked calls | planned | 3 |  |  |
+| CALL-12 | Directed and group pickup | planned | 3 |  |  |
+| CALL-13 | Intercom | planned | 3 |  |  |
+| CALL-14 | Paging group | planned | 3 |  |  |
+| CALL-15 | Multicast paging | planned | 3 |  |  |
+| CALL-16 | Ad hoc conference in call | planned | 2 |  |  |
+| CALL-17 | Conference shortcut | planned | 3 |  |  |
+| CALL-18 | Scheduled audio conference | planned | 3 |  |  |
+| CALL-19 | Conference DTMF relay | planned | 3 |  |  |
+| CALL-20 | On-demand recording | planned | 4 |  |  |
+| CALL-21 | Stereo recording | planned | 4 |  |  |
+| CALL-22 | Music on hold files and playlists | planned | 1 |  |  |
+| CALL-23 | Dial codes | planned | 3 |  |  |
+| CALL-24 | Call control by dial codes from the mobile | planned | 3 |  |  |
+| CALL-25 | Echo test | planned | 1 |  |  |
+| CALL-26 | Operator extension | planned | 1 |  |  |
+| CALL-27 | Barge, listen, whisper | planned | 3 |  |  |
+| CALL-28 | Call takeover | planned | 1 |  |  |
+| CALL-29 | Max call duration | planned | 1 |  |  |
+| CALL-30 | Loop protection | planned | 1 |  |  |
+| CALL-31 | Codec priority for apps | planned | 12 |  |  |
+| CALL-32 | Video calls | planned | 2 |  |  |
+
+## Queues, ring groups and call centre (QUE)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| QUE-01 | Ring group | planned | 3 |  |  |
+| QUE-02 | Ring group strategies | planned | 3 |  |  |
+| QUE-03 | Queue basics | planned | 3 |  |  |
+| QUE-04 | Polling strategies | planned | 3 |  |  |
+| QUE-05 | Skill-based routing | planned | 3 |  |  |
+| QUE-06 | Escalation modes | planned | 3 |  |  |
+| QUE-07 | Intro prompt | planned | 3 |  |  |
+| QUE-08 | Queue MOH and language | planned | 3 |  |  |
+| QUE-09 | Comfort prompts | planned | 3 |  |  |
+| QUE-10 | Position announcement | planned | 3 |  |  |
+| QUE-11 | Estimated wait time | planned | 3 |  |  |
+| QUE-12 | No-answer prompt | planned | 3 |  |  |
+| QUE-13 | Holiday prompt | planned | 3 |  |  |
+| QUE-14 | Queue callback | planned | 3 |  |  |
+| QUE-15 | Callback on request | planned | 3 |  |  |
+| QUE-16 | Caller recording consent | planned | 4 |  |  |
+| QUE-17 | Wrap-up time | planned | 3 |  |  |
+| QUE-18 | Max callers in queue | planned | 3 |  |  |
+| QUE-19 | Priority queue | planned | 3 |  |  |
+| QUE-20 | SLA time | planned | 3 |  |  |
+| QUE-21 | Queue notifications | planned | 3 |  |  |
+| QUE-22 | Auto logout on missed calls | planned | 3 |  |  |
+| QUE-23 | Queue supervisors (managers) | planned | 3 |  |  |
+| QUE-24 | Agent login/logout | planned | 3 |  |  |
+| QUE-25 | Statistics reset schedule | planned | 3 |  |  |
+| QUE-26 | Chat assignment | planned | 8 |  |  |
+| QUE-27 | Shared voicemail box | planned | 4 |  |  |
+| QUE-28 | Web call link for queues and ring groups | planned | 11 |  |  |
+| QUE-29 | Per-queue transcription | planned | 10 |  |  |
+| QUE-30 | Abandoned calls follow-up | planned | 3 |  |  |
+| QUE-31 | Queue panel | planned | 3 |  |  |
+| QUE-32 | Wallboard | planned | 3 |  |  |
+| QUE-33 | Switchboard / receptionist view | planned | 3 |  |  |
+| QUE-34 | Mobile queue management | planned | 12 |  |  |
+| QUE-35 | SLA alerting | planned | 3 |  |  |
+| QUE-36 | Queue loop protection | planned | 3 |  |  |
+| QUE-37 | Agents in several queues | planned | 3 |  |  |
+| QUE-38 | Wake-up call menu type | deferred by owner | none |  | The hotel and PMS module is left out for now. |
+
+## IVR, office hours and call flows (IVR)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| IVR-01 | Digital receptionist | planned | 3 |  |  |
+| IVR-02 | Key actions | planned | 3 |  |  |
+| IVR-03 | Direct dial in IVR | planned | 3 |  |  |
+| IVR-04 | Timeout and invalid input | planned | 3 |  |  |
+| IVR-05 | Hours destinations | planned | 3 |  |  |
+| IVR-06 | SMS forward from IVR number | planned | 8 |  |  |
+| IVR-07 | Call by name | planned | 4 |  |  |
+| IVR-08 | Prompt recording | planned | 3 |  |  |
+| IVR-09 | IVR types | planned | 9 |  |  |
+| IVR-10 | Department menu | planned | 3 |  |  |
+| IVR-11 | Office hours | planned | 3 |  |  |
+| IVR-12 | Hours applied at destination | planned | 3 |  |  |
+| IVR-13 | Holidays | planned | 3 |  |  |
+| IVR-14 | Override office hours | planned | 3 |  |  |
+| IVR-15 | Holiday call script | planned | 9 |  |  |
+| IVR-16 | Visual call flow designer | planned | 9 |  |  |
+| IVR-17 | Call flow call components | planned | 9 |  |  |
+| IVR-18 | Call flow phone system components | planned | 9 |  |  |
+| IVR-19 | Call flow tool components | planned | 9 |  |  |
+| IVR-20 | Call flow logic and variables | planned | 9 |  |  |
+| IVR-21 | Call flow online speech | planned | 10 |  |  |
+| IVR-22 | Call flow dialers | planned | 9 |  |  |
+| IVR-23 | Call flow debugging | planned | 9 |  |  |
+| IVR-24 | Call processing scripts | planned | 9 |  |  |
+| IVR-25 | Library of ready-made scripts | planned | 9 |  |  |
+| IVR-26 | AI call scripts | planned | 10 |  |  |
+| IVR-27 | Route points | planned | 9 |  |  |
+| IVR-28 | Prompt sets | planned | 7 |  |  |
+| IVR-29 | Custom prompts library | planned | 3 |  |  |
+| IVR-30 | Exchange Unified Messaging voice menu | deferred by owner | none |  | Voicemail menus are built without a Microsoft Exchange link. |
+
+## Voicemail (VM)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| VM-01 | Voicemail per user | planned | 4 |  |  |
+| VM-02 | Greetings per status | planned | 4 |  |  |
+| VM-03 | Email delivery | planned | 4 |  |  |
+| VM-04 | Voicemail in clients | planned | 4 |  |  |
+| VM-05 | Voicemail menu | planned | 4 |  |  |
+| VM-06 | Dial out from voicemail | planned | 4 |  |  |
+| VM-07 | Leave message directly | planned | 4 |  |  |
+| VM-08 | Operator from voicemail | planned | 4 |  |  |
+| VM-09 | Minimum length | planned | 4 |  |  |
+| VM-10 | Quota and cleanup | planned | 4 |  |  |
+| VM-11 | Remote storage | planned | 4 |  |  |
+| VM-12 | MWI | planned | 4 |  |  |
+| VM-13 | Voicemail transcription | planned | 10 |  |  |
+| VM-14 | Shared voicemail | planned | 4 |  |  |
+| VM-15 | Self-identification name | planned | 4 |  |  |
+
+## Fax (FAX)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| FAX-01 | Fax server | planned | 4 |  |  |
+| FAX-02 | Fax extension 888 | planned | 4 |  |  |
+| FAX-03 | G.711 to T.38 fallback | planned | 4 |  |  |
+| FAX-04 | Fax retention | planned | 4 |  |  |
+| FAX-05 | Fax machines on ATA | planned | 4 |  |  |
+| FAX-06 | Fax list | planned | 4 |  |  |
+
+## Clients and apps (CLI)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| CLI-01 | Web caller | planned | 2 |  |  |
+| CLI-02 | Install the web caller as an app | planned | 2 |  |  |
+| CLI-03 | Login | planned | 2 |  |  |
+| CLI-04 | Team view | planned | 2 |  |  |
+| CLI-05 | Dialer | planned | 2 |  |  |
+| CLI-06 | In-call actions | planned | 2 |  |  |
+| CLI-07 | Pop-out dialer | planned | 2 |  |  |
+| CLI-08 | BLF panel | planned | 2 |  |  |
+| CLI-09 | Call history | planned | 2 |  |  |
+| CLI-10 | Contacts view | planned | 2 |  |  |
+| CLI-11 | Recordings view | planned | 4 |  |  |
+| CLI-12 | Settings: forwarding | planned | 2 |  |  |
+| CLI-13 | Settings: greetings, BLF, call link, chat, audio and video | planned | 2 |  |  |
+| CLI-14 | Notifications | planned | 2 |  |  |
+| CLI-15 | Banner and branding | planned | 2 |  |  |
+| CLI-16 | Interaction history | planned | 8 |  |  |
+| CLI-17 | Click to call browser extension | planned | 12 |  |  |
+| CLI-18 | Desktop app | planned | 12 |  |  |
+| CLI-19 | Desktop app hot keys and themes | planned | 12 |  |  |
+| CLI-20 | Desktop app opens a page with the caller's number | planned | 12 |  |  |
+| CLI-21 | Desktop app deployment | planned | 12 |  |  |
+| CLI-22 | Desktop app setup through single sign-on | planned | 12 |  |  |
+| CLI-23 | Set up the phone apps from the desktop app | planned | 12 |  |  |
+| CLI-24 | iOS app | planned | 12 |  |  |
+| CLI-25 | Android app | planned | 12 |  |  |
+| CLI-26 | QR and file provisioning | planned | 2 |  |  |
+| CLI-27 | Push notifications | planned | 12 |  |  |
+| CLI-28 | Tunnel in apps | planned | 14 |  |  |
+| CLI-29 | Apple Watch | planned | 12 |  |  |
+| CLI-30 | Android Auto and CarPlay | planned | 12 |  |  |
+| CLI-31 | Live translation on iOS | planned | 12 |  |  |
+| CLI-32 | AI call screening in apps | planned | 12 |  |  |
+| CLI-33 | Change password in apps | planned | 12 |  |  |
+| CLI-34 | Block spam from apps | planned | 12 |  |  |
+| CLI-35 | Calling from Microsoft Teams | deferred by owner | none |  | Generic SIP trunks over TLS are built instead. |
+| CLI-36 | TAPI driver | deferred by owner | none |  | The call control API and webhooks are built instead. |
+| CLI-37 | Override office hours in clients | planned | 3 |  |  |
+| CLI-38 | Accessibility | planned | 2 |  |  |
+
+## Chat and messaging (CHAT)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| CHAT-01 | Internal chat | planned | 8 |  |  |
+| CHAT-02 | Unified inbox | planned | 8 |  |  |
+| CHAT-03 | Routing to queue or user | planned | 8 |  |  |
+| CHAT-04 | Take ownership | planned | 8 |  |  |
+| CHAT-05 | Chat transfer | planned | 8 |  |  |
+| CHAT-06 | Dealt with and archive | planned | 8 |  |  |
+| CHAT-07 | Quick reply templates | planned | 8 |  |  |
+| CHAT-08 | Unknown contact handling | planned | 8 |  |  |
+| CHAT-09 | Files and images | planned | 8 |  |  |
+| CHAT-10 | Block and end session | planned | 8 |  |  |
+| CHAT-11 | Website chat widget | planned | 8 |  |  |
+| CHAT-12 | Widget styling | planned | 8 |  |  |
+| CHAT-13 | Widget texts | planned | 8 |  |  |
+| CHAT-14 | Widget agent display | planned | 8 |  |  |
+| CHAT-15 | Call queue when no chat agent | planned | 8 |  |  |
+| CHAT-16 | WordPress plugin and embed code | planned | 8 |  |  |
+| CHAT-17 | WhatsApp messaging | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
+| CHAT-18 | Facebook Messenger | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
+| CHAT-19 | SMS/MMS | planned | 8 |  |  |
+| CHAT-20 | Chat retention | planned | 8 |  |  |
+| CHAT-21 | Chat notifications | planned | 8 |  |  |
+| CHAT-22 | RCS channel | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
+
+## Video meetings (MEET)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| MEET-01 | Quick meeting | planned | 11 |  |  |
+| MEET-02 | Scheduled meetings | planned | 11 |  |  |
+| MEET-03 | Browser join | planned | 11 |  |  |
+| MEET-04 | Personal meeting link | planned | 11 |  |  |
+| MEET-05 | Approve participants and lock | planned | 11 |  |  |
+| MEET-06 | Roles | planned | 11 |  |  |
+| MEET-07 | Meeting profiles | planned | 11 |  |  |
+| MEET-08 | Screen sharing | planned | 11 |  |  |
+| MEET-09 | Remote control | planned | 11 |  |  |
+| MEET-10 | Whiteboard | planned | 11 |  |  |
+| MEET-11 | PDF and image sharing | planned | 11 |  |  |
+| MEET-12 | Chat and file sharing | planned | 11 |  |  |
+| MEET-13 | Q&A | planned | 11 |  |  |
+| MEET-14 | Polls | planned | 11 |  |  |
+| MEET-15 | Live streaming to YouTube | planned | 11 |  |  |
+| MEET-16 | Play a YouTube video in a meeting | planned | 11 |  |  |
+| MEET-17 | Raise hand | planned | 11 |  |  |
+| MEET-18 | Layouts | planned | 11 |  |  |
+| MEET-19 | Media settings | planned | 11 |  |  |
+| MEET-20 | Self test and statistics | planned | 11 |  |  |
+| MEET-21 | Meeting recording | planned | 11 |  |  |
+| MEET-22 | Participant limits | planned | 11 |  | No edition gates; limits come from the hardware. |
+| MEET-23 | Media server for meetings | planned | 11 |  | A separate SFU next to the server, started by NeoPBX. |
+| MEET-24 | Web call link | planned | 11 |  |  |
+
+## Integrations (INT)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| INT-01 | Microsoft 365 user sync | deferred by owner | none |  | LDAP sync is built instead. |
+| INT-02 | Microsoft 365 sign-in | deferred by owner | none |  | Sign-in through any OIDC provider is built instead. |
+| INT-03 | Microsoft 365 contacts | deferred by owner | none |  | Generic lookup providers are built instead. |
+| INT-04 | Teams presence sync | deferred by owner | none |  | Status webhooks and the API are built instead. |
+| INT-05 | Microsoft 365 calendar presence | deferred by owner | none |  | Status can be set through the API instead. |
+| INT-06 | Mail through Microsoft 365 or Google | deferred by owner | none |  | Mail goes through any SMTP server instead. |
+| INT-07 | Google Workspace user sync | deferred by owner | none |  | LDAP sync is built instead. |
+| INT-08 | Google sign-in | deferred by owner | none |  | Sign-in through any OIDC provider is built instead. |
+| INT-09 | Google calendar presence | deferred by owner | none |  | Status can be set through the API instead. |
+| INT-10 | Google storage and speech | deferred by owner | none |  | S3-compatible storage and OpenAI-compatible speech endpoints are built instead. |
+| INT-11 | reCAPTCHA on sign-in | planned | 7 |  |  |
+| INT-12 | Named CRM integrations | deferred by owner | none |  | Generic lookup providers with templates are built instead. |
+| INT-13 | CRM lookup and screen pop | planned | 13 |  |  |
+| INT-14 | CRM search | planned | 13 |  |  |
+| INT-15 | CRM contact creation | planned | 13 |  |  |
+| INT-16 | Call and chat journaling | planned | 13 |  |  |
+| INT-17 | CRM template engine | planned | 13 |  |  |
+| INT-18 | CRM contact caching | planned | 13 |  |  |
+| INT-19 | Data connectors | planned | 13 |  |  |
+| INT-20 | Grafana and Power BI dashboards | planned | 13 |  |  |
+| INT-21 | Hotel module | deferred by owner | none |  | The hotel and PMS module is left out for now. |
+| INT-22 | PMS protocols | deferred by owner | none |  | The hotel and PMS module is left out for now. |
+| INT-23 | Amazon S3 storage | planned | 7 |  |  |
+| INT-24 | Outgoing webhooks | planned | 9 |  |  |
+
+## Reporting and logs (REP)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| REP-01 | Call log | planned | 6 |  |  |
+| REP-02 | Inbound calls | planned | 6 |  |  |
+| REP-03 | Outbound calls | planned | 6 |  |  |
+| REP-04 | Chat log | planned | 8 |  |  |
+| REP-05 | Audit log | planned | 6 |  |  |
+| REP-06 | Inbound rules report | planned | 6 |  |  |
+| REP-07 | Abandoned queue calls | planned | 6 |  |  |
+| REP-08 | Answered by waiting time | planned | 6 |  |  |
+| REP-09 | Queue callbacks | planned | 6 |  |  |
+| REP-10 | Queue failed callbacks | planned | 6 |  |  |
+| REP-11 | SLA statistics | planned | 6 |  |  |
+| REP-12 | SLA breaches | planned | 6 |  |  |
+| REP-13 | Queue performance overview | planned | 6 |  |  |
+| REP-14 | Detailed queue statistics | planned | 6 |  |  |
+| REP-15 | Team queue statistics | planned | 6 |  |  |
+| REP-16 | Agent in queue statistics | planned | 6 |  |  |
+| REP-17 | Agent login history | planned | 6 |  |  |
+| REP-18 | Extension statistics | planned | 6 |  |  |
+| REP-19 | Extensions by ring group | planned | 6 |  |  |
+| REP-20 | Ring group report | planned | 6 |  |  |
+| REP-21 | User activity | planned | 6 |  |  |
+| REP-22 | Call distribution | planned | 6 |  |  |
+| REP-23 | Call cost by extension/department | planned | 6 |  |  |
+| REP-24 | Chat reports | planned | 8 |  |  |
+| REP-25 | Scheduled reports | planned | 6 |  |  |
+| REP-26 | Export | planned | 6 |  |  |
+| REP-27 | Call cost rates | planned | 6 |  |  |
+| REP-28 | Call record output | planned | 6 |  |  |
+| REP-29 | Event log | planned | 6 |  |  |
+| REP-30 | Activity log | planned | 6 |  |  |
+| REP-31 | Recordings management | planned | 6 |  |  |
+
+## AI features (AI)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| AI-01 | AI providers | planned | 10 |  | Any OpenAI-compatible endpoint with the admin's key, or the local engines. |
+| AI-02 | AI Receptionist | planned | 10 |  |  |
+| AI-03 | AI Personal Assistant | planned | 10 |  |  |
+| AI-04 | AI Customer Service Agent | planned | 10 |  |  |
+| AI-05 | Knowledge sources | planned | 10 |  |  |
+| AI-06 | Agent settings | planned | 10 |  |  |
+| AI-07 | Spam filter | planned | 10 |  |  |
+| AI-08 | Difficult callers | planned | 10 |  |  |
+| AI-09 | AI fallback | planned | 10 |  |  |
+| AI-10 | Busy check before transfer | planned | 10 |  |  |
+| AI-11 | Custom AI prompt | planned | 10 |  |  |
+| AI-12 | AI tools | planned | 10 |  |  |
+| AI-13 | Department-aware routing | planned | 10 |  |  |
+| AI-14 | CSV import of agents | planned | 10 |  |  |
+| AI-15 | Call screening display | planned | 10 |  |  |
+| AI-16 | Recording transcription | planned | 10 |  |  |
+| AI-17 | Call summaries | planned | 10 |  |  |
+| AI-18 | Sentiment | planned | 10 |  |  |
+| AI-19 | Diarization | planned | 10 |  |  |
+| AI-20 | Separate AI server | planned | 10 |  | Local speech engines as an optional download. |
+| AI-21 | MCP server | planned | 9 |  |  |
+| AI-22 | AI call scripts | planned | 10 |  |  |
+| AI-23 | Programmable extensions | planned | 10 |  |  |
+| AI-24 | Voicemail transcription in every installation | planned | 10 |  | No edition gates. |
+
+## Security (SEC)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| SEC-01 | IP blocklist | planned | 7 |  |  |
+| SEC-02 | Anti-hacking tuning | planned | 7 |  |  |
+| SEC-03 | Shared list of attacker addresses | planned | 7 |  |  |
+| SEC-04 | Console restrictions | planned | 7 |  |  |
+| SEC-05 | 2FA | planned | 0 |  |  |
+| SEC-06 | SSO | planned | 0 |  | Sign-in through any OIDC provider. |
+| SEC-07 | Password policy | planned | 7 |  |  |
+| SEC-08 | Credential reset | planned | 7 |  |  |
+| SEC-09 | Certificates | planned | 1 |  |  |
+| SEC-10 | Secure SIP | planned | 1 |  |  |
+| SEC-11 | SRTP | planned | 1 |  |  |
+| SEC-12 | Encrypted tunnel | planned | 14 |  |  |
+| SEC-13 | Session tokens | planned | 0 |  |  |
+| SEC-14 | OAuth clients | planned | 9 |  |  |
+| SEC-15 | Firewall checker | planned | 7 |  |  |
+| SEC-16 | Backup encryption | planned | 7 |  |  |
+| SEC-17 | Automatic security hotfixes | planned | 7 |  |  |
+| SEC-18 | Remote support access | planned | 7 |  |  |
+
+## System administration (SYS)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| SYS-01 | Dashboard | planned | 7 |  |  |
+| SYS-02 | Troubleshooting tools | planned | 7 |  |  |
+| SYS-03 | Services control | planned | 7 |  |  |
+| SYS-04 | Telemetry | planned | 7 |  |  |
+| SYS-05 | Backup now | planned | 7 |  |  |
+| SYS-06 | Scheduled backup | planned | 7 |  |  |
+| SYS-07 | Backup targets | planned | 7 |  |  |
+| SYS-08 | Restore | planned | 7 |  |  |
+| SYS-09 | Backup by command line | planned | 7 |  |  |
+| SYS-10 | Active-passive failover | planned | 7 |  |  |
+| SYS-11 | Remote storage and archive | planned | 7 |  |  |
+| SYS-12 | Recording storage | planned | 4 |  |  |
+| SYS-13 | Disk protect mode | planned | 4 |  |  |
+| SYS-14 | Maintenance purge | planned | 7 |  |  |
+| SYS-15 | Updates | planned | 7 |  |  |
+| SYS-16 | Alerts | planned | 7 |  |  |
+| SYS-17 | Email server | planned | 7 |  |  |
+| SYS-18 | Email templates | planned | 7 |  |  |
+| SYS-19 | Language and time zone | planned | 0 |  |  |
+| SYS-20 | Prompt sets | planned | 7 |  |  |
+| SYS-21 | Music on hold settings | planned | 1 |  |  |
+| SYS-22 | Parameters | planned | 7 |  |  |
+| SYS-23 | Network settings | planned | 1 |  |  |
+| SYS-24 | Codecs | planned | 1 |  |  |
+| SYS-25 | Dial code settings | planned | 3 |  |  |
+| SYS-26 | Phonebook options | planned | 2 |  |  |
+| SYS-27 | Company and department phonebooks | planned | 2 |  |  |
+| SYS-28 | Logging | planned | 7 |  |  |
+| SYS-29 | Remote syslog | planned | 7 |  |  |
+| SYS-30 | Scheduler | planned | 7 |  |  |
+| SYS-31 | General options | planned | 7 |  |  |
+| SYS-32 | Templates admin | planned | 7 |  |  |
+| SYS-33 | Licence page | planned | 7 |  | An about page with version and licence; there is no licence key. |
+| SYS-34 | Configuration at install | planned | 7 |  |  |
+| SYS-35 | Operating system updates | planned | 14 |  |  |
+| SYS-36 | Directory browser | planned | 7 |  |  |
+
+## APIs (API)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| API-01 | Configuration API | planned | 9 |  |  |
+| API-02 | Configuration API sign-in | planned | 9 |  |  |
+| API-03 | Configuration API coverage | planned | 9 |  |  |
+| API-04 | Configuration API bulk operations | planned | 9 |  |  |
+| API-05 | Configuration API report functions | planned | 9 |  |  |
+| API-06 | Multi-company provisioning by API | planned | 9 |  |  |
+| API-07 | Call Control API | planned | 9 |  |  |
+| API-08 | Call state reads | planned | 9 |  |  |
+| API-09 | Make call | planned | 9 |  |  |
+| API-10 | Participant actions | planned | 9 |  |  |
+| API-11 | Audio streaming | planned | 9 |  |  |
+| API-12 | WebSocket events | planned | 9 |  |  |
+| API-13 | Click-to-call API | planned | 9 |  |  |
+| API-14 | DN properties | planned | 9 |  |  |
+| API-15 | MCP server in the API | planned | 9 |  |  |
+| API-16 | APIs in every installation | planned | 9 |  | No edition gates. |
+
+## Hosting and operations (HOST)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| HOST-01 | Install on Debian | planned | 0 |  |  |
+| HOST-02 | Install on Windows | deferred by owner | none |  | Linux only; Docker Desktop on Windows is for trying it out. |
+| HOST-03 | Virtualisation | planned | 14 |  |  |
+| HOST-04 | Proxmox auto-deployment | planned | 14 |  |  |
+| HOST-05 | Cloud marketplaces | planned | 14 |  |  |
+| HOST-06 | Hardware sizing | planned | 15 |  |  |
+| HOST-07 | Session border controller for remote sites | planned | 14 |  |  |
+| HOST-08 | Session border controller cluster | planned | 14 |  |  |
+| HOST-09 | Session border controller remote settings | planned | 14 |  |  |
+| HOST-10 | Tunnel | planned | 14 |  |  |
+| HOST-11 | Split DNS and FQDN | planned | 14 |  |  |
+| HOST-12 | Port set | planned | 0 |  |  |
+| HOST-13 | Multi-tenant hosting | planned | 14 |  |  |
+| HOST-14 | Embedded web server | planned | 1 |  |  |
+| HOST-15 | Separate media and AI servers | planned | 14 |  |  |
+
+## Not applicable (NA)
+
+| ID | Feature | Status | Phase | Tests | Note |
+|---|---|---|---|---|---|
+| NA-01 | Licence keys and editions | not applicable | none |  | NeoPBX is open source under AGPL-3.0: no keys and no editions. |
+| NA-02 | Licence banners and expiry | not applicable | none |  | There is no licence that expires. |
+| NA-03 | Reseller partner linking | not applicable | none |  | There is no reseller programme. |
+| NA-04 | Hosting by the vendor | not applicable | none |  | NeoPBX is self-hosted. |
+| NA-05 | Vendor host names and certificates | not applicable | none |  | Admins use their own domain; ACME gets the certificate. |
+| NA-06 | Vendor cloud services | not applicable | none |  | Self-hostable parts replace them where a feature needs one. |
+| NA-07 | Vendor certification of phones and providers | not applicable | none |  | A list of phones and providers tested by the project instead. |
+| NA-08 | Bundled transcription credits | not applicable | none |  | Speech runs locally or with the admin's own key. |
+| NA-09 | Mandatory vendor mail | not applicable | none |  | There is no vendor that sends mail. |
+| NA-10 | Vendor training and certification | not applicable | none |  | There is no vendor programme. |
+| NA-11 | Windows server edition | not applicable | none |  | NeoPBX runs on Linux only. |
