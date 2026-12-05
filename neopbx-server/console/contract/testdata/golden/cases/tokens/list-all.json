@@ -151,6 +151,23 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
+        "name": "Phones script",
+        "permissions": [
+         "device.edit",
+         "server.config"
+        ],
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
         "name": "Identity script",
         "permissions": [
          "integration.edit",
@@ -180,7 +197,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 5
+      "total": 6
      },
      "success": true
     }
@@ -285,6 +302,23 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
+        "name": "Phones script",
+        "permissions": [
+         "device.edit",
+         "server.config"
+        ],
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
         "name": "Identity script",
         "permissions": [
          "integration.edit",
@@ -314,7 +348,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 6
+      "total": 7
      },
      "success": true
     }

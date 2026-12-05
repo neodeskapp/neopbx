@@ -1,0 +1,287 @@
+//go:build calls
+
+package provisioning
+
+import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/xml"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calls"
+	"github.com/neodeskapp/neopbx/neopbx-server/calls/sandbox"
+	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
+)
+
+// With the tag "calls" the package's tests run in the sandbox (package
+// calls/sandbox), and the tests below provision a phone and register it
+// to NeoPBX's Asterisk:
+//
+//	go test -tags calls ./provisioning/
+func TestMain(m *testing.M) { os.Exit(sandbox.Main(m)) }
+
+// cliNotifier sends NOTIFYs through the test Asterisk's console, as the
+// server does through its control socket.
+type cliNotifier struct{ pbx *calls.PBX }
+
+func (n cliNotifier) Notify(ctx context.Context, notifyType, endpoint string) error {
+	out, err := n.pbx.Asterisk.CLI(ctx, "pjsip send notify "+notifyType+" endpoint "+endpoint)
+	if err != nil {
+		return err
+	}
+	if !strings.Contains(out, "Sending NOTIFY") || strings.Contains(out, "Unable") {
+		return fmt.Errorf("pjsip send notify: %s", out)
+	}
+	return nil
+}
+
+// e2e is a provisioning server over TLS in front of a running phone
+// system.
+type e2e struct {
+	t     *testing.T
+	pbx   *calls.PBX
+	env   *testEnv
+	srv   *httptest.Server
+	ca    *testCA
+	roots *x509.CertPool
+}
+
+func startE2E(t *testing.T) *e2e {
+	t.Helper()
+	pbx := calls.Start(t, calls.Setup{Extensions: []calls.Extension{
+		{ID: "alice", Number: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1", Offline: true}}},
+		{ID: "bob", Number: "202", Name: "Bob Example", Devices: []calls.Device{{ID: "b1"}}},
+	}})
+	env := newTestEnv(t)
+	env.svc.Now, env.svc.Guard.Now = time.Now, time.Now
+	env.svc.Notifier = cliNotifier{pbx: pbx}
+	// The vendor's authority is a test CA here; the phone below has a
+	// certificate from it with its MAC address, as a Snom phone has one
+	// from Snom
+	ca := newTestCA(t, "Vendor stand-in CA")
+	env.svc.Catalog.Vendor("snom").pool = ca.pool
+	env.store.AddDevice(Device{ID: "a1", DepartmentID: 1, Username: "dev-a1", Password: pbx.DevicePassword("a1"),
+		Name: "Alice Example", Extension: "201", Enabled: true})
+
+	mux := http.NewServeMux()
+	serve := func(w http.ResponseWriter, r *http.Request) {
+		host, _, _ := net.SplitHostPort(r.RemoteAddr)
+		env.svc.ServePhone(w, r, RequestOf(r, host, r.TLS != nil))
+	}
+	mux.HandleFunc("GET /provisioning/{id}/{token}/{file}", serve)
+	mux.HandleFunc("GET /provisioning/mac/{file}", serve)
+	srv := httptest.NewUnstartedServer(mux)
+	srv.TLS = TLSConfig(&tls.Config{})
+	srv.StartTLS()
+	t.Cleanup(srv.Close)
+	roots := x509.NewCertPool()
+	roots.AddCert(srv.Certificate())
+
+	env.set.BaseURL = srv.URL
+	env.set.SIPHost = pbx.Asterisk.IP
+	env.set.Transport, env.set.SRTP = TransportUDP, SRTPOff
+	env.set.Codecs = []string{CodecPCMU, CodecPCMA}
+	return &e2e{t: t, pbx: pbx, env: env, srv: srv, ca: ca, roots: roots}
+}
+
+// fakePhone fetches like a desk phone: HTTPS that checks the server, its
+// vendor's User-Agent, its device certificate when it has one.
+type fakePhone struct {
+	t      *testing.T
+	ua     string
+	client *http.Client
+	got    []string
+}
+
+func (e *e2e) phone(ua string, cert *tls.Certificate) *fakePhone {
+	cfg := &tls.Config{RootCAs: e.roots, MinVersion: tls.VersionTLS12}
+	if cert != nil {
+		cfg.Certificates = []tls.Certificate{*cert}
+	}
+	return &fakePhone{t: e.t, ua: ua, client: &http.Client{Timeout: 10 * time.Second,
+		Transport: &http.Transport{TLSClientConfig: cfg}}}
+}
+
+func (p *fakePhone) fetch(url string) (int, string) {
+	p.t.Helper()
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	req.Header.Set("User-Agent", p.ua)
+	resp, err := p.client.Do(req)
+	if err != nil {
+		p.t.Fatalf("GET %s: %v", url, err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	p.got = append(p.got, url[strings.LastIndex(url, "/")+1:])
+	return resp.StatusCode, string(body)
+}
+
+// register starts a phone of the farm with what the files said and
+// registers it.
+func (e *e2e) register(user, password, registrar string) *phonefarm.Phone {
+	e.t.Helper()
+	ph := e.pbx.Farm.Phone(user, phonefarm.Password(password), phonefarm.DisplayName("Alice Example"),
+		phonefarm.Configure(func(c *phonefarm.Config) { c.Registrar = registrar }))
+	if err := ph.Register(e.pbx.Context()); err != nil {
+		e.t.Fatalf("the phone did not register with the provisioned credentials: %v", err)
+	}
+	return ph
+}
+
+// callBob proves the registration carries calls: audio both ways.
+func (e *e2e) callBob(alice *phonefarm.Phone) {
+	e.t.Helper()
+	ctx := e.pbx.Context()
+	bob := e.pbx.Phone("b1")
+	out, err := alice.Dial(ctx, "202")
+	must(e.t, err)
+	in, err := bob.WaitCall(ctx)
+	must(e.t, err)
+	must(e.t, in.Answer(ctx))
+	must(e.t, out.WaitAnswered(ctx))
+	must(e.t, out.HearsOnly(ctx, bob.Tone()))
+	must(e.t, in.HearsOnly(ctx, alice.Tone()))
+	must(e.t, out.Hangup(ctx))
+	must(e.t, in.WaitEnded(ctx))
+}
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestASnomPhoneProvisionsRegistersAndResyncs walks the way of a
+// factory-new Snom D385 that DHCP option 66 points at NeoPBX: the MAC
+// path, its own file, registration with the credentials in it, a call,
+// then a check-sync NOTIFY through Asterisk that makes it fetch again.
+func TestASnomPhoneProvisionsRegistersAndResyncs(t *testing.T) {
+	t.Parallel()
+	e := startE2E(t)
+	ph := e.env.phone("000413aabb01", "snom-d385", "a1")
+	cert := e.ca.device(t, "000413AABB01")
+	snom := e.phone("Mozilla/4.0 (compatible; snomD385-SIP 10.1.159.12 1.1.5 000413AABB01 SXM:0 UXM:0 UXMC:0)", &cert)
+
+	base, err := e.env.svc.MACURL(e.env.set)
+	must(t, err)
+	// Without a file name in the URL the phone asks for <type>.htm, then
+	// <type>-<MAC>.htm ("Auto Provisioning")
+	if code, _ := snom.fetch(base + "snomD385.htm"); code != 200 {
+		t.Fatalf("snomD385.htm: %d", code)
+	}
+	code, body := snom.fetch(base + "snomD385-000413AABB01.htm")
+	if code != 200 {
+		t.Fatalf("the bootstrap file: %d\n%s", code, body)
+	}
+	var files struct {
+		Files []struct {
+			URL string `xml:"url,attr"`
+		} `xml:"file"`
+	}
+	if err := xml.Unmarshal([]byte(body), &files); err != nil || len(files.Files) != 1 {
+		t.Fatalf("the bootstrap file lists no file: %v\n%s", err, body)
+	}
+	code, body = snom.fetch(files.Files[0].URL)
+	if code != 200 {
+		t.Fatalf("the phone's own file: %d\n%s", code, body)
+	}
+	s := parseSnom(t, []byte(body))
+	get := func(name string) string {
+		v := s.settings(name)
+		if len(v) == 0 {
+			t.Fatalf("the file has no %s", name)
+		}
+		return v[0]
+	}
+	outbound := get("user_outbound")
+	hostport, transport, _ := strings.Cut(outbound, ";transport=")
+	if transport != "udp" {
+		t.Fatalf("user_outbound %q", outbound)
+	}
+	alice := e.register(get("user_name"), get("user_pass"), hostport)
+	e.callBob(alice)
+	if f := e.env.lastFetch(); f.Certificate != CertVerified {
+		t.Errorf("the device certificate was %s", f.Certificate)
+	}
+
+	// Resync: the server asks Asterisk, Asterisk sends check-sync to the
+	// registered phone, the phone fetches its file again
+	before := len(snom.got)
+	must(t, e.env.svc.Resync(context.Background(), e.env.reload(ph.ID), false))
+	note, err := alice.WaitNotification(e.pbx.Context(), func(n phonefarm.Notification) bool { return n.Event == "check-sync" })
+	must(t, err)
+	if note.EventHeader != "check-sync;reboot=false" {
+		t.Errorf("the resync NOTIFY says %q", note.EventHeader)
+	}
+	if code, _ := snom.fetch(get("setting_server")[:strings.LastIndex(get("setting_server"), "/")+1] + "snom-000413AABB01.xml"); code != 200 {
+		t.Errorf("the fetch after check-sync: %d", code)
+	}
+	must(t, e.env.svc.Resync(context.Background(), e.env.reload(ph.ID), true))
+	note, err = alice.WaitNotification(e.pbx.Context(), func(n phonefarm.Notification) bool { return n.EventHeader == "check-sync;reboot=true" })
+	must(t, err)
+	if len(snom.got) != before+1 {
+		t.Errorf("fetches: %v", snom.got)
+	}
+
+	// Another phone's certificate is refused over the same TLS
+	other := e.ca.device(t, "000413AABB02")
+	if code, _ := e.phone(snom.ua, &other).fetch(files.Files[0].URL); code != 404 {
+		t.Errorf("a certificate of another MAC: %d", code)
+	}
+	must(t, alice.Unregister(e.pbx.Context()))
+}
+
+// TestAYealinkPhoneProvisionsAndRegisters walks a Yealink T54W with its
+// own URL typed in: the common file, then <mac>.cfg, registration and a
+// call with what they hold.
+func TestAYealinkPhoneProvisionsAndRegisters(t *testing.T) {
+	t.Parallel()
+	e := startE2E(t)
+	ph := e.env.phone("001565aabb01", "yealink-t54w", "a1")
+	url, err := e.env.svc.PhoneURL(e.env.set, ph)
+	must(t, err)
+	yl := e.phone("Yealink SIP-T54W 96.86.0.100 00:15:65:aa:bb:01", nil)
+	// Without a boot file on the server the phone asks for the common
+	// file, then the MAC file (Auto Provisioning Guide V1.3)
+	if code, _ := yl.fetch(url + "001565aabb01.boot"); code != 404 {
+		t.Errorf("a boot file: %d", code)
+	}
+	code, common := yl.fetch(url + "y000000000096.cfg")
+	if code != 200 {
+		t.Fatalf("the common file: %d", code)
+	}
+	code, mac := yl.fetch(url + "001565aabb01.cfg")
+	if code != 200 {
+		t.Fatalf("the MAC file: %d", code)
+	}
+	if !strings.Contains(common, "static.auto_provision.server.url = "+url) {
+		t.Errorf("the common file does not keep the phone at its URL:\n%s", common)
+	}
+	lines := yealinkLines(t, []byte(mac))
+	registrar := one(t, lines, "account.1.sip_server.1.address") + ":" + one(t, lines, "account.1.sip_server.1.port")
+	if one(t, lines, "account.1.sip_server.1.transport_type") != "0" {
+		t.Fatalf("transport %s", one(t, lines, "account.1.sip_server.1.transport_type"))
+	}
+	alice := e.register(one(t, lines, "account.1.user_name"), one(t, lines, "account.1.password"), registrar)
+	e.callBob(alice)
+
+	// A wrong password does not register: the test above proves the file's
+	if bad := e.pbx.Farm.Phone("dev-a1", phonefarm.Password("not-the-password"),
+		phonefarm.Configure(func(c *phonefarm.Config) { c.Registrar = registrar })); bad.Register(e.pbx.Context()) == nil {
+		t.Error("a wrong password registered")
+	}
+	must(t, alice.Unregister(e.pbx.Context()))
+}

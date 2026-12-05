@@ -59,6 +59,7 @@ cd neopbx-server
 go test -tags calls ./calls/                                   # the call tests
 go test -tags calls -run TestFirstDeviceToAnswerWins -v ./calls/
 go test -tags calls ./carriersim/ ./phonefarm/                 # the simulator, the farm through Asterisk
+go test -tags calls ./provisioning/                            # desk phones provisioned and registered
 go test -tags asterisk ./asterisk/...                          # ARI integration, the config writer
 go test -tags asterisk -run TestRealAsterisk ./pbx/             # the server's link to Asterisk
 go test -tags asterisk ./certs/certtest/                       # ACME against Pebble, SIP over TLS
@@ -246,4 +247,5 @@ result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Record
 | `phonefarm/asterisk_calls_test.go` | the phone farm through Asterisk: registration, audio, hold, DTMF |
 | `asterisk/ari/integration_test.go` | the ARI client against Asterisk (tag `asterisk`) |
 | `asterisk/astconf/asterisk_test.go` | the generated configuration in a real Asterisk (tag `asterisk`) |
+| `provisioning/e2e_calls_test.go` | fake Snom and Yealink phones fetch their files over TLS with a device certificate, register with the credentials in them, call with audio both ways, and get check-sync NOTIFYs through Asterisk ([provisioning.md](provisioning.md)) |
 | `pbx/asterisk_test.go` | the server's link: first start on an empty folder, reload of a settings change, restart for a transport change, the failsafe after the server stops (tag `asterisk`) |
