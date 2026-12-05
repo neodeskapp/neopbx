@@ -1271,6 +1271,7 @@
     "shared_hint": "Người trong các phòng ban bạn đánh dấu cũng thấy ai trong {name} đang rảnh, đang đổ chuông hoặc đang gọi.",
     "shared_no_others": "Không có phòng ban nào khác để chia sẻ.",
     "shared_none": "Không có phòng ban nào khác",
+    "shared_published": "{name} hiển thị trong mọi danh bạ, nên mọi phòng ban đã thấy trạng thái của nó. Các dấu chọn có hiệu lực khi nó bị ẩn.",
     "shared_title": "Cũng hiển thị cho",
     "target": "Số máy lẻ",
     "target_all_queues": "Tất cả hàng chờ",

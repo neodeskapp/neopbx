@@ -1271,6 +1271,7 @@
     "shared_hint": "Personer i de afdelinger, du markerer, ser også, hvem i {name} der er ledig, bliver ringet op eller taler.",
     "shared_no_others": "Der er ingen andre afdelinger at dele med.",
     "shared_none": "Ingen anden afdeling",
+    "shared_published": "{name} vises i alle telefonbøger, så alle afdelinger ser allerede tilstedeværelsen. Markeringerne tæller, når den skjules.",
     "shared_title": "Også synlig for",
     "target": "Lokalnummer",
     "target_all_queues": "Alle køer",

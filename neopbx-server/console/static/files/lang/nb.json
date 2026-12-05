@@ -1271,6 +1271,7 @@
     "shared_hint": "Personer i avdelingene du krysser av ser også hvem i {name} som er ledig, blir ringt eller snakker.",
     "shared_no_others": "Det finnes ingen andre avdelinger å dele med.",
     "shared_none": "Ingen annen avdeling",
+    "shared_published": "{name} vises i alle kataloger, så alle avdelinger ser allerede tilstedeværelsen. Avkryssingene teller når den skjules.",
     "shared_title": "Også synlig for",
     "target": "Internnummer",
     "target_all_queues": "Alle køer",

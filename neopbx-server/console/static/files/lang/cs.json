@@ -1271,6 +1271,7 @@
     "shared_hint": "Lidé z oddělení, která zaškrtnete, také vidí, kdo v {name} je volný, komu zvoní hovor nebo kdo telefonuje.",
     "shared_no_others": "Nejsou žádná další oddělení, se kterými sdílet.",
     "shared_none": "Žádné jiné oddělení",
+    "shared_published": "{name} se zobrazuje v každém adresáři, takže jeho přítomnost už vidí každé oddělení. Zaškrtnutí platí, jakmile se skryje.",
     "shared_title": "Viditelné také pro",
     "target": "Linka",
     "target_all_queues": "Všechny fronty",

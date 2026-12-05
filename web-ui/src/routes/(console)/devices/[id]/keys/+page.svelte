@@ -113,9 +113,9 @@
 
 	const columns = $derived<Column<DeviceKey>[]>([
 		{ id: 'position', label: t('presence.position'), cell: positionCell, align: 'num' },
-		{ id: 'kind', label: t('presence.kind'), cell: kindCell, primary: true },
+		{ id: 'kind', label: t('presence.kind'), cell: kindCell, primary: true, class: 'col-nowrap' },
 		{ id: 'target', label: t('presence.target_col'), cell: targetCell, minWidth: '12rem' },
-		{ id: 'label', label: t('presence.label'), cell: labelCell },
+		{ id: 'label', label: t('presence.label'), cell: labelCell, minWidth: '10rem' },
 		...(data?.can_edit
 			? [
 					{
@@ -230,5 +230,9 @@
 	.list-count,
 	.page > p {
 		margin: 0;
+	}
+	.device-keys-page :global(td.col-nowrap),
+	.device-keys-page :global(th.col-nowrap) {
+		white-space: nowrap;
 	}
 </style>

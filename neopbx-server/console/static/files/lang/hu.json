@@ -1271,6 +1271,7 @@
     "shared_hint": "A bejelölt osztályok tagjai is látják, ki szabad, ki kap hívást és ki telefonál itt: {name}.",
     "shared_no_others": "Nincs más osztály, amellyel megoszthatnád.",
     "shared_none": "Nincs más osztály",
+    "shared_published": "{name} minden címtárban látszik, így minden osztály már látja a jelenlétét. A jelölések akkor számítanak, ha elrejted.",
     "shared_title": "Szintén látja",
     "target": "Mellék",
     "target_all_queues": "Minden sor",

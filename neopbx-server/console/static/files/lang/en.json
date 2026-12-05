@@ -1271,6 +1271,7 @@
     "shared_hint": "People in the departments you tick also see who in {name} is free, ringing or in a call.",
     "shared_no_others": "There are no other departments to share with.",
     "shared_none": "No other department",
+    "shared_published": "{name} is shown in every directory, so every department sees its presence already. The ticks count once it is hidden.",
     "shared_title": "Also visible to",
     "target": "Extension",
     "target_all_queues": "All queues",

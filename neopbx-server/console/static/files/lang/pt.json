@@ -1271,6 +1271,7 @@
     "shared_hint": "Pessoas dos departamentos que você marcar também veem quem em {name} está livre, recebendo chamada ou em chamada.",
     "shared_no_others": "Não há outros departamentos com quem compartilhar.",
     "shared_none": "Nenhum outro departamento",
+    "shared_published": "{name} aparece em todos os diretórios, então todos os departamentos já veem a presença. As marcações contam quando ele estiver oculto.",
     "shared_title": "Também visível para",
     "target": "Ramal",
     "target_all_queues": "Todas as filas",

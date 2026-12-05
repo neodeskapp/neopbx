@@ -1271,6 +1271,7 @@
     "shared_hint": "Las personas de los departamentos que marques también ven quién en {name} está libre, recibe una llamada o habla.",
     "shared_no_others": "No hay otros departamentos con los que compartir.",
     "shared_none": "Ningún otro departamento",
+    "shared_published": "{name} aparece en todos los directorios, así que todos los departamentos ya ven su presencia. Las marcas cuentan cuando se oculta.",
     "shared_title": "También visible para",
     "target": "Extensión",
     "target_all_queues": "Todas las colas",

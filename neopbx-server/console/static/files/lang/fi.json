@@ -1271,6 +1271,7 @@
     "shared_hint": "Valitsemiesi osastojen henkilöt näkevät myös, kuka osastolla {name} on vapaana, saa puhelun tai puhuu.",
     "shared_no_others": "Muita osastoja, joiden kanssa jakaa, ei ole.",
     "shared_none": "Ei muuta osastoa",
+    "shared_published": "{name} näkyy kaikissa hakemistoissa, joten jokainen osasto näkee jo sen läsnäolon. Valinnat pätevät, kun se piilotetaan.",
     "shared_title": "Näkyy myös",
     "target": "Alanumero",
     "target_all_queues": "Kaikki jonot",

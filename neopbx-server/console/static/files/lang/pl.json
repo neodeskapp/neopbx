@@ -1271,6 +1271,7 @@
     "shared_hint": "Osoby z zaznaczonych działów też widzą, kto w {name} jest wolny, ma dzwoniące połączenie lub rozmawia.",
     "shared_no_others": "Nie ma innych działów, z którymi można się dzielić.",
     "shared_none": "Żaden inny dział",
+    "shared_published": "{name} jest widoczny w każdym katalogu, więc każdy dział już widzi jego obecność. Zaznaczenia zaczną działać po ukryciu działu.",
     "shared_title": "Widoczne także dla",
     "target": "Numer wewnętrzny",
     "target_all_queues": "Wszystkie kolejki",

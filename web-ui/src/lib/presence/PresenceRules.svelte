@@ -3,7 +3,8 @@
   that ring at its extensions, and which other departments also see its
   people's presence and may put them on BLF keys. department.edit changes
   them; department.view reads them. In multi-company mode a company keeps
-  its presence to itself, so the shares are off.
+  its presence to itself, so the shares are off. The save is a plain
+  button: the department's page has its own primary action.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -14,7 +15,8 @@
 	import ChoiceList from '#lib/ui/ChoiceList.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
 	import FormSection from '#lib/ui/FormSection.svelte';
-	import SaveBar from '#lib/ui/SaveBar.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import FormStatus from '#lib/ui/FormStatus.svelte';
 	import States from '#lib/ui/States.svelte';
 	import { createForm } from '#lib/ui/form.svelte.ts';
 	import { sharesChanged, shareChoices } from './rules.ts';
@@ -116,7 +118,11 @@
 				{:else if !shares.length}
 					<p class="note">{t('presence.shared_no_others')}</p>
 				{:else}
-					<p class="note">{t('presence.shared_hint', { name: department.name })}</p>
+					<p class="note">
+						{department.published
+							? t('presence.shared_published', { name: department.name })
+							: t('presence.shared_hint', { name: department.name })}
+					</p>
 					<ChoiceList
 						class="shared-with"
 						type="checkbox"
@@ -126,12 +132,24 @@
 					/>
 				{/if}
 			</FormSection>
-			<SaveBar {form} label={t('presence.rules_save')} />
+			<div class="save">
+				<Button type="submit" form={form.id} busy={form.busy} disabled={!form.dirty}
+					>{t('presence.rules_save')}</Button
+				>
+				<FormStatus status={form.status} />
+			</div>
 		</form>
 	{/if}
 </section>
 
 <style>
+	.save {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
+		margin-block-start: var(--space-3);
+	}
 	.note {
 		margin: 0 0 var(--space-3);
 		color: var(--text-muted);

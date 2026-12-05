@@ -115,7 +115,9 @@ describe('PresenceRules', () => {
 		expect(saved[0]).toEqual({ pickup: 'permission' });
 		expect(await screen.findByText('Presence rules saved.')).toBeInTheDocument();
 
-		const other = departments.data.items.find((d) => d.id !== dep.id && !rules.data.shared_with.includes(d.id))!;
+		const other = departments.data.items.find(
+			(d) => d.id !== dep.id && !rules.data.shared_with.includes(d.id)
+		)!;
 		await fireEvent.click(screen.getByRole('checkbox', { name: new RegExp(other.name) }));
 		await fireEvent.click(screen.getByRole('button', { name: 'Save presence rules' }));
 		await waitFor(() => expect(saved).toHaveLength(2));

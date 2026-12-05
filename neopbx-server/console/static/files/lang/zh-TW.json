@@ -1271,6 +1271,7 @@
     "shared_hint": "你勾選的部門中的人也能看到 {name} 裡誰有空、誰正在響鈴、誰正在通話。",
     "shared_no_others": "沒有其他可以分享的部門。",
     "shared_none": "沒有其他部門",
+    "shared_published": "{name} 顯示在所有通訊錄中，所以每個部門都已能看到其上線狀態。勾選項會在隱藏後生效。",
     "shared_title": "也可見於",
     "target": "分機",
     "target_all_queues": "所有佇列",

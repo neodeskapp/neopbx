@@ -1271,6 +1271,7 @@
     "shared_hint": "Mensen in de afdelingen die je aanvinkt zien ook wie in {name} vrij is, gebeld wordt of in gesprek is.",
     "shared_no_others": "Er zijn geen andere afdelingen om mee te delen.",
     "shared_none": "Geen andere afdeling",
+    "shared_published": "{name} staat in elke adreslijst, dus elke afdeling ziet de aanwezigheid al. De vinkjes tellen zodra de afdeling verborgen is.",
     "shared_title": "Ook zichtbaar voor",
     "target": "Toestel",
     "target_all_queues": "Alle wachtrijen",

@@ -1271,6 +1271,7 @@
     "shared_hint": "Le persone dei reparti che selezioni vedono anche chi in {name} è libero, squilla o è al telefono.",
     "shared_no_others": "Non ci sono altri reparti con cui condividere.",
     "shared_none": "Nessun altro reparto",
+    "shared_published": "{name} è mostrato in ogni rubrica, quindi ogni reparto vede già la sua presenza. Le spunte contano quando viene nascosto.",
     "shared_title": "Visibile anche a",
     "target": "Interno",
     "target_all_queues": "Tutte le code",

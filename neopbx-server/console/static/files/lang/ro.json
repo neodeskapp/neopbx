@@ -1271,6 +1271,7 @@
     "shared_hint": "Persoanele din departamentele bifate văd și cine din {name} e liber, primește un apel sau vorbește.",
     "shared_no_others": "Nu există alte departamente cu care să partajezi.",
     "shared_none": "Niciun alt departament",
+    "shared_published": "{name} apare în fiecare agendă, deci fiecare departament îi vede deja prezența. Bifele contează când este ascuns.",
     "shared_title": "Vizibil și pentru",
     "target": "Interior",
     "target_all_queues": "Toate cozile",

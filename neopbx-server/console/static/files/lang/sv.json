@@ -1271,6 +1271,7 @@
     "shared_hint": "Personer på avdelningarna du kryssar i ser också vem på {name} som är ledig, rings upp eller pratar.",
     "shared_no_others": "Det finns inga andra avdelningar att dela med.",
     "shared_none": "Ingen annan avdelning",
+    "shared_published": "{name} visas i alla kataloger, så alla avdelningar ser redan närvaron. Kryssen gäller när den döljs.",
     "shared_title": "Syns även för",
     "target": "Anknytning",
     "target_all_queues": "Alla köer",

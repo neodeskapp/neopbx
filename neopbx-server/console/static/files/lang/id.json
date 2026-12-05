@@ -1271,6 +1271,7 @@
     "shared_hint": "Orang di departemen yang kamu centang juga melihat siapa di {name} yang bebas, sedang ditelepon, atau sedang bicara.",
     "shared_no_others": "Tidak ada departemen lain untuk berbagi.",
     "shared_none": "Tidak ada departemen lain",
+    "shared_published": "{name} tampil di setiap direktori, jadi setiap departemen sudah melihat kehadirannya. Centang berlaku setelah departemen ini disembunyikan.",
     "shared_title": "Juga terlihat oleh",
     "target": "Ekstensi",
     "target_all_queues": "Semua antrean",

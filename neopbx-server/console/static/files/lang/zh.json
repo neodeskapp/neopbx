@@ -1271,6 +1271,7 @@
     "shared_hint": "你勾选的部门中的人员也能看到 {name} 里谁空闲、谁正在响铃、谁正在通话。",
     "shared_no_others": "没有其他可以共享的部门。",
     "shared_none": "无其他部门",
+    "shared_published": "{name} 显示在所有通讯录中，所以每个部门都已能看到其在线状态。勾选项会在隐藏后生效。",
     "shared_title": "同时可见于",
     "target": "分机",
     "target_all_queues": "所有队列",

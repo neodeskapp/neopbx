@@ -1271,6 +1271,7 @@
     "shared_hint": "Personen in den Abteilungen, die du ankreuzt, sehen auch, wer in {name} frei ist, angerufen wird oder telefoniert.",
     "shared_no_others": "Es gibt keine anderen Abteilungen zum Teilen.",
     "shared_none": "Keine andere Abteilung",
+    "shared_published": "{name} wird in jedem Verzeichnis gezeigt, also sieht jede Abteilung die Präsenz schon. Die Häkchen zählen, sobald sie verborgen ist.",
     "shared_title": "Auch sichtbar für",
     "target": "Nebenstelle",
     "target_all_queues": "Alle Warteschlangen",

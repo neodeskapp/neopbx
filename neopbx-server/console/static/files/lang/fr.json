@@ -1271,6 +1271,7 @@
     "shared_hint": "Les personnes des services cochés voient aussi qui dans {name} est libre, appelé ou en ligne.",
     "shared_no_others": "Il n'y a pas d'autre service avec qui partager.",
     "shared_none": "Aucun autre service",
+    "shared_published": "{name} est affiché dans tous les annuaires, donc chaque service voit déjà sa présence. Les cases cochées comptent dès qu'il est masqué.",
     "shared_title": "Visible aussi par",
     "target": "Poste",
     "target_all_queues": "Toutes les files",

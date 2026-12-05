@@ -1271,6 +1271,7 @@
     "shared_hint": "İşaretlediğin departmanlardaki kişiler de {name} içinde kimin boş olduğunu, aranmakta olduğunu veya görüştüğünü görür.",
     "shared_no_others": "Paylaşılacak başka departman yok.",
     "shared_none": "Başka departman yok",
+    "shared_published": "{name} her rehberde görünüyor, yani her departman durumunu zaten görüyor. İşaretler gizlendiğinde geçerli olur.",
     "shared_title": "Şunlara da görünür",
     "target": "Dahili",
     "target_all_queues": "Tüm kuyruklar",
