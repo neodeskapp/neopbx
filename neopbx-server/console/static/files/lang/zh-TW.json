@@ -166,6 +166,19 @@
     "previous": "上一頁",
     "showing": "第 {start}–{end} 筆，共 {total} 筆"
   },
+  "pbx": {
+    "errors": {
+      "asterisk_not_running": "Asterisk 沒有在其控制通訊端上回應。請確認它正在執行。",
+      "asterisk_off": "此伺服器在沒有 Asterisk 的情況下執行。",
+      "busy": "請求在設定生效前結束。請再試一次。",
+      "config_invalid": "這些設定無法組成有效的 Asterisk 設定。沒有寫入任何內容。",
+      "invalid_when": "請說明何時重新啟動：idle 或 now。",
+      "reload_failed": "設定已寫入，但 Asterisk 沒有全部重新載入。",
+      "restart_failed": "Asterisk 沒有接受重新啟動。",
+      "source_failed": "無法讀取伺服器的資料，因此沒有寫入 Asterisk 的設定。",
+      "write_failed": "無法寫入 Asterisk 的設定檔。舊檔案維持不變。"
+    }
+  },
   "search": {
     "action_accessibility": "無障礙選項",
     "action_theme_dark": "切換到深色主題",

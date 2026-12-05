@@ -166,6 +166,19 @@
     "previous": "Önceki sayfa",
     "showing": "{total} içinden {start}–{end}"
   },
+  "pbx": {
+    "errors": {
+      "asterisk_not_running": "Asterisk kontrol soketinde yanıt vermiyor. Çalıştığını kontrol et.",
+      "asterisk_off": "Bu sunucu Asterisk olmadan çalışıyor.",
+      "busy": "İstek, yapılandırma uygulanmadan önce sona erdi. Tekrar dene.",
+      "config_invalid": "Ayarlar geçerli bir Asterisk yapılandırması oluşturmuyor. Hiçbir şey yazılmadı.",
+      "invalid_when": "Ne zaman yeniden başlatılacağını belirt: idle veya now.",
+      "reload_failed": "Yapılandırma yazıldı, ancak Asterisk tamamını yeniden yüklemedi.",
+      "restart_failed": "Asterisk yeniden başlatmayı kabul etmedi.",
+      "source_failed": "Sunucunun verileri okunamadı, bu yüzden Asterisk yapılandırması yazılmadı.",
+      "write_failed": "Asterisk yapılandırma dosyaları yazılamadı. Eski dosyalar yerinde kalıyor."
+    }
+  },
   "search": {
     "action_accessibility": "Erişilebilirlik seçenekleri",
     "action_theme_dark": "Koyu temaya geç",

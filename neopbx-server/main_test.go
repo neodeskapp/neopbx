@@ -60,6 +60,9 @@ func isolate(t *testing.T) string {
 	t.Setenv("NEOPBX_DATA_DIR", dir)
 	// No NTP queries from tests
 	t.Setenv("NEOPBX_TIMESYNC", "off")
+	// No link to an Asterisk of the machine; withAsterisk turns it on
+	// against folders of the test.
+	t.Setenv("NEOPBX_ASTERISK", "off")
 	return dir
 }
 
@@ -94,6 +97,7 @@ func TestConfigCheckNamesWrongValuesAndPortClashes(t *testing.T) {
 		t.Errorf("wrong level: %d %q", code, errOut.String())
 	}
 	t.Setenv("NEOPBX_LOG_LEVEL", "")
+	t.Setenv("NEOPBX_ASTERISK", "on")
 	t.Setenv("NEOPBX_PORT", "8088")
 	errOut.Reset()
 	if code := run([]string{"config", "check"}, &out, &errOut); code != exitFailed || !strings.Contains(errOut.String(), "ARI") {
@@ -281,5 +285,148 @@ func TestSIGHUPReloadsTheLanguages(t *testing.T) {
 			t.Fatal("the new language is not listed after SIGHUP")
 		}
 		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// withAsterisk turns the link to Asterisk on, against folders of the test
+// and an ARI port where nothing listens. It returns the configuration
+// folder.
+func withAsterisk(t *testing.T) string {
+	t.Helper()
+	etc := t.TempDir()
+	ari := testports.Block(t, []int{0}, nil)
+	t.Setenv("NEOPBX_ASTERISK", "on")
+	t.Setenv("NEOPBX_ASTERISK_CONFIG_DIR", etc)
+	t.Setenv("NEOPBX_ASTERISK_CONTROL", filepath.Join(t.TempDir(), "asterisk.ctl"))
+	t.Setenv("NEOPBX_ASTERISK_ARI_URL", fmt.Sprintf("http://127.0.0.1:%d", ari))
+	return etc
+}
+
+// With Asterisk unreachable the server writes Asterisk's configuration,
+// serves the console and says the link is down; the ARI password is made
+// with mode 0600 and appears only in ari.conf.
+func TestServeWithoutAsteriskReachable(t *testing.T) {
+	dir := isolate(t)
+	etc := withAsterisk(t)
+	addr, _, stop, exit := startServer(t, "-metrics=off")
+	defer func() {
+		close(stop)
+		if code := waitExit(t, exit); code != exitOK {
+			t.Errorf("exit %d", code)
+		}
+	}()
+	get := func(path string, v any) int {
+		t.Helper()
+		res, err := http.Get("http://" + addr + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		_ = json.NewDecoder(res.Body).Decode(v)
+		return res.StatusCode
+	}
+	var health struct {
+		Data struct {
+			Asterisk string `json:"asterisk"`
+		} `json:"data"`
+	}
+	if code := get("/api/health", &health); code != 200 || health.Data.Asterisk != "disconnected" {
+		t.Errorf("health %d %+v", code, health)
+	}
+	var status struct {
+		Data struct {
+			Enabled bool `json:"enabled"`
+			Link    struct {
+				Connected bool    `json:"connected"`
+				Error     *string `json:"error"`
+			} `json:"link"`
+			Config struct {
+				Revision    *string `json:"revision"`
+				MatchesDisk *bool   `json:"matches_disk"`
+			} `json:"config"`
+		} `json:"data"`
+	}
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		code := get("/api/pbx/status", &status)
+		if code == 200 && status.Data.Config.Revision != nil && status.Data.Link.Error != nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("status %d %+v", code, status)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if !status.Data.Enabled || status.Data.Link.Connected || status.Data.Config.MatchesDisk == nil || !*status.Data.Config.MatchesDisk {
+		t.Errorf("status %+v", status.Data)
+	}
+	fi, err := os.Stat(filepath.Join(dir, "ari-password"))
+	if err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("password file: %v %v", fi, err)
+	}
+	password, _ := os.ReadFile(filepath.Join(dir, "ari-password"))
+	ariConf, err := os.ReadFile(filepath.Join(etc, "ari.conf"))
+	if err != nil || !strings.Contains(string(ariConf), strings.TrimSpace(string(password))) {
+		t.Errorf("ari.conf does not carry the password: %v", err)
+	}
+	var raw map[string]any
+	get("/api/pbx/status", &raw)
+	if b, _ := json.Marshal(raw); strings.Contains(string(b), strings.TrimSpace(string(password))) {
+		t.Error("the status shows the ARI password")
+	}
+}
+
+// With NEOPBX_ASTERISK off nothing is written and the status says so.
+func TestServeWithAsteriskOff(t *testing.T) {
+	isolate(t)
+	etc := t.TempDir()
+	t.Setenv("NEOPBX_ASTERISK_CONFIG_DIR", etc)
+	addr, _, stop, exit := startServer(t, "-metrics=off")
+	defer func() {
+		close(stop)
+		waitExit(t, exit)
+	}()
+	res, err := http.Get("http://" + addr + "/api/pbx/status")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var body struct {
+		Data map[string]any `json:"data"`
+	}
+	_ = json.NewDecoder(res.Body).Decode(&body)
+	res.Body.Close()
+	if res.StatusCode != 200 || body.Data["enabled"] != false || body.Data["link"] != nil {
+		t.Errorf("status %d %v", res.StatusCode, body.Data)
+	}
+	if entries, _ := os.ReadDir(etc); len(entries) != 0 {
+		t.Errorf("wrote %d files with Asterisk off", len(entries))
+	}
+}
+
+// The port check takes Asterisk's ports from the settings, and none with
+// Asterisk off.
+func TestThePortCheckFollowsTheSettings(t *testing.T) {
+	load := func(env map[string]string) *config.Config {
+		cfg, err := config.Load(func(k string) string { return env[k] }, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cfg
+	}
+	cfg := load(map[string]string{"NEOPBX_PORT": "5070", "NEOPBX_SIP_PORT": "5070"})
+	if err := checkPorts(startListeners(cfg)); err == nil || !strings.Contains(err.Error(), "NEOPBX_SIP_PORT") {
+		t.Errorf("SIP port: %v", err)
+	}
+	cfg = load(map[string]string{"NEOPBX_PORT": "5060", "NEOPBX_SIP_PORT": "5070"})
+	if err := checkPorts(startListeners(cfg)); err != nil {
+		t.Errorf("5060 is free when SIP moved: %v", err)
+	}
+	cfg = load(map[string]string{"NEOPBX_PORT": "9000", "NEOPBX_ASTERISK_ARI_URL": "http://127.0.0.1:9000"})
+	if err := checkPorts(startListeners(cfg)); err == nil || !strings.Contains(err.Error(), "NEOPBX_ASTERISK_ARI_URL") {
+		t.Errorf("ARI port: %v", err)
+	}
+	cfg = load(map[string]string{"NEOPBX_PORT": "5061", "NEOPBX_ASTERISK": "off"})
+	if err := checkPorts(startListeners(cfg)); err != nil {
+		t.Errorf("Asterisk off: %v", err)
 	}
 }

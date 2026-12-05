@@ -166,6 +166,19 @@
     "previous": "Page précédente",
     "showing": "{start}–{end} sur {total}"
   },
+  "pbx": {
+    "errors": {
+      "asterisk_not_running": "Asterisk ne répond pas sur son socket de contrôle. Vérifiez qu'il fonctionne.",
+      "asterisk_off": "Ce serveur fonctionne sans Asterisk.",
+      "busy": "La requête s'est terminée avant que la configuration soit appliquée. Réessayez.",
+      "config_invalid": "Les paramètres ne donnent pas une configuration Asterisk valide. Rien n'a été écrit.",
+      "invalid_when": "Indiquez quand redémarrer : idle ou now.",
+      "reload_failed": "La configuration a été écrite, mais Asterisk ne l'a pas entièrement rechargée.",
+      "restart_failed": "Asterisk n'a pas accepté le redémarrage.",
+      "source_failed": "Les données du serveur n'ont pas pu être lues, la configuration d'Asterisk n'a donc pas été écrite.",
+      "write_failed": "Les fichiers de configuration d'Asterisk n'ont pas pu être écrits. Les anciens fichiers restent en place."
+    }
+  },
   "search": {
     "action_accessibility": "Options d’accessibilité",
     "action_theme_dark": "Passer au thème sombre",

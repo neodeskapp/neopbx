@@ -166,6 +166,19 @@
     "previous": "上一页",
     "showing": "第 {start}–{end} 条，共 {total} 条"
   },
+  "pbx": {
+    "errors": {
+      "asterisk_not_running": "Asterisk 没有在其控制套接字上响应。请检查它是否在运行。",
+      "asterisk_off": "此服务器在没有 Asterisk 的情况下运行。",
+      "busy": "请求在配置生效前结束。请重试。",
+      "config_invalid": "这些设置无法组成有效的 Asterisk 配置。没有写入任何内容。",
+      "invalid_when": "请说明何时重启：idle 或 now。",
+      "reload_failed": "配置已写入，但 Asterisk 没有全部重新加载。",
+      "restart_failed": "Asterisk 没有接受重启。",
+      "source_failed": "无法读取服务器的数据，因此没有写入 Asterisk 的配置。",
+      "write_failed": "无法写入 Asterisk 的配置文件。旧文件保持不变。"
+    }
+  },
   "search": {
     "action_accessibility": "无障碍选项",
     "action_theme_dark": "切换到深色主题",

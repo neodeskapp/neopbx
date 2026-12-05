@@ -166,6 +166,19 @@
     "previous": "Pagina anterioară",
     "showing": "{start}–{end} din {total}"
   },
+  "pbx": {
+    "errors": {
+      "asterisk_not_running": "Asterisk nu răspunde pe socketul său de control. Verifică dacă rulează.",
+      "asterisk_off": "Acest server rulează fără Asterisk.",
+      "busy": "Cererea s-a încheiat înainte ca configurația să fie aplicată. Încearcă din nou.",
+      "config_invalid": "Setările nu formează o configurație Asterisk validă. Nu s-a scris nimic.",
+      "invalid_when": "Spune când să repornească: idle sau now.",
+      "reload_failed": "Configurația a fost scrisă, dar Asterisk nu a reîncărcat-o complet.",
+      "restart_failed": "Asterisk nu a acceptat repornirea.",
+      "source_failed": "Datele serverului nu au putut fi citite, așa că configurația Asterisk nu a fost scrisă.",
+      "write_failed": "Fișierele de configurare Asterisk nu au putut fi scrise. Fișierele vechi rămân pe loc."
+    }
+  },
   "search": {
     "action_accessibility": "Opțiuni de accesibilitate",
     "action_theme_dark": "Comută la tema întunecată",

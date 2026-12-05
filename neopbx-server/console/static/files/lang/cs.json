@@ -166,6 +166,19 @@
     "previous": "Předchozí stránka",
     "showing": "Zobrazeno {start}–{end} z {total}"
   },
+  "pbx": {
+    "errors": {
+      "asterisk_not_running": "Asterisk neodpovídá na svém řídicím socketu. Zkontrolujte, že běží.",
+      "asterisk_off": "Tento server běží bez Asterisku.",
+      "busy": "Požadavek skončil dříve, než byla konfigurace použita. Zkuste to znovu.",
+      "config_invalid": "Nastavení nedávají platnou konfiguraci Asterisku. Nic nebylo zapsáno.",
+      "invalid_when": "Uveďte, kdy restartovat: idle nebo now.",
+      "reload_failed": "Konfigurace byla zapsána, ale Asterisk ji celou znovu nenačetl.",
+      "restart_failed": "Asterisk restart nepřijal.",
+      "source_failed": "Data serveru se nepodařilo přečíst, proto nebyla konfigurace Asterisku zapsána.",
+      "write_failed": "Konfigurační soubory Asterisku se nepodařilo zapsat. Staré soubory zůstávají na místě."
+    }
+  },
   "search": {
     "action_accessibility": "Možnosti přístupnosti",
     "action_theme_dark": "Přepnout na tmavý motiv",

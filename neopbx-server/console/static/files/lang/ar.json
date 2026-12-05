@@ -166,6 +166,19 @@
     "previous": "الصفحة السابقة",
     "showing": "عرض {start}–{end} من {total}"
   },
+  "pbx": {
+    "errors": {
+      "asterisk_not_running": "لا يستجيب Asterisk على مقبس التحكم الخاص به. تحقّق من أنه يعمل.",
+      "asterisk_off": "يعمل هذا الخادم دون Asterisk.",
+      "busy": "انتهى الطلب قبل تطبيق الإعدادات. حاول مرة أخرى.",
+      "config_invalid": "الإعدادات لا تُكوّن إعدادًا صالحًا لـ Asterisk. لم يُكتب شيء.",
+      "invalid_when": "حدّد متى تتم إعادة التشغيل: idle أو now.",
+      "reload_failed": "كُتبت الإعدادات، لكن Asterisk لم يُعد تحميلها كلها.",
+      "restart_failed": "لم يقبل Asterisk إعادة التشغيل.",
+      "source_failed": "تعذّرت قراءة بيانات الخادم، لذلك لم تُكتب إعدادات Asterisk.",
+      "write_failed": "تعذّرت كتابة ملفات إعدادات Asterisk. تبقى الملفات القديمة في مكانها."
+    }
+  },
   "search": {
     "action_accessibility": "خيارات إمكانية الوصول",
     "action_theme_dark": "التبديل إلى السمة الداكنة",

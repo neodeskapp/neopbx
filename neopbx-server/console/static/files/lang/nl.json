@@ -166,6 +166,19 @@
     "previous": "Vorige pagina",
     "showing": "{start}–{end} van {total}"
   },
+  "pbx": {
+    "errors": {
+      "asterisk_not_running": "Asterisk reageert niet op zijn besturingssocket. Controleer of het draait.",
+      "asterisk_off": "Deze server draait zonder Asterisk.",
+      "busy": "Het verzoek eindigde voordat de configuratie was toegepast. Probeer het opnieuw.",
+      "config_invalid": "De instellingen vormen geen geldige Asterisk-configuratie. Er is niets geschreven.",
+      "invalid_when": "Geef aan wanneer er opnieuw moet worden gestart: idle of now.",
+      "reload_failed": "De configuratie is geschreven, maar Asterisk heeft die niet volledig opnieuw geladen.",
+      "restart_failed": "Asterisk heeft de herstart niet aangenomen.",
+      "source_failed": "De gegevens van de server konden niet worden gelezen, dus de configuratie van Asterisk is niet geschreven.",
+      "write_failed": "De configuratiebestanden van Asterisk konden niet worden geschreven. De oude bestanden blijven staan."
+    }
+  },
   "search": {
     "action_accessibility": "Toegankelijkheidsopties",
     "action_theme_dark": "Overschakelen naar donker thema",

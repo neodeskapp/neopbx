@@ -166,6 +166,19 @@
     "previous": "Edellinen sivu",
     "showing": "{start}–{end} / {total}"
   },
+  "pbx": {
+    "errors": {
+      "asterisk_not_running": "Asterisk ei vastaa ohjaussocketissaan. Tarkista, että se on käynnissä.",
+      "asterisk_off": "Tämä palvelin toimii ilman Asteriskia.",
+      "busy": "Pyyntö päättyi ennen kuin asetukset otettiin käyttöön. Yritä uudelleen.",
+      "config_invalid": "Asetuksista ei synny kelvollisia Asterisk-asetuksia. Mitään ei kirjoitettu.",
+      "invalid_when": "Kerro, milloin käynnistetään uudelleen: idle tai now.",
+      "reload_failed": "Asetukset kirjoitettiin, mutta Asterisk ei ladannut niitä kokonaan uudelleen.",
+      "restart_failed": "Asterisk ei hyväksynyt uudelleenkäynnistystä.",
+      "source_failed": "Palvelimen tietoja ei voitu lukea, joten Asteriskin asetuksia ei kirjoitettu.",
+      "write_failed": "Asteriskin asetustiedostoja ei voitu kirjoittaa. Vanhat tiedostot jäävät paikalleen."
+    }
+  },
   "search": {
     "action_accessibility": "Saavutettavuusasetukset",
     "action_theme_dark": "Vaihda tummaan teemaan",

@@ -166,6 +166,19 @@
     "previous": "Halaman sebelumnya",
     "showing": "Menampilkan {start}–{end} dari {total}"
   },
+  "pbx": {
+    "errors": {
+      "asterisk_not_running": "Asterisk tidak menjawab di soket kontrolnya. Periksa apakah Asterisk berjalan.",
+      "asterisk_off": "Server ini berjalan tanpa Asterisk.",
+      "busy": "Permintaan berakhir sebelum konfigurasi diterapkan. Coba lagi.",
+      "config_invalid": "Pengaturan tidak membentuk konfigurasi Asterisk yang valid. Tidak ada yang ditulis.",
+      "invalid_when": "Sebutkan kapan harus memulai ulang: idle atau now.",
+      "reload_failed": "Konfigurasi sudah ditulis, tetapi Asterisk tidak memuat ulang semuanya.",
+      "restart_failed": "Asterisk tidak menerima permintaan mulai ulang.",
+      "source_failed": "Data server tidak dapat dibaca, jadi konfigurasi Asterisk tidak ditulis.",
+      "write_failed": "File konfigurasi Asterisk tidak dapat ditulis. File lama tetap di tempatnya."
+    }
+  },
   "search": {
     "action_accessibility": "Opsi aksesibilitas",
     "action_theme_dark": "Beralih ke tema gelap",

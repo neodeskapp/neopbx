@@ -166,6 +166,19 @@
     "previous": "Föregående sida",
     "showing": "Visar {start}–{end} av {total}"
   },
+  "pbx": {
+    "errors": {
+      "asterisk_not_running": "Asterisk svarar inte på sin styrsocket. Kontrollera att den körs.",
+      "asterisk_off": "Den här servern körs utan Asterisk.",
+      "busy": "Begäran avslutades innan konfigurationen tillämpades. Försök igen.",
+      "config_invalid": "Inställningarna ger ingen giltig Asterisk-konfiguration. Inget skrevs.",
+      "invalid_when": "Ange när omstarten ska ske: idle eller now.",
+      "reload_failed": "Konfigurationen skrevs, men Asterisk läste inte in hela den igen.",
+      "restart_failed": "Asterisk tog inte emot omstarten.",
+      "source_failed": "Serverns data kunde inte läsas, så Asterisks konfiguration skrevs inte.",
+      "write_failed": "Asterisks konfigurationsfiler kunde inte skrivas. De gamla filerna ligger kvar."
+    }
+  },
   "search": {
     "action_accessibility": "Tillgänglighetsalternativ",
     "action_theme_dark": "Byt till mörkt tema",

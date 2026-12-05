@@ -166,6 +166,19 @@
     "previous": "Trang trước",
     "showing": "Hiển thị {start}–{end} trên {total}"
   },
+  "pbx": {
+    "errors": {
+      "asterisk_not_running": "Asterisk không trả lời trên socket điều khiển của nó. Hãy kiểm tra xem nó có đang chạy không.",
+      "asterisk_off": "Máy chủ này chạy không có Asterisk.",
+      "busy": "Yêu cầu đã kết thúc trước khi cấu hình được áp dụng. Hãy thử lại.",
+      "config_invalid": "Các thiết lập không tạo thành một cấu hình Asterisk hợp lệ. Không có gì được ghi.",
+      "invalid_when": "Cho biết khi nào khởi động lại: idle hoặc now.",
+      "reload_failed": "Cấu hình đã được ghi, nhưng Asterisk chưa tải lại toàn bộ.",
+      "restart_failed": "Asterisk không nhận yêu cầu khởi động lại.",
+      "source_failed": "Không đọc được dữ liệu của máy chủ, nên cấu hình Asterisk chưa được ghi.",
+      "write_failed": "Không ghi được các tệp cấu hình của Asterisk. Các tệp cũ vẫn giữ nguyên."
+    }
+  },
   "search": {
     "action_accessibility": "Tùy chọn trợ năng",
     "action_theme_dark": "Chuyển sang giao diện tối",

@@ -166,6 +166,19 @@
     "previous": "Vorherige Seite",
     "showing": "{start}–{end} von {total}"
   },
+  "pbx": {
+    "errors": {
+      "asterisk_not_running": "Asterisk antwortet nicht auf seinem Steuer-Socket. Prüfe, ob es läuft.",
+      "asterisk_off": "Dieser Server läuft ohne Asterisk.",
+      "busy": "Die Anfrage endete, bevor die Konfiguration angewendet wurde. Versuch es noch einmal.",
+      "config_invalid": "Die Einstellungen ergeben keine gültige Asterisk-Konfiguration. Es wurde nichts geschrieben.",
+      "invalid_when": "Gib an, wann neu gestartet werden soll: idle oder now.",
+      "reload_failed": "Die Konfiguration wurde geschrieben, aber Asterisk hat sie nicht vollständig neu geladen.",
+      "restart_failed": "Asterisk hat den Neustart nicht angenommen.",
+      "source_failed": "Die Daten des Servers konnten nicht gelesen werden, deshalb wurde die Konfiguration von Asterisk nicht geschrieben.",
+      "write_failed": "Die Konfigurationsdateien von Asterisk konnten nicht geschrieben werden. Die alten Dateien bleiben bestehen."
+    }
+  },
   "search": {
     "action_accessibility": "Optionen für Barrierefreiheit",
     "action_theme_dark": "Zum dunklen Design wechseln",

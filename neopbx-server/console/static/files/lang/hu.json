@@ -166,6 +166,19 @@
     "previous": "Előző oldal",
     "showing": "{start}–{end} / {total}"
   },
+  "pbx": {
+    "errors": {
+      "asterisk_not_running": "Az Asterisk nem válaszol a vezérlő socketjén. Ellenőrizd, hogy fut-e.",
+      "asterisk_off": "Ez a szerver Asterisk nélkül fut.",
+      "busy": "A kérés véget ért, mielőtt a konfiguráció érvénybe lépett. Próbáld újra.",
+      "config_invalid": "A beállításokból nem áll össze érvényes Asterisk-konfiguráció. Semmi sem lett kiírva.",
+      "invalid_when": "Add meg, mikor induljon újra: idle vagy now.",
+      "reload_failed": "A konfiguráció ki lett írva, de az Asterisk nem töltötte be újra teljesen.",
+      "restart_failed": "Az Asterisk nem fogadta el az újraindítást.",
+      "source_failed": "A szerver adatai nem olvashatók, ezért az Asterisk konfigurációja nem lett kiírva.",
+      "write_failed": "Az Asterisk konfigurációs fájljai nem írhatók. A régi fájlok a helyükön maradnak."
+    }
+  },
   "search": {
     "action_accessibility": "Akadálymentességi beállítások",
     "action_theme_dark": "Váltás sötét témára",
