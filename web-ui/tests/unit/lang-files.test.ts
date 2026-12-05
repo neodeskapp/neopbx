@@ -43,8 +43,8 @@ const DYNAMIC: readonly RegExp[] = [
 	/^errors\.(forbidden|not_found|server_error)_(title|message)$/
 ];
 
-/** Texts the server writes into its own answers (api_errors.*); the server's i18n check covers them */
-const SERVER: readonly RegExp[] = [/^api_errors\./];
+/** Texts the server writes into its own answers (api_errors.*, and server.* for the navigation and role names); the server's i18n check covers them */
+const SERVER: readonly RegExp[] = [/^api_errors\./, /^server\./];
 
 function sources(): { file: string; code: string }[] {
 	const out: { file: string; code: string }[] = [];

@@ -4,11 +4,8 @@
     "title": "NeoPBX HTTP API",
     "version": "dev",
     "summary": "The HTTP API of a NeoPBX server.",
-    "description": "A NeoPBX server answers HTTP on one port (3376 by default): the web console, the API and the web caller. Every route of the server is described here.\n\nEvery JSON answer has one envelope. A success is `{\"success\":true,\"data\":...}`; `data` is left out when there is nothing to send. An error is `{\"success\":false,\"error\":\"...\",\"code\":\"...\"}`: `error` is a sentence in the request language for people, `code` a stable word a client may act on.\n\nEvery time is RFC 3339 in UTC with milliseconds and `Z`, like `2026-12-05T14:03:05.123Z`. Names of values with a unit end in the unit: `_ms`, `_seconds`, `_bytes`, `_percent`. Lists take `limit` and `offset` and answer `items` and `total`.\n\nA browser signs in with the session cookie and sends the CSRF token in the `X-CSRF-Token` header with every write. A script sends an API token as `Authorization: Bearer npt_...` and needs no CSRF token. Sign-in and tokens come with a later release; until then routes that need a sign-in answer 401.\n\nJSON answers carry an `ETag`; a request that sends it back in `If-None-Match` gets 304. Answers of 1 KB or more are gzip-compressed for clients that accept it.",
-    "license": {
-      "name": "AGPL-3.0-or-later",
-      "identifier": "AGPL-3.0-or-later"
-    }
+    "description": "A NeoPBX server answers HTTP on one port (3376 by default): the web console, the API and the web caller. Every route of the server is described here.\n\nEvery JSON answer has one envelope. A success is `{\"success\":true,\"data\":...}`; `data` is left out when there is nothing to send. An error is `{\"success\":false,\"error\":\"...\",\"code\":\"...\"}`: `error` is a sentence in the request language for people, `code` a stable word a client may act on.\n\nEvery time is RFC 3339 in UTC with milliseconds and `Z`, like `2026-12-05T14:03:05.123Z`. Names of values with a unit end in the unit: `_ms`, `_seconds`, `_bytes`, `_percent`. Lists take `limit` and `offset` and answer `items` and `total`.\n\nA browser signs in with the session cookie and sends the CSRF token in the `X-CSRF-Token` header with every write. A script sends an API token as `Authorization: Bearer npt_...` and needs no CSRF token. A route that needs a sign-in answers 401 without one, and 403 with the code `permission_denied` when the account lacks the permission its `x-permission` names. A permission reaches only the departments the account holds it in.\n\nJSON answers carry an `ETag`; a request that sends it back in `If-None-Match` gets 304. Answers of 1 KB or more are gzip-compressed for clients that accept it.",
+    "license": { "name": "AGPL-3.0-or-later", "identifier": "AGPL-3.0-or-later" }
   },
   "servers": [
     {
@@ -30,6 +27,36 @@
     {
       "name": "i18n",
       "description": "The languages of the console and their texts."
+    },
+    {
+      "name": "auth",
+      "description": "Setup, sign-in, sign-out, the session, step-up, password links and sign in as."
+    },
+    {
+      "name": "console",
+      "description": "What the console's shell asks before and around every page."
+    },
+    {
+      "name": "users",
+      "description": "Accounts, their sessions, second factor and panel access."
+    },
+    {
+      "name": "departments",
+      "description": "Departments and their members."
+    },
+    {
+      "name": "roles",
+      "description": "Built-in and custom roles, permissions and panel access."
+    },
+    { "name": "tokens", "description": "API tokens." },
+    { "name": "audit", "description": "The audit log." },
+    {
+      "name": "me",
+      "description": "The signed-in person's own account, and the sign-in settings."
+    },
+    {
+      "name": "pbx",
+      "description": "The server's link to Asterisk: its state, applying Asterisk's configuration and restarting Asterisk."
     }
   ],
   "paths": {
@@ -183,6 +210,3333 @@
           "403": { "$ref": "#/components/responses/Error" }
         }
       }
+    },
+    "/api/accessibility": {
+      "put": {
+        "operationId": "setAccessibility",
+        "tags": ["console"],
+        "summary": "Save the account's accessibility settings",
+        "description": "Exactly these six members.",
+        "security": [
+          { "session": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Accessibility" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/audit-log": {
+      "get": {
+        "operationId": "listAuditLog",
+        "tags": ["audit"],
+        "summary": "The audit log, newest first",
+        "description": "Everything with audit.view from a system role, else the entries of the departments it reaches.",
+        "x-permission": "audit.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "An action, or a prefix ending in a dot."
+          },
+          {
+            "name": "actor_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "The account that acted."
+          },
+          {
+            "name": "target_type",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "What changed."
+          },
+          {
+            "name": "target_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Its id."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "From this time (RFC 3339)."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Before this time (RFC 3339)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/AuditPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "signIn",
+        "tags": ["auth"],
+        "summary": "Sign in with username and password",
+        "description": "Answers a session cookie, or with `second_factor_required` a challenge for the second step. Failures count for the lockout per account and address (429 `account_locked`, `address_blocked` with Retry-After). 401 `invalid_credentials` is the same for an unknown account and a wrong password.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["username", "password"],
+                "additionalProperties": false,
+                "properties": {
+                  "username": { "type": "string" },
+                  "password": { "type": "string" },
+                  "remember": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/LoginResult" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/auth/login/second-factor": {
+      "post": {
+        "operationId": "signInSecondFactor",
+        "tags": ["auth"],
+        "summary": "Second step of a sign-in: a TOTP or recovery code",
+        "description": "A challenge takes five codes and lives five minutes. A code works once.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["challenge", "code"],
+                "additionalProperties": false,
+                "properties": {
+                  "challenge": { "type": "string" },
+                  "code": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/LoginResult" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "signOut",
+        "tags": ["auth"],
+        "summary": "End this session",
+        "description": "Always answers success and clears the cookie.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout-everywhere": {
+      "post": {
+        "operationId": "signOutEverywhere",
+        "tags": ["auth"],
+        "summary": "End every session of the account",
+        "description": "Browser sessions only.",
+        "security": [
+          { "session": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Ended" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/auth/password-links/{token}": {
+      "get": {
+        "operationId": "peekPasswordLink",
+        "tags": ["auth"],
+        "summary": "Whose password a link sets",
+        "description": "Needs no sign-in. 404 `link_invalid` for an unknown, used or expired link.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The token from the link's fragment."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/LinkInfo" }
+                  }
+                }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "post": {
+        "operationId": "usePasswordLink",
+        "tags": ["auth"],
+        "summary": "Set the password with a one-time link",
+        "description": "The link works once. The account's sessions end.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The token from the link's fragment."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["password"],
+                "additionalProperties": false,
+                "properties": {
+                  "password": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/auth/state": {
+      "get": {
+        "operationId": "getAuthState",
+        "tags": ["auth"],
+        "summary": "Whether setup may run, whether a session is signed in, and the CSRF token",
+        "description": "Needs no sign-in. The sign-in and setup pages read the CSRF token here and send it with their writes.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/AuthState" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/step-up": {
+      "post": {
+        "operationId": "stepUp",
+        "tags": ["auth"],
+        "summary": "Prove the password (and second factor) again",
+        "description": "Sensitive routes need a step-up within the last five minutes (403 `step_up_required`).",
+        "security": [
+          { "session": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["password"],
+                "additionalProperties": false,
+                "properties": {
+                  "password": { "type": "string" },
+                  "code": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/StepUp" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/auth/verify": {
+      "get": {
+        "operationId": "verifySession",
+        "tags": ["auth"],
+        "summary": "The session's state for the idle warning",
+        "description": "A request without `X-NeoPBX-Background: 1` counts as activity. 401 with `session_idle`, `session_expired` or `session_signed_out` when it ended.",
+        "security": [
+          { "session": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Verify" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/console/bootstrap": {
+      "get": {
+        "operationId": "getBootstrap",
+        "tags": ["console"],
+        "summary": "Everything the console needs before it draws a page",
+        "description": "With the navigation the server builds for the account and the CSRF token of the session.",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Bootstrap" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/console/language": {
+      "put": {
+        "operationId": "setConsoleLanguage",
+        "tags": ["console"],
+        "summary": "Pick the console language",
+        "description": "Sets the neopbx_lang cookie, and saves the language on the account when someone is signed in.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["code"],
+                "additionalProperties": false,
+                "properties": {
+                  "code": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/console/strings/{lang}": {
+      "get": {
+        "operationId": "getConsoleStrings",
+        "tags": ["console"],
+        "summary": "The console's texts in a language, merged over English",
+        "description": "Without the answer envelope. An unknown language answers English. With `?v=` equal to the revision the answer may be cached for a year.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "A language code."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The texts.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Texts" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/departments": {
+      "get": {
+        "operationId": "listDepartments",
+        "tags": ["departments"],
+        "summary": "List departments",
+        "description": "The departments department.view reaches.",
+        "x-permission": "department.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/DepartmentPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "post": {
+        "operationId": "createDepartment",
+        "tags": ["departments"],
+        "summary": "Add a department",
+        "description": "",
+        "x-permission": "department.create",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string" },
+                  "language": { "type": "string" },
+                  "time_zone": { "type": "string" },
+                  "published": { "type": "boolean" },
+                  "number_range_start": { "type": "string" },
+                  "number_range_end": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Department" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/departments/{id}": {
+      "get": {
+        "operationId": "getDepartment",
+        "tags": ["departments"],
+        "summary": "Read a department",
+        "description": "",
+        "x-permission": "department.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The department's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Department" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "patch": {
+        "operationId": "updateDepartment",
+        "tags": ["departments"],
+        "summary": "Change a department",
+        "description": "In multi-company mode number ranges may not overlap.",
+        "x-permission": "department.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The department's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string" },
+                  "language": { "type": "string" },
+                  "time_zone": { "type": "string" },
+                  "published": { "type": "boolean" },
+                  "number_range_start": { "type": "string" },
+                  "number_range_end": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Department" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteDepartment",
+        "tags": ["departments"],
+        "summary": "Delete an empty department",
+        "description": "The default department stays.",
+        "x-permission": "department.delete",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The department's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/departments/{id}/members": {
+      "get": {
+        "operationId": "listMembers",
+        "tags": ["departments"],
+        "summary": "A department's members",
+        "description": "",
+        "x-permission": "department.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The department's id."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/MemberPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/departments/{id}/members/{user_id}": {
+      "put": {
+        "operationId": "setMember",
+        "tags": ["departments"],
+        "summary": "Add a member or change its role",
+        "description": "A department role below the caller's rank there. In multi-company mode an account belongs to one department.",
+        "x-permission": "department.members",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The department's id."
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["role"],
+                "additionalProperties": false,
+                "properties": {
+                  "role": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/MemberSet" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "delete": {
+        "operationId": "removeMember",
+        "tags": ["departments"],
+        "summary": "Take a member out",
+        "description": "",
+        "x-permission": "department.members",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The department's id."
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/impersonation/extend": {
+      "post": {
+        "operationId": "extendImpersonation",
+        "tags": ["auth"],
+        "summary": "Extend sign in as once by 15 minutes",
+        "description": "409 when it was extended before or is not active.",
+        "security": [
+          { "session": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Impersonation" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/impersonation/start": {
+      "post": {
+        "operationId": "startImpersonation",
+        "tags": ["auth"],
+        "summary": "Sign in as another account",
+        "description": "Needs a step-up and an account the caller may manage. Lasts 30 minutes; every change is audited with the admin's name.",
+        "x-permission": "account.impersonate",
+        "security": [
+          { "session": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["user_id", "reason"],
+                "additionalProperties": false,
+                "properties": {
+                  "user_id": { "type": "string", "description": "An id: digits as text." },
+                  "reason": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Impersonation" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/impersonation/stop": {
+      "post": {
+        "operationId": "stopImpersonation",
+        "tags": ["auth"],
+        "summary": "Go back to the own account",
+        "description": "409 when no impersonation is active.",
+        "security": [
+          { "session": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/me": {
+      "get": {
+        "operationId": "getMe",
+        "tags": ["me"],
+        "summary": "The own account",
+        "description": "",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Me" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "patch": {
+        "operationId": "updateMe",
+        "tags": ["me"],
+        "summary": "Change the own profile",
+        "description": "Browser sessions only.",
+        "security": [
+          { "session": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "email": { "type": "string" },
+                  "first_name": { "type": "string" },
+                  "last_name": { "type": "string" },
+                  "language": { "type": "string" },
+                  "time_zone": { "type": "string" },
+                  "formats": { "type": "string" },
+                  "clock": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Me" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/me/password": {
+      "put": {
+        "operationId": "changePassword",
+        "tags": ["me"],
+        "summary": "Change the own password",
+        "description": "The current password must fit; the account's other sessions end. Three tries in five minutes.",
+        "security": [
+          { "session": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["current_password", "new_password"],
+                "additionalProperties": false,
+                "properties": {
+                  "current_password": { "type": "string" },
+                  "new_password": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PasswordChanged" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/me/second-factor": {
+      "delete": {
+        "operationId": "removeMySecondFactor",
+        "tags": ["me"],
+        "summary": "Turn the own second factor off",
+        "description": "Needs a step-up; refused while a second factor is required.",
+        "security": [
+          { "session": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/me/second-factor/recovery-codes": {
+      "post": {
+        "operationId": "renewRecoveryCodes",
+        "tags": ["me"],
+        "summary": "Make new recovery codes",
+        "description": "Needs a step-up. The old codes end.",
+        "security": [
+          { "session": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/RecoveryCodes" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/me/second-factor/totp": {
+      "post": {
+        "operationId": "startTOTP",
+        "tags": ["me"],
+        "summary": "Start TOTP enrolment",
+        "description": "Answers a new secret and its otpauth address. Replacing a factor needs a step-up.",
+        "security": [
+          { "session": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/TOTPStart" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/me/second-factor/totp/confirm": {
+      "post": {
+        "operationId": "confirmTOTP",
+        "tags": ["me"],
+        "summary": "Turn TOTP on with a code",
+        "description": "Answers 8 recovery codes, shown this once.",
+        "security": [
+          { "session": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["code"],
+                "additionalProperties": false,
+                "properties": {
+                  "code": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/RecoveryCodes" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/me/sessions": {
+      "get": {
+        "operationId": "listMySessions",
+        "tags": ["me"],
+        "summary": "The own sessions",
+        "description": "",
+        "security": [
+          { "session": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/SessionPage" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/me/sessions/{id}": {
+      "delete": {
+        "operationId": "endMySession",
+        "tags": ["me"],
+        "summary": "End one of the own sessions",
+        "description": "",
+        "security": [
+          { "session": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The session."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "operationId": "listNotifications",
+        "tags": ["console"],
+        "summary": "The person's newest notifications",
+        "description": "Features add notifications; none exist yet.",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/NotificationPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/notifications/read-all": {
+      "post": {
+        "operationId": "readAllNotifications",
+        "tags": ["console"],
+        "summary": "Mark every notification read",
+        "description": "",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/notifications/{id}/read": {
+      "post": {
+        "operationId": "readNotification",
+        "tags": ["console"],
+        "summary": "Mark a notification read",
+        "description": "",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The notification."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/permissions": {
+      "get": {
+        "operationId": "listPermissions",
+        "tags": ["roles"],
+        "summary": "Every permission and panel section",
+        "description": "",
+        "x-permission": "role.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PermissionCatalog" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/roles": {
+      "get": {
+        "operationId": "listRoles",
+        "tags": ["roles"],
+        "summary": "Built-in and custom roles with their permissions",
+        "description": "",
+        "x-permission": "role.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/RolePage" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "post": {
+        "operationId": "createRole",
+        "tags": ["roles"],
+        "summary": "Add a custom role",
+        "description": "Based on a built-in role other than owner, with permissions inside its ceiling.",
+        "x-permission": "role.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["key", "name", "base_role"],
+                "additionalProperties": false,
+                "properties": {
+                  "key": { "type": "string" },
+                  "name": { "type": "string" },
+                  "description": { "type": "string" },
+                  "base_role": { "type": "string" },
+                  "permissions": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Role" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/roles/{key}": {
+      "get": {
+        "operationId": "getRole",
+        "tags": ["roles"],
+        "summary": "Read a role",
+        "description": "",
+        "x-permission": "role.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The role's key."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Role" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "patch": {
+        "operationId": "updateRole",
+        "tags": ["roles"],
+        "summary": "Rename a custom role",
+        "description": "",
+        "x-permission": "role.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The role's key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string" },
+                  "description": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Role" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteRole",
+        "tags": ["roles"],
+        "summary": "Delete a custom role nobody holds",
+        "description": "",
+        "x-permission": "role.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The role's key."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/roles/{key}/panel-access": {
+      "get": {
+        "operationId": "getRolePanelAccess",
+        "tags": ["roles"],
+        "summary": "A role's panel access rows",
+        "description": "",
+        "x-permission": "role.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The role's key."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PanelAccess" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "put": {
+        "operationId": "setRolePanelAccess",
+        "tags": ["roles"],
+        "summary": "Replace a role's panel access rows",
+        "description": "",
+        "x-permission": "role.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The role's key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["sections"],
+                "additionalProperties": false,
+                "properties": {
+                  "sections": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "enum": [
+                        "none",
+                        "read",
+                        "write"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PanelAccess" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/roles/{key}/permissions": {
+      "put": {
+        "operationId": "setRolePermissions",
+        "tags": ["roles"],
+        "summary": "Set a role's permissions",
+        "description": "Inside the role's ceiling; the caller must outrank the role unless it is the owner. The owner role is fixed.",
+        "x-permission": "role.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The role's key."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["permissions"],
+                "additionalProperties": false,
+                "properties": {
+                  "permissions": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Role" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/search": {
+      "get": {
+        "operationId": "search",
+        "tags": ["console"],
+        "summary": "Records the person may see that match the words",
+        "description": "People for now, from two characters on.",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "The words."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/SearchPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/settings/accounts": {
+      "get": {
+        "operationId": "getAccountSettings",
+        "tags": ["me"],
+        "summary": "The sign-in settings",
+        "description": "",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/AccountSettings" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "patch": {
+        "operationId": "saveAccountSettings",
+        "tags": ["me"],
+        "summary": "Change the sign-in settings",
+        "description": "Needs a step-up. An allow list without the caller's own address is refused (409 `allow_from_locks_you_out`); `neopbx-server console-allow-from clear` clears it on the server.",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "require_second_factor": { "type": "boolean" },
+                  "multi_company": { "type": "boolean" },
+                  "session_idle_seconds": { "type": "integer" },
+                  "session_max_age_seconds": { "type": "integer" },
+                  "remember_me_seconds": { "type": "integer" },
+                  "sessions_per_account": { "type": "integer" },
+                  "login_max_failures": { "type": "integer" },
+                  "login_lockout_seconds": { "type": "integer" },
+                  "address_max_failures": { "type": "integer" },
+                  "console_allow_from": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/AccountSettings" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/setup": {
+      "post": {
+        "operationId": "runSetup",
+        "tags": ["auth"],
+        "summary": "First-run setup: make the owner",
+        "description": "Works only while no account exists: it makes the owner, names the default department and signs the owner in. Of two requests at the same moment one wins. Counted by the sign-in rate limit.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["username", "password"],
+                "additionalProperties": false,
+                "properties": {
+                  "username": { "type": "string" },
+                  "password": { "type": "string" },
+                  "email": { "type": "string" },
+                  "first_name": { "type": "string" },
+                  "last_name": { "type": "string" },
+                  "language": { "type": "string" },
+                  "department_name": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/UserCreated" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/tokens": {
+      "get": {
+        "operationId": "listTokens",
+        "tags": ["tokens"],
+        "summary": "The caller's API tokens",
+        "description": "With `all=1` and token.manage everyone's.",
+        "x-permission": "token.create",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "all",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "1 for every account's tokens."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/TokenPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "post": {
+        "operationId": "createToken",
+        "tags": ["tokens"],
+        "summary": "Make an API token",
+        "description": "Full (follows the creator) or scoped to permissions the creator holds, optionally read-only, with an end within a year. Browser sessions only.",
+        "x-permission": "token.create",
+        "security": [
+          { "session": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string" },
+                  "full": { "type": "boolean" },
+                  "permissions": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  },
+                  "read_only": { "type": "boolean" },
+                  "expires_at": { "type": ["string", "null"], "format": "date-time" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/TokenCreated" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/tokens/{id}": {
+      "delete": {
+        "operationId": "revokeToken",
+        "tags": ["tokens"],
+        "summary": "Revoke an API token",
+        "description": "One's own, or any with token.manage.",
+        "x-permission": "token.create",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The token's public id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/users": {
+      "get": {
+        "operationId": "listUsers",
+        "tags": ["users"],
+        "summary": "List accounts",
+        "description": "The accounts of the departments account.view reaches; all with a system role.",
+        "x-permission": "account.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Words in username, name or email."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "active or disabled."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Only members of this department."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/UserPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "post": {
+        "operationId": "createUser",
+        "tags": ["users"],
+        "summary": "Add an account to a department",
+        "description": "With a department role below the caller's rank there. Without a password the answer carries a one-time password link.",
+        "x-permission": "account.create",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["username"],
+                "additionalProperties": false,
+                "properties": {
+                  "username": { "type": "string" },
+                  "password": { "type": "string" },
+                  "department_id": { "type": "string", "description": "An id: digits as text." },
+                  "role": { "type": "string" },
+                  "email": { "type": "string" },
+                  "first_name": { "type": "string" },
+                  "last_name": { "type": "string" },
+                  "language": { "type": "string" },
+                  "time_zone": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/UserCreated" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/users/avatars": {
+      "get": {
+        "operationId": "listAvatars",
+        "tags": ["console"],
+        "summary": "Everyone with a profile picture",
+        "description": "Pictures come with the profile page; the list is empty for now.",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/AvatarPage" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/users/{id}": {
+      "get": {
+        "operationId": "getUser",
+        "tags": ["users"],
+        "summary": "Read an account",
+        "description": "404 for an account the caller may not see.",
+        "x-permission": "account.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "patch": {
+        "operationId": "updateUser",
+        "tags": ["users"],
+        "summary": "Change an account's profile",
+        "description": "Only the members sent change.",
+        "x-permission": "account.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "email": { "type": "string" },
+                  "first_name": { "type": "string" },
+                  "last_name": { "type": "string" },
+                  "language": { "type": "string" },
+                  "time_zone": { "type": "string" },
+                  "formats": { "type": "string" },
+                  "clock": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteUser",
+        "tags": ["users"],
+        "summary": "Delete an account",
+        "description": "The last active owner cannot be deleted.",
+        "x-permission": "account.delete",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/users/{id}/avatar": {
+      "get": {
+        "operationId": "getAvatar",
+        "tags": ["console"],
+        "summary": "A profile picture",
+        "description": "404 `avatar_not_found` while pictures do not exist yet.",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "image/webp": {
+                "schema": { "type": "string", "format": "binary" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/users/{id}/disable": {
+      "post": {
+        "operationId": "disableUser",
+        "tags": ["users"],
+        "summary": "Disable an account",
+        "description": "Its sessions end and its tokens are refused.",
+        "x-permission": "account.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/users/{id}/enable": {
+      "post": {
+        "operationId": "enableUser",
+        "tags": ["users"],
+        "summary": "Enable an account",
+        "description": "",
+        "x-permission": "account.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/users/{id}/panel-access": {
+      "get": {
+        "operationId": "getUserPanelAccess",
+        "tags": ["users"],
+        "summary": "An account's panel access rows",
+        "description": "",
+        "x-permission": "role.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PanelAccess" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "put": {
+        "operationId": "setUserPanelAccess",
+        "tags": ["users"],
+        "summary": "Replace an account's panel access rows",
+        "description": "Rows lower what the permissions allow, never raise it.",
+        "x-permission": "role.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["sections"],
+                "additionalProperties": false,
+                "properties": {
+                  "sections": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "enum": [
+                        "none",
+                        "read",
+                        "write"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PanelAccess" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/users/{id}/password-link": {
+      "post": {
+        "operationId": "createPasswordLink",
+        "tags": ["users"],
+        "summary": "Make a one-time password link",
+        "description": "Older links of the account end.",
+        "x-permission": "account.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account's id."
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PasswordLink" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/users/{id}/second-factor": {
+      "delete": {
+        "operationId": "removeUserSecondFactor",
+        "tags": ["users"],
+        "summary": "Turn an account's second factor off",
+        "description": "Needs a step-up.",
+        "x-permission": "account.edit",
+        "security": [
+          { "session": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/users/{id}/sessions": {
+      "get": {
+        "operationId": "listUserSessions",
+        "tags": ["users"],
+        "summary": "An account's sessions",
+        "description": "",
+        "x-permission": "account.sessions",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/SessionPage" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "delete": {
+        "operationId": "endUserSessions",
+        "tags": ["users"],
+        "summary": "End every session of an account",
+        "description": "",
+        "x-permission": "account.sessions",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Ended" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/users/{id}/sessions/{session_id}": {
+      "delete": {
+        "operationId": "endUserSession",
+        "tags": ["users"],
+        "summary": "End one session of an account",
+        "description": "",
+        "x-permission": "account.sessions",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account's id."
+          },
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The session."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/users/{id}/system-role": {
+      "put": {
+        "operationId": "setSystemRole",
+        "tags": ["users"],
+        "summary": "Give or take a system role",
+        "description": "Only the owner may. An empty role takes it away; the last owner keeps the owner role.",
+        "x-permission": "role.assign",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["role"],
+                "additionalProperties": false,
+                "properties": {
+                  "role": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/console-boot.js": {
+      "get": {
+        "operationId": "getConsoleBoot",
+        "tags": ["console"],
+        "summary": "The console's boot script",
+        "description": "The head of web-ui/boot/console-boot.js followed by the boot object as JSON and `);`. Needs no sign-in; not cached.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The script.",
+            "content": {
+              "application/javascript": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pbx/status": {
+      "get": {
+        "operationId": "getPBXStatus",
+        "tags": ["pbx"],
+        "summary": "The state of the link to Asterisk",
+        "description": "Whether the ARI connection is up and since when, Asterisk's version and start, the applied configuration's revision and whether the files on disk still match it, whether Asterisk needs a restart and why, the last failed apply, and counts of registered devices and active calls. With `NEOPBX_ASTERISK` off only `enabled` is false and the rest is empty. Needs the permission `server.config`.",
+        "x-permission": "server.config",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "responses": {
+          "200": {
+            "description": "The link's state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/PBXStatus" } }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/pbx/apply": {
+      "post": {
+        "operationId": "applyPBXConfig",
+        "tags": ["pbx"],
+        "summary": "Write Asterisk's configuration now",
+        "description": "Builds Asterisk's configuration from the server's data, writes the files that differ from the ones on disk (files changed by hand included; `custom/` is never touched) and reloads the modules that read them. The server does this by itself after every change; this route does it at once, after an apply that runs. Files that Asterisk reads only at its start are written and named in `restart_files`. Needs the permission `server.config`.",
+        "x-permission": "server.config",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "responses": {
+          "200": {
+            "description": "What changed and what reloaded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/PBXApply" } }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": {
+            "description": "The server runs without Asterisk (`asterisk_off`).",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "422": {
+            "description": "The data does not make a valid configuration (`config_invalid`); nothing was written. `GET /api/pbx/status` names the fields.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "The files could not be written (`write_failed`); the old ones stay.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "502": {
+            "description": "The files were written but a module did not reload (`reload_failed`).",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "503": {
+            "description": "The server's data could not be read (`source_failed`), or the request ended first (`busy`).",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/pbx/restart": {
+      "post": {
+        "operationId": "restartAsterisk",
+        "tags": ["pbx"],
+        "summary": "Restart Asterisk",
+        "description": "Asks Asterisk over its control socket to restart in place. `idle` restarts once no call is up (Asterisk keeps taking calls until then); `now` restarts at once and ends every call. Changes to the transports, `asterisk.conf` and `modules.conf` take effect only after a restart; the server never restarts Asterisk by itself. Needs the permission `server.config`.",
+        "x-permission": "server.config",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["when"],
+                "additionalProperties": false,
+                "properties": {
+                  "when": {
+                    "enum": ["idle", "now"],
+                    "description": "`idle`: once no call is up. `now`: at once, ending every call."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Asterisk took the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/PBXRestart" } }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": {
+            "description": "The server runs without Asterisk (`asterisk_off`).",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "502": {
+            "description": "Asterisk did not take the request (`restart_failed`).",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "503": {
+            "description": "No Asterisk listens on the control socket (`asterisk_not_running`).",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -190,8 +3544,8 @@
       "session": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "neopbx_session",
-        "description": "The browser's session. Writes also need the CSRF token in X-CSRF-Token."
+        "name": "neopbx.sid",
+        "description": "The browser's session cookie (HttpOnly, SameSite=Lax, Secure over HTTPS). Writes also need the CSRF token in X-CSRF-Token, which is bound to the session."
       },
       "apiToken": {
         "type": "http",
@@ -221,18 +3575,28 @@
         "additionalProperties": false,
         "properties": {
           "success": { "const": false },
-          "error": { "type": "string", "description": "What went wrong, for people, in the request language." },
-          "code": { "type": "string", "description": "A stable word in lower case with underscores." }
+          "error": {
+            "type": "string",
+            "description": "What went wrong, for people, in the request language."
+          },
+          "code": {
+            "type": "string",
+            "description": "A stable word in lower case with underscores."
+          }
         }
       },
       "Health": {
         "type": "object",
-        "required": ["status", "version", "store_reachable"],
+        "required": ["status", "version", "store_reachable", "asterisk"],
         "additionalProperties": false,
         "properties": {
           "status": { "const": "ok" },
           "version": { "type": "string", "description": "The running build's version." },
-          "store_reachable": { "type": "boolean", "description": "Whether the database answered." }
+          "store_reachable": { "type": "boolean", "description": "Whether the database answered." },
+          "asterisk": {
+            "enum": ["connected", "disconnected", "off"],
+            "description": "Whether the server's ARI connection to Asterisk is up; `off` when the server runs without Asterisk (`NEOPBX_ASTERISK`). It does not change `status`: the server serves without Asterisk."
+          }
         }
       },
       "Language": {
@@ -251,7 +3615,10 @@
         "required": ["languages", "default"],
         "additionalProperties": false,
         "properties": {
-          "languages": { "type": "array", "items": { "$ref": "#/components/schemas/Language" } },
+          "languages": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Language" }
+          },
           "default": { "type": "string", "description": "The server's default language." }
         }
       },
@@ -264,6 +3631,1272 @@
             { "$ref": "#/components/schemas/Texts" }
           ]
         }
+      },
+      "Membership": {
+        "type": "object",
+        "required": [
+          "department_id",
+          "department_name",
+          "role",
+          "role_label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "department_id": { "type": "string", "description": "An id: digits as text." },
+          "department_name": { "type": "string" },
+          "role": { "type": "string" },
+          "role_label": { "type": "string" }
+        }
+      },
+      "User": {
+        "description": "An account. It never carries a password hash, a second-factor secret or recovery codes.",
+        "type": "object",
+        "required": [
+          "id",
+          "username",
+          "display_name",
+          "email",
+          "first_name",
+          "last_name",
+          "language",
+          "time_zone",
+          "formats",
+          "clock",
+          "status",
+          "identity_source",
+          "system_role",
+          "system_role_label",
+          "second_factor",
+          "has_password",
+          "memberships",
+          "last_sign_in_at",
+          "password_changed_at",
+          "disabled_at",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "An id: digits as text." },
+          "username": { "type": "string" },
+          "display_name": { "type": "string" },
+          "email": { "type": "string" },
+          "first_name": { "type": "string" },
+          "last_name": { "type": "string" },
+          "language": { "type": "string" },
+          "time_zone": { "type": "string" },
+          "formats": { "type": "string" },
+          "clock": { "enum": ["", "12h", "24h"] },
+          "status": { "enum": ["active", "disabled"] },
+          "identity_source": { "type": "string" },
+          "system_role": { "type": "string" },
+          "system_role_label": { "type": "string" },
+          "second_factor": { "enum": ["", "totp"] },
+          "has_password": { "type": "boolean" },
+          "memberships": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Membership" }
+          },
+          "last_sign_in_at": { "type": ["string", "null"], "format": "date-time" },
+          "password_changed_at": { "type": ["string", "null"], "format": "date-time" },
+          "disabled_at": { "type": ["string", "null"], "format": "date-time" },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "UserPage": {
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/User" }
+          },
+          "total": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "offset": { "type": "integer" }
+        }
+      },
+      "PasswordLink": {
+        "type": "object",
+        "required": ["url", "expires_at"],
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The console address /set-password with the token in the fragment."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "UserCreated": {
+        "type": "object",
+        "required": ["user", "password_link"],
+        "additionalProperties": false,
+        "properties": {
+          "user": { "$ref": "#/components/schemas/User" },
+          "password_link": {
+            "oneOf": [
+              { "$ref": "#/components/schemas/PasswordLink" },
+              { "type": "null" }
+            ]
+          }
+        }
+      },
+      "Me": {
+        "allOf": [
+          { "$ref": "#/components/schemas/User" },
+          {
+            "type": "object",
+            "required": ["recovery_codes_left", "must_enrol"],
+            "properties": {
+              "recovery_codes_left": { "type": "integer" },
+              "must_enrol": { "type": "boolean" }
+            }
+          }
+        ]
+      },
+      "Department": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "is_default",
+          "language",
+          "time_zone",
+          "published",
+          "number_range_start",
+          "number_range_end",
+          "members",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "An id: digits as text." },
+          "name": { "type": "string" },
+          "is_default": { "type": "boolean" },
+          "language": { "type": "string" },
+          "time_zone": { "type": "string" },
+          "published": { "type": "boolean" },
+          "number_range_start": { "type": "string" },
+          "number_range_end": { "type": "string" },
+          "members": { "type": "integer" },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "DepartmentPage": {
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Department" }
+          },
+          "total": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "offset": { "type": "integer" }
+        }
+      },
+      "Member": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "username",
+          "display_name",
+          "role",
+          "created_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "user_id": { "type": "string", "description": "An id: digits as text." },
+          "username": { "type": "string" },
+          "display_name": { "type": "string" },
+          "role": { "type": "string" },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "MemberPage": {
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Member" }
+          },
+          "total": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "offset": { "type": "integer" }
+        }
+      },
+      "MemberSet": {
+        "type": "object",
+        "required": ["user_id", "department_id", "role"],
+        "additionalProperties": false,
+        "properties": {
+          "user_id": { "type": "string", "description": "An id: digits as text." },
+          "department_id": { "type": "string", "description": "An id: digits as text." },
+          "role": { "type": "string" }
+        }
+      },
+      "Role": {
+        "type": "object",
+        "required": [
+          "key",
+          "custom",
+          "name",
+          "description",
+          "base_role",
+          "scope",
+          "rank",
+          "permissions",
+          "ceiling",
+          "accounts",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": { "type": "string" },
+          "custom": { "type": "boolean" },
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "base_role": { "type": "string" },
+          "scope": { "enum": ["system", "department"] },
+          "rank": { "type": "integer" },
+          "permissions": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "ceiling": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "accounts": { "type": "integer" },
+          "created_at": { "type": ["string", "null"], "format": "date-time" },
+          "updated_at": { "type": ["string", "null"], "format": "date-time" }
+        }
+      },
+      "RolePage": {
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Role" }
+          },
+          "total": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "offset": { "type": "integer" }
+        }
+      },
+      "CatalogEntry": {
+        "type": "object",
+        "required": ["key", "read", "write"],
+        "additionalProperties": false,
+        "properties": {
+          "key": { "type": "string" },
+          "read": { "type": ["string", "null"] },
+          "write": { "type": ["string", "null"] }
+        }
+      },
+      "PermissionCatalog": {
+        "type": "object",
+        "required": ["permissions", "sections"],
+        "additionalProperties": false,
+        "properties": {
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "section",
+                "system",
+                "about"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string" },
+                "section": { "type": "string" },
+                "system": { "type": "boolean" },
+                "about": { "type": "string" }
+              }
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CatalogEntry" }
+          }
+        }
+      },
+      "PanelAccess": {
+        "type": "object",
+        "required": ["sections"],
+        "additionalProperties": false,
+        "properties": {
+          "sections": {
+            "type": "object",
+            "additionalProperties": { "enum": ["none", "read", "write"] },
+            "description": "Section to level; a section without a row is not capped."
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "last_seen_at",
+          "expires_at",
+          "remember",
+          "ip",
+          "user_agent",
+          "current",
+          "impersonating_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "An id: digits as text." },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "expires_at": { "type": ["string", "null"], "format": "date-time" },
+          "remember": { "type": "boolean" },
+          "ip": { "type": "string" },
+          "user_agent": { "type": "string" },
+          "current": { "type": "boolean" },
+          "impersonating_id": { "type": ["string", "null"] }
+        }
+      },
+      "SessionPage": {
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Session" }
+          },
+          "total": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "offset": { "type": "integer" }
+        }
+      },
+      "Ended": {
+        "type": "object",
+        "required": ["ended"],
+        "additionalProperties": false,
+        "properties": {
+          "ended": { "type": "integer" }
+        }
+      },
+      "Token": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "user_id",
+          "username",
+          "full",
+          "permissions",
+          "read_only",
+          "created_at",
+          "expires_at",
+          "last_used_at",
+          "last_used_ip",
+          "revoked_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "user_id": { "type": "string", "description": "An id: digits as text." },
+          "username": { "type": "string" },
+          "full": { "type": "boolean" },
+          "permissions": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "read_only": { "type": "boolean" },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "expires_at": { "type": ["string", "null"], "format": "date-time" },
+          "last_used_at": { "type": ["string", "null"], "format": "date-time" },
+          "last_used_ip": { "type": "string" },
+          "revoked_at": { "type": ["string", "null"], "format": "date-time" }
+        }
+      },
+      "TokenPage": {
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Token" }
+          },
+          "total": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "offset": { "type": "integer" }
+        }
+      },
+      "TokenCreated": {
+        "type": "object",
+        "required": ["token", "item"],
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The token, npt_<id>_<secret>. Shown this once."
+          },
+          "item": { "$ref": "#/components/schemas/Token" }
+        }
+      },
+      "AuditEntry": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "actor_id",
+          "actor_name",
+          "impersonator_id",
+          "impersonator_name",
+          "via",
+          "ip",
+          "action",
+          "target_type",
+          "target_id",
+          "department_id",
+          "details"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "An id: digits as text." },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "actor_id": { "type": ["string", "null"] },
+          "actor_name": { "type": "string" },
+          "impersonator_id": { "type": ["string", "null"] },
+          "impersonator_name": { "type": "string" },
+          "via": {
+            "enum": [
+              "session",
+              "token",
+              "local",
+              "system"
+            ]
+          },
+          "ip": { "type": "string" },
+          "action": { "type": "string" },
+          "target_type": { "type": "string" },
+          "target_id": { "type": "string" },
+          "department_id": { "type": ["string", "null"] },
+          "details": { "type": "object" }
+        }
+      },
+      "AuditPage": {
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/AuditEntry" }
+          },
+          "total": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "offset": { "type": "integer" }
+        }
+      },
+      "AuthState": {
+        "type": "object",
+        "required": ["setup_needed", "signed_in", "csrf_token"],
+        "additionalProperties": false,
+        "properties": {
+          "setup_needed": { "type": "boolean" },
+          "signed_in": { "type": "boolean" },
+          "csrf_token": { "type": "string" }
+        }
+      },
+      "LoginResult": {
+        "type": "object",
+        "required": [
+          "second_factor_required",
+          "challenge",
+          "methods",
+          "must_enrol",
+          "user"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "second_factor_required": { "type": "boolean" },
+          "challenge": {
+            "type": "string",
+            "description": "Sent back with the code when a second factor is required; else empty."
+          },
+          "methods": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "must_enrol": { "type": "boolean" },
+          "user": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["id", "username", "display_name"],
+                "additionalProperties": false,
+                "properties": {
+                  "id": { "type": "string", "description": "An id: digits as text." },
+                  "username": { "type": "string" },
+                  "display_name": { "type": "string" }
+                }
+              },
+              { "type": "null" }
+            ]
+          }
+        }
+      },
+      "Verify": {
+        "type": "object",
+        "required": [
+          "last_activity_at",
+          "idle_timeout_ms",
+          "warn_before_ms",
+          "max_age_ms",
+          "absolute_expires_at",
+          "server_now"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "last_activity_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "idle_timeout_ms": { "type": "integer" },
+          "warn_before_ms": { "type": "integer" },
+          "max_age_ms": { "type": "integer" },
+          "absolute_expires_at": { "type": ["string", "null"], "format": "date-time" },
+          "server_now": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "StepUp": {
+        "type": "object",
+        "required": ["step_up_until"],
+        "additionalProperties": false,
+        "properties": {
+          "step_up_until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "LinkInfo": {
+        "type": "object",
+        "required": ["username", "display_name"],
+        "additionalProperties": false,
+        "properties": {
+          "username": { "type": "string" },
+          "display_name": { "type": "string" }
+        }
+      },
+      "Impersonation": {
+        "type": "object",
+        "required": [
+          "active",
+          "username",
+          "admin_username",
+          "reason",
+          "started_at",
+          "expires_at",
+          "can_extend"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "active": { "type": "boolean" },
+          "username": { "type": "string" },
+          "admin_username": { "type": "string" },
+          "reason": { "type": "string" },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "can_extend": { "type": "boolean" }
+        }
+      },
+      "TOTPStart": {
+        "type": "object",
+        "required": ["secret", "otpauth_uri"],
+        "additionalProperties": false,
+        "properties": {
+          "secret": { "type": "string" },
+          "otpauth_uri": { "type": "string" }
+        }
+      },
+      "RecoveryCodes": {
+        "type": "object",
+        "required": ["recovery_codes"],
+        "additionalProperties": false,
+        "properties": {
+          "recovery_codes": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      },
+      "PasswordChanged": {
+        "type": "object",
+        "required": ["sessions_ended"],
+        "additionalProperties": false,
+        "properties": {
+          "sessions_ended": { "type": "integer" }
+        }
+      },
+      "AccountSettings": {
+        "type": "object",
+        "required": [
+          "require_second_factor",
+          "multi_company",
+          "session_idle_seconds",
+          "session_max_age_seconds",
+          "remember_me_seconds",
+          "sessions_per_account",
+          "login_max_failures",
+          "login_lockout_seconds",
+          "address_max_failures",
+          "console_allow_from",
+          "your_address"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "require_second_factor": { "type": "boolean" },
+          "multi_company": { "type": "boolean" },
+          "session_idle_seconds": { "type": "integer" },
+          "session_max_age_seconds": { "type": "integer" },
+          "remember_me_seconds": { "type": "integer" },
+          "sessions_per_account": { "type": "integer" },
+          "login_max_failures": { "type": "integer" },
+          "login_lockout_seconds": { "type": "integer" },
+          "address_max_failures": { "type": "integer" },
+          "console_allow_from": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "your_address": { "type": "string" }
+        }
+      },
+      "NavPage": {
+        "type": "object",
+        "required": [
+          "page",
+          "href",
+          "text",
+          "group",
+          "core",
+          "keywords",
+          "external",
+          "icon",
+          "bottom"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "page": { "type": "string" },
+          "href": { "type": "string" },
+          "text": { "type": "string" },
+          "group": { "type": "string" },
+          "core": { "type": "boolean" },
+          "keywords": { "type": "string" },
+          "external": { "type": "boolean" },
+          "icon": { "type": "string" },
+          "bottom": { "type": "boolean" }
+        }
+      },
+      "NavSection": {
+        "type": "object",
+        "required": ["id", "icon", "text", "pages"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "icon": { "type": "string" },
+          "text": { "type": "string" },
+          "pages": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/NavPage" }
+          }
+        }
+      },
+      "PanelPolicy": {
+        "type": "object",
+        "required": ["sections", "pages", "catalog"],
+        "additionalProperties": false,
+        "properties": {
+          "sections": {
+            "type": "object",
+            "additionalProperties": { "enum": ["none", "read", "write"] }
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": { "type": "string" },
+                "prefix": { "type": "string" },
+                "section": { "type": "string" }
+              },
+              "required": ["section"]
+            }
+          },
+          "catalog": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CatalogEntry" }
+          }
+        }
+      },
+      "Bootstrap": {
+        "description": "Everything the console needs before it draws a page (web-ui/API-NEEDS.md).",
+        "type": "object",
+        "required": [
+          "user",
+          "permissions",
+          "access",
+          "is_owner",
+          "nav",
+          "lang",
+          "branding",
+          "palettes",
+          "session_policy",
+          "csrf_token",
+          "app_version",
+          "server_time_zone",
+          "formats_locales",
+          "impersonation"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "user": {
+            "type": "object",
+            "required": [
+              "id",
+              "username",
+              "display_name",
+              "role",
+              "role_label",
+              "preferred_language",
+              "avatar_version",
+              "accessibility",
+              "time_zone",
+              "formats",
+              "clock"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "description": "An id: digits as text." },
+              "username": { "type": "string" },
+              "display_name": { "type": "string" },
+              "role": { "type": "string" },
+              "role_label": { "type": "string" },
+              "preferred_language": { "type": ["string", "null"] },
+              "avatar_version": { "type": ["string", "null"] },
+              "accessibility": {
+                "oneOf": [
+                  { "$ref": "#/components/schemas/Accessibility" },
+                  { "type": "null" }
+                ]
+              },
+              "time_zone": { "type": "string" },
+              "formats": { "type": "string" },
+              "clock": { "type": "string" }
+            }
+          },
+          "permissions": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "access": {
+            "oneOf": [
+              { "$ref": "#/components/schemas/PanelPolicy" },
+              { "type": "null" }
+            ]
+          },
+          "is_owner": { "type": "boolean" },
+          "nav": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/NavSection" }
+          },
+          "lang": {
+            "type": "object",
+            "required": [
+              "code",
+              "dir",
+              "strings_url",
+              "available"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "code": { "type": "string" },
+              "dir": { "enum": ["ltr", "rtl"] },
+              "strings_url": { "type": "string" },
+              "available": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "name",
+                    "native",
+                    "flag",
+                    "rtl"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": { "type": "string" },
+                    "name": { "type": "string" },
+                    "native": { "type": "string" },
+                    "flag": { "type": "string" },
+                    "rtl": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          },
+          "branding": {
+            "type": "object",
+            "required": [
+              "app_name",
+              "app_description",
+              "theme_mode",
+              "logo_url",
+              "logo_dark_url",
+              "footer_text",
+              "revision"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "app_name": { "type": "string" },
+              "app_description": { "type": "string" },
+              "theme_mode": { "type": "string" },
+              "logo_url": { "type": "string" },
+              "logo_dark_url": { "type": "string" },
+              "footer_text": { "type": "string" },
+              "revision": { "type": "string" }
+            }
+          },
+          "palettes": {
+            "type": "object",
+            "required": ["light", "dark"],
+            "additionalProperties": false,
+            "properties": {
+              "light": { "type": ["object", "null"] },
+              "dark": { "type": ["object", "null"] }
+            }
+          },
+          "session_policy": {
+            "type": "object",
+            "required": [
+              "idle_timeout_ms",
+              "warn_before_ms",
+              "max_age_ms"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "idle_timeout_ms": { "type": "integer" },
+              "warn_before_ms": { "type": "integer" },
+              "max_age_ms": { "type": "integer" }
+            }
+          },
+          "csrf_token": { "type": "string" },
+          "app_version": { "type": "string" },
+          "server_time_zone": { "type": "string" },
+          "formats_locales": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "impersonation": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "admin_username",
+                  "admin_display_name",
+                  "reason",
+                  "started_at",
+                  "expires_at",
+                  "can_extend",
+                  "server_now"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "admin_username": { "type": "string" },
+                  "admin_display_name": { "type": "string" },
+                  "reason": { "type": "string" },
+                  "started_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "RFC 3339 in UTC with milliseconds."
+                  },
+                  "expires_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "RFC 3339 in UTC with milliseconds."
+                  },
+                  "can_extend": { "type": "boolean" },
+                  "server_now": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "RFC 3339 in UTC with milliseconds."
+                  }
+                }
+              },
+              { "type": "null" }
+            ]
+          }
+        }
+      },
+      "Accessibility": {
+        "type": "object",
+        "required": [
+          "reduce_motion",
+          "more_contrast",
+          "underline_links",
+          "readable_font",
+          "no_single_key_shortcuts",
+          "pause_live_updates"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reduce_motion": { "enum": ["system", "on", "off"] },
+          "more_contrast": { "enum": ["system", "on", "off"] },
+          "underline_links": { "type": "boolean" },
+          "readable_font": { "type": "boolean" },
+          "no_single_key_shortcuts": { "type": "boolean" },
+          "pause_live_updates": { "type": "boolean" }
+        }
+      },
+      "Notification": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "icon",
+          "title",
+          "detail",
+          "link",
+          "read",
+          "created_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "An id: digits as text." },
+          "kind": { "type": "string" },
+          "icon": { "type": "string" },
+          "title": { "type": "string" },
+          "detail": { "type": "string" },
+          "link": { "type": "string" },
+          "read": { "type": "boolean" },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "NotificationPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "unread"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Notification" }
+          },
+          "total": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "offset": { "type": "integer" },
+          "unread": { "type": "integer" }
+        }
+      },
+      "SearchPage": {
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "title",
+                "sub",
+                "href",
+                "icon"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "title": { "type": "string" },
+                "sub": { "type": "string" },
+                "href": { "type": "string" },
+                "icon": { "type": "string" }
+              }
+            }
+          },
+          "total": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "offset": { "type": "integer" }
+        }
+      },
+      "AvatarPage": {
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "username", "avatar_version"],
+              "additionalProperties": false,
+              "properties": {
+                "id": { "type": "string", "description": "An id: digits as text." },
+                "username": { "type": "string" },
+                "avatar_version": { "type": "string" }
+              }
+            }
+          },
+          "total": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "offset": { "type": "integer" }
+        }
+      },
+      "PBXStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["enabled", "link", "asterisk", "config", "restart", "registered_devices", "active_calls"],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "False when the server runs without Asterisk (`NEOPBX_ASTERISK` off); every other member is then null or 0."
+          },
+          "link": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["connected", "since", "reconnects", "error"],
+                "properties": {
+                  "connected": { "type": "boolean", "description": "Whether the ARI connection is up." },
+                  "since": { "type": ["string", "null"], "format": "date-time", "description": "When it came up or went down." },
+                  "reconnects": {
+                    "type": "integer",
+                    "description": "Times it came back after it was lost, since the server started."
+                  },
+                  "error": { "type": ["string", "null"], "description": "Why it is down, as the connection reported it." }
+                }
+              }
+            ]
+          },
+          "asterisk": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["version", "started_at", "reloaded_at", "uptime_seconds"],
+                "properties": {
+                  "version": { "type": "string", "description": "Asterisk's version." },
+                  "started_at": { "type": ["string", "null"], "format": "date-time", "description": "When Asterisk started." },
+                  "reloaded_at": {
+                    "type": ["string", "null"],
+                    "format": "date-time",
+                    "description": "When Asterisk last reloaded its configuration."
+                  },
+                  "uptime_seconds": { "type": "integer" }
+                }
+              }
+            ],
+            "description": "What Asterisk said at the last connect; null before the first."
+          },
+          "config": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["folder", "revision", "applied_at", "matches_disk", "drift", "last_error", "reload_pending"],
+                "properties": {
+                  "folder": { "type": "string", "description": "Asterisk's configuration folder (`NEOPBX_ASTERISK_CONFIG_DIR`)." },
+                  "revision": {
+                    "type": ["string", "null"],
+                    "description": "A hash of the files the last apply wrote; null before the first."
+                  },
+                  "applied_at": {
+                    "type": ["string", "null"],
+                    "format": "date-time",
+                    "description": "When the last apply changed a file."
+                  },
+                  "matches_disk": {
+                    "type": ["boolean", "null"],
+                    "description": "Whether the files on disk are still those of `revision`; null when they could not be compared."
+                  },
+                  "drift": {
+                    "type": "array",
+                    "description": "Files on disk that are not those of `revision`. The next apply overwrites them; local additions belong in `custom/`, which is never compared or touched.",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["file", "kind"],
+                      "properties": {
+                        "file": { "type": "string" },
+                        "kind": {
+                          "enum": ["changed", "missing"],
+                          "description": "`changed`: edited by hand. `missing`: removed."
+                        }
+                      }
+                    }
+                  },
+                  "last_error": {
+                    "oneOf": [
+                      { "type": "null" },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["code", "message", "detail", "at"],
+                        "properties": {
+                          "code": { "enum": ["source_failed", "config_invalid", "write_failed", "reload_failed"] },
+                          "message": { "type": "string", "description": "What went wrong, for people, in the request language." },
+                          "detail": {
+                            "type": "string",
+                            "description": "The technical reason: fields, files, Asterisk's answer. Never a password."
+                          },
+                          "at": { "type": ["string", "null"], "format": "date-time", "description": "When it failed." }
+                        }
+                      }
+                    ],
+                    "description": "The last failed apply; null when the last apply worked."
+                  },
+                  "reload_pending": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Modules whose files changed while Asterisk could not be reached; they reload at the next connect."
+                  }
+                }
+              }
+            ]
+          },
+          "restart": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["needed", "files", "since", "scheduled", "scheduled_at"],
+                "properties": {
+                  "needed": {
+                    "type": "boolean",
+                    "description": "Whether a file Asterisk reads only at its start changed after it started."
+                  },
+                  "files": { "type": "array", "items": { "type": "string" }, "description": "Those files." },
+                  "since": {
+                    "type": ["string", "null"],
+                    "format": "date-time",
+                    "description": "When the oldest of them changed."
+                  },
+                  "scheduled": { "enum": ["idle", "now", null], "description": "A restart asked for and not yet seen." },
+                  "scheduled_at": { "type": ["string", "null"], "format": "date-time", "description": "When it was asked for." }
+                }
+              }
+            ]
+          },
+          "registered_devices": { "type": "integer", "description": "Devices whose endpoint is online in Asterisk." },
+          "active_calls": { "type": "integer", "description": "Calls the call engine handles now." }
+        }
+      },
+      "PBXApply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["revision", "changes", "reloaded", "restart_needed", "restart_files"],
+        "properties": {
+          "revision": { "type": "string", "description": "The revision of the files now on disk." },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["file", "kind"],
+              "properties": { "file": { "type": "string" }, "kind": { "enum": ["added", "changed"] } }
+            },
+            "description": "Files written. Never their content: they hold passwords."
+          },
+          "reloaded": { "type": "array", "items": { "type": "string" }, "description": "Modules reloaded, in order." },
+          "restart_needed": { "type": "boolean", "description": "Whether a written file takes effect only after a restart of Asterisk." },
+          "restart_files": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "PBXRestart": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["when", "requested_at"],
+        "properties": { "when": { "enum": ["idle", "now"] }, "requested_at": { "type": "string", "format": "date-time" } }
       }
     }
   }

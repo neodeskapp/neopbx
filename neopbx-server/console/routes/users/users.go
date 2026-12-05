@@ -1,0 +1,697 @@
+// Package users holds the routes of accounts: list, create, read, change,
+// disable, delete, system roles, password links, second factor, sessions
+// and panel access of an account. Every route checks the permission's
+// department scope (access.Grants) and, for a change, that the actor may
+// manage the account (Grants.CanManage).
+package users
+
+import (
+	"errors"
+	"net/http"
+	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/lifecycle"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/passwordlinks"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/session"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+type handlers struct {
+	d *kit.Deps
+	a *authn.Service
+}
+
+// Register adds the group's routes.
+func Register(d *kit.Deps, a *authn.Service) {
+	h := &handlers{d: d, a: a}
+	d.Router.Get("/api/users", h.list, d.RequirePermission("account.view"))
+	d.Router.Post("/api/users", h.create, d.RequirePermission("account.create"))
+	d.Router.Get("/api/users/{id}", h.get, d.RequirePermission("account.view"))
+	d.Router.Patch("/api/users/{id}", h.update, d.RequirePermission("account.edit"))
+	d.Router.Delete("/api/users/{id}", h.remove, d.RequirePermission("account.delete"))
+	d.Router.Post("/api/users/{id}/disable", h.disable, d.RequirePermission("account.edit"))
+	d.Router.Post("/api/users/{id}/enable", h.enable, d.RequirePermission("account.edit"))
+	d.Router.Put("/api/users/{id}/system-role", h.systemRole, d.RequirePermission("role.assign"))
+	d.Router.Post("/api/users/{id}/password-link", h.passwordLink, d.RequirePermission("account.edit"))
+	d.Router.Delete("/api/users/{id}/second-factor", h.removeFactor, d.RequirePermission("account.edit"), a.RequireStepUp)
+	d.Router.Get("/api/users/{id}/sessions", h.sessions, d.RequirePermission("account.sessions"))
+	d.Router.Delete("/api/users/{id}/sessions", h.endSessions, d.RequirePermission("account.sessions"))
+	d.Router.Delete("/api/users/{id}/sessions/{session_id}", h.endSession, d.RequirePermission("account.sessions"))
+	d.Router.Get("/api/users/{id}/panel-access", h.panelAccess, d.RequirePermission("role.view"))
+	d.Router.Put("/api/users/{id}/panel-access", h.setPanelAccess, d.RequirePermission("role.edit"))
+}
+
+func notFound(w http.ResponseWriter, r *http.Request) {
+	routeutil.Fail(w, r, http.StatusNotFound, "api_errors.account_not_found", "account_not_found")
+}
+
+// target reads the account of the path that the permission reaches; it
+// answers 404 for an account the actor may not see, so ids cannot be
+// probed.
+func (h *handlers) target(w http.ResponseWriter, r *http.Request, permission string) (authn.Account, bool) {
+	id, ok := routeutil.ID(w, r, "id", "api_errors.account_not_found", "account_not_found")
+	if !ok {
+		return authn.Account{}, false
+	}
+	ctx := r.Context()
+	a, found, err := authn.GetAccount(ctx, h.d.Store, id)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return authn.Account{}, false
+	}
+	if !found {
+		notFound(w, r)
+		return authn.Account{}, false
+	}
+	g := authn.Grants(r)
+	see, err := routeutil.Reaches(ctx, h.d.Store, g, "account.view", id)
+	if err != nil {
+		routeutil.Internal(w, r, "scope", err)
+		return authn.Account{}, false
+	}
+	if !see && id != g.AccountID {
+		notFound(w, r)
+		return authn.Account{}, false
+	}
+	return a, true
+}
+
+// manageable reads the account of the path and checks that the actor may
+// use permission on it.
+func (h *handlers) manageable(w http.ResponseWriter, r *http.Request, permission string) (authn.Account, bool) {
+	a, ok := h.target(w, r, permission)
+	if !ok {
+		return a, false
+	}
+	tg, err := access.Load(r.Context(), h.d.Store, a.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "grants", err)
+		return a, false
+	}
+	if !authn.Grants(r).CanManage(tg, permission) {
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.cannot_manage_account", "permission_denied")
+		return a, false
+	}
+	return a, true
+}
+
+func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	g := authn.Grants(r)
+	scope := g.Scope("account.view")
+	q := r.URL.Query()
+	conds := []string{}
+	args := []any{}
+	if !scope.All {
+		cond, a := scope.SQL("m.department_id")
+		conds = append(conds, `a.id IN (SELECT m.account_id FROM memberships m WHERE `+cond+`)`)
+		args = append(args, a...)
+	}
+	if dept := q.Get("department_id"); dept != "" {
+		id, ok := routeutil.ParseID(dept)
+		if !ok || !scope.Contains(id) {
+			kit.OK(w, r, kit.Page[routeutil.User]{Limit: limit, Offset: offset})
+			return
+		}
+		conds = append(conds, `a.id IN (SELECT account_id FROM memberships WHERE department_id = ?)`)
+		args = append(args, id)
+	}
+	if s := q.Get("status"); s != "" {
+		conds = append(conds, `a.status = ?`)
+		args = append(args, s)
+	}
+	if text := strings.TrimSpace(q.Get("q")); text != "" {
+		like := "%" + store.EscapeLike(strings.ToLower(text)) + "%"
+		conds = append(conds, `(a.username LIKE ? ESCAPE '\' OR lower(a.first_name || ' ' || a.last_name) LIKE ? ESCAPE '\' OR lower(a.email) LIKE ? ESCAPE '\')`)
+		args = append(args, like, like, like)
+	}
+	where := "1=1"
+	if len(conds) > 0 {
+		where = strings.Join(conds, " AND ")
+	}
+	ctx := r.Context()
+	page := kit.Page[routeutil.User]{Limit: limit, Offset: offset}
+	if err := h.d.Store.QueryRow(ctx, `SELECT COUNT(*) FROM accounts a WHERE `+where, args...).Scan(&page.Total); err != nil {
+		routeutil.Internal(w, r, "count", err)
+		return
+	}
+	rows, err := h.d.Store.Query(ctx, `SELECT a.id FROM accounts a WHERE `+where+` ORDER BY a.username LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	if err != nil {
+		routeutil.Internal(w, r, "list", err)
+		return
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			routeutil.Internal(w, r, "list", err)
+			return
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	for _, id := range ids {
+		a, found, err := authn.GetAccount(ctx, h.d.Store, id)
+		if err != nil {
+			routeutil.Internal(w, r, "read", err)
+			return
+		}
+		if !found {
+			continue
+		}
+		u, err := routeutil.UserOf(ctx, r, h.d.Store, a)
+		if err != nil {
+			routeutil.Internal(w, r, "view", err)
+			return
+		}
+		page.Items = append(page.Items, u)
+	}
+	kit.OK(w, r, page)
+}
+
+type createAnswer struct {
+	User         routeutil.User `json:"user"`
+	PasswordLink *linkAnswer    `json:"password_link"`
+}
+
+type linkAnswer struct {
+	URL       string     `json:"url"`
+	ExpiresAt httpx.Time `json:"expires_at"`
+}
+
+// linkURL is the address of a password link on this server.
+func linkURL(r *http.Request, token string) string {
+	scheme := "http"
+	if kit.Secure(r) {
+		scheme = "https"
+	}
+	return scheme + "://" + kit.Host(r) + passwordlinks.Path + "#" + token
+}
+
+// create adds an account to a department with a department role. Without
+// a password the answer carries a password link for the person.
+func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Username     string `json:"username"`
+		Email        string `json:"email"`
+		FirstName    string `json:"first_name"`
+		LastName     string `json:"last_name"`
+		Language     string `json:"language"`
+		TimeZone     string `json:"time_zone"`
+		DepartmentID string `json:"department_id"`
+		Role         string `json:"role"`
+		Password     string `json:"password"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	g := authn.Grants(r)
+	dept, ok := routeutil.ParseID(in.DepartmentID)
+	if !ok {
+		if dept, _ = access.DefaultDepartment(ctx, h.d.Store); in.DepartmentID != "" || dept == 0 {
+			routeutil.Fail(w, r, http.StatusNotFound, "api_errors.department_not_found", "department_not_found")
+			return
+		}
+	}
+	if !g.HasIn("account.create", dept) {
+		routeutil.Forbidden(w, r)
+		return
+	}
+	if _, found, err := access.GetDepartment(ctx, h.d.Store, dept); err != nil || !found {
+		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.department_not_found", "department_not_found")
+		return
+	}
+	role := in.Role
+	if role == "" {
+		role = auth.RoleUser
+	}
+	info, found, err := access.FindRole(ctx, h.d.Store, role)
+	if err != nil {
+		routeutil.Internal(w, r, "role", err)
+		return
+	}
+	if !found || info.System() {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.role_not_department", "role_invalid")
+		return
+	}
+	if !g.CanAssign(info.Rank(), dept) {
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.role_above_yours", "permission_denied")
+		return
+	}
+	hash := ""
+	if in.Password != "" {
+		if err := auth.CheckNewPassword(in.Password); err != nil {
+			key, code := "api_errors.password_too_short", "password_too_short"
+			if err == auth.ErrPasswordTooLong {
+				key, code = "api_errors.password_too_long", "password_too_long"
+			}
+			routeutil.Fail(w, r, http.StatusBadRequest, key, code)
+			return
+		}
+		if hash, err = auth.HashPassword(in.Password); err != nil {
+			routeutil.Internal(w, r, "hash", err)
+			return
+		}
+	}
+	now := h.a.Now()
+	var id int64
+	var link *linkAnswer
+	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		var err error
+		id, err = authn.CreateAccount(ctx, tx, authn.NewAccount{Username: in.Username, PasswordHash: hash, Profile: authn.Profile{
+			Email: strings.TrimSpace(in.Email), FirstName: in.FirstName, LastName: in.LastName, Language: in.Language, TimeZone: in.TimeZone,
+		}}, now)
+		if err != nil {
+			return err
+		}
+		if err := access.SetMembership(ctx, tx, id, dept, role); err != nil {
+			return err
+		}
+		if hash == "" {
+			token, end, err := passwordlinks.Create(ctx, tx, id, g.AccountID, now)
+			if err != nil {
+				return err
+			}
+			link = &linkAnswer{URL: linkURL(r, token), ExpiresAt: httpx.TimeOf(end)}
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.created", TargetType: "account",
+			TargetID: routeutil.IDText(id), DepartmentID: dept, Details: map[string]any{"username": authn.NormalizeUsername(in.Username), "role": role}})
+	})
+	if err != nil {
+		if signin.AccountError(w, r, err) {
+			return
+		}
+		routeutil.Internal(w, r, "create", err)
+		return
+	}
+	a, _, err := authn.GetAccount(ctx, h.d.Store, id)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	u, err := routeutil.UserOf(ctx, r, h.d.Store, a)
+	if err != nil {
+		routeutil.Internal(w, r, "view", err)
+		return
+	}
+	kit.Created(w, r, createAnswer{User: u, PasswordLink: link})
+}
+
+func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
+	a, ok := h.target(w, r, "account.view")
+	if !ok {
+		return
+	}
+	u, err := routeutil.UserOf(r.Context(), r, h.d.Store, a)
+	if err != nil {
+		routeutil.Internal(w, r, "view", err)
+		return
+	}
+	kit.OK(w, r, u)
+}
+
+// update changes the profile fields that are sent.
+func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
+	a, ok := h.manageable(w, r, "account.edit")
+	if !ok {
+		return
+	}
+	var in struct {
+		Email     *string `json:"email"`
+		FirstName *string `json:"first_name"`
+		LastName  *string `json:"last_name"`
+		Language  *string `json:"language"`
+		TimeZone  *string `json:"time_zone"`
+		Formats   *string `json:"formats"`
+		Clock     *string `json:"clock"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	p := authn.ProfileOf(a)
+	set := func(dst *string, v *string) {
+		if v != nil {
+			*dst = strings.TrimSpace(*v)
+		}
+	}
+	set(&p.Email, in.Email)
+	set(&p.FirstName, in.FirstName)
+	set(&p.LastName, in.LastName)
+	set(&p.Language, in.Language)
+	set(&p.TimeZone, in.TimeZone)
+	set(&p.Formats, in.Formats)
+	set(&p.Clock, in.Clock)
+	ctx := r.Context()
+	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if err := authn.UpdateProfile(ctx, tx, a.ID, p, h.a.Now()); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.updated", TargetType: "account", TargetID: routeutil.IDText(a.ID)})
+	})
+	if err != nil {
+		if signin.AccountError(w, r, err) {
+			return
+		}
+		routeutil.Internal(w, r, "update", err)
+		return
+	}
+	h.answer(w, r, a.ID)
+}
+
+// answer answers with the account as it is now.
+func (h *handlers) answer(w http.ResponseWriter, r *http.Request, id int64) {
+	ctx := r.Context()
+	a, _, err := authn.GetAccount(ctx, h.d.Store, id)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	u, err := routeutil.UserOf(ctx, r, h.d.Store, a)
+	if err != nil {
+		routeutil.Internal(w, r, "view", err)
+		return
+	}
+	kit.OK(w, r, u)
+}
+
+func (h *handlers) remove(w http.ResponseWriter, r *http.Request) {
+	a, ok := h.manageable(w, r, "account.delete")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if err := lifecycle.Delete(ctx, tx, a.ID); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.deleted", TargetType: "account",
+			TargetID: routeutil.IDText(a.ID), Details: map[string]any{"username": a.Username}})
+	})
+	if err != nil {
+		if signin.AccountError(w, r, err) {
+			return
+		}
+		routeutil.Internal(w, r, "delete", err)
+		return
+	}
+	kit.OK(w, r, nil)
+}
+
+func (h *handlers) disable(w http.ResponseWriter, r *http.Request) {
+	a, ok := h.manageable(w, r, "account.edit")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if err := lifecycle.Disable(ctx, tx, a.ID, h.a.Now()); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.disabled", TargetType: "account", TargetID: routeutil.IDText(a.ID)})
+	})
+	if err != nil {
+		if signin.AccountError(w, r, err) {
+			return
+		}
+		routeutil.Internal(w, r, "disable", err)
+		return
+	}
+	h.answer(w, r, a.ID)
+}
+
+func (h *handlers) enable(w http.ResponseWriter, r *http.Request) {
+	a, ok := h.manageable(w, r, "account.edit")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if err := lifecycle.Enable(ctx, tx, a.ID, h.a.Now()); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.enabled", TargetType: "account", TargetID: routeutil.IDText(a.ID)})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "enable", err)
+		return
+	}
+	h.answer(w, r, a.ID)
+}
+
+// systemRole gives or takes a system role. Only the owner may; the last
+// owner keeps the owner role.
+func (h *handlers) systemRole(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Role string `json:"role"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	a, ok := h.target(w, r, "account.view")
+	if !ok {
+		return
+	}
+	g := authn.Grants(r)
+	if !g.CanAssignSystemRole() {
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.only_owner_assigns", "permission_denied")
+		return
+	}
+	ctx := r.Context()
+	if in.Role != "" {
+		info, found, err := access.FindRole(ctx, h.d.Store, in.Role)
+		if err != nil {
+			routeutil.Internal(w, r, "role", err)
+			return
+		}
+		if !found || !info.System() {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.role_not_system", "role_invalid")
+			return
+		}
+	}
+	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if err := lifecycle.SetSystemRole(ctx, tx, a.ID, in.Role, h.a.Now()); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.system_role_changed", TargetType: "account",
+			TargetID: routeutil.IDText(a.ID), Details: map[string]any{"from": a.SystemRole, "to": in.Role}})
+	})
+	if err != nil {
+		if signin.AccountError(w, r, err) {
+			return
+		}
+		routeutil.Internal(w, r, "system role", err)
+		return
+	}
+	h.answer(w, r, a.ID)
+}
+
+func (h *handlers) passwordLink(w http.ResponseWriter, r *http.Request) {
+	a, ok := h.manageable(w, r, "account.edit")
+	if !ok {
+		return
+	}
+	if a.IdentitySource != authn.SourceLocal {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.not_local_account", "not_local_account")
+		return
+	}
+	ctx := r.Context()
+	var out linkAnswer
+	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		token, end, err := passwordlinks.Create(ctx, tx, a.ID, authn.Grants(r).AccountID, h.a.Now())
+		if err != nil {
+			return err
+		}
+		out = linkAnswer{URL: linkURL(r, token), ExpiresAt: httpx.TimeOf(end)}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.password_link_created", TargetType: "account", TargetID: routeutil.IDText(a.ID)})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "link", err)
+		return
+	}
+	kit.Created(w, r, out)
+}
+
+func (h *handlers) removeFactor(w http.ResponseWriter, r *http.Request) {
+	a, ok := h.manageable(w, r, "account.edit")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE accounts SET second_factor = '', totp_secret = '', totp_pending_secret = '', recovery_codes = '', updated_at = ? WHERE id = ?`,
+			store.TimeValue(h.a.Now()), a.ID); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.second_factor_removed", TargetType: "account", TargetID: routeutil.IDText(a.ID)})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "second factor", err)
+		return
+	}
+	h.answer(w, r, a.ID)
+}
+
+// SessionView is a session as the API lists it.
+type SessionView struct {
+	ID            string      `json:"id"`
+	CreatedAt     httpx.Time  `json:"created_at"`
+	LastSeenAt    httpx.Time  `json:"last_seen_at"`
+	ExpiresAt     *httpx.Time `json:"expires_at"`
+	Remember      bool        `json:"remember"`
+	IP            string      `json:"ip"`
+	UserAgent     string      `json:"user_agent"`
+	Current       bool        `json:"current"`
+	Impersonating *string     `json:"impersonating_id"`
+}
+
+// Sessions lists an account's sessions as the API shows them; current is
+// the request's session id.
+func Sessions(list []session.Session, current int64) []SessionView {
+	out := []SessionView{}
+	for _, s := range list {
+		v := SessionView{ID: routeutil.IDText(s.ID), CreatedAt: httpx.TimeOf(s.CreatedAt), LastSeenAt: httpx.TimeOf(s.LastSeenAt),
+			Remember: s.Remember, IP: s.IP, UserAgent: s.UserAgent, Current: s.ID == current}
+		if s.ExpiresAt.Sub(s.CreatedAt) < 50*365*24*3600*1e9 {
+			v.ExpiresAt = routeutil.TimeOrNil(s.ExpiresAt)
+		}
+		if s.Impersonating != 0 {
+			id := routeutil.IDText(s.Impersonating)
+			v.Impersonating = &id
+		}
+		out = append(out, v)
+	}
+	return out
+}
+
+func (h *handlers) sessions(w http.ResponseWriter, r *http.Request) {
+	a, ok := h.manageable(w, r, "account.sessions")
+	if !ok {
+		return
+	}
+	list, err := h.a.Sessions().List(r.Context(), a.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "sessions", err)
+		return
+	}
+	views := Sessions(list, 0)
+	kit.OK(w, r, kit.Page[SessionView]{Items: views, Total: len(views), Limit: len(views)})
+}
+
+func (h *handlers) endSessions(w http.ResponseWriter, r *http.Request) {
+	a, ok := h.manageable(w, r, "account.sessions")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	var n int64
+	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		var err error
+		if n, err = h.a.Sessions().DeleteAccount(ctx, tx, a.ID, 0); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.sessions_ended", TargetType: "account",
+			TargetID: routeutil.IDText(a.ID), Details: map[string]any{"sessions": n}})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "end sessions", err)
+		return
+	}
+	kit.OK(w, r, struct {
+		Ended int64 `json:"ended"`
+	}{n})
+}
+
+func (h *handlers) endSession(w http.ResponseWriter, r *http.Request) {
+	a, ok := h.manageable(w, r, "account.sessions")
+	if !ok {
+		return
+	}
+	sid, ok := routeutil.ID(w, r, "session_id", "api_errors.session_not_found", "session_not_found")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	s, found, err := h.a.Sessions().Get(ctx, sid)
+	if err != nil {
+		routeutil.Internal(w, r, "session", err)
+		return
+	}
+	if !found || s.AccountID != a.ID {
+		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.session_not_found", "session_not_found")
+		return
+	}
+	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE id = ?`, sid); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "session.ended", TargetType: "session",
+			TargetID: routeutil.IDText(sid), Details: map[string]any{"account_id": routeutil.IDText(a.ID)}})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "end session", err)
+		return
+	}
+	kit.OK(w, r, nil)
+}
+
+// PanelAccess is the rows of one subject: section to level.
+type PanelAccess struct {
+	Sections map[string]access.Level `json:"sections"`
+}
+
+func (h *handlers) panelAccess(w http.ResponseWriter, r *http.Request) {
+	a, ok := h.target(w, r, "account.view")
+	if !ok {
+		return
+	}
+	rows, err := access.PanelRows(r.Context(), h.d.Store, access.AccountSubject(a.ID))
+	if err != nil {
+		routeutil.Internal(w, r, "panel access", err)
+		return
+	}
+	kit.OK(w, r, PanelAccess{Sections: rows})
+}
+
+func (h *handlers) setPanelAccess(w http.ResponseWriter, r *http.Request) {
+	a, ok := h.manageable(w, r, "role.edit")
+	if !ok {
+		return
+	}
+	var in struct {
+		Sections map[string]string `json:"sections"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if err := access.SetPanelRows(ctx, tx, access.AccountSubject(a.ID), in.Sections); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.panel_access_changed", TargetType: "account",
+			TargetID: routeutil.IDText(a.ID), Details: map[string]any{"sections": in.Sections}})
+	})
+	if errors.Is(err, access.ErrUnknownSection) || errors.Is(err, access.ErrUnknownLevel) {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.panel_access_invalid", "panel_access_invalid")
+		return
+	}
+	if err != nil {
+		routeutil.Internal(w, r, "panel access", err)
+		return
+	}
+	rows, _ := access.PanelRows(ctx, h.d.Store, access.AccountSubject(a.ID))
+	kit.OK(w, r, PanelAccess{Sections: rows})
+}

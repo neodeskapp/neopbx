@@ -563,3 +563,81 @@ func TestEventsCapturedFromAsterisk24(t *testing.T) {
 		t.Errorf("StasisEnd %+v", e)
 	}
 }
+
+// Info reads the version and the start and reload times of Asterisk 24's
+// answer to GET /asterisk/info.
+func TestInfo(t *testing.T) {
+	s := newARIServer(t)
+	s.answer("GET", "/asterisk/info", 200, `{"build":{"os":"Linux","kernel":"linux","machine":"x86_64","options":"OPTIONAL_API","date":"2026-11-05 13:20:25 UTC","user":"neopbx"},"system":{"version":"24.0.0","entity_id":"2e:8f:8f:6a:35:3c"},"config":{"name":"","default_language":"en","setid":{"user":"","group":""}},"status":{"startup_time":"2026-12-05T01:25:11.853+0100","last_reload_time":"2026-12-05T01:28:10.355+0000"}}`)
+	info, err := s.client(t).Info(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Info{
+		Version:    "24.0.0",
+		StartedAt:  time.Date(2026, 12, 5, 0, 25, 11, 853e6, time.UTC),
+		ReloadedAt: time.Date(2026, 12, 5, 1, 28, 10, 355e6, time.UTC),
+	}
+	if !reflect.DeepEqual(info, want) {
+		t.Errorf("info %+v, want %+v", info, want)
+	}
+	s.answer("GET", "/asterisk/info", 503, `{"message":"down"}`)
+	if _, err := s.client(t).Info(context.Background()); !errors.Is(err, asterisk.ErrUnavailable) {
+		t.Errorf("error %v", err)
+	}
+}
+
+// A stop closes the event socket with a close frame and status 1000, so
+// Asterisk sees the application leave and not a broken socket; also when
+// nobody reads the events.
+func TestStopClosesTheSocketNormally(t *testing.T) {
+	for _, reading := range []bool{true, false} {
+		status := make(chan websocket.StatusCode, 1)
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/ari/events" {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			conn, err := websocket.Accept(w, r, nil)
+			if err != nil {
+				return
+			}
+			if !reading {
+				// More events than the client's buffer holds, so its
+				// reader blocks on the full channel.
+				for i := 0; i < 4; i++ {
+					_ = conn.Write(context.Background(), websocket.MessageText, sample(t, "ChannelHold"))
+				}
+			}
+			_, _, err = conn.Read(context.Background())
+			status <- websocket.CloseStatus(err)
+		}))
+		c, err := New(Config{URL: srv.URL + "/ari", Username: "neopbx", Password: "example-secret",
+			Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), EventBuffer: 2})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan error, 1)
+		go func() { done <- c.Run(ctx) }()
+		if ev := next(t, c); ev.Kind() != "ConnectionRestored" {
+			t.Fatalf("first event %s", ev.Kind())
+		}
+		if !reading {
+			time.Sleep(100 * time.Millisecond)
+		}
+		cancel()
+		select {
+		case got := <-status:
+			if got != websocket.StatusNormalClosure {
+				t.Errorf("reading %v: close status %v, want 1000", reading, got)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("reading %v: the socket was not closed", reading)
+		}
+		if err := <-done; err != nil {
+			t.Errorf("Run: %v", err)
+		}
+		srv.Close()
+	}
+}

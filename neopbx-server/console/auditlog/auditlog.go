@@ -1,0 +1,237 @@
+// Package auditlog keeps the audit log: one row for every change of state,
+// who made it, through what, from where, and on what.
+//
+// A route writes its entry with Write, in the same transaction as the
+// change when there is one. The action is a literal string at the call,
+// "<area>.<what>" in the past tense ("account.created",
+// "session.ended"), so a scan of the code finds every action the server
+// writes. Details are a small JSON object; Redact takes secrets out of it
+// before it is stored, and no route puts a password, token or code into
+// it in the first place.
+package auditlog
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// Via says how a change reached the server.
+const (
+	ViaSession = "session"
+	ViaToken   = "token"
+	ViaLocal   = "local"
+	ViaSystem  = "system"
+)
+
+// Actor is who made a change.
+type Actor struct {
+	// ID is the account, 0 for none (a failed sign-in, the server itself).
+	ID   int64
+	Name string
+	// ImpersonatorID is the admin behind "sign in as", 0 for none.
+	ImpersonatorID   int64
+	ImpersonatorName string
+	Via              string
+	IP               string
+}
+
+// Entry is one change.
+type Entry struct {
+	// Action is a literal string at the call: "account.created".
+	Action     string
+	TargetType string
+	TargetID   string
+	// DepartmentID is the department the change happened in, 0 for a
+	// change outside any. Department managers read the entries of their
+	// departments.
+	DepartmentID int64
+	Details      map[string]any
+}
+
+// secretWords mark a detail whose value is never stored.
+var secretWords = []string{"password", "secret", "token", "code", "hash", "key", "otp", "cookie", "authorization"}
+
+// Redact replaces the values of details whose name says they hold a
+// secret with "[redacted]", in nested objects too.
+func Redact(details map[string]any) map[string]any {
+	if details == nil {
+		return nil
+	}
+	out := make(map[string]any, len(details))
+	for k, v := range details {
+		lower := strings.ToLower(k)
+		secret := false
+		for _, w := range secretWords {
+			if strings.Contains(lower, w) {
+				secret = true
+				break
+			}
+		}
+		switch {
+		case secret:
+			out[k] = "[redacted]"
+		default:
+			if m, ok := v.(map[string]any); ok {
+				out[k] = Redact(m)
+			} else {
+				out[k] = v
+			}
+		}
+	}
+	return out
+}
+
+// Write stores an entry.
+func Write(ctx context.Context, q store.Querier, a Actor, e Entry) error {
+	details := "{}"
+	if len(e.Details) > 0 {
+		b, err := json.Marshal(Redact(e.Details))
+		if err != nil {
+			return fmt.Errorf("audit details: %w", err)
+		}
+		details = string(b)
+	}
+	var actor, imp, dept any
+	if a.ID != 0 {
+		actor = a.ID
+	}
+	if a.ImpersonatorID != 0 {
+		imp = a.ImpersonatorID
+	}
+	if e.DepartmentID != 0 {
+		dept = e.DepartmentID
+	}
+	via := a.Via
+	if via == "" {
+		via = ViaSystem
+	}
+	_, err := q.Exec(ctx, `INSERT INTO audit_log (at, actor_id, actor_name, impersonator_id, impersonator_name, via, ip, action,
+		target_type, target_id, department_id, details) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		store.TimeValue(time.Now()), actor, a.Name, imp, a.ImpersonatorName, via, a.IP, e.Action,
+		e.TargetType, e.TargetID, dept, details)
+	if err != nil {
+		return fmt.Errorf("write the audit entry %s: %w", e.Action, err)
+	}
+	return nil
+}
+
+// Row is an entry as the API lists it.
+type Row struct {
+	ID               string         `json:"id"`
+	At               httpx.Time     `json:"at"`
+	ActorID          *string        `json:"actor_id"`
+	ActorName        string         `json:"actor_name"`
+	ImpersonatorID   *string        `json:"impersonator_id"`
+	ImpersonatorName string         `json:"impersonator_name"`
+	Via              string         `json:"via"`
+	IP               string         `json:"ip"`
+	Action           string         `json:"action"`
+	TargetType       string         `json:"target_type"`
+	TargetID         string         `json:"target_id"`
+	DepartmentID     *string        `json:"department_id"`
+	Details          map[string]any `json:"details"`
+}
+
+// Filter narrows a listing. Empty fields do not filter.
+type Filter struct {
+	// Action matches the action, or every action under it with a
+	// trailing dot ("account.").
+	Action     string
+	ActorID    int64
+	TargetType string
+	TargetID   string
+	From, To   time.Time
+	// Departments is the scope: the condition and arguments of
+	// access.Scope.SQL on the department column, which also lets entries
+	// without a department through only for a scope of all.
+	ScopeSQL  string
+	ScopeArgs []any
+}
+
+// List lists entries, newest first, with the total.
+func List(ctx context.Context, q store.Querier, f Filter, limit, offset int) ([]Row, int, error) {
+	conds := []string{}
+	args := []any{}
+	if f.ScopeSQL != "" {
+		conds = append(conds, f.ScopeSQL)
+		args = append(args, f.ScopeArgs...)
+	}
+	if f.Action != "" {
+		if strings.HasSuffix(f.Action, ".") {
+			conds = append(conds, `action LIKE ? ESCAPE '\'`)
+			args = append(args, store.EscapeLike(f.Action)+"%")
+		} else {
+			conds = append(conds, `action = ?`)
+			args = append(args, f.Action)
+		}
+	}
+	if f.ActorID != 0 {
+		conds = append(conds, `actor_id = ?`)
+		args = append(args, f.ActorID)
+	}
+	if f.TargetType != "" {
+		conds = append(conds, `target_type = ?`)
+		args = append(args, f.TargetType)
+	}
+	if f.TargetID != "" {
+		conds = append(conds, `target_id = ?`)
+		args = append(args, f.TargetID)
+	}
+	if !f.From.IsZero() {
+		conds = append(conds, `at >= ?`)
+		args = append(args, store.TimeValue(f.From))
+	}
+	if !f.To.IsZero() {
+		conds = append(conds, `at < ?`)
+		args = append(args, store.TimeValue(f.To))
+	}
+	where := "1=1"
+	if len(conds) > 0 {
+		where = strings.Join(conds, " AND ")
+	}
+	var total int
+	if err := q.QueryRow(ctx, `SELECT COUNT(*) FROM audit_log WHERE `+where, args...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("count audit entries: %w", err)
+	}
+	rows, err := q.Query(ctx, `SELECT id, at, actor_id, actor_name, impersonator_id, impersonator_name, via, ip, action,
+		target_type, target_id, department_id, details FROM audit_log WHERE `+where+` ORDER BY at DESC, id DESC LIMIT ? OFFSET ?`,
+		append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("list audit entries: %w", err)
+	}
+	defer rows.Close()
+	out := []Row{}
+	for rows.Next() {
+		var r Row
+		var id int64
+		var actor, imp, dept *int64
+		var details string
+		if err := rows.Scan(&id, &r.At, &actor, &r.ActorName, &imp, &r.ImpersonatorName, &r.Via, &r.IP, &r.Action,
+			&r.TargetType, &r.TargetID, &dept, &details); err != nil {
+			return nil, 0, err
+		}
+		r.ID = fmt.Sprint(id)
+		r.ActorID, r.ImpersonatorID, r.DepartmentID = idText(actor), idText(imp), idText(dept)
+		r.Details = map[string]any{}
+		_ = json.Unmarshal([]byte(details), &r.Details)
+		out = append(out, r)
+	}
+	return out, total, rows.Err()
+}
+
+func idText(id *int64) *string {
+	if id == nil {
+		return nil
+	}
+	s := fmt.Sprint(*id)
+	return &s
+}
+
+// RetentionDays is how long entries are kept by default.
+const RetentionDays = 365

@@ -1,0 +1,662 @@
+// Package signin holds the routes of signing in and out: first-run setup,
+// sign-in with password and second factor, sign-out, the session's state,
+// step-up, password links and "sign in as".
+package signin
+
+import (
+	"context"
+	"errors"
+	"math"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/lifecycle"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/passwordlinks"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/session"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+type handlers struct {
+	d *kit.Deps
+	a *authn.Service
+}
+
+// Register adds the group's routes.
+func Register(d *kit.Deps, a *authn.Service) {
+	h := &handlers{d: d, a: a}
+	login := d.Limits.Login.Middleware
+	second := d.Limits.SecondFactor.Middleware
+	d.Router.Get("/api/auth/state", h.setupState)
+	d.Router.Post("/api/setup", h.setup, login)
+	d.Router.Post("/api/auth/login", h.login, login)
+	d.Router.Post("/api/auth/login/second-factor", h.secondFactor, second)
+	d.Router.Post("/api/auth/logout", h.logout)
+	d.Router.Post("/api/auth/logout-everywhere", h.logoutEverywhere, d.RequireAuth, a.SessionOnly)
+	d.Router.Get("/api/auth/verify", h.verify, d.RequireAuth)
+	d.Router.Post("/api/auth/step-up", h.stepUp, d.RequireAuth, a.SessionOnly, second)
+	d.Router.Get("/api/auth/password-links/{token}", h.peekLink, login)
+	d.Router.Post("/api/auth/password-links/{token}", h.useLink, login)
+	d.Router.Post("/api/impersonation/start", h.startImpersonation, d.RequirePermission("account.impersonate"), a.RequireStepUp)
+	d.Router.Post("/api/impersonation/extend", h.extendImpersonation, d.RequireAuth)
+	d.Router.Post("/api/impersonation/stop", h.stopImpersonation, d.RequireAuth)
+}
+
+// setupState is what the sign-in and setup pages need: whether the
+// first-run setup may run, whether a session is signed in, and the CSRF
+// token they send with their writes.
+type setupState struct {
+	Needed    bool   `json:"setup_needed"`
+	SignedIn  bool   `json:"signed_in"`
+	CSRFToken string `json:"csrf_token"`
+}
+
+// setupNeeded reports whether the first-run setup may still run.
+func setupNeeded(ctx context.Context, q store.Querier) (bool, error) {
+	var done int
+	if err := q.QueryRow(ctx, `SELECT COUNT(*) FROM first_run`).Scan(&done); err != nil {
+		return false, err
+	}
+	if done > 0 {
+		return false, nil
+	}
+	n, err := authn.CountAccounts(ctx, q)
+	return n == 0, err
+}
+
+func (h *handlers) setupState(w http.ResponseWriter, r *http.Request) {
+	needed, err := setupNeeded(r.Context(), h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "setup state", err)
+		return
+	}
+	kit.OK(w, r, setupState{Needed: needed, SignedIn: authn.From(r) != nil, CSRFToken: kit.CSRFToken(r)})
+}
+
+var errSetupDone = errors.New("setup done")
+
+// setup is the first-run setup: while no account exists it makes the
+// owner and names the default department. The row of first_run makes it
+// work once even for two requests at the same moment.
+func (h *handlers) setup(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Username       string `json:"username"`
+		Password       string `json:"password"`
+		Email          string `json:"email"`
+		FirstName      string `json:"first_name"`
+		LastName       string `json:"last_name"`
+		Language       string `json:"language"`
+		DepartmentName string `json:"department_name"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	if needed, err := setupNeeded(ctx, h.d.Store); err != nil {
+		routeutil.Internal(w, r, "setup state", err)
+		return
+	} else if !needed {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.setup_done", "setup_done")
+		return
+	}
+	if !passwordOK(w, r, in.Password) {
+		return
+	}
+	hash, err := auth.HashPassword(in.Password)
+	if err != nil {
+		routeutil.Internal(w, r, "hash", err)
+		return
+	}
+	now := h.a.Now()
+	var id int64
+	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		res, err := tx.Exec(ctx, `INSERT INTO first_run (id, done_at) VALUES (1, ?) ON CONFLICT (id) DO NOTHING`, store.TimeValue(now))
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n != 1 {
+			return errSetupDone
+		}
+		if n, err := authn.CountAccounts(ctx, tx); err != nil {
+			return err
+		} else if n > 0 {
+			return errSetupDone
+		}
+		id, err = authn.CreateAccount(ctx, tx, authn.NewAccount{
+			Username: in.Username, SystemRole: auth.RoleOwner, PasswordHash: hash,
+			Profile: authn.Profile{Email: strings.TrimSpace(in.Email), FirstName: in.FirstName, LastName: in.LastName, Language: in.Language},
+		}, now)
+		if err != nil {
+			return err
+		}
+		dept, err := access.DefaultDepartment(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if name := strings.TrimSpace(in.DepartmentName); name != "" {
+			d, _, err := access.GetDepartment(ctx, tx, dept)
+			if err != nil {
+				return err
+			}
+			d.Name = name
+			if in.Language != "" {
+				d.Language = in.Language
+			}
+			if err := access.UpdateDepartment(ctx, tx, d); err != nil {
+				return err
+			}
+		}
+		if err := access.SetMembership(ctx, tx, id, dept, auth.RoleUser); err != nil {
+			return err
+		}
+		actor := auditlog.Actor{ID: id, Name: authn.NormalizeUsername(in.Username), Via: auditlog.ViaSession, IP: kit.ClientIP(r)}
+		if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "setup.completed", TargetType: "account", TargetID: routeutil.IDText(id)}); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.created", TargetType: "account", TargetID: routeutil.IDText(id),
+			DepartmentID: dept, Details: map[string]any{"system_role": auth.RoleOwner}})
+	})
+	if errors.Is(err, errSetupDone) {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.setup_done", "setup_done")
+		return
+	}
+	if err != nil {
+		if AccountError(w, r, err) {
+			return
+		}
+		routeutil.Internal(w, r, "setup", err)
+		return
+	}
+	a, _, err := authn.GetAccount(ctx, h.d.Store, id)
+	if err != nil {
+		routeutil.Internal(w, r, "read the owner", err)
+		return
+	}
+	if _, err := h.a.StartSession(w, r, a, false, false); err != nil {
+		routeutil.Internal(w, r, "session", err)
+		return
+	}
+	u, err := routeutil.UserOf(ctx, r, h.d.Store, a)
+	if err != nil {
+		routeutil.Internal(w, r, "view", err)
+		return
+	}
+	kit.Created(w, r, struct {
+		User routeutil.User `json:"user"`
+	}{u})
+}
+
+// passwordOK checks the password rule and answers its refusal.
+func passwordOK(w http.ResponseWriter, r *http.Request, password string) bool {
+	switch auth.CheckNewPassword(password) {
+	case auth.ErrPasswordTooShort:
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.password_too_short", "password_too_short")
+		return false
+	case auth.ErrPasswordTooLong:
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.password_too_long", "password_too_long")
+		return false
+	}
+	return true
+}
+
+// AccountError answers the refusals of the account checks; false for any
+// other error.
+func AccountError(w http.ResponseWriter, r *http.Request, err error) bool {
+	m := map[error][2]string{
+		authn.ErrUsername:             {"api_errors.username_invalid", "username_invalid"},
+		authn.ErrUsernameTaken:        {"api_errors.username_taken", "username_taken"},
+		authn.ErrEmail:                {"api_errors.email_invalid", "email_invalid"},
+		authn.ErrName:                 {"api_errors.name_too_long", "name_too_long"},
+		authn.ErrLanguage:             {"api_errors.language_invalid", "language_invalid"},
+		authn.ErrTimeZone:             {"api_errors.time_zone_invalid", "time_zone_invalid"},
+		authn.ErrFormats:              {"api_errors.formats_invalid", "formats_invalid"},
+		authn.ErrClock:                {"api_errors.clock_invalid", "clock_invalid"},
+		access.ErrDepartmentName:      {"api_errors.department_name_invalid", "department_name_invalid"},
+		access.ErrDepartmentNameTaken: {"api_errors.department_name_taken", "department_name_taken"},
+		access.ErrOneDepartment:       {"api_errors.one_department", "one_department"},
+		lifecycle.ErrLastOwner:        {"api_errors.last_owner", "last_owner"},
+	}
+	for e, v := range m {
+		if errors.Is(err, e) {
+			status := http.StatusBadRequest
+			if e == authn.ErrUsernameTaken || e == access.ErrDepartmentNameTaken || e == lifecycle.ErrLastOwner || e == access.ErrOneDepartment {
+				status = http.StatusConflict
+			}
+			routeutil.Fail(w, r, status, v[0], v[1])
+			return true
+		}
+	}
+	return false
+}
+
+// SignedInUser is the short form of the account a sign-in answers with.
+type SignedInUser struct {
+	ID          string `json:"id"`
+	Username    string `json:"username"`
+	DisplayName string `json:"display_name"`
+}
+
+// loginResult is the answer of a sign-in step.
+type loginResult struct {
+	SecondFactorRequired bool          `json:"second_factor_required"`
+	Challenge            string        `json:"challenge"`
+	Methods              []string      `json:"methods"`
+	MustEnrol            bool          `json:"must_enrol"`
+	User                 *SignedInUser `json:"user"`
+}
+
+// signInError answers a refused sign-in.
+func signInError(w http.ResponseWriter, r *http.Request, err error) {
+	var locked *authn.LockedError
+	switch {
+	case errors.As(err, &locked):
+		secs := int64(math.Ceil(locked.RetryAfter.Seconds()))
+		if secs < 1 {
+			secs = 1
+		}
+		w.Header().Set("Retry-After", strconv.FormatInt(secs, 10))
+		if locked.Address {
+			routeutil.Fail(w, r, http.StatusTooManyRequests, "api_errors.address_blocked", "address_blocked")
+		} else {
+			routeutil.Fail(w, r, http.StatusTooManyRequests, "api_errors.account_locked", "account_locked")
+		}
+	case errors.Is(err, authn.ErrCredentials):
+		routeutil.Fail(w, r, http.StatusUnauthorized, "api_errors.invalid_credentials", "invalid_credentials")
+	case errors.Is(err, authn.ErrDisabled):
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.account_disabled", "account_disabled")
+	case errors.Is(err, authn.ErrChallenge):
+		routeutil.Fail(w, r, http.StatusUnauthorized, "api_errors.challenge_ended", "challenge_ended")
+	case errors.Is(err, authn.ErrCode):
+		routeutil.Fail(w, r, http.StatusUnauthorized, "api_errors.code_invalid", "code_invalid")
+	default:
+		routeutil.Internal(w, r, "sign-in", err)
+	}
+}
+
+func (h *handlers) login(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+		Remember bool   `json:"remember"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	out, err := h.a.SignIn(ctx, in.Username, in.Password, kit.ClientIP(r), in.Remember)
+	if err != nil {
+		var locked *authn.LockedError
+		reason := "invalid_credentials"
+		switch {
+		case errors.As(err, &locked):
+			reason = "locked"
+		case errors.Is(err, authn.ErrDisabled):
+			reason = "disabled"
+		}
+		if errors.Is(err, authn.ErrCredentials) || errors.Is(err, authn.ErrDisabled) || locked != nil {
+			_ = auditlog.Write(ctx, h.d.Store, auditlog.Actor{Via: auditlog.ViaSession, IP: kit.ClientIP(r)}, auditlog.Entry{
+				Action: "auth.sign_in_failed", TargetType: "account", Details: map[string]any{"username": authn.NormalizeUsername(in.Username), "reason": reason}})
+		}
+		signInError(w, r, err)
+		return
+	}
+	if out.Challenge != "" {
+		kit.OK(w, r, loginResult{SecondFactorRequired: true, Challenge: out.Challenge, Methods: append(out.Methods, "recovery_code")})
+		return
+	}
+	h.finish(w, r, out.Account, in.Remember, out.MustEnrol)
+}
+
+// finish starts the session of a sign-in and answers it.
+func (h *handlers) finish(w http.ResponseWriter, r *http.Request, a authn.Account, remember, mustEnrol bool) {
+	ctx := r.Context()
+	sess, err := h.a.StartSession(w, r, a, remember, mustEnrol)
+	if err != nil {
+		routeutil.Internal(w, r, "session", err)
+		return
+	}
+	_ = auditlog.Write(ctx, h.d.Store, auditlog.Actor{ID: a.ID, Name: a.Username, Via: auditlog.ViaSession, IP: kit.ClientIP(r)},
+		auditlog.Entry{Action: "auth.signed_in", TargetType: "session", TargetID: routeutil.IDText(sess.ID),
+			Details: map[string]any{"remember": remember, "second_factor": a.SecondFactor != ""}})
+	kit.OK(w, r, loginResult{Methods: []string{}, MustEnrol: mustEnrol,
+		User: &SignedInUser{ID: routeutil.IDText(a.ID), Username: a.Username, DisplayName: a.DisplayName()}})
+}
+
+func (h *handlers) secondFactor(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Challenge string `json:"challenge"`
+		Code      string `json:"code"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	a, remember, err := h.a.AnswerChallenge(r.Context(), in.Challenge, in.Code, kit.ClientIP(r))
+	if err != nil {
+		signInError(w, r, err)
+		return
+	}
+	h.finish(w, r, a, remember, false)
+}
+
+func (h *handlers) logout(w http.ResponseWriter, r *http.Request) {
+	p := authn.From(r)
+	if p != nil && p.Session != nil {
+		ctx := r.Context()
+		if err := h.a.Sessions().Delete(ctx, p.Session.ID); err != nil {
+			routeutil.Internal(w, r, "end the session", err)
+			return
+		}
+		_ = auditlog.Write(ctx, h.d.Store, authn.Actor(r), auditlog.Entry{Action: "auth.signed_out", TargetType: "session", TargetID: routeutil.IDText(p.Session.ID)})
+	}
+	session.ClearCookie(w, kit.Secure(r))
+	kit.OK(w, r, nil)
+}
+
+func (h *handlers) logoutEverywhere(w http.ResponseWriter, r *http.Request) {
+	p := authn.From(r)
+	ctx := r.Context()
+	var n int64
+	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		var err error
+		if n, err = h.a.Sessions().DeleteAccount(ctx, tx, p.Account.ID, 0); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "auth.signed_out_everywhere", TargetType: "account",
+			TargetID: routeutil.IDText(p.Account.ID), Details: map[string]any{"sessions": n}})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "end the sessions", err)
+		return
+	}
+	session.ClearCookie(w, kit.Secure(r))
+	kit.OK(w, r, struct {
+		Ended int64 `json:"ended"`
+	}{n})
+}
+
+type verifyAnswer struct {
+	LastActivityAt    httpx.Time  `json:"last_activity_at"`
+	IdleTimeoutMS     int64       `json:"idle_timeout_ms"`
+	WarnBeforeMS      int64       `json:"warn_before_ms"`
+	MaxAgeMS          int64       `json:"max_age_ms"`
+	AbsoluteExpiresAt *httpx.Time `json:"absolute_expires_at"`
+	ServerNow         httpx.Time  `json:"server_now"`
+}
+
+// Policy is the session policy of a session as the console reads it.
+func Policy(set authn.Settings, s *session.Session) (idleMS, maxAgeMS int64, end *httpx.Time) {
+	idleMS = set.Session.Idle.Milliseconds()
+	maxAgeMS = set.Session.MaxAge.Milliseconds()
+	if s != nil && s.Remember {
+		idleMS = 0
+		maxAgeMS = set.Session.RememberMaxAge.Milliseconds()
+	}
+	if s != nil && maxAgeMS > 0 {
+		e := httpx.TimeOf(s.ExpiresAt)
+		end = &e
+	}
+	return idleMS, maxAgeMS, end
+}
+
+// verify answers the session's state, also while the session views the
+// console as another account: the console's session guard keeps asking
+// then. An API token has no session to answer for.
+func (h *handlers) verify(w http.ResponseWriter, r *http.Request) {
+	p := authn.From(r)
+	if p.Session == nil {
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.token_not_allowed", "token_not_allowed")
+		return
+	}
+	set, err := h.a.Settings(r.Context())
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
+	idle, maxAge, end := Policy(set, p.Session)
+	last := p.Session.LastSeenAt
+	if r.Header.Get(authn.HeaderBackground) != "1" {
+		last = h.a.Now()
+	}
+	kit.OK(w, r, verifyAnswer{
+		LastActivityAt: httpx.TimeOf(last), IdleTimeoutMS: idle, WarnBeforeMS: session.WarnBefore.Milliseconds(),
+		MaxAgeMS: maxAge, AbsoluteExpiresAt: end, ServerNow: httpx.TimeOf(h.a.Now()),
+	})
+}
+
+func (h *handlers) stepUp(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Password string `json:"password"`
+		Code     string `json:"code"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	p := authn.From(r)
+	ctx := r.Context()
+	a, err := h.a.CheckPassword(ctx, p.Account.Username, in.Password, kit.ClientIP(r))
+	var locked *authn.LockedError
+	if errors.As(err, &locked) {
+		signInError(w, r, err)
+		return
+	}
+	if err != nil {
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_failed", "step_up_failed")
+		return
+	}
+	if a.SecondFactor != "" {
+		ok, err := h.a.VerifySecondFactor(ctx, a, in.Code)
+		if err != nil {
+			routeutil.Internal(w, r, "second factor", err)
+			return
+		}
+		if !ok {
+			routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_failed", "step_up_failed")
+			return
+		}
+	}
+	if err := h.a.Sessions().SetStepUp(ctx, p.Session.ID); err != nil {
+		routeutil.Internal(w, r, "step-up", err)
+		return
+	}
+	_ = auditlog.Write(ctx, h.d.Store, authn.Actor(r), auditlog.Entry{Action: "auth.stepped_up", TargetType: "session", TargetID: routeutil.IDText(p.Session.ID)})
+	kit.OK(w, r, struct {
+		Until httpx.Time `json:"step_up_until"`
+	}{httpx.TimeOf(h.a.Now().Add(authn.StepUpWindow))})
+}
+
+type linkInfo struct {
+	Username    string `json:"username"`
+	DisplayName string `json:"display_name"`
+}
+
+func (h *handlers) peekLink(w http.ResponseWriter, r *http.Request) {
+	id, err := passwordlinks.Peek(r.Context(), h.d.Store, r.PathValue("token"), h.a.Now())
+	if errors.Is(err, passwordlinks.ErrInvalid) {
+		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.link_invalid", "link_invalid")
+		return
+	}
+	if err != nil {
+		routeutil.Internal(w, r, "link", err)
+		return
+	}
+	a, found, err := authn.GetAccount(r.Context(), h.d.Store, id)
+	if err != nil || !found || a.Status != access.StatusActive {
+		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.link_invalid", "link_invalid")
+		return
+	}
+	kit.OK(w, r, linkInfo{Username: a.Username, DisplayName: a.DisplayName()})
+}
+
+func (h *handlers) useLink(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Password string `json:"password"`
+	}
+	if !kit.Bind(w, r, &in) || !passwordOK(w, r, in.Password) {
+		return
+	}
+	hash, err := auth.HashPassword(in.Password)
+	if err != nil {
+		routeutil.Internal(w, r, "hash", err)
+		return
+	}
+	ctx := r.Context()
+	now := h.a.Now()
+	var a authn.Account
+	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		id, err := passwordlinks.Use(ctx, tx, r.PathValue("token"), now)
+		if err != nil {
+			return err
+		}
+		var found bool
+		if a, found, err = authn.GetAccount(ctx, tx, id); err != nil {
+			return err
+		}
+		if !found || a.Status != access.StatusActive {
+			return passwordlinks.ErrInvalid
+		}
+		if err := authn.SetPassword(ctx, tx, id, hash, now); err != nil {
+			return err
+		}
+		if err := lifecycle.EndAccess(ctx, tx, id); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, auditlog.Actor{ID: id, Name: a.Username, Via: auditlog.ViaSession, IP: kit.ClientIP(r)},
+			auditlog.Entry{Action: "account.password_set_by_link", TargetType: "account", TargetID: routeutil.IDText(id)})
+	})
+	if errors.Is(err, passwordlinks.ErrInvalid) {
+		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.link_invalid", "link_invalid")
+		return
+	}
+	if err != nil {
+		routeutil.Internal(w, r, "use the link", err)
+		return
+	}
+	_ = h.a.ClearLockout(ctx, a.Username)
+	kit.OK(w, r, nil)
+}
+
+// Impersonation lengths: a start lasts ImpersonationTime, one extension
+// adds ImpersonationExtension.
+const (
+	ImpersonationTime      = 30 * time.Minute
+	ImpersonationExtension = 15 * time.Minute
+)
+
+type impersonationState struct {
+	Active        bool       `json:"active"`
+	Username      string     `json:"username"`
+	AdminUsername string     `json:"admin_username"`
+	Reason        string     `json:"reason"`
+	StartedAt     httpx.Time `json:"started_at"`
+	ExpiresAt     httpx.Time `json:"expires_at"`
+	CanExtend     bool       `json:"can_extend"`
+}
+
+func (h *handlers) startImpersonation(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		UserID string `json:"user_id"`
+		Reason string `json:"reason"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	reason := strings.TrimSpace(in.Reason)
+	if reason == "" || utf8.RuneCountInString(reason) > 200 {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.reason_required", "reason_required")
+		return
+	}
+	p := authn.From(r)
+	ctx := r.Context()
+	id, ok := routeutil.ParseID(in.UserID)
+	if !ok {
+		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.account_not_found", "account_not_found")
+		return
+	}
+	target, found, err := authn.GetAccount(ctx, h.d.Store, id)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	if !found {
+		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.account_not_found", "account_not_found")
+		return
+	}
+	tg, err := access.Load(ctx, h.d.Store, id)
+	if err != nil {
+		routeutil.Internal(w, r, "grants", err)
+		return
+	}
+	if !p.Grants.CanManage(tg, "account.impersonate") {
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.impersonation_not_allowed", "permission_denied")
+		return
+	}
+	if target.Status != access.StatusActive {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.account_disabled_target", "account_disabled")
+		return
+	}
+	end := h.a.Now().Add(ImpersonationTime)
+	if err := h.a.Sessions().StartImpersonation(ctx, p.Session.ID, id, reason, end); err != nil {
+		routeutil.Internal(w, r, "start", err)
+		return
+	}
+	_ = auditlog.Write(ctx, h.d.Store, authn.Actor(r), auditlog.Entry{Action: "impersonation.started", TargetType: "account",
+		TargetID: routeutil.IDText(id), Details: map[string]any{"reason": reason, "username": target.Username}})
+	kit.OK(w, r, impersonationState{Active: true, Username: target.Username, AdminUsername: p.Account.Username, Reason: reason,
+		StartedAt: httpx.TimeOf(h.a.Now()), ExpiresAt: httpx.TimeOf(end), CanExtend: true})
+}
+
+// impersonating answers 409 when the session is not signed in as someone.
+func impersonating(w http.ResponseWriter, r *http.Request) (*authn.Principal, bool) {
+	p := authn.From(r)
+	if p.Session == nil || p.Impersonator == nil {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.impersonation_ended", "impersonation_ended")
+		return nil, false
+	}
+	return p, true
+}
+
+func (h *handlers) extendImpersonation(w http.ResponseWriter, r *http.Request) {
+	p, ok := impersonating(w, r)
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	end := p.Session.ImpersonateEnd.Add(ImpersonationExtension)
+	done, err := h.a.Sessions().ExtendImpersonation(ctx, p.Session.ID, end)
+	if err != nil {
+		routeutil.Internal(w, r, "extend", err)
+		return
+	}
+	if !done {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.impersonation_extended", "impersonation_extended")
+		return
+	}
+	_ = auditlog.Write(ctx, h.d.Store, authn.Actor(r), auditlog.Entry{Action: "impersonation.extended", TargetType: "account",
+		TargetID: routeutil.IDText(p.Account.ID)})
+	kit.OK(w, r, impersonationState{Active: true, Username: p.Account.Username, AdminUsername: p.Impersonator.Username,
+		Reason: p.Session.ImpersonateReason, StartedAt: httpx.TimeOf(p.Session.ImpersonateStart), ExpiresAt: httpx.TimeOf(end)})
+}
+
+func (h *handlers) stopImpersonation(w http.ResponseWriter, r *http.Request) {
+	p, ok := impersonating(w, r)
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	if err := h.a.Sessions().StopImpersonation(ctx, p.Session.ID); err != nil {
+		routeutil.Internal(w, r, "stop", err)
+		return
+	}
+	_ = auditlog.Write(ctx, h.d.Store, authn.Actor(r), auditlog.Entry{Action: "impersonation.stopped", TargetType: "account",
+		TargetID: routeutil.IDText(p.Account.ID)})
+	kit.OK(w, r, nil)
+}

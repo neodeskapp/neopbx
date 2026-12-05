@@ -94,6 +94,11 @@ type System struct {
 	// start. Empty means Asterisk does not change user.
 	RunUser  string
 	RunGroup string
+	// ControlSocket is the file name of Asterisk's control socket in the
+	// run folder (Directories.Run). Empty means "asterisk.ctl". The socket
+	// gets mode 0660, so members of Asterisk's group (the server) can use
+	// it for reloads and restarts.
+	ControlSocket string
 
 	// SIP listeners. A disabled listener has no transport.
 	UDP Listener

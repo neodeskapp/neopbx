@@ -455,3 +455,21 @@ func TestBlindTransferPutsLocalChannelsIntoTheApplication(t *testing.T) {
 	a.HangUp()
 	expect(t, drain(f), "ChannelHangupRequest", "StasisEnd", "ChannelDestroyed:normal")
 }
+
+// Modules reload by file name, and Asterisk's core parts by their own
+// name, as Asterisk 24 takes them over ARI; anything else is not found.
+func TestReloadModuleTakesWhatAsteriskTakes(t *testing.T) {
+	f, _ := newFake()
+	ctx := context.Background()
+	for _, m := range []string{"res_pjsip.so", "logger", "http", "cdr", "cel", "indications"} {
+		if err := f.ReloadModule(ctx, m); err != nil {
+			t.Errorf("%s: %v", m, err)
+		}
+	}
+	if err := f.ReloadModule(ctx, "res_pjsip"); !errors.Is(err, asterisk.ErrNotFound) {
+		t.Errorf("a module without .so: %v", err)
+	}
+	if got := f.Reloads(); !reflect.DeepEqual(got, []string{"res_pjsip.so", "logger", "http", "cdr", "cel", "indications"}) {
+		t.Errorf("reloads %v", got)
+	}
+}

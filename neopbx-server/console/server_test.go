@@ -34,6 +34,12 @@ type harness struct {
 // sign-in steps.
 func newHarness(t *testing.T, env map[string]string, seams Seams) *harness {
 	t.Helper()
+	return newHarnessWith(t, env, seams, nil)
+}
+
+// newHarnessWith is newHarness with a last say over the options.
+func newHarnessWith(t *testing.T, env map[string]string, seams Seams, edit func(*Options)) *harness {
+	t.Helper()
 	if env == nil {
 		env = map[string]string{}
 	}
@@ -51,12 +57,16 @@ func newHarness(t *testing.T, env map[string]string, seams Seams) *harness {
 		mc = metrics.New(metrics.Settings{HTTP: true, Jobs: true, Version: "9.9.9"})
 	}
 	db := storetest.Migrated(t)
-	srv, err := New(Options{
+	o := Options{
 		Config: cfg, Store: db, Bus: events.NewBus(), I18n: bundle,
 		WebUI:   webui.NewFS(fstest.MapFS{"index.html": {Data: []byte("<html>app</html>")}}, false),
 		Metrics: mc, Jobs: jobs.New(), Secret: "a-test-secret-of-length",
 		Version: "9.9.9", Seams: seams,
-	})
+	}
+	if edit != nil {
+		edit(&o)
+	}
+	srv, err := New(o)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +103,7 @@ func TestHealth(t *testing.T) {
 	res := h.do("GET", "/api/health", "", nil)
 	got := decode(t, res)
 	data, _ := got["data"].(map[string]any)
-	if res.StatusCode != 200 || got["success"] != true || data["status"] != "ok" || data["version"] != "9.9.9" || data["store_reachable"] != true {
+	if res.StatusCode != 200 || got["success"] != true || data["status"] != "ok" || data["version"] != "9.9.9" || data["store_reachable"] != true || data["asterisk"] != "off" {
 		t.Errorf("%d %v", res.StatusCode, got)
 	}
 	if res.Header.Get("ETag") == "" || res.Header.Get("Cache-Control") != "no-store" || res.Header.Get("X-Content-Type-Options") != "nosniff" {
@@ -157,11 +167,11 @@ func TestCSRFGateAndBearerWrites(t *testing.T) {
 	if res := h.do("POST", "/api/test/echo", `{"text":"hi"}`, headers); res.StatusCode != 200 || decode(t, res)["data"] != "hi" {
 		t.Errorf("a write with the token: %d", res.StatusCode)
 	}
-	bearer := map[string]string{"Content-Type": "application/json", "Authorization": "Bearer npt_x"}
+	bearer := map[string]string{"Content-Type": "application/json", "Authorization": "Bearer x"}
 	if res := h.do("POST", "/api/test/echo", `{"text":"hi"}`, bearer); res.StatusCode != 200 {
 		t.Errorf("a bearer write: %d", res.StatusCode)
 	}
-	form := map[string]string{"Content-Type": "text/plain", "Authorization": "Bearer npt_x"}
+	form := map[string]string{"Content-Type": "text/plain", "Authorization": "Bearer x"}
 	if res := h.do("POST", "/api/test/echo", `text`, form); res.StatusCode != 415 {
 		t.Errorf("a body that is not JSON: %d", res.StatusCode)
 	}

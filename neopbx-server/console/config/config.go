@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io/fs"
 	"net"
+	"net/netip"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -64,10 +66,29 @@ var Settings = []Setting{
 	{Env: "NEOPBX_METRICS_AUTH", Default: "on", About: "Sign-ins (neopbx_auth_*)."},
 	{Env: "NEOPBX_METRICS_EVENTS", Default: "on", About: "The event bus (neopbx_events_*)."},
 	{Env: "NEOPBX_METRICS_JOBS", Default: "on", About: "Background jobs (neopbx_job_*)."},
+	{Env: "NEOPBX_METRICS_ASTERISK", Default: "on", About: "The link to Asterisk (neopbx_asterisk_*)."},
 	{Env: "NEOPBX_RATE_LIMIT_API", Default: "300", About: "API requests per minute and address without a sign-in."},
 	{Env: "NEOPBX_RATE_LIMIT_READ", Default: "600", About: "Reads per minute and signed-in person."},
 	{Env: "NEOPBX_RATE_LIMIT_WRITE", Default: "120", About: "Writes per minute and signed-in person."},
 	{Env: "NEOPBX_RATE_LIMIT_LOGIN", Default: "10", About: "Sign-in attempts per 15 minutes and address."},
+	{Env: "NEOPBX_ASTERISK", Default: "on", About: "Off runs the server without Asterisk, for work on the console and for tests."},
+	{Env: "NEOPBX_ASTERISK_CONFIG_DIR", Default: "/etc/asterisk", About: "Asterisk's configuration folder, which the server writes."},
+	{Env: "NEOPBX_ASTERISK_ARI_URL", Default: "http://127.0.0.1:8088", About: "Asterisk's HTTP server for ARI; Asterisk is set to listen there."},
+	{Env: "NEOPBX_ASTERISK_SPOOL_DIR", Default: "/var/spool/asterisk", About: "Asterisk's spool folder (recordings, fax), shared with the server."},
+	{Env: "NEOPBX_ASTERISK_CONTROL", Default: "/run/asterisk/asterisk.ctl", About: "Asterisk's control socket, for reloads and restarts."},
+	{Env: "NEOPBX_SIP_PORT", Default: "5060", About: "Port of SIP over UDP and TCP.", Saved: "sip.port"},
+	{Env: "NEOPBX_SIP_TLS_PORT", Default: "5061", About: "Port of SIP over TLS.", Saved: "sip.tls_port"},
+	{Env: "NEOPBX_RTP_PORT_START", Default: "10000", About: "First UDP port for audio and video.", Saved: "rtp.port_start"},
+	{Env: "NEOPBX_RTP_PORT_END", Default: "10999", About: "Last UDP port for audio and video.", Saved: "rtp.port_end"},
+	{Env: "NEOPBX_EXTERNAL_ADDRESS", About: "Public IP address or host name for phones outside the local networks.", Saved: "nat.external_address"},
+	{Env: "NEOPBX_LOCAL_NETWORKS", About: "Networks (CIDR, comma separated) whose phones reach the server without NAT.", Saved: "nat.local_networks"},
+	{Env: "NEOPBX_SESSION_IDLE_SECONDS", Default: "1800", About: "A session without activity ends after this; 0 never.", Saved: "session.idle_seconds"},
+	{Env: "NEOPBX_SESSION_MAX_SECONDS", Default: "43200", About: "A session ends this long after sign-in; 0 never.", Saved: "session.max_age_seconds"},
+	{Env: "NEOPBX_REMEMBER_ME_SECONDS", Default: "2592000", About: "A remember-me session ends this long after sign-in.", Saved: "session.remember_seconds"},
+	{Env: "NEOPBX_SESSIONS_PER_ACCOUNT", Default: "10", About: "Sessions an account may hold; a new one ends the oldest.", Saved: "session.max_per_account"},
+	{Env: "NEOPBX_LOGIN_MAX_FAILURES", Default: "10", About: "Failed sign-ins that lock an account for one address.", Saved: "login.max_failures"},
+	{Env: "NEOPBX_LOGIN_LOCKOUT_SECONDS", Default: "900", About: "How long a lockout lasts, and the window failures count in.", Saved: "login.lockout_seconds"},
+	{Env: "NEOPBX_ADDRESS_MAX_FAILURES", Default: "30", About: "Failed sign-ins that block an address for every account.", Saved: "login.address_max_failures"},
 }
 
 // Config is the server's configuration for one start.
@@ -112,11 +133,42 @@ type Config struct {
 	MetricsAuth      bool
 	MetricsEvents    bool
 	MetricsJobs      bool
+	MetricsAsterisk  bool
 
 	RateLimitAPI   int64
 	RateLimitRead  int64
 	RateLimitWrite int64
 	RateLimitLogin int64
+
+	// Asterisk is false when NEOPBX_ASTERISK is off: the server then runs
+	// without any link to Asterisk.
+	Asterisk bool
+	// AsteriskConfigDir, AsteriskSpoolDir and AsteriskControl are paths
+	// the server and Asterisk share; both see them under the same names.
+	AsteriskConfigDir string
+	AsteriskSpoolDir  string
+	AsteriskControl   string
+	// AsteriskARIURL is Asterisk's HTTP server, http://<IP>:<port>
+	// without a path. ARIHost and ARIPort are its parts.
+	AsteriskARIURL string
+	ARIHost        string
+	ARIPort        int
+
+	SIPPort         int
+	SIPTLSPort      int
+	RTPPortStart    int
+	RTPPortEnd      int
+	ExternalAddress string
+	LocalNetworks   []string
+	// Sign-in and sessions (console/authn reads the saved values again
+	// at use, so a change in the console applies at once).
+	SessionIdleSeconds      int64
+	SessionMaxAgeSeconds    int64
+	SessionRememberSeconds  int64
+	SessionMaxPerAccount    int64
+	LoginMaxFailures        int64
+	LoginLockoutSeconds     int64
+	LoginAddressMaxFailures int64
 }
 
 // reader reads settings: a saved value first, where the setting can be
@@ -174,6 +226,60 @@ func (r *reader) number(env string, min, max int64) int64 {
 	return n
 }
 
+// absPath reads an absolute path.
+func (r *reader) absPath(env string) string {
+	v := r.text(env)
+	if !filepath.IsAbs(v) {
+		r.fail(env, "%q is not an absolute path", v)
+		return setting(env).Default
+	}
+	return filepath.Clean(v)
+}
+
+// networks reads a comma-separated list of CIDR networks.
+func (r *reader) networks(env string) []string {
+	var out []string
+	for _, n := range list(r.text(env)) {
+		p, err := netip.ParsePrefix(n)
+		if err != nil {
+			r.fail(env, "%q is not a network such as 192.168.1.0/24", n)
+			continue
+		}
+		out = append(out, p.Masked().String())
+	}
+	return out
+}
+
+// ariURL reads Asterisk's HTTP address: http://<IP address>:<port>, with
+// no path, user or query. ARI and the WebSocket transport run on it, and
+// the server writes the same address into http.conf, so it must be an IP
+// address Asterisk can bind to, not a host name.
+func (r *reader) ariURL(env string) (string, string, int) {
+	v := strings.TrimRight(r.text(env), "/")
+	bad := func() (string, string, int) {
+		r.fail(env, "%q is not http://<IP address>:<port>", v)
+		return "http://127.0.0.1:8088", "127.0.0.1", 8088
+	}
+	u, err := url.Parse(v)
+	if err != nil || u.Scheme != "http" || u.User != nil || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" {
+		return bad()
+	}
+	ip, err := netip.ParseAddr(u.Hostname())
+	if err != nil || ip.Zone() != "" {
+		return bad()
+	}
+	if !ip.IsLoopback() {
+		// Asterisk listens on this address with ARI over plain HTTP.
+		r.fail(env, "%q is not a loopback address: Asterisk's HTTP server and ARI stay on this machine", v)
+		return "http://127.0.0.1:8088", "127.0.0.1", 8088
+	}
+	port, err := strconv.Atoi(u.Port())
+	if err != nil || port < 1 || port > 65535 {
+		return bad()
+	}
+	return "http://" + net.JoinHostPort(ip.String(), strconv.Itoa(port)), ip.String(), port
+}
+
 func list(v string) []string {
 	var out []string
 	for _, part := range strings.Split(v, ",") {
@@ -219,10 +325,37 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		MetricsAuth:      r.on("NEOPBX_METRICS_AUTH"),
 		MetricsEvents:    r.on("NEOPBX_METRICS_EVENTS"),
 		MetricsJobs:      r.on("NEOPBX_METRICS_JOBS"),
+		MetricsAsterisk:  r.on("NEOPBX_METRICS_ASTERISK"),
 		RateLimitAPI:     r.number("NEOPBX_RATE_LIMIT_API", 1, 1_000_000),
 		RateLimitRead:    r.number("NEOPBX_RATE_LIMIT_READ", 1, 1_000_000),
 		RateLimitWrite:   r.number("NEOPBX_RATE_LIMIT_WRITE", 1, 1_000_000),
 		RateLimitLogin:   r.number("NEOPBX_RATE_LIMIT_LOGIN", 1, 1_000_000),
+
+		Asterisk:          r.on("NEOPBX_ASTERISK"),
+		AsteriskConfigDir: r.absPath("NEOPBX_ASTERISK_CONFIG_DIR"),
+		AsteriskSpoolDir:  r.absPath("NEOPBX_ASTERISK_SPOOL_DIR"),
+		AsteriskControl:   r.absPath("NEOPBX_ASTERISK_CONTROL"),
+		SIPPort:           int(r.number("NEOPBX_SIP_PORT", 1, 65535)),
+		SIPTLSPort:        int(r.number("NEOPBX_SIP_TLS_PORT", 1, 65535)),
+		RTPPortStart:      int(r.number("NEOPBX_RTP_PORT_START", 1024, 65535)),
+		RTPPortEnd:        int(r.number("NEOPBX_RTP_PORT_END", 1024, 65535)),
+		ExternalAddress:   r.text("NEOPBX_EXTERNAL_ADDRESS"),
+		LocalNetworks:     r.networks("NEOPBX_LOCAL_NETWORKS"),
+
+		SessionIdleSeconds:      r.number("NEOPBX_SESSION_IDLE_SECONDS", 0, 366*86400),
+		SessionMaxAgeSeconds:    r.number("NEOPBX_SESSION_MAX_SECONDS", 0, 366*86400),
+		SessionRememberSeconds:  r.number("NEOPBX_REMEMBER_ME_SECONDS", 60, 366*86400),
+		SessionMaxPerAccount:    r.number("NEOPBX_SESSIONS_PER_ACCOUNT", 1, 1000),
+		LoginMaxFailures:        r.number("NEOPBX_LOGIN_MAX_FAILURES", 1, 1000),
+		LoginLockoutSeconds:     r.number("NEOPBX_LOGIN_LOCKOUT_SECONDS", 1, 86400),
+		LoginAddressMaxFailures: r.number("NEOPBX_ADDRESS_MAX_FAILURES", 1, 100000),
+	}
+	c.AsteriskARIURL, c.ARIHost, c.ARIPort = r.ariURL("NEOPBX_ASTERISK_ARI_URL")
+	if c.RTPPortStart >= c.RTPPortEnd {
+		r.fail("NEOPBX_RTP_PORT_START", "%d is not below NEOPBX_RTP_PORT_END (%d)", c.RTPPortStart, c.RTPPortEnd)
+	}
+	if c.SIPPort == c.SIPTLSPort {
+		r.fail("NEOPBX_SIP_TLS_PORT", "%d is also NEOPBX_SIP_PORT: SIP over TLS needs a port of its own", c.SIPTLSPort)
 	}
 	if strings.TrimSpace(getenv("NEOPBX_DATA_DIR")) == "" {
 		c.DataDir = defaultDataDir(os.Geteuid(), getenv, os.UserHomeDir)

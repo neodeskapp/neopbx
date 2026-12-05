@@ -1,0 +1,152 @@
+{
+  "format": 1,
+  "id": "sipgate-cloud-phone",
+  "country": "DE",
+  "provider": "sipgate",
+  "product": "Cloud phone system SIP device",
+  "sources": [
+    {
+      "url": "https://help.sipgate.de/cloud-telefonanlage/anbindungen-und-integrationen/asteriske/wie-konfiguriere-ich-asterisk-fuer-sipgate",
+      "read_date": "2026-12-05"
+    },
+    {
+      "url": "https://help.sipgate.de/cloud-telefonanlage/erste-schritte/konfigurationsanleitungen/konfiguration-von-endgeraeten",
+      "read_date": "2026-12-05"
+    }
+  ],
+  "variants": [
+    {
+      "id": "sip-device",
+      "mode": "register",
+      "registrar": {
+        "host": "sipgate.de"
+      },
+      "transports": [
+        {
+          "protocol": "tls",
+          "port": 5061,
+          "proxy_port": 5061,
+          "scheme": "sip",
+          "srtp": {
+            "mode": "required",
+            "keying": "sdes"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "proxy_port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "use_outbound_proxy": false,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "recommended_transport": "tls",
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "auth_username": {
+          "input": "login"
+        },
+        "from_user": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        },
+        "contact_user": {
+          "input": "login"
+        }
+      },
+      "outbound_proxy": {
+        "host": "sip.sipgate.de"
+      },
+      "keep_alive": {
+        "method": "options"
+      },
+      "quirks": [
+        "Use an individual SIP device ID. This is a cloud phone endpoint profile with its own registration."
+      ],
+      "media": {
+        "codecs": [
+          "ulaw",
+          "alaw"
+        ],
+        "codec_order": "listed",
+        "dtmf": "rfc4733"
+      },
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_device_id",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://help.sipgate.de/cloud-telefonanlage/anbindungen-und-integrationen/asteriske/wie-konfiguriere-ich-asterisk-fuer-sipgate",
+          "https://help.sipgate.de/cloud-telefonanlage/erste-schritte/konfigurationsanleitungen/konfiguration-von-endgeraeten"
+        ],
+        "/keep_alive": [
+          "https://help.sipgate.de/cloud-telefonanlage/anbindungen-und-integrationen/asteriske/wie-konfiguriere-ich-asterisk-fuer-sipgate"
+        ],
+        "/media": [
+          "https://help.sipgate.de/cloud-telefonanlage/anbindungen-und-integrationen/asteriske/wie-konfiguriere-ich-asterisk-fuer-sipgate"
+        ],
+        "/mode": [
+          "https://help.sipgate.de/cloud-telefonanlage/erste-schritte/konfigurationsanleitungen/konfiguration-von-endgeraeten"
+        ],
+        "/outbound_proxy": [
+          "https://help.sipgate.de/cloud-telefonanlage/erste-schritte/konfigurationsanleitungen/konfiguration-von-endgeraeten"
+        ],
+        "/quirks": [
+          "https://help.sipgate.de/cloud-telefonanlage/erste-schritte/konfigurationsanleitungen/konfiguration-von-endgeraeten"
+        ],
+        "/recommended_transport": [
+          "https://help.sipgate.de/cloud-telefonanlage/erste-schritte/konfigurationsanleitungen/konfiguration-von-endgeraeten"
+        ],
+        "/registrar": [
+          "https://help.sipgate.de/cloud-telefonanlage/erste-schritte/konfigurationsanleitungen/konfiguration-von-endgeraeten"
+        ],
+        "/transports": [
+          "https://help.sipgate.de/cloud-telefonanlage/erste-schritte/konfigurationsanleitungen/konfiguration-von-endgeraeten"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/limits",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/nat",
+        "/outbound_proxy/dns",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

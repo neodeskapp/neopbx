@@ -1,0 +1,495 @@
+// Package me holds the routes of the signed-in person's own account: the
+// profile, the password, the second factor and the sessions; and the
+// server's sign-in settings.
+package me
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/allowfrom"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/users"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+type handlers struct {
+	d *kit.Deps
+	a *authn.Service
+}
+
+// Register adds the group's routes.
+func Register(d *kit.Deps, a *authn.Service) {
+	h := &handlers{d: d, a: a}
+	own := []kit.Middleware{d.RequireAuth, a.SessionOnly}
+	d.Router.Get("/api/me", h.get, d.RequireAuth)
+	d.Router.Patch("/api/me", h.update, own...)
+	d.Router.Put("/api/me/password", h.password, d.RequireAuth, a.SessionOnly, d.Limits.PasswordChange.Middleware)
+	d.Router.Get("/api/me/sessions", h.sessions, own...)
+	d.Router.Delete("/api/me/sessions/{id}", h.endSession, own...)
+	d.Router.Post("/api/me/second-factor/totp", h.startTOTP, own...)
+	d.Router.Post("/api/me/second-factor/totp/confirm", h.confirmTOTP, d.RequireAuth, a.SessionOnly, d.Limits.SecondFactor.Middleware)
+	d.Router.Delete("/api/me/second-factor", h.removeFactor, d.RequireAuth, a.RequireStepUp)
+	d.Router.Post("/api/me/second-factor/recovery-codes", h.newCodes, d.RequireAuth, a.RequireStepUp)
+	d.Router.Get("/api/settings/accounts", h.settings, d.RequirePermission("server.config"))
+	d.Router.Patch("/api/settings/accounts", h.saveSettings, d.RequirePermission("server.config"), a.RequireStepUp)
+}
+
+// meView is the own account with what only its owner sees.
+type meView struct {
+	routeutil.User
+	RecoveryCodesLeft int  `json:"recovery_codes_left"`
+	MustEnrol         bool `json:"must_enrol"`
+}
+
+func (h *handlers) view(w http.ResponseWriter, r *http.Request) {
+	p := authn.From(r)
+	ctx := r.Context()
+	a, _, err := authn.GetAccount(ctx, h.d.Store, p.Account.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	u, err := routeutil.UserOf(ctx, r, h.d.Store, a)
+	if err != nil {
+		routeutil.Internal(w, r, "view", err)
+		return
+	}
+	out := meView{User: u, RecoveryCodesLeft: auth.CountRecoveryCodes(a.RecoveryCodes)}
+	if p.Session != nil && a.SecondFactor == "" {
+		out.MustEnrol = p.Session.MustEnrol
+	}
+	kit.OK(w, r, out)
+}
+
+func (h *handlers) get(w http.ResponseWriter, r *http.Request) { h.view(w, r) }
+
+func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Email     *string `json:"email"`
+		FirstName *string `json:"first_name"`
+		LastName  *string `json:"last_name"`
+		Language  *string `json:"language"`
+		TimeZone  *string `json:"time_zone"`
+		Formats   *string `json:"formats"`
+		Clock     *string `json:"clock"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	p := authn.From(r)
+	prof := authn.ProfileOf(p.Account)
+	for _, f := range []struct {
+		dst *string
+		v   *string
+	}{{&prof.Email, in.Email}, {&prof.FirstName, in.FirstName}, {&prof.LastName, in.LastName}, {&prof.Language, in.Language},
+		{&prof.TimeZone, in.TimeZone}, {&prof.Formats, in.Formats}, {&prof.Clock, in.Clock}} {
+		if f.v != nil {
+			*f.dst = strings.TrimSpace(*f.v)
+		}
+	}
+	ctx := r.Context()
+	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if err := authn.UpdateProfile(ctx, tx, p.Account.ID, prof, h.a.Now()); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.updated", TargetType: "account", TargetID: routeutil.IDText(p.Account.ID)})
+	})
+	if err != nil {
+		if signin.AccountError(w, r, err) {
+			return
+		}
+		routeutil.Internal(w, r, "update", err)
+		return
+	}
+	h.view(w, r)
+}
+
+// password changes the own password: the current one must fit, the new
+// one follow the rule. The account's other sessions end.
+func (h *handlers) password(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		CurrentPassword string `json:"current_password"`
+		NewPassword     string `json:"new_password"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	p := authn.From(r)
+	if p.Account.IdentitySource != authn.SourceLocal {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.not_local_account", "not_local_account")
+		return
+	}
+	if p.Account.PasswordHash == "" || !auth.VerifyPassword(p.Account.PasswordHash, in.CurrentPassword) {
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.current_password_wrong", "current_password_wrong")
+		return
+	}
+	switch auth.CheckNewPassword(in.NewPassword) {
+	case auth.ErrPasswordTooShort:
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.password_too_short", "password_too_short")
+		return
+	case auth.ErrPasswordTooLong:
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.password_too_long", "password_too_long")
+		return
+	}
+	hash, err := auth.HashPassword(in.NewPassword)
+	if err != nil {
+		routeutil.Internal(w, r, "hash", err)
+		return
+	}
+	ctx := r.Context()
+	var ended int64
+	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if err := authn.SetPassword(ctx, tx, p.Account.ID, hash, h.a.Now()); err != nil {
+			return err
+		}
+		var err error
+		if ended, err = h.a.Sessions().DeleteAccount(ctx, tx, p.Account.ID, p.Session.ID); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.password_changed", TargetType: "account",
+			TargetID: routeutil.IDText(p.Account.ID), Details: map[string]any{"sessions_ended": ended}})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "password", err)
+		return
+	}
+	kit.OK(w, r, struct {
+		SessionsEnded int64 `json:"sessions_ended"`
+	}{ended})
+}
+
+func (h *handlers) sessions(w http.ResponseWriter, r *http.Request) {
+	p := authn.From(r)
+	list, err := h.a.Sessions().List(r.Context(), p.Account.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "sessions", err)
+		return
+	}
+	views := users.Sessions(list, p.Session.ID)
+	kit.OK(w, r, kit.Page[users.SessionView]{Items: views, Total: len(views), Limit: len(views)})
+}
+
+func (h *handlers) endSession(w http.ResponseWriter, r *http.Request) {
+	p := authn.From(r)
+	id, ok := routeutil.ID(w, r, "id", "api_errors.session_not_found", "session_not_found")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	s, found, err := h.a.Sessions().Get(ctx, id)
+	if err != nil {
+		routeutil.Internal(w, r, "session", err)
+		return
+	}
+	if !found || s.AccountID != p.Account.ID {
+		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.session_not_found", "session_not_found")
+		return
+	}
+	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM sessions WHERE id = ?`, id); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "session.ended", TargetType: "session", TargetID: routeutil.IDText(id)})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "end", err)
+		return
+	}
+	kit.OK(w, r, nil)
+}
+
+type totpStart struct {
+	Secret string `json:"secret"`
+	URI    string `json:"otpauth_uri"`
+}
+
+// startTOTP makes a new TOTP secret to confirm. An account that has a
+// second factor already must step up first to replace it.
+func (h *handlers) startTOTP(w http.ResponseWriter, r *http.Request) {
+	p := authn.From(r)
+	if p.Account.SecondFactor != "" && (p.Session.StepUpAt.IsZero() || h.a.Now().Sub(p.Session.StepUpAt) > authn.StepUpWindow) {
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_required", "step_up_required")
+		return
+	}
+	secret, err := auth.NewTOTPSecret()
+	if err != nil {
+		routeutil.Internal(w, r, "secret", err)
+		return
+	}
+	sealed, err := h.a.Sealer().Seal(secret)
+	if err != nil {
+		routeutil.Internal(w, r, "seal", err)
+		return
+	}
+	ctx := r.Context()
+	if _, err := h.d.Store.Exec(ctx, `UPDATE accounts SET totp_pending_secret = ? WHERE id = ?`, sealed, p.Account.ID); err != nil {
+		routeutil.Internal(w, r, "store", err)
+		return
+	}
+	kit.OK(w, r, totpStart{Secret: secret, URI: auth.TOTPURI(secret, "NeoPBX", p.Account.Username)})
+}
+
+type codes struct {
+	RecoveryCodes []string `json:"recovery_codes"`
+}
+
+// confirmTOTP turns TOTP on with a code of the pending secret and answers
+// the recovery codes, shown this once.
+func (h *handlers) confirmTOTP(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Code string `json:"code"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	p := authn.From(r)
+	ctx := r.Context()
+	a, _, err := authn.GetAccount(ctx, h.d.Store, p.Account.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	if a.TOTPPending == "" {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.totp_not_started", "totp_not_started")
+		return
+	}
+	secret, err := h.a.Sealer().Open(a.TOTPPending)
+	if err != nil {
+		routeutil.Internal(w, r, "open", err)
+		return
+	}
+	step, ok := auth.CheckTOTP(secret, in.Code, h.a.Now(), 0)
+	if !ok {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.code_invalid", "code_invalid")
+		return
+	}
+	list, err := auth.NewRecoveryCodes()
+	if err != nil {
+		routeutil.Internal(w, r, "codes", err)
+		return
+	}
+	hashed, err := auth.HashRecoveryCodes(list)
+	if err != nil {
+		routeutil.Internal(w, r, "codes", err)
+		return
+	}
+	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE accounts SET second_factor = ?, totp_secret = ?, totp_pending_secret = '', totp_last_step = ?,
+			recovery_codes = ?, updated_at = ? WHERE id = ?`, auth.MethodTOTP, a.TOTPPending, step, hashed, store.TimeValue(h.a.Now()), a.ID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE sessions SET must_enrol = 0 WHERE account_id = ?`, a.ID); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.second_factor_enabled", TargetType: "account",
+			TargetID: routeutil.IDText(a.ID), Details: map[string]any{"method": auth.MethodTOTP}})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "enable", err)
+		return
+	}
+	kit.OK(w, r, codes{RecoveryCodes: list})
+}
+
+func (h *handlers) removeFactor(w http.ResponseWriter, r *http.Request) {
+	p := authn.From(r)
+	ctx := r.Context()
+	set, err := h.a.Settings(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
+	if set.RequireSecondFactor && p.Account.IdentitySource == authn.SourceLocal {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.second_factor_required", "second_factor_required")
+		return
+	}
+	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE accounts SET second_factor = '', totp_secret = '', totp_pending_secret = '', recovery_codes = '', updated_at = ? WHERE id = ?`,
+			store.TimeValue(h.a.Now()), p.Account.ID); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.second_factor_removed", TargetType: "account", TargetID: routeutil.IDText(p.Account.ID)})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "remove", err)
+		return
+	}
+	kit.OK(w, r, nil)
+}
+
+func (h *handlers) newCodes(w http.ResponseWriter, r *http.Request) {
+	p := authn.From(r)
+	if p.Account.SecondFactor == "" {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.no_second_factor", "no_second_factor")
+		return
+	}
+	list, err := auth.NewRecoveryCodes()
+	if err != nil {
+		routeutil.Internal(w, r, "codes", err)
+		return
+	}
+	hashed, err := auth.HashRecoveryCodes(list)
+	if err != nil {
+		routeutil.Internal(w, r, "codes", err)
+		return
+	}
+	ctx := r.Context()
+	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE accounts SET recovery_codes = ?, updated_at = ? WHERE id = ?`, hashed, store.TimeValue(h.a.Now()), p.Account.ID); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.recovery_codes_renewed", TargetType: "account", TargetID: routeutil.IDText(p.Account.ID)})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "codes", err)
+		return
+	}
+	kit.OK(w, r, codes{RecoveryCodes: list})
+}
+
+// accountSettings are the server's sign-in settings.
+type accountSettings struct {
+	RequireSecondFactor bool     `json:"require_second_factor"`
+	MultiCompany        bool     `json:"multi_company"`
+	SessionIdleSeconds  int64    `json:"session_idle_seconds"`
+	SessionMaxSeconds   int64    `json:"session_max_age_seconds"`
+	RememberMeSeconds   int64    `json:"remember_me_seconds"`
+	SessionsPerAccount  int      `json:"sessions_per_account"`
+	LoginMaxFailures    int      `json:"login_max_failures"`
+	LoginLockoutSeconds int64    `json:"login_lockout_seconds"`
+	AddressMaxFailures  int      `json:"address_max_failures"`
+	ConsoleAllowFrom    []string `json:"console_allow_from"`
+	YourAddress         string   `json:"your_address"`
+}
+
+func (h *handlers) current(r *http.Request) (accountSettings, error) {
+	ctx := r.Context()
+	set, err := h.a.Settings(ctx)
+	if err != nil {
+		return accountSettings{}, err
+	}
+	multi, err := access.MultiCompany(ctx, h.d.Store)
+	if err != nil {
+		return accountSettings{}, err
+	}
+	allow := []string{}
+	if s := allowfrom.Format(set.AllowFrom); s != "" {
+		allow = strings.Split(s, ",")
+	}
+	return accountSettings{
+		RequireSecondFactor: set.RequireSecondFactor, MultiCompany: multi,
+		SessionIdleSeconds: int64(set.Session.Idle.Seconds()), SessionMaxSeconds: int64(set.Session.MaxAge.Seconds()),
+		RememberMeSeconds: int64(set.Session.RememberMaxAge.Seconds()), SessionsPerAccount: set.Session.MaxPerAccount,
+		LoginMaxFailures: set.MaxFailures, LoginLockoutSeconds: int64(set.Lockout.Seconds()), AddressMaxFailures: set.AddressMaxFailures,
+		ConsoleAllowFrom: allow, YourAddress: kit.ClientIP(r),
+	}, nil
+}
+
+func (h *handlers) settings(w http.ResponseWriter, r *http.Request) {
+	out, err := h.current(r)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
+	kit.OK(w, r, out)
+}
+
+// saveSettings saves the settings that are sent. An allow list that does
+// not hold the request's own address is refused, so nobody locks
+// themselves out by accident.
+func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		RequireSecondFactor *bool     `json:"require_second_factor"`
+		MultiCompany        *bool     `json:"multi_company"`
+		SessionIdleSeconds  *int64    `json:"session_idle_seconds"`
+		SessionMaxSeconds   *int64    `json:"session_max_age_seconds"`
+		RememberMeSeconds   *int64    `json:"remember_me_seconds"`
+		SessionsPerAccount  *int64    `json:"sessions_per_account"`
+		LoginMaxFailures    *int64    `json:"login_max_failures"`
+		LoginLockoutSeconds *int64    `json:"login_lockout_seconds"`
+		AddressMaxFailures  *int64    `json:"address_max_failures"`
+		ConsoleAllowFrom    *[]string `json:"console_allow_from"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	values := map[string]string{}
+	changed := []string{}
+	num := func(v *int64, key, name string, min, max int64) bool {
+		if v == nil {
+			return true
+		}
+		if *v < min || *v > max {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.setting_out_of_range", "setting_out_of_range")
+			return false
+		}
+		values[key] = strconv.FormatInt(*v, 10)
+		changed = append(changed, name)
+		return true
+	}
+	if !num(in.SessionIdleSeconds, authn.KeySessionIdle, "session_idle_seconds", 0, 366*86400) ||
+		!num(in.SessionMaxSeconds, authn.KeySessionMaxAge, "session_max_age_seconds", 0, 366*86400) ||
+		!num(in.RememberMeSeconds, authn.KeySessionRemember, "remember_me_seconds", 60, 366*86400) ||
+		!num(in.SessionsPerAccount, authn.KeySessionMax, "sessions_per_account", 1, 1000) ||
+		!num(in.LoginMaxFailures, authn.KeyLoginMaxFailures, "login_max_failures", 1, 1000) ||
+		!num(in.LoginLockoutSeconds, authn.KeyLoginLockout, "login_lockout_seconds", 1, 86400) ||
+		!num(in.AddressMaxFailures, authn.KeyAddressMaxFailures, "address_max_failures", 1, 100000) {
+		return
+	}
+	if in.RequireSecondFactor != nil {
+		values[authn.KeyRequireSecond] = map[bool]string{true: "1", false: "0"}[*in.RequireSecondFactor]
+		changed = append(changed, "require_second_factor")
+	}
+	if in.ConsoleAllowFrom != nil {
+		list, err := allowfrom.Parse(strings.Join(*in.ConsoleAllowFrom, ","))
+		if err != nil {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.allow_from_invalid", "allow_from_invalid")
+			return
+		}
+		if !allowfrom.Allowed(list, kit.ClientIP(r)) {
+			routeutil.Fail(w, r, http.StatusConflict, "api_errors.allow_from_locks_you_out", "allow_from_locks_you_out")
+			return
+		}
+		values[allowfrom.Key] = allowfrom.Format(list)
+		changed = append(changed, "console_allow_from")
+	}
+	ctx := r.Context()
+	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if in.MultiCompany != nil {
+			if err := access.SetMultiCompany(ctx, tx, *in.MultiCompany); err != nil {
+				return err
+			}
+			changed = append(changed, "multi_company")
+		}
+		for k, v := range values {
+			if _, err := tx.Exec(ctx, `INSERT INTO server_config (key, value, updated_at) VALUES (?, ?, ?)
+				ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, k, v, store.TimeValue(h.a.Now())); err != nil {
+				return err
+			}
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "settings.accounts_changed", TargetType: "settings",
+			TargetID: "accounts", Details: map[string]any{"changed": changed}})
+	})
+	switch {
+	case errors.Is(err, access.ErrManyMemberships):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.many_memberships", "many_memberships")
+		return
+	case errors.Is(err, access.ErrRangesOverlap):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.number_ranges_overlap", "number_ranges_overlap")
+		return
+	case err != nil:
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
+	h.a.SettingsChanged()
+	h.settings(w, r)
+}
