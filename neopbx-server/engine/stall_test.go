@@ -68,9 +68,15 @@ func TestTheEngineKeepsServingCallsWhileARequestHangs(t *testing.T) {
 
 			c1.HangUp()
 			h.settle()
-			// A stalled hang-up or bridge removal may leave a channel or
-			// bridge behind in Asterisk: the reconnect check clears those.
-			// The engine itself must hold nothing.
+			// A stalled hang-up or bridge removal is tried again: nothing
+			// is left without a reconnect (#91).
+			h.advance(2 * time.Second)
+			if st, _ := h.eng.Stats(t.Context()); st != (Stats{}) {
+				t.Errorf("left in the engine before any reconnect: %+v; in Asterisk: %v", st, h.ast.Leftovers())
+			}
+			if left := h.ast.Leftovers(); len(left) != 0 {
+				t.Errorf("left in Asterisk before any reconnect: %v", left)
+			}
 			h.ast.Disconnect()
 			h.ast.Reconnect()
 			h.advance(3 * time.Second)
@@ -103,6 +109,35 @@ func TestOriginateThatHangsCountsAsAFailedDevice(t *testing.T) {
 	h.settle()
 	if rec := h.call("c1"); rec.Outcome != OutcomeAnswered || rec.Cause != asterisk.CauseNormal {
 		t.Errorf("record %+v", rec)
+	}
+	h.assertClean()
+}
+
+// A hang-up that keeps failing is tried cleanupTries times; then the
+// engine forgets the call and the orphan check removes the channel (#91).
+func TestACleanupThatKeepsFailingEndsInTheOrphanCheck(t *testing.T) {
+	h := newHarness(t, func(c *Config) { c.CommandTimeout = 20 * time.Millisecond })
+	alice := h.user("alice", "201", "Alice Example")
+	bob := h.user("bob", "202", "Bob Example")
+	a1 := h.device(alice, "a1", fake.Behaviour{})
+	b1 := h.device(bob, "b1", fake.Behaviour{AnswerAfter: time.Second})
+	a1.Dial("202")
+	h.advance(time.Second)
+	if !a1.TalksTo(b1) {
+		t.Fatal("call does not talk")
+	}
+	h.ast.Stall("hang up channel", 1+cleanupTries)
+	b1.HangUp()
+	h.advance(15 * time.Second)
+	if st, _ := h.eng.Stats(t.Context()); st.Calls != 1 {
+		t.Fatalf("the engine gave up too early: %+v", st)
+	}
+	h.advance(20 * time.Second)
+	if n := h.ast.Count("stalled hang up channel"); n != 1+cleanupTries {
+		t.Errorf("%d stalled hang-ups, want %d", n, 1+cleanupTries)
+	}
+	if a1.Calls() != 0 {
+		t.Fatalf("the orphan check did not hang up the caller: %v", h.ast.Leftovers())
 	}
 	h.assertClean()
 }

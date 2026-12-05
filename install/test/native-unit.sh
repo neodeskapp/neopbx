@@ -1,0 +1,410 @@
+#!/bin/bash
+#
+# Tests of the native manager's functions that need no root, no systemd
+# and no network: the settings file, the fixed folders, where the build
+# comes from and how it is checked, the units, the update's plan for
+# Asterisk, the binary swap and the database copy, the arguments, and the
+# installer's --native options. Runs in a few seconds; CI runs it on every
+# pull request.
+#
+#   install/test/native-unit.sh
+
+set -Eeuo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+install=$(cd "$here/.." && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+failures=0
+
+# The functions only: the script runs main only when started directly
+# shellcheck source=install/neopbx.sh
+. "$install/neopbx.sh"
+set +e
+trap 'rm -rf "$work"' EXIT
+
+check() {
+	local what=$1 want=$2 got=$3
+	if [ "$want" = "$got" ]; then
+		printf 'ok   %s\n' "$what"
+	else
+		printf 'FAIL %s\n  want: %s\n  got:  %s\n' "$what" "$want" "$got"
+		failures=$((failures + 1))
+	fi
+}
+
+# yes_no COMMAND...: yes when the command succeeds
+yes_no() { if ("$@") >/dev/null 2>&1; then echo yes; else echo no; fi; }
+
+# Everything the functions write goes under a scratch root; owners cannot
+# change without root
+ROOT=$work/root
+mkdir -p "$ROOT"
+chown() { :; }
+# The manager's work folder; get_build makes its own when this is empty
+WORK=$work/work
+mkdir -p "$WORK"
+
+# --- The settings file ---
+
+write_env >/dev/null
+env_file=$ROOT/etc/neopbx/neopbx.env
+check "a new settings file has the template's content" "$(env_template)" "$(cat "$env_file")"
+check "a new settings file is not readable by others" 640 "$(stat -c %a "$env_file")"
+check "the server listens on every address" 0.0.0.0 "$(env_get NEOPBX_HOST)"
+check "env_get reads a set key" 3376 "$(env_get NEOPBX_PORT)"
+check "env_get takes the default for a commented-out key" fallback "$(env_get NEOPBX_EXTERNAL_ADDRESS fallback)"
+
+cat >"$env_file" <<'EOF'
+# mine
+NEOPBX_PORT="4000"
+export NEOPBX_SIP_PORT=5070
+# NEOPBX_SIP_TLS_PORT=5071
+NEOPBX_EXTERNAL_ADDRESS=pbx.example.net
+NEOPBX_EXTERNAL_ADDRESS='pbx2.example.net'
+EOF
+before=$(cat "$env_file")
+write_env >/dev/null
+after=$(cat "$env_file")
+check "an existing file keeps every line it had" "$before" "$(head -n "$(wc -l <<<"$before")" <<<"$after")"
+check "the keys it lacks are added once" \
+	"NEOPBX_HOST NEOPBX_DATA_DIR NEOPBX_RTP_PORT_START NEOPBX_RTP_PORT_END NEOPBX_LOCAL_NETWORKS NEOPBX_TRUST_PROXY NEOPBX_TIMEZONE NEOPBX_LOG_LEVEL" \
+	"$(tail -n +"$(($(wc -l <<<"$before") + 1))" <<<"$after" | sed -n 's/^#\{0,1\} \{0,1\}\([A-Z][A-Z0-9_]*\)=.*/\1/p' | xargs)"
+write_env >/dev/null
+check "a second run adds nothing" "$after" "$(cat "$env_file")"
+check "env_get strips double quotes" 4000 "$(env_get NEOPBX_PORT)"
+check "env_get reads an exported key" 5070 "$(env_get NEOPBX_SIP_PORT)"
+check "env_get takes the last line and strips single quotes" pbx2.example.net "$(env_get NEOPBX_EXTERNAL_ADDRESS)"
+
+# --- The fixed folders and the database ---
+
+check "the template's folders pass" yes "$(yes_no check_paths)"
+echo 'NEOPBX_DATA_DIR=/var/lib/neopbx/' >>"$env_file"
+check "a trailing slash is the same folder" yes "$(yes_no check_paths)"
+echo 'NEOPBX_DATA_DIR=/srv/pbx' >>"$env_file"
+out=$( (check_paths) 2>&1)
+check "a moved data folder is refused" yes "$(grep -q 'NEOPBX_DATA_DIR=/srv/pbx (the native install uses /var/lib/neopbx)' <<<"$out" && echo yes || echo no)"
+echo 'NEOPBX_DATA_DIR=/var/lib/neopbx' >>"$env_file"
+echo 'NEOPBX_ASTERISK_CONTROL=/run/other/asterisk.ctl' >>"$env_file"
+check "a moved control socket is refused" no "$(yes_no check_paths)"
+echo 'NEOPBX_ASTERISK_CONTROL=/run/asterisk/asterisk.ctl' >>"$env_file"
+
+check "the database is the SQLite file in the data folder" /var/lib/neopbx/neopbx.db "$(sqlite_db)"
+echo 'NEOPBX_DATABASE_URL=sqlite:///var/lib/neopbx/pbx.db' >>"$env_file"
+check "a sqlite:// address names the file" /var/lib/neopbx/pbx.db "$(sqlite_db)"
+echo 'NEOPBX_DATABASE_URL=postgres://pbx@db/pbx' >>"$env_file"
+check "PostgreSQL has no file" "" "$(sqlite_db)"
+
+# --- Where the build comes from ---
+
+arch() { echo amd64; }
+from=$work/from
+mkdir -p "$from"
+fake_server() {
+	# shellcheck disable=SC2016 # $1 is the fake's argument
+	printf '#!/bin/sh\n[ "$1" = version ] && echo "neopbx-server %s (abc, 2026-12-05T00:00:00.000Z)" && exit 0\nexit 1\n' "$2" >"$1"
+	chmod 0755 "$1"
+	(cd "$(dirname "$1")" && sha256sum "$(basename "$1")" >"$(basename "$1").sha256")
+}
+# fake_tarball FILE REF [EXTRA PATH]: a tarball laid out as the build packs it
+fake_tarball() {
+	local t
+	t=$(mktemp -d)
+	mkdir -p "$t/opt/neopbx/asterisk/sbin" "$t/opt/neopbx/asterisk/share/neopbx"
+	printf '#!/bin/sh\necho "Asterisk 24.0.0"\n' >"$t/opt/neopbx/asterisk/sbin/asterisk"
+	chmod 0755 "$t/opt/neopbx/asterisk/sbin/asterisk"
+	printf 'recipe_ref=%s\n' "$2" >"$t/opt/neopbx/asterisk/share/neopbx/buildinfo.txt"
+	if [ -n "${3:-}" ]; then
+		mkdir -p "$t/$(dirname "$3")"
+		echo x >"$t/$3"
+	fi
+	tar -C "$t" -czf "$1" opt ${3:+"$3"}
+	rm -rf "$t"
+	(cd "$(dirname "$1")" && sha256sum "$(basename "$1")" >"$(basename "$1").sha256")
+}
+
+FROM=$from
+out=$( (get_build) 2>&1)
+check "a folder without a server binary is refused" yes "$(grep -q 'has no server binary for amd64' <<<"$out" && echo yes || echo no)"
+fake_server "$from/neopbx-server-0.0.9-linux-amd64" 0.0.9
+fake_server "$from/neopbx-server-0.0.9-linux-arm64" 0.0.9
+fake_tarball "$from/neopbx-asterisk-24.0.0-aaaaaaaaaaaa-linux-amd64.tar.gz" 24.0.0-aaaaaaaaaaaa
+# A folder on read-only media: the files are not executable and cannot be
+# changed
+chmod 0644 "$from/neopbx-server-0.0.9-linux-amd64"
+chmod 0555 "$from"
+get_build >/dev/null 2>&1
+chmod 0755 "$from"
+check "--from takes copies of the files of this architecture" \
+	"$WORK/neopbx-server-0.0.9-linux-amd64 $WORK/neopbx-asterisk-24.0.0-aaaaaaaaaaaa-linux-amd64.tar.gz" \
+	"${NEW_SERVER:-} ${NEW_TARBALL:-}"
+check "--from leaves the files in the folder as they are" 644 "$(stat -c %a "$from/neopbx-server-0.0.9-linux-amd64")"
+check "the binary says its version" 0.0.9 "${NEW_SERVER_VERSION:-}"
+check "the tarball says its recipe" 24.0.0-aaaaaaaaaaaa "${NEW_ASTERISK_REF:-}"
+
+fake_server "$from/neopbx-server-0.0.8-linux-amd64" 0.0.8
+out=$( (get_build) 2>&1)
+check "two server binaries are refused" yes "$(grep -q 'more than one server binary' <<<"$out" && echo yes || echo no)"
+rm -f "$from"/neopbx-server-0.0.8-*
+
+echo garbage >>"$from/neopbx-server-0.0.9-linux-amd64"
+out=$( (get_build) 2>&1)
+check "a file that does not match its .sha256 is refused" yes "$(grep -q 'does not match its .sha256 file' <<<"$out" && echo yes || echo no)"
+fake_server "$from/neopbx-server-0.0.9-linux-amd64" 0.0.9
+rm "$from/neopbx-asterisk-24.0.0-aaaaaaaaaaaa-linux-amd64.tar.gz.sha256"
+out=$( (get_build) 2>&1)
+check "a file without its .sha256 is refused" yes "$(grep -q '.sha256 is missing' <<<"$out" && echo yes || echo no)"
+(cd "$from" && sha256sum neopbx-asterisk-24.0.0-aaaaaaaaaaaa-linux-amd64.tar.gz >neopbx-asterisk-24.0.0-aaaaaaaaaaaa-linux-amd64.tar.gz.sha256)
+
+printf '#!/bin/sh\necho "Asterisk 24.0.0"\n' >"$from/neopbx-server-0.0.9-linux-amd64"
+(cd "$from" && sha256sum neopbx-server-0.0.9-linux-amd64 >neopbx-server-0.0.9-linux-amd64.sha256)
+out=$( (get_build) 2>&1)
+check "a binary that is no NeoPBX server is refused" yes "$(grep -q 'is not a NeoPBX server binary' <<<"$out" && echo yes || echo no)"
+fake_server "$from/neopbx-server-0.0.9-linux-amd64" 0.0.9
+
+evil=$work/evil
+mkdir -p "$evil"
+fake_tarball "$evil/t.tar.gz" 24.0.0-aaaaaaaaaaaa etc/cron.d/evil
+out=$( (check_tarball "$evil/t.tar.gz") 2>&1)
+check "a tarball with files outside opt/neopbx/asterisk is refused" yes "$(grep -q 'outside opt/neopbx/asterisk: etc/' <<<"$out" && echo yes || echo no)"
+fake_tarball "$evil/t.tar.gz" 24.0.0-aaaaaaaaaaaa
+check "the build's layout passes" yes "$(yes_no check_tarball "$evil/t.tar.gz")"
+echo nope >"$evil/n.tar.gz"
+check "a file that is no tarball is refused" no "$(yes_no check_tarball "$evil/n.tar.gz")"
+
+FROM="" DOWNLOAD=true
+out=$( (get_build) 2>&1)
+check "--download without a pinned build is refused" yes "$(grep -q 'pins no build to download yet' <<<"$out" && echo yes || echo no)"
+
+# registry_get with a registry that answers from files
+reg=$work/registry
+mkdir -p "$reg"
+echo "the blob" >"$reg/blob"
+blob_digest="sha256:$(sha256sum "$reg/blob" | cut -d' ' -f1)"
+curl() {
+	local out="" url=""
+	while [ $# -gt 0 ]; do
+		case "$1" in
+		-o) out=$2 && shift ;;
+		-H | --max-time | --retry) shift ;;
+		-*) ;;
+		*) url=$1 ;;
+		esac
+		shift
+	done
+	case "$url" in
+	*/token\?scope=repository:neodeskapp/neopbx:pull) echo '{"token":"t0k"}' ;;
+	*/v2/neodeskapp/neopbx/blobs/*) cp "$reg/blob" "$out" ;;
+	*) return 22 ;;
+	esac
+}
+registry_get neodeskapp/neopbx "$blob_digest" "$work/got" >/dev/null 2>&1
+check "a blob that has its digest is taken" "the blob" "$(cat "$work/got" 2>/dev/null)"
+out=$( (registry_get neodeskapp/neopbx "sha256:$(printf '%064d' 0)" "$work/got2") 2>&1)
+check "a blob with another digest is refused" yes "$(grep -q 'does not have the SHA-256 this script names' <<<"$out" && echo yes || echo no)"
+out=$( (registry_get neodeskapp/other "$blob_digest" "$work/got3") 2>&1)
+check "no token: refused" yes "$(grep -q 'does not give a download token' <<<"$out" && echo yes || echo no)"
+unset -f curl
+
+# --download from start to end, in the work folder it makes itself, with
+# a registry that answers from files
+mkdir -p "$reg/blobs"
+fake_server "$reg/server" 0.0.9
+fake_tarball "$reg/asterisk.tar.gz" 24.0.0-aaaaaaaaaaaa
+for f in server asterisk.tar.gz; do
+	cp "$reg/$f" "$reg/blobs/sha256:$(sha256 "$reg/$f")"
+done
+# shellcheck disable=SC2329 # get_build calls it
+curl() {
+	local out="" url=""
+	while [ $# -gt 0 ]; do
+		case "$1" in
+		-o) out=$2 && shift ;;
+		-H | --max-time | --retry) shift ;;
+		-*) ;;
+		*) url=$1 ;;
+		esac
+		shift
+	done
+	case "$url" in
+	*/token\?scope=*) echo '{"token":"t0k"}' ;;
+	*/blobs/*) cp "$reg/blobs/${url##*/}" "$out" ;;
+	*) return 22 ;;
+	esac
+}
+out=$( (
+	# FROM is empty and DOWNLOAD true from above
+	WORK="" PIN_VERSION=0.0.9 PIN_ASTERISK_REF=24.0.0-aaaaaaaaaaaa
+	PIN_SERVER_AMD64="sha256:$(sha256 "$reg/server")" PIN_ASTERISK_AMD64="sha256:$(sha256 "$reg/asterisk.tar.gz")"
+	get_build && echo "server $NEW_SERVER_VERSION, Asterisk $NEW_ASTERISK_REF"
+) 2>&1)
+check "--download gets, checks and reads both files" "server 0.0.9, Asterisk 24.0.0-aaaaaaaaaaaa" "$(tail -n 1 <<<"$out")"
+unset -f curl
+
+PIN_SERVER_AMD64=$blob_digest PIN_SERVER_ARM64=sha256:arm
+check "the pin of this architecture" "$blob_digest" "$(pin_of SERVER)"
+# shellcheck disable=SC2329 # pin_of calls it
+check "the pin of the other" sha256:arm "$(arch() { echo arm64; } && pin_of SERVER)"
+PIN_SERVER_AMD64="" PIN_SERVER_ARM64=""
+
+# --- The units ---
+
+check "the server unit asks for nothing of Asterisk" "" \
+	"$(server_unit | grep -E '^(Requires|BindsTo|PartOf|Requisite|Wants|After)=.*asterisk')"
+check "the Asterisk unit asks for nothing of the server" "" \
+	"$(asterisk_unit | grep -E '^(Requires|BindsTo|PartOf|Requisite|Wants|After)=.*neopbx-server')"
+check "the server is in Asterisk's group" yes "$(server_unit | grep -qx 'SupplementaryGroups=asterisk' && echo yes || echo no)"
+check "the server reads its settings file" yes "$(server_unit | grep -qx 'Environment=NEOPBX_ENV_FILE=/etc/neopbx/neopbx.env' && echo yes || echo no)"
+check "the server writes only its data and Asterisk's configuration" "ReadWritePaths=/var/lib/neopbx /etc/asterisk" \
+	"$(server_unit | grep '^ReadWritePaths=')"
+check "Asterisk starts through the tarball's launcher" \
+	"ExecStart=/opt/neopbx/asterisk/sbin/asterisk -f -n -C /etc/asterisk/asterisk.conf" "$(asterisk_unit | grep '^ExecStart=')"
+check "Asterisk does not start without its configuration" "AssertPathExists=/etc/asterisk/asterisk.conf" \
+	"$(asterisk_unit | grep '^AssertPathExists=')"
+for unit in server_unit asterisk_unit; do
+	for want in NoNewPrivileges=yes ProtectSystem=strict Restart=always; do
+		check "$unit: $want" yes "$($unit | grep -qx "$want" && echo yes || echo no)"
+	done
+done
+check "Asterisk holds no capability" "CapabilityBoundingSet=" "$(asterisk_unit | grep '^CapabilityBoundingSet=')"
+check "the server on 3376 holds no capability" "CapabilityBoundingSet=" "$(server_unit | grep -E '^(Ambient|CapabilityBounding)' | xargs)"
+echo 'NEOPBX_PORT=80' >>"$env_file"
+check "the server on 80 holds only the capability to bind it" \
+	"AmbientCapabilities=CAP_NET_BIND_SERVICE CapabilityBoundingSet=CAP_NET_BIND_SERVICE" \
+	"$(server_unit | grep -E '^(Ambient|CapabilityBounding)' | xargs)"
+echo 'NEOPBX_PORT=3376' >>"$env_file"
+echo 'NEOPBX_HTTPS=on' >>"$env_file"
+check "the server with HTTPS on 443 holds only the capability to bind it" \
+	"AmbientCapabilities=CAP_NET_BIND_SERVICE CapabilityBoundingSet=CAP_NET_BIND_SERVICE" \
+	"$(server_unit | grep -E '^(Ambient|CapabilityBounding)' | xargs)"
+check "the ports of the server with HTTPS on" "3376 443 80" "$(server_ports | xargs)"
+printf '%s\n' 'NEOPBX_HTTPS_PORT=8443' 'NEOPBX_HTTP_PORT=0' >>"$env_file"
+check "the server with HTTPS on high ports holds no capability" "CapabilityBoundingSet=" \
+	"$(server_unit | grep -E '^(Ambient|CapabilityBounding)' | xargs)"
+echo 'NEOPBX_HTTPS=off' >>"$env_file"
+check "the command line runs local commands as the server's user" yes \
+	"$(cli_wrapper | grep -q 'setpriv --reuid=neopbx --regid=neopbx --init-groups -- /opt/neopbx/bin/neopbx' && echo yes || echo no)"
+check "the rotation reopens Asterisk's log files" yes "$(logrotate_conf | grep -q "rx 'logger reload'" && echo yes || echo no)"
+
+# The command line wrapper: local commands get the settings file
+mkdir -p "$work/cli/bin"
+# shellcheck disable=SC2016 # expanded by the fake binary
+printf '#!/bin/sh\necho "env=$NEOPBX_ENV_FILE args=$*"\n' >"$work/cli/bin/neopbx"
+chmod 0755 "$work/cli/bin/neopbx"
+cli_wrapper | sed "s|/opt/neopbx|$work/cli|g" >"$work/cli/neopbx"
+if [ "$(id -u)" != 0 ]; then
+	check "neopbx local gets the settings file" "env=/etc/neopbx/neopbx.env args=local migrate" \
+		"$(env -u NEOPBX_ENV_FILE sh "$work/cli/neopbx" local migrate)"
+	check "other commands go to the binary as they are" "env= args=server health" \
+		"$(env -u NEOPBX_ENV_FILE sh "$work/cli/neopbx" server health)"
+fi
+
+# --- What an update does with Asterisk ---
+
+check "same tarball, running: keep it" keep "$(asterisk_plan same same true 0 false)"
+check "same tarball, not running: start it" start "$(asterisk_plan same same false 0 false)"
+check "new tarball, no call up: replace it" replace "$(asterisk_plan new old true 0 false)"
+check "new tarball, calls up: wait" wait "$(asterisk_plan new old true 2 false)"
+check "new tarball, calls up, --force: replace it" replace "$(asterisk_plan new old true 2 true)"
+check "new tarball, not running: replace it" replace "$(asterisk_plan new old false 0 false)"
+
+# --- The calls Asterisk has up ---
+
+calls() { (ast() { printf '%b' "$answer"; return "$code"; } && active_calls) 2>&1 || echo failed; }
+answer='0 active calls\n0 calls processed\n' code=0
+check "no call up" 0 "$(calls)"
+answer='3 active calls\n7 calls processed\n' code=0
+check "three calls up" 3 "$(calls)"
+answer='' code=1
+check "Asterisk does not answer: unknown, not none" failed "$(calls)"
+answer='Unable to connect to remote asterisk\n' code=0
+check "an answer without a count: unknown, not none" failed "$(calls)"
+
+# --- The binary swap, the tree swap and the database copy ---
+
+fake_server "$work/s1" 0.0.8
+fake_server "$work/s2" 0.0.9
+install_server "$work/s1" >/dev/null
+check "the first binary goes in" "$(sha256 "$work/s1")" "$(sha256 "$ROOT/opt/neopbx/bin/neopbx-server")"
+check "the first install keeps no .prev" no "$([ -e "$ROOT/opt/neopbx/bin/neopbx-server.prev" ] && echo yes || echo no)"
+check "neopbx is the server binary" neopbx-server "$(readlink "$ROOT/opt/neopbx/bin/neopbx")"
+install_server "$work/s2" >/dev/null
+check "the new binary goes in" "$(sha256 "$work/s2")" "$(sha256 "$ROOT/opt/neopbx/bin/neopbx-server")"
+check "the one before stays as .prev" "$(sha256 "$work/s1")" "$(sha256 "$ROOT/opt/neopbx/bin/neopbx-server.prev")"
+check "the state names the new version" 0.0.9 "$(state_get server_version)"
+check "the state names the new binary" "$(sha256 "$work/s2")" "$(state_get server_sha256)"
+check "the binary is not writable by others" 755 "$(stat -c %a "$ROOT/opt/neopbx/bin/neopbx-server")"
+
+fake_tarball "$work/t1.tar.gz" 24.0.0-111111111111
+fake_tarball "$work/t2.tar.gz" 24.0.0-222222222222
+unpack_asterisk "$work/t1.tar.gz" >/dev/null && swap_asterisk "$work/t1.tar.gz"
+unpack_asterisk "$work/t2.tar.gz" >/dev/null && swap_asterisk "$work/t2.tar.gz"
+check "the new tree is in place" recipe_ref=24.0.0-222222222222 "$(cat "$ROOT/opt/neopbx/asterisk/share/neopbx/buildinfo.txt")"
+check "the tree before is kept" recipe_ref=24.0.0-111111111111 "$(cat "$ROOT/opt/neopbx/asterisk.prev/share/neopbx/buildinfo.txt")"
+check "no unpacking leftovers" no "$([ -e "$ROOT/opt/neopbx/asterisk.new" ] || [ -e "$ROOT/opt/neopbx/.unpack" ] && echo yes || echo no)"
+check "the state names the new tarball" "24.0.0-222222222222 $(sha256 "$work/t2.tar.gz")" \
+	"$(state_get asterisk_ref) $(state_get asterisk_sha256)"
+mkdir -p "$work/x/opt/neopbx/asterisk/sbin"
+printf '#!/bin/sh\necho "cannot run" >&2\nexit 1\n' >"$work/x/opt/neopbx/asterisk/sbin/asterisk"
+chmod 0755 "$work/x/opt/neopbx/asterisk/sbin/asterisk"
+tar -C "$work/x" -czf "$work/t3.tar.gz" opt
+out=$( (unpack_asterisk "$work/t3.tar.gz") 2>&1)
+check "a tree whose Asterisk does not start is refused" yes "$(grep -q 'does not start on this system' <<<"$out" && echo yes || echo no)"
+check "and leaves no half tree" no "$([ -e "$ROOT/opt/neopbx/asterisk.new" ] && echo yes || echo no)"
+
+sed -i '/NEOPBX_DATABASE_URL/d' "$env_file"
+mkdir -p "$ROOT/var/lib/neopbx"
+echo "the database" >"$ROOT/var/lib/neopbx/neopbx.db"
+echo "its log" >"$ROOT/var/lib/neopbx/neopbx.db-wal"
+snapshot_db >/dev/null
+echo "changed by a migration" >"$ROOT/var/lib/neopbx/neopbx.db"
+rm "$ROOT/var/lib/neopbx/neopbx.db-wal"
+echo "a new one" >"$ROOT/var/lib/neopbx/neopbx.db-shm"
+restore_db
+check "the database copy comes back" "the database|its log|none" \
+	"$(cat "$ROOT/var/lib/neopbx/neopbx.db")|$(cat "$ROOT/var/lib/neopbx/neopbx.db-wal")|$([ -e "$ROOT/var/lib/neopbx/neopbx.db-shm" ] && echo shm || echo none)"
+echo 'NEOPBX_DATABASE_URL=postgres://pbx@db/pbx' >>"$env_file"
+out=$(snapshot_db 2>&1)
+check "PostgreSQL: no copy, and a warning" yes "$(grep -q 'keeps no copy of it' <<<"$out" && echo yes || echo no)"
+check "PostgreSQL: nothing to put back" no "$(yes_no restore_db)"
+
+# --- Arguments ---
+
+args() { (parse_args "$@" && echo "$COMMAND|$TARGET|$FROM|$DOWNLOAD|$FORCE|$PURGE|$ASSUME_YES|$WITH_DATABASE") 2>&1; }
+reset_args() { COMMAND="" TARGET="" FROM="" DOWNLOAD=false FORCE=false PURGE=false ASSUME_YES=false WITH_DATABASE=false; }
+reset_args
+check "stop server" "stop|server||false|false|false|false|false" "$(args stop server)"
+reset_args
+check "update --from --force --yes" "update||/tmp/b|false|true|false|true|false" "$(args update --from /tmp/b/ --force --yes)"
+reset_args
+check "a relative --from becomes absolute" "install||$PWD/rel|false|false|false|false|false" "$(args install --from rel)"
+reset_args
+check "rollback --with-database" "rollback|||false|false|false|false|true" "$(args rollback --with-database)"
+reset_args
+check "--from and --download together are refused" "ERROR: Use --from or --download, not both." "$(args install --download --from /x)"
+reset_args
+check "--from goes with install and update only" "ERROR: --from and --download go with install and update only." "$(args status --from /x)"
+reset_args
+check "a target goes with stop, start and logs only" "ERROR: \"server\" goes with logs, stop and start only." "$(args update server)"
+reset_args
+check "an owner name the server refuses is refused" "ERROR: --owner takes 1 to 64 lower-case letters, digits, dots, dashes, underscores and @, starting with a letter or digit." \
+	"$(args install --owner 'x","role":"y')"
+
+# --- The installer's --native ---
+
+inst() { (bash "$install/install.sh" "$@" 2>&1); }
+check "--native with --images-from is refused" yes \
+	"$(grep -q 'with --native use --from or --download' <<<"$(inst --native --images-from "$work")" && echo yes || echo no)"
+check "--from without --native is refused" yes \
+	"$(grep -q -- '--from and --download go with --native' <<<"$(inst --from "$work")" && echo yes || echo no)"
+check "--native with --dir is refused" yes \
+	"$(grep -q 'the native install has fixed folders' <<<"$(inst --native --download --dir /srv)" && echo yes || echo no)"
+out=$(inst --native)
+check "--native without a source refuses a release and names --download" yes \
+	"$(grep -q 'NeoPBX has no release yet' <<<"$out" && grep -q -- '--native --download' <<<"$out" && echo yes || echo no)"
+
+if [ "$failures" -gt 0 ]; then
+	printf '\n%d failed\n' "$failures"
+	exit 1
+fi
+printf '\nAll passed.\n'

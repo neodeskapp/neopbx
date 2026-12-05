@@ -35,8 +35,11 @@ The sandbox makes the first rule structural instead of a matter of care:
 - The test binary itself runs in a container on that network, so the phones and the engine have no
   route out either.
 - `sandbox.Main` refuses to run when Docker made the network without the internal flag, and every
-  Asterisk container is checked after its start: one with a default route in `/proc/net/route`
-  fails the test.
+  Asterisk container is checked after its start: one with a default route in `/proc/net/route`, or
+  an IPv6 default route in `/proc/net/ipv6_route` other than the kernel's unreachable one, fails
+  the test. The test process checks its own routes the same way.
+- The Docker client the tests get (`Sandbox.Docker`) makes containers only on the run's own network
+  and refuses any other network, or none, before it asks Docker.
 - The harness refuses a trunk that points anywhere but the carrier simulator's address
   (`calls.CheckTrunkHosts`), before Asterisk sees the configuration.
 
@@ -135,6 +138,9 @@ func TestFirstDeviceToAnswerWins(t *testing.T) {
 5. Runs the call engine in the test process with an in-memory directory and journal. ARI goes
    through a small proxy in the test process so a test can cut the connection.
 6. Starts a phone of the farm for every device and registers it, unless the device is `Offline`.
+   A device with `SRTP` is a desk phone on SIP over TLS with SDES-SRTP: Asterisk then gets a TLS
+   listener on 5061 with a throwaway certificate that names Asterisk's and the test process's
+   addresses and is its own authority.
 
 `Setup.Configure` changes the configuration before Asterisk starts, once the simulator runs. A
 test that takes the configuration from the store puts calling.Part's output in there; its devices
@@ -234,7 +240,7 @@ result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Record
 
 | File | Tests |
 |---|---|
-| `calls/calls_test.go` | a call both ways, caller and callee hang up, two devices where the first answer wins, the caller gives up while it rings, the ring timeout, busy on every device, one busy and one ringing, a callee that is not registered, an unknown number, two calls at once, DTMF both ways, hold with music on hold |
+| `calls/calls_test.go` | a call both ways, caller and callee hang up, two devices where the first answer wins, the caller gives up while it rings, the ring timeout, busy on every device, one busy and one ringing, a callee that is not registered, an unknown number, two calls at once, DTMF both ways, hold with music on hold, desk phones on TLS with SDES-SRTP calling each other and a plain RTP phone, a G.722 phone calling a G.711 phone |
 | `calls/connection_test.go` | the engine loses ARI during a call and gets it back (the call goes on, new calls take the failsafe), a call that ended meanwhile is cleaned up, a new engine clears calls it does not know, registrations reach the engine once the first device exists |
 | `calls/routing_test.go` | with `Setup.Routing` (`calls.SimRouting`): a DID call with audio both ways, an outbound call with the caller ID in the trunk's format, an anonymous call, failover on 503 and none on 486, a blocked number, an emergency call from a barred device, the trunk call limit ([calling.md](calling.md)) |
 | `calls/failsafe_test.go` | with the engine stopped: an emergency call reaches the emergency trunk with the device's or the server's caller ID and audio both ways, other numbers are refused, inbound calls through either trunk ring the fallback with audio |
