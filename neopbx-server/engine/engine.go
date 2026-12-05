@@ -106,6 +106,8 @@ type Config struct {
 	// Next picks what follows when an application gives up. The default
 	// ends the call.
 	Next Next
+	// Pickup sets the pickup codes; the zero value turns them off.
+	Pickup Pickup
 	// Features gives the settings for hold and transfer. Nil means
 	// DefaultFeatures.
 	Features FeatureSource
@@ -578,7 +580,10 @@ func (e *Engine) forgetCall(c *Call) {
 		}
 	}
 	for _, l := range c.legs {
-		delete(e.legs, l.Channel)
+		// A leg that moved to another call (pickup) stays known there.
+		if e.legs[l.Channel] == l && l.call == c {
+			delete(e.legs, l.Channel)
+		}
 	}
 	if c.bridge != "" {
 		delete(e.bridges, c.bridge)

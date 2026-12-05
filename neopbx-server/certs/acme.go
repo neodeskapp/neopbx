@@ -125,13 +125,17 @@ func (m *Manager) challengeFor(s Settings, offered []string) challengeChoice {
 }
 
 // dueForOrder: the chosen source is ACME, and there is no ACME
-// certificate for the public host or it is due for renewal.
+// certificate for the public host, another directory issued it, or it is
+// due for renewal.
 func (m *Manager) dueForOrder(s Settings, now time.Time) bool {
 	if s.Source != SourceACME {
 		return false
 	}
 	b := m.bundles[SourceACME]
 	if b == nil || !b.Covers(s.PublicHost) || b.TLS.Leaf.NotAfter.Before(now) {
+		return true
+	}
+	if m.acme.Directory != "" && m.acme.Directory != s.ACMEDirectory {
 		return true
 	}
 	return !RenewAt(b.Info).After(now)
@@ -228,6 +232,7 @@ func (m *Manager) finishOrder(ctx context.Context, s Settings, b *Bundle, err er
 		m.acme.RateLimited = false
 		m.acme.LastSuccessAt = now
 		m.acme.NotBefore = time.Time{}
+		m.acme.Directory = s.ACMEDirectory
 		m.stamps[SourceACME] = fileStamp{}
 	}
 	m.saveACMEState()

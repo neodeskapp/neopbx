@@ -342,17 +342,45 @@ func Validate(cfg Config) error {
 		c.add("inbound_fallback.ring_seconds", "must be 0 to 600")
 	}
 
+	scopes := map[string]bool{}
+	for i, s := range cfg.SubscribeScopes {
+		f := fmt.Sprintf("subscribe_scopes[%d]", i)
+		if !reID.MatchString(s.ID) {
+			c.add(f+".id", "must be 1 to 40 lowercase letters and digits")
+		} else if scopes[s.ID] {
+			c.add(f+".id", "%q is used twice", s.ID)
+		}
+		scopes[s.ID] = true
+		seen := map[string]bool{}
+		for j, d := range s.Departments {
+			if !reID.MatchString(d) {
+				c.add(fmt.Sprintf("%s.departments[%d]", f, j), "must be 1 to 40 lowercase letters and digits")
+			} else if seen[d] {
+				c.add(fmt.Sprintf("%s.departments[%d]", f, j), "%q is listed twice", d)
+			}
+			seen[d] = true
+		}
+	}
+	for i, d := range cfg.Devices {
+		if d.SubscribeScope != "" && !scopes[d.SubscribeScope] {
+			c.add(fmt.Sprintf("devices[%d].subscribe_scope", i), "no subscribe scope %q", d.SubscribeScope)
+		}
+	}
+
 	hints := map[string]bool{}
 	for i, h := range cfg.Hints {
 		f := fmt.Sprintf("hints[%d]", i)
+		if h.Department != "" && !reID.MatchString(h.Department) {
+			c.add(f+".department", "must be 1 to 40 lowercase letters and digits")
+		}
 		if !reExtension.MatchString(h.Extension) {
 			c.add(f+".extension", "must be 1 to 20 digits")
 		} else if hints[h.Extension] {
 			c.add(f+".extension", "%q has two hints", h.Extension)
 		}
 		hints[h.Extension] = true
-		if len(h.DeviceIDs) == 0 {
-			c.add(f+".device_ids", "needs at least one device")
+		if len(h.DeviceIDs) == 0 && !h.CustomState {
+			c.add(f+".device_ids", "needs at least one device or the custom state")
 		} else if len(h.DeviceIDs) > MaxRingDevices {
 			c.add(f+".device_ids", "follows at most %d devices", MaxRingDevices)
 		}

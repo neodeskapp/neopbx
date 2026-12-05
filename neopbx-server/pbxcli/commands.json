@@ -109,6 +109,10 @@
       "summary": "The call journal, the calls up now, and making, holding, transferring, merging and ending calls."
     },
     {
+      "name": "presence",
+      "summary": "BLF and presence: what extensions are doing right now."
+    },
+    {
       "name": "office-hours",
       "summary": "Office hours: weekly hours, breaks, holidays and public holiday sets, opened or closed by hand."
     },
@@ -660,6 +664,49 @@
       "examples": [
         "neopbx departments member-remove 2 15 --yes"
       ]
+    },
+    {
+      "name": "departments presence",
+      "summary": "Show who may pick up a department's calls and who else sees its presence.",
+      "route": "GET /api/departments/{id}/presence",
+      "permission": "department.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the department's id, from neopbx departments list"
+        }
+      ],
+      "examples": ["neopbx departments presence 2"]
+    },
+    {
+      "name": "departments set-presence",
+      "summary": "Change a department's presence rules. Give only what changes.",
+      "route": "PATCH /api/departments/{id}/presence",
+      "permission": "department.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the department's id, from neopbx departments list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "pickup",
+          "in": "body",
+          "type": "string",
+          "help": "who may pick up its calls",
+          "enum": ["department", "permission"]
+        },
+        {
+          "name": "shared-with",
+          "in": "body",
+          "type": "list",
+          "help": "ids of the departments that also see its presence",
+          "field": "shared_with"
+        }
+      ],
+      "changes_access": true,
+      "examples": ["neopbx departments set-presence 2 --pickup permission", "neopbx departments set-presence 2 --shared-with 3,4"]
     },
     {
       "name": "notifications list",
@@ -4583,6 +4630,67 @@
       ]
     },
     {
+      "name": "devices keys",
+      "summary": "Show a device's programmable keys in order.",
+      "route": "GET /api/devices/{id}/keys",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the device's id, from neopbx devices list"
+        }
+      ],
+      "rows": "keys",
+      "columns": ["position", "kind", "label", "number", "value", "line"],
+      "examples": ["neopbx devices keys 9"]
+    },
+    {
+      "name": "devices set-keys",
+      "summary": "Replace a device's programmable keys.",
+      "description": "The list replaces every key and its order sets the positions. BLF and intercom keys may only show extensions the device's person may see.",
+      "route": "PUT /api/devices/{id}/keys",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the device's id, from neopbx devices list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "keys",
+          "in": "body",
+          "type": "json",
+          "required": true,
+          "help": "the keys as a JSON list: [{\"kind\":\"blf\",\"extension_id\":\"5\",\"label\":\"Ben\"},{\"kind\":\"speed_dial\",\"value\":\"+493023125000\"}]"
+        }
+      ],
+      "examples": ["neopbx devices set-keys 9 --keys '[{\"kind\":\"line\"},{\"kind\":\"blf\",\"extension_id\":\"5\"}]'"]
+    },
+    {
+      "name": "devices key-targets",
+      "summary": "List the extensions a device's keys may show.",
+      "route": "GET /api/devices/{id}/keys/targets",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the device's id, from neopbx devices list"
+        }
+      ],
+      "list": true,
+      "columns": ["extension_id", "number", "name", "department_id"],
+      "flags": [
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "part of the number or the name"
+        }
+      ],
+      "examples": ["neopbx devices key-targets 9 --search ben"]
+    },
+    {
       "name": "numbers list",
       "summary": "List the taken internal numbers and what owns them.",
       "route": "GET /api/numbers",
@@ -6049,6 +6157,43 @@
       "examples": [
         "neopbx calls hangup 3f2a9c1e0b7d4a55 --yes"
       ]
+    },
+    {
+      "name": "presence list",
+      "summary": "List what the extensions you may see are doing.",
+      "route": "GET /api/presence",
+      "permission": "",
+      "list": true,
+      "columns": ["number", "name", "status", "line", "ringing", "devices_online"],
+      "flags": [
+        {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "help": "only this department's",
+          "field": "department_id"
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "part of the number or the name"
+        }
+      ],
+      "examples": ["neopbx presence list", "neopbx presence list --search 20 --value number --value line"]
+    },
+    {
+      "name": "presence show",
+      "summary": "Show what one extension is doing.",
+      "route": "GET /api/presence/{extension_id}",
+      "permission": "",
+      "args": [
+        {
+          "name": "extension_id",
+          "help": "the extension's id, from neopbx extensions list"
+        }
+      ],
+      "examples": ["neopbx presence show 5"]
     },
     {
       "name": "calls hold",

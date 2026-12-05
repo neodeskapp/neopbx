@@ -89,6 +89,16 @@ type Device struct {
 	// its endpoint and its phone speak only TLS and RTP/SAVP. Asterisk
 	// then gets a TLS listener on 5061 with a certificate for the test.
 	SRTP bool
+	// SubscribeDepartments, with Setup.Presence, are the departments whose
+	// hints the device may subscribe to (its subscribe scope). Empty
+	// means the extension's own department.
+	SubscribeDepartments []string
+	// Mailbox gives the device the message lamp of its extension's
+	// mailbox (<extension>@neopbx).
+	Mailbox bool
+	// UserAgent is the User-Agent the device's phone sends; empty means
+	// the farm's.
+	UserAgent string
 }
 
 // tlsPaths are where the test's certificate goes in the container.
@@ -119,6 +129,15 @@ type Setup struct {
 	// PhoneTimeout is how long the contexts from Context last; zero means
 	// 15 seconds.
 	PhoneTimeout time.Duration
+	// Presence writes the hints as the server's presence part does: one
+	// per extension in a context of its department
+	// (Extension.DepartmentID), with the custom state
+	// Stasis:ext-<extension> and CustomPresence, also for extensions
+	// without devices; and every device subscribes in its own scope
+	// (Device.SubscribeDepartments).
+	Presence bool
+	// Pickup sets the engine's pickup codes.
+	Pickup engine.Pickup
 	// Resolve answers numbers before the directory does, for destinations
 	// a test brings along with its Route.
 	Resolve func(number string) (engine.Destination, bool)
@@ -463,7 +482,7 @@ var astCodec = map[phonefarm.Codec]string{phonefarm.PCMU: "ulaw", phonefarm.PCMA
 
 // phone makes the farm phone of a device.
 func (p *PBX) phone(u Extension, d Device) *phonefarm.Phone {
-	opts := []phonefarm.PhoneOption{phonefarm.Password(p.devicePassword(d.ID)), phonefarm.DisplayName(u.Name)}
+	opts := []phonefarm.PhoneOption{phonefarm.Password(p.devicePassword(d.ID)), phonefarm.DisplayName(u.Name), phonefarm.UserAgent(d.UserAgent)}
 	if len(d.Codecs) > 0 {
 		opts = append(opts, phonefarm.Codecs(d.Codecs...))
 	}
@@ -501,6 +520,9 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 			OutboundCalls: u.OutboundCalls})
 		var hint astconf.Hint
 		hint.Extension = u.Number
+		if s.Presence {
+			hint.Department, hint.CustomState, hint.Presence = u.DepartmentID, true, true
+		}
 		for _, d := range u.Devices {
 			if seen[d.ID] {
 				return cfg, fmt.Errorf("calls: device %s is there twice", d.ID)
@@ -508,7 +530,19 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 			seen[d.ID] = true
 			p.devices[d.ID] = d
 			p.Directory.AddDevice(engine.Device{ID: d.ID, ExtensionID: u.ID, Name: u.Name, EmergencyCallerID: d.EmergencyCallerID})
-			cfg.Devices = append(cfg.Devices, p.deviceConfig(u, d))
+			ad := p.deviceConfig(u, d)
+			if d.Mailbox {
+				ad.Mailbox = u.Number + "@" + astconf.MailboxContext
+			}
+			if s.Presence {
+				deps := d.SubscribeDepartments
+				if len(deps) == 0 {
+					deps = []string{u.DepartmentID}
+				}
+				ad.SubscribeScope = "s" + d.ID
+				cfg.SubscribeScopes = append(cfg.SubscribeScopes, astconf.SubscribeScope{ID: ad.SubscribeScope, Departments: deps})
+			}
+			cfg.Devices = append(cfg.Devices, ad)
 			hint.DeviceIDs = append(hint.DeviceIDs, d.ID)
 			if d.SRTP {
 				cfg.System.TLS.Enabled = true
@@ -517,7 +551,7 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 				cfg.System.TLSCAFile = tlsCertPath
 			}
 		}
-		if len(hint.DeviceIDs) > 0 {
+		if len(hint.DeviceIDs) > 0 || hint.CustomState {
 			cfg.Hints = append(cfg.Hints, hint)
 		}
 	}
@@ -595,6 +629,19 @@ func CheckTrunkHosts(cfg astconf.Config, allowed []string) error {
 	return nil
 }
 
+// ARI returns the ARI client of the running engine, for tests that set
+// device states, presence and mailboxes as the server does. It fails the
+// test while the engine is stopped.
+func (p *PBX) ARI() *ari.Client {
+	p.t.Helper()
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.run == nil {
+		p.t.Fatal("calls: the engine is stopped")
+	}
+	return p.run.client
+}
+
 // StartEngine starts the call engine and its ARI connection and waits until
 // the engine is connected.
 func (p *PBX) StartEngine() {
@@ -641,6 +688,7 @@ func (p *PBX) StartEngine() {
 		Sink:        p.live,
 		Logger:      logger,
 		RingTimeout: p.setup.RingTimeout,
+		Pickup:      p.setup.Pickup,
 		NewID:       func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
 	}
 	if p.setup.Engine != nil {

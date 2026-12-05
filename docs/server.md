@@ -53,6 +53,7 @@ migration, a setting or an environment variable.
 | `schedules`, `console/routes/officehours` | Office hours: schedules, public holiday sets as data, the override and its feature codes ([office-hours.md](office-hours.md)) |
 | `ivr`, `console/routes/ivrmenus` | The digital receptionist: IVR menus, their recordings and the engine application ([ivr.md](ivr.md)) |
 | `numbering` | Number plans per country as data: E.164 conversions, emergency numbers, refused ranges ([calling.md](calling.md)) |
+| `presence`, `console/routes/presence` | BLF and presence: what each extension is doing, who may see whom, hints and subscribe scopes, pickup rules, device keys, message lamps ([presence.md](presence.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
 

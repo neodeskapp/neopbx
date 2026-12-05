@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 480 |
-| done | 0 |
+| planned | 479 |
+| done | 1 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -23,7 +23,7 @@ it names exist and pass.
 | 0 | Foundation | 20 | 0 |
 | 1 | Core calling | 78 | 0 |
 | 2 | Web caller | 22 | 0 |
-| 3 | Groups and call centre | 73 | 0 |
+| 3 | Groups and call centre | 73 | 1 |
 | 4 | Voicemail, recording, fax | 31 | 0 |
 | 5 | Desk phones | 34 | 0 |
 | 6 | Reports and logs | 29 | 0 |
@@ -47,7 +47,7 @@ it names exist and pass.
 | EXT-03 | Assigned DIDs per user | planned | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices` | DIDs point at extensions through typed destinations; console page to come. |
 | EXT-04 | Outbound caller ID per user | planned | 1 | `go:TestOutboundCallPresentsTheCallerIDInTheTrunksFormat` | Presented when it is one of the trunk's DIDs, else the trunk's main number; console page to come. |
 | EXT-05 | User picks outbound number | planned | 1 |  |  |
-| EXT-06 | Statuses (profiles) | planned | 1 |  |  |
+| EXT-06 | Statuses (profiles) | planned | 1 |  | Presence reads statuses through presence.Statuses and pushes dnd and away to phones; the statuses are the status part's. |
 | EXT-07 | Custom status message | planned | 1 |  |  |
 | EXT-08 | Temporary status | planned | 1 |  |  |
 | EXT-09 | Forwarding rules per status | planned | 1 |  |  |
@@ -70,7 +70,7 @@ it names exist and pass.
 | EXT-26 | Recording rights per user | planned | 4 |  |  |
 | EXT-27 | Recording protection | planned | 4 |  |  |
 | EXT-28 | Per-user transcription | planned | 10 |  |  |
-| EXT-29 | View rights per user | planned | 3 |  |  |
+| EXT-29 | View rights per user | planned | 3 | `go:TestAnExtensionSeesItsDepartmentThePublishedAndTheSharedOnes` | Presence visibility follows presence.view, published departments and per-department shares. |
 | EXT-30 | Hide in phonebook | planned | 2 |  |  |
 | EXT-31 | Enable/disable extension | planned | 1 |  |  |
 | EXT-32 | SRTP mode per extension | planned | 1 |  |  |
@@ -94,7 +94,7 @@ it names exist and pass.
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
 | ROLE-01 | Departments | planned | 0 |  |  |
-| ROLE-02 | Publish department to all | planned | 0 |  |  |
+| ROLE-02 | Publish department to all | planned | 0 | `go:TestMultiCompanyModeKeepsEveryCompanyToItself` | Published departments and presence shares decide BLF subscriptions and the presence API. |
 | ROLE-03 | Department call routing | planned | 3 |  |  |
 | ROLE-04 | Role: User | planned | 0 |  |  |
 | ROLE-05 | Role: Receptionist | planned | 0 |  |  |
@@ -133,9 +133,9 @@ it names exist and pass.
 | PHN-19 | Phone logo | planned | 5 |  |  |
 | PHN-20 | Directory refresh interval | planned | 5 |  |  |
 | PHN-21 | Queue ringtones | planned | 5 |  |  |
-| PHN-22 | DND key remap | planned | 5 |  |  |
-| PHN-23 | BLF keys | planned | 5 | `go:TestAChangeOfModelChangesTheFiles` | Line, BLF, speed dial, DTMF, intercom, voicemail and park keys, expansion modules. |
-| PHN-24 | Default BLF transfer method | planned | 5 |  |  |
+| PHN-22 | DND key remap | planned | 5 |  | Not built yet: needs the status part; status keys (kind status) exist. |
+| PHN-23 | BLF keys | planned | 5 | `e2e:adds a BLF key, moves it up and removes it again`<br>`go:TestAChangeOfModelChangesTheFiles`<br>`go:TestDeviceKeysBelongToTheirPersonAndShowOnlyWhatTheyMaySee`<br>`go:TestKeysAreCheckedNumberedAndKeptInOrder` | Line, BLF, speed dial, DTMF, intercom, voicemail and park keys, expansion modules. Keys per device in the store, API, CLI and console; provisioning still renders its own keys. |
+| PHN-24 | Default BLF transfer method | planned | 5 |  | Not built yet: the key data has no transfer method; provisioning adds it with the phone templates. |
 | PHN-25 | Hot desking phones | planned | 5 |  |  |
 | PHN-26 | Hot desking admin | planned | 5 |  |  |
 | PHN-27 | DECT | planned | 5 |  |  |
@@ -176,7 +176,7 @@ it names exist and pass.
 | TRK-21 | WhatsApp voice trunk | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
 | TRK-22 | VoIP gateways | planned | 5 |  |  |
 | TRK-23 | Bridges between two servers | planned | 1 |  |  |
-| TRK-24 | Presence over bridges | planned | 1 |  |  |
+| TRK-24 | Presence over bridges | planned | 1 |  | Not built: presence stays on one server until bridges exist. |
 | TRK-25 | Inbound DID routing | planned | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices`<br>`go:TestDIDCallFromTheSimulatorRingsTheExtension`<br>`go:TestATrunkCannotReachTheDIDOfAnotherTrunk` | DIDs to typed destinations in the engine, only through their own trunk; console page to come. |
 | TRK-26 | Inbound rules with hours | planned | 3 |  |  |
 | TRK-27 | Caller ID rules | planned | 1 | `go:TestInboundRulesPickByTheCallersNumber` | Inbound rules by caller pattern per DID; office hours in phase 3. |
@@ -211,7 +211,7 @@ it names exist and pass.
 | CALL-09 | Park auto-pickup | planned | 3 |  |  |
 | CALL-10 | Parking MOH per department | planned | 3 |  |  |
 | CALL-11 | Max parked calls | planned | 3 |  |  |
-| CALL-12 | Directed and group pickup | planned | 3 |  |  |
+| CALL-12 | Directed and group pickup | done | 3 | `go:TestDirectedPickupTakesTheCallThatRingsAtTheExtension`<br>`go:TestGroupPickupTakesTheCallThatRangLongest`<br>`go:TestDirectedPickupAcrossDepartmentsIsRefused`<br>`go:TestPickupFollowsTheDepartmentsRuleAndCallControl`<br>`go:TestDirectedPickupFromABLFKeyConnectsTheCaller`<br>`go:TestGroupPickupByCodeConnectsTheCaller`<br>`go:TestPickupFromAnotherDepartmentIsRefused`<br>`web:saves the pickup rule, and the shares only when they changed`<br>`e2e:Support’s pickup rule changes and goes back, and axe finds nothing` | *20*&lt;ext> and *20* in the engine; who may pick up is a rule per department (presence.md). |
 | CALL-13 | Intercom | planned | 3 |  |  |
 | CALL-14 | Paging group | planned | 3 |  |  |
 | CALL-15 | Multicast paging | planned | 3 |  |  |
@@ -326,7 +326,7 @@ it names exist and pass.
 | VM-09 | Minimum length | planned | 4 |  |  |
 | VM-10 | Quota and cleanup | planned | 4 |  |  |
 | VM-11 | Remote storage | planned | 4 |  |  |
-| VM-12 | MWI | planned | 4 |  |  |
+| VM-12 | MWI | planned | 4 | `go:TestTheMessageLampFollowsTheMailbox`<br>`go:TestSetMessagesSetsTheMailboxOfTheExtension` | Lamp plumbing done (presence.Mailboxes, SetMessages); the voicemail part feeds it. |
 | VM-13 | Voicemail transcription | planned | 10 |  |  |
 | VM-14 | Shared voicemail | planned | 4 |  |  |
 | VM-15 | Self-identification name | planned | 4 |  |  |
@@ -349,11 +349,11 @@ it names exist and pass.
 | CLI-01 | Web caller | planned | 2 | `e2e:the browser calls a phone and both hear each other`<br>`e2e:a phone calls the browser and both hear each other`<br>`go:TestTheSIPSocketFollowsTheSession`<br>`e2e:two tabs: only one registers and rings, the other takes over when it closes`<br>`go:TestWebCredentialsExpireAndAreRenewed` | The softphone core, the SIP socket and the browser call tests are built; the pages come next. |
 | CLI-02 | Install the web caller as an app | planned | 2 |  |  |
 | CLI-03 | Login | planned | 2 |  |  |
-| CLI-04 | Team view | planned | 2 |  |  |
+| CLI-04 | Team view | planned | 2 |  | GET /api/presence and the presence_changed event are the feed for the team view. |
 | CLI-05 | Dialer | planned | 2 |  |  |
 | CLI-06 | In-call actions | planned | 2 | `e2e:the browser holds and resumes, and so does the phone`<br>`e2e:keys go both ways: RFC 4733 from the browser, tones from the phone`<br>`e2e:mute sends silence`<br>`web:a blind transfer refers the call and ends it as transferred` | Hold, switch, mute, keys and transfers are in the softphone core; the call controls page comes next. |
 | CLI-07 | Pop-out dialer | planned | 2 |  |  |
-| CLI-08 | BLF panel | planned | 2 |  |  |
+| CLI-08 | BLF panel | planned | 2 |  | GET /api/presence and the presence_changed event are the feed for the web caller's BLF panel. |
 | CLI-09 | Call history | planned | 2 |  |  |
 | CLI-10 | Contacts view | planned | 2 |  |  |
 | CLI-11 | Recordings view | planned | 4 |  |  |
@@ -592,7 +592,7 @@ it names exist and pass.
 | SYS-28 | Logging | planned | 7 |  |  |
 | SYS-29 | Remote syslog | planned | 7 |  |  |
 | SYS-30 | Scheduler | planned | 7 |  |  |
-| SYS-31 | General options | planned | 7 |  |  |
+| SYS-31 | General options | planned | 7 |  | Limit call pickup: the pickup rule per department (presence.md). |
 | SYS-32 | Templates admin | planned | 7 |  |  |
 | SYS-33 | Licence page | planned | 7 |  | An about page with version and licence; there is no licence key. |
 | SYS-34 | Configuration at install | planned | 7 |  |  |

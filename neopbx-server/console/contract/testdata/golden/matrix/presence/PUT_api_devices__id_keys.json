@@ -1,8 +1,9 @@
 {
- "id": "HEAD /api/tokens/current",
+ "id": "PUT /api/devices/{id}/keys",
  "request": {
-  "method": "HEAD",
-  "path": "/api/tokens/current"
+  "method": "PUT",
+  "path": "/api/devices/999999999/keys",
+  "body": {}
  },
  "answers": [
   {
@@ -27,7 +28,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -57,7 +63,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "device_not_found",
+     "error": "This device does not exist.",
+     "success": false
+    }
    }
   }
  ]

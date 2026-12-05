@@ -135,7 +135,7 @@ case "$cmd" in
             fi
             # No sound packs: every stack hears the same, whatever the
             # machine has installed
-            if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_SOUND_PACKS_DIR='; then
+            if grep -q '^#\? *NEOPBX_SOUND_PACKS_DIR=' <<<"$template"; then
                 echo "NEOPBX_SOUND_PACKS_DIR=$dir/sound-packs"
             fi
         } >"$dir/env"

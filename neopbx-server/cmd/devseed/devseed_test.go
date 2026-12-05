@@ -218,6 +218,14 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 		if err := db.QueryRow(ctx, `SELECT destination_kind FROM dids WHERE number = '+493023125000'`).Scan(&kind); err != nil || kind != "ivr_menu" {
 			t.Errorf("the main number goes to %q (%v)", kind, err)
 		}
+		// BLF keys on two desk phones and the presence rules.
+		var keys, blf, shares int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*), COALESCE(SUM(CASE WHEN kind = 'blf' AND extension_id IS NOT NULL THEN 1 ELSE 0 END), 0) FROM device_keys`).Scan(&keys, &blf); err != nil || keys != 15 || blf != 5 {
+			t.Errorf("%d keys, %d with a BLF target; want 15 and 5 (%v)", keys, blf, err)
+		}
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM presence_shares`).Scan(&shares); err != nil || shares != 1 {
+			t.Errorf("%d presence shares, want 1 (%v)", shares, err)
+		}
 
 		if err := seed(ctx, db, testSecret, dir, &bytes.Buffer{}); !errors.Is(err, ErrSeeded) {
 			t.Errorf("a second seed: %v", err)

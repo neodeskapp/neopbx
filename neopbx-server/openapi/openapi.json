@@ -127,6 +127,7 @@
       "x-displayName": "Calls",
       "description": "The call journal, the live calls and call control: make a call for an extension, hold, resume, transfer, merge and end calls."
     },
+    {"name": "presence", "x-displayName": "BLF and presence", "description": "What every extension is doing, the programmable keys of devices, and who may see and pick up whose calls."},
     {"name": "office_hours", "x-displayName": "Office hours", "description": "Schedules with weekly hours, breaks, holidays and public holiday sets, which DIDs, inbound rules and IVR menus follow, and the override that opens or closes them by hand."},
     {"name": "ivr", "x-displayName": "IVR menus", "description": "The digital receptionist: menus with a number, greetings per language, what each key does, direct dialling, timeouts and office hours."}
   ],
@@ -9896,6 +9897,611 @@
         }
       }
     },
+    "/api/presence": {
+      "get": {
+        "operationId": "listPresence",
+        "tags": [
+          "presence"
+        ],
+        "summary": "List the presence of extensions",
+        "description": "By number: the extensions of one's departments, of those presence.view reaches, and outside multi-company mode of the published departments and those shared with one's departments.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department's."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the number or the name."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PresenceEntryPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/presence/{extension_id}": {
+      "get": {
+        "operationId": "getPresence",
+        "tags": [
+          "presence"
+        ],
+        "summary": "Read the presence of an extension",
+        "description": "An extension one may not see answers 404.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "extension_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The extension's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PresenceEntry"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/devices/{id}/keys": {
+      "get": {
+        "operationId": "getDeviceKeys",
+        "tags": [
+          "presence"
+        ],
+        "summary": "List a device's keys",
+        "description": "In order. The device's own person reads them without a permission; others need device.view in its department.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The device's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DeviceKeys"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "setDeviceKeys",
+        "tags": [
+          "presence"
+        ],
+        "summary": "Replace a device's keys",
+        "description": "The list replaces every key; positions follow the order. blf and intercom keys may only show extensions the device's person may see (key_target_hidden). The device's own person changes them without a permission; others need device.edit.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The device's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "keys"
+                ],
+                "properties": {
+                  "keys": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "extension_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "value": {
+                          "type": "string"
+                        },
+                        "line": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DeviceKeys"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/devices/{id}/keys/targets": {
+      "get": {
+        "operationId": "listKeyTargets",
+        "tags": [
+          "presence"
+        ],
+        "summary": "List the extensions a device's keys may show",
+        "description": "The extensions the device's person may see, by number.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The device's id."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the number or the name."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/KeyTargetPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/departments/{id}/presence": {
+      "get": {
+        "operationId": "getDepartmentPresence",
+        "tags": [
+          "presence"
+        ],
+        "summary": "Read a department's presence rules",
+        "description": "Who may pick up its calls, and which departments also see its presence.",
+        "x-permission": "department.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The department's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PresenceRules"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateDepartmentPresence",
+        "tags": [
+          "presence"
+        ],
+        "summary": "Change a department's presence rules",
+        "description": "Shares are refused in multi-company mode (presence_share_multi_company).",
+        "x-permission": "department.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The department's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [],
+                "properties": {
+                  "pickup": {
+                    "type": "string",
+                    "description": "department or permission."
+                  },
+                  "shared_with": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PresenceRules"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/numbers": {
       "get": {
         "operationId": "listNumbers",
@@ -18629,6 +19235,271 @@
           }
         },
         "description": "A device with its SIP password."
+      },
+      "PresenceEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "extension_id",
+          "number",
+          "name",
+          "department_id",
+          "status",
+          "status_message",
+          "line",
+          "ringing",
+          "devices_online",
+          "changed_at"
+        ],
+        "description": "What an extension is doing now.",
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "status": {
+            "type": "string",
+            "description": "available, away, dnd, or the name of another status the person set."
+          },
+          "status_message": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string",
+            "enum": [
+              "offline",
+              "idle",
+              "ringing",
+              "calling",
+              "in_call",
+              "on_hold"
+            ],
+            "description": "offline: no device registered; ringing: a call rings there; calling: its own call rings elsewhere; on_hold: it holds its call."
+          },
+          "ringing": {
+            "type": "boolean",
+            "description": "A call rings at the extension now, also during another call."
+          },
+          "devices_online": {
+            "type": "integer"
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the line or the status last changed, or when the server started; RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "PresenceEntryPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PresenceEntry"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "DeviceKey": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "position",
+          "kind",
+          "label",
+          "extension_id",
+          "number",
+          "name",
+          "value",
+          "line"
+        ],
+        "description": "One programmable key of a device.",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "description": "From 1: the phone's own keys first, then its expansion modules."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "blf",
+              "speed_dial",
+              "line",
+              "intercom",
+              "park",
+              "queue_login",
+              "status",
+              "voicemail",
+              "dtmf",
+              "none"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "extension_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The target of blf and intercom keys; null when it was deleted."
+          },
+          "number": {
+            "type": "string",
+            "description": "The target extension's number."
+          },
+          "name": {
+            "type": "string",
+            "description": "The target extension's name."
+          },
+          "value": {
+            "type": "string",
+            "description": "A number or dial code (speed_dial), tones (dtmf), a park slot, a queue number or a status."
+          },
+          "line": {
+            "type": "integer"
+          }
+        }
+      },
+      "DeviceKeys": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "device_id",
+          "device_name",
+          "device_kind",
+          "extension_id",
+          "extension_number",
+          "extension_name",
+          "can_edit",
+          "max_keys",
+          "keys"
+        ],
+        "description": "A device's keys, with what the console shows about the device.",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "device_name": {
+            "type": "string"
+          },
+          "device_kind": {
+            "type": "string"
+          },
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "extension_number": {
+            "type": "string"
+          },
+          "extension_name": {
+            "type": "string"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "description": "The request may change the keys: its own device, or device.edit in its department."
+          },
+          "max_keys": {
+            "type": "integer"
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceKey"
+            }
+          }
+        }
+      },
+      "KeyTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "extension_id",
+          "number",
+          "name",
+          "department_id"
+        ],
+        "description": "An extension a key of the device may show.",
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          }
+        }
+      },
+      "KeyTargetPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/KeyTarget"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "PresenceRules": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "department_id",
+          "pickup",
+          "shared_with"
+        ],
+        "properties": {
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "pickup": {
+            "type": "string",
+            "enum": [
+              "department",
+              "permission"
+            ],
+            "description": "department: every extension of the department and people with call.control there may pick up its calls; permission: only people with call.control."
+          },
+          "shared_with": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Departments whose people also see this department's presence. Always empty in multi-company mode."
+          }
+        }
       },
       "NumberEntry": {
         "type": "object",

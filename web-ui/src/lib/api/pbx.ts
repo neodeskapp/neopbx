@@ -54,7 +54,9 @@ export const PBXStatus = v.object({
 		})
 	),
 	registered_devices: v.number(),
-	active_calls: v.number()
+	active_calls: v.number(),
+	/** The failsafe's first emergency trunk, and whether it can send the emergency caller ID */
+	emergency: v.nullable(v.object({ trunk_id: v.nullable(v.string()), carries_caller_id: v.boolean() }))
 });
 export type PBXStatus = v.InferOutput<typeof PBXStatus>;
 
