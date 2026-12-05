@@ -291,6 +291,12 @@ type Device struct {
 	// ICE turns on ICE for a SIP device that is no web caller, such as a
 	// softphone that offers ICE candidates. WebRTC devices always use it.
 	ICE bool
+	// EmergencyOnly puts the device into the failsafe's context: it can
+	// call emergency numbers and nothing else, and the call engine does not
+	// ring it. A device that cannot meet the security its settings require
+	// (TLS required, but it registers over UDP) gets this instead of being
+	// left out, so it can always reach the emergency services.
+	EmergencyOnly bool
 	// WebRTC turns on everything a browser needs: ICE, DTLS-SRTP, AVPF
 	// and RTCP multiplexing.
 	WebRTC bool

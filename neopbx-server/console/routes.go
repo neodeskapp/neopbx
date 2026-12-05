@@ -8,6 +8,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/branding"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/backups"
+	bridgeroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/bridges"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/certificates"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/departments"
@@ -15,6 +16,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/languages"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/mailsettings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/me"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/mediasettings"
+	musicroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/music"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/prompts"
@@ -50,6 +53,9 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service)
 	users.Register(d, a)
 	departments.Register(d, a)
 	calling.Register(d, a)
+	bridgeroutes.Register(d, a)
+	mediasettings.Register(d, a)
+	musicroutes.Register(d, a)
 	presence.Register(d, a)
 	roles.Register(d, a)
 	tokens.Register(d, a)

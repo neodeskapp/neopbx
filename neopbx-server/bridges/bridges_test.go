@@ -1,0 +1,265 @@
+package bridges
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+)
+
+const testSecret = "test-only-server-secret-of-some-length"
+
+type fixture struct {
+	t   *testing.T
+	db  *store.DB
+	s   *calling.Store
+	ctx context.Context
+}
+
+func newFixture(t *testing.T, db *store.DB) *fixture {
+	t.Helper()
+	ctx := context.Background()
+	if _, err := db.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	s, err := calling.New(db, testSecret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &fixture{t: t, db: db, s: s, ctx: ctx}
+}
+
+func (f *fixture) create(b Bridge, password string) (int64, error) {
+	var id int64
+	err := f.db.InTx(f.ctx, func(tx *store.Tx) error {
+		var err error
+		id, err = Create(f.ctx, tx, f.s, b, password)
+		return err
+	})
+	return id, err
+}
+
+func (f *fixture) mustCreate(b Bridge, password string) Bridge {
+	f.t.Helper()
+	id, err := f.create(b, password)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	got, err := Get(f.ctx, f.db, id)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return got
+}
+
+func (f *fixture) extension(number string) error {
+	dept, err := access.DefaultDepartment(f.ctx, f.db)
+	if err != nil {
+		return err
+	}
+	return f.db.InTx(f.ctx, func(tx *store.Tx) error {
+		_, err := f.s.CreateExtension(f.ctx, tx, calling.Extension{Number: number, Name: "Ext " + number, DepartmentID: dept, Enabled: true})
+		return err
+	})
+}
+
+func berlin() Bridge {
+	return Bridge{Name: "Berlin office", Mode: ModeAccept, Prefix: "8", Exposed: "200-299", Enabled: true, Inbound: true, Outbound: true}
+}
+
+func TestPairingTwoServersInTwoSteps(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		a := newFixture(t, db)
+		master := a.mustCreate(berlin(), "")
+		if master.Mode != ModeAccept || master.Username != "trk-b"+itoa(master.ID) || !master.HasPassword {
+			t.Fatalf("master %+v", master)
+		}
+		idA, err := ServerID(a.ctx, a.db)
+		if err != nil {
+			t.Fatal(err)
+		}
+		code, err := MakeCode(a.s, master, Address{Host: "pbx-a.example.net", SIPPort: 5060, TLSPort: 5061}, idA)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The other server reads the code into a bridge that registers
+		// here with the master's endpoint name and password.
+		c, err := DecodeCode(code)
+		if err != nil {
+			t.Fatal(err)
+		}
+		slave, password, err := FromCode(c, "otherserver1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		pw, _ := Password(a.s, master)
+		if slave.Mode != ModeRegister || slave.Host != "pbx-a.example.net" || slave.Port != 5060 || slave.Username != master.Username ||
+			password != pw || slave.PeerServerID != idA || slave.PeerName != "Berlin office" {
+			t.Fatalf("slave %+v %q", slave, password)
+		}
+		// A server does not pair with its own code.
+		if _, _, err := FromCode(c, idA); !errors.Is(err, ErrOwnCode) {
+			t.Fatalf("own code: %v", err)
+		}
+		// The two Asterisk trunks fit together: the slave registers with
+		// the master's user and sends it in From.
+		at := TrunkConfig(master, pw)
+		st := TrunkConfig(slave, password)
+		if at.Mode != astconf.TrunkPeer || at.Password != pw || st.Mode != astconf.TrunkRegister || st.Username != astconf.TrunkEndpoint(at.ID) ||
+			st.FromUser != st.Username || st.Password != pw {
+			t.Fatalf("trunks %+v / %+v", at, st)
+		}
+	})
+}
+
+func TestPairingCodeRefusesWhatDoesNotRead(t *testing.T) {
+	good := Code{Mode: ModeRegister, Name: "A", Host: "pbx-a.example.net", Port: 5060, Transport: "udp", Username: "trk-b1",
+		Password: "0123456789abcdef0123", ServerID: "abc123"}
+	if _, err := DecodeCode(good.Encode()); err != nil {
+		t.Fatalf("good code: %v", err)
+	}
+	for name, edit := range map[string]func(*Code){
+		"loopback host":     func(c *Code) { c.Host = "127.0.0.1" },
+		"host with a space": func(c *Code) { c.Host = "pbx a" },
+		"short password":    func(c *Code) { c.Password = "short" },
+		"semicolon":         func(c *Code) { c.Password = "0123456789abcdef;x" },
+		"accept mode":       func(c *Code) { c.Mode = ModeAccept },
+		"server id":         func(c *Code) { c.ServerID = "ABC" },
+		"transport":         func(c *Code) { c.Transport = "ws" },
+	} {
+		c := good
+		edit(&c)
+		if _, err := DecodeCode(c.Encode()); !errors.Is(err, ErrCode) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	for _, bad := range []string{"", "npbx1-", "npbx1-!!!", "npbx2-" + strings.TrimPrefix(good.Encode(), codePrefix), "npbx1-" + "e30"} {
+		if _, err := DecodeCode(bad); !errors.Is(err, ErrCode) {
+			t.Errorf("%q: %v", bad, err)
+		}
+	}
+}
+
+func TestBridgePrefixAndNumbersStayApart(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		if err := f.extension("201"); err != nil {
+			t.Fatal(err)
+		}
+		b := berlin()
+		b.Prefix = "2"
+		if _, err := f.create(b, ""); !errors.Is(err, ErrPrefixNumber) {
+			t.Fatalf("prefix of an extension: %v", err)
+		}
+		f.mustCreate(berlin(), "")
+		// No extension may start with the prefix later, and no other
+		// bridge may take a prefix that overlaps.
+		if err := f.extension("801"); !errors.Is(err, ErrNumberIsPrefix) {
+			t.Fatalf("extension under the prefix: %v", err)
+		}
+		for _, p := range []string{"8", "81"} {
+			other := Bridge{Name: "Other " + p, Mode: ModeAddress, Host: "198.51.100.20", Prefix: p}
+			if _, err := f.create(other, ""); !errors.Is(err, ErrPrefixTaken) {
+				t.Fatalf("prefix %s: %v", p, err)
+			}
+		}
+		for _, p := range []string{"0", "00", "11"} {
+			other := Bridge{Name: "Other " + p, Mode: ModeAddress, Host: "198.51.100.20", Prefix: p}
+			if _, err := f.create(other, ""); err == nil {
+				t.Fatalf("prefix %s was taken", p)
+			}
+		}
+	})
+}
+
+func TestBridgeFieldsAreChecked(t *testing.T) {
+	f := newFixture(t, storetest.SQLite(t))
+	for name, tc := range map[string]struct {
+		edit func(*Bridge)
+		want error
+	}{
+		"no name":            {func(b *Bridge) { b.Name = "" }, ErrName},
+		"unknown mode":       {func(b *Bridge) { b.Mode = "listen" }, ErrMode},
+		"star prefix":        {func(b *Bridge) { b.Prefix = "*8" }, ErrPrefix},
+		"exposed backwards":  {func(b *Bridge) { b.Exposed = "299-200" }, ErrExposed},
+		"exposed words":      {func(b *Bridge) { b.Exposed = "sales" }, ErrExposed},
+		"srtp over udp":      {func(b *Bridge) { b.SRTP = SRTPRequired }, ErrSRTP},
+		"codec without code": {func(b *Bridge) { b.Codecs = []string{"g729"} }, ErrCodecs},
+		"limit":              {func(b *Bridge) { b.CallLimit = -1 }, ErrLimit},
+		"address without host": {func(b *Bridge) {
+			b.Mode = ModeAddress
+		}, ErrHost},
+		"register without password": {func(b *Bridge) {
+			b.Mode, b.Host, b.Username = ModeRegister, "pbx-a.example.net", "trk-b1"
+		}, ErrCode},
+	} {
+		b := berlin()
+		tc.edit(&b)
+		if _, err := f.create(b, ""); !errors.Is(err, tc.want) {
+			t.Errorf("%s: got %v, want %v", name, err, tc.want)
+		}
+	}
+}
+
+func TestPartWritesTheBridgesThatAreOn(t *testing.T) {
+	f := newFixture(t, storetest.SQLite(t))
+	on := f.mustCreate(berlin(), "")
+	off := berlin()
+	off.Name, off.Prefix, off.Enabled = "Hamburg office", "7", false
+	f.mustCreate(off, "")
+	tlsOnly := Bridge{Name: "Munich", Mode: ModeAddress, Host: "198.51.100.30", Prefix: "6", Transport: "tls", Enabled: true}
+	f.mustCreate(tlsOnly, "")
+	m := pbx.Model{Asterisk: astconf.Defaults()}
+	if err := (Part{DB: f.db, Sealer: f.s}).Fill(f.ctx, &m); err != nil {
+		t.Fatal(err)
+	}
+	// The bridge that is off and the one on TLS without a certificate
+	// stay out.
+	if len(m.Asterisk.Trunks) != 1 || m.Asterisk.Trunks[0].ID != on.TrunkID() || m.Asterisk.Trunks[0].Mode != astconf.TrunkPeer {
+		t.Fatalf("trunks %+v", m.Asterisk.Trunks)
+	}
+}
+
+type staticRouting struct{ r *engine.Routing }
+
+func (s staticRouting) Routing(context.Context) (*engine.Routing, error) { return s.r, nil }
+
+func TestRoutingAddsTheBridgesToTheDirectorysRouting(t *testing.T) {
+	f := newFixture(t, storetest.SQLite(t))
+	base := &engine.Routing{Trunks: map[string]engine.Trunk{"1": {ID: "1", Enabled: true}}}
+	r := NewRouting(f.ctx, staticRouting{base}, f.db)
+	got, _ := r.Routing(f.ctx)
+	if len(got.Trunks) != 1 {
+		t.Fatalf("trunks before any bridge: %v", got.Trunks)
+	}
+	b := f.mustCreate(berlin(), "")
+	r.Reload()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		got, _ = r.Routing(f.ctx)
+		if _, ok := got.Trunks[b.TrunkID()]; ok || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	bt, ok := got.Trunks[b.TrunkID()]
+	id, _ := ServerID(f.ctx, f.db)
+	if !ok || bt.Bridge == nil || bt.Bridge.Prefix != "8" || bt.Bridge.Exposed != "200-299" || bt.Bridge.LocalID != id || len(got.Trunks) != 2 {
+		t.Fatalf("routing %+v", got.Trunks)
+	}
+	// The directory's own routing is left as it was.
+	if len(base.Trunks) != 1 {
+		t.Fatal("the bridge went into the directory's map")
+	}
+}
+
+func itoa(id int64) string { return TrunkID(id)[1:] }

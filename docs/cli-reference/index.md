@@ -42,6 +42,9 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [emergency](emergency.md) | The emergency route and the calling settings: country, area code, journal retention. | 6 |
 | [calls](calls.md) | The call journal, the calls up now, and making, holding, transferring, merging and ending calls. | 11 |
 | [presence](presence.md) | BLF and presence: what extensions are doing right now. | 2 |
+| [bridges](bridges.md) | Bridges to other phone systems: pairing codes, the prefix to dial, what calls from there reach, their state. | 9 |
+| [media](media.md) | Media settings: codecs, SRTP, TLS, DTMF and NAT per device kind, for trunks and per device or trunk; STUN, TURN and the tone zone. | 8 |
+| [music](music.md) | Music on hold: classes, their files, how they play, and the class of each department. | 11 |
 
 ## Commands of the command line itself
 

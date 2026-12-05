@@ -353,7 +353,13 @@ func renderDevices(cfg Config) *confWriter {
 
 		w.section(name)
 		w.set("type", "endpoint")
-		w.set("context", DeviceContext)
+		if d.EmergencyOnly {
+			// Calls from it never reach the engine: the failsafe passes
+			// emergency numbers and refuses the rest.
+			w.set("context", FailsafeDeviceContext)
+		} else {
+			w.set("context", DeviceContext)
+		}
 		// SIP MESSAGE would otherwise run the call dialplan of "context".
 		w.set("message_context", MessageContext)
 		if d.SubscribeScope != "" {
