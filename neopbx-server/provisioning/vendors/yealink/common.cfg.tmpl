@@ -1,0 +1,115 @@
+#!version:1.0.0.1
+## NeoPBX writes this file for the {{.ModelName}} {{.MACColons}} alone. Changes on the phone are
+## overwritten at its next provisioning. Sections below name the chapters of Yealink's
+## Administrator's Guide V86.60 the parameters come from.
+
+## Provisioning ("Auto Provisioning"): the phone's own URL, at every start and on SIP NOTIFY
+## check-sync. The MAC address in the User-Agent header lets NeoPBX check the phone.
+static.auto_provision.server.url = {{v .ProvisioningURL}}
+static.auto_provision.power_on = 1
+static.auto_provision.user_agent_mac.enable = 1
+{{- if .ResyncMinutes}}
+static.auto_provision.repeat.enable = 1
+static.auto_provision.repeat.minutes = {{.ResyncMinutes}}
+{{- else}}
+static.auto_provision.repeat.enable = 0
+{{- end}}
+## sip.notify_reboot_enable = 0: check-sync fetches the files, "reboot=true" also reboots.
+sip.notify_reboot_enable = 0
+
+## Security ("Security Features"): TLS from 1.2 on (3 negotiates, 6 is TLS 1.3 only), only trusted
+## server certificates, and the certificate must name the server.
+static.security.default_ssl_method = {{.SSLMethod}}
+static.security.trust_certificates = 1
+static.security.cn_validation = 1
+{{- if .AdminPassword}}
+static.security.user_password = admin:{{v .AdminPassword}}
+{{- end}}
+
+## Time ("Time and Date"): the zone with daylight saving time from the phone's AutoDST file.
+{{- if .TimeZoneOffset}}
+local_time.time_zone = {{.TimeZoneOffset}}
+local_time.time_zone_name = {{v .TimeZoneName}}
+local_time.summer_time = 2
+{{- end}}
+{{- if .NTP1}}
+local_time.ntp_server1 = {{v .NTP1}}
+{{- end}}
+{{- if .NTP2}}
+local_time.ntp_server2 = {{v .NTP2}}
+{{- end}}
+{{- if .NTPIntervalSeconds}}
+local_time.interval = {{.NTPIntervalSeconds}}
+{{- end}}
+
+## Language and tones ("Language", "Tones").
+{{- if .LanguageName}}
+lang.gui = {{v .LanguageName}}
+lang.wui = {{v .LanguageName}}
+{{- end}}
+{{- if .Tones}}
+voice.tone.country = {{v .Tones}}
+{{- end}}
+
+## Line keys ("Line Keys"): type 15 Line, 16 BLF, 13 Speed Dial, 11 DTMF, 14 Intercom, 12 Voice
+## Mail, 10 Call Park, 0 N/A; line is the account.
+{{- range .LineKeys}}
+linekey.{{.Position}}.type = {{.Type}}
+{{- if ne .Type 0}}
+linekey.{{.Position}}.line = {{.Line}}
+linekey.{{.Position}}.value = {{v .Value}}
+linekey.{{.Position}}.label = {{v .Label}}
+{{- end}}
+{{- end}}
+{{- if .ModuleKeys}}
+
+## Expansion module keys ("Expansion Module Keys"): expansion_module.<module>.key.<key>.
+{{- range .ModuleKeys}}
+expansion_module.{{.Module}}.key.{{.Position}}.type = {{.Type}}
+{{- if ne .Type 0}}
+expansion_module.{{.Module}}.key.{{.Position}}.line = {{.Line}}
+expansion_module.{{.Module}}.key.{{.Position}}.value = {{v .Value}}
+expansion_module.{{.Module}}.key.{{.Position}}.label = {{v .Label}}
+{{- end}}
+{{- end}}
+{{- end}}
+{{- with .Phonebook}}
+
+## Remote phone book ("Remote Phone Book"); flash_time is the refresh in seconds.
+remote_phonebook.data.1.url = {{v .URL}}
+remote_phonebook.data.1.name = {{v .Name}}
+features.remote_phonebook.enable = 1
+features.remote_phonebook.flash_time = {{$.PhonebookRefresh}}
+{{- end}}
+{{- if .FirmwareURL}}
+
+## Firmware ("Firmware Upgrade"): the phone compares the image with the one it runs.
+static.firmware.url = {{v .FirmwareURL}}
+{{- end}}
+{{- with .Syslog}}
+
+## Syslog ("Syslog Logging"): transport 0 UDP, 1 TCP, 2 TLS; level 0 to 6.
+static.syslog.enable = 1
+static.syslog.server = {{v .Host}}
+static.syslog.server_port = {{.Port}}
+static.syslog.transport_type = {{$.SyslogTransport}}
+static.syslog.level = {{$.SyslogLevel}}
+{{- end}}
+
+## Network ("VLAN", "LLDP").
+{{- if .Network.VLANID}}
+static.network.vlan.internet_port_enable = 1
+static.network.vlan.internet_port_vid = {{.Network.VLANID}}
+static.network.vlan.internet_port_priority = {{.Network.VLANPriority}}
+{{- else}}
+static.network.vlan.internet_port_enable = 0
+{{- end}}
+static.network.lldp.enable = {{if .Network.LLDP}}1{{else}}0{{end}}
+{{- if .Paging}}
+
+## Multicast paging ("Multicast Paging"): the groups the phone plays.
+{{- range .Paging}}
+multicast.listen_address.{{.N}}.ip_address = {{v .Address}}
+multicast.listen_address.{{.N}}.label = {{v .Label}}
+{{- end}}
+{{- end}}

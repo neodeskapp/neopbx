@@ -1,0 +1,588 @@
+{
+ "id": "GET /api/provisioning/models",
+ "request": {
+  "method": "GET",
+  "path": "/api/provisioning/models"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission device.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 174,
+         "keys": 18,
+         "modules": 3,
+         "name": "D3 USB expansion module (UXM)"
+        },
+        "family": "D3",
+        "files": [
+         "snom-{MAC}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 102,
+        "line_keys": 48,
+        "lines": 12,
+        "name": "D385",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "snom"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 32,
+         "keys": 18,
+         "modules": 3,
+         "name": "D7 expansion module (UXM)"
+        },
+        "family": "D7",
+        "files": [
+         "snom-{MAC}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 86,
+        "line_keys": 32,
+        "lines": 12,
+        "name": "D735",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "snom"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 3,
+         "keys": 18,
+         "modules": 3,
+         "name": "D7 expansion module (UXM)"
+        },
+        "family": "D7",
+        "files": [
+         "snom-{MAC}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 57,
+        "line_keys": 3,
+        "lines": 6,
+        "name": "D717",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "snom"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "D7",
+        "files": [
+         "snom-{MAC}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 4,
+        "line_keys": 4,
+        "lines": 6,
+        "name": "D713",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "snom"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "D1",
+        "files": [
+         "snom-{MAC}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 2,
+        "line_keys": 2,
+        "lines": 2,
+        "name": "D150",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "snom"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "D1",
+        "files": [
+         "snom-{MAC}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 2,
+        "line_keys": 2,
+        "lines": 2,
+        "name": "D140",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "snom"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 40,
+         "keys": 60,
+         "modules": 3,
+         "name": "D8C color expansion module (UXMC)"
+        },
+        "family": "D8",
+        "files": [
+         "snom-{MAC}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 220,
+        "line_keys": 40,
+        "lines": 12,
+        "name": "D865",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "snom"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 0,
+         "keys": 60,
+         "modules": 3,
+         "name": "EXP50"
+        },
+        "family": "T5",
+        "files": [
+         "y000000000097.cfg",
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 209,
+        "line_keys": 29,
+        "lines": 16,
+        "name": "T57W",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "yealink"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 0,
+         "keys": 60,
+         "modules": 3,
+         "name": "EXP50"
+        },
+        "family": "T5",
+        "files": [
+         "y000000000096.cfg",
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 207,
+        "line_keys": 27,
+        "lines": 16,
+        "name": "T54W",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "yealink"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 0,
+         "keys": 60,
+         "modules": 3,
+         "name": "EXP50"
+        },
+        "family": "T5",
+        "files": [
+         "y000000000095.cfg",
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 201,
+        "line_keys": 21,
+        "lines": 12,
+        "name": "T53W",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "yealink"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 0,
+         "keys": 60,
+         "modules": 3,
+         "name": "EXP50"
+        },
+        "family": "T4",
+        "files": [
+         "y000000000109.cfg",
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 209,
+        "line_keys": 29,
+        "lines": 16,
+        "name": "T48U",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "yealink"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 0,
+         "keys": 60,
+         "modules": 3,
+         "name": "EXP50"
+        },
+        "family": "T4",
+        "files": [
+         "y000000000108.cfg",
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 207,
+        "line_keys": 27,
+        "lines": 16,
+        "name": "T46U",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "yealink"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 0,
+         "keys": 60,
+         "modules": 3,
+         "name": "EXP50"
+        },
+        "family": "T4",
+        "files": [
+         "y000000000107.cfg",
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 201,
+        "line_keys": 21,
+        "lines": 12,
+        "name": "T43U",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "yealink"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "T4",
+        "files": [
+         "y000000000116.cfg",
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 15,
+        "line_keys": 15,
+        "lines": 12,
+        "name": "T42U",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "yealink"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "T3",
+        "files": [
+         "y000000000124.cfg",
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 12,
+        "line_keys": 12,
+        "lines": 4,
+        "name": "T33G",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "yealink"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "T3",
+        "files": [
+         "y000000000123.cfg",
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 2,
+        "line_keys": 2,
+        "lines": 2,
+        "name": "T31G",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "yealink"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "T3",
+        "files": [
+         "y000000000123.cfg",
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 2,
+        "line_keys": 2,
+        "lines": 2,
+        "name": "T31P",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "yealink"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 17
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

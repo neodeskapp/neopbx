@@ -1,0 +1,246 @@
+package provisioning
+
+import (
+	"bytes"
+	"encoding/xml"
+	"fmt"
+	"regexp"
+	"strings"
+	"text/template"
+)
+
+// The Snom driver writes one XML settings file per phone for the D1xx,
+// D3xx, D7xx and D8xx desk phones on firmware 10.1. The phone gets the URL
+// https://.../snom-{mac}.xml: with {mac} in the setting URL the phone
+// fetches that one file, with its MAC in place of {mac} (Snom Service Hub,
+// "Auto Provisioning", step 2). The settings and their values follow the
+// Service Hub's setting pages (vendor.json, sources).
+
+func init() { driverMakers["snom"] = newSnomDriver }
+
+type snomDriver struct{ *templateDriver }
+
+func newSnomDriver(v *Vendor) (Driver, error) {
+	td, err := newTemplateDriver(v, template.FuncMap{"x": xmlText}, snomView)
+	if err != nil {
+		return nil, err
+	}
+	return &snomDriver{td}, nil
+}
+
+// xmlText escapes a value for XML text and attributes.
+func xmlText(s string) (string, error) {
+	if _, err := noLineBreak(s); err != nil {
+		return "", err
+	}
+	var b bytes.Buffer
+	if err := xml.EscapeText(&b, []byte(s)); err != nil {
+		return "", err
+	}
+	return b.String(), nil
+}
+
+func snomFileName(mac string) string { return "snom-" + strings.ToUpper(mac) + ".xml" }
+
+func (d *snomDriver) Files(m *Model, mac string) []FileSpec {
+	return []FileSpec{{Name: snomFileName(mac), Kind: FileConfig, Template: "settings.xml.tmpl", Secret: true, ContentType: "application/xml; charset=utf-8"}}
+}
+
+func (d *snomDriver) PhoneURL(folder string) string { return folder + "snom-{mac}.xml" }
+
+var (
+	// Without a file name in the setting URL (DHCP option 66), a phone
+	// asks for <phone type>.htm and <phone type>-<MAC>.htm, such as
+	// snomD345.htm and snomD345-000413A11FA7.htm ("Auto Provisioning").
+	snomTypeFile    = regexp.MustCompile(`^snom(D[0-9]{3}[A-Za-z]*)\.htm$`)
+	snomTypeMACFile = regexp.MustCompile(`^snom(D[0-9]{3}[A-Za-z]*)-([0-9A-Fa-f]{12})\.htm$`)
+	snomOwnFile     = regexp.MustCompile(`^snom-([0-9A-Fa-f]{12})\.xml$`)
+	// The phone's User-Agent is "Mozilla/4.0 (compatible; $(firmware_version)
+	// $(uboot_version) $(mac) ...)" (setting http_user_agent_string); the
+	// firmware_version setting starts with the phone type, and SIP
+	// answers carry "snomD345/10.1.39.11" (setting challenge_checksync).
+	snomUA = regexp.MustCompile(`(?i)\bsnom(D[0-9]{3}[A-Z]*)(?:-SIP)?[/ ]+([0-9]+(?:\.[0-9]+)+)`)
+)
+
+// BootstrapFile: the MAC path takes the names a phone asks for after DHCP
+// option 66 and snom-<MAC>.xml, the name NeoPBX hands out over SIP PnP.
+func (d *snomDriver) BootstrapFile(name string) (FileSpec, string, bool) {
+	boot := FileSpec{Name: name, Kind: FileBootstrap, Template: "bootstrap.xml.tmpl", Secret: true, ContentType: "application/xml; charset=utf-8"}
+	if m := snomTypeMACFile.FindStringSubmatch(name); m != nil {
+		mac, _ := NormalizeMAC(m[2])
+		return boot, mac, true
+	}
+	if m := snomOwnFile.FindStringSubmatch(name); m != nil {
+		mac, _ := NormalizeMAC(m[1])
+		return boot, mac, true
+	}
+	if snomTypeFile.MatchString(name) {
+		return FileSpec{Name: name, Kind: FilePlaceholder, Template: "placeholder.xml.tmpl", ContentType: "application/xml; charset=utf-8"}, "", true
+	}
+	return FileSpec{}, "", false
+}
+
+func (d *snomDriver) ParseUserAgent(ua string) (UserAgent, bool) {
+	m := snomUA.FindStringSubmatch(ua)
+	if m == nil {
+		return UserAgent{}, false
+	}
+	return UserAgent{Model: strings.ToUpper(m[1]), Firmware: m[2], MAC: macInUserAgent(ua)}, true
+}
+
+type snomAccount struct {
+	N int
+	Line
+	Outbound, SRTP, SAVP, Codecs string
+	Expiry                       int
+}
+
+type snomKey struct {
+	Idx            int
+	Context, Label string
+	Value          string
+}
+
+type snomData struct {
+	*Profile
+	ModelName, MACColons, PhoneURL, OwnFile string
+	Accounts                                []snomAccount
+	UnusedAccounts                          []int
+	LanguageName, WebLanguage, TimeZone     string
+	Tones, NTP                              string
+	NTPRefresh                              int
+	WebServerLogin                          bool
+	Keys                                    []snomKey
+	Syslog, UpdatePolicy, FirmwareURL       string
+	RefreshSeconds                          int
+}
+
+func snomView(v *Vendor, spec FileSpec, in RenderInput, warn func(string, ...any)) (any, error) {
+	if spec.Kind == FilePlaceholder {
+		// The same for every phone: no model, no MAC
+		return struct{}{}, nil
+	}
+	m := in.Model
+	d := snomData{ModelName: m.Name, MACColons: FormatMAC(in.MAC), PhoneURL: in.PhoneURL, OwnFile: snomFileName(in.MAC)}
+	if in.PhoneURL != "" {
+		// The setting-files container lists URLs, not the {mac} form
+		d.PhoneURL = strings.ReplaceAll(in.PhoneURL, "{mac}", strings.ToUpper(in.MAC))
+	}
+	if spec.Kind != FileConfig {
+		return d, nil
+	}
+	p := in.Profile
+	d.Profile = p
+	if len(p.Lines) > m.Lines {
+		return nil, invalid("lines", "the %s holds %d lines", m.Name, m.Lines)
+	}
+	codecs := codecsFor(p, m, warn)
+	if len(codecs) == 0 {
+		return nil, invalid("codecs", "the %s has none of the codecs", m.Name)
+	}
+	var names []string
+	for _, c := range codecs {
+		names = append(names, v.Maps["codecs"][c])
+	}
+	// telephone-event keeps RFC 2833 DTMF (setting user_dtmf_info)
+	names = append(names, "telephone-event")
+	srtp, savp := "off", "off"
+	switch {
+	case p.Server.SRTP != SRTPOff && !m.SRTP:
+		warn("the %s does not encrypt audio", m.Name)
+	case p.Server.SRTP == SRTPOptional:
+		// Crypto lines in an RTP/AVP offer (user_savp off)
+		srtp = "on"
+	case p.Server.SRTP == SRTPRequired:
+		srtp, savp = "on", "mandatory"
+	}
+	for i, l := range p.Lines {
+		a := snomAccount{N: i + 1, Line: l, SRTP: srtp, SAVP: savp, Codecs: strings.Join(names, ","), Expiry: p.Server.RegisterSeconds,
+			// user_outbound takes "addr:port;transport=" (setting user_outbound)
+			Outbound: fmt.Sprintf("%s:%d;transport=%s", hostForURI(p.Server.Host), p.Server.Port, p.Server.Transport)}
+		d.Accounts = append(d.Accounts, a)
+	}
+	for n := len(p.Lines) + 1; n <= m.Lines; n++ {
+		d.UnusedAccounts = append(d.UnusedAccounts, n)
+	}
+	d.LanguageName = lookup(v, "language", p.Language, "language", warn)
+	if p.Language != "" {
+		d.WebLanguage, _ = v.Map("web_language", p.Language)
+	}
+	d.TimeZone = lookup(v, "time_zone", p.TimeZone, "time zone", warn)
+	d.Tones = lookup(v, "tones", p.Country, "country", warn)
+	d.NTP = strings.Join(p.NTPServers, " ")
+	if p.NTPIntervalSeconds != 0 {
+		// ntp_refresh_timer takes 60 to 32400 seconds
+		d.NTPRefresh = min(p.NTPIntervalSeconds, 32400)
+	}
+	if p.Server.TLSMinVersion == "1.3" && !contains(m.TLSVersions, "1.3") {
+		warn("Snom documents no setting for the lowest TLS version; the phone negotiates")
+	}
+	d.WebServerLogin = m.Vars["web_login"] == "webserver"
+	slots, err := placeKeys(p, m)
+	if err != nil {
+		return nil, err
+	}
+	for _, s := range slots {
+		k := snomKey{Idx: s.Index - 1, Context: "active", Label: s.Label}
+		if s.Module > 0 {
+			k.Idx = m.Expansion.FirstIndex + (s.Module-1)*m.Expansion.Keys + s.Position - 1
+		}
+		host := hostForURI(p.Server.Host)
+		switch s.Kind {
+		case KeyLine:
+			// context is the SIP identity a line key dials out with
+			// ("Function Key Types", Line)
+			k.Context, k.Value = fmt.Sprint(s.Line), "line"
+		case KeyBLF:
+			k.Value = fmt.Sprintf("blf sip:%s@%s;user=phone", s.Value, host)
+		case KeySpeedDial:
+			k.Value = "speed " + s.Value
+		case KeyDTMF:
+			k.Value = "dtmf " + s.Value
+		case KeyIntercom:
+			k.Value = "icom " + s.Value
+		case KeyPark:
+			k.Value = "orbit " + s.Value
+		case KeyVoicemail:
+			if vm := p.Lines[s.Line-1].VoicemailNumber; vm != "" {
+				k.Value = "speed " + vm
+			} else {
+				warn("key %d dials voicemail, but line %d has no voicemail number", s.Index, s.Line)
+				k.Value = "none"
+			}
+		default:
+			k.Value = "none"
+		}
+		d.Keys = append(d.Keys, k)
+	}
+	if p.Phonebook != nil {
+		warn("the Snom driver does not set a remote phone book yet")
+	}
+	if len(p.Paging) > 0 {
+		warn("the Snom driver does not set multicast paging yet")
+	}
+	if sl := p.Syslog; sl != nil {
+		// syslog_server takes an address and a port; Snom documents no
+		// transport or level for it
+		d.Syslog = fmt.Sprintf("%s:%d", hostForURI(sl.Host), sl.Port)
+		if sl.Transport != TransportUDP {
+			warn("Snom phones send syslog over UDP only")
+		}
+	}
+	d.UpdatePolicy = "settings_only"
+	if p.Firmware != nil {
+		d.UpdatePolicy, d.FirmwareURL = "auto_update", p.Firmware.URL
+	}
+	d.RefreshSeconds = p.ResyncMinutes * 60
+	return d, nil
+}
+
+// hostForURI puts an IPv6 address in brackets.
+func hostForURI(h string) string {
+	if strings.Contains(h, ":") {
+		return "[" + h + "]"
+	}
+	return h
+}

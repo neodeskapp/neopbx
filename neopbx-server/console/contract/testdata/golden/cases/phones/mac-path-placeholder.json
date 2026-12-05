@@ -1,0 +1,33 @@
+{
+ "id": "phones/mac-path-placeholder",
+ "request": {
+  "method": "GET",
+  "path": "/provisioning/mac/y000000000096.cfg"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "text/plain; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "bytes",
+    "type": "text/plain",
+    "length": 114,
+    "sha256": "5375b659b64ac269b6d27206d7fe694c094a1aa98ff662f51845aa85ab3658e2",
+    "head": "#!version:1.0.0.1\n## NeoPBX: nothing for all phones of this model. Each phone gets its settings from its own URL.\n"
+   }
+  }
+ ]
+}
