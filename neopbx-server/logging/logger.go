@@ -143,7 +143,7 @@ func setupTo(w io.Writer, format string, level string) {
 	switch Format(strings.ToLower(format)) {
 	case FormatJSON:
 		log.SetOutput(&levelFilter{minLevel: minLevel, inner: NewJSONWriter(w)})
-		log.SetFlags(0) // No stdlib prefix — JSONWriter handles timestamps
+		log.SetFlags(0) // No stdlib prefix: JSONWriter writes the time
 	default:
 		// The standard logger's own prefix is the local time of the
 		// process; the line gets a UTC time from stampWriter instead
