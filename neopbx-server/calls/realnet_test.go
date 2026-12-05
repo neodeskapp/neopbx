@@ -370,17 +370,19 @@ func TestRealnetSetupProbeAndSmokeAgainstTheSimulator(t *testing.T) {
 		"username": realnetLogin, "auth_username": realnetLogin, "from_domain": sim.ProviderDomain(),
 		"caller_id_mode": "from", "number_format": "e164",
 	})
+	// The settings hold the login, so they come on standard input too, the
+	// line before the password
 	args := []string{"trunks", "create", "--name", "Plusnet test", "--template", "generic", "--transport", "udp",
-		"--settings", string(settings), "--numbers", realnetMain + "," + realnetOther, "--main-number", realnetMain,
-		"--password-stdin", "--value", "id"}
-	code, out, errOut := s.cli(password+"\n", args...)
+		"--numbers", realnetMain + "," + realnetOther, "--main-number", realnetMain,
+		"--settings-stdin", "--password-stdin", "--value", "id"}
+	code, out, errOut := s.cli(string(settings)+"\n"+password+"\n", args...)
 	if code != 0 {
 		t.Fatalf("trunks create: %d %s %s", code, out, errOut)
 	}
 	trunkID := strings.TrimSpace(out)
 	for _, a := range args {
-		if strings.Contains(a, password) {
-			t.Fatal("the password is on the command line")
+		if strings.Contains(a, password) || strings.Contains(a, realnetLogin) {
+			t.Fatal("the password or the login is on the command line")
 		}
 	}
 	reg, cancelReg := context.WithTimeout(ctx, 90*time.Second)
@@ -557,6 +559,11 @@ func TestRealnetSetupProbeAndSmokeAgainstTheSimulator(t *testing.T) {
 	for where, text := range searched {
 		if strings.Contains(text, password) {
 			t.Errorf("the password is in %s", where)
+		}
+	}
+	for _, where := range []string{"the process log", "the command line's output", "the audit log"} {
+		if strings.Contains(searched[where], realnetLogin) {
+			t.Errorf("the login is in %s", where)
 		}
 	}
 	// The result file holds neither the login nor the provider's hosts nor

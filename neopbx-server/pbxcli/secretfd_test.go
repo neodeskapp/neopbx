@@ -118,3 +118,32 @@ func (c closeNote) Close() error {
 	*c.closed = true
 	return c.ReadCloser.Close()
 }
+
+// A generic trunk's settings hold its login, so they come from standard
+// input too, one line before the password.
+func TestATrunksLoginAndPasswordComeFromStandardInput(t *testing.T) {
+	f := newFake(t)
+	settings := `{"mode":"register","host":"sip.example.net","outbound_proxy":"proxy01.example.net","username":"login-0815"}`
+	code, out, stderr := cliRun{env: envFor(f), stdin: settings + "\nfd-Secret-0815\n"}.run(t, "trunks", "create", "--name", "Carrier", "--template", "generic",
+		"--settings-stdin", "--password-stdin")
+	if code != 0 {
+		t.Fatalf("%d %s", code, stderr)
+	}
+	var body struct {
+		Settings map[string]any `json:"settings"`
+		Password string         `json:"password"`
+	}
+	if err := json.Unmarshal([]byte(f.body[0]), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.Settings["username"] != "login-0815" || body.Settings["outbound_proxy"] != "proxy01.example.net" || body.Password != "fd-Secret-0815" {
+		t.Errorf("body %s", f.body[0])
+	}
+	if strings.Contains(out+stderr, "login-0815") || strings.Contains(stderr, "warning") {
+		t.Errorf("output %s %s", out, stderr)
+	}
+	// Given as an argument, the settings get the warning
+	if _, _, stderr := (cliRun{env: envFor(f)}).run(t, "trunks", "update", "7", "--settings", settings); !strings.Contains(stderr, "warning: --settings") {
+		t.Errorf("no warning for --settings as an argument: %s", stderr)
+	}
+}
