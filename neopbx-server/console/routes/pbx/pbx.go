@@ -54,13 +54,21 @@ func (h *handlers) audit(r *http.Request, action string, details map[string]any)
 }
 
 type statusAnswer struct {
-	Enabled           bool            `json:"enabled"`
-	Link              *linkAnswer     `json:"link"`
-	Asterisk          *asteriskAnswer `json:"asterisk"`
-	Config            *configAnswer   `json:"config"`
-	Restart           *restartAnswer  `json:"restart"`
-	RegisteredDevices int             `json:"registered_devices"`
-	ActiveCalls       int             `json:"active_calls"`
+	Enabled           bool             `json:"enabled"`
+	Link              *linkAnswer      `json:"link"`
+	Asterisk          *asteriskAnswer  `json:"asterisk"`
+	Config            *configAnswer    `json:"config"`
+	Restart           *restartAnswer   `json:"restart"`
+	RegisteredDevices int              `json:"registered_devices"`
+	ActiveCalls       int              `json:"active_calls"`
+	Emergency         *emergencyAnswer `json:"emergency"`
+}
+
+// emergencyAnswer is the first trunk the failsafe tries for an emergency
+// call, and whether it can send the emergency caller ID.
+type emergencyAnswer struct {
+	TrunkID         *string `json:"trunk_id"`
+	CarriesCallerID bool    `json:"carries_caller_id"`
 }
 
 type linkAnswer struct {
@@ -166,6 +174,13 @@ func (h *handlers) status(w http.ResponseWriter, r *http.Request) {
 	}
 	if e := st.Config.LastError; e != nil {
 		out.Config.LastError = &errorAnswer{Code: e.Code, Message: ApplyErrorText(r, e.Code), Detail: e.Detail, At: httpx.TimeOf(e.At)}
+	}
+	if e := st.Emergency; e != nil {
+		out.Emergency = &emergencyAnswer{CarriesCallerID: e.CarriesCallerID}
+		if e.TrunkID != "" {
+			id := e.TrunkID
+			out.Emergency.TrunkID = &id
+		}
 	}
 	if st.Restart.Scheduled != "" {
 		when := string(st.Restart.Scheduled)

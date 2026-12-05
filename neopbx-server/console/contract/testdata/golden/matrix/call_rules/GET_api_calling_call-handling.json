@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/prompts/languages",
+ "id": "GET /api/calling/call-handling",
  "request": {
-  "method": "HEAD",
-  "path": "/api/prompts/languages"
+  "method": "GET",
+  "path": "/api/calling/call-handling"
  },
  "answers": [
   {
@@ -27,13 +27,20 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -53,13 +60,16 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
@@ -81,7 +91,15 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "music_on_hold_class": "default",
+      "transfer_ring_back": true,
+      "transfer_ring_seconds": 25
+     },
+     "success": true
+    }
    }
   }
  ]

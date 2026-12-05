@@ -776,3 +776,27 @@ func TestStatusDoesNotWaitForAHangingApply(t *testing.T) {
 		t.Errorf("status after the apply: %+v", st.Config)
 	}
 }
+
+// The status names the first trunk of the failsafe's emergency route and
+// says when it cannot carry the emergency caller ID (decision P42).
+func TestStatusSaysWhenTheFirstEmergencyTrunkHidesTheCallerID(t *testing.T) {
+	h := newHarness(t)
+	h.start()
+	if e := h.status().Emergency; e == nil || e.TrunkID != "" {
+		t.Fatalf("without a route: %+v", e)
+	}
+	h.change(func(m *Model) {
+		m.Asterisk.Trunks = append(m.Asterisk.Trunks, astconf.Trunk{
+			ID: "7", Mode: astconf.TrunkRegister, Host: "203.0.113.20", Transport: astconf.TransportUDP,
+			Username: "3023125", Password: "test-only-trunk-password", FromUser: "3023125", Codecs: []string{"alaw"},
+		})
+		m.Asterisk.Emergency.Route = []astconf.EmergencyHop{{TrunkID: "7", CallerID: "+493023125000"}}
+	})
+	if e := h.status().Emergency; e == nil || e.TrunkID != "7" || e.CarriesCallerID {
+		t.Fatalf("a trunk with from_user and without send_pai: %+v", e)
+	}
+	h.change(func(m *Model) { m.Asterisk.Trunks[len(m.Asterisk.Trunks)-1].SendPAI = true })
+	if e := h.status().Emergency; e == nil || e.TrunkID != "7" || !e.CarriesCallerID {
+		t.Fatalf("the trunk with send_pai: %+v", e)
+	}
+}

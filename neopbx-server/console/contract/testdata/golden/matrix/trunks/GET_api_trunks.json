@@ -73,6 +73,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -84,6 +85,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -92,6 +94,48 @@
     "json": {
      "data": {
       "items": [
+       {
+        "call_limit": 2,
+        "created_at": "<time>",
+        "default_destination": null,
+        "departments": [],
+        "enabled": true,
+        "has_password": false,
+        "id": "<id>",
+        "inbound": false,
+        "inputs": {
+         "auth_login": "",
+         "domain": "",
+         "host": "",
+         "login": "",
+         "proxy": ""
+        },
+        "main_number": "",
+        "name": "Fernhill backup line",
+        "outbound": true,
+        "settings": {
+         "auth_username": "",
+         "caller_id_mode": "pai",
+         "codecs": [
+          "alaw"
+         ],
+         "dtmf_mode": "",
+         "from_domain": "",
+         "from_user": "",
+         "host": "192.0.2.30",
+         "match": [],
+         "mode": "address",
+         "number_format": "e164",
+         "port": 5060,
+         "srtp": false,
+         "t38": false,
+         "username": ""
+        },
+        "template_id": "<id>",
+        "transport": "udp",
+        "updated_at": "<time>",
+        "variant": ""
+       },
        {
         "call_limit": 4,
         "created_at": "<time>",
@@ -107,11 +151,11 @@
         "id": "<id>",
         "inbound": true,
         "inputs": {
-         "auth_login": "sales@fernhill.example",
+         "auth_login": "",
          "domain": "",
          "host": "",
-         "login": "+493023125100",
-         "proxy": "proxy.example.net"
+         "login": "",
+         "proxy": ""
         },
         "main_number": "+493023125100",
         "name": "Telekom sales line",
@@ -140,7 +184,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 1
+      "total": 2
      },
      "success": true
     }
@@ -153,6 +197,7 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
+    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -164,6 +209,7 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -172,6 +218,48 @@
     "json": {
      "data": {
       "items": [
+       {
+        "call_limit": 2,
+        "created_at": "<time>",
+        "default_destination": null,
+        "departments": [],
+        "enabled": true,
+        "has_password": false,
+        "id": "<id>",
+        "inbound": false,
+        "inputs": {
+         "auth_login": "",
+         "domain": "",
+         "host": "",
+         "login": "",
+         "proxy": ""
+        },
+        "main_number": "",
+        "name": "Fernhill backup line",
+        "outbound": true,
+        "settings": {
+         "auth_username": "",
+         "caller_id_mode": "pai",
+         "codecs": [
+          "alaw"
+         ],
+         "dtmf_mode": "",
+         "from_domain": "",
+         "from_user": "",
+         "host": "192.0.2.30",
+         "match": [],
+         "mode": "address",
+         "number_format": "e164",
+         "port": 5060,
+         "srtp": false,
+         "t38": false,
+         "username": ""
+        },
+        "template_id": "<id>",
+        "transport": "udp",
+        "updated_at": "<time>",
+        "variant": ""
+       },
        {
         "call_limit": 0,
         "created_at": "<time>",
@@ -198,7 +286,7 @@
          "auth_login": "",
          "domain": "",
          "host": "",
-         "login": "3023125",
+         "login": "",
          "proxy": ""
         },
         "main_number": "+493023125000",
@@ -228,7 +316,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 1
+      "total": 2
      },
      "success": true
     }

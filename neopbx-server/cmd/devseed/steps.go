@@ -63,6 +63,7 @@ var steps = []step{
 	{"call-rules", "DID destinations, inbound and outbound rules, a blocked range, refused ranges, the emergency route", seedCallRules},
 	{"calls", "some calls in the call journal", seedCalls},
 	{"calling-pages", "a backup trunk that is on, an outbound rule for mobile numbers, a block of hidden callers for Sales", seedCallingPages},
+	{"transfers", "calls that were held, transferred blind and attended, and a conference of three, and the call handling settings", seedTransfers},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 }
 

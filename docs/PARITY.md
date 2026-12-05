@@ -177,10 +177,10 @@ it names exist and pass.
 | TRK-22 | VoIP gateways | planned | 5 |  |  |
 | TRK-23 | Bridges between two servers | planned | 1 |  |  |
 | TRK-24 | Presence over bridges | planned | 1 |  |  |
-| TRK-25 | Inbound DID routing | done | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices`<br>`go:TestDIDCallFromTheSimulatorRingsTheExtension`<br>`go:TestDIDRangeAddsEveryNumberOrNone`<br>`e2e:points a number at an extension, and deletes it after asking`<br>`e2e:adds a range of numbers to a trunk in one go`<br>`web:lists what the number space holds and picks a destination as {kind, id}` | DIDs one by one or as a range, each to a destination from the number space; CSV import is TRK-08. |
+| TRK-25 | Inbound DID routing | done | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices`<br>`go:TestDIDCallFromTheSimulatorRingsTheExtension`<br>`go:TestDIDRangeAddsEveryNumberOrNone`<br>`e2e:points a number at an extension, and deletes it after asking`<br>`e2e:adds a range of numbers to a trunk in one go`<br>`web:lists what the number space holds and picks a destination as {kind, id}`<br>`go:TestATrunkCannotReachTheDIDOfAnotherTrunk` | DIDs one by one or as a range, each to a destination from the number space, reached only through their own trunk; CSV import is TRK-08. |
 | TRK-26 | Inbound rules with hours | planned | 3 |  |  |
 | TRK-27 | Caller ID rules | done | 1 | `go:TestInboundRulesPickByTheCallersNumber`<br>`e2e:an inbound rule sends callers of a pattern to an extension`<br>`web:caller patterns follow the server: anonymous, *, digits with a * at the start or end` | Inbound rules by caller pattern per DID; office hours are TRK-26. |
-| TRK-28 | Outbound rules | done | 1 | `go:TestDepartmentRulesAndTrunkAssignments`<br>`go:TestDryRunShowsTheRuleTrunkAndCallerID`<br>`go:TestOutboundRulesTakeANewOrder`<br>`e2e:the move buttons change the order on the server, and the focus stays on the rule`<br>`e2e:dragging a rule onto another puts it there`<br>`e2e:a rule added in the sheet takes a number, as Try a number shows, and is deleted after asking` | Ordered rules on prefix, length, extensions and department, reordered by drag or keyboard, with Try a number. |
+| TRK-28 | Outbound rules | done | 1 | `go:TestDepartmentRulesAndTrunkAssignments`<br>`go:TestDryRunShowsTheRuleTrunkAndCallerID`<br>`go:TestOutboundRulesTakeANewOrder`<br>`e2e:the move buttons change the order on the server, and the focus stays on the rule`<br>`e2e:dragging a rule onto another puts it there`<br>`e2e:a rule added in the sheet takes a number, as Try a number shows, and is deleted after asking`<br>`go:TestARuleWithoutUsableTrunksPassesToTheNext`<br>`go:TestAnE164NumberMatchesRulesWrittenAsDialled` | Ordered rules on prefix, length, extensions and department, reordered by drag or keyboard, with Try a number; a rule without a usable trunk passes to the next. |
 | TRK-29 | Five routes per rule | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments` | Up to five trunks per rule, strip and prepend, in the console too; no browser test with five trunks yet. |
 | TRK-30 | Route failover logic | planned | 1 | `go:TestOutboundFailsOverOn503ButNotOn486`<br>`go:TestOutboundFailsOverOn503AndNotOn486` | Failover on 5xx, 408 and no answer, not on busy or refused; skips unregistered trunks. |
 | TRK-31 | Caller ID reformatting | planned | 1 |  |  |
@@ -189,7 +189,7 @@ it names exist and pass.
 | TRK-34 | Hide caller ID per call | planned | 1 | `go:TestAnonymousCallHidesTheCallerID`<br>`go:TestAnonymousCallHidesTheNumberAtTheSimulator` | #31# from the country data, or anonymous per call through the API. |
 | TRK-35 | Number blacklist | done | 1 | `go:TestBlockedCallerNeverRings`<br>`go:TestBlockedNumberNeverReachesATrunk`<br>`e2e:blocks a number pattern and unblocks it after asking` | Blocked numbers and patterns, inbound, outbound or both, per server or department. |
 | TRK-36 | Allowed country codes | planned | 1 | `go:TestBlockedRefusedAndBarredNumbersNeverReachATrunk` | Refused ranges (premium rate by default) and national-only barring per extension; the console lists and edits refused ranges, no browser test of them yet. |
-| TRK-37 | Emergency numbers | done | 1 | `go:TestEmergencyCallFromABarredExtensionTakesTheEmergencyRoute`<br>`go:TestEmergencyCallFromABarredDeviceThroughTheEngine`<br>`go:TestCountriesNameTheirEmergencyNumbers`<br>`e2e:the emergency tab names the numbers, warns that the emergency trunk is off, and tries 112`<br>`web:with every trunk off it warns that emergency calls cannot go out` | Emergency calls skip every rule and limit; server and department routes, numbers from the country plan, a warning and a dry run in the console. |
+| TRK-37 | Emergency numbers | done | 1 | `go:TestEmergencyCallFromABarredExtensionTakesTheEmergencyRoute`<br>`go:TestEmergencyCallFromABarredDeviceThroughTheEngine`<br>`go:TestCountriesNameTheirEmergencyNumbers`<br>`e2e:the emergency tab names the numbers, warns that the emergency trunk is off, and tries 112`<br>`web:with every trunk off it warns that emergency calls cannot go out`<br>`go:TestFailsafeFromTheStorePlacesEmergencyCalls`<br>`go:TestPartRoutesEmergencyCallsWithoutAServerTrunk`<br>`go:TestAnEmergencyCallGoesOutWhileTheStoreHangs`<br>`go:TestACallWithoutDirectoryGoesToTheFailsafe` | Emergency calls skip every rule and limit; server and department routes, numbers from the country plan, a warning and a dry run in the console. |
 | TRK-38 | Emergency notifications | planned | 8 |  |  |
 | TRK-39 | E911 geolocation | planned | 1 |  |  |
 | TRK-40 | Outbound calls out of hours | planned | 3 |  |  |
@@ -200,12 +200,12 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| CALL-01 | Blind transfer | planned | 1 |  |  |
-| CALL-02 | Attended transfer | planned | 1 |  |  |
-| CALL-03 | Transfer back on busy | planned | 1 |  |  |
+| CALL-01 | Blind transfer | planned | 1 | `go:TestBlindTransferByThePhone`<br>`go:TestBlindTransferByTheCaller`<br>`go:TestBlindTransferFollowsTheTransferrersRights`<br>`go:TestBlindTransferByAPhone`<br>`go:TestInboundCallTransferredToAnOutsideNumber`<br>`go:TestCallControlRoutes` | Engine, API, CLI and audit done (docs/transfers.md); console actions wait for the live call list page, dial codes for CALL-23. |
+| CALL-02 | Attended transfer | planned | 1 | `go:TestAttendedTransferByThePhone`<br>`go:TestJoinCallsThroughTheAPI`<br>`go:TestJoinWithARingingCallTransfersBlind`<br>`go:TestAttendedTransferByAPhone` | Engine, API (transfer with call_id), CLI and audit done (docs/transfers.md); console actions wait for the live call list page. |
+| CALL-03 | Transfer back on busy | planned | 1 | `go:TestBlindTransferRingsTheTransferrerBack`<br>`go:TestBlindTransferWithoutRingBackEndsTheCall`<br>`go:TestCallHandlingSettings` | Ring back after no answer, busy or unavailable, with the transfer ring time in the call handling settings; settings page not built. |
 | CALL-04 | Divert | planned | 1 |  |  |
-| CALL-05 | Hold and music on hold | planned | 1 |  |  |
-| CALL-06 | New call / second line | planned | 1 |  |  |
+| CALL-05 | Hold and music on hold | planned | 1 | `go:TestPhoneHoldIsJournalledAsSegments`<br>`go:TestHoldThroughTheAPI`<br>`go:TestHoldPlaysMusicToTheOtherSide`<br>`go:TestMusicPartSetsTheDevicesClass` | Hold from phones and the API with the settings' class; department and queue classes and MOH management belong to CALL-22 and CALL-10. |
+| CALL-06 | New call / second line | planned | 1 | `go:TestCallWaitingAndSwitchingBetweenCalls` | A device takes several calls and switches with hold; the web caller's second line is phase 2. |
 | CALL-07 | Park orbits | planned | 3 |  |  |
 | CALL-08 | Shared parking | planned | 3 |  |  |
 | CALL-09 | Park auto-pickup | planned | 3 |  |  |
@@ -215,7 +215,7 @@ it names exist and pass.
 | CALL-13 | Intercom | planned | 3 |  |  |
 | CALL-14 | Paging group | planned | 3 |  |  |
 | CALL-15 | Multicast paging | planned | 3 |  |  |
-| CALL-16 | Ad hoc conference in call | planned | 2 |  |  |
+| CALL-16 | Ad hoc conference in call | planned | 2 | `go:TestMergeMakesAConferenceOfThree` | Merge of two calls into a call of three through the API and CLI; adding a party directly and the console are open. |
 | CALL-17 | Conference shortcut | planned | 3 |  |  |
 | CALL-18 | Scheduled audio conference | planned | 3 |  |  |
 | CALL-19 | Conference DTMF relay | planned | 3 |  |  |
@@ -346,7 +346,7 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| CLI-01 | Web caller | planned | 2 | `e2e:the browser calls a phone and both hear each other`<br>`e2e:a phone calls the browser and both hear each other`<br>`go:TestTheSIPSocketFollowsTheSession`<br>`e2e:two tabs: only one registers and rings, the other takes over when it closes` | The softphone core, the SIP socket and the browser call tests are built; the pages come next. |
+| CLI-01 | Web caller | planned | 2 | `e2e:the browser calls a phone and both hear each other`<br>`e2e:a phone calls the browser and both hear each other`<br>`go:TestTheSIPSocketFollowsTheSession`<br>`e2e:two tabs: only one registers and rings, the other takes over when it closes`<br>`go:TestWebCredentialsExpireAndAreRenewed` | The softphone core, the SIP socket and the browser call tests are built; the pages come next. |
 | CLI-02 | Install the web caller as an app | planned | 2 |  |  |
 | CLI-03 | Login | planned | 2 |  |  |
 | CLI-04 | Team view | planned | 2 |  |  |
