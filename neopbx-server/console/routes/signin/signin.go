@@ -52,11 +52,13 @@ func Register(d *kit.Deps, a *authn.Service) {
 }
 
 // setupState is what the sign-in and setup pages need: whether the
-// first-run setup may run, whether a session is signed in, and the CSRF
-// token they send with their writes.
+// first-run setup may run, whether a session is signed in and whether it
+// must set up a second factor before anything else, and the CSRF token
+// they send with their writes.
 type setupState struct {
 	Needed    bool   `json:"setup_needed"`
 	SignedIn  bool   `json:"signed_in"`
+	MustEnrol bool   `json:"must_enrol"`
 	CSRFToken string `json:"csrf_token"`
 }
 
@@ -79,7 +81,9 @@ func (h *handlers) setupState(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "setup state", err)
 		return
 	}
-	kit.OK(w, r, setupState{Needed: needed, SignedIn: authn.From(r) != nil, CSRFToken: kit.CSRFToken(r)})
+	p := authn.From(r)
+	mustEnrol := p != nil && p.Session != nil && p.Session.MustEnrol && p.Impersonator == nil && p.Account.SecondFactor == ""
+	kit.OK(w, r, setupState{Needed: needed, SignedIn: p != nil, MustEnrol: mustEnrol, CSRFToken: kit.CSRFToken(r)})
 }
 
 var errSetupDone = errors.New("setup done")

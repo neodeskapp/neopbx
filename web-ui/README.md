@@ -39,8 +39,10 @@ node e2e/fixture-server.ts 4173                  # then open http://localhost:41
 NEOPBX_FIXTURES=1 npx playwright test --project chromium
 ```
 
-Against a running server, `NEOPBX_URL=http://localhost:3376 npx playwright test` signs in the e2e
-accounts of `e2e/roles.ts` first (password in `E2E_PASSWORD_FILE` or `E2E_PASSWORD`).
+Against seeded servers of the test stack, `npx playwright test` signs the e2e accounts of
+`e2e/roles.ts` in through the API first and runs every flow; [docs/test-stack.md](../docs/test-stack.md)
+says how to start them, which variables the specs read and how to take screenshots
+(`scripts/shots.ts`).
 
 ## Layout
 

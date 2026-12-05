@@ -1,6 +1,7 @@
-# The checks of the repository in one workflow: the repo checks and the Go
-# server. Parts are added here as the product grows (the web app, the
-# console against a running server, calls through a real Asterisk).
+# The checks of the repository in one workflow: the repo checks, the Go
+# server, the web console, calls through a real Asterisk and the console in
+# a browser against a running server. Parts are added here as the product
+# grows.
 #
 # A pull request runs them, and a nightly run on main runs them again. A
 # failed nightly run opens an issue (or comments on the open one). Nothing
@@ -30,7 +31,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      # Change both together: the SHA-256 of the linux_x64 tarball is in
+      # gitleaks_<version>_checksums.txt of the release.
       GITLEAKS_VERSION: 8.24.3
+      GITLEAKS_SHA256: 9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -39,6 +43,7 @@ jobs:
       - name: Install Gitleaks
         run: |
           curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o "$RUNNER_TEMP/gitleaks.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
           sudo install -m 0755 "$RUNNER_TEMP/gitleaks" /usr/local/bin/gitleaks
           gitleaks version
@@ -285,6 +290,168 @@ jobs:
           CHECK: ${{ matrix.check.run }}
         run: eval "$CHECK"
 
+  calls:
+    name: calls through Asterisk
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The image of this checkout's recipe: pulled when the build workflow
+      # published it, else built here with the registry's layer cache.
+      - name: Pull the Asterisk image
+        id: pull
+        run: |
+          . docker/asterisk/versions.env
+          image=$(docker/asterisk/ref.sh --image)
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "ref=$(docker/asterisk/ref.sh)" >> "$GITHUB_OUTPUT"
+          echo "version=$ASTERISK_VERSION" >> "$GITHUB_OUTPUT"
+          if docker pull --quiet "$image"; then
+            echo "pulled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pulled=false" >> "$GITHUB_OUTPUT"
+            echo "The registry has no $image yet; building it."
+          fi
+
+      - if: steps.pull.outputs.pulled != 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Build the Asterisk image
+        if: steps.pull.outputs.pulled != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: image
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.pull.outputs.image }}
+          build-args: |
+            RECIPE_REF=${{ steps.pull.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.pull.outputs.version }}
+          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
+
+      - name: Tag the image for the tests
+        run: docker/asterisk/get.sh
+
+      - name: go vet with the calls and asterisk tags
+        working-directory: neopbx-server
+        run: |
+          go vet -tags calls ./...
+          go vet -tags asterisk ./...
+
+      # Each test starts its own Asterisk containers on an internal Docker
+      # network without a way out; see docs/call-tests.md.
+      - name: Calls, the carrier simulator, the phone farm, ARI, the config writer and the server's link through Asterisk
+        env:
+          NEOPBX_ASTERISK_IMAGE: neopbx-asterisk:dev
+        run: .github/test-stack/run.sh
+
+  # The console in Chromium: the kit against the fixture server, then every
+  # flow against seeded servers of the test stack (docs/test-stack.md),
+  # built once from this commit with the web app embedded
+  e2e:
+    name: browser tests against a seeded server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: web-ui/package-lock.json
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: Install dependencies and Chromium
+        working-directory: web-ui
+        run: |
+          npx -y npm@11.6.2 ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      # One build for both runs: the kit (/kit) is in it for the fixture server
+      - name: Build the web app, the server and devseed
+        run: |
+          (cd web-ui && NEOPBX_KIT=1 npm run build)
+          cd neopbx-server
+          go run ./cmd/embed-webui
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/neopbx-server" .
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed
+
+      - name: The kit against the fixture server
+        working-directory: web-ui
+        env:
+          NEOPBX_FIXTURES: '1'
+        run: npx playwright test --project chromium
+
+      # main: seeded, for every flow; fresh: no seed, for the first-run
+      # setup; idle: seeded, sessions end after 10 seconds without activity
+      - name: Start the test stack
+        run: |
+          s=.github/test-stack/up.sh
+          STACK_SESSION_LIMIT=off $s start main "$RUNNER_TEMP/bin"
+          STACK_SEED=0 $s start fresh "$RUNNER_TEMP/bin"
+          $s start idle "$RUNNER_TEMP/bin" NEOPBX_SESSION_IDLE_SECONDS=10
+          {
+            echo "NEOPBX_URL=$($s url main)"
+            echo "E2E_SECRETS_DIR=$($s secrets main)"
+            echo "E2E_FRESH_URL=$($s url fresh)"
+            echo "E2E_IDLE_URL=$($s url idle)"
+            echo "E2E_IDLE_SECRETS_DIR=$($s secrets idle)"
+          } >> "$GITHUB_ENV"
+
+      - name: Every flow against the seeded servers
+        working-directory: web-ui
+        run: npx playwright test --project chromium
+
+      - name: The servers' logs
+        if: failure()
+        run: |
+          for n in main fresh idle; do .github/test-stack/up.sh logs "$n"; done
+
+      # Screenshots and the page snapshots of the failed tests. The traces
+      # stay out (they hold the requests, with the sign-ins' passwords), and
+      # so do the stack's folders
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: e2e-report
+          path: |
+            web-ui/test-results
+            !web-ui/test-results/**/trace.zip
+          retention-days: 7
+
+      - name: Stop the test stack
+        if: always()
+        run: |
+          for n in main fresh idle; do .github/test-stack/up.sh stop "$n"; done
+
   # The Docker install's scripts and files: ShellCheck, the scripts' own
   # tests, and the pins the image and the compose file must agree on
   install-checks:
@@ -379,7 +546,7 @@ jobs:
         run: sudo install/test/e2e.sh "$RUNNER_TEMP/images"
 
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, install-checks, install]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, e2e, install-checks, install]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

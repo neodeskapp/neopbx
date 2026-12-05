@@ -192,8 +192,13 @@ func TestFailedHoldKeepsAudio(t *testing.T) {
 
 	gone, cancel := context.WithCancel(ctx)
 	cancel()
-	if err := out.Hold(gone); err == nil {
-		t.Fatal("hold with an ended context succeeded")
+	if err := out.Hold(gone); !errors.Is(err, context.Canceled) {
+		t.Fatalf("hold with an ended context gives %v, want context.Canceled", err)
+	}
+	// Nothing goes out once the context has ended. A re-INVITE sent anyway
+	// would hold bob's side while alice thinks the hold failed.
+	if err := in.WaitRemoteHold(short(t), true); err == nil {
+		t.Fatal("bob got the re-INVITE of a hold whose context had ended")
 	}
 	if err := in.HearsSilence(short(t)); err == nil {
 		t.Fatal("alice stopped sending after a hold that failed")
@@ -425,6 +430,24 @@ func TestRegister(t *testing.T) {
 	}
 	if got := reg.Binding("alice"); got != "" {
 		t.Fatalf("a failed registration left the binding %q", got)
+	}
+}
+
+func TestRegisterSHA256(t *testing.T) {
+	t.Parallel()
+	reg := phonefarm.NewTestRegistrar(t, map[string]string{"alice": "secret-a"})
+	reg.ChallengeWith("SHA-256")
+	f := phonefarm.New(t, phonefarm.WithRegistrar(reg.Addr()))
+	ctx := f.Context()
+	alice := f.Phone("alice", phonefarm.Password("secret-a"))
+	must(t, alice.Register(ctx))
+	if got := reg.Binding("alice"); got != alice.URI() {
+		t.Fatalf("binding is %q, want %q", got, alice.URI())
+	}
+	wrong := f.Phone("alice", phonefarm.Password("wrong"))
+	var se *phonefarm.StatusError
+	if err := wrong.Register(ctx); !errors.As(err, &se) || se.Code != 403 {
+		t.Fatalf("wrong password gives %v, want 403", err)
 	}
 }
 

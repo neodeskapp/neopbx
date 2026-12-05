@@ -53,9 +53,11 @@ Rules that keep these tests fast and stable:
 - Use `f.Context()` for one step or the whole test. Give a check that is meant to fail its own
   short context.
 - The farm closes every phone when the test ends: answered calls get a BYE, outgoing calls that
-  still ring a CANCEL, incoming ones a 480, and no goroutine or socket stays behind (`TestNoLeaks` checks this). When the test
-  failed, the farm prints each phone's log: every SIP message it sent and received, media
-  events and errors, with RFC 3339 UTC timestamps.
+  still ring a CANCEL, incoming ones a 480. All phones hang up before any of them stops, so each
+  far side still answers. No goroutine or socket stays behind (`TestNoLeaks` checks this). An answer
+  that never got its ACK keeps closing waiting until sipgo's next repetition of the 200 OK, at
+  most 4 seconds. When the test failed, the farm prints each phone's log: every SIP message it
+  sent and received, media events and errors, with RFC 3339 UTC timestamps.
 
 ### Phones and calls
 
@@ -70,7 +72,7 @@ Rules that keep these tests fast and stable:
 | Follow a call | `WaitRinging`, `WaitAnswered` (a `*StatusError` with the final code when the call fails), `WaitFailed` (returns the code), `WaitEnded`, `State`, `Status`, `EndedByRemote` |
 | End a call | `Hangup(ctx)`: CANCEL while it rings, BYE once answered |
 | Caller ID and headers | `Remote()` (user, display name, URI), `Header(name)`, `Headers(name)` of the INVITE (incoming) or the newest response (outgoing) |
-| Hold | `Hold` (sendonly), `HoldInactive`, `Resume`; `RemoteHold()` and `WaitRemoteHold(ctx, held)` for the far side's hold |
+| Hold | `Hold` (sendonly), `HoldInactive`, `Resume`; with an ended context they fail and send nothing; `RemoteHold()` and `WaitRemoteHold(ctx, held)` for the far side's hold |
 | Transfer | `Transfer(ctx, target)` (blind, REFER), `AttendedTransfer(ctx, consult)` (REFER with Replaces), `WaitTransferResult` (the final code from NOTIFY) |
 | Being transferred | a phone follows a REFER by itself, as a desk phone does; `WaitReferredCall` returns the new call, `Replaces()` names the call an incoming INVITE replaced |
 | DTMF | `SendDTMF` (RFC 4733 by default), `SendDTMFInband`, `WaitDTMF(ctx, keys)`, `DTMF()`; received keys come from RFC 4733 events, in-band tones and SIP INFO |
@@ -79,7 +81,8 @@ Rules that keep these tests fast and stable:
 | Break audio on purpose | `Mute(true)` sends silence, `PauseRTP(true)` sends nothing, `SetTone` and `PlayTones` change what the phone plays |
 
 A phone with a registrar sends every request to the registrar, as an outbound proxy. Phones that
-call each other directly have no registrar.
+call each other directly have no registrar. A UDP phone sends every request from its own SIP
+socket, also those inside a call to a far side whose Contact is not the address it sends from.
 
 ## Audio checks
 
@@ -146,29 +149,22 @@ for SRTP with DTLS and for Opus when the web caller tests need them.
 
 ## Running against Asterisk
 
-`asterisk_calls_test.go` registers two phones to an Asterisk and calls through it. It builds only
-with the tag `calls` and skips unless `NEOPBX_TEST_SIP_ADDR` is set:
-
-| Variable | Meaning |
-|---|---|
-| `NEOPBX_TEST_SIP_ADDR` | host:port of Asterisk's SIP UDP listener |
-| `NEOPBX_TEST_PHONE_IP` | address the phones bind to and announce; Asterisk must reach it (default 127.0.0.1) |
-| `NEOPBX_TEST_PHONE_A` | `user:password` of the calling endpoint |
-| `NEOPBX_TEST_PHONE_B` | `user:password` of the called endpoint |
-| `NEOPBX_TEST_DIAL_B` | what A dials to reach B (default B's user) |
+`asterisk_calls_test.go` registers two phones at NeoPBX's Asterisk image and calls through the call
+engine: audio both ways, hold with music on hold, RFC 4733 DTMF both ways, hang up and unregister.
+It builds only with the tag `calls`, and with that tag the package's tests run in the sandbox, on a
+Docker network without a way out:
 
 ```sh
+docker/asterisk/get.sh
 cd neopbx-server
-NEOPBX_TEST_SIP_ADDR=127.0.0.1:5060 NEOPBX_TEST_PHONE_A=dev-a:pw-a NEOPBX_TEST_PHONE_B=dev-b:pw-b \
-  go test -tags calls -run TestAsterisk ./phonefarm/
+go test -tags calls ./phonefarm/
 ```
 
-With Asterisk in a container on Docker's default bridge, bind the phones to the bridge's gateway
-address (`NEOPBX_TEST_PHONE_IP=172.17.0.1`) so RTP from the container reaches them, or run the
-container with the host's network.
+The harness that starts Asterisk and the engine and gives a test its phones is described in
+[call-tests.md](call-tests.md); the call tests there use the farm the same way.
 
-CI vets the `calls` tag on every pull request and runs the self-tests five times in a row with the
-race detector (job "phone farm").
+CI runs it in the job "calls through Asterisk". The job "phone farm" vets the `calls` tag and runs
+the self-tests five times in a row with the race detector.
 
 ## Not covered yet
 

@@ -530,7 +530,7 @@
     {"id": "API-12", "section": "API", "feature": "WebSocket events", "status": "planned", "phase": 9, "tests": []},
     {"id": "API-13", "section": "API", "feature": "Click-to-call API", "status": "planned", "phase": 9, "tests": []},
     {"id": "API-14", "section": "API", "feature": "DN properties", "status": "planned", "phase": 9, "tests": []},
-    {"id": "API-15", "section": "API", "feature": "MCP server in the API", "status": "planned", "phase": 9, "tests": []},
+    {"id": "API-15", "section": "API", "feature": "MCP server in the API", "status": "planned", "phase": 9, "tests": ["go:TestMCPModernRequestsWithoutAHandshake", "go:TestMCPLegacyHandshake", "go:TestMCPModernClientsAskThePerson"], "note": "neopbx mcp serves the command table over stdio; an MCP endpoint over HTTP in the server is still open."},
     {"id": "API-16", "section": "API", "feature": "APIs in every installation", "status": "planned", "phase": 9, "tests": [], "note": "No edition gates."},
     {"id": "HOST-01", "section": "HOST", "feature": "Install on Debian", "status": "planned", "phase": 0, "tests": [], "note": "Docker Compose install with install/install.sh (docs/install.md); the native install is #120."},
     {"id": "HOST-02", "section": "HOST", "feature": "Install on Windows", "status": "deferred by owner", "phase": null, "tests": [], "note": "Linux only; Docker Desktop on Windows is for trying it out."},

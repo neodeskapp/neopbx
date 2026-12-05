@@ -617,7 +617,7 @@ it names exist and pass.
 | API-12 | WebSocket events | planned | 9 |  |  |
 | API-13 | Click-to-call API | planned | 9 |  |  |
 | API-14 | DN properties | planned | 9 |  |  |
-| API-15 | MCP server in the API | planned | 9 |  |  |
+| API-15 | MCP server in the API | planned | 9 | `go:TestMCPModernRequestsWithoutAHandshake`<br>`go:TestMCPLegacyHandshake`<br>`go:TestMCPModernClientsAskThePerson` | neopbx mcp serves the command table over stdio; an MCP endpoint over HTTP in the server is still open. |
 | API-16 | APIs in every installation | planned | 9 |  | No edition gates. |
 
 ## Hosting and operations (HOST)

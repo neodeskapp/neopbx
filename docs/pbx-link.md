@@ -169,6 +169,8 @@ go test ./pbx/                                        # the service against the 
 go test -tags asterisk -run TestRealAsterisk ./pbx/   # against neopbx-asterisk:dev in Docker
 ```
 
+CI runs the tag test in the job "calls through Asterisk" (`.github/test-stack/run.sh`).
+
 The tag test starts the image on an empty folder (it refuses to start), starts the service, starts
 Asterisk on the files, and checks that the link connects, a settings change is applied by a reload,
 a transport change is brought in by a restart over the control socket, and that after the

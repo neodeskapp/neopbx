@@ -4,11 +4,13 @@
 //
 // The pipeline (console/pipeline.go) puts them in this order:
 //
+//	BodyDeadline      a request body must arrive within a fixed time
 //	SecurityHeaders   every answer, also errors and files
 //	CORS              /api/ only; answers OPTIONS /api/... itself
-//	Bodies            reads a JSON body of a write once, up to the limit
 //	NoStore           /api/ answers are not cached unless a route says so
 //	RequireJSON       a write to /api/ with a body must be JSON
+//	BodiesWhen        reads a JSON body of a write once, up to the limit,
+//	                  for a request the route table has
 //
 // Errors end the request with the answer envelope:
 //
@@ -26,6 +28,7 @@ import (
 	"mime"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 )
@@ -138,14 +141,40 @@ func isJSON(contentType string) bool {
 	return err == nil && (mt == "application/json" || strings.HasSuffix(mt, "+json"))
 }
 
+// BodyDeadline gives a request with a body d to arrive: the connection's
+// read deadline is set to now plus d, so a client that sends its body
+// slowly gets the read failed and the connection closed. net/http clears
+// the deadline itself once the body is read, so a route that runs longer
+// is not cut off. A request without a body gets no deadline: its headers
+// are bounded by the server's ReadHeaderTimeout. A route that takes large
+// uploads sets a later deadline with http.NewResponseController.
+func BodyDeadline(d time.Duration) Middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Body != nil && r.Body != http.NoBody {
+				// httptest's recorder has no connection; the error is
+				// ErrNotSupported there and nothing to act on
+				_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(d))
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
 // Bodies reads the JSON body of a write once, up to limit bytes, and
 // checks that it is JSON; handlers get it with Bind. A body over the
 // limit is 413, one that is not JSON 400. Bodies of other types are left
 // for the route to read (an upload sets its own limit with UploadLimit).
-func Bodies(limit int64) Middleware {
+func Bodies(limit int64) Middleware { return BodiesWhen(limit, nil) }
+
+// BodiesWhen is Bodies for the requests when accepts; nil accepts every
+// request. The pipeline reads only the bodies of requests a route takes,
+// so a path without a route never has its body read.
+func BodiesWhen(limit int64, when func(r *http.Request) bool) Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if !isWrite(r.Method) || !isJSON(r.Header.Get("Content-Type")) || r.Body == nil || r.Body == http.NoBody {
+			if !isWrite(r.Method) || !isJSON(r.Header.Get("Content-Type")) || r.Body == nil || r.Body == http.NoBody ||
+				(when != nil && !when(r)) {
 				next.ServeHTTP(w, r)
 				return
 			}
