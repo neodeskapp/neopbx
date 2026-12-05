@@ -400,6 +400,24 @@ func (p *Phone) guard(h sipgo.RequestHandler) sipgo.RequestHandler {
 	}
 }
 
+// goTracked runs fn in a goroutine that shutdown waits for. It reports
+// false and runs nothing once the phone is stopping: a WaitGroup must not
+// gain work after its Wait began (#146), so the check and the Add happen
+// under the lock that shutdown takes to set stopping.
+func (p *Phone) goTracked(fn func()) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.stopping {
+		return false
+	}
+	p.wg.Add(1)
+	go func() {
+		defer p.wg.Done()
+		fn()
+	}()
+	return true
+}
+
 func (p *Phone) shutdown() {
 	p.mu.Lock()
 	p.stopping = true

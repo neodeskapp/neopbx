@@ -240,12 +240,15 @@ func (p *Phone) dial(ctx context.Context, target string, headers ...sip.Header) 
 		return nil, fmt.Errorf("phonefarm: INVITE %s: %w", target, err)
 	}
 	c.cs = cs
-	p.wg.Add(1)
-	go func() {
-		defer p.wg.Done()
+	if !p.goTracked(func() {
 		defer cancel()
 		c.waitAnswer(inviteCtx, offer)
-	}()
+	}) {
+		cancel()
+		p.removeCall(c)
+		media.close()
+		return nil, errors.New("phonefarm: phone is closed")
+	}
 	return c, nil
 }
 
@@ -394,13 +397,11 @@ func (p *Phone) handleInvite(req *sip.Request, tx sip.ServerTransaction) {
 		cancel()
 		if err == nil {
 			c.logf("replaces call %s", shortID(replaced.callID))
-			p.wg.Add(1)
-			go func() {
-				defer p.wg.Done()
+			p.goTracked(func() {
 				ctx, cancel := context.WithTimeout(p.ctx, 5*time.Second)
 				defer cancel()
 				_ = replaced.Hangup(ctx)
-			}()
+			})
 		}
 	}
 	p.mu.Lock()
@@ -531,11 +532,9 @@ func (c *Call) Answer(ctx context.Context) error {
 	// for the goroutine when it closes (shutdown ends the transaction, so
 	// it returns at sipgo's next retransmission at the latest).
 	errc := make(chan error, 1)
-	c.p.wg.Add(1)
-	go func() {
-		defer c.p.wg.Done()
-		errc <- c.ss.RespondSDP(answer.marshal())
-	}()
+	if !c.p.goTracked(func() { errc <- c.ss.RespondSDP(answer.marshal()) }) {
+		errc <- errors.New("phonefarm: phone is closed")
+	}
 	select {
 	case err = <-errc:
 	case <-ctx.Done():
@@ -626,11 +625,9 @@ func (c *Call) Reject(ctx context.Context, code int) error {
 	c.mu.Unlock()
 	reason := reasonPhrase(code)
 	errc := make(chan error, 1)
-	c.p.wg.Add(1)
-	go func() {
-		defer c.p.wg.Done()
-		errc <- c.ss.Respond(code, reason, nil)
-	}()
+	if !c.p.goTracked(func() { errc <- c.ss.Respond(code, reason, nil) }) {
+		errc <- errors.New("phonefarm: phone is closed")
+	}
 	var err error
 	select {
 	case err = <-errc:
