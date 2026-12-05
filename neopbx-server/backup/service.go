@@ -1,0 +1,612 @@
+package backup
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"sync"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/backup/target"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
+)
+
+// The saved settings of the schedule.
+const (
+	keySchedule           = "backup.schedule"
+	keySchedulePassphrase = "backup.schedule_passphrase"
+	keyLastOperation      = "backup.last_operation"
+)
+
+// ErrBusy is the error when a backup or restore runs already.
+var ErrBusy = errors.New("a backup or restore is running")
+
+// Operation is a backup or restore the service runs in the background.
+type Operation struct {
+	ID string `json:"id"`
+	// Kind is "backup" or "restore"; Trigger "manual" or "schedule".
+	Kind    string `json:"kind"`
+	Trigger string `json:"trigger"`
+	// State is "running", "succeeded", "failed" or, for a restore that
+	// is prepared and waits for the server's restart, "restarting".
+	State string `json:"state"`
+	// Step names what runs: "database", "upload", "retention", "check",
+	// "safety_backup", "prepare".
+	Step       string         `json:"step"`
+	StartedAt  time.Time      `json:"started_at"`
+	FinishedAt time.Time      `json:"finished_at"`
+	BackupID   string         `json:"backup_id"`
+	ErrorCode  string         `json:"error_code"`
+	Error      string         `json:"error"`
+	Uploads    []UploadResult `json:"uploads"`
+	// SafetyBackupID is the backup a restore made of the install first.
+	SafetyBackupID string `json:"safety_backup_id"`
+	actor          auditlog.Actor
+}
+
+// UploadResult is the copy of a backup to one target.
+type UploadResult struct {
+	TargetID   int64  `json:"target_id"`
+	TargetName string `json:"target_name"`
+	OK         bool   `json:"ok"`
+	Error      string `json:"error"`
+}
+
+// Options set up the service.
+type Options struct {
+	Env    Env
+	Sealer *auth.Sealer
+	// Clock drives the schedule; nil is the real clock.
+	Clock clock.Clock
+	// Restart asks the process to restart (exit 3); nil leaves a prepared
+	// restore waiting for a restart by hand.
+	Restart func()
+	// Notify hears of every failed operation, after its audit entry.
+	Notify func(op Operation)
+	// Targets are the dial options of the targets.
+	Targets target.Options
+}
+
+// Service runs backups and restores one at a time, the schedule, and
+// keeps the targets.
+type Service struct {
+	env           Env
+	sealer        *auth.Sealer
+	clock         clock.Clock
+	restart       func()
+	notify        func(op Operation)
+	targetOptions target.Options
+
+	mu      sync.Mutex
+	running *Operation
+	last    *Operation
+	timer   clock.Timer
+	nextRun time.Time
+	ctx     context.Context
+	stop    context.CancelFunc
+	wg      sync.WaitGroup
+}
+
+// NewService makes the service; Start arms the schedule.
+func NewService(o Options) *Service {
+	c := o.Clock
+	if c == nil {
+		c = clock.Real()
+	}
+	env := o.Env
+	if env.Now == nil {
+		env.Now = c.Now
+	}
+	s := &Service{env: env, sealer: o.Sealer, clock: c, restart: o.Restart, notify: o.Notify, targetOptions: o.Targets}
+	s.ctx, s.stop = context.WithCancel(context.Background())
+	return s
+}
+
+// Env is the install the service works on.
+func (s *Service) Env() Env { return s.env }
+
+// Start reads the last operation and arms the schedule.
+func (s *Service) Start(ctx context.Context) {
+	if raw, ok, err := s.env.Store.GetConfig(ctx, keyLastOperation); err == nil && ok {
+		var op Operation
+		if json.Unmarshal([]byte(raw), &op) == nil {
+			s.mu.Lock()
+			s.last = &op
+			s.mu.Unlock()
+		}
+	}
+	s.Rearm(ctx)
+}
+
+// Stop disarms the schedule and waits for a running operation.
+func (s *Service) Stop() {
+	s.mu.Lock()
+	if s.timer != nil {
+		s.timer.Stop()
+		s.timer = nil
+	}
+	s.mu.Unlock()
+	s.stop()
+	s.wg.Wait()
+}
+
+// Status is the running operation and the last finished one, nil for
+// none, and the schedule's next run (zero when it is off).
+func (s *Service) Status() (running, last *Operation, next time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.running != nil {
+		r := *s.running
+		running = &r
+	}
+	if s.last != nil {
+		l := *s.last
+		last = &l
+	}
+	return running, last, s.nextRun
+}
+
+func newOpID() string {
+	b := make([]byte, 6)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+// begin marks an operation as running, ErrBusy when one runs.
+func (s *Service) begin(kind, trigger string, actor auditlog.Actor) (*Operation, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.running != nil {
+		return nil, ErrBusy
+	}
+	if p, err := readPlan(s.env.Config.DataDir); err != nil {
+		return nil, err
+	} else if p != nil {
+		return nil, ErrPending
+	}
+	op := &Operation{ID: newOpID(), Kind: kind, Trigger: trigger, State: "running", StartedAt: s.clock.Now().UTC(),
+		Uploads: []UploadResult{}, actor: actor}
+	s.running = op
+	return op, nil
+}
+
+func (s *Service) step(op *Operation, step string) {
+	s.mu.Lock()
+	op.Step = step
+	s.mu.Unlock()
+}
+
+// finish ends an operation: its audit entry, the saved last operation and,
+// for a failure, the notification.
+func (s *Service) finish(ctx context.Context, op *Operation, err error) {
+	s.mu.Lock()
+	op.FinishedAt = s.clock.Now().UTC()
+	switch {
+	case err != nil:
+		op.State = "failed"
+		op.ErrorCode = ErrorCode(err)
+		op.Error = err.Error()
+	case op.State == "running":
+		op.State = "succeeded"
+	}
+	done := *op
+	s.running = nil
+	s.last = &done
+	s.mu.Unlock()
+	if raw, mErr := json.Marshal(done); mErr == nil {
+		_ = s.env.Store.SetConfig(ctx, keyLastOperation, string(raw))
+	}
+	details := map[string]any{"backup_id": done.BackupID, "trigger": done.Trigger}
+	if err != nil {
+		details["error"] = done.ErrorCode
+	}
+	entry := func(action string) auditlog.Entry {
+		return auditlog.Entry{Action: action, TargetType: "backup", TargetID: done.BackupID, Details: details}
+	}
+	var aErr error
+	switch {
+	case done.Kind == "backup" && err == nil:
+		aErr = auditlog.Write(ctx, s.env.Store, done.actor, entry("backup.created"))
+	case done.Kind == "backup":
+		aErr = auditlog.Write(ctx, s.env.Store, done.actor, entry("backup.failed"))
+	case done.Kind == "restore" && err != nil:
+		aErr = auditlog.Write(ctx, s.env.Store, done.actor, entry("backup.restore_failed"))
+	}
+	if aErr != nil {
+		log.Printf("WARN: backup: audit entry: %v", aErr)
+	}
+	for _, u := range done.Uploads {
+		if !u.OK {
+			if aErr := auditlog.Write(ctx, s.env.Store, done.actor, auditlog.Entry{Action: "backup.upload_failed", TargetType: "backup_target",
+				TargetID: fmt.Sprint(u.TargetID), Details: map[string]any{"backup_id": done.BackupID}}); aErr != nil {
+				log.Printf("WARN: backup: audit entry: %v", aErr)
+			}
+		}
+	}
+	failed := err != nil
+	for _, u := range done.Uploads {
+		failed = failed || !u.OK
+	}
+	if failed && s.notify != nil {
+		s.notify(done)
+	}
+}
+
+// ErrorCode is the stable word of a backup error for the API.
+func ErrorCode(err error) string {
+	codes := []struct {
+		err  error
+		code string
+	}{
+		{ErrBusy, "backup_busy"}, {ErrPending, "restore_pending"}, {ErrPassphrase, "backup_passphrase_wrong"},
+		{ErrPassphraseShort, "backup_passphrase_short"}, {ErrCorrupt, "backup_corrupt"}, {ErrNotBackup, "backup_not_backup"},
+		{ErrFormat, "backup_newer"}, {ErrNewer, "backup_newer"}, {ErrDialect, "backup_database_kind"},
+		{ErrSecret, "backup_secret_missing"}, {ErrSecretEnv, "backup_secret_env"}, {ErrPostgresTools, "backup_postgres_tools"},
+		{ErrNotFound, "backup_not_found"}, {ErrLeaveOut, "backup_leave_out"}, {ErrTargetNotFound, "backup_target_not_found"},
+		{ErrTooLarge, "backup_too_large"}, {ErrExists, "backup_exists"},
+	}
+	for _, c := range codes {
+		if errors.Is(err, c.err) {
+			return c.code
+		}
+	}
+	return "backup_failed"
+}
+
+// BackupRequest is a backup an admin asks for.
+type BackupRequest struct {
+	Name       string
+	Passphrase string
+	LeaveOut   []string
+	TargetIDs  []int64
+	// EnvFile is the settings file's content when the server cannot read
+	// it (the Docker install's manager hands it in), nil for none.
+	EnvFile []byte
+}
+
+// StartBackup starts a backup in the background and returns its
+// operation. The request is checked before it starts.
+func (s *Service) StartBackup(ctx context.Context, req BackupRequest, actor auditlog.Actor) (*Operation, error) {
+	if req.Passphrase != "" && len([]rune(req.Passphrase)) < MinPassphraseLength {
+		return nil, ErrPassphraseShort
+	}
+	for _, id := range req.TargetIDs {
+		if _, err := s.Target(ctx, id); err != nil {
+			return nil, err
+		}
+	}
+	op, err := s.begin("backup", "manual", actor)
+	if err != nil {
+		return nil, err
+	}
+	snapshot := *op
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		err := s.runBackup(s.ctx, op, CreateOptions{Kind: KindManual, Name: req.Name, Passphrase: req.Passphrase,
+			LeaveOut: req.LeaveOut, EnvFile: req.EnvFile}, req.TargetIDs, 0, 0)
+		s.finish(context.Background(), op, err)
+	}()
+	return &snapshot, nil
+}
+
+// runBackup makes a backup, copies it to the targets and applies the
+// retention rules for scheduled backups.
+func (s *Service) runBackup(ctx context.Context, op *Operation, o CreateOptions, targetIDs []int64, keepCount, keepDays int) error {
+	s.step(op, "database")
+	info, err := Create(ctx, s.env, o)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	op.BackupID = info.Manifest.ID
+	s.mu.Unlock()
+	if len(targetIDs) > 0 {
+		s.step(op, "upload")
+	}
+	for _, id := range targetIDs {
+		res := UploadResult{TargetID: id}
+		t, err := s.Target(ctx, id)
+		if err == nil {
+			res.TargetName = t.Name
+			err = s.upload(ctx, t, info, o.Kind == KindScheduled, keepCount, keepDays)
+		}
+		if err != nil {
+			res.Error = err.Error()
+		} else {
+			res.OK = true
+		}
+		s.noteUpload(ctx, id, err)
+		s.mu.Lock()
+		op.Uploads = append(op.Uploads, res)
+		s.mu.Unlock()
+	}
+	if o.Kind == KindScheduled {
+		s.step(op, "retention")
+		list, err := List(s.env.Config.BackupDir)
+		if err != nil {
+			return err
+		}
+		for _, old := range Expired(list, KindScheduled, keepCount, time.Duration(keepDays)*24*time.Hour, s.clock.Now()) {
+			if old.Manifest.ID == info.Manifest.ID {
+				continue
+			}
+			if err := Delete(s.env.Config.BackupDir, old.Manifest.ID); err != nil {
+				return fmt.Errorf("remove an old backup: %w", err)
+			}
+		}
+	}
+	return nil
+}
+
+func (s *Service) upload(ctx context.Context, t TargetRow, info *Info, prune bool, keepCount, keepDays int) error {
+	if !t.Enabled {
+		return errors.New("the target is off")
+	}
+	tg, err := target.Open(ctx, t.Settings, s.targetOptions)
+	if err != nil {
+		return err
+	}
+	defer tg.Close()
+	if err := tg.Put(ctx, FileName(info.Manifest.ID), info.Path); err != nil {
+		return err
+	}
+	if !prune {
+		return nil
+	}
+	objs, err := tg.List(ctx)
+	if err != nil {
+		return err
+	}
+	names := make([]string, 0, len(objs))
+	for _, o := range objs {
+		names = append(names, o.Name)
+	}
+	for _, n := range expiredNames(names, keepCount, time.Duration(keepDays)*24*time.Hour, s.clock.Now()) {
+		if n == FileName(info.Manifest.ID) {
+			continue
+		}
+		if err := tg.Delete(ctx, n); err != nil {
+			return fmt.Errorf("remove an old backup: %w", err)
+		}
+	}
+	return nil
+}
+
+// RestoreRequest is a restore an admin asks for.
+type RestoreRequest struct {
+	ID         string
+	Passphrase string
+	// Secret is the old server's secret for a backup without keys made
+	// by another server.
+	Secret string
+}
+
+// StartRestore checks and stages a backup in the background, makes a
+// safety backup of an install that has accounts, prepares the swap and
+// asks for a restart, at which the server swaps the backup in.
+func (s *Service) StartRestore(ctx context.Context, req RestoreRequest, actor auditlog.Actor) (*Operation, error) {
+	info, err := Get(s.env.Config.BackupDir, req.ID)
+	if err != nil {
+		return nil, err
+	}
+	op, err := s.begin("restore", "manual", actor)
+	if err != nil {
+		return nil, err
+	}
+	op.BackupID = info.Manifest.ID
+	snapshot := *op
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		err := s.runRestore(s.ctx, op, info, req)
+		s.finish(context.Background(), op, err)
+		if err == nil && s.restart != nil {
+			s.restart()
+		}
+	}()
+	return &snapshot, nil
+}
+
+func (s *Service) runRestore(ctx context.Context, op *Operation, info *Info, req RestoreRequest) error {
+	s.step(op, "check")
+	staged, err := Stage(ctx, s.env, info.Path, StageOptions{Passphrase: req.Passphrase, Secret: req.Secret})
+	if err != nil {
+		return err
+	}
+	empty, err := s.empty(ctx)
+	if err != nil {
+		return err
+	}
+	safety := ""
+	if !empty {
+		s.step(op, "safety_backup")
+		// With the restore's passphrase the safety backup holds this
+		// install's keys too, which the restore replaces.
+		si, err := Create(ctx, s.env, CreateOptions{Kind: KindSafety, Name: info.Manifest.ID, Passphrase: req.Passphrase})
+		if err != nil {
+			_ = discardStaged(s.env.Config.DataDir)
+			return fmt.Errorf("the safety backup: %w", err)
+		}
+		safety = si.Manifest.ID
+	}
+	s.step(op, "prepare")
+	plan, err := Prepare(ctx, s.env, staged, safety)
+	if err != nil {
+		_ = discardStaged(s.env.Config.DataDir)
+		return err
+	}
+	plan.RequestedBy = op.actor.Name
+	plan.RequestedByID = op.actor.ID
+	if err := writePlan(s.env.Config.DataDir, plan); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	op.SafetyBackupID = safety
+	op.State = "restarting"
+	s.mu.Unlock()
+	if err := auditlog.Write(ctx, s.env.Store, op.actor, auditlog.Entry{Action: "backup.restore_prepared", TargetType: "backup",
+		TargetID: info.Manifest.ID, Details: map[string]any{"safety_backup_id": safety}}); err != nil {
+		log.Printf("WARN: backup: audit entry: %v", err)
+	}
+	return nil
+}
+
+// empty reports whether the install has no accounts yet.
+func (s *Service) empty(ctx context.Context) (bool, error) {
+	var n int
+	if err := s.env.Store.QueryRow(ctx, `SELECT COUNT(*) FROM accounts`).Scan(&n); err != nil {
+		return false, err
+	}
+	return n == 0, nil
+}
+
+func discardStaged(dataDir string) error {
+	return Cancel(dataDir)
+}
+
+// Schedule is the saved schedule, the default when none is saved.
+func (s *Service) Schedule(ctx context.Context) (Schedule, error) {
+	sch := DefaultSchedule()
+	raw, ok, err := s.env.Store.GetConfig(ctx, keySchedule)
+	if err != nil || !ok {
+		return sch, err
+	}
+	if err := json.Unmarshal([]byte(raw), &sch); err != nil {
+		return DefaultSchedule(), nil
+	}
+	if sch.LeaveOut == nil {
+		sch.LeaveOut = []string{}
+	}
+	if sch.TargetIDs == nil {
+		sch.TargetIDs = []int64{}
+	}
+	return sch, nil
+}
+
+// SchedulePassphraseSet reports whether the schedule has a passphrase.
+func (s *Service) SchedulePassphraseSet(ctx context.Context) bool {
+	v, ok, err := s.env.Store.GetConfig(ctx, keySchedulePassphrase)
+	return err == nil && ok && v != ""
+}
+
+// SetSchedule checks and saves the schedule and arms it again. passphrase
+// nil keeps the saved one, "" removes it.
+func (s *Service) SetSchedule(ctx context.Context, sch Schedule, passphrase *string) (Schedule, error) {
+	if err := sch.Check(); err != nil {
+		return sch, err
+	}
+	optional := map[string]bool{}
+	for _, it := range Items() {
+		if it.Optional {
+			optional[it.Group] = true
+		}
+	}
+	for _, g := range sch.LeaveOut {
+		if !optional[g] {
+			return sch, fmt.Errorf("%w: %s", ErrLeaveOut, g)
+		}
+	}
+	for _, id := range sch.TargetIDs {
+		if _, err := s.Target(ctx, id); err != nil {
+			return sch, err
+		}
+	}
+	if passphrase != nil {
+		if *passphrase == "" {
+			if err := s.env.Store.DeleteConfig(ctx, keySchedulePassphrase); err != nil {
+				return sch, err
+			}
+		} else {
+			if len([]rune(*passphrase)) < MinPassphraseLength {
+				return sch, ErrPassphraseShort
+			}
+			sealed, err := s.sealer.Seal(*passphrase)
+			if err != nil {
+				return sch, err
+			}
+			if err := s.env.Store.SetConfig(ctx, keySchedulePassphrase, sealed); err != nil {
+				return sch, err
+			}
+		}
+	}
+	raw, err := json.Marshal(sch)
+	if err != nil {
+		return sch, err
+	}
+	if err := s.env.Store.SetConfig(ctx, keySchedule, string(raw)); err != nil {
+		return sch, err
+	}
+	s.Rearm(ctx)
+	return sch, nil
+}
+
+// Rearm sets the timer of the schedule's next run.
+func (s *Service) Rearm(ctx context.Context) {
+	sch, err := s.Schedule(ctx)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.timer != nil {
+		s.timer.Stop()
+		s.timer = nil
+	}
+	s.nextRun = time.Time{}
+	if err != nil || !sch.Enabled || s.ctx.Err() != nil {
+		return
+	}
+	now := s.clock.Now()
+	next := sch.Next(now, serverzone.Location())
+	s.nextRun = next.UTC()
+	s.timer = s.clock.AfterFunc(next.Sub(now), func() {
+		s.RunScheduled(s.ctx)
+		s.Rearm(s.ctx)
+	})
+}
+
+// RunScheduled makes the scheduled backup now and waits for it. When an
+// operation runs already, the run is skipped and reported as failed.
+func (s *Service) RunScheduled(ctx context.Context) {
+	sch, err := s.Schedule(ctx)
+	if err != nil {
+		log.Printf("ERROR: backup: read the schedule: %v", err)
+		return
+	}
+	op, err := s.begin("backup", "schedule", auditlog.Actor{Via: auditlog.ViaSystem})
+	if err != nil {
+		s.mu.Lock()
+		skipped := Operation{ID: newOpID(), Kind: "backup", Trigger: "schedule", State: "running", StartedAt: s.clock.Now().UTC(), Uploads: []UploadResult{}}
+		s.mu.Unlock()
+		s.finishSkipped(ctx, &skipped, err)
+		return
+	}
+	passphrase := ""
+	if sealed, ok, err := s.env.Store.GetConfig(ctx, keySchedulePassphrase); err == nil && ok && sealed != "" {
+		if passphrase, err = s.sealer.Open(sealed); err != nil {
+			s.finish(ctx, op, fmt.Errorf("the schedule's passphrase does not open: %w", err))
+			return
+		}
+	}
+	err = s.runBackup(ctx, op, CreateOptions{Kind: KindScheduled, Passphrase: passphrase, LeaveOut: sch.LeaveOut},
+		sch.TargetIDs, sch.KeepCount, sch.KeepDays)
+	s.finish(ctx, op, err)
+}
+
+// finishSkipped reports a scheduled run that could not start, without
+// replacing the running operation.
+func (s *Service) finishSkipped(ctx context.Context, op *Operation, err error) {
+	op.State, op.ErrorCode, op.Error, op.FinishedAt = "failed", ErrorCode(err), err.Error(), s.clock.Now().UTC()
+	if aErr := auditlog.Write(ctx, s.env.Store, auditlog.Actor{Via: auditlog.ViaSystem}, auditlog.Entry{Action: "backup.failed",
+		TargetType: "backup", Details: map[string]any{"trigger": "schedule", "error": op.ErrorCode}}); aErr != nil {
+		log.Printf("WARN: backup: audit entry: %v", aErr)
+	}
+	if s.notify != nil {
+		s.notify(*op)
+	}
+}

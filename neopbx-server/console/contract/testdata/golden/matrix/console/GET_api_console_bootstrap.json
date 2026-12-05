@@ -313,7 +313,7 @@
          "section": "logs"
         },
         {
-         "prefix": "/backup",
+         "prefix": "/settings?tab=backups",
          "section": "backup"
         }
        ],
@@ -1079,7 +1079,7 @@
          "section": "logs"
         },
         {
-         "prefix": "/backup",
+         "prefix": "/settings?tab=backups",
          "section": "backup"
         }
        ],
@@ -1929,7 +1929,7 @@
          "section": "logs"
         },
         {
-         "prefix": "/backup",
+         "prefix": "/settings?tab=backups",
          "section": "backup"
         }
        ],
@@ -2945,7 +2945,7 @@
          "section": "logs"
         },
         {
-         "prefix": "/backup",
+         "prefix": "/settings?tab=backups",
          "section": "backup"
         }
        ],
@@ -3993,7 +3993,7 @@
          "section": "logs"
         },
         {
-         "prefix": "/backup",
+         "prefix": "/settings?tab=backups",
          "section": "backup"
         }
        ],
@@ -4646,7 +4646,7 @@
           "core": false,
           "external": false,
           "group": "",
-          "href": "/backup",
+          "href": "/settings?tab=backups",
           "icon": "backup",
           "keywords": "",
           "page": "backup",
@@ -5481,7 +5481,7 @@
           "core": false,
           "external": false,
           "group": "",
-          "href": "/backup",
+          "href": "/settings?tab=backups",
           "icon": "backup",
           "keywords": "",
           "page": "backup",
@@ -5562,6 +5562,7 @@
        "account.sessions",
        "account.view",
        "audit.view",
+       "backup.restore",
        "backup.run",
        "backup.view",
        "call.control",

@@ -69,14 +69,14 @@
      "data": {
       "items": [
        {
-        "changed_at": "<time>",
+        "changed_at": null,
         "department_id": "<id>",
         "extension_id": "<id>",
         "message": "",
         "name": "Clara Fernhill",
         "names": {
          "custom_1": "",
-         "custom_2": "At a customer"
+         "custom_2": ""
         },
         "number": "200",
         "on_call": false,
@@ -101,7 +101,7 @@
         "until": null
        },
        {
-        "changed_at": "<time>",
+        "changed_at": null,
         "department_id": "<id>",
         "extension_id": "<id>",
         "message": "",
@@ -113,14 +113,14 @@
         "number": "202",
         "on_call": false,
         "revert_to": "",
-        "status": "away",
+        "status": "available",
         "until": null
        },
        {
-        "changed_at": "<time>",
+        "changed_at": null,
         "department_id": "<id>",
         "extension_id": "<id>",
-        "message": "At a customer in Potsdam",
+        "message": "",
         "name": "Lukas Meyer",
         "names": {
          "custom_1": "",
@@ -129,14 +129,14 @@
         "number": "203",
         "on_call": false,
         "revert_to": "",
-        "status": "custom_2",
+        "status": "available",
         "until": null
        },
        {
-        "changed_at": "<time>",
+        "changed_at": null,
         "department_id": "<id>",
         "extension_id": "<id>",
-        "message": "In the quarterly review",
+        "message": "",
         "name": "Mira Novak",
         "names": {
          "custom_1": "",
@@ -145,14 +145,14 @@
         "number": "300",
         "on_call": false,
         "revert_to": "",
-        "status": "dnd",
+        "status": "available",
         "until": null
        },
        {
-        "changed_at": "<time>",
+        "changed_at": null,
         "department_id": "<id>",
         "extension_id": "<id>",
-        "message": "Back at 1 pm",
+        "message": "",
         "name": "Ben Schulz",
         "names": {
          "custom_1": "",
@@ -160,9 +160,9 @@
         },
         "number": "301",
         "on_call": false,
-        "revert_to": "available",
-        "status": "custom_1",
-        "until": "<time>"
+        "revert_to": "",
+        "status": "available",
+        "until": null
        },
        {
         "changed_at": null,

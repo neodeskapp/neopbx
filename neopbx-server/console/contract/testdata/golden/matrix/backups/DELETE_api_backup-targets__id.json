@@ -1,8 +1,9 @@
 {
- "id": "HEAD /api/settings/oidc/providers/{id}",
+ "id": "DELETE /api/backup-targets/{id}",
  "request": {
-  "method": "HEAD",
-  "path": "/api/settings/oidc/providers/999999999"
+  "method": "DELETE",
+  "path": "/api/backup-targets/999999999",
+  "body": {}
  },
  "answers": [
   {
@@ -27,7 +28,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -55,7 +61,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission backup.run.",
+     "success": false
+    }
    }
   },
   {
@@ -81,7 +92,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "backup_target_not_found",
+     "error": "There is no such backup target.",
+     "success": false
+    }
    }
   }
  ]

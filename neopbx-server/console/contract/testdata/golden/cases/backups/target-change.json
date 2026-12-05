@@ -1,0 +1,73 @@
+{
+ "id": "backups/target-change",
+ "request": {
+  "method": "PATCH",
+  "path": "/api/backup-targets/{target}",
+  "body": {
+   "access_key_id": "AKIDFERNHILLEXAMPLE",
+   "bucket": "fernhill-pbx-backups",
+   "enabled": false,
+   "endpoint": "https://s3.eu-central-1.amazonaws.com",
+   "kind": "s3",
+   "name": "Offsite S3",
+   "prefix": "pbx",
+   "region": "eu-central-1"
+  }
+ },
+ "answers": [
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "access_key_id": "<id>",
+      "allowed_networks": [],
+      "bucket": "fernhill-pbx-backups",
+      "created_at": "<time>",
+      "enabled": false,
+      "endpoint": "https://s3.eu-central-1.amazonaws.com",
+      "folder": "",
+      "host": "",
+      "host_key": "",
+      "id": "{target}",
+      "kind": "s3",
+      "last_error": null,
+      "last_upload_at": null,
+      "name": "Offsite S3",
+      "password_set": false,
+      "path": "",
+      "path_style": false,
+      "port": 0,
+      "prefix": "pbx",
+      "private_key_set": false,
+      "region": "eu-central-1",
+      "secret_access_key_set": true,
+      "updated_at": "<time>",
+      "user": ""
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

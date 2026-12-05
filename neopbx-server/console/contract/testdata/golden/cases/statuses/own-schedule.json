@@ -124,56 +124,14 @@
          5
         ],
         "extension_id": "{ext200}",
-        "id": "{ext200}",
-        "status": "custom_1",
-        "time": "12:00"
-       },
-       {
-        "created_at": "<time>",
-        "days": [
-         1,
-         2,
-         3,
-         4,
-         5
-        ],
-        "extension_id": "{ext200}",
         "id": "{entry}",
         "status": "custom_1",
         "time": "12:30"
-       },
-       {
-        "created_at": "<time>",
-        "days": [
-         1,
-         2,
-         3,
-         4,
-         5
-        ],
-        "extension_id": "{ext200}",
-        "id": "<id>",
-        "status": "available",
-        "time": "13:00"
-       },
-       {
-        "created_at": "<time>",
-        "days": [
-         1,
-         2,
-         3,
-         4,
-         5
-        ],
-        "extension_id": "{ext200}",
-        "id": "<id>",
-        "status": "dnd",
-        "time": "18:00"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 4
+      "total": 1
      },
      "success": true
     }
