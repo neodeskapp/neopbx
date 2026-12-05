@@ -826,7 +826,7 @@
     "ca_certificate_help": "Annak a szolgáltatónak a PEM-tanúsítványa, amely a címtár tanúsítványát aláírta, ha a rendszer nem ismeri.",
     "ca_none": "nincs",
     "ca_set": "beállítva",
-    "claim_email": "E-mail claim",
+    "claim_email": "E-mail-cím claimje",
     "claim_groups": "Csoportok claimje",
     "claim_groups_hint": "A személy csoportjait felsoroló claim, például groups.",
     "claim_invalid": "Használj olyan claimnevet, mint a preferred_username.",

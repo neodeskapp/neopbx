@@ -637,8 +637,8 @@
     "my_presence": "Mój status",
     "presence_away": "Zaraz wracam",
     "presence_busy": "Zajęty",
-    "presence_offline": "Offline",
-    "presence_online": "Online"
+    "presence_offline": "Niedostępny",
+    "presence_online": "Dostępny"
   },
   "common": {
     "cancel": "Anuluj",
@@ -863,7 +863,7 @@
     "group_filter_help": "Znajduje grupy osoby, gdy wpis nie ma memberOf. {dn} oznacza DN osoby.",
     "group_map": "Mapowanie grup",
     "group_map_hint": "Jaką rolę osoby dostają na podstawie swoich grup u dostawcy. Z regułami to grupy decydują o rolach przy każdym logowaniu.",
-    "host": "Host",
+    "host": "Serwer LDAP",
     "host_help": "Nazwa hosta lub adres katalogu.",
     "host_invalid": "Wpisz nazwę hosta lub adres bez schematu i portu.",
     "host_required": "Wpisz host katalogu.",
@@ -1078,7 +1078,7 @@
     "fact_calls": "Połączenia teraz",
     "fact_devices": "Zarejestrowane urządzenia",
     "fact_disk": "Pliki na dysku",
-    "fact_folder": "Folder",
+    "fact_folder": "Katalog",
     "fact_reconnects": "Ponowne połączenia od startu serwera",
     "fact_revision": "Wersja",
     "fact_uptime": "Działa od",
