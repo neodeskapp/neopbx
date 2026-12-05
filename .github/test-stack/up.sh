@@ -102,6 +102,9 @@ case "$cmd" in
         mkdir -p "$dir/data" "$dir/secrets" "$dir/logs" "$dir/mail"
         chmod 700 "$dir" "$dir/secrets" "$dir/mail"
         port="$(free_port)"
+        # Read once: grep -q in a pipe would end the writer early, which
+        # pipefail counts as a failure
+        template="$("$bin/neopbx-server" env template 2>/dev/null || true)"
         {
             echo "NEOPBX_HOST=127.0.0.1"
             echo "NEOPBX_PORT=$port"
@@ -117,20 +120,20 @@ case "$cmd" in
                 echo "NEOPBX_SESSIONS_PER_ACCOUNT=1000"
             fi
             # No Asterisk next to a test server, once the server knows the setting
-            if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_ASTERISK='; then
+            if grep -q '^#\? *NEOPBX_ASTERISK=' <<<"$template"; then
                 echo "NEOPBX_ASTERISK=off"
             fi
             # Mails go into a folder the tests read, never to a mail server
-            if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_MAIL_SINK_DIR='; then
+            if grep -q '^#\? *NEOPBX_MAIL_SINK_DIR=' <<<"$template"; then
                 echo "NEOPBX_MAIL_SINK_DIR=$dir/mail"
             fi
             # Reset links are built only from the console address
-            if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_PUBLIC_URL='; then
+            if grep -q '^#\? *NEOPBX_PUBLIC_URL=' <<<"$template"; then
                 echo "NEOPBX_PUBLIC_URL=http://127.0.0.1:$port"
             fi
             # No sound packs: every stack hears the same, whatever the
             # machine has installed
-            if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_SOUND_PACKS_DIR='; then
+            if grep -q '^#\? *NEOPBX_SOUND_PACKS_DIR=' <<<"$template"; then
                 echo "NEOPBX_SOUND_PACKS_DIR=$dir/sound-packs"
             fi
         } >"$dir/env"
@@ -155,6 +158,15 @@ case "$cmd" in
                 exit 1
             fi
             echo "NEOPBX_DATABASE_URL=postgres://postgres:$password@127.0.0.1:$pgport/postgres?sslmode=disable" >>"$dir/env"
+            # Backups need pg_dump and psql of the server's version: the
+            # ones of its image, on the host's network
+            mkdir -p "$dir/pgbin"
+            for tool in pg_dump psql; do
+                printf '#!/bin/sh\nexec docker run --rm -i --network host -e PGPASSWORD -e PGCONNECT_TIMEOUT -e PGAPPNAME postgres:17-alpine %s "$@"\n' \
+                    "$tool" >"$dir/pgbin/$tool"
+                chmod 755 "$dir/pgbin/$tool"
+            done
+            echo "NEOPBX_POSTGRES_BIN_DIR=$dir/pgbin" >>"$dir/env"
         fi
         chmod 600 "$dir/env"
         (

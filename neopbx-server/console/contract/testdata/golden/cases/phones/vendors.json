@@ -1,0 +1,430 @@
+{
+ "id": "phones/vendors",
+ "request": {
+  "method": "GET",
+  "path": "/api/provisioning/vendors"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission device.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "client_certificate": false,
+        "id": "<id>",
+        "models": 11,
+        "name": "Fanvil",
+        "pnp": false,
+        "redirect": "",
+        "sources": [
+         {
+          "title": "How to use auto config to automatically batch production configuration files",
+          "url": "https://www.fanvil.com/service/help/faq/auto%20provision/20220120/7073.html",
+          "version": "V1.1, 2021-11-03"
+         },
+         {
+          "title": "User guide for static provision",
+          "url": "https://www.fanvil.com/service/help/faq/auto%20provision/20220120/7074.html",
+          "version": "V1.1, 2021-11-03"
+         },
+         {
+          "title": "DHCP Option 66 auto provision",
+          "url": "https://www.fanvil.com/service/help/faq/auto%20provision/20220120/7072.html",
+          "version": "V1.1, 2021-11-03"
+         },
+         {
+          "title": "X303/X303P/X303G User Manual",
+          "url": "https://www.fanvil.com/upload/files/20241024/1701l680h6.pdf",
+          "version": "2024-10-24 edition"
+         },
+         {
+          "title": "XU V2 Series User Manual",
+          "url": "https://www.fanvil.com/upload/files/20220610/10070tj2t2.pdf",
+          "version": "software 1.0.0, 2022-06-10 edition"
+         },
+         {
+          "title": "V64 and V65 User Manual",
+          "url": "https://www.fanvil.com/upload/files/20240716/15406f0n0d.pdf",
+          "version": "2024-07-16 edition"
+         },
+         {
+          "title": "V62G and V62W User Manual",
+          "url": "https://www.fanvil.com/upload/files/20240813/11506ft8pj.pdf",
+          "version": "2024-08-13 edition"
+         },
+         {
+          "title": "i6X User Manual",
+          "url": "https://www.fanvil.com/upload/files/20221011/13546rt648.pdf",
+          "version": "V1.0, software 2.4.9"
+         },
+         {
+          "title": "H3W and H5W User Manual",
+          "url": "https://www.fanvil.com/upload/files/20240716/153488fhfj.pdf",
+          "version": "software 2.4.2, 2024-07-16 edition"
+         },
+         {
+          "title": "X303 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20250813/14318xfb48.pdf",
+          "version": "2025-08-13 edition"
+         },
+         {
+          "title": "X303P data sheet",
+          "url": "https://www.fanvil.com/upload/files/20250813/14318xfb48.pdf",
+          "version": "2025-08-13 edition"
+         },
+         {
+          "title": "X4U-V2 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20241231/1643j08zf6.pdf",
+          "version": "2024-12-31 edition"
+         },
+         {
+          "title": "X6U-V2 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20241231/1642066v20.pdf",
+          "version": "2024-12-31 edition"
+         },
+         {
+          "title": "V62G data sheet",
+          "url": "https://www.fanvil.com/upload/files/20241231/1633644464.pdf",
+          "version": "2024-12-31 edition"
+         },
+         {
+          "title": "V64 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20241231/1632p2288z.pdf",
+          "version": "2024-12-31 edition"
+         },
+         {
+          "title": "V65 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20260608/1925vtrjzt.pdf",
+          "version": "V1.1, 2026-06-02"
+         },
+         {
+          "title": "i16S data sheet",
+          "url": "https://www.fanvil.com/upload/files/20230727/1126rd0044.pdf",
+          "version": "V1, 2023-07-27 edition"
+         },
+         {
+          "title": "i16SV data sheet",
+          "url": "https://www.fanvil.com/upload/files/20230727/1126rd0044.pdf",
+          "version": "V1, 2023-07-27 edition"
+         },
+         {
+          "title": "i63 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20260414/1722rphr0x.pdf",
+          "version": "V1.0, 2026-04-14 edition"
+         },
+         {
+          "title": "H5W data sheet",
+          "url": "https://www.fanvil.com/upload/files/20230727/11344b2dp6.pdf",
+          "version": "V1, 2023-07-27 edition"
+         },
+         {
+          "title": "X303/X303P release notes",
+          "url": "https://www.fanvil.com/upload/files/20260709/1736plb8t4.pdf",
+          "version": "2.12.24.19"
+         },
+         {
+          "title": "X6U V2 release notes",
+          "url": "https://www.fanvil.com/upload/files/20260929/1339zzfrnp.pdf",
+          "version": "2.12.26.4"
+         },
+         {
+          "title": "V64 release notes",
+          "url": "https://www.fanvil.com/upload/files/20261009/1355jphn62.pdf",
+          "version": "2.12.26.11"
+         },
+         {
+          "title": "i63 release notes",
+          "url": "https://www.fanvil.com/upload/files/20261113/1110dvzjpr.pdf",
+          "version": "2.12.56"
+         }
+        ]
+       },
+       {
+        "client_certificate": false,
+        "id": "<id>",
+        "models": 46,
+        "name": "Grandstream",
+        "pnp": false,
+        "redirect": "",
+        "sources": [
+         {
+          "title": "SIP Device Provisioning Guide",
+          "url": "https://documentation.grandstream.com/knowledge-base/sip-device-provisioning-guide/",
+          "version": "2026-03-12"
+         },
+         {
+          "title": "Configuration Template archive, GRP26xx, GRP26xx Pro, GRP261x legacy, GRP260x and GXP21xx P-values and XML aliases",
+          "url": "https://www.grandstream.com/hubfs/Support%20Tools/config-template-12022026.zip",
+          "version": "1.0.15.23, 1.0.13.127, 1.0.7.71, 1.0.11.106, archive 2026-12-02"
+         },
+         {
+          "title": "Configuration Template archive, DP75x, HT8xx V2 and GDS372x P-values",
+          "url": "https://www.grandstream.com/hubfs/Support%20Tools/config-template-12022026.zip",
+          "version": "1.0.21.33, 1.0.15.3, 1.0.3.9, archive 2026-12-02"
+         },
+         {
+          "title": "GRP261x/GRP262x/GRP263x/GRP2670/GRP2650 Administration Guide",
+          "url": "https://documentation.grandstream.com/knowledge-base/grp261x-grp262x-grp263x-series-administration-guide/",
+          "version": "2026-11-20"
+         },
+         {
+          "title": "GRP260x Administration Guide",
+          "url": "https://documentation.grandstream.com/knowledge-base/grp260x-series-administration-guide/",
+          "version": "2026-10-22"
+         },
+         {
+          "title": "GXP21xx Administration Guide",
+          "url": "https://documentation.grandstream.com/knowledge-base/gxp21xx-series-administration-guide/",
+          "version": "online edition"
+         },
+         {
+          "title": "DP750 Administration Guide",
+          "url": "https://documentation.grandstream.com/knowledge-base/dp750-administration-guide/",
+          "version": "online edition"
+         },
+         {
+          "title": "DP752 Administration Guide",
+          "url": "https://documentation.grandstream.com/knowledge-base/dp752-administration-guide/",
+          "version": "online edition"
+         },
+         {
+          "title": "HT80x V2 Administration Guide",
+          "url": "https://documentation.grandstream.com/knowledge-base/ht80x-v2-administration-guide/",
+          "version": "online edition"
+         },
+         {
+          "title": "HT81x V2 Administration Guide",
+          "url": "https://documentation.grandstream.com/knowledge-base/ht81x-v2-administration-guide/",
+          "version": "online edition"
+         },
+         {
+          "title": "GRP26xx Pro Administration Guide",
+          "url": "https://documentation.grandstream.com/knowledge-base/grp26xx-pro-series-administration-guide/",
+          "version": "online edition"
+         },
+         {
+          "title": "GDS372x User Manual",
+          "url": "https://documentation.grandstream.com/knowledge-base/gds372x-user-manual/",
+          "version": "online edition"
+         },
+         {
+          "title": "GBX20 Quick Installation Guide",
+          "url": "https://documentation.grandstream.com/knowledge-base/gbx20-quick-installation-guide/",
+          "version": "online edition"
+         },
+         {
+          "title": "GDMS API Guide",
+          "url": "https://documentation.grandstream.com/knowledge-base/gdms-api-guide/",
+          "version": "2024-03-15"
+         },
+         {
+          "title": "GRP26xx firmware release notes",
+          "url": "https://firmware.grandstream.com/Release_Note_GRP26xx_1.0.15.23.pdf",
+          "version": "1.0.15.23"
+         },
+         {
+          "title": "GRP26xx Pro firmware release notes",
+          "url": "https://firmware.grandstream.com/Release_Note_GRP26xxPro_1.0.15.23.pdf",
+          "version": "1.0.15.23"
+         },
+         {
+          "title": "GRP260x firmware release notes",
+          "url": "https://firmware.grandstream.com/Release_Note_GRP260x_1.0.7.71.pdf",
+          "version": "1.0.7.71"
+         },
+         {
+          "title": "GXP21xx firmware release notes",
+          "url": "https://firmware.grandstream.com/Release_Note_GXP21xxColor_1.0.11.106.pdf",
+          "version": "1.0.11.106"
+         },
+         {
+          "title": "HT8xx V2 firmware release notes",
+          "url": "https://firmware.grandstream.com/Release_Note_HT8xxV2_1.0.15.3.pdf",
+          "version": "1.0.15.3"
+         },
+         {
+          "title": "GDS372x firmware release notes",
+          "url": "https://firmware.grandstream.com/Release_Note_GDS372x_1.0.3.9.pdf",
+          "version": "1.0.3.9"
+         }
+        ]
+       },
+       {
+        "client_certificate": true,
+        "id": "<id>",
+        "models": 7,
+        "name": "Snom",
+        "pnp": true,
+        "redirect": "snom-sraps",
+        "sources": [
+         {
+          "title": "Snom Service Hub: Auto Provisioning",
+          "url": "https://service.snom.com/display/wiki/Auto+Provisioning",
+          "version": "page of 2024-11-20"
+         },
+         {
+          "title": "Snom Service Hub: Desk Phone Configuration Files and the tag pages",
+          "url": "https://service.snom.com/spaces/wiki/pages/234339806/Desk+Phone+Configuration+Files",
+          "version": "firmware 10.1"
+         },
+         {
+          "title": "Snom Service Hub: setting pages (setting_server, user_*, codec_priority_list and the rest)",
+          "url": "https://service.snom.com/display/wiki/setting_server",
+          "version": "firmware 10.1"
+         },
+         {
+          "title": "Snom Service Hub: Function Key Index Ranges and Function Key Types",
+          "url": "https://service.snom.com/spaces/wiki/pages/234339798/Function+Key+Index+Ranges",
+          "version": "firmware 10.1"
+         },
+         {
+          "title": "Snom Service Hub: Supported Codecs on Snom Desk Phones",
+          "url": "https://service.snom.com/spaces/wiki/pages/392464129/Codecs+-+10.1.226.13",
+          "version": "10.1.226.13"
+         },
+         {
+          "title": "Snom Service Hub: Deskphone Comparison List",
+          "url": "https://service.snom.com/spaces/wiki/pages/234329288/Deskphone+Comparison+List",
+          "version": "page as of 2026-12-05"
+         },
+         {
+          "title": "Snom Service Hub: TLS Support (device certificates and the Snom CA)",
+          "url": "https://service.snom.com/display/wiki/TLS+Support",
+          "version": "page of 2024-11-20"
+         },
+         {
+          "title": "Snom Service Hub: Overview SIP Plug & Play",
+          "url": "https://service.snom.com/spaces/wiki/pages/234339774/Overview+SIP+Plug+Play",
+          "version": "firmware 10.1"
+         },
+         {
+          "title": "Snom Service Hub: How to trigger the phone to reset or synchronize its settings via provisioning",
+          "url": "https://service.snom.com/display/wiki/How+to+trigger+the+phone+to+reset+or+synchronize+its+settings+via+provisioning+-+mass+deployment",
+          "version": "firmware 10.1"
+         }
+        ]
+       },
+       {
+        "client_certificate": false,
+        "id": "<id>",
+        "models": 10,
+        "name": "Yealink",
+        "pnp": true,
+        "redirect": "yealink-rps",
+        "sources": [
+         {
+          "title": "Administrator's Guide for SIP-T2 & T3 & T4 & T5 & CP92X & CP935W IP Phones",
+          "url": "https://support.yealink.com/docs/sip-t26p/administrators-guide-for-sip-t2-t3-t4-t5-cp92x-cp935w-ip-phones-v86-60-pdf/5668c336f8264079b3311d6facbb5754",
+          "version": "86.60, November 2022"
+         },
+         {
+          "title": "Yealink SIP IP Phones Auto Provisioning Guide",
+          "url": "https://support-cdn.yealink.com/attachment/upload/attachment/2021-5-26/3/4f5307bc-1b1d-4cb9-aadf-b6981b76d9f7/Yealink+SIP+IP+Phones+Auto+Provisioning+Guide+V1.3.pdf",
+          "version": "1.3"
+         },
+         {
+          "title": "API for Yealink Management Cloud Service",
+          "url": "https://support-cdn.yealink.com/attachment/document/20230424/e25e1e2a-1d55-48ee-ad4e-99ab1bef51ea.pdf",
+          "version": "38.10.0.2"
+         }
+        ]
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 4
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

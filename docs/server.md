@@ -21,6 +21,7 @@ migration, a setting or an environment variable.
 | `console/csrf` | The CSRF token and gate |
 | `console/limits` | Rate limiters |
 | `console/ws` | Websockets: registry, origin check, accepted sockets |
+| `console/sipws` | The web caller's SIP socket to Asterisk and its credentials route ([web-caller.md](web-caller.md)) |
 | `console/i18n` | Language files, the request language, plural forms |
 | `console/static` | The console's own files in the binary (`files/lang`, `files/themes`) |
 | `console/webui`, `console/embedfs`, `cmd/embed-webui` | The web app in the binary or on disk |
@@ -29,6 +30,7 @@ migration, a setting or an environment variable.
 | `pbx` | The link to Asterisk: writes its configuration, keeps the ARI connection, runs the call engine, restarts Asterisk on request ([pbx-link.md](pbx-link.md)) |
 | `asterisk`, `asterisk/ari`, `asterisk/astconf`, `asterisk/fake`, `engine` | The port to Asterisk, the configuration writer and the call engine ([engine.md](engine.md), [asterisk-config.md](asterisk-config.md)) |
 | `prompts`, `prompts/say`, `prompts/pack`, `console/media`, `audio`, `cmd/soundpack` | The prompt catalogue, the rules for speaking numbers and dates, sound packs, the media folder Asterisk plays from, audio formats and loudness, the sound pack build ([prompts.md](prompts.md)) |
+| `provisioning` | Desk phones: the profile, the vendors' data, drivers and templates, the rules for phones' requests, resync, redirect services, SIP PnP ([provisioning.md](provisioning.md)) |
 | `events` | The in-process event bus |
 | `metrics` | Prometheus metrics, nil-safe recorders |
 | `logging`, `reload`, `timesync`, `serverzone`, `humanize`, `money`, `exportfile`, `gate` | Generic helpers |
@@ -40,6 +42,7 @@ migration, a setting or an environment variable.
 | `console/lifecycle`, `console/passwordlinks`, `console/allowfrom` | Disable and delete, password links, the network allow list |
 | `auth/oidc`, `auth/ldap`, `console/identity`, `console/ssrfguard` | Sign-in through OpenID Connect providers and an LDAP directory, and where the server may connect to ([identity.md](identity.md)) |
 | `console/mail`, `console/brandmail`, `console/securitymail` | The mail settings, queue and transports, the one mail layout, the mails about accounts ([mail.md](mail.md)) |
+| `backup`, `backup/target` | Backups and restores, the schedule, the targets (folder, SFTP, S3) ([backup.md](backup.md)) |
 | `openapi` | The hand-written OpenAPI 3.1 file and its reader |
 | `console/contract` | The contract suite: one request per route and role, cases per area, goldens, and the check of every answer against openapi.json ([contract-tests.md](contract-tests.md)) |
 | `pbxcli`, `cmd/clidocs` | The command line `neopbx`, its command table and its reference ([cli.md](cli.md)) |
@@ -48,6 +51,7 @@ migration, a setting or an environment variable.
 | `cmd/devseed` | Fills a marked test database with the sample company Fernhill IT ([test-stack.md](test-stack.md)) |
 | `calling`, `console/routes/calling` | Core calling: extensions, devices, the number space, trunks, DIDs, call rules, the emergency route, the call journal, the engine's directory and the `pbx.Part` ([calling.md](calling.md)) |
 | `numbering` | Number plans per country as data: E.164 conversions, emergency numbers, refused ranges ([calling.md](calling.md)) |
+| `presence`, `console/routes/presence` | BLF and presence: what each extension is doing, who may see whom, hints and subscribe scopes, pickup rules, device keys, message lamps ([presence.md](presence.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
 
@@ -63,8 +67,10 @@ Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit 
 5. The port check: the listeners must not take a TCP port Asterisk uses: `NEOPBX_SIP_PORT`,
    `NEOPBX_SIP_TLS_PORT` and the port of `NEOPBX_ASTERISK_ARI_URL` (none with `NEOPBX_ASTERISK`
    off), and `NEOPBX_PORT`, `NEOPBX_HTTPS_PORT` and `NEOPBX_HTTP_PORT` must differ.
-6. The data folder is made (0750) whatever the database is, the store opened and migrated. A
-   warning names the data folder or the SQLite file when other accounts can open it.
+6. The data folder is made (0750) whatever the database is, and its lock taken (`DATA_DIR/.lock`).
+   A restore that waits for this start is swapped in ([backup.md](backup.md)). The store is opened
+   and migrated, and after a restore every session ends. A warning names the data folder or the
+   SQLite file when other accounts can open it.
 7. The configuration is read again with the saved settings, which win over the environment.
 8. The secret, the language files, the web app, the metrics, the event bus, the jobs, the clock check,
    the prompt catalogue and the media folder: sound packs installed, recordings loaded, music on
@@ -85,6 +91,7 @@ telling it anything (calls go on, new calls take the failsafe), then closes the 
 
 Commands: `neopbx-server version`, `help`, `migrate [--status]`, `config check`, `cert ...`,
 `env template`, `env add-missing FILE`, `reset-password USERNAME`, `console-allow-from show|clear`,
+`backup`, `backup list`, `restore FILE`,
 and `cli ...`, the command line, which also runs when the binary is started as `neopbx`
 ([cli.md](cli.md)).
 

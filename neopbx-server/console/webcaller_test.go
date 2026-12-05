@@ -1,0 +1,223 @@
+package console
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/coder/websocket"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/sipws"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// webCallerServer is the console with a web device store the test fills
+// and a fake of Asterisk's WebSocket transport that answers every
+// message with "ok <message>".
+func webCallerServer(t *testing.T, db *store.DB) (*server, *sipws.MemoryDevices, string) {
+	t.Helper()
+	ast := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c, err := websocket.Accept(w, r, &websocket.AcceptOptions{Subprotocols: []string{"sip"}})
+		if err != nil {
+			return
+		}
+		for {
+			typ, data, err := c.Read(context.Background())
+			if err != nil {
+				return
+			}
+			_ = c.Write(context.Background(), typ, append([]byte("ok "), data...))
+		}
+	}))
+	t.Cleanup(ast.Close)
+	devices := sipws.NewMemoryDevices(nil)
+	s := newServerWith(t, db, nil, func(o *Options) {
+		o.WebCaller = sipws.Options{Devices: devices, Upstream: "ws" + strings.TrimPrefix(ast.URL, "http") + "/ws", CheckEvery: 20 * time.Millisecond}
+	})
+	return s, devices, ast.URL
+}
+
+func accountID(t *testing.T, c *client) int64 {
+	t.Helper()
+	id, err := strconv.ParseInt(c.do("GET", "/api/me", nil).want(t, 200, "me").data()["id"].(string), 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func TestWebCallerCredentialsAreTheAccountsOwn(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s, devices, _ := webCallerServer(t, db)
+		owner := s.setup()
+		if a := owner.do("POST", "/api/webcaller/credentials", nil); a.status != 409 || a.code() != "no_extension" {
+			t.Fatalf("without an extension: %d %s", a.status, a.raw)
+		}
+		devices.Add(accountID(t, owner), "web1", "201", "Olivia", "pw-web1")
+		a := owner.do("POST", "/api/webcaller/credentials", nil).want(t, 200, "credentials").data()
+		for k, want := range map[string]any{
+			"device_id": "web1", "username": "dev-web1", "password": "pw-web1", "extension": "201",
+			"display_name": "Olivia", "socket_path": "/ws/sip", "domain": "example.com",
+		} {
+			if a[k] != want {
+				t.Errorf("%s = %v, want %v", k, a[k], want)
+			}
+		}
+		if exp, _ := a["expires_at"].(string); !strings.HasSuffix(exp, "Z") || len(exp) != len("2026-12-05T21:00:00.000Z") {
+			t.Errorf("expires_at %q", exp)
+		}
+		owner.do("POST", "/api/webcaller/credentials", nil).want(t, 200, "again")
+		entries := owner.do("GET", "/api/audit-log?action=webcaller.", nil).want(t, 200, "audit").items()
+		if len(entries) != 1 || entries[0].(map[string]any)["action"] != "webcaller.credentials_issued" {
+			t.Fatalf("audit entries %v", entries)
+		}
+
+		tok := owner.do("POST", "/api/tokens", map[string]any{"name": "script", "full": true}).want(t, 201, "token").data()["token"].(string)
+		script := s.client("192.0.2.80")
+		script.bearer = tok
+		if a := script.do("POST", "/api/webcaller/credentials", nil); a.status != 403 || a.code() != "token_not_allowed" {
+			t.Errorf("an API token: %d %s", a.status, a.raw)
+		}
+		if a := s.client("192.0.2.81").do("POST", "/api/webcaller/credentials", nil); a.status != 401 {
+			t.Errorf("signed out: %d", a.status)
+		}
+		devices.SetDisabled(accountID(t, owner), true)
+		if a := owner.do("POST", "/api/webcaller/credentials", nil); a.status != 409 || a.code() != "device_disabled" {
+			t.Errorf("disabled device: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+// sipSocket opens /ws/sip with a client's cookies.
+func sipSocket(t *testing.T, base string, c *client, device string) (*websocket.Conn, int) {
+	t.Helper()
+	h := http.Header{}
+	h.Set("Origin", base)
+	for _, ck := range c.cookies {
+		h.Add("Cookie", ck.Name+"="+ck.Value)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	conn, resp, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(base, "http")+"/ws/sip?device="+device,
+		&websocket.DialOptions{HTTPHeader: h, Subprotocols: []string{"sip"}})
+	if err != nil {
+		if resp == nil {
+			t.Fatal(err)
+		}
+		return nil, resp.StatusCode
+	}
+	t.Cleanup(func() { _ = conn.CloseNow() })
+	return conn, 101
+}
+
+func closeStatus(t *testing.T, c *websocket.Conn) websocket.StatusCode {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	for {
+		if _, _, err := c.Read(ctx); err != nil {
+			return websocket.CloseStatus(err)
+		}
+	}
+}
+
+func TestTheSIPSocketFollowsTheSession(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s, devices, _ := webCallerServer(t, db)
+		web := httptest.NewServer(s.srv)
+		t.Cleanup(web.Close)
+		owner := s.setup()
+		dept := defaultDepartment(t, owner)
+		id := s.addUser(owner, "mia", dept, "user")
+		mia := s.login("mia", "mia-password", "192.0.2.60")
+		miaID := accountID(t, mia)
+		devices.Add(miaID, "web7", "207", "Mia", "pw-web7")
+		devices.Add(accountID(t, owner), "web1", "201", "Olivia", "pw-web1")
+
+		if _, status := sipSocket(t, web.URL, mia, "web7"); status != 401 {
+			t.Fatalf("before credentials were issued: %d", status)
+		}
+		mia.do("POST", "/api/webcaller/credentials", nil).want(t, 200, "credentials")
+		owner.do("POST", "/api/webcaller/credentials", nil).want(t, 200, "credentials")
+		if _, status := sipSocket(t, web.URL, mia, "web1"); status != 404 {
+			t.Fatalf("another account's device: %d", status)
+		}
+		if _, status := sipSocket(t, web.URL, s.client("192.0.2.9"), "web7"); status != 401 {
+			t.Fatalf("signed out: %d", status)
+		}
+
+		conn, status := sipSocket(t, web.URL, mia, "web7")
+		if status != 101 {
+			t.Fatalf("status %d", status)
+		}
+		msg := "OPTIONS sip:pbx.example SIP/2.0\r\nFrom: <sip:dev-web7@pbx.example>;tag=a\r\nTo: <sip:pbx.example>\r\n\r\n"
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := conn.Write(ctx, websocket.MessageText, []byte(msg)); err != nil {
+			t.Fatal(err)
+		}
+		if _, got, err := conn.Read(ctx); err != nil || string(got) != "ok "+msg {
+			t.Fatalf("got %q %v", got, err)
+		}
+
+		// Signing out closes the socket
+		mia.do("POST", "/api/auth/logout", nil).want(t, 200, "logout")
+		if code := closeStatus(t, conn); code != sipws.CloseSignedOut {
+			t.Fatalf("after sign-out: close %d", code)
+		}
+
+		// So does disabling the account
+		mia = s.login("mia", "mia-password", "192.0.2.61")
+		conn, status = sipSocket(t, web.URL, mia, "web7")
+		if status != 101 {
+			t.Fatalf("status %d", status)
+		}
+		owner.do("POST", "/api/users/"+id+"/disable", nil).want(t, 200, "disable")
+		if code := closeStatus(t, conn); code != sipws.CloseSignedOut {
+			t.Fatalf("after disabling: close %d", code)
+		}
+	})
+}
+
+// The socket runs the sign-in checks itself, because upgrades skip the
+// pipeline: no socket while signed in as someone else, and none from an
+// address outside the console's allow list.
+func TestTheSIPSocketKeepsTheConsolesSignInRules(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s, devices, _ := webCallerServer(t, db)
+		web := httptest.NewServer(s.srv)
+		t.Cleanup(web.Close)
+		owner := s.setup()
+		uid := s.addUser(owner, "ulf", defaultDepartment(t, owner), "user")
+		devices.Add(accountID(t, owner), "web1", "201", "Olivia", "pw-web1")
+		owner.do("POST", "/api/webcaller/credentials", nil).want(t, 200, "credentials")
+
+		conn, status := sipSocket(t, web.URL, owner, "web1")
+		if status != 101 {
+			t.Fatalf("status %d", status)
+		}
+		owner.stepUp(ownerPassword)
+		owner.do("POST", "/api/impersonation/start", map[string]any{"user_id": uid, "reason": "Ticket 42"}).want(t, 200, "start")
+		if code := closeStatus(t, conn); code != sipws.CloseSignedOut {
+			t.Fatalf("after signing in as someone else: close %d", code)
+		}
+		if _, status := sipSocket(t, web.URL, owner, "web1"); status != 403 {
+			t.Fatalf("while signed in as someone else: %d", status)
+		}
+		owner.do("POST", "/api/impersonation/stop", nil).want(t, 200, "stop")
+		if _, status := sipSocket(t, web.URL, owner, "web1"); status != 101 {
+			t.Fatalf("after signing in as someone else ended: %d", status)
+		}
+
+		// The test server's sockets come from 127.0.0.1, outside this list
+		owner.stepUp(ownerPassword)
+		owner.do("PATCH", "/api/settings/accounts", map[string]any{"console_allow_from": []string{"192.0.2.0/24"}}).want(t, 200, "allow list")
+		if _, status := sipSocket(t, web.URL, owner, "web1"); status != 403 {
+			t.Fatalf("from outside the allow list: %d", status)
+		}
+	})
+}

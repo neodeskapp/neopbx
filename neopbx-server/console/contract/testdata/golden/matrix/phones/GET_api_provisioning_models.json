@@ -1,0 +1,1365 @@
+{
+ "id": "GET /api/provisioning/models",
+ "request": {
+  "method": "GET",
+  "path": "/api/provisioning/models"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission device.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "X300",
+        "files": [
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 3,
+        "line_keys": 3,
+        "lines": 4,
+        "name": "X303",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "fanvil"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "X300",
+        "files": [
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 3,
+        "line_keys": 3,
+        "lines": 4,
+        "name": "X303P",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "fanvil"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "XU",
+        "files": [
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 33,
+        "line_keys": 33,
+        "lines": 12,
+        "name": "X4U-V2",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "fanvil"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "XU",
+        "files": [
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 65,
+        "line_keys": 65,
+        "lines": 20,
+        "name": "X6U-V2",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "fanvil"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "V",
+        "files": [
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 21,
+        "line_keys": 21,
+        "lines": 12,
+        "name": "V62G",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "fanvil"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "V",
+        "files": [
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 21,
+        "line_keys": 21,
+        "lines": 12,
+        "name": "V64",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "fanvil"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "V",
+        "files": [
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 45,
+        "line_keys": 45,
+        "lines": 20,
+        "name": "V65",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "fanvil"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "i",
+        "files": [
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 1,
+        "line_keys": 1,
+        "lines": 2,
+        "name": "i16S",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "fanvil"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "i",
+        "files": [
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 1,
+        "line_keys": 1,
+        "lines": 2,
+        "name": "i16SV",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "fanvil"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "i",
+        "files": [
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 0,
+        "line_keys": 0,
+        "lines": 2,
+        "name": "i63",
+        "srtp": false,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "fanvil"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "H",
+        "files": [
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 6,
+        "line_keys": 6,
+        "lines": 2,
+        "name": "H5W",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "fanvil"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP260x",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 0,
+        "line_keys": 0,
+        "lines": 2,
+        "name": "GRP2601",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP260x",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 0,
+        "line_keys": 0,
+        "lines": 2,
+        "name": "GRP2601P",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP260x",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 0,
+        "line_keys": 0,
+        "lines": 2,
+        "name": "GRP2601W",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP260x",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 8,
+        "line_keys": 8,
+        "lines": 4,
+        "name": "GRP2602",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP260x",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 8,
+        "line_keys": 8,
+        "lines": 4,
+        "name": "GRP2602P",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP260x",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 8,
+        "line_keys": 8,
+        "lines": 4,
+        "name": "GRP2602G",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP260x",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 8,
+        "line_keys": 8,
+        "lines": 4,
+        "name": "GRP2602W",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP260x",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 12,
+        "line_keys": 12,
+        "lines": 6,
+        "name": "GRP2603",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP260x",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 12,
+        "line_keys": 12,
+        "lines": 6,
+        "name": "GRP2603P",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP260x",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 22,
+        "line_keys": 22,
+        "lines": 6,
+        "name": "GRP2604",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP260x",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 22,
+        "line_keys": 22,
+        "lines": 6,
+        "name": "GRP2604P",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP26xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 8,
+        "line_keys": 8,
+        "lines": 2,
+        "name": "GRP2610",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP26xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 8,
+        "line_keys": 8,
+        "lines": 2,
+        "name": "GRP2610P",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP26xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 12,
+        "line_keys": 12,
+        "lines": 3,
+        "name": "GRP2611G",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP26xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 16,
+        "line_keys": 16,
+        "lines": 4,
+        "name": "GRP2612",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP26xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 16,
+        "line_keys": 16,
+        "lines": 4,
+        "name": "GRP2612P",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP26xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 16,
+        "line_keys": 16,
+        "lines": 4,
+        "name": "GRP2612W",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP26xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 16,
+        "line_keys": 16,
+        "lines": 4,
+        "name": "GRP2612G",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP26xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 24,
+        "line_keys": 24,
+        "lines": 4,
+        "name": "GRP2613",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP26xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 24,
+        "line_keys": 24,
+        "lines": 6,
+        "name": "GRP2613W",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP26xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 40,
+        "line_keys": 40,
+        "lines": 12,
+        "name": "GRP2614",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 0,
+         "keys": 40,
+         "modules": 4,
+         "name": "GBX20"
+        },
+        "family": "GRP26xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 200,
+        "line_keys": 40,
+        "lines": 16,
+        "name": "GRP2615",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP26xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 48,
+        "line_keys": 48,
+        "lines": 16,
+        "name": "GRP2616",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 0,
+         "keys": 40,
+         "modules": 4,
+         "name": "GBX20"
+        },
+        "family": "GRP26xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 192,
+        "line_keys": 32,
+        "lines": 12,
+        "name": "GRP2624",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP26xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 42,
+        "line_keys": 42,
+        "lines": 12,
+        "name": "GRP2634",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP26xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 72,
+        "line_keys": 72,
+        "lines": 16,
+        "name": "GRP2636",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 0,
+         "keys": 40,
+         "modules": 4,
+         "name": "GBX20"
+        },
+        "family": "GRP26xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 216,
+        "line_keys": 56,
+        "lines": 16,
+        "name": "GRP2650",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 0,
+         "keys": 40,
+         "modules": 4,
+         "name": "GBX20"
+        },
+        "family": "GRP26xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 208,
+        "line_keys": 48,
+        "lines": 16,
+        "name": "GRP2670",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP26xx Pro",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 40,
+        "line_keys": 40,
+        "lines": 12,
+        "name": "GRP2624 Pro",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GRP26xx Pro",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 40,
+        "line_keys": 40,
+        "lines": 16,
+        "name": "GRP2615 Pro",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GXP21xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 20,
+        "line_keys": 20,
+        "lines": 3,
+        "name": "GXP2130",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GXP21xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 32,
+        "line_keys": 32,
+        "lines": 4,
+        "name": "GXP2135",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 0,
+         "keys": 40,
+         "modules": 4,
+         "name": "GXP2200EXT"
+        },
+        "family": "GXP21xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 176,
+        "line_keys": 16,
+        "lines": 4,
+        "name": "GXP2140",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "GXP21xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 48,
+        "line_keys": 48,
+        "lines": 6,
+        "name": "GXP2160",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 0,
+         "keys": 40,
+         "modules": 4,
+         "name": "GXP2200EXT"
+        },
+        "family": "GXP21xx",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 208,
+        "line_keys": 48,
+        "lines": 6,
+        "name": "GXP2170",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "DP75x",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 0,
+        "line_keys": 0,
+        "lines": 10,
+        "name": "DP750",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "DP75x",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 0,
+        "line_keys": 0,
+        "lines": 10,
+        "name": "DP752",
+        "srtp": true,
+        "tls_versions": [
+         "1.2"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "HT80x V2",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 0,
+        "line_keys": 0,
+        "lines": 1,
+        "name": "HT801 V2",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": null,
+        "family": "HT80x V2",
+        "files": [
+         "cfg{mac}.xml"
+        ],
+        "id": "<id>",
+        "key_capacity": 0,
+        "line_keys": 0,
+        "lines": 2,
+        "name": "HT802 V2",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "grandstream"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 74
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

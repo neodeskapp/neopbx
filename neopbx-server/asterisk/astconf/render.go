@@ -42,7 +42,10 @@ var staticFiles = map[string]struct {
 	"manager.conf":        {comment: "The manager interface (AMI) is off. NeoPBX uses ARI.", sections: []staticSection{{name: "general", options: [][2]string{{"enabled", "no"}, {"webenabled", "no"}}}}},
 	"pjproject.conf": {comment: "pjproject's errors (level 1) go to the log as warnings: any packet from the internet can make its SIP parser fail.", sections: []staticSection{{name: "log_mappings", options: [][2]string{
 		{"type", "log_mappings"}, {"asterisk_error", "0"}, {"asterisk_warning", "1,2"}}}}},
-	"pjsip_notify.conf":     {comment: "No NOTIFY types yet. Phone provisioning adds them."},
+	"pjsip_notify.conf": {comment: "NOTIFY types for desk phones (docs/provisioning.md).", sections: []staticSection{
+		{name: "neopbx-check-sync", options: [][2]string{{"Event", "check-sync;reboot=false"}}},
+		{name: "neopbx-reboot", options: [][2]string{{"Event", "check-sync;reboot=true"}}},
+	}},
 	"res_fax.conf":          {comment: "Fax keeps Asterisk's defaults.", sections: []staticSection{{name: "general"}}},
 	"res_stun_monitor.conf": {comment: "No STUN monitor. The STUN server for ICE is in rtp.conf.", sections: []staticSection{{name: "general"}}},
 	"stasis.conf":           {comment: "Stasis keeps Asterisk's defaults."},
@@ -353,13 +356,24 @@ func renderDevices(cfg Config) *confWriter {
 		w.set("context", DeviceContext)
 		// SIP MESSAGE would otherwise run the call dialplan of "context".
 		w.set("message_context", MessageContext)
-		w.set("subscribe_context", HintContext)
-		if s := cfg.System; s.IPv6Address == "" || d.Transport == TransportWS {
+		if d.SubscribeScope != "" {
+			w.set("subscribe_context", SubscribeScopeContext(d.SubscribeScope))
+		} else {
+			w.set("subscribe_context", HintContext)
+		}
+		// A BLF key of an extension that rings while it is in a call
+		// blinks: dialog-info says "early" for in use and ringing.
+		w.setBool("notify_early_inuse_ringing", true)
+		if s := cfg.System; !d.WebRTC && (s.IPv6Address == "" || d.Transport == TransportWS) {
 			w.set("transport", TransportName(d.Transport))
 		}
-		// With IPv6 the transport is not named: pjproject then picks the
-		// one of the contact's protocol and address family, so a phone on
-		// IPv6 is reached on the IPv6 transport.
+		// A web caller's connection is the WebSocket it registered over;
+		// Asterisk finds it from the contact. Forcing the ws transport
+		// object instead makes every request Asterisk starts (a call, a
+		// qualify OPTIONS) fail. With IPv6 the transport is not named
+		// either: pjproject then picks the one of the contact's protocol and
+		// address family, so a phone on IPv6 is reached on the IPv6
+		// transport.
 		w.set("aors", name)
 		w.set("auth", name)
 		w.set("identify_by", "username")
@@ -381,6 +395,11 @@ func renderDevices(cfg Config) *confWriter {
 		}
 		if d.WebRTC {
 			w.setBool("webrtc", true)
+			// Without it Asterisk puts its host name into the From of the
+			// requests it sends the browser (a qualify OPTIONS, a call). A
+			// host name that starts with a digit, as a container's does, is
+			// no valid SIP host, and JsSIP drops the request unanswered.
+			w.set("from_domain", WebRTCFromDomain)
 		} else {
 			w.setBool("rtp_symmetric", true)
 			w.setBool("force_rport", true)
@@ -391,15 +410,18 @@ func renderDevices(cfg Config) *confWriter {
 			w.setBool("media_encryption_optimistic", false)
 		}
 		w.set("moh_suggest", orDefault(d.MusicOnHold, "default"))
+		// After a transfer the engine tells the phone who it talks to now
+		// (CONNECTEDLINE); Asterisk sends that only with P-Asserted-Identity.
+		w.setBool("send_pai", true)
 		if d.Mailbox != "" {
 			w.set("mailboxes", d.Mailbox)
 			w.setBool("mwi_subscribe_replaces_unsolicited", true)
 		}
-		if ecid := orDefault(d.EmergencyCallerID, cfg.Emergency.CallerID); ecid != "" {
-			w.set("set_var", EmergencyCallerIDVar+"="+ecid)
-		}
-		if d.EmergencyTrunkID != "" {
-			w.set("set_var", EmergencyTrunkVar+"="+TrunkEndpoint(d.EmergencyTrunkID))
+		for i, hop := range d.EmergencyRoute {
+			w.set("set_var", fmt.Sprintf("%s%d=%s", EmergencyTrunkVar, i+1, TrunkEndpoint(hop.TrunkID)))
+			if hop.CallerID != "" {
+				w.set("set_var", fmt.Sprintf("%s%d=%s", EmergencyCallerIDVar, i+1, hop.CallerID))
+			}
 		}
 
 		w.section(name)

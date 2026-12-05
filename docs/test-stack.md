@@ -90,7 +90,10 @@ Two trunks from templates are there and off, with made-up logins: "Plusnet main 
 IT, Support and Accounting, and "Telekom sales line" for Sales, each with ten DIDs from +49 30
 23125 000 and 100. Some DIDs point at extensions, anonymous callers on the main number go to
 Support, Sales has an outbound rule and an emergency caller ID of its own, one range is blocked,
-the refused ranges of Germany are in, and the journal has four calls.
+the refused ranges of Germany are in, and the journal has four calls. Five more calls show hold and
+transfers (transfers.md): a call from outside that Lea holds and hands blind to Jonas, Mira's
+attended transfer of Ben to Clara with its consultation call, and Jonas's conference of three. The
+call handling settings have a transfer ring time of 25 seconds.
 
 The secrets folder holds:
 

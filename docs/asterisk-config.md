@@ -108,7 +108,9 @@ The names the call engine relies on (decision P8):
 | Transports | `transport-udp`, `transport-tcp`, `transport-tls`, `transport-ws` |
 | Context of device endpoints | `neopbx-devices`, which runs `Stasis(neopbx,device)` |
 | Context of trunk endpoints | `neopbx-trunks`, which runs `Stasis(neopbx,trunk)` |
-| Context phones subscribe to for BLF | `neopbx-hints` |
+| Context phones subscribe to for BLF | `neopbx-blf-<scope id>` (a device's subscribe scope), else `neopbx-hints` |
+| Context of a department's hints | `neopbx-hints-d<department id>` |
+| Device state the server sets for an extension | `Stasis:ext-<extension>` |
 | Context of SIP MESSAGE from every endpoint | `neopbx-messages`, which has no extensions |
 | ARI application and ARI user | `neopbx` |
 | Mailboxes for the message lamp | `<extension>@neopbx` |
@@ -121,9 +123,16 @@ The names the call engine relies on (decision P8):
   so the engine can record, listen in and move calls.
 - WebRTC devices use the WebSocket transport with `webrtc = yes` (ICE, DTLS-SRTP, AVPF, RTCP
   multiplexing). The server proxies the browser's secure WebSocket to Asterisk's plain one on the
-  loopback address. Other devices can use SDES-SRTP, but only over TLS, because the keys travel in
+  loopback address ([web-caller.md](web-caller.md)). Their endpoint names no `transport`: the
+  connection is the WebSocket the device registered over, which Asterisk finds from the contact.
+  Forcing `transport-ws` makes every request Asterisk starts towards the browser fail. They set
+  `from_domain = neopbx.invalid`, because Asterisk's host name, which it would put there instead,
+  is not a valid SIP host when it starts with a digit, and the browser drops such requests. Other devices can use SDES-SRTP, but only over TLS, because the keys travel in
   the SDP.
 - A device holds one registration by default; a newer one replaces it.
+- Devices get `send_pai = yes`: after a transfer the engine sets the connected line of the phone's
+  channel, and Asterisk sends it to the phone (re-INVITE or UPDATE with P-Asserted-Identity) only
+  with it (transfers.md).
 - The TLS transport speaks TLS 1.2 and 1.3 (`method = sslv23`), as server for phones and as client
   towards providers. `sslv23` takes every version OpenSSL allows, and the OpenSSL configuration of
   the Asterisk build sets TLS 1.2 as the lowest (see asterisk-build.md). Without a method pjproject
@@ -177,8 +186,15 @@ calls to it.
   call dialplan of the endpoint's `context` on a message channel, and with the server down the
   failsafe would dial an emergency number or the inbound fallback for it. Chat over SIP MESSAGE
   will route here once it is built.
-- `neopbx-hints` holds one hint per extension that has BLF: the state of its devices, plus
-  `CustomPresence:<extension>` when the engine publishes presence.
+- `neopbx-hints` holds the hints that name no department. With departments
+  (`Hint.Department`), each department's hints are in `neopbx-hints-d<id>`, and each subscribe
+  scope (`Config.SubscribeScopes`) is a context `neopbx-blf-<id>` that includes the hint contexts
+  of its departments. A device subscribes in its scope's context (`Device.SubscribeScope`), so a
+  phone cannot subscribe to an extension outside it. A hint holds the state of the extension's
+  devices, `Stasis:ext-<extension>` when the server adds its own state (`Hint.CustomState`; such a
+  hint may have no device), and `CustomPresence:<extension>` for presence. Device endpoints send
+  `early` for an extension that rings during a call (`notify_early_inuse_ringing`).
+  [presence.md](presence.md) describes the rules.
 - When the engine hands a call back without sending it somewhere, the call ends.
 
 ### Failsafe
@@ -187,12 +203,19 @@ When the server is down, no application is connected to ARI. `Stasis` then fails
 `STASISSTATUS` to `FAILED`, and the call goes to the failsafe contexts:
 
 - From a device (`neopbx-failsafe-devices`): an emergency number goes to
-  `neopbx-failsafe-emergency`, which sets the caller ID, makes it visible, and dials the number
-  through the emergency trunk. The caller ID is the device's own emergency caller ID (the endpoint
-  sets it in the channel variable `NPBX_EMERGENCY_CALLERID`) or else the server's. The trunk is the
-  one the endpoint names in `NPBX_EMERGENCY_TRUNK` (its department's own) or else the server's.
-  The other forms of an emergency number in `Emergency.Aliases` (`0112`, with an outside-line 0)
-  go out as the number itself. Every other number is refused with cause 34 (no circuit available).
+  `neopbx-failsafe-emergency`, which tries the trunks of an emergency route in turn and moves on
+  to the next after any failure, busy and refused included. Each trunk of the route has the caller
+  ID that goes out on it, in that trunk's format, made visible. A device with a route of its own
+  (`Device.EmergencyRoute`: its department's emergency trunk first, or its own emergency caller
+  ID) names it on its endpoint in the channel variables `NPBX_EMERGENCY_TRUNK_1`,
+  `NPBX_EMERGENCY_CALLERID_1`, `NPBX_EMERGENCY_TRUNK_2` and so on; the others take the server's
+  route (`Emergency.Route`), which the dialplan sets. A route names at most 16 trunks. When no
+  trunk answers the call is refused with cause 34. The other forms of an emergency number in
+  `Emergency.Aliases` (`0112`, with an outside-line 0) go out as the number itself. Every other
+  number is refused with cause 34 (no circuit available).
+- From a device while the engine is connected but has no directory to route with (the store
+  could not be read since the start): the engine sends the call to `neopbx-failsafe-devices`
+  itself, so emergency calls go out the same way.
 - From a trunk (`neopbx-failsafe-inbound`): the call rings the fallback destination, the listed
   devices together and an outside number through a trunk, for the set time. Without a fallback the
   call is refused with cause 34.
@@ -220,9 +243,13 @@ What Validate refuses so the failsafe keeps working:
   failsafe would dial out again until the channels run out. A number that forwards back to the
   server, such as a mobile phone with call forwarding, loops the same way, and Validate cannot see
   that.
-- An emergency trunk that sets `from_user` without `send_pai`. With `from_user`, the From header
-  carries the account's user instead of the caller ID, so the emergency caller ID reaches the
-  provider only in P-Asserted-Identity.
+- An emergency trunk an admin chose (`EmergencyHop.Chosen`: the server's or a department's) that
+  sets `from_user` without `send_pai`. With `from_user`, the From header carries the account's
+  user instead of the caller ID, so the emergency caller ID reaches the provider only in
+  P-Asserted-Identity. A trunk the route adds by itself is never refused: `calling.Part` puts such
+  trunks after those that carry the caller ID, and they are tried last (decision P42).
+  `astconf.FirstHopWithoutCallerID` tells the status when the first trunk of a route is one.
+- A route that names an unknown trunk, a trunk twice or more than 16 trunks.
 - A trunk contact user that starts with `_`, is only dashes, or is one of Asterisk's special
   extensions `a e h i o t T`. Calls to the registered contact carry it as the extension, and
   `neopbx-trunks` gets an entry for each contact user its number pattern does not match.
@@ -231,8 +258,8 @@ The tones are data too, per zone, in `astconf/tone_zones.json` (Germany first, v
 Asterisk's sample file).
 
 The emergency numbers are data, per country, in `astconf/emergency_numbers.json`. Germany's 110 and
-112 are the first set. A config names its countries and can add more numbers. Without an emergency
-trunk the failsafe has no emergency route.
+112 are the first set. A config names its countries and can add more numbers. Without a route,
+neither the server's nor a device's, the failsafe has no emergency route.
 
 Caller IDs are written in the format the trunk expects; the store converts them before they reach
 the config writer.

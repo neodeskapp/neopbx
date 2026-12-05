@@ -18,6 +18,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 )
 
 // Deps is what a route group gets in Register: the route table, the
@@ -50,6 +51,9 @@ type Deps struct {
 	// Calling is the store of core calling: extensions, devices, trunks,
 	// DIDs, rules and the call journal. Nil without a store.
 	Calling *calling.Store
+	// Presence follows BLF and presence (package presence). Nil without
+	// a store.
+	Presence *presence.Service
 
 	// Certs holds the server's certificate (package certs). nil in tests
 	// that do not need it.

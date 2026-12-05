@@ -177,6 +177,10 @@ check "an owner name the server refuses is refused" "ERROR: --owner takes 1 to 6
 	"$(COMMAND="" OWNER=owner args install --owner 'x","role":"y')"
 check "a relative install folder becomes absolute" "$PWD/rel/opt" "$( (COMMAND="" && parse_args status --dir rel/opt/ && echo "$DIR") 2>&1)"
 check "an unknown option is refused" "ERROR: Unknown argument: --nope" "$(COMMAND="" args install --nope | head -n 1)"
+check "restore takes the file after it" "/tmp/b.tar|/tmp/p" "$( (COMMAND="" RESTORE_FILE="" PASSPHRASE_FILE="" && parse_args restore /tmp/b.tar --passphrase-file /tmp/p --yes && echo "$RESTORE_FILE|$PASSPHRASE_FILE") 2>&1)"
+check "restore without a file is refused" "ERROR: restore needs the backup file: neopbx-docker.sh restore FILE" "$(COMMAND="" RESTORE_FILE="" args restore --yes | head -n 1)"
+check "a passphrase file goes with backup and restore only" "ERROR: --passphrase-file goes with backup and restore only." "$(COMMAND="" PASSPHRASE_FILE="" args update --passphrase-file /tmp/p | head -n 1)"
+check "backup takes a name" "backup|Before the update" "$( (COMMAND="" BACKUP_NAME="" && parse_args backup --name "Before the update" && echo "$COMMAND|$BACKUP_NAME") 2>&1)"
 
 # --- The installer ---
 

@@ -18,27 +18,30 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [api-tokens](api-tokens.md) | API tokens for scripts, this command line and AI agents. | 3 |
 | [audit](audit.md) | The audit log: who changed what, when and from where. | 1 |
 | [certificates](certificates.md) | The server's certificate for HTTPS and SIP over TLS: its source, uploads and Let's Encrypt. | 6 |
-| [departments](departments.md) | Departments and their members, with each member's role. | 8 |
+| [departments](departments.md) | Departments and their members, with each member's role. | 10 |
 | [ldap](ldap.md) | Sign-in with the password of an LDAP directory or Active Directory: its settings and a connection test. | 3 |
 | [notifications](notifications.md) | The notifications of the account the token acts as. | 3 |
 | [oidc](oidc.md) | Sign-in through OpenID Connect identity providers: the providers and their settings. | 7 |
 | [panel-access](panel-access.md) | Which console sections a role or an account may read or change. | 4 |
 | [pbx](pbx.md) | Asterisk under the server: the link's state, writing its configuration and restarting it. | 3 |
-| [prompt-sets](prompt-sets.md) | Prompt sets: recordings admins upload that take the place of the sound packs' prompts. | 5 |
-| [prompts](prompts.md) | What the phone system says: the prompt catalogue, the sound packs and the recordings of each prompt set. | 8 |
 | [roles](roles.md) | Built-in and custom roles with their permissions. | 7 |
 | [server](server.md) | The server itself: whether it runs, its version, its API description, its languages and its metrics. | 4 |
 | [sessions](sessions.md) | Console sign-ins: the browsers an account is signed in on. | 3 |
 | [settings](settings.md) | Server settings: general, network for calls, appearance, sign-in. | 15 |
 | [users](users.md) | Accounts: create, change, disable, delete, and their system role. | 11 |
+| [backups](backups.md) | Backups of the whole server: make, download, restore and delete them, their schedule and the targets they are copied to. | 15 |
+| [phones](phones.md) | Desk phones: provisioning, keys, resync and reboot, the fetch log, models and vendors. | 22 |
+| [prompt-sets](prompt-sets.md) | Prompt sets: recordings admins upload that take the place of the sound packs' prompts. | 5 |
+| [prompts](prompts.md) | What the phone system says: the prompt catalogue, the sound packs and the recordings of each prompt set. | 8 |
 | [extensions](extensions.md) | Extensions: the internal numbers of people, with their departments and accounts. | 6 |
-| [devices](devices.md) | Devices of extensions: phones, web callers and apps, each with its own SIP login. | 7 |
+| [devices](devices.md) | Devices of extensions: phones, web callers and apps, each with its own SIP login. | 10 |
 | [numbers](numbers.md) | The number space: which internal numbers are taken and which are free. | 3 |
 | [trunks](trunks.md) | Trunks to providers, the provider templates they are made from, and the departments that may use them. | 9 |
 | [dids](dids.md) | DIDs: the providers' numbers that reach the server, and where their calls go. | 5 |
 | [call-rules](call-rules.md) | Inbound and outbound rules, blocked numbers and refused ranges, with the dry run of a number. | 17 |
 | [emergency](emergency.md) | The emergency route and the calling settings: country, area code, journal retention. | 6 |
-| [calls](calls.md) | The call journal, the calls up now, and making and ending calls. | 5 |
+| [calls](calls.md) | The call journal, the calls up now, and making, holding, transferring, merging and ending calls. | 11 |
+| [presence](presence.md) | BLF and presence: what extensions are doing right now. | 2 |
 
 ## Commands of the command line itself
 

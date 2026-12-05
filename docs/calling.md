@@ -58,8 +58,21 @@ department's range, else 100 to 999), `GET /api/numbers/{number}` says who owns 
   /api/devices/{id}/password` made a new one, and on `POST /api/devices/{id}/password/reveal`.
   A browser session needs a step-up for the reveal; an API token does not (the pattern of
   decision P26). Lists, logs and audit details never hold it.
-- `devices.credential_expires_at` is the seam for the short-lived credentials of web and app
-  devices (phase 2). Nothing sets it yet.
+- The web caller works with short-lived credentials: the password it is issued stops working at
+  `devices.credential_expires_at`, 12 hours (`calling.CredentialTTL`) later. A password an admin
+  makes (a new device, `POST /api/devices/{id}/password`) has no end, also on a web or app device,
+  until the apps can renew theirs (decision P42); a new password from an admin empties
+  `credential_expires_at`. `Store.IssueWebCredential` gives an account's web
+  device its credentials and makes the device ("Web caller", transport `ws`) when the extension has
+  none; it hands out the current password again while more than 6 hours are left
+  (`calling.ReuseAbove`), else makes a new one and returns once Asterisk has it
+  (`Store.SetApply`, the link's `Apply`). `Store.WebDevice` is the web caller socket's check: a web
+  device of the account's own extension, on, with credentials that have not run out. The job
+  "device credentials" gives every web and app device whose issued credentials ran out a new random
+  password nobody receives, empties its `credential_expires_at` and writes the audit entry
+  `device.credentials_expired`. These are the store's side of the web caller's `sipws.Devices`;
+  the errors `ErrNoExtension`, `ErrNotYourWebDevice`, `ErrWebDeviceDisabled` and
+  `ErrCredentialExpired` map one to one onto its errors.
 - In the engine an extension is `engine.Extension` (its id, `Number`, name, department, caller
   IDs, barring, ring time); a device is `engine.Device` with its `ExtensionID`. The journal's
   parties, legs and segments name the extension with `ExtensionID` (`extension_id` in the store
@@ -108,7 +121,12 @@ dests.Register("queue", engine.ResolverFunc(func(c *engine.Call, ref engine.Ref)
 - Trunks belong to the server, not to a department. `trunk_departments` says which departments
   may use a trunk and with how many calls at once. In single-company mode a trunk without any
   assignment is open to every department; in multi-company mode only the listed departments may
-  use it.
+  use it. This one rule (`calling.TrunkOpenTo`) decides everywhere: the engine's routing, the
+  trunks a department role lists and reads, and the trunks a department's DIDs, outbound rules
+  and emergency route may name.
+- The provider login (a template's inputs, the user names of generic settings) is answered only to
+  accounts with `trunk.edit` from a system role. A department role reads the trunk with those
+  fields empty.
 - A trunk is made from a provider template (`template_id`, `variant`, `transport`, the inputs the
   template's fields name) or by hand as `generic` (`settings`). Its password is sealed like a
   device's and never answered (`has_password`).
@@ -157,11 +175,18 @@ from a device with it, and the dry runs of the API answer with it, so both alway
    (`barred`), the block list (`blocked`) and the refused ranges (`refused`) come before any trunk.
    They look at the number that goes out, after the matching rule took and added digits, so a
    rule that strips an outside-line 0 cannot reach a refused range.
-5. The first outbound rule that matches wins. A rule matches on the number as dialled (prefix,
-   length), the calling extension (`200-299,301`) and its department (a rule of a department
-   applies only to its calls; a rule without one to all). It strips digits and prepends some, and
-   names up to five trunks in order. Trunks the caller's department may not use, that are off or
-   do not carry outbound calls are listed with the reason and not tried.
+5. The first outbound rule that matches and names a trunk the caller may use wins. A rule matches
+   on the number as dialled (prefix, length), the calling extension (`200-299,301`) and its
+   department (a rule of a department applies only to its calls; a rule without one to all). It
+   strips digits and prepends some, and names up to five trunks in order. Trunks the caller's
+   department may not use, that are off or do not carry outbound calls are listed with the reason
+   and not tried. A matching rule whose trunks are all skipped does not end the search: the next
+   matching rule is tried, and when none has a usable trunk the answer is `no_route` with the
+   first matching rule and the reasons of its trunks.
+   A number given in E.164 (`+49...`, as the API takes it) also matches a rule in the form it is
+   dialled in the server's country: nationally for its own numbers (`040...`), with the
+   international prefix for the others (`0044...`). It goes out as given; strip and prepend apply
+   to dialled numbers only.
 6. The caller ID: the extension's outbound caller ID when it is one of the DIDs of the trunk (or its
    main number), else the trunk's main number, in the format the trunk's profile says. An anonymous
    call carries the number restricted: Asterisk then sends `Privacy: id` with P-Asserted-Identity
@@ -186,16 +211,27 @@ A number of the emergency list, dialled from any device in any state:
 
 - skips outbound rules, block lists, refused ranges, call limits, registration checks and barring;
 - takes the department's emergency trunk if it has one, else the server's, then every other trunk
-  that is on, and moves on to the next one after any failure, busy and refused included;
+  that is on, and moves on to the next one after any failure, busy and refused included. Of the
+  trunks nobody chose, those that can carry the emergency caller ID come first and those that
+  cannot (a trunk that sets `from_user` without `send_pai`, as the PPI templates do) last: they
+  are still tried, because a call with the trunk's own number beats none (decision P42);
 - carries the emergency caller ID of the device, else of the extension, else of the department,
   else of the server, always shown;
 - is never queued behind anything, and is journalled with `emergency: true` and the direction
   `emergency`.
 
-The same data generates the failsafe (asterisk-config.md): each device's endpoint names its
-emergency caller ID and, when its department has a trunk of its own, that trunk
-(`NPBX_EMERGENCY_TRUNK`); the dialled forms with a prefix go out as the number itself.
-`POST /api/emergency/dry-run` shows where an emergency call would go without dialling.
+The same data generates the failsafe (asterisk-config.md): the server's emergency route and, for a
+device whose route differs (its department's trunk first, or a caller ID of its own), a route of
+its own on its endpoint. Both list the trunks in the engine's order, each with the caller ID in
+that trunk's format, and the failsafe tries them in turn after any failure, as the engine does. A
+department's own trunk works without a server trunk. The dialled forms with a prefix go out as the
+number itself. Trunks the server does not offer (TLS without a certificate) and trunks that are off
+are left out before the order is made.
+
+`POST /api/emergency/dry-run` shows where an emergency call would go without dialling; each trunk
+says whether it can carry the caller ID (`carries_caller_id`), and `caller_id_warning` is true when
+the first trunk tried cannot. `GET /api/pbx/status` names the failsafe's first emergency trunk as
+the last apply wrote it and says the same (`emergency`).
 
 ### Inbound calls
 
@@ -216,11 +252,26 @@ A call from a trunk:
 6. Otherwise the DID's destination; a DID without one, or a number nobody owns, goes to the
    trunk's default destination, or is refused with cause 1 (Asterisk sends 404).
 
+A trunk brings calls only for its own DIDs. A call on one trunk for a DID of another is a number
+this trunk does not know: it goes to the trunk's default destination or is refused, and counts
+against no department's limit. In multi-company mode one company's trunk thus never reaches
+another company's numbers.
+
 ## The call journal and the live calls
 
 The engine saves the whole record of a call at every change (`engine.Journal`). `calling.Journal`
 queues the newest version of each call and writes them in batches of 200 in one transaction, at
-the latest every 250 ms, so a slow database never holds up the engine's loop. The tables:
+the latest every 250 ms, so a slow database never holds up the engine's loop.
+
+- The queue holds at most 20000 calls (`calling.MaxPending`). While it is full, the first record
+  of a new call is dropped and counted (`Journal.Dropped`); calls already queued still get their
+  newer versions, and an emergency call is always taken.
+- A batch the database refuses is split in halves until the record it refuses stands alone. A
+  record that fails alone in three flushes, the first while other records went in, is skipped,
+  logged and counted (`Journal.Refused`). When no record goes in at all the database is at fault
+  (a full disk), and every record waits.
+
+The tables:
 
 - `calls`: direction, department (for scoping), from and to (number, name, extension, device),
   who answered on which device, trunk, DID, outbound rule, the caller ID as received and as
@@ -240,10 +291,19 @@ the calls of the departments it reaches. `GET /api/calls/live` answers from the 
 
 ## The directory and Asterisk's configuration
 
-- `calling.Directory` is the engine's `Directory` and `RoutingSource`. It reads every table once and
-  keeps the answers in memory until a write calls `Store.Changed`, which also tells the link to
-  Asterisk (`pbx.Service.Changed`). Every route that changes what Asterisk or the engine must know
-  calls it after the commit.
+- `calling.Directory` is the engine's `Directory` and `RoutingSource`. It keeps one reading of
+  every table in memory. A write calls `Store.Changed` after the commit, which also tells the link
+  to Asterisk (`pbx.Service.Changed`); every route that changes what Asterisk or the engine must
+  know calls it. The server runs `Directory.Run` as the job "call directory": after each change it
+  reads the tables in the background and swaps the new reading in when it is complete. The engine
+  only ever reads the current reading, so no call waits for the database; while the database is
+  slow or down, calls go on with the last good reading and Run tries again with a growing pause.
+- `Directory.Fresh` waits for a reading that includes every change made before it was called. The
+  `pbx.Part` and the dry runs of the API use it, so Asterisk's configuration and the engine come
+  from the same reading. Without Run (tests, tools) the directory reads the tables on demand.
+- Before the first reading the directory answers `calling.ErrNotLoaded`. The engine then hands a
+  device's call to Asterisk's failsafe dialplan instead of refusing it, so an emergency call goes
+  out even when the database could not be read since the start.
 - `calling.Part` is the `pbx.Part`: it adds the devices (with their emergency caller ID and trunk),
   the trunks that are on, the hints, the emergency route with the dialled prefixes and the inbound
   fallback (the devices of `calling.inbound_fallback_extension_id`). A device or trunk on a
@@ -266,6 +326,8 @@ the calls of the departments it reaches. `GET /api/calls/live` answers from the 
 | Emergency | `/api/emergency`, `/api/emergency/departments/{id}`, `/api/emergency/dry-run` | route.view, route.edit, trunk.edit |
 | Settings | `/api/calling/settings` | server.config |
 | Calls | `/api/calls`, `/api/calls/live`, `/api/calls/{id}`, `/api/calls/{id}/hangup` | own calls, call.view, call.control |
+| Call control | `/api/calls/{id}/hold`, `/resume`, `/transfer`, `/merge` ([transfers.md](transfers.md)) | own calls, call.control |
+| Call handling | `/api/calling/call-handling` | server.config |
 
 Records of the whole server (trunks, the server's outbound rules and blocked numbers, the refused
 ranges, the server's emergency route) change only with the permission from a system role. An
@@ -280,7 +342,8 @@ has the groups `extensions`, `devices`, `numbers`, `trunks`, `dids`, `call-rules
 `POST /api/calls` is the seed of call control: it rings the extension's device (or all of them)
 and, once one answers, dials the number from there with every rule of a dialled call. A person may
 do it for their own extension; another's needs `call.control`. `POST /api/calls/{id}/hangup` ends
-a call. The full call control API is phase 9.
+a call. Hold, resume, transfer and merge are in [transfers.md](transfers.md); the rest of the call
+control API is phase 9.
 
 ## How a later feature plugs in
 
@@ -305,11 +368,11 @@ a call. The full call control API is phase 9.
 ## Left for the parts after this one
 
 Console pages for all of the above; statuses and forwarding rules (they hook in as `engine.Next`
-and new applications); hold and transfer features; BLF and presence (the hints exist, the engine
-does not publish presence yet); music on hold management; codec and SRTP settings pages; bridges
+and new applications); BLF and presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings pages; bridges
 between servers; the Plusnet real-network test (the dry run is what it uses instead of dialling);
-provisioning; short-lived credentials for web and app devices; office hours for inbound rules;
-RFC 6140 bulk registration (Telekom's `bulk-registration` variant, which Asterisk cannot send).
+provisioning; the web caller's routes on the short-lived credentials (#257); office hours for
+inbound rules; a second registrar and an alternative proxy for a trunk (#213); RFC 6140 bulk
+registration (Telekom's `bulk-registration` variant, which Asterisk cannot send).
 
 ## Tests
 

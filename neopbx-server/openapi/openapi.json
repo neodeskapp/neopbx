@@ -68,6 +68,11 @@
       "description": "The server's link to Asterisk: its state, applying Asterisk's configuration and restarting Asterisk."
     },
     {
+      "name": "webcaller",
+      "x-displayName": "Web caller",
+      "description": "What the web caller in the browser needs: the SIP credentials of the signed-in person's own web device. The web caller then opens the WebSocket `/ws/sip?device=<device_id>` on the console's origin with the subprotocol `sip` (RFC 7118) and the session cookie; the server checks the session and the device and carries each SIP message to Asterisk and back. docs/web-caller.md describes the socket, its limits and its close codes."
+    },
+    {
       "name": "settings",
       "x-displayName": "Settings",
       "description": "The server's settings pages: general, network for calls, and the console's appearance."
@@ -86,6 +91,16 @@
       "name": "certificates",
       "x-displayName": "Certificates",
       "description": "The server's certificate for HTTPS and SIP over TLS: its sources, uploads and ACME."
+    },
+    {
+      "name": "backups",
+      "x-displayName": "Backups",
+      "description": "Backups of the whole install, their restore, the schedule and the targets they are copied to (docs/backup.md)."
+    },
+    {
+      "name": "phones",
+      "x-displayName": "Desk phones",
+      "description": "Provisioning of desk phones: the files phones fetch, the phones and their keys, the vendors' models, resync and reboot, the vendors' redirect services and the fetch log (docs/provisioning.md)."
     },
     {
       "name": "prompts",
@@ -110,8 +125,9 @@
     {
       "name": "calls",
       "x-displayName": "Calls",
-      "description": "The call journal, the live calls and the call control seed: make a call for an extension and end a call."
-    }
+      "description": "The call journal, the live calls and call control: make a call for an extension, hold, resume, transfer, merge and end calls."
+    },
+    {"name": "presence", "x-displayName": "BLF and presence", "description": "What every extension is doing, the programmable keys of devices, and who may see and pick up whose calls."}
   ],
   "paths": {
     "/api/health": {
@@ -4377,6 +4393,57 @@
         }
       }
     },
+    "/api/webcaller/credentials": {
+      "post": {
+        "operationId": "issueWebCallerCredentials",
+        "tags": ["webcaller"],
+        "summary": "Get the SIP credentials of your web device",
+        "description": "Answers the SIP user and password of the signed-in person's own web device and when they stop working. While more than half of their time is left the same password comes back; otherwise the server makes a new one (an audit entry `webcaller.credentials_issued`) and the old one stops working. Browser sessions only: an API token gets 403 `token_not_allowed`, a session signed in as someone else 403 `not_while_impersonating`. Needs no permission: every person may call from their own extension.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WebCallerCredentials"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": {
+            "description": "The account has no extension, so it has no web device (`no_extension`), or its web device is switched off (`device_disabled`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
     "/api/pbx/restart": {
       "post": {
         "operationId": "restartAsterisk",
@@ -6230,6 +6297,2154 @@
         }
       }
     },
+    "/api/backups": {
+      "get": {
+        "operationId": "listBackups",
+        "tags": ["backups"],
+        "summary": "The server's backups",
+        "description": "The backup files in the server's backup folder (NEOPBX_BACKUP_DIR), newest first, with what their manifests say. Needs `backup.view`.",
+        "x-permission": "backup.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/BackupPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "post": {
+        "operationId": "createBackup",
+        "tags": ["backups"],
+        "summary": "Make a backup",
+        "description": "Starts a backup in the background and answers its operation; GET /api/backups/status says when it is done. With a passphrase (at least 12 characters) the backup is encrypted and holds the server secret, the ARI password, the certificates and the settings file; without one it holds none of them. `leave_out` names optional groups (recordings) to leave out. `target_ids` are targets to copy it to. One backup or restore runs at a time (409 `backup_busy`). Needs `backup.run`.",
+        "x-permission": "backup.run",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string", "description": "At most 100 characters." },
+                  "passphrase": { "type": "string" },
+                  "leave_out": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  },
+                  "target_ids": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Started; poll GET /api/backups/status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/BackupOperation" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backups/status": {
+      "get": {
+        "operationId": "backupStatus",
+        "tags": ["backups"],
+        "summary": "What runs and what ran",
+        "description": "The running operation, the last finished one, the schedule's next run, the last restore (or the one that waits for the restart), the backup folder with its free space, and the groups a backup would hold now with their sizes. Needs `backup.view`.",
+        "x-permission": "backup.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/BackupStatus" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backups/upload": {
+      "post": {
+        "operationId": "uploadBackup",
+        "tags": ["backups"],
+        "summary": "Upload a backup",
+        "description": "The body is a backup file (`application/x-tar` or `application/octet-stream`), at most NEOPBX_BACKUP_UPLOAD_MAX_BYTES. Its manifest is checked and it is kept under its id; the same backup again answers the one there. The payload is checked when it is restored. A browser session needs a step-up first (403 `step_up_required`); an API token does not (decision P26). Needs `backup.restore`, which only the owner holds by default.",
+        "x-permission": "backup.restore",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-tar": {
+              "schema": { "type": "string", "contentMediaType": "application/x-tar" }
+            },
+            "application/octet-stream": {
+              "schema": { "type": "string", "contentMediaType": "application/octet-stream" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Backup" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backups/schedule": {
+      "get": {
+        "operationId": "getBackupSchedule",
+        "tags": ["backups"],
+        "summary": "The backup schedule",
+        "description": "When the server makes backups by itself, how many it keeps, where it copies them. Needs `backup.view`.",
+        "x-permission": "backup.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/BackupSchedule" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "put": {
+        "operationId": "setBackupSchedule",
+        "tags": ["backups"],
+        "summary": "Change the backup schedule",
+        "description": "Saves the whole schedule. `time` is HH:MM in the server's time zone (an hourly schedule uses its minutes), `weekday` 0 (Sunday) to 6 for a weekly one. `keep_count` and `keep_days` remove older scheduled backups here and on the targets; at least one is above 0. `passphrase` left out keeps the saved one, an empty string removes it; it is stored sealed and never answered. Needs `backup.run`.",
+        "x-permission": "backup.run",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["enabled", "frequency", "time"],
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": { "type": "boolean" },
+                  "frequency": { "enum": ["hourly", "daily", "weekly"] },
+                  "time": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" },
+                  "weekday": { "type": "integer", "minimum": 0, "maximum": 6 },
+                  "keep_count": { "type": "integer", "minimum": 0 },
+                  "keep_days": { "type": "integer", "minimum": 0 },
+                  "leave_out": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  },
+                  "target_ids": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  },
+                  "passphrase": { "type": ["string", "null"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/BackupSchedule" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backups/{id}": {
+      "get": {
+        "operationId": "getBackup",
+        "tags": ["backups"],
+        "summary": "One backup",
+        "description": "Needs `backup.view`.",
+        "x-permission": "backup.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Backup" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteBackup",
+        "tags": ["backups"],
+        "summary": "Delete a backup",
+        "description": "Removes the file from the server's backup folder; copies on targets stay. Needs `backup.run`.",
+        "x-permission": "backup.run",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backups/{id}/download": {
+      "get": {
+        "operationId": "downloadBackup",
+        "tags": ["backups"],
+        "summary": "Download a backup",
+        "description": "The backup file as `application/x-tar`. It holds the whole install. A request with Range gets that part (206) and writes no audit entry; the whole file writes `backup.downloaded`. A browser session needs a step-up first (403 `step_up_required`); an API token does not (decision P26). Needs `backup.run`; a backup with keys needs `backup.restore` too (403 `permission_denied`), which only the owner holds by default.",
+        "x-permission": "backup.run",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "application/x-tar": {
+                "schema": { "type": "string", "contentMediaType": "application/x-tar" }
+              }
+            }
+          },
+          "206": {
+            "description": "A part of the file, for a request with Range (a resumed download).",
+            "content": {
+              "application/x-tar": {
+                "schema": { "type": "string", "contentMediaType": "application/x-tar" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backups/{id}/restore": {
+      "post": {
+        "operationId": "restoreBackup",
+        "tags": ["backups"],
+        "summary": "Restore a backup",
+        "description": "Checks the backup in the background (manifest, version, checksums, passphrase, the server secret), makes a safety backup of a server that has accounts, prepares the swap and restarts the server, which swaps the backup in at its start, updates the database and ends every session. A backup of a newer NeoPBX, of another database kind or with a wrong passphrase fails the operation and changes nothing. `secret` is the old server's secret for a backup without keys made by another server. A browser session needs a step-up first (403 `step_up_required`); an API token does not (decision P26). Needs `backup.restore`, which only the owner holds by default.",
+        "x-permission": "backup.restore",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "passphrase": { "type": "string" },
+                  "secret": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Started; poll GET /api/backups/status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/BackupOperation" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backup-targets": {
+      "get": {
+        "operationId": "listBackupTargets",
+        "tags": ["backups"],
+        "summary": "Backup targets",
+        "description": "Places backups are copied to: a folder, an SFTP server or S3-compatible storage. Secrets are never answered; `*_set` says whether one is stored. Needs `backup.view`.",
+        "x-permission": "backup.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/BackupTargetPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "post": {
+        "operationId": "createBackupTarget",
+        "tags": ["backups"],
+        "summary": "Add a backup target",
+        "description": "Checks the settings without connecting; POST /api/backup-targets/{id}/test connects. Secrets are stored sealed with the server secret. Needs `backup.run`.",
+        "x-permission": "backup.run",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "kind"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string", "description": "A name of at most 100 characters, unique." },
+                  "kind": { "enum": ["folder", "sftp", "s3"] },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Off keeps the target without copying to it. Default on."
+                  },
+                  "path": { "type": "string", "description": "folder: an absolute path on the server." },
+                  "host": { "type": "string", "description": "sftp: host name or address." },
+                  "port": { "type": "integer", "description": "sftp: the port, 22 when 0." },
+                  "user": { "type": "string", "description": "sftp: the user name." },
+                  "folder": {
+                    "type": "string",
+                    "description": "sftp: the folder on the server, made when missing."
+                  },
+                  "host_key": {
+                    "type": "string",
+                    "description": "sftp: the server's public key in authorized_keys form that the admin trusts. Empty until a test names it."
+                  },
+                  "password": {
+                    "type": "string",
+                    "description": "sftp: write only. Empty in a PATCH keeps the stored one."
+                  },
+                  "private_key": {
+                    "type": "string",
+                    "description": "sftp: an unencrypted private key in PEM. Write only; empty in a PATCH keeps the stored one."
+                  },
+                  "endpoint": {
+                    "type": "string",
+                    "description": "s3: https://host[:port]; http only with allowed networks."
+                  },
+                  "region": { "type": "string", "description": "s3: the region, us-east-1 when empty." },
+                  "bucket": { "type": "string" },
+                  "prefix": { "type": "string", "description": "s3: a folder in the bucket." },
+                  "path_style": {
+                    "type": "boolean",
+                    "description": "s3: the bucket in the path (MinIO and most servers) instead of the host name."
+                  },
+                  "access_key_id": { "type": "string" },
+                  "secret_access_key": {
+                    "type": "string",
+                    "description": "s3: write only. Empty in a PATCH keeps the stored one."
+                  },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Private networks or addresses the target may reach; the server reaches only public addresses otherwise, and never cloud metadata addresses."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/BackupTarget" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backup-targets/{id}": {
+      "get": {
+        "operationId": "getBackupTarget",
+        "tags": ["backups"],
+        "summary": "One backup target",
+        "description": "Needs `backup.view`.",
+        "x-permission": "backup.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/BackupTarget" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "patch": {
+        "operationId": "updateBackupTarget",
+        "tags": ["backups"],
+        "summary": "Change a backup target",
+        "description": "Replaces the target's settings; a secret left empty keeps the stored one while the kind stays. Needs `backup.run`.",
+        "x-permission": "backup.run",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "kind"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string", "description": "A name of at most 100 characters, unique." },
+                  "kind": { "enum": ["folder", "sftp", "s3"] },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Off keeps the target without copying to it. Default on."
+                  },
+                  "path": { "type": "string", "description": "folder: an absolute path on the server." },
+                  "host": { "type": "string", "description": "sftp: host name or address." },
+                  "port": { "type": "integer", "description": "sftp: the port, 22 when 0." },
+                  "user": { "type": "string", "description": "sftp: the user name." },
+                  "folder": {
+                    "type": "string",
+                    "description": "sftp: the folder on the server, made when missing."
+                  },
+                  "host_key": {
+                    "type": "string",
+                    "description": "sftp: the server's public key in authorized_keys form that the admin trusts. Empty until a test names it."
+                  },
+                  "password": {
+                    "type": "string",
+                    "description": "sftp: write only. Empty in a PATCH keeps the stored one."
+                  },
+                  "private_key": {
+                    "type": "string",
+                    "description": "sftp: an unencrypted private key in PEM. Write only; empty in a PATCH keeps the stored one."
+                  },
+                  "endpoint": {
+                    "type": "string",
+                    "description": "s3: https://host[:port]; http only with allowed networks."
+                  },
+                  "region": { "type": "string", "description": "s3: the region, us-east-1 when empty." },
+                  "bucket": { "type": "string" },
+                  "prefix": { "type": "string", "description": "s3: a folder in the bucket." },
+                  "path_style": {
+                    "type": "boolean",
+                    "description": "s3: the bucket in the path (MinIO and most servers) instead of the host name."
+                  },
+                  "access_key_id": { "type": "string" },
+                  "secret_access_key": {
+                    "type": "string",
+                    "description": "s3: write only. Empty in a PATCH keeps the stored one."
+                  },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Private networks or addresses the target may reach; the server reaches only public addresses otherwise, and never cloud metadata addresses."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/BackupTarget" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteBackupTarget",
+        "tags": ["backups"],
+        "summary": "Remove a backup target",
+        "description": "The files on it stay. A target the schedule copies to is refused (409 `backup_target_in_use`). Needs `backup.run`.",
+        "x-permission": "backup.run",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backup-targets/{id}/test": {
+      "post": {
+        "operationId": "testBackupTarget",
+        "tags": ["backups"],
+        "summary": "Test a backup target",
+        "description": "Connects and lists the backups there. A failure is an answer too: `ok` false with the reason; an SFTP server whose host key is not the trusted one answers `backup_target_host_key` with the key it showed, so the admin can compare the fingerprint and trust it. Needs `backup.run`.",
+        "x-permission": "backup.run",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/BackupTargetTest" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/provisioning/{id}/{token}/{file}": {
+      "get": {
+        "operationId": "getPhoneFile",
+        "tags": ["phones"],
+        "summary": "A file of a phone's own URL",
+        "description": "What a desk phone fetches from the URL NeoPBX gave it. The token must be the phone's, the User-Agent its vendor's and model's with its MAC address, a device certificate (when the vendor's authority is known) the phone's, and the file one its model fetches. A file with a password goes out only over HTTPS. While the phone's window is closed, only addresses it used before get its files, unless the first-contact setting is open or the phone proves itself with its certificate. Too many refusals lock the address out for 30 minutes. Every request goes into the fetch log. Needs no sign-in.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          },
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's token, 43 characters."
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The file name, as the phone asks for it."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              },
+              "application/xml": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "404": {
+            "description": "Refused, or nothing there. Every refusal gets the same answer: `404 page not found`. The fetch log says why.",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from the address this minute.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until a request may be sent again.",
+                "required": true,
+                "schema": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "503": {
+            "description": "The server's data could not be read.",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/provisioning/mac/{file}": {
+      "get": {
+        "operationId": "getPhoneBootstrapFile",
+        "tags": ["phones"],
+        "summary": "A file of the MAC path",
+        "description": "Where DHCP option 66 and SIP PnP send phones. A phone is known by the MAC address in the file name or its User-Agent; while its window is open, or from an address it used before, or with a valid device certificate, it gets a file that moves it to its own URL. Files a vendor's phones ask for on the way get an empty file that is the same for everyone. Needs no sign-in.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The file name, as the phone asks for it."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              },
+              "application/xml": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "404": {
+            "description": "Refused, or nothing there. Every refusal gets the same answer: `404 page not found`. The fetch log says why.",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from the address this minute.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until a request may be sent again.",
+                "required": true,
+                "schema": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "503": {
+            "description": "The server's data could not be read.",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/provisioning/vendors": {
+      "get": {
+        "operationId": "listPhoneVendors",
+        "tags": ["phones"],
+        "summary": "The phone vendors NeoPBX provisions",
+        "description": "Each vendor with its documents, whether NeoPBX checks its phones' certificates, its redirect service and SIP PnP.",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneVendorPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/provisioning/models": {
+      "get": {
+        "operationId": "listPhoneModels",
+        "tags": ["phones"],
+        "summary": "The phone models NeoPBX provisions",
+        "description": "Every model with what it can do: lines, keys, expansion modules, codecs, TLS versions, SRTP and the files it fetches.",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "vendor",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Only this vendor's models."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneModelPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/provisioning/models/{id}": {
+      "get": {
+        "operationId": "getPhoneModel",
+        "tags": ["phones"],
+        "summary": "A phone model",
+        "description": "404 `model_not_found` for an id the catalog does not have.",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The model's catalog id, such as yealink-t54w."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneModel" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/provisioning/fetches": {
+      "get": {
+        "operationId": "listPhoneFetches",
+        "tags": ["phones"],
+        "summary": "The fetch log",
+        "description": "Every request of a phone, newest first: what it asked for, from where, with which User-Agent and certificate, and what it got. Lines of phones NeoPBX does not know only for a system role; the rest by the department of the phone's device.",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Only lines from this time on, RFC 3339."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneFetchPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/provisioning/discovered": {
+      "get": {
+        "operationId": "listDiscoveredPhones",
+        "tags": ["phones"],
+        "summary": "Phones that asked over SIP PnP",
+        "description": "The phones that sent a SIP PnP SUBSCRIBE since the server started, newest first, and the phone NeoPBX has for each MAC address. They belong to no department until added, so only a system role may list them (403 `permission_denied` for the others).",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneDiscoveredPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/provisioning/settings": {
+      "get": {
+        "operationId": "getProvisioningSettings",
+        "tags": ["phones"],
+        "summary": "The provisioning settings",
+        "description": "The server's address for phones, transport, SRTP, TLS, codecs, the first-contact rules, the device certificate rule, the resync interval and the Yealink RPS account (without its secret).",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/ProvisioningSettings" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "patch": {
+        "operationId": "saveProvisioningSettings",
+        "tags": ["phones"],
+        "summary": "Change the provisioning settings",
+        "description": "Members left out keep their value. A browser session needs a step-up; an API token with the permission does not. 400 `settings_invalid` names the field in the text; 400 `redirect_key_incomplete` when the RPS account would have an id without a secret or the other way round.",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "base_url": {
+                    "type": "string",
+                    "description": "The server's address as phones reach it, such as https://pbx.example.com; empty until set."
+                  },
+                  "sip_host": {
+                    "type": "string",
+                    "description": "The name phones register to; empty takes base_url's host."
+                  },
+                  "transport": { "enum": ["udp", "tcp", "tls"] },
+                  "srtp": { "enum": ["off", "optional", "required"] },
+                  "tls_min_version": { "enum": ["1.2", "1.3"] },
+                  "register_seconds": { "type": "integer", "minimum": 60, "maximum": 86400 },
+                  "country": { "type": "string" },
+                  "codecs": {
+                    "type": "array",
+                    "items": {
+                      "enum": ["opus", "g722", "pcma", "pcmu", "g729"]
+                    }
+                  },
+                  "first_contact": {
+                    "enum": ["window", "open"],
+                    "description": "window: a phone's files go out while its window is open, then only to the addresses it used; open: to whoever has the URL."
+                  },
+                  "window_seconds": { "type": "integer", "minimum": 300, "maximum": 2592000 },
+                  "client_certificates": { "enum": ["verify", "require"] },
+                  "resync_minutes": { "type": "integer", "minimum": 0, "maximum": 43200 },
+                  "pnp": {
+                    "type": "boolean",
+                    "description": "Answer SIP PnP: phones that start ask 224.0.1.75 for their provisioning address and get the MAC path."
+                  },
+                  "pnp_interface": {
+                    "type": "string",
+                    "description": "The network interface to listen for SIP PnP on; empty for the system's choice."
+                  },
+                  "yealink_rps": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "base_url": {
+                        "type": "string",
+                        "description": "Empty for Yealink's own, https://api-dm.yealink.com:8445."
+                      },
+                      "access_key_id": { "type": "string" },
+                      "access_key_secret": {
+                        "type": "string",
+                        "description": "Write only, kept sealed; an empty value removes it."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/ProvisioningSettings" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/phones": {
+      "get": {
+        "operationId": "listPhones",
+        "tags": ["phones"],
+        "summary": "The desk phones",
+        "description": "The phones the permission reaches by their device's department; phones without a device only for a system role.",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "vendor",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Only this vendor's phones."
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Only this model."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Only MAC addresses that hold this, in any form."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhonePage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "post": {
+        "operationId": "createPhone",
+        "tags": ["phones"],
+        "summary": "Add a desk phone",
+        "description": "Assigns a MAC address and a model to a device, with keys and settings, makes the phone's admin password and opens its provisioning window. 400 `mac_invalid`, `model_unknown`, `device_not_found` (also for a device the permission does not reach) or `phone_invalid` (a key or setting the model cannot carry; the text names the field); 409 `mac_taken` or `device_taken`.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "mac": { "type": "string", "description": "12 hex digits, with or without separators." },
+                  "model": {
+                    "type": "string",
+                    "description": "A catalog id from GET /api/provisioning/models."
+                  },
+                  "device_id": {
+                    "type": "string",
+                    "description": "The device whose SIP identity the phone uses; empty for none (system roles only)."
+                  },
+                  "keys": {
+                    "type": "array",
+                    "items": { "$ref": "#/components/schemas/PhoneKey" }
+                  },
+                  "settings": { "$ref": "#/components/schemas/PhoneSettings" }
+                },
+                "required": ["mac", "model"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Phone" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/phones/{id}": {
+      "get": {
+        "operationId": "getPhone",
+        "tags": ["phones"],
+        "summary": "A desk phone",
+        "description": "404 `phone_not_found` also for a phone the permission does not reach.",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Phone" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "patch": {
+        "operationId": "updatePhone",
+        "tags": ["phones"],
+        "summary": "Change a desk phone",
+        "description": "Members left out keep their value. Moving the phone to another device gives it a new URL. The errors of POST /api/phones, and 404 `phone_not_found`.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "mac": { "type": "string", "description": "12 hex digits, with or without separators." },
+                  "model": {
+                    "type": "string",
+                    "description": "A catalog id from GET /api/provisioning/models."
+                  },
+                  "device_id": {
+                    "type": "string",
+                    "description": "The device whose SIP identity the phone uses; empty for none (system roles only)."
+                  },
+                  "keys": {
+                    "type": "array",
+                    "items": { "$ref": "#/components/schemas/PhoneKey" }
+                  },
+                  "settings": { "$ref": "#/components/schemas/PhoneSettings" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Phone" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "delete": {
+        "operationId": "deletePhone",
+        "tags": ["phones"],
+        "summary": "Remove a desk phone",
+        "description": "Its URL stops working at once. It stays on a redirect service until DELETE /api/phones/{id}/redirect.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/phones/{id}/provisioning": {
+      "get": {
+        "operationId": "getPhoneProvisioning",
+        "tags": ["phones"],
+        "summary": "How the phone finds its files",
+        "description": "The phone's own URL, the MAC path for DHCP option 66, the window, the known addresses, the phone's admin login and what a phone set up by hand needs. The answer holds secrets; reading it is written to the audit log. 409 `no_server_address` until the provisioning settings have a base URL.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneProvisioning" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/phones/{id}/provisioning/qr": {
+      "get": {
+        "operationId": "getPhoneProvisioningQR",
+        "tags": ["phones"],
+        "summary": "The phone's URL as a QR code",
+        "description": "An SVG image. The URL opens the phone's files: show it only to who sets the phone up. Reading it is written to the audit log.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The QR code.",
+            "content": {
+              "image/svg+xml": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/phones/{id}/provisioning/rotate": {
+      "post": {
+        "operationId": "rotatePhoneURL",
+        "tags": ["phones"],
+        "summary": "Give the phone a new URL",
+        "description": "The old URL stops working at once; the phone needs the new one (by hand, a redirect service, or the MAC path in its window).",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneProvisioning" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/phones/{id}/provisioning/window": {
+      "post": {
+        "operationId": "openPhoneWindow",
+        "tags": ["phones"],
+        "summary": "Open the phone's provisioning window",
+        "description": "For the window time of the settings the phone gets its files from any address, and the addresses it uses are remembered.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Phone" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/phones/{id}/config": {
+      "get": {
+        "operationId": "getPhoneConfig",
+        "tags": ["phones"],
+        "summary": "The files the phone gets next",
+        "description": "Every file of the phone as it would get it now, with the passwords and the token of its URL replaced, and the settings its model cannot carry. 409 `phone_not_ready` without an enabled device, `no_server_address` without a base URL; 400 `phone_invalid` when a setting does not fit.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneConfig" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/phones/{id}/resync": {
+      "post": {
+        "operationId": "resyncPhone",
+        "tags": ["phones"],
+        "summary": "Make the phone fetch its files",
+        "description": "Opens the phone's window, then sends a SIP NOTIFY with check-sync through Asterisk; the phone fetches its files without a reboot. 409 `asterisk_off` without Asterisk, `phone_not_ready` without a device, `phone_unreachable` when Asterisk does not know the device; 503 `asterisk_not_running`.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Phone" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/phones/{id}/reboot": {
+      "post": {
+        "operationId": "rebootPhone",
+        "tags": ["phones"],
+        "summary": "Reboot the phone",
+        "description": "Opens the phone's window, then sends a SIP NOTIFY with check-sync and reboot=true through Asterisk. 409 `asterisk_off` without Asterisk, `phone_not_ready` without a device, `phone_unreachable` when Asterisk does not know the device; 503 `asterisk_not_running`.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Phone" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/phones/{id}/redirect": {
+      "post": {
+        "operationId": "redirectPhone",
+        "tags": ["phones"],
+        "summary": "Point the phone here through its vendor's redirect service",
+        "description": "Hands the phone's own URL to the vendor's service (Yealink RPS) and opens the phone's window. 409 `redirect_not_set_up` without an account, `redirect_not_available` for a service NeoPBX has no client for yet (Snom SRAPS); 502 `redirect_failed` when the service refused.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Phone" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "delete": {
+        "operationId": "unredirectPhone",
+        "tags": ["phones"],
+        "summary": "Take the phone off the redirect service",
+        "description": "The errors of POST.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Phone" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/phones/{id}/fetches": {
+      "get": {
+        "operationId": "listPhoneFetchesOfPhone",
+        "tags": ["phones"],
+        "summary": "The fetch log of one phone",
+        "description": "The phone's requests, newest first.",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneFetchPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
     "/api/prompts": {
       "get": {
         "operationId": "listPrompts",
@@ -7677,6 +9892,611 @@
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
           "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/presence": {
+      "get": {
+        "operationId": "listPresence",
+        "tags": [
+          "presence"
+        ],
+        "summary": "List the presence of extensions",
+        "description": "By number: the extensions of one's departments, of those presence.view reaches, and outside multi-company mode of the published departments and those shared with one's departments.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department's."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the number or the name."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PresenceEntryPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/presence/{extension_id}": {
+      "get": {
+        "operationId": "getPresence",
+        "tags": [
+          "presence"
+        ],
+        "summary": "Read the presence of an extension",
+        "description": "An extension one may not see answers 404.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "extension_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The extension's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PresenceEntry"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/devices/{id}/keys": {
+      "get": {
+        "operationId": "getDeviceKeys",
+        "tags": [
+          "presence"
+        ],
+        "summary": "List a device's keys",
+        "description": "In order. The device's own person reads them without a permission; others need device.view in its department.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The device's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DeviceKeys"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "setDeviceKeys",
+        "tags": [
+          "presence"
+        ],
+        "summary": "Replace a device's keys",
+        "description": "The list replaces every key; positions follow the order. blf and intercom keys may only show extensions the device's person may see (key_target_hidden). The device's own person changes them without a permission; others need device.edit.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The device's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "keys"
+                ],
+                "properties": {
+                  "keys": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "extension_id": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "value": {
+                          "type": "string"
+                        },
+                        "line": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DeviceKeys"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/devices/{id}/keys/targets": {
+      "get": {
+        "operationId": "listKeyTargets",
+        "tags": [
+          "presence"
+        ],
+        "summary": "List the extensions a device's keys may show",
+        "description": "The extensions the device's person may see, by number.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The device's id."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the number or the name."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/KeyTargetPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/departments/{id}/presence": {
+      "get": {
+        "operationId": "getDepartmentPresence",
+        "tags": [
+          "presence"
+        ],
+        "summary": "Read a department's presence rules",
+        "description": "Who may pick up its calls, and which departments also see its presence.",
+        "x-permission": "department.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The department's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PresenceRules"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateDepartmentPresence",
+        "tags": [
+          "presence"
+        ],
+        "summary": "Change a department's presence rules",
+        "description": "Shares are refused in multi-company mode (presence_share_multi_company).",
+        "x-permission": "department.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The department's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [],
+                "properties": {
+                  "pickup": {
+                    "type": "string",
+                    "description": "department or permission."
+                  },
+                  "shared_with": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PresenceRules"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
         }
       }
     },
@@ -9809,6 +12629,142 @@
         }
       }
     },
+      "/api/calling/call-handling": {
+        "get": {
+          "operationId": "getCallHandling",
+          "tags": [
+            "call_rules"
+          ],
+          "summary": "Read the call handling settings",
+          "description": "Music on hold and blind transfers.",
+          "x-permission": "server.config",
+          "security": [
+            {
+              "session": []
+            },
+            {
+              "apiToken": []
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Done.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "success",
+                      "data"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "success": {
+                        "const": true
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/CallHandling"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "401": {
+              "$ref": "#/components/responses/SignInRequired"
+            },
+            "403": {
+              "$ref": "#/components/responses/Forbidden"
+            },
+            "429": {
+              "$ref": "#/components/responses/RateLimited"
+            }
+          }
+        },
+        "patch": {
+          "operationId": "setCallHandling",
+          "tags": [
+            "call_rules"
+          ],
+          "summary": "Change the call handling settings",
+          "description": "Give only what changes. 400 music_class_invalid, setting_out_of_range.",
+          "x-permission": "server.config",
+          "security": [
+            {
+              "session": []
+            },
+            {
+              "apiToken": []
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [],
+                  "additionalProperties": false,
+                  "properties": {
+                    "music_on_hold_class": {
+                      "type": "string"
+                    },
+                    "transfer_ring_seconds": {
+                      "type": "integer"
+                    },
+                    "transfer_ring_back": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Done.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "success",
+                      "data"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "success": {
+                        "const": true
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/CallHandling"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/Error"
+            },
+            "401": {
+              "$ref": "#/components/responses/SignInRequired"
+            },
+            "403": {
+              "$ref": "#/components/responses/Forbidden"
+            },
+            "413": {
+              "$ref": "#/components/responses/PayloadTooLarge"
+            },
+            "415": {
+              "$ref": "#/components/responses/UnsupportedMediaType"
+            },
+            "429": {
+              "$ref": "#/components/responses/RateLimited"
+            }
+          }
+        }
+      },
     "/api/calls": {
       "get": {
         "operationId": "listCalls",
@@ -10080,7 +13036,400 @@
           "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
-    }
+    },
+      "/api/calls/{id}/hold": {
+        "post": {
+          "operationId": "holdCall",
+          "tags": [
+            "calls"
+          ],
+          "summary": "Put a call on hold",
+          "description": "The other party hears music on hold and the extension's device hears nothing until resume. Only in an answered call of two. 409 call_party_not_found when the extension takes no part in the call, call_not_answered, call_has_three_parties, call_held_by_other.",
+          "security": [
+            {
+              "session": []
+            },
+            {
+              "apiToken": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "The call's id."
+            }
+          ],
+          "requestBody": {
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [],
+                  "additionalProperties": false,
+                  "properties": {
+                    "extension_id": {
+                      "type": "string",
+                      "description": "The extension whose part of the call acts; your own when left out. Another extension needs call.control in its department."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Done.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "success"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "success": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/Error"
+            },
+            "401": {
+              "$ref": "#/components/responses/SignInRequired"
+            },
+            "403": {
+              "$ref": "#/components/responses/Forbidden"
+            },
+            "404": {
+              "$ref": "#/components/responses/Error"
+            },
+            "409": {
+              "$ref": "#/components/responses/Error"
+            },
+            "413": {
+              "$ref": "#/components/responses/PayloadTooLarge"
+            },
+            "415": {
+              "$ref": "#/components/responses/UnsupportedMediaType"
+            },
+            "429": {
+              "$ref": "#/components/responses/RateLimited"
+            },
+            "503": {
+              "$ref": "#/components/responses/Error"
+            }
+          }
+        }
+      },
+      "/api/calls/{id}/resume": {
+        "post": {
+          "operationId": "resumeCall",
+          "tags": [
+            "calls"
+          ],
+          "summary": "Take a call off hold",
+          "description": "Ends the hold the same extension started with hold. 409 call_held_by_other when another party holds the call.",
+          "security": [
+            {
+              "session": []
+            },
+            {
+              "apiToken": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "The call's id."
+            }
+          ],
+          "requestBody": {
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [],
+                  "additionalProperties": false,
+                  "properties": {
+                    "extension_id": {
+                      "type": "string",
+                      "description": "The extension whose part of the call acts; your own when left out. Another extension needs call.control in its department."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Done.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "success"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "success": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/Error"
+            },
+            "401": {
+              "$ref": "#/components/responses/SignInRequired"
+            },
+            "403": {
+              "$ref": "#/components/responses/Forbidden"
+            },
+            "404": {
+              "$ref": "#/components/responses/Error"
+            },
+            "409": {
+              "$ref": "#/components/responses/Error"
+            },
+            "413": {
+              "$ref": "#/components/responses/PayloadTooLarge"
+            },
+            "415": {
+              "$ref": "#/components/responses/UnsupportedMediaType"
+            },
+            "429": {
+              "$ref": "#/components/responses/RateLimited"
+            },
+            "503": {
+              "$ref": "#/components/responses/Error"
+            }
+          }
+        }
+      },
+      "/api/calls/{id}/transfer": {
+        "post": {
+          "operationId": "transferCall",
+          "tags": [
+            "calls"
+          ],
+          "summary": "Transfer a call",
+          "description": "With number, a blind transfer: the other party is handed to the number, which is resolved like a number the extension dials (barring, block lists, outbound rules, caller ID), and the extension leaves the call. When the target does not answer, the extension rings again if the call handling settings say so. With call_id, an attended transfer: the other parties of the extension's two calls talk to each other and the extension leaves both; a second call that still rings gets the first call blind. Give one of the two (400 transfer_target_missing). 409 transfer_refused when the number cannot be reached from the extension, calls_not_joinable.",
+          "security": [
+            {
+              "session": []
+            },
+            {
+              "apiToken": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "The call's id."
+            }
+          ],
+          "requestBody": {
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [],
+                  "additionalProperties": false,
+                  "properties": {
+                    "extension_id": {
+                      "type": "string",
+                      "description": "The extension whose part of the call acts; your own when left out. Another extension needs call.control in its department."
+                    },
+                    "number": {
+                      "type": "string",
+                      "maxLength": 40,
+                      "description": "The number to hand the call to."
+                    },
+                    "call_id": {
+                      "type": "string",
+                      "description": "The extension's other call; its other party takes the call."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Done.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "success"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "success": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/Error"
+            },
+            "401": {
+              "$ref": "#/components/responses/SignInRequired"
+            },
+            "403": {
+              "$ref": "#/components/responses/Forbidden"
+            },
+            "404": {
+              "$ref": "#/components/responses/Error"
+            },
+            "409": {
+              "$ref": "#/components/responses/Error"
+            },
+            "413": {
+              "$ref": "#/components/responses/PayloadTooLarge"
+            },
+            "415": {
+              "$ref": "#/components/responses/UnsupportedMediaType"
+            },
+            "429": {
+              "$ref": "#/components/responses/RateLimited"
+            },
+            "503": {
+              "$ref": "#/components/responses/Error"
+            }
+          }
+        }
+      },
+      "/api/calls/{id}/merge": {
+        "post": {
+          "operationId": "mergeCalls",
+          "tags": [
+            "calls"
+          ],
+          "summary": "Merge two calls into a conference of three",
+          "description": "The other party of the extension's call call_id joins this call, and that call ends. The three talk until fewer than two are left.",
+          "security": [
+            {
+              "session": []
+            },
+            {
+              "apiToken": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "The call's id."
+            }
+          ],
+          "requestBody": {
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [],
+                  "additionalProperties": false,
+                  "properties": {
+                    "extension_id": {
+                      "type": "string",
+                      "description": "The extension whose part of the call acts; your own when left out. Another extension needs call.control in its department."
+                    },
+                    "call_id": {
+                      "type": "string",
+                      "description": "The extension's other call."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Done.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "success"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "success": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/Error"
+            },
+            "401": {
+              "$ref": "#/components/responses/SignInRequired"
+            },
+            "403": {
+              "$ref": "#/components/responses/Forbidden"
+            },
+            "404": {
+              "$ref": "#/components/responses/Error"
+            },
+            "409": {
+              "$ref": "#/components/responses/Error"
+            },
+            "413": {
+              "$ref": "#/components/responses/PayloadTooLarge"
+            },
+            "415": {
+              "$ref": "#/components/responses/UnsupportedMediaType"
+            },
+            "429": {
+              "$ref": "#/components/responses/RateLimited"
+            },
+            "503": {
+              "$ref": "#/components/responses/Error"
+            }
+          }
+        }
+      }
   },
   "components": {
     "securitySchemes": {
@@ -11552,7 +14901,7 @@
       "PBXStatus": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["enabled", "link", "asterisk", "config", "restart", "registered_devices", "active_calls"],
+        "required": ["enabled", "link", "asterisk", "config", "restart", "registered_devices", "active_calls", "emergency"],
         "properties": {
           "enabled": {
             "type": "boolean",
@@ -11724,7 +15073,28 @@
             ]
           },
           "registered_devices": { "type": "integer", "description": "Devices whose endpoint is online in Asterisk." },
-          "active_calls": { "type": "integer", "description": "Calls the call engine handles now." }
+          "active_calls": { "type": "integer", "description": "Calls the call engine handles now." },
+          "emergency": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["trunk_id", "carries_caller_id"],
+                "properties": {
+                  "trunk_id": {
+                    "type": ["string", "null"],
+                    "description": "The trunk the failsafe tries first for an emergency call of a device without a route of its own; null when no trunk is on."
+                  },
+                  "carries_caller_id": {
+                    "type": "boolean",
+                    "description": "False when that trunk cannot send the emergency caller ID (it sets the From user and sends no P-Asserted-Identity): emergency calls go out with the trunk's own number."
+                  }
+                }
+              }
+            ],
+            "description": "The failsafe's emergency route as the last apply wrote it; null before the first."
+          }
         }
       },
       "PBXApply": {
@@ -11758,6 +15128,52 @@
           "restart_files": {
             "type": "array",
             "items": { "type": "string" }
+          }
+        }
+      },
+      "WebCallerCredentials": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "device_id",
+          "username",
+          "password",
+          "extension",
+          "display_name",
+          "domain",
+          "socket_path",
+          "expires_at"
+        ],
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "description": "The web device; the socket names it in `?device=`."
+          },
+          "username": {
+            "type": "string",
+            "description": "The SIP user, `dev-<device_id>`. Requests outside a dialog name it in From."
+          },
+          "password": {
+            "type": "string",
+            "description": "The SIP digest password. It works until `expires_at`."
+          },
+          "extension": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string",
+            "description": "The host for SIP URIs: the console's host name."
+          },
+          "socket_path": {
+            "const": "/ws/sip",
+            "description": "Where the WebSocket opens, on the console's origin."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -12458,6 +15874,1042 @@
           }
         }
       },
+      "Backup": {
+        "type": "object",
+        "description": "A backup file, as its manifest describes it.",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "created_at",
+          "product_version",
+          "schema_version",
+          "database",
+          "encrypted",
+          "contents",
+          "left_out",
+          "size_bytes",
+          "files_count",
+          "files_bytes",
+          "secret_matches"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "Also the file name without `.tar`." },
+          "name": { "type": "string" },
+          "kind": {
+            "enum": ["manual", "scheduled", "safety"],
+            "description": "`safety`: made by a restore of the install it replaced."
+          },
+          "created_at": { "type": "string", "format": "date-time" },
+          "product_version": { "type": "string" },
+          "schema_version": { "type": "integer" },
+          "database": { "enum": ["sqlite", "postgres"] },
+          "encrypted": {
+            "type": "boolean",
+            "description": "Made with a passphrase; only then does it hold the keys and the settings file."
+          },
+          "contents": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The groups in it: database, keys, settings_file, asterisk_custom, prompts and those of later features."
+          },
+          "left_out": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["group", "reason"],
+              "additionalProperties": false,
+              "properties": {
+                "group": { "type": "string" },
+                "reason": { "enum": ["passphrase", "not_found", "asked"] }
+              }
+            }
+          },
+          "size_bytes": { "type": "integer" },
+          "files_count": { "type": "integer" },
+          "files_bytes": { "type": "integer" },
+          "secret_matches": {
+            "type": "boolean",
+            "description": "This server has the secret the backup's database needs, so a backup without keys restores here."
+          }
+        }
+      },
+      "BackupPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": { "$ref": "#/components/schemas/Backup" }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "BackupOperation": {
+        "type": "object",
+        "description": "A backup or restore the server runs in the background.",
+        "required": [
+          "id",
+          "kind",
+          "trigger",
+          "state",
+          "step",
+          "started_at",
+          "finished_at",
+          "backup_id",
+          "safety_backup_id",
+          "error_code",
+          "error",
+          "uploads"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "enum": ["backup", "restore"] },
+          "trigger": { "enum": ["manual", "schedule"] },
+          "state": {
+            "enum": ["running", "succeeded", "failed", "restarting"],
+            "description": "`restarting`: a restore is prepared and the server restarts to swap it in."
+          },
+          "step": {
+            "type": "string",
+            "description": "What runs: database, upload, retention, check, safety_backup, prepare."
+          },
+          "started_at": { "type": "string", "format": "date-time" },
+          "finished_at": { "type": ["string", "null"], "format": "date-time" },
+          "backup_id": { "type": ["string", "null"] },
+          "safety_backup_id": { "type": ["string", "null"] },
+          "error_code": { "type": ["string", "null"] },
+          "error": {
+            "type": ["string", "null"],
+            "description": "The error for people, in the request language."
+          },
+          "uploads": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["target_id", "target_name", "ok", "error"],
+              "additionalProperties": false,
+              "properties": {
+                "target_id": { "type": "string" },
+                "target_name": { "type": "string" },
+                "ok": { "type": "boolean" },
+                "error": { "type": ["string", "null"] }
+              }
+            }
+          }
+        }
+      },
+      "BackupStatus": {
+        "type": "object",
+        "required": [
+          "running",
+          "last",
+          "next_run_at",
+          "last_restore",
+          "folder",
+          "free_bytes",
+          "contents",
+          "passphrase_min_length",
+          "upload_max_bytes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "running": {
+            "oneOf": [
+              { "$ref": "#/components/schemas/BackupOperation" },
+              { "type": "null" }
+            ]
+          },
+          "last": {
+            "oneOf": [
+              { "$ref": "#/components/schemas/BackupOperation" },
+              { "type": "null" }
+            ]
+          },
+          "next_run_at": { "type": ["string", "null"], "format": "date-time" },
+          "last_restore": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "required": [
+                  "backup_id",
+                  "backup_created_at",
+                  "restored_at",
+                  "safety_backup_id",
+                  "restart_pending",
+                  "restored_env_file",
+                  "requested_by",
+                  "backup_product_version"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "backup_id": { "type": "string" },
+                  "backup_created_at": { "type": "string", "format": "date-time" },
+                  "restored_at": {
+                    "type": ["string", "null"],
+                    "format": "date-time",
+                    "description": "When it was swapped in; null while restart_pending."
+                  },
+                  "safety_backup_id": { "type": ["string", "null"] },
+                  "restart_pending": { "type": "boolean" },
+                  "restored_env_file": {
+                    "type": ["string", "null"],
+                    "description": "Where the backup's settings file was put; it is never swapped in."
+                  },
+                  "requested_by": { "type": "string" },
+                  "backup_product_version": { "type": "string" }
+                }
+              }
+            ]
+          },
+          "folder": { "type": "string" },
+          "free_bytes": { "type": ["integer", "null"] },
+          "contents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["group", "size_bytes", "optional", "key"],
+              "additionalProperties": false,
+              "properties": {
+                "group": { "type": "string" },
+                "size_bytes": {
+                  "type": ["integer", "null"],
+                  "description": "null when it cannot be known before (a PostgreSQL database)."
+                },
+                "optional": { "type": "boolean" },
+                "key": { "type": "boolean", "description": "Only in a backup with a passphrase." }
+              }
+            }
+          },
+          "passphrase_min_length": { "type": "integer" },
+          "upload_max_bytes": { "type": "integer" }
+        }
+      },
+      "BackupSchedule": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "frequency",
+          "time",
+          "weekday",
+          "keep_count",
+          "keep_days",
+          "leave_out",
+          "target_ids",
+          "passphrase_set",
+          "time_zone",
+          "next_run_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "frequency": { "enum": ["hourly", "daily", "weekly"] },
+          "time": { "type": "string" },
+          "weekday": { "type": "integer" },
+          "keep_count": { "type": "integer" },
+          "keep_days": { "type": "integer" },
+          "leave_out": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "target_ids": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "passphrase_set": { "type": "boolean" },
+          "time_zone": { "type": "string" },
+          "next_run_at": { "type": ["string", "null"], "format": "date-time" }
+        }
+      },
+      "BackupTarget": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "enabled",
+          "path",
+          "host",
+          "port",
+          "user",
+          "folder",
+          "host_key",
+          "endpoint",
+          "region",
+          "bucket",
+          "prefix",
+          "path_style",
+          "access_key_id",
+          "allowed_networks",
+          "password_set",
+          "private_key_set",
+          "secret_access_key_set",
+          "created_at",
+          "updated_at",
+          "last_upload_at",
+          "last_error"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "kind": { "enum": ["folder", "sftp", "s3"] },
+          "enabled": { "type": "boolean" },
+          "path": { "type": "string" },
+          "host": { "type": "string" },
+          "port": { "type": "integer" },
+          "user": { "type": "string" },
+          "folder": { "type": "string" },
+          "host_key": { "type": "string" },
+          "endpoint": { "type": "string" },
+          "region": { "type": "string" },
+          "bucket": { "type": "string" },
+          "prefix": { "type": "string" },
+          "path_style": { "type": "boolean" },
+          "access_key_id": { "type": "string" },
+          "allowed_networks": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "password_set": { "type": "boolean" },
+          "private_key_set": { "type": "boolean" },
+          "secret_access_key_set": { "type": "boolean" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" },
+          "last_upload_at": { "type": ["string", "null"], "format": "date-time" },
+          "last_error": {
+            "type": ["string", "null"],
+            "description": "Why the last copy failed, null after a good one."
+          }
+        }
+      },
+      "BackupTargetPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": { "$ref": "#/components/schemas/BackupTarget" }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "BackupTargetTest": {
+        "type": "object",
+        "required": ["ok", "backups_count", "error_code", "error", "host_key"],
+        "additionalProperties": false,
+        "properties": {
+          "ok": { "type": "boolean" },
+          "backups_count": { "type": "integer" },
+          "error_code": {
+            "type": ["string", "null"],
+            "description": "backup_target_failed or backup_target_host_key."
+          },
+          "error": { "type": ["string", "null"] },
+          "host_key": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "required": ["presented", "fingerprint"],
+                "additionalProperties": false,
+                "properties": {
+                  "presented": { "type": "string" },
+                  "fingerprint": { "type": "string" }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "PhoneVendor": {
+        "type": "object",
+        "required": ["id", "name", "client_certificate", "redirect", "pnp", "models", "sources"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "client_certificate": {
+            "type": "boolean",
+            "description": "NeoPBX checks the certificate the vendor builds into its phones against the vendor's authority."
+          },
+          "redirect": {
+            "type": "string",
+            "description": "The vendor's redirect service (`yealink-rps`, `snom-sraps`), empty for none."
+          },
+          "pnp": {
+            "type": "boolean",
+            "description": "The phones ask for their provisioning address with SIP PnP."
+          },
+          "models": { "type": "integer", "minimum": 0 },
+          "sources": {
+            "type": "array",
+            "description": "The vendor documents the data and templates follow.",
+            "items": {
+              "type": "object",
+              "required": ["title", "version", "url"],
+              "additionalProperties": false,
+              "properties": {
+                "title": { "type": "string" },
+                "version": { "type": "string" },
+                "url": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "PhoneVendorPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": { "$ref": "#/components/schemas/PhoneVendor" }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "PhoneModel": {
+        "type": "object",
+        "required": [
+          "id",
+          "vendor",
+          "name",
+          "family",
+          "lines",
+          "line_keys",
+          "expansion",
+          "key_capacity",
+          "codecs",
+          "tls_versions",
+          "srtp",
+          "files"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "The catalog id, `<vendor>-<model>`." },
+          "vendor": { "type": "string" },
+          "name": { "type": "string" },
+          "family": { "type": "string" },
+          "lines": { "type": "integer", "description": "How many SIP accounts the model holds." },
+          "line_keys": { "type": "integer", "description": "The programmable keys of the phone itself." },
+          "expansion": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["name", "modules", "keys", "first_index"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string" },
+                  "modules": { "type": "integer" },
+                  "keys": { "type": "integer" },
+                  "first_index": {
+                    "type": "integer",
+                    "description": "The vendor's own index of the first key of module 1, for vendors that number every key in one range; 0 otherwise."
+                  }
+                }
+              },
+              { "type": "null" }
+            ]
+          },
+          "key_capacity": {
+            "type": "integer",
+            "description": "The keys a phone may set: its own and those of every expansion module."
+          },
+          "codecs": {
+            "type": "array",
+            "items": {
+              "enum": ["opus", "g722", "pcma", "pcmu", "g729"]
+            }
+          },
+          "tls_versions": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "srtp": { "type": "boolean" },
+          "files": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The files a phone of the model fetches, in its order; `{mac}` stands for its MAC address."
+          }
+        }
+      },
+      "PhoneModelPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": { "$ref": "#/components/schemas/PhoneModel" }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "PhoneKey": {
+        "type": "object",
+        "required": ["index", "kind"],
+        "additionalProperties": false,
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "From 1: the phone's own keys, then expansion module 1, 2 and so on."
+          },
+          "kind": {
+            "enum": ["line", "blf", "speed_dial", "dtmf", "intercom", "voicemail", "park", "none"]
+          },
+          "value": {
+            "type": "string",
+            "description": "The extension, number or digits; empty for line, voicemail and none."
+          },
+          "label": { "type": "string" },
+          "line": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The account the key uses, from 1; 0 is line 1."
+          }
+        }
+      },
+      "PhoneSettings": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "type": "string",
+            "description": "A console language code; empty takes the user's or the server's."
+          },
+          "time_zone": { "type": "string", "description": "An IANA zone; empty takes the server's." },
+          "country": {
+            "type": "string",
+            "description": "ISO 3166 code for the call progress tones; empty takes the provisioning settings'."
+          },
+          "codecs": {
+            "type": "array",
+            "items": {
+              "enum": ["opus", "g722", "pcma", "pcmu", "g729"]
+            },
+            "description": "In order of preference; empty takes the provisioning settings'."
+          },
+          "ntp_servers": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "phonebook": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["url"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string" },
+                  "url": { "type": "string" },
+                  "refresh_seconds": { "type": "integer" }
+                }
+              },
+              { "type": "null" }
+            ]
+          },
+          "firmware": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["url"],
+                "additionalProperties": false,
+                "properties": {
+                  "url": { "type": "string" },
+                  "version": {
+                    "type": "string",
+                    "description": "The image's version: a phone that reports it gets no image."
+                  }
+                }
+              },
+              { "type": "null" }
+            ]
+          },
+          "syslog": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["host"],
+                "additionalProperties": false,
+                "properties": {
+                  "host": { "type": "string" },
+                  "port": { "type": "integer" },
+                  "transport": { "enum": ["", "udp", "tcp", "tls"] },
+                  "level": { "type": "integer", "minimum": 0, "maximum": 7 }
+                }
+              },
+              { "type": "null" }
+            ]
+          },
+          "vlan_id": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4094,
+            "description": "0 for none."
+          },
+          "vlan_priority": { "type": "integer", "minimum": 0, "maximum": 7 },
+          "lldp": { "type": ["boolean", "null"], "description": "null keeps the default, on." },
+          "paging": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["address"],
+              "additionalProperties": false,
+              "properties": {
+                "address": {
+                  "type": "string",
+                  "description": "IPv4 multicast address and port: 239.1.1.1:5000."
+                },
+                "label": { "type": "string" }
+              }
+            }
+          },
+          "resync_minutes": { "type": ["integer", "null"], "description": "null takes the provisioning settings'." },
+          "auto_answer": {
+            "type": "boolean",
+            "description": "Answer every call at once: door phones and paging stations."
+          },
+          "voicemail_number": { "type": "string" }
+        }
+      },
+      "Phone": {
+        "type": "object",
+        "required": [
+          "id",
+          "mac",
+          "model",
+          "vendor",
+          "device_id",
+          "department_id",
+          "keys",
+          "settings",
+          "redirect",
+          "window_until",
+          "last_fetch",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "An id: digits as text." },
+          "mac": { "type": "string", "pattern": "^[0-9a-f]{2}(:[0-9a-f]{2}){5}$" },
+          "model": { "type": "string" },
+          "vendor": { "type": "string" },
+          "device_id": { "type": ["string", "null"], "description": "An id: digits as text." },
+          "department_id": {
+            "type": ["string", "null"],
+            "description": "The device's department; null for a phone without a device."
+          },
+          "keys": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PhoneKey" }
+          },
+          "settings": {
+            "type": "object",
+            "required": [
+              "language",
+              "time_zone",
+              "country",
+              "codecs",
+              "ntp_servers",
+              "phonebook",
+              "firmware",
+              "syslog",
+              "vlan_id",
+              "vlan_priority",
+              "lldp",
+              "paging",
+              "resync_minutes",
+              "auto_answer",
+              "voicemail_number"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "language": {
+                "type": "string",
+                "description": "A console language code; empty takes the user's or the server's."
+              },
+              "time_zone": { "type": "string", "description": "An IANA zone; empty takes the server's." },
+              "country": {
+                "type": "string",
+                "description": "ISO 3166 code for the call progress tones; empty takes the provisioning settings'."
+              },
+              "codecs": {
+                "type": "array",
+                "items": {
+                  "enum": ["opus", "g722", "pcma", "pcmu", "g729"]
+                },
+                "description": "In order of preference; empty takes the provisioning settings'."
+              },
+              "ntp_servers": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "phonebook": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": ["url"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": { "type": "string" },
+                      "url": { "type": "string" },
+                      "refresh_seconds": { "type": "integer" }
+                    }
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "firmware": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": ["url"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "url": { "type": "string" },
+                      "version": {
+                        "type": "string",
+                        "description": "The image's version: a phone that reports it gets no image."
+                      }
+                    }
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "syslog": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": ["host"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "host": { "type": "string" },
+                      "port": { "type": "integer" },
+                      "transport": { "enum": ["", "udp", "tcp", "tls"] },
+                      "level": { "type": "integer", "minimum": 0, "maximum": 7 }
+                    }
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "vlan_id": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4094,
+                "description": "0 for none."
+              },
+              "vlan_priority": { "type": "integer", "minimum": 0, "maximum": 7 },
+              "lldp": { "type": ["boolean", "null"], "description": "null keeps the default, on." },
+              "paging": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["address"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "address": {
+                      "type": "string",
+                      "description": "IPv4 multicast address and port: 239.1.1.1:5000."
+                    },
+                    "label": { "type": "string" }
+                  }
+                }
+              },
+              "resync_minutes": {
+                "type": ["integer", "null"],
+                "description": "null takes the provisioning settings'."
+              },
+              "auto_answer": {
+                "type": "boolean",
+                "description": "Answer every call at once: door phones and paging stations."
+              },
+              "voicemail_number": { "type": "string" }
+            }
+          },
+          "redirect": {
+            "type": "string",
+            "description": "The redirect service that points the phone here, empty for none."
+          },
+          "window_until": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "Until then the phone gets its files from any address."
+          },
+          "last_fetch": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["at", "address", "user_agent", "firmware"],
+                "additionalProperties": false,
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "RFC 3339 in UTC with milliseconds."
+                  },
+                  "address": { "type": "string" },
+                  "user_agent": { "type": "string" },
+                  "firmware": { "type": "string" }
+                }
+              },
+              { "type": "null" }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "PhonePage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": { "$ref": "#/components/schemas/Phone" }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "PhoneProvisioning": {
+        "type": "object",
+        "required": ["url", "mac_url", "window_until", "known_addresses", "admin_user", "admin_password", "manual"],
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The phone's own URL, with its token. It opens the phone's files: treat it as a password."
+          },
+          "mac_url": { "type": "string", "description": "The URL for DHCP option 66 and SIP PnP." },
+          "window_until": { "type": ["string", "null"], "format": "date-time" },
+          "known_addresses": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "admin_user": { "type": "string" },
+          "admin_password": { "type": "string", "description": "The phone's own admin password, made by the server." },
+          "manual": {
+            "type": "object",
+            "required": ["sip_server", "sip_port", "transport", "user", "password"],
+            "additionalProperties": false,
+            "properties": {
+              "sip_server": { "type": "string" },
+              "sip_port": { "type": "integer" },
+              "transport": { "type": "string" },
+              "user": { "type": "string" },
+              "password": {
+                "type": "string",
+                "description": "The device's SIP password; empty while the phone has no usable device."
+              }
+            }
+          }
+        }
+      },
+      "PhoneConfig": {
+        "type": "object",
+        "required": ["files"],
+        "additionalProperties": false,
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "content", "warnings"],
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string" },
+                "content": {
+                  "type": "string",
+                  "description": "The file with every password replaced by ********."
+                },
+                "warnings": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "Settings the model or the driver cannot carry, in English."
+                }
+              }
+            }
+          }
+        }
+      },
+      "PhoneFetch": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "phone_id",
+          "department_id",
+          "mac",
+          "address",
+          "user_agent",
+          "file",
+          "status",
+          "result",
+          "reason",
+          "secure",
+          "certificate"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "phone_id": { "type": ["string", "null"], "description": "An id: digits as text." },
+          "department_id": { "type": ["string", "null"], "description": "An id: digits as text." },
+          "mac": { "type": "string" },
+          "address": { "type": "string" },
+          "user_agent": { "type": "string" },
+          "file": { "type": "string" },
+          "status": { "type": "integer" },
+          "result": { "enum": ["served", "refused"] },
+          "reason": {
+            "enum": [
+              "config",
+              "bootstrap",
+              "placeholder",
+              "address_locked",
+              "rate_limited",
+              "unknown_phone",
+              "wrong_token",
+              "unknown_file",
+              "user_agent_mismatch",
+              "mac_mismatch",
+              "certificate_invalid",
+              "certificate_required",
+              "needs_https",
+              "first_contact",
+              "not_ready",
+              "error"
+            ]
+          },
+          "secure": { "type": "boolean" },
+          "certificate": { "enum": ["verified", "none", "invalid"] }
+        }
+      },
+      "PhoneFetchPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": { "$ref": "#/components/schemas/PhoneFetch" }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "PhoneDiscovered": {
+        "type": "object",
+        "required": ["mac", "vendor", "model", "firmware", "address", "at", "phone_id"],
+        "additionalProperties": false,
+        "properties": {
+          "mac": { "type": "string" },
+          "vendor": { "type": "string", "description": "The vendor the phone named in its SUBSCRIBE." },
+          "model": { "type": "string" },
+          "firmware": { "type": "string" },
+          "address": { "type": "string" },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "phone_id": {
+            "type": ["string", "null"],
+            "description": "The phone with this MAC address, null while there is none."
+          }
+        }
+      },
+      "PhoneDiscoveredPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": { "$ref": "#/components/schemas/PhoneDiscovered" }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "ProvisioningSettings": {
+        "type": "object",
+        "required": [
+          "base_url",
+          "sip_host",
+          "transport",
+          "srtp",
+          "tls_min_version",
+          "register_seconds",
+          "country",
+          "codecs",
+          "first_contact",
+          "window_seconds",
+          "client_certificates",
+          "resync_minutes",
+          "pnp",
+          "pnp_interface",
+          "mac_url",
+          "yealink_rps"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "base_url": {
+            "type": "string",
+            "description": "The server's address as phones reach it, such as https://pbx.example.com; empty until set."
+          },
+          "sip_host": {
+            "type": "string",
+            "description": "The name phones register to; empty takes base_url's host."
+          },
+          "transport": { "enum": ["udp", "tcp", "tls"] },
+          "srtp": { "enum": ["off", "optional", "required"] },
+          "tls_min_version": { "enum": ["1.2", "1.3"] },
+          "register_seconds": { "type": "integer", "minimum": 60, "maximum": 86400 },
+          "country": { "type": "string" },
+          "codecs": {
+            "type": "array",
+            "items": {
+              "enum": ["opus", "g722", "pcma", "pcmu", "g729"]
+            }
+          },
+          "first_contact": {
+            "enum": ["window", "open"],
+            "description": "window: a phone's files go out while its window is open, then only to the addresses it used; open: to whoever has the URL."
+          },
+          "window_seconds": { "type": "integer", "minimum": 300, "maximum": 2592000 },
+          "client_certificates": { "enum": ["verify", "require"] },
+          "resync_minutes": { "type": "integer", "minimum": 0, "maximum": 43200 },
+          "pnp": {
+            "type": "boolean",
+            "description": "Answer SIP PnP: phones that start ask 224.0.1.75 for their provisioning address and get the MAC path."
+          },
+          "pnp_interface": {
+            "type": "string",
+            "description": "The network interface to listen for SIP PnP on; empty for the system's choice."
+          },
+          "mac_url": {
+            "type": ["string", "null"],
+            "description": "The URL for DHCP option 66 and SIP PnP; null until base_url is set."
+          },
+          "yealink_rps": {
+            "type": "object",
+            "required": ["configured", "base_url", "access_key_id"],
+            "additionalProperties": false,
+            "properties": {
+              "configured": { "type": "boolean" },
+              "base_url": { "type": "string" },
+              "access_key_id": { "type": "string" }
+            }
+          }
+        }
+      },
       "PromptVoice": {
         "type": "object",
         "required": ["name", "licence", "dataset", "dataset_licence", "model_url"],
@@ -12914,6 +17366,271 @@
         },
         "description": "A device with its SIP password."
       },
+      "PresenceEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "extension_id",
+          "number",
+          "name",
+          "department_id",
+          "status",
+          "status_message",
+          "line",
+          "ringing",
+          "devices_online",
+          "changed_at"
+        ],
+        "description": "What an extension is doing now.",
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "status": {
+            "type": "string",
+            "description": "available, away, dnd, or the name of another status the person set."
+          },
+          "status_message": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string",
+            "enum": [
+              "offline",
+              "idle",
+              "ringing",
+              "calling",
+              "in_call",
+              "on_hold"
+            ],
+            "description": "offline: no device registered; ringing: a call rings there; calling: its own call rings elsewhere; on_hold: it holds its call."
+          },
+          "ringing": {
+            "type": "boolean",
+            "description": "A call rings at the extension now, also during another call."
+          },
+          "devices_online": {
+            "type": "integer"
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the line or the status last changed, or when the server started; RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "PresenceEntryPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PresenceEntry"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "DeviceKey": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "position",
+          "kind",
+          "label",
+          "extension_id",
+          "number",
+          "name",
+          "value",
+          "line"
+        ],
+        "description": "One programmable key of a device.",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "description": "From 1: the phone's own keys first, then its expansion modules."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "blf",
+              "speed_dial",
+              "line",
+              "intercom",
+              "park",
+              "queue_login",
+              "status",
+              "voicemail",
+              "dtmf",
+              "none"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "extension_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The target of blf and intercom keys; null when it was deleted."
+          },
+          "number": {
+            "type": "string",
+            "description": "The target extension's number."
+          },
+          "name": {
+            "type": "string",
+            "description": "The target extension's name."
+          },
+          "value": {
+            "type": "string",
+            "description": "A number or dial code (speed_dial), tones (dtmf), a park slot, a queue number or a status."
+          },
+          "line": {
+            "type": "integer"
+          }
+        }
+      },
+      "DeviceKeys": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "device_id",
+          "device_name",
+          "device_kind",
+          "extension_id",
+          "extension_number",
+          "extension_name",
+          "can_edit",
+          "max_keys",
+          "keys"
+        ],
+        "description": "A device's keys, with what the console shows about the device.",
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "device_name": {
+            "type": "string"
+          },
+          "device_kind": {
+            "type": "string"
+          },
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "extension_number": {
+            "type": "string"
+          },
+          "extension_name": {
+            "type": "string"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "description": "The request may change the keys: its own device, or device.edit in its department."
+          },
+          "max_keys": {
+            "type": "integer"
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceKey"
+            }
+          }
+        }
+      },
+      "KeyTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "extension_id",
+          "number",
+          "name",
+          "department_id"
+        ],
+        "description": "An extension a key of the device may show.",
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          }
+        }
+      },
+      "KeyTargetPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/KeyTarget"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "PresenceRules": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "department_id",
+          "pickup",
+          "shared_with"
+        ],
+        "properties": {
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "pickup": {
+            "type": "string",
+            "enum": [
+              "department",
+              "permission"
+            ],
+            "description": "department: every extension of the department and people with call.control there may pick up its calls; permission: only people with call.control."
+          },
+          "shared_with": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Departments whose people also see this department's presence. Always empty in multi-company mode."
+          }
+        }
+      },
       "NumberEntry": {
         "type": "object",
         "required": ["number", "kind", "owner_id", "department_id", "name", "created_at"],
@@ -13087,7 +17804,7 @@
           "host": { "type": "string" },
           "proxy": { "type": "string" }
         },
-        "description": "The values an admin types for a template's fields, without the password."
+        "description": "The values an admin types for a template's fields, without the password. An account without trunk.edit from a system role gets them empty: the provider login is half of the credentials."
       },
       "GenericSettings": {
         "type": "object",
@@ -13432,7 +18149,7 @@
       },
       "DryRunTrunk": {
         "type": "object",
-        "required": ["trunk_id", "trunk_name", "number", "caller_id", "caller_id_e164", "skipped"],
+        "required": ["trunk_id", "trunk_name", "number", "caller_id", "caller_id_e164", "skipped", "carries_caller_id"],
         "additionalProperties": false,
         "properties": {
           "trunk_id": { "type": "string", "description": "An id: digits as text." },
@@ -13440,7 +18157,11 @@
           "number": { "type": "string", "description": "As the provider gets it." },
           "caller_id": { "type": "string", "description": "As the provider gets it." },
           "caller_id_e164": { "type": "string" },
-          "skipped": { "type": "string", "description": "Why it is not tried; empty when it is." }
+          "skipped": { "type": "string", "description": "Why it is not tried; empty when it is." },
+          "carries_caller_id": {
+            "type": "boolean",
+            "description": "False when the trunk sends its own number whatever caller ID the call asks for (it sets the From user and sends no P-Asserted-Identity)."
+          }
         }
       },
       "DryRunDestination": {
@@ -13456,7 +18177,7 @@
       },
       "DryRun": {
         "type": "object",
-        "required": ["kind", "dialled", "number", "emergency", "anonymous", "rule_id", "destination", "trunks"],
+        "required": ["kind", "dialled", "number", "emergency", "anonymous", "rule_id", "destination", "trunks", "caller_id_warning"],
         "additionalProperties": false,
         "properties": {
           "kind": {
@@ -13477,6 +18198,10 @@
           "trunks": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/DryRunTrunk" }
+          },
+          "caller_id_warning": {
+            "type": "boolean",
+            "description": "True for an emergency number whose first trunk that is tried cannot carry the emergency caller ID: the call goes out with the trunk's own number. Trunks that can carry it are tried first, so this means none of them is usable."
           }
         },
         "description": "What a number dialled by an extension would do. Nothing is dialled."
@@ -13580,6 +18305,29 @@
           }
         }
       },
+        "CallHandling": {
+          "type": "object",
+          "required": [
+            "music_on_hold_class",
+            "transfer_ring_seconds",
+            "transfer_ring_back"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "music_on_hold_class": {
+              "type": "string",
+              "description": "The music on hold class a held party hears, and a party that waits for a transfer target."
+            },
+            "transfer_ring_seconds": {
+              "type": "integer",
+              "description": "How long the target of a blind transfer rings; 0 for the target's own ring time."
+            },
+            "transfer_ring_back": {
+              "type": "boolean",
+              "description": "Ring the transferring extension again when the target does not take the call."
+            }
+          }
+        },
       "CallLeg": {
         "type": "object",
         "required": [
@@ -13774,7 +18522,10 @@
           "answered_by",
           "ringing_device_ids",
           "started_at",
-          "answered_at"
+          "answered_at",
+          "parties",
+          "on_hold",
+          "held_by"
         ],
         "additionalProperties": false,
         "properties": {
@@ -13805,6 +18556,21 @@
             "type": ["string", "null"],
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "parties": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/LiveParty" },
+            "description": "Who talks in the answered call now: two, or three in a conference of three. A transfer changes them; empty while the call rings."
+          },
+          "on_hold": {
+            "type": "boolean",
+            "description": "A party holds the call, from its phone or through the API."
+          },
+          "held_by": {
+            "anyOf": [
+              { "$ref": "#/components/schemas/LiveParty" },
+              { "type": "null" }
+            ]
           }
         }
       },

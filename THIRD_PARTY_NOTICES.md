@@ -26,10 +26,14 @@ with its licence, and [NOTICE.md](NOTICE.md#asterisk) says where their source bu
 | github.com/go-jose/go-jose/v4 | Apache-2.0 | Checks the signatures of OpenID Connect ID tokens against the provider's keys |
 | github.com/go-ldap/ldap/v3, github.com/go-asn1-ber/asn1-ber | MIT | Sign-in against an LDAP directory or Active Directory |
 | github.com/Azure/go-ntlmssp | MIT | Part of go-ldap |
-| golang.org/x/crypto | BSD-3-Clause | The ACME client (its package acme, RFC 8555) for Let's Encrypt and other directories; part of go-ldap and go-webauthn |
+| golang.org/x/crypto | BSD-3-Clause | The ACME client (its package acme, RFC 8555) for Let's Encrypt and other directories; SSH for the SFTP backup target; part of go-ldap and go-webauthn |
+| filippo.io/age, filippo.io/hpke | BSD-3-Clause | Encrypts backups with a passphrase |
+| github.com/pkg/sftp | BSD-2-Clause | The SFTP backup target |
+| github.com/kr/fs | BSD-3-Clause | Part of pkg/sftp |
 | github.com/go-webauthn/webauthn, github.com/go-webauthn/x | BSD-3-Clause | Passkeys and security keys (WebAuthn) |
 | github.com/fxamacker/cbor/v2, github.com/x448/float16, github.com/go-viper/mapstructure/v2, github.com/golang-jwt/jwt/v5, github.com/tinylib/msgp, github.com/philhofer/fwd | MIT | Parts of go-webauthn |
 | github.com/google/go-tpm | Apache-2.0 | Part of go-webauthn (TPM attestation) |
+| rsc.io/qr | BSD-3-Clause | The QR code of a desk phone's provisioning URL |
 | github.com/hajimehoshi/go-mp3 | Apache-2.0 | Reading MP3 files admins upload as prompts or music on hold |
 
 ## Go modules of the phone farm
@@ -55,6 +59,7 @@ Underwood, public domain, based on the CMU G.722 codec by Chengxiang Lu and Alex
 |---|---|---|
 | G.722 tables and algorithm, after Steve Underwood's spandsp code, based on the CMU G.722 codec (Chengxiang Lu and Alex Hauptmann) | Public domain; the CMU code may be used freely with its notice kept | `neopbx-server/audio/g722.go` |
 | Unicode CLDR 48.2 (number, date and plural data) | Unicode License v3 | `neopbx-server/humanize/cldr.json`, `locales.json` |
+| Snom's certificate authority (the SHA-256 root and intermediate), public certificates downloaded from Snom | Published by Snom for servers to check its phones | `neopbx-server/provisioning/vendors/snom/ca/` with `SOURCE.md` |
 
 ## Web console code
 
@@ -68,6 +73,11 @@ are under the MIT License; each package ships its license, and the resolved vers
 - clsx (used by Svelte), copyright Luke Edwards
 - Valibot, copyright Fabian Hiller
 - qrcode-generator, copyright Kazuhiko Arase
+- JsSIP (the web caller's SIP), copyright José Luis Millán, Versatica
+- sdp-transform (used by JsSIP), copyright Eirik Albrigtsen
+- events (used by JsSIP), copyright Joyent, Inc. and other Node contributors
+- debug (used by JsSIP), copyright TJ Holowaychuk and Josh Junon
+- ms (used by debug), copyright Vercel, Inc.
 
 Each build writes the full license text of every bundled package to `licenses.txt` next to the
 code, and the build fails when a bundled package is under a license other than MIT, ISC, 0BSD,

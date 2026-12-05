@@ -63,6 +63,10 @@ Starts a sign-in through a provider in the browser; neopbx oidc options lists th
 
 - `GET /api/auth/oidc/{id}/start`
 
+Takes a backup file as the raw body. On the server, neopbx-server restore FILE takes it directly; a script sends it with curl --data-binary @FILE -H 'Content-Type: application/x-tar'.
+
+- `POST /api/backups/upload`
+
 The console's colours and icon, which every page of the web console loads in the browser.
 
 - `GET /branding/favicon.svg`
@@ -94,6 +98,10 @@ The sign-in page's state and its CSRF token, for a browser before it signs in.
 
 - `GET /api/auth/state`
 
+The web caller's own SIP login, for browser sessions only: the socket that uses it needs the session cookie, and an API token is refused.
+
+- `POST /api/webcaller/credentials`
+
 Turning another account's second factor off needs a step-up in the browser; API tokens cannot use it. On the server: neopbx local reset-password USERNAME --remove-second-factor.
 
 - `DELETE /api/users/{id}/second-factor`
@@ -106,6 +114,14 @@ Used by the person who got a password link, in the browser, not by an admin. neo
 
 - `GET /api/auth/password-links/{token}`
 - `POST /api/auth/password-links/{token}`
+
+What desk phones fetch through DHCP option 66 and SIP PnP; neopbx phones provisioning shows the address.
+
+- `GET /provisioning/mac/{file}`
+
+What desk phones fetch, with their own URL, user agent and certificate; neopbx phones config shows the files.
+
+- `GET /provisioning/{id}/{token}/{file}`
 
 What the web console loads for its own pages and layout.
 

@@ -3,6 +3,9 @@ package engine
 import (
 	"context"
 	"errors"
+	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
 // DecisionKind says what the engine does with a dialled number.
@@ -106,32 +109,61 @@ func Decide(ctx context.Context, dir Directory, r *Routing, u Extension, dev Dev
 	}
 	d.Number = e164
 	d.Kind = DecideNoRoute
+	// Rules are written in the form people dial. A number given in E.164
+	// (from the API, or dialled with a plus) also matches in the form
+	// it is dialled in the server's country: nationally for its own
+	// numbers, with the international prefix for the others. Such a number
+	// is the number that goes out; a rule's digits to strip and prepend
+	// apply to dialled numbers only.
+	forms := []string{d.Dialled}
+	given := strings.HasPrefix(strings.TrimSpace(d.Dialled), "+")
+	if given {
+		forms = append(forms, r.Plan.Format(e164, numbering.FormatNational))
+	}
+	// The first rule that matches and has a trunk the caller may use wins.
+	// A matching rule whose trunks are all unusable (off, outbound off,
+	// another department's) does not end the search; when no rule has a
+	// usable trunk the answer names the first one that matched, with the
+	// reason each of its trunks is skipped.
+	var first *Decision
 	for _, rule := range r.Outbound {
-		if !rule.matches(d.Dialled, u) {
+		form := ""
+		for _, f := range forms {
+			if rule.matches(f, u) {
+				form = f
+				break
+			}
+		}
+		if form == "" {
 			continue
 		}
-		d.RuleID = rule.ID
+		try := d
+		try.RuleID = rule.ID
 		number := e164
-		if rule.StripDigits > 0 || rule.Prepend != "" {
+		if !given && (rule.StripDigits > 0 || rule.Prepend != "") {
 			rewritten := rule.Prepend
-			if rule.StripDigits < len(d.Dialled) {
-				rewritten += d.Dialled[rule.StripDigits:]
+			if rule.StripDigits < len(form) {
+				rewritten += form[rule.StripDigits:]
 			}
 			n, err := r.Plan.Dialled(rewritten, r.AreaCode)
 			if err != nil {
-				return d, nil
+				if first == nil {
+					first = &try
+				}
+				continue
 			}
 			number = n
-			d.Number = n
+			try.Number = n
 		}
 		// Barring, blocks and refused ranges look at the number that goes
 		// out: a rule that strips an outside-line 0 or prepends a country
 		// must not open what they close.
 		if k := r.screen(number, u); k != "" {
-			d.Kind = k
-			return d, nil
+			try.Kind = k
+			return try, nil
 		}
 		usable := 0
+		try.Trunks = nil
 		for _, id := range rule.TrunkIDs {
 			c := TrunkChoice{TrunkID: id}
 			t, ok := r.Trunks[id]
@@ -152,12 +184,18 @@ func Decide(ctx context.Context, dir Directory, r *Routing, u Extension, dev Dev
 				c.CallerIDE164 = presentedNumber(t, u)
 				c.CallerID = r.Plan.Format(c.CallerIDE164, t.CallerIDFormat)
 			}
-			d.Trunks = append(d.Trunks, c)
+			try.Trunks = append(try.Trunks, c)
 		}
 		if usable > 0 {
-			d.Kind = DecideOutbound
+			try.Kind = DecideOutbound
+			return try, nil
 		}
-		return d, nil
+		if first == nil {
+			first = &try
+		}
+	}
+	if first != nil {
+		return *first, nil
 	}
 	if k := r.screen(e164, u); k != "" {
 		d.Kind = k
@@ -198,8 +236,10 @@ func presentedNumber(t Trunk, u Extension) string {
 
 // emergencyDecision routes an emergency number: the department's
 // emergency trunk, then the server's, then every other trunk that is on,
-// with the emergency caller ID of the device, else the extension, else the
-// department, else the server. It is never anonymous.
+// those that can carry the caller ID before those that cannot
+// (Trunk.HidesCallerID, decision P42), with the emergency caller ID of
+// the device, else the extension, else the department, else the server.
+// It is never anonymous.
 func emergencyDecision(r *Routing, u Extension, dev Device, d Decision, number string) Decision {
 	d.Kind, d.Number, d.Anonymous = DecideEmergency, number, false
 	route := r.emergencyRoute(u.DepartmentID)
@@ -225,7 +265,13 @@ func emergencyDecision(r *Routing, u Extension, dev Device, d Decision, number s
 	}
 	add(route.TrunkID)
 	add(r.Emergency.TrunkID)
-	for _, id := range sortedKeys(r.Trunks) {
+	ids := sortedKeys(r.Trunks)
+	for _, id := range ids {
+		if !r.Trunks[id].HidesCallerID {
+			add(id)
+		}
+	}
+	for _, id := range ids {
 		add(id)
 	}
 	return d

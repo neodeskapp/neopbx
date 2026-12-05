@@ -1,0 +1,465 @@
+package provisioning
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Settings are the server-wide provisioning settings.
+type Settings struct {
+	// BaseURL is the server's address as phones reach it, such as
+	// https://pbx.example.com, without a path. Phone URLs start with it.
+	BaseURL string
+	// SIPHost is the name phones register to; "" takes BaseURL's host.
+	SIPHost string
+	// SIPPort and SIPTLSPort are the server's SIP ports.
+	SIPPort, SIPTLSPort int
+	// Transport is the phones' transport, TLS by default.
+	Transport string
+	// SRTP is the phones' SRTP mode.
+	SRTP string
+	// TLSMinVersion is "1.2" or "1.3".
+	TLSMinVersion string
+	// RegisterSeconds is the registration's expiry.
+	RegisterSeconds int
+	// Language, TimeZone and Country are the defaults of every phone.
+	Language, TimeZone, Country string
+	NTPServers                  []string
+	// Codecs are the default codecs in order.
+	Codecs []string
+	// FirstContact is FirstContactWindow or FirstContactOpen.
+	FirstContact string
+	// WindowSeconds is how long a phone's provisioning window stays open.
+	WindowSeconds int
+	// ClientCertificates is CertificatesVerify or CertificatesRequire.
+	ClientCertificates string
+	// ResyncMinutes makes every phone fetch its files at this interval,
+	// 0 for never.
+	ResyncMinutes int
+	// PnP answers SIP PnP on the multicast group 224.0.1.75, on
+	// PnPInterface ("" for the system's choice).
+	PnP          bool
+	PnPInterface string
+}
+
+// The first-contact rules.
+const (
+	// FirstContactWindow serves a phone's files while its window is open,
+	// and after that only to the addresses it used while it was open, or
+	// to a phone that proves itself with its vendor's certificate.
+	FirstContactWindow = "window"
+	// FirstContactOpen serves a phone's files to whoever has its URL. The
+	// MAC path keeps the window rule.
+	FirstContactOpen = "open"
+)
+
+// The rules for device certificates.
+const (
+	// CertificatesVerify checks a certificate the phone sends, and lets a
+	// phone without one through to the other rules.
+	CertificatesVerify = "verify"
+	// CertificatesRequire refuses a phone of a vendor with a known
+	// authority unless it sends a valid certificate.
+	CertificatesRequire = "require"
+)
+
+// DefaultSettings are the settings before an admin changes them.
+func DefaultSettings() Settings {
+	return Settings{
+		SIPPort: 5060, SIPTLSPort: 5061, Transport: TransportTLS, SRTP: SRTPOptional, TLSMinVersion: "1.2",
+		RegisterSeconds: 600, Language: "en", Country: "DE", Codecs: []string{CodecG722, CodecPCMA, CodecPCMU},
+		FirstContact: FirstContactWindow, WindowSeconds: 86400, ClientCertificates: CertificatesVerify,
+	}
+}
+
+// Check names the first setting that does not read.
+func (s Settings) Check() error {
+	if s.BaseURL != "" {
+		u, err := url.Parse(s.BaseURL)
+		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+			return invalid("base_url", "is not an http or https address without a path")
+		}
+	}
+	if s.SIPHost != "" {
+		if err := checkHost("sip_host", s.SIPHost); err != nil {
+			return err
+		}
+	}
+	switch {
+	case s.Transport != TransportUDP && s.Transport != TransportTCP && s.Transport != TransportTLS:
+		return invalid("transport", "is not udp, tcp or tls")
+	case s.SRTP != SRTPOff && s.SRTP != SRTPOptional && s.SRTP != SRTPRequired:
+		return invalid("srtp", "is not off, optional or required")
+	case s.SRTP != SRTPOff && s.Transport != TransportTLS:
+		return invalid("srtp", "needs TLS, the keys travel in the SDP")
+	case s.TLSMinVersion != "1.2" && s.TLSMinVersion != "1.3":
+		return invalid("tls_min_version", "is not 1.2 or 1.3")
+	case s.FirstContact != FirstContactWindow && s.FirstContact != FirstContactOpen:
+		return invalid("first_contact", "is not window or open")
+	case s.ClientCertificates != CertificatesVerify && s.ClientCertificates != CertificatesRequire:
+		return invalid("client_certificates", "is not verify or require")
+	case s.WindowSeconds < 300 || s.WindowSeconds > 30*86400:
+		return invalid("window_seconds", "is not between 300 and 2592000")
+	case s.ResyncMinutes < 0 || s.ResyncMinutes > 43200:
+		return invalid("resync_minutes", "is not between 0 and 43200")
+	}
+	if !pnpInterfacePattern.MatchString(s.PnPInterface) {
+		return invalid("pnp_interface", "is not a network interface name")
+	}
+	for _, c := range s.Codecs {
+		if !contains(KnownCodecs, c) {
+			return invalid("codecs", "%q is not a codec NeoPBX knows", c)
+		}
+	}
+	if len(s.Codecs) == 0 {
+		return invalid("codecs", "no codec is left")
+	}
+	return nil
+}
+
+// pnpInterfacePattern is a Linux interface name, or empty.
+var pnpInterfacePattern = regexp.MustCompile(`^[A-Za-z0-9_.@-]{0,15}$`)
+
+// Errors of the service.
+var (
+	ErrUnknownModel    = errors.New("provisioning: unknown model")
+	ErrNoDevice        = errors.New("provisioning: the phone has no device")
+	ErrDeviceDisabled  = errors.New("provisioning: the phone's device is disabled")
+	ErrNoServerAddress = errors.New("provisioning: the server's address for phones is not set")
+)
+
+// Tokens makes the secret part of every phone's URL. A token is an HMAC
+// of the phone's id and its token generation under a key derived from the
+// server's secret, so the database holds no token: a copy of the database
+// alone does not open any phone's files. A new generation, or a new
+// server secret, makes every old URL useless.
+type Tokens struct{ key []byte }
+
+// NewTokens derives the token key from the server's secret.
+func NewTokens(serverSecret string) Tokens {
+	m := hmac.New(sha256.New, []byte(serverSecret))
+	m.Write([]byte("neopbx provisioning tokens v1"))
+	return Tokens{key: m.Sum(nil)}
+}
+
+// For is the token of a phone's generation: 43 characters of base64url,
+// 256 bits.
+func (t Tokens) For(phoneID string, generation int) string {
+	m := hmac.New(sha256.New, t.key)
+	m.Write([]byte(phoneID + "\x00" + strconv.Itoa(generation)))
+	return base64.RawURLEncoding.EncodeToString(m.Sum(nil))
+}
+
+// Check compares a token in constant time.
+func (t Tokens) Check(phoneID string, generation int, token string) bool {
+	return hmac.Equal([]byte(t.For(phoneID, generation)), []byte(token))
+}
+
+// URLPrefix is the path every phone-facing URL starts with.
+const URLPrefix = "/provisioning/"
+
+// MACFolder is the folder of the MAC path, below URLPrefix.
+const MACFolder = "mac"
+
+// FolderURL is a phone's own folder: <base>/provisioning/<id>/<token>/.
+func (s *Service) FolderURL(set Settings, ph Phone) (string, error) {
+	if set.BaseURL == "" {
+		return "", ErrNoServerAddress
+	}
+	return strings.TrimSuffix(set.BaseURL, "/") + URLPrefix + url.PathEscape(ph.ID) + "/" + s.Tokens.For(ph.ID, ph.TokenGeneration) + "/", nil
+}
+
+// PhoneURL is the URL a phone is given: its folder in the form its vendor
+// takes.
+func (s *Service) PhoneURL(set Settings, ph Phone) (string, error) {
+	folder, err := s.FolderURL(set, ph)
+	if err != nil {
+		return "", err
+	}
+	d, err := s.driverOf(ph.Model)
+	if err != nil {
+		return "", err
+	}
+	return d.PhoneURL(folder), nil
+}
+
+// MACURL is the URL for DHCP option 66 and SIP PnP: phones append their
+// file names and are known by their MAC address.
+func (s *Service) MACURL(set Settings) (string, error) {
+	if set.BaseURL == "" {
+		return "", ErrNoServerAddress
+	}
+	return strings.TrimSuffix(set.BaseURL, "/") + URLPrefix + MACFolder + "/", nil
+}
+
+func (s *Service) driverOf(modelID string) (Driver, error) {
+	m := s.Catalog.Model(modelID)
+	if m == nil {
+		return nil, ErrUnknownModel
+	}
+	d := s.Drivers[m.VendorID]
+	if d == nil {
+		return nil, ErrUnknownModel
+	}
+	return d, nil
+}
+
+// sipHost is the host phones register to.
+func (set Settings) sipHost() string {
+	if set.SIPHost != "" {
+		return set.SIPHost
+	}
+	if u, err := url.Parse(set.BaseURL); err == nil && u.Host != "" {
+		return u.Hostname()
+	}
+	return ""
+}
+
+// Profile builds what a phone should do from the phone, its device and the
+// settings.
+func (s *Service) Profile(ctx context.Context, set Settings, ph Phone) (Profile, error) {
+	m := s.Catalog.Model(ph.Model)
+	if m == nil {
+		return Profile{}, ErrUnknownModel
+	}
+	if ph.DeviceID == "" {
+		return Profile{}, ErrNoDevice
+	}
+	dev, err := s.Store.Device(ctx, ph.DeviceID)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return Profile{}, ErrNoDevice
+		}
+		return Profile{}, err
+	}
+	if !dev.Enabled {
+		return Profile{}, ErrDeviceDisabled
+	}
+	host := set.sipHost()
+	if host == "" {
+		return Profile{}, ErrNoServerAddress
+	}
+	ps := ph.Settings
+	port := set.SIPPort
+	if set.Transport == TransportTLS {
+		port = set.SIPTLSPort
+	}
+	p := Profile{
+		MAC: ph.MAC, Model: ph.Model,
+		Lines: []Line{{
+			Label: dev.Extension, DisplayName: dev.Name, User: dev.Username, Password: dev.Password,
+			Extension: dev.Extension, VoicemailNumber: ps.VoicemailNumber, AutoAnswer: ps.AutoAnswer,
+		}},
+		Server: Server{Host: host, Port: port, Transport: set.Transport, SRTP: set.SRTP,
+			TLSMinVersion: set.TLSMinVersion, RegisterSeconds: set.RegisterSeconds},
+		Codecs:        firstNonEmpty(ps.Codecs, set.Codecs),
+		TimeZone:      firstString(ps.TimeZone, set.TimeZone),
+		NTPServers:    firstNonEmpty(ps.NTPServers, set.NTPServers),
+		Language:      firstString(ps.Language, dev.Language, set.Language),
+		Country:       firstString(ps.Country, set.Country),
+		AdminPassword: ph.AdminPassword,
+		Keys:          ph.Keys,
+		Network:       Network{VLANID: ps.VLANID, VLANPriority: ps.VLANPriority, LLDP: true},
+		ResyncMinutes: set.ResyncMinutes,
+	}
+	if p.Lines[0].DisplayName == "" {
+		p.Lines[0].DisplayName = dev.Extension
+	}
+	if ps.LLDP != nil {
+		p.Network.LLDP = *ps.LLDP
+	}
+	if ps.ResyncMinutes != nil {
+		p.ResyncMinutes = *ps.ResyncMinutes
+	}
+	if pb := ps.Phonebook; pb != nil {
+		p.Phonebook = &Phonebook{Name: pb.Name, URL: pb.URL, RefreshSeconds: pb.RefreshSeconds}
+	}
+	// The firmware rule: a phone that already runs the version gets no
+	// image to compare
+	if fw := ps.Firmware; fw != nil && (ph.LastFetch == nil || fw.Version == "" || ph.LastFetch.Firmware != fw.Version) {
+		p.Firmware = &Firmware{URL: fw.URL, Version: fw.Version}
+	}
+	if sl := ps.Syslog; sl != nil {
+		p.Syslog = &Syslog{Host: sl.Host, Port: sl.Port, Transport: sl.Transport, Level: sl.Level}
+		if p.Syslog.Port == 0 {
+			p.Syslog.Port = 514
+		}
+		if p.Syslog.Transport == "" {
+			p.Syslog.Transport = TransportUDP
+		}
+	}
+	for _, g := range ps.Paging {
+		p.Paging = append(p.Paging, PagingGroup{Address: g.Address, Label: g.Label})
+	}
+	if set.BaseURL != "" {
+		if p.ProvisioningURL, err = s.PhoneURL(set, ph); err != nil {
+			return Profile{}, err
+		}
+	}
+	if err := p.Validate(); err != nil {
+		return Profile{}, err
+	}
+	return p, nil
+}
+
+// RenderedFile is a file as the API previews it.
+type RenderedFile struct {
+	Name     string   `json:"name"`
+	Content  string   `json:"content"`
+	Warnings []string `json:"warnings"`
+}
+
+// Preview renders every file of a phone with its passwords and the token
+// of its URL replaced.
+func (s *Service) Preview(ctx context.Context, set Settings, ph Phone) ([]RenderedFile, error) {
+	p, err := s.Profile(ctx, set, ph)
+	if err != nil {
+		return nil, err
+	}
+	d, err := s.driverOf(ph.Model)
+	if err != nil {
+		return nil, err
+	}
+	// The token opens the phone's files, so the preview hides it like the
+	// passwords; the phone's URL is read through the audited route
+	token := s.Tokens.For(ph.ID, ph.TokenGeneration)
+	p.ProvisioningURL = strings.Replace(p.ProvisioningURL, "/"+token+"/", "/"+redactedPassword+"/", 1)
+	m := s.Catalog.Model(ph.Model)
+	var out []RenderedFile
+	for _, spec := range d.Files(m, ph.MAC) {
+		r, err := d.Render(spec, RenderInput{Profile: &p, Model: m, MAC: ph.MAC, Redacted: true})
+		if err != nil {
+			return nil, err
+		}
+		w := r.Warnings
+		if w == nil {
+			w = []string{}
+		}
+		out = append(out, RenderedFile{Name: spec.Name, Content: string(r.Body), Warnings: w})
+	}
+	return out, nil
+}
+
+// CheckPhone checks a phone against its model before it is stored: the
+// keys must fit and be valid. It renders the files with a stand-in for
+// what the device and the settings add, so a key that the model cannot
+// carry fails here and not when the phone fetches its files.
+func (s *Service) CheckPhone(ph Phone) error {
+	m := s.Catalog.Model(ph.Model)
+	if m == nil {
+		return ErrUnknownModel
+	}
+	if _, ok := NormalizeMAC(ph.MAC); !ok {
+		return invalid("mac", "is not a MAC address")
+	}
+	set := DefaultSettings()
+	ps := ph.Settings
+	p := Profile{
+		MAC: ph.MAC, Model: ph.Model,
+		Lines:  []Line{{User: "dev-check", Password: "check", VoicemailNumber: ps.VoicemailNumber, AutoAnswer: ps.AutoAnswer}},
+		Server: Server{Host: "pbx.invalid", Port: 5061, Transport: TransportTLS, SRTP: SRTPOff, TLSMinVersion: "1.2", RegisterSeconds: 600},
+		Codecs: firstNonEmpty(ps.Codecs, set.Codecs), TimeZone: ps.TimeZone, NTPServers: ps.NTPServers,
+		Language: ps.Language, Country: ps.Country, Keys: ph.Keys,
+		Network: Network{VLANID: ps.VLANID, VLANPriority: ps.VLANPriority},
+	}
+	if pb := ps.Phonebook; pb != nil {
+		p.Phonebook = &Phonebook{Name: pb.Name, URL: pb.URL, RefreshSeconds: pb.RefreshSeconds}
+	}
+	if fw := ps.Firmware; fw != nil {
+		p.Firmware = &Firmware{URL: fw.URL, Version: fw.Version}
+	}
+	if sl := ps.Syslog; sl != nil {
+		p.Syslog = &Syslog{Host: sl.Host, Port: sl.Port, Transport: sl.Transport, Level: sl.Level}
+		if p.Syslog.Port == 0 {
+			p.Syslog.Port = 514
+		}
+		if p.Syslog.Transport == "" {
+			p.Syslog.Transport = TransportUDP
+		}
+	}
+	for _, g := range ps.Paging {
+		p.Paging = append(p.Paging, PagingGroup{Address: g.Address, Label: g.Label})
+	}
+	if ps.ResyncMinutes != nil {
+		p.ResyncMinutes = *ps.ResyncMinutes
+	}
+	if err := p.Validate(); err != nil {
+		return err
+	}
+	d, err := s.driverOf(ph.Model)
+	if err != nil {
+		return err
+	}
+	for _, spec := range d.Files(m, ph.MAC) {
+		if _, err := d.Render(spec, RenderInput{Profile: &p, Model: m, MAC: ph.MAC}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// NewAdminPassword makes a phone's admin password: 20 letters and digits,
+// which every vendor takes in its configuration file.
+func NewAdminPassword() (string, error) {
+	const alphabet = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+	// Bytes at or above the last whole multiple of the alphabet are
+	// drawn again, so every character is equally likely
+	limit := 256 - 256%len(alphabet)
+	out := make([]byte, 0, 20)
+	buf := make([]byte, 32)
+	for len(out) < 20 {
+		if _, err := rand.Read(buf); err != nil {
+			return "", err
+		}
+		for _, c := range buf {
+			if int(c) < limit && len(out) < 20 {
+				out = append(out, alphabet[int(c)%len(alphabet)])
+			}
+		}
+	}
+	return string(out), nil
+}
+
+func firstString(vals ...string) string {
+	for _, v := range vals {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+func firstNonEmpty(a, b []string) []string {
+	if len(a) > 0 {
+		return a
+	}
+	return b
+}
+
+// OpenWindow opens a phone's provisioning window for the settings'
+// duration from now.
+func (s *Service) OpenWindow(set Settings, ph *Phone) {
+	ph.WindowUntil = s.now().Add(time.Duration(set.WindowSeconds) * time.Second)
+}
+
+func (s *Service) now() time.Time {
+	if s.Now != nil {
+		return s.Now()
+	}
+	return time.Now()
+}
+
+// String helps logs.
+func (p Phone) String() string {
+	return fmt.Sprintf("phone %s (%s, %s)", p.ID, FormatMAC(p.MAC), p.Model)
+}

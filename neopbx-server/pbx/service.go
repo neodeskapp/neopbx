@@ -52,6 +52,9 @@ type Options struct {
 	Journal engine.Journal
 	// Sink gets the engine's live events. Nil drops them.
 	Sink engine.Sink
+	// Features are the settings for hold and transfer; nil means
+	// engine.DefaultFeatures.
+	Features engine.FeatureSource
 	// Directory is the engine's directory; nil uses the users and devices
 	// of the model, as they were at the last apply.
 	Directory engine.Directory
@@ -74,6 +77,13 @@ type Options struct {
 	// RingTimeout is the engine's ring time when a user has none. Zero
 	// means the engine's default.
 	RingTimeout time.Duration
+	// Pickup sets the engine's pickup codes; the zero value turns them
+	// off.
+	Pickup engine.Pickup
+	// Observe, when set, sees every event from Asterisk before the engine
+	// does, ConnectionRestored and EndpointStateChange included. It must
+	// not block.
+	Observe func(asterisk.Event)
 }
 
 // RestartWhen says when Asterisk restarts.
@@ -144,6 +154,31 @@ type Status struct {
 	RegisteredDevices int
 	// ActiveCalls counts the calls the engine handles now.
 	ActiveCalls int
+	// Emergency is the failsafe's emergency route of the last apply that
+	// wrote the files; nil before the first.
+	Emergency *EmergencyStatus
+}
+
+// EmergencyStatus is the first trunk of the server's emergency route, the
+// one the failsafe tries first for a device without a route of its own.
+type EmergencyStatus struct {
+	// TrunkID is "" when no trunk is usable: the route is empty.
+	TrunkID string
+	// CarriesCallerID is false when that trunk cannot send the
+	// emergency caller ID (from_user without send_pai): emergency calls
+	// go out with the trunk's own number (decision P42).
+	CarriesCallerID bool
+}
+
+// emergencyStatus reads the first trunk of a configuration's server
+// emergency route.
+func emergencyStatus(cfg astconf.Config) *EmergencyStatus {
+	st := &EmergencyStatus{}
+	if len(cfg.Emergency.Route) > 0 {
+		st.TrunkID = cfg.Emergency.Route[0].TrunkID
+		st.CarriesCallerID = astconf.FirstHopWithoutCallerID(cfg.Emergency.Route, cfg.Trunks) == ""
+	}
+	return st
 }
 
 // AsteriskInfo is Asterisk's version and start.
@@ -241,6 +276,7 @@ type state struct {
 	revision  string
 	appliedAt time.Time
 	applied   astconf.Files
+	emergency *EmergencyStatus
 	lastError *ApplyError
 	pending   map[string]bool
 	pendingAt time.Time
@@ -300,6 +336,7 @@ func New(o Options) (*Service, error) {
 		dir = o.Directory
 	}
 	eng, err := engine.New(engine.Config{
+		Features:    o.Features,
 		Asterisk:    s.tap,
 		Routing:     o.Routing,
 		TrunkDown:   s.trunkDown,
@@ -308,6 +345,7 @@ func New(o Options) (*Service, error) {
 		Sink:        o.Sink,
 		Clock:       o.Clock,
 		RingTimeout: o.RingTimeout,
+		Pickup:      o.Pickup,
 	})
 	if err != nil {
 		return nil, err
@@ -462,6 +500,30 @@ func (s *Service) Restart(ctx context.Context, when RestartWhen) error {
 	return nil
 }
 
+// Port returns the port to Asterisk, for parts that set device, presence
+// and mailbox states. A nil service returns nil.
+func (s *Service) Port() asterisk.Port {
+	if s == nil {
+		return nil
+	}
+	return s.o.Link
+}
+
+// OnlineDevices returns the endpoint names (dev-<id>) of the devices that
+// are registered now. A nil service returns none.
+func (s *Service) OnlineDevices() map[string]bool {
+	out := map[string]bool{}
+	if s == nil {
+		return out
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for k := range s.st.online {
+		out[k] = true
+	}
+	return out
+}
+
 // Connected reports whether the ARI connection is up. A nil service
 // (NEOPBX_ASTERISK off) is never connected.
 func (s *Service) Connected() bool {
@@ -500,6 +562,10 @@ func (s *Service) Status(ctx context.Context) Status {
 			Scheduled:   s.st.scheduled,
 			ScheduledAt: s.st.scheduledAt,
 		},
+	}
+	if e := s.st.emergency; e != nil {
+		c := *e
+		st.Emergency = &c
 	}
 	if s.st.info != nil {
 		st.Asterisk = &AsteriskInfo{Version: s.st.info.Version, StartedAt: s.st.info.StartedAt, ReloadedAt: s.st.info.ReloadedAt}
@@ -652,6 +718,7 @@ func (s *Service) apply(ctx context.Context, why string) (ApplyResult, error) {
 	s.dir.set(model.Extensions, model.Devices)
 	s.mu.Lock()
 	s.st.applied, s.st.revision = files, rev
+	s.st.emergency = emergencyStatus(model.Asterisk)
 	if len(res.Changes) > 0 || s.st.appliedAt.IsZero() {
 		s.st.appliedAt = now
 	}
@@ -866,6 +933,9 @@ func (t *tap) run(ctx context.Context) {
 				return
 			}
 			t.svc.observe(ev)
+			if t.svc.o.Observe != nil {
+				t.svc.o.Observe(ev)
+			}
 			select {
 			case t.out <- ev:
 			case <-ctx.Done():

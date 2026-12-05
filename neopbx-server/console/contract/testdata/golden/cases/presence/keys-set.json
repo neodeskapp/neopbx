@@ -1,0 +1,278 @@
+{
+ "id": "presence/keys-set",
+ "request": {
+  "method": "PUT",
+  "path": "/api/devices/{dev202}/keys",
+  "body": {
+   "keys": [
+    {
+     "kind": "line"
+    },
+    {
+     "extension_id": "{ext200}",
+     "kind": "blf",
+     "label": "Clara"
+    },
+    {
+     "extension_id": "{ext201}",
+     "kind": "blf",
+     "label": "Jonas"
+    },
+    {
+     "extension_id": "{ext203}",
+     "kind": "blf",
+     "label": ""
+    },
+    {
+     "extension_id": "{ext300}",
+     "kind": "blf",
+     "label": "Support"
+    },
+    {
+     "kind": "speed_dial",
+     "label": "Main number",
+     "value": "+493023125000"
+    },
+    {
+     "kind": "speed_dial",
+     "label": "Pick up",
+     "value": "*20*"
+    },
+    {
+     "extension_id": "{ext200}",
+     "kind": "intercom",
+     "label": "Call Clara"
+    },
+    {
+     "kind": "status",
+     "label": "Do not disturb",
+     "value": "dnd"
+    },
+    {
+     "kind": "none"
+    },
+    {
+     "kind": "voicemail"
+    }
+   ]
+  }
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "group_admin",
+    "manager"
+   ],
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "device_not_found",
+     "error": "This device does not exist.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist",
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "can_edit": true,
+      "device_id": "{dev202}",
+      "device_kind": "desk_phone",
+      "device_name": "Desk phone",
+      "extension_id": "{ext202}",
+      "extension_name": "Lea Brandt",
+      "extension_number": "202",
+      "keys": [
+       {
+        "extension_id": null,
+        "kind": "line",
+        "label": "",
+        "line": 1,
+        "name": "",
+        "number": "",
+        "position": 1,
+        "value": ""
+       },
+       {
+        "extension_id": "{depext200}",
+        "kind": "blf",
+        "label": "Clara",
+        "line": 1,
+        "name": "Clara Fernhill",
+        "number": "200",
+        "position": 2,
+        "value": ""
+       },
+       {
+        "extension_id": "{depext300}",
+        "kind": "blf",
+        "label": "Jonas",
+        "line": 1,
+        "name": "Jonas Weber",
+        "number": "201",
+        "position": 3,
+        "value": ""
+       },
+       {
+        "extension_id": "{dev202}",
+        "kind": "blf",
+        "label": "",
+        "line": 1,
+        "name": "Lukas Meyer",
+        "number": "203",
+        "position": 4,
+        "value": ""
+       },
+       {
+        "extension_id": "{ext300}",
+        "kind": "blf",
+        "label": "Support",
+        "line": 1,
+        "name": "Mira Novak",
+        "number": "300",
+        "position": 5,
+        "value": ""
+       },
+       {
+        "extension_id": null,
+        "kind": "speed_dial",
+        "label": "Main number",
+        "line": 1,
+        "name": "",
+        "number": "",
+        "position": 6,
+        "value": "+493023125000"
+       },
+       {
+        "extension_id": null,
+        "kind": "speed_dial",
+        "label": "Pick up",
+        "line": 1,
+        "name": "",
+        "number": "",
+        "position": 7,
+        "value": "*20*"
+       },
+       {
+        "extension_id": "{depext200}",
+        "kind": "intercom",
+        "label": "Call Clara",
+        "line": 1,
+        "name": "Clara Fernhill",
+        "number": "200",
+        "position": 8,
+        "value": ""
+       },
+       {
+        "extension_id": null,
+        "kind": "status",
+        "label": "Do not disturb",
+        "line": 1,
+        "name": "",
+        "number": "",
+        "position": 9,
+        "value": "dnd"
+       },
+       {
+        "extension_id": null,
+        "kind": "none",
+        "label": "",
+        "line": 1,
+        "name": "",
+        "number": "",
+        "position": 10,
+        "value": ""
+       },
+       {
+        "extension_id": null,
+        "kind": "voicemail",
+        "label": "",
+        "line": 1,
+        "name": "",
+        "number": "",
+        "position": 11,
+        "value": ""
+       }
+      ],
+      "max_keys": 200
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

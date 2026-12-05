@@ -18,7 +18,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.41"
+VERSION="0.0.49"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -43,6 +43,9 @@ OWNER=owner
 FOLLOW=false
 TAIL=200
 HEALTH_TIMEOUT=240
+PASSPHRASE_FILE=""
+BACKUP_NAME=""
+RESTORE_FILE=""
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then
 	RED=$'\033[0;31m' GREEN=$'\033[0;32m' YELLOW=$'\033[0;33m' BOLD=$'\033[1m' NC=$'\033[0m'
@@ -81,6 +84,10 @@ Commands:
   start [server|asterisk] Start both, or one
   uninstall               Remove the containers; the data stays unless --purge
   owner-password          Print the first owner password the install made
+  backup                  Make a backup with the settings file, while NeoPBX runs
+                          (--passphrase-file FILE encrypts it and adds the keys)
+  restore FILE            Stop the server, restore the backup FILE (a safety backup
+                          comes first), start the server again
   version                 Print this script's version
 
 Options:
@@ -95,15 +102,21 @@ Options:
   --follow, -f            logs: keep following
   --tail N                logs: lines to show (default 200)
   --timeout SECONDS       How long to wait for the containers to be healthy (default 240)
+  --passphrase-file FILE  backup, restore: the file with the backup's passphrase
+  --name NAME             backup: a name for the backup
 EOF
 }
 
 parse_args() {
 	while [ $# -gt 0 ]; do
 		case "$1" in
-		install | update | status | logs | stop | start | uninstall | owner-password | version | help)
+		install | update | status | logs | stop | start | uninstall | owner-password | backup | restore | version | help)
 			[ -z "$COMMAND" ] || die "Name one command, not \"$COMMAND\" and \"$1\"."
 			COMMAND=$1
+			if [ "$1" = restore ] && [ $# -gt 1 ] && [ "${2#-}" = "$2" ]; then
+				RESTORE_FILE=$2
+				shift
+			fi
 			;;
 		server | asterisk)
 			TARGET=$1
@@ -119,6 +132,8 @@ parse_args() {
 		--follow | -f) FOLLOW=true ;;
 		--tail) TAIL=${2:?--tail needs a number}; shift ;;
 		--timeout) HEALTH_TIMEOUT=${2:?--timeout needs seconds}; shift ;;
+		--passphrase-file) PASSPHRASE_FILE=${2:?--passphrase-file needs a file}; shift ;;
+		--name) BACKUP_NAME=${2:?--name needs a name}; shift ;;
 		--help | -h) COMMAND=help ;;
 		*) die "Unknown argument: $1" "neopbx-docker.sh help lists the commands and options." ;;
 		esac
@@ -135,6 +150,12 @@ parse_args() {
 		esac
 	fi
 	case "$TAIL" in '' | *[!0-9]*) die "--tail takes a number." ;; esac
+	if [ "$COMMAND" = restore ] && [ -z "$RESTORE_FILE" ]; then
+		die "restore needs the backup file: neopbx-docker.sh restore FILE"
+	fi
+	if [ -n "$PASSPHRASE_FILE" ] && [ "$COMMAND" != backup ] && [ "$COMMAND" != restore ]; then
+		die "--passphrase-file goes with backup and restore only."
+	fi
 	case "$HEALTH_TIMEOUT" in '' | *[!0-9]*) die "--timeout takes seconds." ;; esac
 	DIR=${DIR%/}
 	[ -n "$DIR" ] || die "--dir cannot be /."
@@ -867,6 +888,76 @@ cmd_owner_password() {
 	cat "$file"
 }
 
+# cmd_backup: a backup from the running server. The server cannot read
+# .env in its container, so the script hands it a copy in the data folder
+# for the time of the backup; it goes into the backup only with a
+# passphrase.
+cmd_backup() {
+	need_root
+	need_docker
+	[ -f "$DIR/compose.yml" ] || die "NeoPBX is not installed in $DIR."
+	running "$SERVER_CONTAINER" || die "The server does not run. Start it first: neopbx-docker.sh start"
+	if [ -n "$PASSPHRASE_FILE" ] && [ ! -r "$PASSPHRASE_FILE" ]; then
+		die "The passphrase file $PASSPHRASE_FILE cannot be read."
+	fi
+	local root settings args rc=0
+	root=$(data_root)
+	settings="$root/neopbx/.backup-settings.env"
+	args=(neopbx-server backup)
+	if [ -f "$DIR/.env" ]; then
+		install -m 600 -o "$SERVER_ID" -g "$SERVER_ID" "$DIR/.env" "$settings"
+		args+=(--env-file /var/lib/neopbx/.backup-settings.env)
+	fi
+	[ -n "$BACKUP_NAME" ] && args+=(--name "$BACKUP_NAME")
+	if [ -n "$PASSPHRASE_FILE" ]; then
+		args+=(--passphrase-file -)
+		docker exec -i -u neopbx "$SERVER_CONTAINER" "${args[@]}" <"$PASSPHRASE_FILE" || rc=$?
+	else
+		docker exec -u neopbx "$SERVER_CONTAINER" "${args[@]}" || rc=$?
+	fi
+	rm -f "$settings"
+	[ "$rc" = 0 ] || die "The backup failed."
+	ok "The backup is in $root/neopbx/backups. Copy it off this machine."
+}
+
+# cmd_restore: stop the server (Asterisk keeps running with the
+# failsafe), restore FILE with a one-off container of the server's image,
+# start the server again. The server swaps nothing in while it runs.
+cmd_restore() {
+	need_root
+	need_docker
+	[ -f "$DIR/compose.yml" ] || die "NeoPBX is not installed in $DIR."
+	[ -f "$RESTORE_FILE" ] || die "There is no file $RESTORE_FILE."
+	if [ -n "$PASSPHRASE_FILE" ] && [ ! -r "$PASSPHRASE_FILE" ]; then
+		die "The passphrase file $PASSPHRASE_FILE cannot be read."
+	fi
+	ask "Replace the accounts, settings and keys of this NeoPBX with the backup $(basename "$RESTORE_FILE")? A safety backup is made first." ||
+		die "Nothing restored."
+	local root upload args rc=0
+	root=$(data_root)
+	upload="$root/neopbx/.restore-upload.tar"
+	install -m 600 -o "$SERVER_ID" -g "$SERVER_ID" "$RESTORE_FILE" "$upload"
+	step "Stopping the server; Asterisk keeps running"
+	compose stop server
+	args=(run --rm --no-deps -T server neopbx-server restore /var/lib/neopbx/.restore-upload.tar --yes)
+	if [ -n "$PASSPHRASE_FILE" ]; then
+		args+=(--passphrase-file -)
+		compose "${args[@]}" <"$PASSPHRASE_FILE" || rc=$?
+	else
+		compose "${args[@]}" </dev/null || rc=$?
+	fi
+	rm -f "$upload"
+	step "Starting the server"
+	compose up -d --no-deps server
+	wait_healthy "$SERVER_CONTAINER"
+	wait_link
+	[ "$rc" = 0 ] || die "The restore failed; the server runs on its data from before."
+	if [ -f "$root/neopbx/restored-settings.env" ]; then
+		say "The backup's settings file is in $root/neopbx/restored-settings.env. Compare it with $DIR/.env."
+	fi
+	ok "Restored. Everyone signs in again, with the accounts of the backup."
+}
+
 main() {
 	parse_args "$@"
 	case "$COMMAND" in
@@ -878,6 +969,8 @@ main() {
 	start) cmd_start ;;
 	uninstall) cmd_uninstall ;;
 	owner-password) cmd_owner_password ;;
+	backup) cmd_backup ;;
+	restore) cmd_restore ;;
 	version) say "$VERSION" ;;
 	help) usage ;;
 	esac

@@ -193,6 +193,20 @@ func (f *Fake) DeleteDeviceState(ctx context.Context, name string) error {
 	return nil
 }
 
+// SetPresence sets a custom presence.
+func (f *Fake) SetPresence(ctx context.Context, name string, p asterisk.Presence) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.checkLocked(ctx, "set presence"); err != nil {
+		return err
+	}
+	f.recordLocked("presence %s %s", name, p.State)
+	f.presence[name] = p
+	return nil
+}
+
+var _ asterisk.PresenceSetter = (*Fake)(nil)
+
 // SetMailbox sets a mailbox's message counts.
 func (f *Fake) SetMailbox(ctx context.Context, name string, state asterisk.MailboxState) error {
 	f.mu.Lock()

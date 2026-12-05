@@ -127,7 +127,7 @@ var navigation = []navSection{
 		{page: "tokens", href: "/tokens", icon: "key", permission: "token.create", panel: "tokens"},
 		{page: "audit", href: "/audit", icon: "policy", group: "logs", permission: "audit.view", panel: "audit"},
 		{page: "logs", href: "/logs", icon: "receipt_long", group: "logs", permission: "log.view", panel: "logs"},
-		{page: "backup", href: "/backup", icon: "backup", permission: "backup.view", panel: "backup"},
+		{page: "backup", href: "/settings?tab=backups", icon: "backup", permission: "backup.view", panel: "backup"},
 		{page: "docs", href: "https://neopbx.org/docs", icon: "menu_book", external: true},
 	}},
 }

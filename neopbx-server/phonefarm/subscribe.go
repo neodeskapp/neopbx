@@ -18,6 +18,9 @@ import (
 type Notification struct {
 	// Event is the event package, such as message-summary.
 	Event string
+	// EventHeader is the whole Event header, with its parameters, such as
+	// "check-sync;reboot=false".
+	EventHeader string
 	// ContentType is the body's media type.
 	ContentType string
 	// State is the Subscription-State header, such as "active;expires=600".

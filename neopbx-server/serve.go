@@ -29,6 +29,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/envfile"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
+	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/reload"
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
@@ -121,8 +122,9 @@ type serveHooks struct {
 //  1. flags (they set their variables), the log as text
 //  2. the env file gets the settings of this release it lacks
 //  3. the configuration from the environment; the log as configured
-//  4. the port check, the data folder
-//  5. the store, migrated, then the configuration again with the saved
+//  4. the port check, the data folder, its lock and a restore that waits
+//     for this start (package backup)
+//  5. the store, migrated, the sessions ended after a restore, then the configuration again with the saved
 //     settings
 //  6. the secret, the languages, the web app, the metrics, the event bus,
 //     the jobs and the clock check
@@ -165,6 +167,12 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
+	lock, err := startWithRestore(ctx, cfg)
+	if err != nil {
+		log.Printf("FATAL: %v", err)
+		return exitFailed
+	}
+	defer lock.Release()
 	db, err := openStore(ctx, cfg)
 	if err != nil {
 		log.Printf("FATAL: open the database: %v", err)
@@ -176,6 +184,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		log.Printf("FATAL: %v", err)
 		return exitFailed
 	}
+	restored := afterRestore(ctx, cfg, db)
 	saved, err := db.AllConfig(ctx)
 	if err != nil {
 		log.Printf("FATAL: %v", err)
@@ -252,7 +261,16 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	if err := calls.SeedRefusedRanges(ctx); err != nil {
 		log.Printf("WARN: the refused number ranges: %v", err)
 	}
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, registry)
+	// BLF and presence follow the engine's live state and write their
+	// hints into Asterisk's configuration after core calling's.
+	pres := presence.New(presence.Options{DB: db, Bus: bus})
+	calls.OnChange(pres.Invalidate)
+	registry.Add("presence", func(ctx context.Context) {
+		if err := pres.Run(ctx); err != nil {
+			log.Printf("WARN: presence: %v", err)
+		}
+	})
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, pres, registry)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -260,12 +278,15 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	if link != nil {
 		certManager.SetChanged(link.Changed)
 	}
+	if restored != nil {
+		reloadAfterRestore(ctx, cfg, link)
+	}
 
 	restart := make(chan struct{})
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Calling: calls, Certs: certManager, Media: mediaFolder,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Calling: calls, Presence: pres, Certs: certManager, Media: mediaFolder,
 		Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {

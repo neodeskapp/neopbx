@@ -102,9 +102,28 @@ func TestCallingRoutesKeepDepartmentsApart(t *testing.T) {
 		if a := gina.do("POST", "/api/trunks", map[string]any{"name": "Own", "settings": map[string]any{"mode": "address", "host": "192.0.2.11"}}); a.status != 403 {
 			t.Errorf("a department role made a trunk: %d", a.status)
 		}
-		if a := gina.do("GET", "/api/trunks/"+trunk, nil); a.status != 404 {
-			t.Errorf("a trunk the department may not use: %d", a.status)
+		// In single-company mode a trunk assigned to no department is open
+		// to every department, so Sales sees the trunk its calls go out on
+		// (#241), but not the provider account (#244).
+		login := owner.do("POST", "/api/trunks", map[string]any{"name": "Registered", "template_id": "generic", "transport": "udp",
+			"password": "test-only-trunk-password", "settings": map[string]any{"mode": "register", "host": "192.0.2.13",
+				"username": "acct-30231250", "from_user": "acct-30231250", "caller_id_mode": "pai"}}).want(t, 201, "registered trunk").data()
+		if got := login["settings"].(map[string]any); got["username"] != "acct-30231250" {
+			t.Errorf("the owner does not see the login: %v", got)
 		}
+		seen := gina.do("GET", "/api/trunks/"+login["id"].(string), nil).want(t, 200, "unassigned trunk").data()
+		if got := seen["settings"].(map[string]any); got["username"] != "" || got["from_user"] != "" || got["host"] != "192.0.2.13" {
+			t.Errorf("the group admin sees the trunk's settings as %v", got)
+		}
+		for _, item := range gina.do("GET", "/api/trunks", nil).want(t, 200, "trunks").items() {
+			if got := item.(map[string]any)["settings"].(map[string]any); got["username"] != "" {
+				t.Errorf("the list shows the group admin a login: %v", got)
+			}
+		}
+		if got := owner.do("GET", "/api/trunks/"+login["id"].(string), nil).want(t, 200, "owner reads").data()["settings"].(map[string]any); got["username"] != "acct-30231250" {
+			t.Errorf("the owner reads the trunk without its login: %v", got)
+		}
+		owner.do("DELETE", "/api/trunks/"+login["id"].(string), nil).want(t, 200, "delete the registered trunk")
 		if a := gina.do("POST", "/api/outbound-rules", map[string]any{"name": "Everyone", "trunk_ids": []string{trunk}}); a.status != 403 {
 			t.Errorf("a department role made a rule for the server: %d %s", a.status, a.raw)
 		}
@@ -120,6 +139,9 @@ func TestCallingRoutesKeepDepartmentsApart(t *testing.T) {
 			"settings": map[string]any{"mode": "address", "host": "192.0.2.12"}}).want(t, 201, "second trunk").data()["id"].(string)
 		owner.do("PUT", "/api/trunks/"+office+"/departments", map[string]any{"departments": []any{map[string]any{"department_id": main}}}).
 			want(t, 200, "assign to the head office")
+		if a := gina.do("GET", "/api/trunks/"+office, nil); a.status != 404 {
+			t.Errorf("a trunk the department may not use: %d", a.status)
+		}
 		if a := gina.do("POST", "/api/dids", map[string]any{"number": "+493023125300", "trunk_id": office, "department_id": sales}); a.code() != "trunk_not_assigned" {
 			t.Errorf("a DID on another department's trunk: %d %s", a.status, a.raw)
 		}
@@ -166,6 +188,29 @@ func TestDryRunShowsTheRuleTrunkAndCallerID(t *testing.T) {
 		}
 		if a := owner.do("POST", "/api/emergency/dry-run", map[string]any{"extension_id": ext, "number": "202"}); a.code() != "not_emergency_number" {
 			t.Fatalf("a non-emergency number: %s", a.raw)
+		}
+		if emTrunk["carries_caller_id"] != true || em["caller_id_warning"] != false {
+			t.Fatalf("emergency dry run through a PAI trunk warns: %v", em)
+		}
+
+		// A PPI trunk that sets the From user cannot carry the emergency
+		// caller ID: without a chosen trunk it comes after the PAI trunk,
+		// and alone it is tried with a warning (decision P42).
+		ppi := owner.do("POST", "/api/trunks", map[string]any{"name": "PPI line", "template_id": "generic", "transport": "udp",
+			"main_number": "+493023125100", "numbers": []string{"+493023125100"},
+			"settings": map[string]any{"mode": "address", "host": "192.0.2.20", "from_user": "3023125", "caller_id_mode": "ppi"}}).
+			want(t, 201, "PPI trunk").data()["id"].(string)
+		owner.do("PUT", "/api/emergency", map[string]any{"trunk_id": "", "caller_id": "+493023125000"}).want(t, 200, "no emergency trunk")
+		em = owner.do("POST", "/api/emergency/dry-run", map[string]any{"extension_id": ext, "number": "112"}).want(t, 200, "automatic route").data()
+		hops := em["trunks"].([]any)
+		if len(hops) != 2 || hops[0].(map[string]any)["trunk_id"] != trunk || hops[1].(map[string]any)["trunk_id"] != ppi ||
+			hops[1].(map[string]any)["carries_caller_id"] != false || em["caller_id_warning"] != false {
+			t.Fatalf("automatic emergency route %v", em)
+		}
+		owner.do("PATCH", "/api/trunks/"+trunk, map[string]any{"enabled": false}).want(t, 200, "PAI trunk off")
+		em = owner.do("POST", "/api/emergency/dry-run", map[string]any{"extension_id": ext, "number": "112"}).want(t, 200, "PPI trunk alone").data()
+		if hops := em["trunks"].([]any); len(hops) != 1 || hops[0].(map[string]any)["trunk_id"] != ppi || em["caller_id_warning"] != true {
+			t.Fatalf("emergency route through the PPI trunk alone %v", em)
 		}
 	})
 }

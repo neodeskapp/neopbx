@@ -180,6 +180,20 @@ func TestHoldAndResume(t *testing.T) {
 	}
 }
 
+// A re-INVITE that crosses one of the far side's gets 491; the phone tries
+// again after a pause, as RFC 3261 says, and the hold goes through.
+func TestHoldIsSentAgainAfterRequestPending(t *testing.T) {
+	t.Parallel()
+	f := phonefarm.New(t)
+	ctx := f.Context()
+	alice := f.Phone("alice")
+	bob := f.Phone("bob", phonefarm.Configure(func(c *phonefarm.Config) { c.PendingReInvites = 1 }))
+	out, in := connect(t, ctx, alice, bob)
+	must(t, out.Hold(ctx))
+	must(t, in.WaitRemoteHold(ctx, true))
+	must(t, in.HearsSilence(ctx))
+}
+
 // TestFailedHoldKeepsAudio checks that a hold whose re-INVITE fails leaves
 // the call as it was: the phone keeps sending and can hold again.
 func TestFailedHoldKeepsAudio(t *testing.T) {
@@ -470,6 +484,31 @@ func TestSubscribeMWI(t *testing.T) {
 	waiting, newMsgs, oldMsgs, ok := n.MessagesWaiting()
 	if !ok || !waiting || newMsgs != 2 || oldMsgs != 1 {
 		t.Fatalf("message summary %v %d/%d (ok %v) from %q", waiting, newMsgs, oldMsgs, ok, n.Body)
+	}
+	must(t, sub.Unsubscribe(ctx))
+}
+
+func TestRefreshRenewsASubscriptionInItsDialog(t *testing.T) {
+	t.Parallel()
+	reg := phonefarm.NewTestRegistrar(t, map[string]string{"alice": "secret-a"})
+	f := phonefarm.New(t, phonefarm.WithRegistrar(reg.Addr()))
+	ctx := f.Context()
+	alice := f.Phone("alice", phonefarm.Password("secret-a"), phonefarm.UserAgent("Digium D65"))
+	sub, err := alice.SubscribeMWI(ctx)
+	must(t, err)
+	_, err = sub.Wait(ctx, nil)
+	must(t, err)
+	must(t, sub.Refresh(ctx))
+	// The server's NOTIFY after the refresh lands in the same subscription:
+	// the refresh went inside the dialog.
+	seen := 0
+	_, err = sub.Wait(ctx, func(phonefarm.Notification) bool { seen++; return seen == 2 })
+	must(t, err)
+	if got := reg.LastUserAgent(); got != "Digium D65" {
+		t.Errorf("the registrar saw the User-Agent %q", got)
+	}
+	if tags := reg.SubscribeTags(); len(tags) < 2 || tags[len(tags)-1] == "" {
+		t.Errorf("the refresh was no SUBSCRIBE inside the dialog: To tags %q", tags)
 	}
 	must(t, sub.Unsubscribe(ctx))
 }
