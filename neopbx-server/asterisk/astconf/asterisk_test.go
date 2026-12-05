@@ -7,7 +7,10 @@
 //
 // It needs Docker and the NeoPBX Asterisk image. NEOPBX_ASTERISK_IMAGE
 // names the image (default neopbx-asterisk:dev), NEOPBX_ASTERISK_PREFIX the
-// install prefix inside it (default /opt/neopbx/asterisk).
+// install prefix inside it (default /opt/neopbx/asterisk), and
+// NEOPBX_TEST_DOCKER_PREFIX the start of the names of the container and the
+// networks the test makes (default neopbx-astconf-test-). The container runs
+// on internal networks only, so no SIP leaves the machine.
 
 package astconf
 
@@ -17,6 +20,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/binary"
@@ -25,6 +29,7 @@ import (
 	"fmt"
 	"math/big"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"os/exec"
@@ -93,6 +98,25 @@ func (r dockerReloader) ReloadModule(_ context.Context, name string) error {
 	return nil
 }
 
+// PJSIPEndpoints lists the endpoints Asterisk runs, so Apply checks that
+// a res_pjsip.so reload took effect.
+func (r dockerReloader) PJSIPEndpoints(context.Context) ([]string, error) {
+	out, err := docker("exec", r.c.name, r.c.bin, "-rx", "pjsip show endpoints")
+	if err != nil {
+		return nil, fmt.Errorf("%v: %s", err, out)
+	}
+	var names []string
+	for _, l := range strings.Split(out, "\n") {
+		f := strings.Fields(l)
+		if len(f) < 2 || f[0] != "Endpoint:" || strings.HasPrefix(f[1], "<") {
+			continue
+		}
+		name, _, _ := strings.Cut(f[1], "/")
+		names = append(names, name)
+	}
+	return names, nil
+}
+
 func writeSelfSignedCert(t *testing.T, dir string) {
 	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -147,7 +171,7 @@ func TestRealAsterisk(t *testing.T) {
 	}
 
 	// The module list the image was built with.
-	out, err := docker("run", "--rm", "--entrypoint", "cat", image, prefix+"/share/neopbx/modules.txt")
+	out, err := docker("run", "--rm", "--network", "none", "--entrypoint", "cat", image, prefix+"/share/neopbx/modules.txt")
 	if err != nil {
 		t.Fatalf("modules.txt: %v\n%s", err, out)
 	}
@@ -156,30 +180,70 @@ func TestRealAsterisk(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The sample with the paths of the container. Both trunks point at the
-	// loopback address, where nothing answers, so no SIP leaves the
-	// container; the emergency trunk is the address-based one.
+	// Asterisk runs on internal Docker networks, which have no route
+	// outside. The providers are containers too: trunk t1's on network a,
+	// the emergency trunk t2's on network b. Network c has no trunk; the
+	// test's phone sends from there. The host reaches Asterisk directly.
+	suffix := make([]byte, 4)
+	_, _ = rand.Read(suffix)
+	name := envOr("NEOPBX_TEST_DOCKER_PREFIX", "neopbx-astconf-test-") + hex.EncodeToString(suffix)
+	netA := newTestNetwork(t, name+"-a")
+	netB := newTestNetwork(t, name+"-b")
+	netC := newTestNetwork(t, name+"-c")
+	astA, astB, astC := netA.host(10), netB.host(10), netC.host(10)
+	provA, provA2, provB, phoneIP := netA.host(20), netA.host(21), netB.host(20), netC.host(20)
+
 	cfg := sampleConfig()
 	cfg.System.Directories = Directories{}
 	cfg.System.RunUser, cfg.System.RunGroup = "", ""
 	cfg.Modules = modules
-	cfg.Trunks[0].Host, cfg.Trunks[0].Port, cfg.Trunks[0].Transport = "127.0.0.1", 5098, TransportUDP
-	cfg.Trunks[0].Match = nil
-	cfg.Trunks[1].Host, cfg.Trunks[1].Port = "127.0.0.1", 5099
+	for i := range cfg.Trunks {
+		tr := &cfg.Trunks[i]
+		switch tr.ID {
+		case "t1":
+			// TLS to a provider whose certificate the test's CA signed,
+			// with a contact user that starts with a letter (#34).
+			tr.Host, tr.Port, tr.Transport = provA.String(), 5061, TransportTLS
+			tr.ContactUser = "inbound-calls"
+		case "t2":
+			tr.Host, tr.Port, tr.Transport, tr.Match = provB.String(), 5099, TransportUDP, nil
+		}
+	}
+	// t3 is TLS to a server with a self-signed certificate for another
+	// name: someone posing as a provider. Asterisk must not talk to it.
+	cfg.Trunks = append(cfg.Trunks, Trunk{ID: "t3", Mode: TrunkAddress, Host: provA2.String(), Port: 5061,
+		Transport: TransportTLS, Codecs: []string{"alaw"}})
 	cfg.Emergency.TrunkID = "t2"
 	cfg.InboundFallback.TrunkID = "t2"
-	// The test reaches ARI over the container's network, so Asterisk's
-	// HTTP server listens on the container's own address.
-	cfg.System.HTTP.Address = "0.0.0.0"
+	cfg.System.TLSCAFile = "/etc/neopbx/tls/ca.pem"
+	// ARI is reached from the host on the container's address on network
+	// a, a private address the test has to allow.
+	cfg.System.HTTP.Address = astA.String()
+	cfg.System.HTTP.AllowPrivateAddress = true
 	files, err := Render(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
 
+	peerDir := buildPeer(t)
+	ca := newTestCA(t)
+	certs := t.TempDir()
+	writeServerCert(t, filepath.Join(certs, "a"), &ca, provA, "provider-a")
+	writeServerCert(t, filepath.Join(certs, "a2"), nil, netip.Addr{}, "attacker.invalid")
+	providerA := startPeer(t, image, name+"-prov-a", peerDir, netA, provA, filepath.Join(certs, "a"),
+		"tls", "0.0.0.0:5061", "/files/cert.pem", "/files/key.pem")
+	providerA2 := startPeer(t, image, name+"-prov-a2", peerDir, netA, provA2, filepath.Join(certs, "a2"),
+		"tls", "0.0.0.0:5061", "/files/cert.pem", "/files/key.pem")
+	providerB := startPeer(t, image, name+"-prov-b", peerDir, netB, provB, "", "udp", "0.0.0.0:5099")
+	phone := startPeer(t, image, name+"-phone", peerDir, netC, phoneIP, "", "udp", "0.0.0.0:5060")
+
 	etc := t.TempDir()
-	tls := t.TempDir()
+	tlsDir := t.TempDir()
 	moh := t.TempDir()
-	writeSelfSignedCert(t, tls)
+	writeSelfSignedCert(t, tlsDir)
+	if err := os.WriteFile(filepath.Join(tlsDir, "ca.pem"), ca.pem, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	// A class without files does not load, so each folder gets a short
 	// silence.
 	for _, class := range []string{"default", "jazz"} {
@@ -210,32 +274,21 @@ func TestRealAsterisk(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(etc, CustomDir, "extensions_test.conf"),
-		[]byte("[neopbx-test]\nexten => s,1,Wait(2)\n same => n,Hangup()\n"), 0o644); err != nil {
+		[]byte("[test-answer]\nexten => s,1,Wait(2)\n same => n,Hangup()\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	suffix := make([]byte, 4)
-	_, _ = rand.Read(suffix)
-	c := &container{t: t, name: "neopbx-astconf-test-" + hex.EncodeToString(suffix), bin: prefix + "/sbin/asterisk"}
-	// The container's only network is internal: it has no route out, so
-	// nothing it sends can leave the host. The test reaches ARI at the
-	// container's address on it.
-	if out, err := docker("network", "create", "--internal", c.name); err != nil {
-		t.Fatalf("docker network create: %v\n%s", err, out)
-	}
-	t.Cleanup(func() { _, _ = docker("network", "rm", c.name) })
-	args := []string{"run", "-d", "--name", c.name, "--user", "0:0",
+	c := &container{t: t, name: name, bin: prefix + "/sbin/asterisk"}
+	args := []string{"create", "--name", c.name, "--user", "0:0",
+		"--network", netA.name, "--ip", astA.String(),
 		"-e", "TZ=UTC",
 		"-v", etc + ":/etc/asterisk",
-		"-v", tls + ":/etc/neopbx/tls:ro",
+		"-v", tlsDir + ":/etc/neopbx/tls:ro",
 		"-v", moh + ":/var/lib/neopbx/moh:ro",
 		"--tmpfs", "/var/log/asterisk", "--tmpfs", "/var/lib/asterisk", "--tmpfs", "/var/spool/asterisk",
 		"--tmpfs", "/run/asterisk", "--tmpfs", "/var/cache/asterisk",
-		"--network", c.name,
 		"--entrypoint", c.bin, image, "-f"}
-	if out, err := docker(args...); err != nil {
-		t.Fatalf("docker run: %v\n%s", err, out)
-	}
+	// Removed also when it was created but did not start.
 	t.Cleanup(func() {
 		if t.Failed() {
 			logs, _ := docker("logs", "--tail", "200", c.name)
@@ -246,6 +299,20 @@ func TestRealAsterisk(t *testing.T) {
 		}
 		_, _ = docker("rm", "-f", c.name)
 	})
+	if out, err := docker(args...); err != nil {
+		t.Fatalf("docker create: %v\n%s", err, out)
+	}
+	for _, n := range []struct {
+		net testNetwork
+		ip  netip.Addr
+	}{{netB, astB}, {netC, astC}} {
+		if out, err := docker("network", "connect", "--ip", n.ip.String(), n.net.name, c.name); err != nil {
+			t.Fatalf("network connect: %v\n%s", err, out)
+		}
+	}
+	if out, err := docker("start", c.name); err != nil {
+		t.Fatalf("docker start: %v\n%s", err, out)
+	}
 
 	booted := false
 	for i := 0; i < 120; i++ {
@@ -259,11 +326,7 @@ func TestRealAsterisk(t *testing.T) {
 	if !booted {
 		t.Fatal("Asterisk did not boot")
 	}
-	out, err = docker("inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", c.name)
-	if err != nil {
-		t.Fatalf("docker inspect: %v\n%s", err, out)
-	}
-	ari := "http://" + strings.TrimSpace(out) + ":8088/ari"
+	ari := "http://" + netip.AddrPortFrom(astA, uint16(cfg.System.HTTP.Port)).String() + "/ari"
 
 	// Loading: no warnings and no errors.
 	if p := problems(c.file("/var/log/asterisk/messages.log")); len(p) > 0 {
@@ -287,7 +350,7 @@ func TestRealAsterisk(t *testing.T) {
 	mustContain(t, "transports", c.cli("pjsip show transports"),
 		"transport-udp", "transport-tcp", "transport-tls", "transport-ws")
 	mustContain(t, "endpoints", c.cli("pjsip show endpoints"),
-		"dev-d1a2", "dev-d2b3", "dev-w9c8", "trk-t1", "trk-t2")
+		"dev-d1a2", "dev-d2b3", "dev-w9c8", "trk-t1", "trk-t2", "trk-t3")
 	mustContain(t, "registrations", c.cli("pjsip show registrations"), "trk-t1")
 	mustContain(t, "identifies", c.cli("pjsip show identifies"), "trk-t1", "trk-t2")
 	mustContain(t, "endpoint dev-w9c8", c.cli("pjsip show endpoint dev-w9c8"),
@@ -302,7 +365,7 @@ func TestRealAsterisk(t *testing.T) {
 	if code := ariCall(t, "GET", ari+"/asterisk/info", "wrong-password"); code != 401 {
 		t.Errorf("ARI with a wrong password: HTTP %d", code)
 	}
-	mustContain(t, "HTTP", c.cli("http show status"), "0.0.0.0:8088", "/ari", "/ws")
+	mustContain(t, "HTTP", c.cli("http show status"), astA.String()+":8088", "/ari", "/ws")
 	mustContain(t, "music on hold", c.cli("moh show classes"), "Class: default", "Class: jazz")
 	mustContain(t, "hints", c.cli("core show hints"), "100@neopbx-hints", "101@neopbx-hints",
 		"CustomPresence:100")
@@ -313,11 +376,45 @@ func TestRealAsterisk(t *testing.T) {
 	mustContain(t, "rtp", c.cli("rtp show settings"), "10000", "10999")
 	mustContain(t, "cdr", c.cli("cdr show status"), "Logging:", "Disabled")
 
+	// TLS (#58, #109): the listener speaks TLS 1.2 and 1.3 and refuses
+	// older versions.
+	tlsAddr := netip.AddrPortFrom(astA, 5061).String()
+	for _, v := range []uint16{tls.VersionTLS12, tls.VersionTLS13} {
+		if err := tlsHandshake(tlsAddr, v); err != nil {
+			t.Errorf("TLS version %x to Asterisk: %v", v, err)
+		}
+	}
+	for _, v := range []uint16{tls.VersionTLS10, tls.VersionTLS11} {
+		if err := tlsHandshake(tlsAddr, v); err == nil {
+			t.Errorf("Asterisk accepted TLS version %x", v)
+		}
+	}
+	// Outbound (#58, #59, #109): the registration reaches the provider
+	// whose certificate the CA signed, over TLS 1.3, which the provider
+	// offers. The server with the self-signed certificate gets a handshake
+	// and not a single request.
+	if !waitFor(15*time.Second, func() bool { return len(providerA.lines("REQ REGISTER")) > 0 }) {
+		t.Errorf("no REGISTER reached the TLS provider:\n%s", providerA.output())
+	}
+	if v := providerA.lines("TLS "); len(v) == 0 || v[0] != "TLS 304" {
+		t.Errorf("TLS to the provider: %v, want TLS 1.3 (304)", v)
+	}
+	c.cli("pjsip qualify trk-t3")
+	if !waitFor(15*time.Second, func() bool {
+		return len(providerA2.lines("TLS")) > 0 || len(providerA2.lines("CLOSED")) > 0
+	}) {
+		t.Errorf("Asterisk never connected to the server with the self-signed certificate:\n%s", providerA2.output())
+	}
+	time.Sleep(2 * time.Second)
+	if r := providerA2.lines("REQ "); len(r) > 0 {
+		t.Errorf("Asterisk sent requests to a server whose certificate it cannot verify: %v", r)
+	}
+
 	// The failsafe: Stasis fails (no application is connected), so 110 from
 	// a device goes out through the emergency trunk with the emergency
 	// caller ID, and an inbound call rings the fallback.
-	for _, endpoint := range []string{"Local/110@neopbx-devices", "Local/4930555@neopbx-trunks"} {
-		q := url.Values{"endpoint": {endpoint}, "context": {"neopbx-test"}, "extension": {"s"}, "priority": {"1"}}
+	for _, endpoint := range []string{"Local/110@neopbx-devices", "Local/4930555@neopbx-trunks", "Local/inbound-calls@neopbx-trunks"} {
+		q := url.Values{"endpoint": {endpoint}, "context": {"test-answer"}, "extension": {"s"}, "priority": {"1"}}
 		if code := ariCall(t, "POST", ari+"/channels?"+q.Encode(), cfg.System.ARIPassword); code != 200 {
 			t.Fatalf("originate %s: HTTP %d", endpoint, code)
 		}
@@ -329,10 +426,56 @@ func TestRealAsterisk(t *testing.T) {
 		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:3\] Set\(.*"CALLERID\(num\)=\+49305550100"\)`),
 		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:5\] Dial\(.*"PJSIP/110@trk-t2"\)`),
 		regexp.MustCompile(`Executing \[4930555@neopbx-trunks:1\] Stasis\(.*"neopbx,trunk"\)`),
+		regexp.MustCompile(`Executing \[inbound-calls@neopbx-trunks:1\] Stasis\(.*"neopbx,trunk"\)`),
+		regexp.MustCompile(`Executing \[inbound-calls@neopbx-trunks:2\] GotoIf\(.*\?neopbx-failsafe-inbound,s,1"\)`),
 		regexp.MustCompile(`Executing \[s@neopbx-failsafe-inbound:1\] Dial\(.*"PJSIP/dev-d1a2&PJSIP/dev-w9c8&PJSIP/\+491705550123@trk-t2,45"\)`),
 	} {
 		if !want.MatchString(full) {
 			t.Errorf("failsafe: no line matching %s", want)
+		}
+	}
+	// Both calls reach the provider on the emergency trunk's address.
+	wantInvites := []string{"REQ INVITE sip:110@" + provB.String() + ":5099", "REQ INVITE sip:+491705550123@" + provB.String() + ":5099"}
+	got := strings.Join(providerB.lines("REQ INVITE"), "\n")
+	for _, w := range wantInvites {
+		if !strings.Contains(got, w) {
+			t.Errorf("the provider did not receive %q; got:\n%s", w, got)
+		}
+	}
+
+	// A SIP MESSAGE never reaches the call dialplan (#57): not from a
+	// device to an emergency number, not from a trunk's address. Both are
+	// refused and the provider receives nothing.
+	callIDs := func() map[string]bool {
+		out := map[string]bool{}
+		for _, l := range providerB.lines("REQ INVITE") {
+			f := strings.Fields(l)
+			out[f[len(f)-1]] = true
+		}
+		return out
+	}
+	callsBefore := callIDs()
+	devPassword := cfg.Devices[1].Password
+	if cfg.Devices[1].ID != "d1a2" {
+		t.Fatalf("the sample's second device is %s, not d1a2", cfg.Devices[1].ID)
+	}
+	sipAt := func(ip netip.Addr) string { return netip.AddrPortFrom(ip, 5060).String() }
+	if got := phone.exec("message", sipAt(astC), "sip:110@"+astC.String(), "dev-d1a2", devPassword); got != "STATUS 404" {
+		t.Errorf("MESSAGE to 110 from a device: %s, want STATUS 404", got)
+	}
+	if got := providerB.exec("message", sipAt(astB), "sip:4930555@"+astB.String()); got != "STATUS 404" {
+		t.Errorf("MESSAGE from the trunk's address: %s, want STATUS 404", got)
+	}
+	// A request that names a device in From is that device's and gets a
+	// challenge, also from a trunk's address (#63).
+	if got := providerB.exec("message", sipAt(astB), "sip:110@"+astB.String(), "dev-d1a2"); got != "STATUS 401" {
+		t.Errorf("MESSAGE as dev-d1a2 from the trunk's address: %s, want STATUS 401", got)
+	}
+	time.Sleep(2 * time.Second)
+	for id := range callIDs() {
+		if !callsBefore[id] {
+			t.Errorf("a MESSAGE made Asterisk call out: %v", providerB.lines("REQ INVITE"))
+			break
 		}
 	}
 
@@ -344,6 +487,10 @@ func TestRealAsterisk(t *testing.T) {
 	cfg.System.ARIPassword = "test-only-changed-ari-password"
 	cfg.System.RTPPortEnd = 11999
 	cfg.MusicOnHold[0].Sort = "random"
+	// The longest fallback Validate takes (#64): every device with an id of
+	// the full length. Asterisk must still read the line.
+	longIDs := manyDevices(&cfg, MaxRingDevices-len(cfg.InboundFallback.DeviceIDs))
+	cfg.InboundFallback.DeviceIDs = append(cfg.InboundFallback.DeviceIDs, longIDs...)
 	files, err = Render(cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -363,11 +510,68 @@ func TestRealAsterisk(t *testing.T) {
 	mustContain(t, "hints after reload", c.cli("core show hints"), "CustomPresence:101")
 	mustContain(t, "rtp after reload", c.cli("rtp show settings"), "11999")
 	mustContain(t, "moh after reload", c.cli("moh show classes"), "Class: jazz")
+	// The CLI cuts the line; a skipped line would leave no extension.
+	mustContain(t, "the longest fallback", c.cli("dialplan show s@"+FailsafeInboundContext),
+		"1. Dial(PJSIP/dev-"+longIDs[0], "-= 1 extension (2 priorities)")
 	if code := ariCall(t, "GET", ari+"/asterisk/info", cfg.System.ARIPassword); code != 200 {
 		t.Errorf("ARI with the new password after reload: HTTP %d", code)
 	}
 	if code := ariCall(t, "GET", ari+"/asterisk/info", oldARI); code != 401 {
 		t.Errorf("ARI with the old password after reload: HTTP %d", code)
+	}
+
+	// A custom PJSIP section with a NeoPBX name (#61) would make Asterisk
+	// refuse every later pjsip.conf while the reload reports success.
+	// Apply refuses before it writes anything.
+	custom := filepath.Join(etc, CustomDir, "pjsip_extra.conf")
+	if err := os.WriteFile(custom, []byte("[dev-d2b3]\ntype = endpoint\ncontext = neopbx-failsafe-inbound\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	removeDevice := func(c *Config, id string) {
+		var devs []Device
+		for _, d := range c.Devices {
+			if d.ID != id {
+				devs = append(devs, d)
+			}
+		}
+		c.Devices = devs
+		var fb []string
+		for _, d := range c.InboundFallback.DeviceIDs {
+			if d != id {
+				fb = append(fb, d)
+			}
+		}
+		c.InboundFallback.DeviceIDs = fb
+		for i := range c.Hints {
+			var h []string
+			for _, d := range c.Hints[i].DeviceIDs {
+				if d != id {
+					h = append(h, d)
+				}
+			}
+			c.Hints[i].DeviceIDs = h
+		}
+	}
+	removeDevice(&cfg, "d1a2")
+	files, err = Render(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Apply(context.Background(), etc, files, dockerReloader{c}, Options{}); err == nil ||
+		!strings.Contains(err.Error(), "[dev-d2b3] in custom/pjsip_extra.conf") {
+		t.Errorf("Apply with a conflicting custom section: %v", err)
+	}
+	mustContain(t, "endpoints while custom/ conflicts", c.cli("pjsip show endpoints"), "dev-d1a2")
+	if err := os.Remove(custom); err != nil {
+		t.Fatal(err)
+	}
+	// Without it the device goes, and the reloader's endpoint list proves
+	// that the reload took effect.
+	if _, err := Apply(context.Background(), etc, files, dockerReloader{c}, Options{}); err != nil {
+		t.Fatalf("Apply after the custom file went: %v", err)
+	}
+	if out := c.cli("pjsip show endpoints"); strings.Contains(out, "dev-d1a2") {
+		t.Errorf("dev-d1a2 still runs after it was removed:\n%s", out)
 	}
 }
 

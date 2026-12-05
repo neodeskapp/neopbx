@@ -232,12 +232,18 @@ func renderPJSIP(cfg Config) *confWriter {
 	w.set("type", "global")
 	w.set("user_agent", orDefault(s.UserAgent, "NeoPBX"))
 	w.set("default_realm", orDefault(s.Realm, "neopbx"))
+	// A request whose From user names a device is that device's and gets
+	// a challenge, even when it comes from a trunk's address. Only then
+	// does the address count. Asterisk sorts its identifiers when their
+	// modules load, so a change here takes a restart.
+	w.set("endpoint_identifier_order", "username,ip")
 	w.blank()
 	w.directive("include", FilePJSIPTransport)
 	w.directive("include", FilePJSIPDevices)
 	w.directive("include", FilePJSIPTrunks)
 	w.blank()
-	w.comment("Sections in these files add PJSIP objects. They cannot change the ones above.")
+	w.comment("Sections in these files add PJSIP objects. They must not use the names above",
+		"(global, dev-, trk-, transport-); custom/README says why.")
 	w.directive("tryinclude", CustomDir+"/pjsip*.conf")
 	return w
 }
@@ -271,9 +277,16 @@ func renderTransports(cfg Config) *confWriter {
 		if t == TransportTLS {
 			w.set("cert_file", s.TLSCertFile)
 			w.set("priv_key_file", s.TLSKeyFile)
-			if s.TLSCAFile != "" {
-				w.set("ca_list_file", s.TLSCAFile)
-			}
+			// Without a method pjproject speaks TLS 1.0 only. "sslv23"
+			// takes every version OpenSSL allows, and the bundled
+			// OpenSSL's configuration sets TLS 1.2 as the lowest (decision
+			// P27), so the transport speaks TLS 1.2 and 1.3.
+			w.set("method", "sslv23")
+			// Asterisk checks the certificate of every server it connects
+			// to, a trunk's provider above all, against this list and the
+			// name it connects to.
+			w.setBool("verify_server", true)
+			w.set("ca_list_file", orDefault(s.TLSCAFile, DefaultCAFile))
 		}
 		nat()
 	}
@@ -312,6 +325,8 @@ func renderDevices(cfg Config) *confWriter {
 		w.section(name)
 		w.set("type", "endpoint")
 		w.set("context", DeviceContext)
+		// SIP MESSAGE would otherwise run the call dialplan of "context".
+		w.set("message_context", MessageContext)
 		w.set("subscribe_context", HintContext)
 		w.set("transport", TransportName(d.Transport))
 		w.set("aors", name)
@@ -383,6 +398,7 @@ func renderTrunks(cfg Config) *confWriter {
 		w.section(name)
 		w.set("type", "endpoint")
 		w.set("context", TrunkContext)
+		w.set("message_context", MessageContext)
 		w.set("transport", TransportName(t.Transport))
 		w.set("aors", name)
 		if hasAuth {
