@@ -94,7 +94,9 @@
 				const answer = await createUser({
 					username: v.username.trim(),
 					...profile,
-					department_id: v.department_id,
+					// The departments may have come after the sheet opened
+					department_id:
+						v.department_id || (departments.find((d) => d.is_default) ?? departments[0])?.id || '',
 					role: v.role,
 					...(v.sign_in === 'password' ? { password: v.password } : {})
 				});
