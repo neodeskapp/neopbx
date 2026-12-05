@@ -1,0 +1,17 @@
+{
+	"success": true,
+	"data": {
+		"id": "8519b8f551b4",
+		"kind": "backup",
+		"trigger": "manual",
+		"state": "running",
+		"step": "",
+		"started_at": "2026-12-05T16:00:00.194Z",
+		"finished_at": null,
+		"backup_id": null,
+		"safety_backup_id": null,
+		"error_code": null,
+		"error": null,
+		"uploads": []
+	}
+}

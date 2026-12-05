@@ -1,0 +1,275 @@
+package backup
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"sort"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// Env is the install a backup is made of or restored into.
+type Env struct {
+	Config *config.Config
+	// Store is the open database. Create needs it; a restore at the start
+	// runs before the store is open and opens its own.
+	Store *store.DB
+	// Version is the server's product version.
+	Version string
+	// Now is the clock; nil is time.Now.
+	Now func() time.Time
+}
+
+func (e Env) now() time.Time {
+	if e.Now != nil {
+		return e.Now()
+	}
+	return time.Now()
+}
+
+func (e Env) tools() PostgresTools { return PostgresTools{BinDir: e.Config.PostgresBinDir} }
+
+// CreateOptions say what goes into a backup.
+type CreateOptions struct {
+	Kind string
+	Name string
+	// Passphrase encrypts the backup; "" makes one without keys and
+	// without the settings file.
+	Passphrase string
+	// LeaveOut are optional groups (GroupSize.Optional) to leave out.
+	LeaveOut []string
+	// EnvFile overrides the settings file: its content, for a server that
+	// cannot read the file itself (the Docker install hands it in).
+	EnvFile []byte
+	// Dir is where the file goes; "" is the backup folder.
+	Dir string
+}
+
+// ErrLeaveOut is the error of a group that cannot be left out.
+var ErrLeaveOut = errors.New("only recordings and other optional groups can be left out")
+
+// Info is a backup file: its manifest, where it is and its size.
+type Info struct {
+	Manifest  *Manifest
+	Path      string
+	SizeBytes int64
+}
+
+// Create makes a backup file and returns it. The file appears under its
+// final name only when it is complete; a failed backup leaves nothing.
+func Create(ctx context.Context, env Env, o CreateOptions) (*Info, error) {
+	cfg := env.Config
+	if o.Passphrase != "" && len([]rune(o.Passphrase)) < MinPassphraseLength {
+		return nil, ErrPassphraseShort
+	}
+	optional := map[string]bool{}
+	for _, it := range Items() {
+		if it.Optional {
+			optional[it.Group] = true
+		}
+	}
+	for _, g := range o.LeaveOut {
+		if !optional[g] {
+			return nil, fmt.Errorf("%w: %s", ErrLeaveOut, g)
+		}
+	}
+	dir := o.Dir
+	if dir == "" {
+		dir = cfg.BackupDir
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, fmt.Errorf("make the backup folder: %w", err)
+	}
+	kind := o.Kind
+	if kind == "" {
+		kind = KindManual
+	}
+	now := env.now().UTC().Truncate(time.Millisecond)
+	random := make([]byte, 3)
+	if _, err := rand.Read(random); err != nil {
+		return nil, err
+	}
+	m := &Manifest{
+		Format: Format, FormatVersion: FormatVersion,
+		ID: newID(kind, now, hex.EncodeToString(random)), Name: o.Name, Kind: kind, CreatedAt: now,
+		ProductVersion: env.Version, Encrypted: o.Passphrase != "",
+		Contents: []string{}, LeftOut: []LeftOut{},
+	}
+	work, err := os.MkdirTemp(dir, ".work-")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(work)
+
+	applied, err := env.Store.AppliedMigrations(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(applied) == 0 {
+		return nil, errors.New("the database has no migrations")
+	}
+	m.SchemaVersion = applied[len(applied)-1].Version
+
+	// The database first: its copy is the moment the backup stands for.
+	dbCopy := filepath.Join(work, "database")
+	schema := ""
+	if env.Store.IsPostgres() {
+		var tool string
+		if schema, tool, err = dumpPostgres(ctx, env.Store, cfg.Database.DSN, env.tools(), dbCopy); err != nil {
+			return nil, err
+		}
+		m.Database = Database{Dialect: "postgres", File: postgresFile, Tool: tool}
+	} else {
+		if err := env.Store.CopySQLiteTo(ctx, dbCopy); err != nil {
+			return nil, fmt.Errorf("copy the database: %w", err)
+		}
+		m.Database = Database{Dialect: "sqlite", File: sqliteFile, Tool: "vacuum into"}
+	}
+	secret, err := cfg.LoadSecret()
+	if err != nil {
+		return nil, err
+	}
+	m.SecretFingerprint = Fingerprint(secret)
+
+	m.Payload.File = payloadPlain
+	if m.Encrypted {
+		m.Payload.File = payloadEncrypted
+	}
+	payloadPath := filepath.Join(work, m.Payload.File)
+	pw, err := newPayloadWriter(payloadPath, o.Passphrase, now)
+	if err != nil {
+		return nil, err
+	}
+	ok := false
+	defer func() {
+		if !ok {
+			pw.abort()
+		}
+	}()
+	contents := map[string]bool{}
+	left := map[string]string{}
+	if err := pw.addFile(m.Database.File, dbCopy); err != nil {
+		return nil, err
+	}
+	contents[ContentDatabase] = true
+	if schema != "" {
+		// The dump names its schema; the restore needs it to rename it.
+		if err := pw.addBytes("database/schema", []byte(schema), 0o600); err != nil {
+			return nil, err
+		}
+	}
+
+	// The settings file, with a passphrase only
+	envData := o.EnvFile
+	if envData == nil && cfg.EnvFile != "" {
+		if b, err := os.ReadFile(cfg.EnvFile); err == nil {
+			envData = b
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("read the settings file: %w", err)
+		}
+	}
+	switch {
+	case envData == nil:
+		left[ContentSettings] = "not_found"
+	case o.Passphrase == "":
+		left[ContentSettings] = "passphrase"
+	default:
+		if err := pw.addBytes("settings/neopbx.env", envData, 0o600); err != nil {
+			return nil, err
+		}
+		contents[ContentSettings] = true
+	}
+
+	for _, it := range Items() {
+		switch {
+		case slices.Contains(o.LeaveOut, it.Group):
+			left[it.Group] = "asked"
+			continue
+		case it.Key && o.Passphrase == "":
+			left[it.Group] = "passphrase"
+			continue
+		}
+		src := it.Path(cfg)
+		if it.Name == "secret" && cfg.Secret != "" {
+			// NEOPBX_SECRET wins over the file: the backup holds the
+			// secret the server uses.
+			if err := pw.addBytes(it.payloadPath(), []byte(secret+"\n"), 0o600); err != nil {
+				return nil, err
+			}
+			contents[it.Group] = true
+			continue
+		}
+		if src == "" {
+			continue
+		}
+		info, err := os.Lstat(src)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if it.Dir != info.IsDir() || (!it.Dir && !info.Mode().IsRegular()) {
+			return nil, fmt.Errorf("%s is not a %s", src, map[bool]string{true: "folder", false: "file"}[it.Dir])
+		}
+		if it.Dir {
+			err = pw.addTree(it.payloadPath(), src)
+		} else {
+			err = pw.addFile(it.payloadPath(), src)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("back up %s: %w", it.Name, err)
+		}
+		contents[it.Group] = true
+	}
+	files, filesBytes := len(pw.files), pw.bytes
+	blob, err := pw.close()
+	ok = true
+	if err != nil {
+		return nil, err
+	}
+	blob.File = m.Payload.File
+	m.Payload = blob
+	m.FilesCount, m.FilesBytes = files, filesBytes
+	for g := range contents {
+		m.Contents = append(m.Contents, g)
+		delete(left, g)
+	}
+	sort.Strings(m.Contents)
+	for g, why := range left {
+		m.LeftOut = append(m.LeftOut, LeftOut{Group: g, Reason: why})
+	}
+	sort.Slice(m.LeftOut, func(i, j int) bool { return m.LeftOut[i].Group < m.LeftOut[j].Group })
+
+	tmp := filepath.Join(work, "archive.tar")
+	if err := writeArchive(tmp, m, payloadPath); err != nil {
+		return nil, err
+	}
+	final := filepath.Join(dir, FileName(m.ID))
+	if err := os.Rename(tmp, final); err != nil {
+		return nil, err
+	}
+	syncDir(dir)
+	info, err := os.Stat(final)
+	if err != nil {
+		return nil, err
+	}
+	return &Info{Manifest: m, Path: final, SizeBytes: info.Size()}, nil
+}
+
+// syncDir makes a rename in dir durable.
+func syncDir(dir string) {
+	if d, err := os.Open(dir); err == nil {
+		_ = d.Sync()
+		_ = d.Close()
+	}
+}

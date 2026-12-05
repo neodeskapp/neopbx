@@ -343,20 +343,16 @@ a link or belongs to another user.
 
 ## Backup
 
-There are no backup commands yet (#123). By hand:
-
 ```sh
-cd /opt/neopbx
-sudo bash neopbx-docker.sh stop
-sudo tar -czf /root/neopbx-$(date +%F).tar.gz .env compose.yml data
-sudo bash neopbx-docker.sh start
+sudo bash /opt/neopbx/neopbx-docker.sh backup --passphrase-file /root/neopbx-passphrase
+sudo bash /opt/neopbx/neopbx-docker.sh restore FILE --passphrase-file /root/neopbx-passphrase
 ```
 
-Stopping both containers gives a consistent copy of the database. The tarball holds the server's
-secret, the ARI password and every account's password hash: keep it like a password. To restore,
-unpack it into `/opt/neopbx` on a machine that has the images (`docker load`) and run
-`sudo bash /opt/neopbx/neopbx-docker.sh start`; the entrypoint fixes the owners. The copy of
-`neopbx-docker.sh` is not in the tarball: take it from the checkout's `install/` folder.
+`backup` makes a backup while NeoPBX runs, into `data/neopbx/backups`, with `.env` when it has a
+passphrase. `restore` stops the server, restores FILE (after a safety backup) and starts it again;
+Asterisk keeps running. Backups are also made in the console (Settings › Backups) and by a schedule
+that copies them to a folder, an SFTP server or S3 storage. [backup.md](backup.md) describes what a
+backup holds, the passphrase and the rules of a restore.
 
 ## Uninstall
 
@@ -654,5 +650,4 @@ system's official image. The container is a test bed, not a supported way to run
 - Installing a release, with SHA256SUMS and its signature checked against the release key (#121),
   for both the Docker and the native install.
 - The installer's terminal logo, which the owner draws (#122). The header is one plain line.
-- Backup and restore commands (#123).
 - The server deleting the first owner password file after the password changed (#124).

@@ -554,7 +554,7 @@ it names exist and pass.
 | SEC-13 | Session tokens | planned | 0 |  |  |
 | SEC-14 | OAuth clients | planned | 9 |  |  |
 | SEC-15 | Firewall checker | planned | 7 |  |  |
-| SEC-16 | Backup encryption | planned | 7 |  |  |
+| SEC-16 | Backup encryption | planned | 7 | `go:TestRestoreRefusesAWrongPassphraseADamagedFileAndANewerVersion` | A passphrase encrypts the whole backup with age (#237). |
 | SEC-17 | Automatic security hotfixes | planned | 7 |  |  |
 | SEC-18 | Remote support access | planned | 7 |  |  |
 
@@ -566,11 +566,11 @@ it names exist and pass.
 | SYS-02 | Troubleshooting tools | planned | 7 |  |  |
 | SYS-03 | Services control | planned | 7 |  |  |
 | SYS-04 | Telemetry | planned | 7 |  |  |
-| SYS-05 | Backup now | planned | 7 |  |  |
-| SYS-06 | Scheduled backup | planned | 7 |  |  |
-| SYS-07 | Backup targets | planned | 7 |  |  |
-| SYS-08 | Restore | planned | 7 |  |  |
-| SYS-09 | Backup by command line | planned | 7 |  |  |
+| SYS-05 | Backup now | planned | 7 | `go:TestABackupMadeInTheConsoleRestoresOnAnotherServer`<br>`e2e:makes a backup with a passphrase and says when it is ready` | Backup now in Settings › Backups, the API and the command line (#237); mail on failure; docs page on the website still to come. |
+| SYS-06 | Scheduled backup | planned | 7 | `go:TestTheScheduleRunsBackupsCopiesThemAndKeepsOnlyTheNewest`<br>`go:TestScheduleNextRun` | Hourly, daily or weekly with retention by count and age (#237). |
+| SYS-07 | Backup targets | planned | 7 | `go:TestFolderTarget`<br>`go:TestSFTPTarget`<br>`go:TestS3Target` | Folder, SFTP and S3-compatible targets (#237); FTP and SMB are #253. |
+| SYS-08 | Restore | planned | 7 | `go:TestARestoreBringsBackTheDatabaseKeysAndFiles`<br>`go:TestAnInterruptedRestoreLeavesTheInstallAsItWas` | Restore with a safety backup and a staged swap, across machines (#237); from a target is #251. |
+| SYS-09 | Backup by command line | planned | 7 | `go:TestTheLocalCommandsBackUpAndRestore` | neopbx-server backup and restore, neopbx-docker.sh backup and restore (#237). |
 | SYS-10 | Active-passive failover | planned | 7 |  |  |
 | SYS-11 | Remote storage and archive | planned | 7 |  |  |
 | SYS-12 | Recording storage | planned | 4 |  |  |
