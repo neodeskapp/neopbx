@@ -89,6 +89,11 @@
       "name": "mail",
       "x-displayName": "Mail",
       "description": "The mail settings, the test mail and the outbox of the mail queue."
+    },
+    {
+      "name": "certificates",
+      "x-displayName": "Certificates",
+      "description": "The server's certificate for HTTPS and SIP over TLS: its sources, uploads and ACME."
     }
   ],
   "paths": {
@@ -2477,7 +2482,7 @@
         "operationId": "saveAccountSettings",
         "tags": ["me"],
         "summary": "Change the sign-in settings",
-        "description": "Needs a step-up. An allow list without the caller's own address is refused (409 `allow_from_locks_you_out`); `neopbx-server console-allow-from clear` clears it on the server.",
+        "description": "Needs a step-up. An allow list without the caller's own address is refused (409 `allow_from_locks_you_out`), and so is a console address on another host than the certificate's host name while the server serves HTTPS itself (409 `console_address_mismatch`); `neopbx-server console-allow-from clear` clears it on the server.",
         "x-permission": "server.config",
         "security": [
           { "session": [] }
@@ -4739,6 +4744,501 @@
         }
       }
     },
+    "/api/certificates": {
+      "get": {
+        "operationId": "getCertificates",
+        "tags": [
+          "certificates"
+        ],
+        "summary": "The certificate and its sources",
+        "description": "The certificate in use and where it comes from, each source's certificate or why it has none, the ACME state (the last order, the next try, the renewal date), the HTTPS listener and SIP over TLS. No answer holds a private key. Needs the permission `server.config`.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CertificateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/certificates/settings": {
+      "patch": {
+        "operationId": "updateCertificateSettings",
+        "tags": [
+          "certificates"
+        ],
+        "summary": "Change the certificate settings",
+        "description": "Saves the settings given: the public host name, the ACME account's mail address, directory and challenge, the files of the source `files`, the warning days and SIP over TLS. An empty text removes the saved value, so the environment applies again. A new public host makes a new self-signed certificate and, with ACME, a new order. A browser session needs a step-up first (`step_up_required`); an API token with the permission does not. Needs the permission `server.config`. A public host name other than the host of the console address is refused while the server serves HTTPS itself (409 `console_address_mismatch`); without one, the console address on a host name gives it, and with HTTPS on the console address follows it.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "public_host": {
+                    "type": "string",
+                    "description": "A host name or an IP address; empty removes it."
+                  },
+                  "acme_email": {
+                    "type": "string",
+                    "description": "A mail address or empty."
+                  },
+                  "acme_directory": {
+                    "type": "string",
+                    "description": "`letsencrypt`, `letsencrypt-staging` or an `https://` address."
+                  },
+                  "acme_challenge": {
+                    "enum": [
+                      "auto",
+                      "http-01",
+                      "tls-alpn-01"
+                    ]
+                  },
+                  "cert_file": {
+                    "type": "string",
+                    "description": "An absolute path or empty."
+                  },
+                  "key_file": {
+                    "type": "string",
+                    "description": "An absolute path or empty."
+                  },
+                  "warn_days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 365
+                  },
+                  "sip_tls": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CertificateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": { "$ref": "#/components/responses/Error" },
+          "422": {
+            "description": "A value does not read (`invalid_<field>`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/certificates/source": {
+      "post": {
+        "operationId": "setCertificateSource",
+        "tags": [
+          "certificates"
+        ],
+        "summary": "Choose where the certificate comes from",
+        "description": "Switches to a source. A source without a usable certificate is refused; `acme` is taken when an order can start (a public host name and a listener for a challenge), and the certificate in use stays until the order is done. A browser session needs a step-up first (`step_up_required`); an API token with the permission does not. Needs the permission `server.config`.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "source"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "source": {
+                    "enum": [
+                      "acme",
+                      "uploaded",
+                      "files",
+                      "self_signed"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CertificateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "The source has no usable certificate (`certificate_<problem>`), or ACME cannot order (`acme_<problem>`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/certificates/upload": {
+      "post": {
+        "operationId": "uploadCertificate",
+        "tags": [
+          "certificates"
+        ],
+        "summary": "Upload a certificate and its key",
+        "description": "Takes a certificate with its chain and its private key in PEM (or both in `certificate_pem`). It checks that the key belongs to the certificate, puts the chain in order and refuses a certificate outside it, a certificate that is not valid now, one that does not name the public host, a key that is too weak or encrypted. With `use` (the default) the server switches to it. The key is kept in the data folder with mode 0600 and never shown again. A browser session needs a step-up first (`step_up_required`); an API token with the permission does not. Needs the permission `server.config`.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "certificate_pem"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "certificate_pem": {
+                    "type": "string",
+                    "description": "The certificate, leaf first, with its chain."
+                  },
+                  "private_key_pem": {
+                    "type": "string",
+                    "description": "The private key, without a passphrase."
+                  },
+                  "use": {
+                    "type": "boolean",
+                    "description": "Switch to the uploaded certificate. Default true."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CertificateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "description": "A text is larger than 64 KiB (`certificate_too_large`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The certificate or key is refused (`certificate_<problem>`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/certificates/self-signed": {
+      "post": {
+        "operationId": "renewSelfSignedCertificate",
+        "tags": [
+          "certificates"
+        ],
+        "summary": "Make a new self-signed certificate",
+        "description": "Replaces the self-signed certificate with a new one for the public host, localhost and 127.0.0.1, valid for a year. A browser session needs a step-up first (`step_up_required`); an API token with the permission does not. Needs the permission `server.config`.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The new state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CertificateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/certificates/acme/order": {
+      "post": {
+        "operationId": "orderACMECertificate",
+        "tags": [
+          "certificates"
+        ],
+        "summary": "Order a certificate from the ACME directory",
+        "description": "Starts an order for the public host in the background and answers at once; the state says when it is done. Without `force` it starts only when the ACME certificate is missing, names another host or is due for renewal (`acme_not_due`). A rate limit of the directory holds every order back until it ends. A browser session needs a step-up first (`step_up_required`); an API token with the permission does not. Needs the permission `server.config`.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "force": {
+                    "type": "boolean",
+                    "description": "Order also when the certificate is not due."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The order started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CertificateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "An order runs (`acme_ordering`), none is due (`acme_not_due`), or ACME cannot order (`acme_<problem>`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/settings/mail": {
       "get": {
         "operationId": "getMailSettings",
@@ -6206,7 +6706,7 @@
         }
       },
       "RateLimited": {
-        "description": "Too many requests. Every /api route counts against the limit per address (signed out) or per person (signed in); sign-in, codes and password changes have limits of their own. The codes: rate_limited, login_rate_limited, second_factor_rate_limited, password_change_rate_limited, address_blocked, account_locked.",
+        "description": "Too many requests. Every /api route counts against the limit per address (signed out) or per person (signed in); sign-in, codes and password changes have limits of their own. The codes: rate_limited, login_rate_limited, second_factor_rate_limited, password_change_rate_limited, address_blocked, account_locked, and acme_rate_limited when the ACME directory limits certificate orders.",
         "headers": {
           "Retry-After": {
             "description": "Seconds until a request may be sent again.",
@@ -8296,6 +8796,395 @@
         "additionalProperties": false,
         "required": ["when", "requested_at"],
         "properties": { "when": { "enum": ["idle", "now"] }, "requested_at": { "type": "string", "format": "date-time" } }
+      },
+      "Certificate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "names",
+          "subject",
+          "issuer",
+          "not_before",
+          "not_after",
+          "days_left",
+          "serial",
+          "fingerprint_sha256",
+          "key_type",
+          "self_signed",
+          "trusted",
+          "chain_length"
+        ],
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The DNS names and IP addresses it is valid for."
+          },
+          "subject": {
+            "type": "string"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "not_before": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "not_after": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "days_left": {
+            "type": "integer",
+            "description": "Whole days until not_after, 0 when it ended."
+          },
+          "serial": {
+            "type": "string",
+            "description": "The serial number in hex."
+          },
+          "fingerprint_sha256": {
+            "type": "string",
+            "description": "SHA-256 of the certificate in DER, lowercase hex."
+          },
+          "key_type": {
+            "type": "string",
+            "description": "Such as `ECDSA P-256` or `RSA 2048`."
+          },
+          "self_signed": {
+            "type": "boolean"
+          },
+          "trusted": {
+            "type": "boolean",
+            "description": "The chain leads to an authority the server's system trusts."
+          },
+          "chain_length": {
+            "type": "integer",
+            "description": "Certificates in the chain, the leaf included."
+          }
+        }
+      },
+      "CertificateStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "active_source",
+          "active",
+          "public_host",
+          "warning",
+          "warning_text",
+          "warn_days",
+          "sources",
+          "cert_file",
+          "key_file",
+          "acme",
+          "https",
+          "sip_tls"
+        ],
+        "properties": {
+          "source": {
+            "enum": [
+              "acme",
+              "uploaded",
+              "files",
+              "self_signed"
+            ],
+            "description": "The chosen source."
+          },
+          "active_source": {
+            "enum": [
+              "acme",
+              "uploaded",
+              "files",
+              "self_signed",
+              null
+            ],
+            "description": "The source of the certificate in use: another one while the chosen source has none that is usable."
+          },
+          "active": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Certificate"
+              }
+            ],
+            "description": "The certificate in use."
+          },
+          "public_host": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The host name phones and browsers use."
+          },
+          "warning": {
+            "enum": [
+              "fallback",
+              "self_signed",
+              "expiring",
+              "untrusted",
+              null
+            ]
+          },
+          "warning_text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The warning as a sentence in the request's language."
+          },
+          "warn_days": {
+            "type": "integer"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "source",
+                "certificate",
+                "error_code",
+                "error",
+                "detail"
+              ],
+              "properties": {
+                "source": {
+                  "enum": [
+                    "acme",
+                    "uploaded",
+                    "files",
+                    "self_signed"
+                  ]
+                },
+                "certificate": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Certificate"
+                    }
+                  ]
+                },
+                "error_code": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Why the source's certificate cannot be used now, such as `expired` or `name_mismatch`."
+                },
+                "error": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The same as a sentence."
+                },
+                "detail": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The technical reason, such as the file that does not read."
+                }
+              }
+            }
+          },
+          "cert_file": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key_file": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "acme": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "directory",
+              "directory_name",
+              "email",
+              "challenge",
+              "http_challenges",
+              "tls_alpn_challenges",
+              "ordering",
+              "last_attempt_at",
+              "last_success_at",
+              "last_error_code",
+              "last_error",
+              "last_error_detail",
+              "failures",
+              "rate_limited",
+              "next_attempt_at",
+              "renew_at"
+            ],
+            "properties": {
+              "directory": {
+                "type": "string",
+                "description": "The directory's address."
+              },
+              "directory_name": {
+                "enum": [
+                  "letsencrypt",
+                  "letsencrypt-staging",
+                  "custom"
+                ]
+              },
+              "email": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "challenge": {
+                "enum": [
+                  "auto",
+                  "http-01",
+                  "tls-alpn-01"
+                ]
+              },
+              "http_challenges": {
+                "type": "boolean",
+                "description": "The HTTP listener answers HTTP-01."
+              },
+              "tls_alpn_challenges": {
+                "type": "boolean",
+                "description": "The HTTPS listener answers TLS-ALPN-01."
+              },
+              "ordering": {
+                "type": "boolean"
+              },
+              "last_attempt_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "last_success_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "last_error_code": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "`no_public_host`, `ip_public_host`, `no_challenge`, `rate_limited`, `challenge_failed`, `directory_unreachable`, `order_refused` or `store_failed`."
+              },
+              "last_error": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The same as a sentence."
+              },
+              "last_error_detail": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What the directory or the network said."
+              },
+              "failures": {
+                "type": "integer",
+                "description": "Failed orders in a row."
+              },
+              "rate_limited": {
+                "type": "boolean"
+              },
+              "next_attempt_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "When the next order may start by itself after a failure or a rate limit."
+              },
+              "renew_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "When the ACME certificate is renewed: a third of its time before the end, a little earlier by a jitter."
+              }
+            }
+          },
+          "https": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "enabled",
+              "port",
+              "http_port"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "description": "`NEOPBX_HTTPS`."
+              },
+              "port": {
+                "type": "integer"
+              },
+              "http_port": {
+                "type": "integer",
+                "description": "0 when there is no HTTP listener."
+              }
+            }
+          },
+          "sip_tls": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "enabled",
+              "port",
+              "asterisk",
+              "asterisk_file",
+              "error"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "description": "The setting `sip.tls`."
+              },
+              "port": {
+                "type": "integer"
+              },
+              "asterisk": {
+                "type": "boolean",
+                "description": "The server hands the certificate to Asterisk (false with `NEOPBX_ASTERISK` off)."
+              },
+              "asterisk_file": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Asterisk's copy: key and chain in one file, mode 0640."
+              },
+              "error": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Why the copy could not be written."
+              }
+            }
+          }
+        }
       },
       "MailSettings": {
         "type": "object",

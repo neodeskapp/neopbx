@@ -13,7 +13,16 @@
 
 import { SEARCH_INDEX, TAB_IDS } from './search-index.ts';
 
-export const TABS = ['general', 'appearance', 'network', 'signin', 'sso', 'directory', 'mail'] as const;
+export const TABS = [
+	'general',
+	'appearance',
+	'network',
+	'certificates',
+	'signin',
+	'sso',
+	'directory',
+	'mail'
+] as const;
 export type TabId = (typeof TABS)[number];
 
 /** The permission each tab needs: the server settings, or the sign-in integrations */
@@ -21,6 +30,7 @@ export const TAB_NEED: Readonly<Record<TabId, string>> = {
 	general: 'server.config',
 	appearance: 'server.config',
 	network: 'server.config',
+	certificates: 'server.config',
 	signin: 'server.config',
 	sso: 'integration.view',
 	directory: 'integration.view',
@@ -35,6 +45,7 @@ export const TAB_TITLE: Readonly<Record<TabId, string>> = {
 	general: 'settings.tab_general',
 	appearance: 'settings.tab_appearance',
 	network: 'settings.tab_network',
+	certificates: 'settings.tab_certificates',
 	signin: 'settings.tab_signin',
 	sso: 'settings.tab_sso',
 	directory: 'settings.tab_directory',
@@ -45,6 +56,7 @@ const TAB_DESC: Readonly<Record<TabId, string>> = {
 	general: 'settings.page.general_desc',
 	appearance: 'settings.page.appearance_desc',
 	network: 'settings.page.network_desc',
+	certificates: 'settings.page.certificates_desc',
 	signin: 'settings.page.signin_desc',
 	sso: 'settings.page.sso_desc',
 	directory: 'settings.page.directory_desc',

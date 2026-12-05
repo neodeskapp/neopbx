@@ -33,6 +33,7 @@ func (v ValidationError) Error() string {
 }
 
 var (
+	reCertID          = regexp.MustCompile(`^[0-9a-f]{64}$`)
 	reID              = regexp.MustCompile(`^[a-z0-9]{1,40}$`)
 	reExtension       = regexp.MustCompile(`^[0-9]{1,20}$`)
 	reNumber          = regexp.MustCompile(`^\+?[0-9]{1,20}$`)
@@ -385,6 +386,9 @@ func (c *checker) system(s System) {
 	c.path("system.tls_cert_file", s.TLSCertFile, false)
 	c.path("system.tls_key_file", s.TLSKeyFile, false)
 	c.path("system.tls_ca_file", s.TLSCAFile, false)
+	if s.TLSCertID != "" && !reCertID.MatchString(s.TLSCertID) {
+		c.add("system.tls_cert_id", "must be a SHA-256 in lowercase hex")
+	}
 
 	if s.RTPPortStart < 1024 || s.RTPPortEnd > 65535 || s.RTPPortStart >= s.RTPPortEnd {
 		c.add("system.rtp_port_start", "the RTP range must lie in 1024 to 65535 with start below end")

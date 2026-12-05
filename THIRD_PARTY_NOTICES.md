@@ -26,7 +26,7 @@ with its licence, and [NOTICE.md](NOTICE.md#asterisk) says where their source bu
 | github.com/go-jose/go-jose/v4 | Apache-2.0 | Checks the signatures of OpenID Connect ID tokens against the provider's keys |
 | github.com/go-ldap/ldap/v3, github.com/go-asn1-ber/asn1-ber | MIT | Sign-in against an LDAP directory or Active Directory |
 | github.com/Azure/go-ntlmssp | MIT | Part of go-ldap |
-| golang.org/x/crypto | BSD-3-Clause | Part of go-ldap and go-webauthn |
+| golang.org/x/crypto | BSD-3-Clause | The ACME client (its package acme, RFC 8555) for Let's Encrypt and other directories; part of go-ldap and go-webauthn |
 | github.com/go-webauthn/webauthn, github.com/go-webauthn/x | BSD-3-Clause | Passkeys and security keys (WebAuthn) |
 | github.com/fxamacker/cbor/v2, github.com/x448/float16, github.com/go-viper/mapstructure/v2, github.com/golang-jwt/jwt/v5, github.com/tinylib/msgp, github.com/philhofer/fwd | MIT | Parts of go-webauthn |
 | github.com/google/go-tpm | Apache-2.0 | Part of go-webauthn (TPM attestation) |
