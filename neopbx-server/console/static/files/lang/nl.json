@@ -1,0 +1,270 @@
+{
+  "accessibility": {
+    "choice_off": "Uit",
+    "choice_on": "Aan",
+    "done": "Gereed",
+    "follow_system": "Systeem volgen",
+    "more_contrast": "Meer contrast",
+    "more_contrast_hint": "Sterkere kleuren voor tekst, lijnen en bedieningselementen. Een contrastthema van Windows gaat altijd voor.",
+    "pause_live_updates": "Live-updates pauzeren",
+    "pause_live_updates_hint": "Lijsten en pagina's laden niet meer zelf nieuwe gegevens. Met Vernieuwen laad je ze wanneer je wilt.",
+    "readable_font": "Leesbaar lettertype",
+    "readable_font_hint": "Een eenvoudig lettertype met iets meer ruimte tussen letters en woorden.",
+    "reduce_motion": "Beweging verminderen",
+    "reduce_motion_hint": "Zet overgangen, animaties en wisselende dia's uit.",
+    "save_failed": "De instelling kon niet worden opgeslagen. Probeer het opnieuw.",
+    "saved": "Opgeslagen",
+    "single_key_shortcuts": "Sneltoetsen met één toets uitzetten",
+    "single_key_shortcuts_hint": "De toets / opent het zoeken niet meer. Ctrl+K doet dat nog wel.",
+    "subtitle_account": "Standaard volgt de console de instellingen van je systeem. Elke wijziging wordt meteen voor je account opgeslagen.",
+    "subtitle_browser": "Standaard volgt de console de instellingen van je systeem. Elke wijziging wordt meteen in deze browser opgeslagen.",
+    "title": "Toegankelijkheid",
+    "underline_links": "Links onderstrepen",
+    "underline_links_hint": "Maak links visueel herkenbaar zonder alleen op kleur te vertrouwen."
+  },
+  "account": {
+    "title": "Uw account"
+  },
+  "actions": {
+    "cancel": "Annuleren",
+    "confirm": "Bevestigen",
+    "copy": "Kopiëren",
+    "hide_value": "Verbergen",
+    "ok": "OK",
+    "retry": "Opnieuw",
+    "show_value": "Tonen"
+  },
+  "auth": {
+    "logout_confirm": "Weet u zeker dat u wilt uitloggen?",
+    "session_end_warning_body": "Je sessie loopt af om {time}. Sla je werk nu op en meld je daarna opnieuw aan.",
+    "session_end_warning_title": "Je sessie loopt bijna af",
+    "session_idle_warning_body": "U wordt over {{seconds}} seconden uitgelogd wegens inactiviteit.",
+    "session_idle_warning_title": "Sessie verloopt binnenkort",
+    "session_seconds_left": "Nog {seconds} seconden",
+    "session_stay_signed_in": "Ingelogd blijven"
+  },
+  "chart": {
+    "role": "grafiek",
+    "show_table": "Toon de cijfers",
+    "table_label": "{label} als tabel"
+  },
+  "chat": {
+    "my_presence": "Mijn status",
+    "presence_away": "Afwezig",
+    "presence_busy": "Bezet",
+    "presence_offline": "Offline",
+    "presence_online": "Online"
+  },
+  "common": {
+    "cancel": "Annuleren",
+    "close": "Sluiten",
+    "copied": "Gekopieerd naar klembord",
+    "copy_failed": "Kopiëren is mislukt. Selecteer de tekst en kopieer hem zelf.",
+    "copy_value": "{value} kopiëren",
+    "error": "Fout",
+    "loading": "Laden...",
+    "none": "Geen",
+    "off": "Uit",
+    "ok": "OK",
+    "on": "Aan",
+    "opens_in_new_tab": "opent in een nieuw tabblad",
+    "read_only_page": "U kunt deze pagina bekijken, maar niet wijzigen.",
+    "refresh": "Vernieuwen",
+    "required_mark": "(verplicht)",
+    "success": "Geslaagd",
+    "warning": "Waarschuwing"
+  },
+  "errors": {
+    "error_details": "Foutdetails",
+    "forbidden_message": "Uw rol omvat deze pagina niet. Hebt u hem nodig voor uw werk, vraag dan een beheerder om uw rol toegang te geven.",
+    "forbidden_title": "U hebt geen toegang tot deze pagina",
+    "go_home": "Naar het overzicht",
+    "go_sign_in": "Naar de aanmeldpagina",
+    "invalid_response": "De server stuurde een antwoord dat de console niet verwachtte.",
+    "language_change_failed": "Taal wijzigen mislukt",
+    "logout_failed": "Uitloggen mislukt",
+    "network": "De server is niet bereikbaar. Controleer je verbinding en probeer het opnieuw.",
+    "no_permission": "U hebt geen toestemming om dit te doen. Vraag het een beheerder.",
+    "not_found_message": "Controleer het adres op typefouten. De pagina kan ook verplaatst of verwijderd zijn.",
+    "not_found_title": "Pagina niet gevonden",
+    "page_out_of_date": "Deze pagina is verouderd. Laad hem opnieuw en probeer het nog eens.",
+    "request_failed": "Verzoek mislukt (HTTP {status})",
+    "server_error": "Serverfout",
+    "server_error_log": "Blijft het gebeuren, dan vindt een beheerder de details in het serverlogboek.",
+    "server_error_message": "De server kon dit verzoek niet afronden. Probeer het zo opnieuw.",
+    "server_error_title": "Er ging iets mis op de server",
+    "signed_in_as": "U bent aangemeld als {user} met de rol {role}.",
+    "try_again": "Opnieuw proberen"
+  },
+  "help": {
+    "panel": {
+      "close": "Sluiten",
+      "console": "In de console",
+      "link_accessibility": "Toegankelijkheidsverklaring",
+      "link_docs": "Documentatie",
+      "link_repo": "GitHub-repository",
+      "links": "Nuttige links",
+      "shortcuts": "Sneltoetsen"
+    },
+    "shortcuts": {
+      "close": "Een dialoogvenster, menu of paneel sluiten",
+      "move": "Tussen knoppen en velden gaan",
+      "or": "of",
+      "results": "Door de zoekresultaten gaan en er een openen",
+      "search": "Zoeken openen"
+    }
+  },
+  "home": {
+    "empty": "Niets te tonen. Deze server biedt dit nog niet.",
+    "title": "Overzicht"
+  },
+  "impersonation": {
+    "banner": "U bekijkt NeoPBX als {username}.",
+    "banner_read_only": "U kunt niets wijzigen.",
+    "extend": "{minutes} minuten verlengen",
+    "stop": "Stoppen",
+    "tab_title": "Bekijken als {username}",
+    "time_left": "Nog {time}"
+  },
+  "live": {
+    "last_updated": "Laatst bijgewerkt {time}",
+    "new_entries": "Nieuwe items, toon ze",
+    "new_entries_waiting": "Er zijn nieuwe items binnengekomen terwijl live-updates zijn gepauzeerd.",
+    "paused": "Live-updates zijn gepauzeerd."
+  },
+  "meta": {
+    "direction": "ltr",
+    "lang": "nl",
+    "name": "Dutch",
+    "native_name": "Nederlands"
+  },
+  "mobile_nav": {
+    "label": "Hoofdnavigatie",
+    "more": "Meer"
+  },
+  "nav": {
+    "fewer": "Minder tonen",
+    "help": "Hulp",
+    "main": "Hoofdmenu",
+    "more": "Nog {count} tonen",
+    "settings": "Instellingen"
+  },
+  "notifications": {
+    "empty": "Niets om te tonen.",
+    "load_failed": "Meldingen konden niet worden geladen.",
+    "loading": "Meldingen laden…",
+    "mark_all_read": "Alles als gelezen markeren",
+    "title": "Meldingen",
+    "unread": "Ongelezen"
+  },
+  "pagination": {
+    "label": "Pagina's",
+    "next": "Volgende pagina",
+    "page": "Pagina {page}",
+    "page_of": "Pagina {page} van {pages}",
+    "per_page": "Per pagina",
+    "previous": "Vorige pagina",
+    "showing": "{start}–{end} van {total}"
+  },
+  "search": {
+    "action_accessibility": "Toegankelijkheidsopties",
+    "action_theme_dark": "Overschakelen naar donker thema",
+    "action_theme_light": "Overschakelen naar licht thema",
+    "clear_recent": "Recente zoekopdrachten wissen",
+    "count": "{count} resultaten",
+    "count_one": "1 resultaat",
+    "group_actions": "Acties",
+    "group_count_of": "{shown} van {total}",
+    "group_pages": "Pagina’s",
+    "group_recent": "Recente zoekopdrachten",
+    "group_settings": "Instellingen",
+    "keys": "Pijltjestoetsen om te bewegen, Enter om te openen, Esc om te sluiten.",
+    "no_results_for": "Niets past bij ‘{query}’. Probeer minder of andere woorden.",
+    "results": "Resultaten",
+    "title": "Zoeken"
+  },
+  "settings": {
+    "language": "Taal",
+    "page": {
+      "discard_confirm": "Wijzigingen verwerpen",
+      "discard_message": "De wijzigingen op deze pagina zijn nog niet opgeslagen.",
+      "discard_title": "Niet-opgeslagen wijzigingen verwerpen?",
+      "on_this_page": "Op deze pagina",
+      "shown_when_off": "Zichtbaar als \"{switch}\" uit staat.",
+      "shown_when_on": "Zichtbaar als \"{switch}\" aan staat.",
+      "shown_when_only": "Alleen zichtbaar bij: {choices}."
+    },
+    "tab_general": "Algemeen"
+  },
+  "settings_ui": {
+    "changed": "Gewijzigd, niet opgeslagen",
+    "discard": "Verwerpen",
+    "empty": "leeg",
+    "filter": "Instellingen filteren",
+    "filter_n": "{count} instellingen komen overeen.",
+    "filter_none": "Niets komt overeen met \"{query}\". Probeer minder of andere woorden.",
+    "filter_one": "1 instelling komt overeen.",
+    "gone_record": "{name} (bestaat niet meer)",
+    "list_empty": "Geen items.",
+    "model_instant": "Wijzigingen hier gelden meteen, alleen voor u.",
+    "n_changes": "{count} niet-opgeslagen wijzigingen",
+    "none": "geen",
+    "not_saved": "Niet opgeslagen:",
+    "off": "uit",
+    "on": "aan",
+    "one_change": "1 niet-opgeslagen wijziging",
+    "open_source": "Openen",
+    "remove": "Verwijderen",
+    "save_changes": "Wijzigingen opslaan",
+    "save_failed": "Opslaan is niet gelukt.",
+    "saved_list": "Opgeslagen: {list}.",
+    "saved_list_more": "Opgeslagen: {list} en nog {count}.",
+    "sections": "Secties op deze pagina",
+    "show_all_changes": "Alle {count} tonen",
+    "show_fewer": "Minder tonen",
+    "summary": "Samenvatting",
+    "undo": "Ongedaan maken",
+    "undo_failed": "Ongedaan maken is niet gelukt.",
+    "undone": "De wijzigingen zijn ongedaan gemaakt.",
+    "unsaved_region": "Niet-opgeslagen wijzigingen"
+  },
+  "shell": {
+    "loading_console": "De console wordt geladen",
+    "skip_to_content": "Naar de hoofdinhoud",
+    "start_failed": "De console kon niet starten."
+  },
+  "table": {
+    "ascending": "oplopend",
+    "columns": "Kolommen",
+    "descending": "aflopend",
+    "rows_one": "{count} rij",
+    "rows_other": "{count} rijen",
+    "select_all": "Alles selecteren",
+    "select_row": "{name} selecteren",
+    "sorted": "Gesorteerd op {column}, {direction}"
+  },
+  "theme": {
+    "console_default": "Standaard van de console",
+    "dark": "Donker",
+    "light": "Licht",
+    "title": "Thema"
+  },
+  "time": {
+    "just_now": "Zojuist"
+  },
+  "ui_form": {
+    "save_failed": "Opslaan mislukt. Uw wijzigingen staan er nog.",
+    "saved": "Opgeslagen",
+    "saving": "Opslaan…",
+    "unsaved": "Niet-opgeslagen wijzigingen"
+  },
+  "user_menu": {
+    "label": "Account",
+    "sign_out": "Afmelden"
+  },
+  "ux35": {
+    "breadcrumb": "Kruimelpad",
+    "open_menu": "Menu openen",
+    "resize_sidebar": "Zijbalkbreedte aanpassen"
+  }
+}

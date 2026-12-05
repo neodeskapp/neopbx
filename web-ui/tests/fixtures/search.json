@@ -1,0 +1,14 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"title": "Erika Mustermann",
+				"sub": "Owner, extension 201",
+				"href": "/extensions/201",
+				"icon": "person"
+			}
+		],
+		"total": 1
+	}
+}

@@ -1,0 +1,37 @@
+[
+	{
+		"id": "phone",
+		"icon": "call_split",
+		"text": "Phone system",
+		"pages": [
+			{
+				"page": "home",
+				"href": "/",
+				"text": "Overview",
+				"group": "",
+				"core": true,
+				"keywords": "",
+				"external": false,
+				"icon": "home",
+				"bottom": true
+			},
+			{
+				"page": "calls",
+				"href": "/calls",
+				"text": "Call log",
+				"group": "",
+				"core": true,
+				"keywords": "",
+				"external": false,
+				"icon": "history",
+				"bottom": true
+			}
+		]
+	},
+	{
+		"id": "empty",
+		"icon": "settings",
+		"text": "Nothing here",
+		"pages": []
+	}
+]

@@ -1,0 +1,57 @@
+/**
+ * Sign out asks first; once the server has ended the session, this tab
+ * stops its watch, closes its socket, forgets the bell, tells the other
+ * tabs and goes to the sign-in page. A failed sign-out keeps everything.
+ */
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+const answer = { ok: true };
+vi.mock('#lib/ui/dialogs.svelte.ts', () => ({ confirm: vi.fn(async () => answer.ok) }));
+const toast = { error: vi.fn() };
+vi.mock('#lib/ui/toasts.svelte.ts', () => ({ toast }));
+const logout = vi.fn(async () => {});
+vi.mock('../../../src/lib/shell/api.ts', () => ({ logout }));
+const guard = { broadcastExpired: vi.fn(), stopGuard: vi.fn() };
+vi.mock('../../../src/lib/shell/session-guard.svelte.ts', () => guard);
+const live = { resetLiveEvents: vi.fn() };
+vi.mock('../../../src/lib/shell/live-events.svelte.ts', () => live);
+const bell = { resetNotifications: vi.fn() };
+vi.mock('../../../src/lib/shell/notifications.svelte.ts', () => bell);
+
+const { signOut } = await import('../../../src/lib/shell/sign-out.ts');
+
+describe('sign-out', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		answer.ok = true;
+		logout.mockImplementation(async () => {});
+		vi.stubGlobal('location', { ...window.location, assign: vi.fn() });
+	});
+
+	test('ends everything of this tab, tells the others and goes to sign-in', async () => {
+		await signOut();
+		expect(logout).toHaveBeenCalledOnce();
+		expect(guard.stopGuard).toHaveBeenCalledOnce();
+		expect(live.resetLiveEvents).toHaveBeenCalledOnce();
+		expect(bell.resetNotifications).toHaveBeenCalledOnce();
+		expect(guard.broadcastExpired).toHaveBeenCalledWith('logout');
+		expect(location.assign).toHaveBeenCalledWith('/login');
+	});
+
+	test('nothing happens when the question is answered no', async () => {
+		answer.ok = false;
+		await signOut();
+		expect(logout).not.toHaveBeenCalled();
+		expect(location.assign).not.toHaveBeenCalled();
+	});
+
+	test('a failed sign-out says so and keeps the session here', async () => {
+		logout.mockImplementation(async () => {
+			throw new Error('offline');
+		});
+		await signOut();
+		expect(toast.error).toHaveBeenCalledWith('errors.logout_failed');
+		expect(guard.stopGuard).not.toHaveBeenCalled();
+		expect(location.assign).not.toHaveBeenCalled();
+	});
+});

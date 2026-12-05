@@ -1,0 +1,29 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "n2",
+				"kind": "voicemail",
+				"icon": "email",
+				"title": "New voicemail from +49 30 5550100",
+				"detail": "38 seconds, left for extension 201",
+				"link": "/voicemail",
+				"read": false,
+				"created_at": "2026-12-05T09:41:12.000Z"
+			},
+			{
+				"id": "n1",
+				"kind": "missed_call",
+				"icon": "history",
+				"title": "Missed call from +49 30 5550199",
+				"detail": "",
+				"link": "/calls",
+				"read": true,
+				"created_at": "2026-12-05T08:02:55.000Z"
+			}
+		],
+		"total": 2,
+		"unread": 1
+	}
+}

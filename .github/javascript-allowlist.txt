@@ -10,3 +10,7 @@
 # A file of a built web app that the embedding test reads: a build of the
 # web app is JavaScript.
 neopbx-server/console/embedfs/testdata/tree/_x/b.js
+
+# The head of /console-boot.js: the server sends it to the browser as it is,
+# followed by the boot object, so it must be plain JavaScript.
+web-ui/boot/console-boot.js

@@ -1,0 +1,270 @@
+{
+  "accessibility": {
+    "choice_off": "Pois käytöstä",
+    "choice_on": "Käytössä",
+    "done": "Valmis",
+    "follow_system": "Järjestelmän mukaan",
+    "more_contrast": "Enemmän kontrastia",
+    "more_contrast_hint": "Voimakkaammat värit tekstille, viivoille ja säätimille. Windowsin kontrastiteema on aina etusijalla.",
+    "pause_live_updates": "Keskeytä reaaliaikaiset päivitykset",
+    "pause_live_updates_hint": "Luettelot ja sivut eivät lataa uusia tietoja itsestään. Päivitä lataa ne, kun haluat.",
+    "readable_font": "Luettava fontti",
+    "readable_font_hint": "Selkeä fontti ja hieman enemmän tilaa kirjainten ja sanojen välissä.",
+    "reduce_motion": "Vähennä liikettä",
+    "reduce_motion_hint": "Poistaa käytöstä siirtymät, animaatiot ja vaihtuvat diat.",
+    "save_failed": "Asetusta ei voitu tallentaa. Yritä uudelleen.",
+    "saved": "Tallennettu",
+    "single_key_shortcuts": "Poista yhden näppäimen pikanäppäimet käytöstä",
+    "single_key_shortcuts_hint": "Näppäin / ei enää avaa hakua. Ctrl+K avaa sen edelleen.",
+    "subtitle_account": "Oletuksena konsoli noudattaa järjestelmäsi asetuksia. Jokainen muutos tallennetaan heti tilillesi.",
+    "subtitle_browser": "Oletuksena konsoli noudattaa järjestelmäsi asetuksia. Jokainen muutos tallennetaan heti tähän selaimeen.",
+    "title": "Saavutettavuus",
+    "underline_links": "Alleviivaa linkit",
+    "underline_links_hint": "Tekee linkit näkyviksi ilman värejä."
+  },
+  "account": {
+    "title": "Oma tili"
+  },
+  "actions": {
+    "cancel": "Peruuta",
+    "confirm": "Vahvista",
+    "copy": "Kopioi",
+    "hide_value": "Piilota",
+    "ok": "OK",
+    "retry": "Yritä uudelleen",
+    "show_value": "Näytä"
+  },
+  "auth": {
+    "logout_confirm": "Haluatko varmasti kirjautua ulos?",
+    "session_end_warning_body": "Istuntosi päättyy klo {time}. Tallenna työsi nyt ja kirjaudu sitten uudelleen.",
+    "session_end_warning_title": "Istuntosi päättyy pian",
+    "session_idle_warning_body": "Sinut kirjataan ulos käyttämättömyyden vuoksi {{seconds}} sekunnin kuluttua.",
+    "session_idle_warning_title": "Istunto vanhenee pian",
+    "session_seconds_left": "{seconds} sekuntia jäljellä",
+    "session_stay_signed_in": "Pysy kirjautuneena"
+  },
+  "chart": {
+    "role": "kaavio",
+    "show_table": "Näytä luvut",
+    "table_label": "{label} taulukkona"
+  },
+  "chat": {
+    "my_presence": "Oma tila",
+    "presence_away": "Poissa",
+    "presence_busy": "Varattu",
+    "presence_offline": "Offline",
+    "presence_online": "Paikalla"
+  },
+  "common": {
+    "cancel": "Peruuta",
+    "close": "Sulje",
+    "copied": "Kopioitu leikepöydälle",
+    "copy_failed": "Kopiointi epäonnistui. Valitse teksti ja kopioi se itse.",
+    "copy_value": "Kopioi {value}",
+    "error": "Virhe",
+    "loading": "Ladataan...",
+    "none": "Ei mitään",
+    "off": "Pois",
+    "ok": "OK",
+    "on": "Päällä",
+    "opens_in_new_tab": "avautuu uuteen välilehteen",
+    "read_only_page": "Voit katsoa tätä sivua, mutta et muuttaa sitä.",
+    "refresh": "Päivitä",
+    "required_mark": "(pakollinen)",
+    "success": "Onnistui",
+    "warning": "Varoitus"
+  },
+  "errors": {
+    "error_details": "Virheen tiedot",
+    "forbidden_message": "Roolisi ei sisällä tätä sivua. Jos tarvitset sitä työssäsi, pyydä järjestelmänvalvojaa antamaan roolillesi pääsy.",
+    "forbidden_title": "Sinulla ei ole pääsyä tälle sivulle",
+    "go_home": "Siirry kojelautaan",
+    "go_sign_in": "Siirry kirjautumissivulle",
+    "invalid_response": "Palvelin lähetti vastauksen, jota konsoli ei odottanut.",
+    "language_change_failed": "Kielen vaihtaminen epäonnistui",
+    "logout_failed": "Uloskirjautuminen epäonnistui",
+    "network": "Palvelimeen ei saatu yhteyttä. Tarkista yhteys ja yritä uudelleen.",
+    "no_permission": "Sinulla ei ole oikeutta tähän. Pyydä ylläpitäjää.",
+    "not_found_message": "Tarkista, ettei osoitteessa ole kirjoitusvirhettä. Sivu on voitu myös siirtää tai poistaa.",
+    "not_found_title": "Sivua ei löytynyt",
+    "page_out_of_date": "Tämä sivu ei ole enää ajan tasalla. Lataa se uudelleen ja yritä uudelleen.",
+    "request_failed": "Pyyntö epäonnistui (HTTP {status})",
+    "server_error": "Palvelinvirhe",
+    "server_error_log": "Jos tämä toistuu, järjestelmänvalvoja löytää tiedot palvelimen lokista.",
+    "server_error_message": "Palvelin ei voinut suorittaa tätä pyyntöä loppuun. Yritä hetken kuluttua uudelleen.",
+    "server_error_title": "Palvelimella tapahtui virhe",
+    "signed_in_as": "Olet kirjautunut käyttäjänä {user} roolilla {role}.",
+    "try_again": "Yritä uudelleen"
+  },
+  "help": {
+    "panel": {
+      "close": "Sulje",
+      "console": "Konsolissa",
+      "link_accessibility": "Saavutettavuusseloste",
+      "link_docs": "Dokumentaatio",
+      "link_repo": "GitHub-repositorio",
+      "links": "Hyödyllisiä linkkejä",
+      "shortcuts": "Pikanäppäimet"
+    },
+    "shortcuts": {
+      "close": "Sulje valintaikkuna, valikko tai paneeli",
+      "move": "Siirry painikkeiden ja kenttien välillä",
+      "or": "tai",
+      "results": "Liiku hakutuloksissa ja avaa tulos",
+      "search": "Avaa haku"
+    }
+  },
+  "home": {
+    "empty": "Ei näytettävää. Tämä palvelin ei vielä tarjoa tätä.",
+    "title": "Kojelauta"
+  },
+  "impersonation": {
+    "banner": "Katsot NeoPBXiä käyttäjänä {username}.",
+    "banner_read_only": "Et voi muuttaa mitään.",
+    "extend": "Jatka {minutes} minuuttia",
+    "stop": "Lopeta",
+    "tab_title": "Näkymä: {username}",
+    "time_left": "{time} jäljellä"
+  },
+  "live": {
+    "last_updated": "Päivitetty viimeksi {time}",
+    "new_entries": "Uusia merkintöjä, näytä ne",
+    "new_entries_waiting": "Uusia merkintöjä tuli, kun reaaliaikaiset päivitykset ovat tauolla.",
+    "paused": "Reaaliaikaiset päivitykset on keskeytetty."
+  },
+  "meta": {
+    "direction": "ltr",
+    "lang": "fi",
+    "name": "Finnish",
+    "native_name": "Suomi"
+  },
+  "mobile_nav": {
+    "label": "Päänavigointi",
+    "more": "Lisää"
+  },
+  "nav": {
+    "fewer": "Näytä vähemmän",
+    "help": "Ohje",
+    "main": "Pää",
+    "more": "Näytä {count} lisää",
+    "settings": "Asetukset"
+  },
+  "notifications": {
+    "empty": "Ei näytettävää.",
+    "load_failed": "Ilmoituksia ei voitu ladata.",
+    "loading": "Ladataan ilmoituksia…",
+    "mark_all_read": "Merkitse kaikki luetuiksi",
+    "title": "Ilmoitukset",
+    "unread": "Lukematon"
+  },
+  "pagination": {
+    "label": "Sivut",
+    "next": "Seuraava sivu",
+    "page": "Sivu {page}",
+    "page_of": "Sivu {page}/{pages}",
+    "per_page": "Sivulla",
+    "previous": "Edellinen sivu",
+    "showing": "{start}–{end} / {total}"
+  },
+  "search": {
+    "action_accessibility": "Saavutettavuusasetukset",
+    "action_theme_dark": "Vaihda tummaan teemaan",
+    "action_theme_light": "Vaihda vaaleaan teemaan",
+    "clear_recent": "Tyhjennä viimeisimmät haut",
+    "count": "{count} tulosta",
+    "count_one": "1 tulos",
+    "group_actions": "Toiminnot",
+    "group_count_of": "{shown}/{total}",
+    "group_pages": "Sivut",
+    "group_recent": "Viimeisimmät haut",
+    "group_settings": "Asetukset",
+    "keys": "Nuolinäppäimet liikkuvat, Enter avaa, Esc sulkee.",
+    "no_results_for": "Mikään ei vastaa hakua ”{query}”. Kokeile vähempiä tai muita sanoja.",
+    "results": "Tulokset",
+    "title": "Haku"
+  },
+  "settings": {
+    "language": "Kieli",
+    "page": {
+      "discard_confirm": "Hylkää muutokset",
+      "discard_message": "Tämän sivun muutoksia ei ole vielä tallennettu.",
+      "discard_title": "Hylätäänkö tallentamattomat muutokset?",
+      "on_this_page": "Tällä sivulla",
+      "shown_when_off": "Näytetään, kun \"{switch}\" on pois päältä.",
+      "shown_when_on": "Näkyy, kun \"{switch}\" on päällä.",
+      "shown_when_only": "Näkyy vain valinnoilla: {choices}."
+    },
+    "tab_general": "Yleiset"
+  },
+  "settings_ui": {
+    "changed": "Muutettu, ei tallennettu",
+    "discard": "Hylkää",
+    "empty": "tyhjä",
+    "filter": "Suodata asetuksia",
+    "filter_n": "{count} asetusta täsmää.",
+    "filter_none": "Mikään ei täsmää hakuun \"{query}\". Kokeile vähemmän tai eri sanoja.",
+    "filter_one": "1 asetus täsmää.",
+    "gone_record": "{name} (ei enää olemassa)",
+    "list_empty": "Ei merkintöjä.",
+    "model_instant": "Muutokset tässä tulevat voimaan heti, vain sinulle.",
+    "n_changes": "{count} tallentamatonta muutosta",
+    "none": "ei mitään",
+    "not_saved": "Ei tallennettu:",
+    "off": "pois",
+    "on": "päällä",
+    "one_change": "1 tallentamaton muutos",
+    "open_source": "Avaa",
+    "remove": "Poista",
+    "save_changes": "Tallenna muutokset",
+    "save_failed": "Tallennus ei onnistunut.",
+    "saved_list": "Tallennettu: {list}.",
+    "saved_list_more": "Tallennettu: {list} ja {count} muuta.",
+    "sections": "Tämän sivun osiot",
+    "show_all_changes": "Näytä kaikki {count}",
+    "show_fewer": "Näytä vähemmän",
+    "summary": "Yhteenveto",
+    "undo": "Kumoa",
+    "undo_failed": "Kumoaminen ei onnistunut.",
+    "undone": "Muutokset on kumottu.",
+    "unsaved_region": "Tallentamattomat muutokset"
+  },
+  "shell": {
+    "loading_console": "Ladataan konsolia",
+    "skip_to_content": "Siirry pääsisältöön",
+    "start_failed": "Konsolia ei voitu käynnistää."
+  },
+  "table": {
+    "ascending": "nousevasti",
+    "columns": "Sarakkeet",
+    "descending": "laskevasti",
+    "rows_one": "{count} rivi",
+    "rows_other": "{count} riviä",
+    "select_all": "Valitse kaikki",
+    "select_row": "Valitse {name}",
+    "sorted": "Lajiteltu: {column}, {direction}"
+  },
+  "theme": {
+    "console_default": "Konsolin oletus",
+    "dark": "Tumma",
+    "light": "Vaalea",
+    "title": "Teema"
+  },
+  "time": {
+    "just_now": "Juuri nyt"
+  },
+  "ui_form": {
+    "save_failed": "Tallennus epäonnistui. Muutoksesi ovat yhä tallessa.",
+    "saved": "Tallennettu",
+    "saving": "Tallennetaan…",
+    "unsaved": "Tallentamattomia muutoksia"
+  },
+  "user_menu": {
+    "label": "Tili",
+    "sign_out": "Kirjaudu ulos"
+  },
+  "ux35": {
+    "breadcrumb": "Murupolku",
+    "open_menu": "Avaa valikko",
+    "resize_sidebar": "Muuta sivupalkin leveyttä"
+  }
+}

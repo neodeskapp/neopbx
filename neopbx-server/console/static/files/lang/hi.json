@@ -1,0 +1,270 @@
+{
+  "accessibility": {
+    "choice_off": "बंद",
+    "choice_on": "चालू",
+    "done": "पूर्ण",
+    "follow_system": "सिस्टम के अनुसार",
+    "more_contrast": "अधिक कंट्रास्ट",
+    "more_contrast_hint": "टेक्स्ट, रेखाओं और कंट्रोल के लिए गहरे रंग। Windows की कंट्रास्ट थीम को हमेशा प्राथमिकता मिलती है।",
+    "pause_live_updates": "लाइव अपडेट रोकें",
+    "pause_live_updates_hint": "सूचियाँ और पेज अपने आप नया डेटा लोड नहीं करते। जब चाहें, रीफ़्रेश करें से लोड करें।",
+    "readable_font": "पढ़ने योग्य फ़ॉन्ट",
+    "readable_font_hint": "एक सादा फ़ॉन्ट, अक्षरों और शब्दों के बीच थोड़ी ज़्यादा जगह के साथ।",
+    "reduce_motion": "मोशन घटाएं",
+    "reduce_motion_hint": "ट्रांज़िशन, एनिमेशन और बदलती स्लाइडें बंद करता है।",
+    "save_failed": "सेटिंग सहेजी नहीं जा सकी। फिर से कोशिश करें।",
+    "saved": "सहेजा गया",
+    "single_key_shortcuts": "एक कुंजी वाले शॉर्टकट बंद करें",
+    "single_key_shortcuts_hint": "/ कुंजी अब खोज नहीं खोलेगी। Ctrl+K से खोज अब भी खुलती है।",
+    "subtitle_account": "डिफ़ॉल्ट रूप से कंसोल आपके सिस्टम की सेटिंग्स का पालन करता है। हर बदलाव तुरंत आपके खाते में सहेजा जाता है।",
+    "subtitle_browser": "डिफ़ॉल्ट रूप से कंसोल आपके सिस्टम की सेटिंग्स का पालन करता है। हर बदलाव तुरंत इस ब्राउज़र में सहेजा जाता है।",
+    "title": "पहुंच योग्यता",
+    "underline_links": "लिंकों को रेखांकित करें",
+    "underline_links_hint": "रंग पर निर्भर हुए बिना लिंक को दृश्यमान बनाता है।"
+  },
+  "account": {
+    "title": "आपका खाता"
+  },
+  "actions": {
+    "cancel": "रद्द करना",
+    "confirm": "पुष्टि करना",
+    "copy": "कॉपी करें",
+    "hide_value": "छिपाएँ",
+    "ok": "OK",
+    "retry": "पुनः प्रयास",
+    "show_value": "दिखाएँ"
+  },
+  "auth": {
+    "logout_confirm": "क्या आप लॉग आउट करना चाहते हैं?",
+    "session_end_warning_body": "आपका सत्र {time} पर समाप्त होगा। अभी अपना काम सहेजें, फिर दोबारा साइन इन करें।",
+    "session_end_warning_title": "आपका सत्र जल्द समाप्त होगा",
+    "session_idle_warning_body": "निष्क्रियता के कारण {{seconds}} सेकंड में आपको साइन आउट किया जाएगा।",
+    "session_idle_warning_title": "सत्र जल्द समाप्त होगा",
+    "session_seconds_left": "{seconds} सेकंड बाकी",
+    "session_stay_signed_in": "साइन इन रहें"
+  },
+  "chart": {
+    "role": "चार्ट",
+    "show_table": "संख्याएँ दिखाएँ",
+    "table_label": "{label} तालिका के रूप में"
+  },
+  "chat": {
+    "my_presence": "मेरी स्थिति",
+    "presence_away": "दूर",
+    "presence_busy": "व्यस्त",
+    "presence_offline": "ऑफ़लाइन",
+    "presence_online": "ऑनलाइन"
+  },
+  "common": {
+    "cancel": "रद्द करना",
+    "close": "बंद करना",
+    "copied": "क्लिपबोर्ड पर कॉपी किया गया",
+    "copy_failed": "कॉपी नहीं हो सका। टेक्स्ट चुनें और खुद कॉपी करें।",
+    "copy_value": "{value} कॉपी करें",
+    "error": "त्रुटि",
+    "loading": "लोड हो रहा है...",
+    "none": "कोई नहीं",
+    "off": "बंद",
+    "ok": "ठीक है",
+    "on": "चालू",
+    "opens_in_new_tab": "नए टैब में खुलता है",
+    "read_only_page": "आप यह पेज देख सकते हैं, पर इसे बदल नहीं सकते।",
+    "refresh": "रीफ़्रेश करें",
+    "required_mark": "(आवश्यक)",
+    "success": "सफल",
+    "warning": "चेतावनी"
+  },
+  "errors": {
+    "error_details": "त्रुटि का विवरण",
+    "forbidden_message": "आपकी भूमिका में यह पेज शामिल नहीं है। अगर आपको काम के लिए इसकी ज़रूरत है, तो किसी व्यवस्थापक से अपनी भूमिका को पहुँच देने के लिए कहें।",
+    "forbidden_title": "आपके पास इस पेज की पहुँच नहीं है",
+    "go_home": "डैशबोर्ड पर जाएँ",
+    "go_sign_in": "साइन-इन पेज पर जाएँ",
+    "invalid_response": "सर्वर ने ऐसा उत्तर भेजा जिसकी कंसोल को उम्मीद नहीं थी।",
+    "language_change_failed": "भाषा बदलने में विफल",
+    "logout_failed": "लॉगआउट विफल",
+    "network": "सर्वर तक नहीं पहुँच सके। अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
+    "no_permission": "आपको यह करने की अनुमति नहीं है। किसी व्यवस्थापक से पूछें।",
+    "not_found_message": "जाँचें कि पते में टाइपिंग की गलती तो नहीं है। हो सकता है पेज हटा दिया गया हो या कहीं और ले जाया गया हो।",
+    "not_found_title": "पेज नहीं मिला",
+    "page_out_of_date": "यह पेज पुराना हो गया है। इसे फिर से लोड करें और दोबारा कोशिश करें।",
+    "request_failed": "अनुरोध विफल रहा (HTTP {status})",
+    "server_error": "सर्वर त्रुटि",
+    "server_error_log": "अगर ऐसा बार-बार होता है, तो व्यवस्थापक सर्वर लॉग में विवरण देख सकता है।",
+    "server_error_message": "सर्वर यह अनुरोध पूरा नहीं कर सका। थोड़ी देर बाद फिर से कोशिश करें।",
+    "server_error_title": "सर्वर पर कुछ गड़बड़ हो गई",
+    "signed_in_as": "आप {user} के रूप में {role} भूमिका के साथ साइन इन हैं।",
+    "try_again": "फिर से कोशिश करें"
+  },
+  "help": {
+    "panel": {
+      "close": "बंद करें",
+      "console": "कंसोल में",
+      "link_accessibility": "सुलभता वक्तव्य",
+      "link_docs": "दस्तावेज़",
+      "link_repo": "GitHub रिपॉज़िटरी",
+      "links": "उपयोगी लिंक",
+      "shortcuts": "कीबोर्ड शॉर्टकट"
+    },
+    "shortcuts": {
+      "close": "डायलॉग, मेनू या पैनल बंद करें",
+      "move": "बटनों और फ़ील्ड के बीच जाएँ",
+      "or": "or",
+      "results": "खोज परिणामों में आगे-पीछे जाएँ और एक खोलें",
+      "search": "खोज खोलें"
+    }
+  },
+  "home": {
+    "empty": "दिखाने के लिए कुछ नहीं। यह सर्वर अभी यह नहीं देता।",
+    "title": "डैशबोर्ड"
+  },
+  "impersonation": {
+    "banner": "आप NeoPBX को {username} के रूप में देख रहे हैं।",
+    "banner_read_only": "आप कुछ नहीं बदल सकते।",
+    "extend": "{minutes} मिनट बढ़ाएँ",
+    "stop": "रोकें",
+    "tab_title": "{username} के रूप में देख रहे हैं",
+    "time_left": "{time} बाकी"
+  },
+  "live": {
+    "last_updated": "पिछला अपडेट {time}",
+    "new_entries": "नई प्रविष्टियाँ, उन्हें दिखाएँ",
+    "new_entries_waiting": "लाइव अपडेट रुके रहने के दौरान नई प्रविष्टियाँ आईं।",
+    "paused": "लाइव अपडेट रुके हुए हैं।"
+  },
+  "meta": {
+    "direction": "ltr",
+    "lang": "hi",
+    "name": "Hindi",
+    "native_name": "हिन्दी"
+  },
+  "mobile_nav": {
+    "label": "मुख्य नेविगेशन",
+    "more": "अधिक"
+  },
+  "nav": {
+    "fewer": "कम दिखाएँ",
+    "help": "सहायता",
+    "main": "मुख्य",
+    "more": "{count} और दिखाएँ",
+    "settings": "सेटिंग्स"
+  },
+  "notifications": {
+    "empty": "दिखाने के लिए कुछ नहीं है।",
+    "load_failed": "सूचनाएं लोड नहीं हो सकीं।",
+    "loading": "सूचनाएं लोड हो रही हैं…",
+    "mark_all_read": "सभी को पढ़ा हुआ चिह्नित करें",
+    "title": "सूचनाएं",
+    "unread": "अपठित"
+  },
+  "pagination": {
+    "label": "पृष्ठ",
+    "next": "अगला पृष्ठ",
+    "page": "पृष्ठ {page}",
+    "page_of": "पृष्ठ {page} / {pages}",
+    "per_page": "प्रति पृष्ठ",
+    "previous": "पिछला पृष्ठ",
+    "showing": "{total} में से {start}–{end}"
+  },
+  "search": {
+    "action_accessibility": "सुलभता विकल्प",
+    "action_theme_dark": "गहरी थीम पर जाएँ",
+    "action_theme_light": "हल्की थीम पर जाएँ",
+    "clear_recent": "हाल की खोजें मिटाएँ",
+    "count": "{count} परिणाम",
+    "count_one": "1 परिणाम",
+    "group_actions": "कार्य",
+    "group_count_of": "{total} में से {shown}",
+    "group_pages": "पेज",
+    "group_recent": "हाल की खोजें",
+    "group_settings": "सेटिंग",
+    "keys": "एरो कुंजियाँ चलने के लिए, Enter खोलने के लिए, Esc बंद करने के लिए।",
+    "no_results_for": "“{query}” से कुछ नहीं मिला। कम या दूसरे शब्द आज़माएँ।",
+    "results": "परिणाम",
+    "title": "खोजें"
+  },
+  "settings": {
+    "language": "भाषा",
+    "page": {
+      "discard_confirm": "बदलाव छोड़ें",
+      "discard_message": "इस पेज के बदलाव अभी सहेजे नहीं गए हैं।",
+      "discard_title": "बिना सहेजे बदलाव छोड़ दें?",
+      "on_this_page": "इस पेज पर",
+      "shown_when_off": "तब दिखता है जब \"{switch}\" बंद हो।",
+      "shown_when_on": "\"{switch}\" चालू होने पर दिखता है।",
+      "shown_when_only": "केवल इनके लिए दिखता है: {choices}।"
+    },
+    "tab_general": "सामान्य"
+  },
+  "settings_ui": {
+    "changed": "बदला गया, सहेजा नहीं",
+    "discard": "छोड़ें",
+    "empty": "खाली",
+    "filter": "सेटिंग्स फ़िल्टर करें",
+    "filter_n": "मेल खाती सेटिंग्स: {count}।",
+    "filter_none": "\"{query}\" से कुछ मेल नहीं खाता। कम या दूसरे शब्द आज़माएँ।",
+    "filter_one": "1 सेटिंग मेल खाती है।",
+    "gone_record": "{name} (अब मौजूद नहीं)",
+    "list_empty": "कोई प्रविष्टि नहीं।",
+    "model_instant": "यहाँ के बदलाव तुरंत लागू होते हैं, केवल आपके लिए।",
+    "n_changes": "बिना सहेजे बदलाव: {count}",
+    "none": "कोई नहीं",
+    "not_saved": "सहेजा नहीं:",
+    "off": "बंद",
+    "on": "चालू",
+    "one_change": "1 बिना सहेजा बदलाव",
+    "open_source": "खोलें",
+    "remove": "हटाएँ",
+    "save_changes": "बदलाव सहेजें",
+    "save_failed": "सहेजना नहीं हो पाया।",
+    "saved_list": "सहेजा गया: {list}।",
+    "saved_list_more": "सहेजा गया: {list} और {count} और।",
+    "sections": "इस पेज के भाग",
+    "show_all_changes": "सभी {count} दिखाएँ",
+    "show_fewer": "कम दिखाएँ",
+    "summary": "सारांश",
+    "undo": "पूर्ववत करें",
+    "undo_failed": "पूर्ववत नहीं हो पाया।",
+    "undone": "बदलाव पूर्ववत कर दिए गए।",
+    "unsaved_region": "बिना सहेजे बदलाव"
+  },
+  "shell": {
+    "loading_console": "कंसोल लोड हो रहा है",
+    "skip_to_content": "मुख्य सामग्री पर जाएँ",
+    "start_failed": "कंसोल शुरू नहीं हो सका।"
+  },
+  "table": {
+    "ascending": "आरोही",
+    "columns": "कॉलम",
+    "descending": "अवरोही",
+    "rows_one": "{count} पंक्ति",
+    "rows_other": "{count} पंक्तियाँ",
+    "select_all": "सभी चुनें",
+    "select_row": "{name} चुनें",
+    "sorted": "{column} के अनुसार क्रमबद्ध, {direction}"
+  },
+  "theme": {
+    "console_default": "कंसोल डिफ़ॉल्ट",
+    "dark": "गहरा",
+    "light": "हल्का",
+    "title": "थीम"
+  },
+  "time": {
+    "just_now": "अभी-अभी"
+  },
+  "ui_form": {
+    "save_failed": "सहेजा नहीं जा सका। आपके बदलाव अभी भी यहाँ हैं।",
+    "saved": "सहेजा गया",
+    "saving": "सहेजा जा रहा है…",
+    "unsaved": "बिना सहेजे बदलाव"
+  },
+  "user_menu": {
+    "label": "खाता",
+    "sign_out": "साइन आउट करें"
+  },
+  "ux35": {
+    "breadcrumb": "ब्रेडक्रंब",
+    "open_menu": "मेनू खोलें",
+    "resize_sidebar": "साइडबार की चौड़ाई बदलें"
+  }
+}

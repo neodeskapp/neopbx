@@ -1,0 +1,270 @@
+{
+  "accessibility": {
+    "choice_off": "Fra",
+    "choice_on": "Til",
+    "done": "Færdig",
+    "follow_system": "Følg systemet",
+    "more_contrast": "Mere kontrast",
+    "more_contrast_hint": "Kraftigere farver til tekst, linjer og kontroller. Et kontrasttema i Windows har altid forrang.",
+    "pause_live_updates": "Sæt liveopdateringer på pause",
+    "pause_live_updates_hint": "Lister og sider henter ikke nye data af sig selv. Opdater henter dem, når du vil.",
+    "readable_font": "Læsbar skrifttype",
+    "readable_font_hint": "En enkel skrifttype med lidt mere luft mellem bogstaver og ord.",
+    "reduce_motion": "Reducer bevægelse",
+    "reduce_motion_hint": "Slår overgange, animationer og skiftende dias fra.",
+    "save_failed": "Indstillingen kunne ikke gemmes. Prøv igen.",
+    "saved": "Gemt",
+    "single_key_shortcuts": "Slå genveje med én tast fra",
+    "single_key_shortcuts_hint": "Tasten / åbner ikke længere søgning. Ctrl+K gør det stadig.",
+    "subtitle_account": "Som standard følger konsollen dit systems indstillinger. Hver ændring gemmes med det samme på din konto.",
+    "subtitle_browser": "Som standard følger konsollen dit systems indstillinger. Hver ændring gemmes med det samme i denne browser.",
+    "title": "Tilgængelighed",
+    "underline_links": "Understreg links",
+    "underline_links_hint": "Gør links synlige uden at være afhængig af farve."
+  },
+  "account": {
+    "title": "Din konto"
+  },
+  "actions": {
+    "cancel": "Annuller",
+    "confirm": "Bekræft",
+    "copy": "Kopiér",
+    "hide_value": "Skjul",
+    "ok": "OK",
+    "retry": "Prøv igen",
+    "show_value": "Vis"
+  },
+  "auth": {
+    "logout_confirm": "Er du sikker på, at du vil logge ud?",
+    "session_end_warning_body": "Din session slutter kl. {time}. Gem dit arbejde nu, og log derefter ind igen.",
+    "session_end_warning_title": "Din session slutter snart",
+    "session_idle_warning_body": "Du logges ud på grund af inaktivitet om {{seconds}} sekunder.",
+    "session_idle_warning_title": "Session udløber snart",
+    "session_seconds_left": "{seconds} sekunder tilbage",
+    "session_stay_signed_in": "Forbliv logget ind"
+  },
+  "chart": {
+    "role": "diagram",
+    "show_table": "Vis tallene",
+    "table_label": "{label} som tabel"
+  },
+  "chat": {
+    "my_presence": "Min status",
+    "presence_away": "Væk",
+    "presence_busy": "Optaget",
+    "presence_offline": "Offline",
+    "presence_online": "Online"
+  },
+  "common": {
+    "cancel": "Annuller",
+    "close": "Luk",
+    "copied": "Kopieret til udklipsholder",
+    "copy_failed": "Kunne ikke kopiere. Markér teksten, og kopiér den selv.",
+    "copy_value": "Kopiér {value}",
+    "error": "Fejl",
+    "loading": "Indlæser...",
+    "none": "Ingen",
+    "off": "Fra",
+    "ok": "OK",
+    "on": "Til",
+    "opens_in_new_tab": "åbner i en ny fane",
+    "read_only_page": "Du kan se denne side, men ikke ændre den.",
+    "refresh": "Opdater",
+    "required_mark": "(påkrævet)",
+    "success": "Succes",
+    "warning": "Advarsel"
+  },
+  "errors": {
+    "error_details": "Fejldetaljer",
+    "forbidden_message": "Din rolle giver ikke adgang til denne side. Hvis du har brug for den i dit arbejde, så bed en administrator om at give din rolle adgang.",
+    "forbidden_title": "Du har ikke adgang til denne side",
+    "go_home": "Gå til oversigten",
+    "go_sign_in": "Gå til login-siden",
+    "invalid_response": "Serveren sendte et svar, som konsollen ikke forventede.",
+    "language_change_failed": "Kunne ikke ændre sprog",
+    "logout_failed": "Log ud mislykkedes",
+    "network": "Serveren kunne ikke nås. Tjek din forbindelse, og prøv igen.",
+    "no_permission": "Du har ikke tilladelse til dette. Spørg en administrator.",
+    "not_found_message": "Kontrollér adressen for stavefejl. Siden kan også være flyttet eller fjernet.",
+    "not_found_title": "Siden blev ikke fundet",
+    "page_out_of_date": "Siden er forældet. Genindlæs den, og prøv igen.",
+    "request_failed": "Anmodningen mislykkedes (HTTP {status})",
+    "server_error": "Serverfejl",
+    "server_error_log": "Hvis det bliver ved, kan en administrator finde detaljerne i serverloggen.",
+    "server_error_message": "Serveren kunne ikke gennemføre denne forespørgsel. Prøv igen om lidt.",
+    "server_error_title": "Der opstod en fejl på serveren",
+    "signed_in_as": "Du er logget ind som {user} med rollen {role}.",
+    "try_again": "Prøv igen"
+  },
+  "help": {
+    "panel": {
+      "close": "Luk",
+      "console": "I konsollen",
+      "link_accessibility": "Tilgængelighedserklæring",
+      "link_docs": "Dokumentation",
+      "link_repo": "GitHub-repository",
+      "links": "Nyttige links",
+      "shortcuts": "Tastaturgenveje"
+    },
+    "shortcuts": {
+      "close": "Luk en dialog, menu eller et panel",
+      "move": "Gå mellem knapper og felter",
+      "or": "eller",
+      "results": "Gå gennem søgeresultaterne, og åbn et",
+      "search": "Åbn søgningen"
+    }
+  },
+  "home": {
+    "empty": "Intet at vise. Denne server tilbyder det ikke endnu.",
+    "title": "Oversigt"
+  },
+  "impersonation": {
+    "banner": "Du ser NeoPBX som {username}.",
+    "banner_read_only": "Du kan ikke ændre noget.",
+    "extend": "Forlæng {minutes} minutter",
+    "stop": "Stop",
+    "tab_title": "Ser som {username}",
+    "time_left": "{time} tilbage"
+  },
+  "live": {
+    "last_updated": "Senest opdateret {time}",
+    "new_entries": "Nye poster, vis dem",
+    "new_entries_waiting": "Der er kommet nye poster, mens liveopdateringer er sat på pause.",
+    "paused": "Liveopdateringer er sat på pause."
+  },
+  "meta": {
+    "direction": "ltr",
+    "lang": "da",
+    "name": "Danish",
+    "native_name": "Dansk"
+  },
+  "mobile_nav": {
+    "label": "Hovednavigation",
+    "more": "Mere"
+  },
+  "nav": {
+    "fewer": "Vis færre",
+    "help": "Hjælp",
+    "main": "Hoved",
+    "more": "Vis {count} mere",
+    "settings": "Indstillinger"
+  },
+  "notifications": {
+    "empty": "Intet at vise.",
+    "load_failed": "Meddelelserne kunne ikke indlæses.",
+    "loading": "Indlæser meddelelser…",
+    "mark_all_read": "Marker alt som læst",
+    "title": "Meddelelser",
+    "unread": "Ulæst"
+  },
+  "pagination": {
+    "label": "Sider",
+    "next": "Næste side",
+    "page": "Side {page}",
+    "page_of": "Side {page} af {pages}",
+    "per_page": "Pr. side",
+    "previous": "Forrige side",
+    "showing": "Viser {start}–{end} af {total}"
+  },
+  "search": {
+    "action_accessibility": "Tilgængelighedsindstillinger",
+    "action_theme_dark": "Skift til det mørke tema",
+    "action_theme_light": "Skift til det lyse tema",
+    "clear_recent": "Ryd seneste søgninger",
+    "count": "{count} resultater",
+    "count_one": "1 resultat",
+    "group_actions": "Handlinger",
+    "group_count_of": "{shown} af {total}",
+    "group_pages": "Sider",
+    "group_recent": "Seneste søgninger",
+    "group_settings": "Indstillinger",
+    "keys": "Piletaster flytter, Enter åbner, Esc lukker.",
+    "no_results_for": "Intet passer til “{query}”. Prøv færre eller andre ord.",
+    "results": "Resultater",
+    "title": "Søg"
+  },
+  "settings": {
+    "language": "Sprog",
+    "page": {
+      "discard_confirm": "Kassér ændringer",
+      "discard_message": "Ændringerne på denne side er ikke gemt endnu.",
+      "discard_title": "Kassér ændringer, der ikke er gemt?",
+      "on_this_page": "På denne side",
+      "shown_when_off": "Vises, når \"{switch}\" er slået fra.",
+      "shown_when_on": "Vises, når \"{switch}\" er slået til.",
+      "shown_when_only": "Vises kun for: {choices}."
+    },
+    "tab_general": "Generelt"
+  },
+  "settings_ui": {
+    "changed": "Ændret, ikke gemt",
+    "discard": "Kassér",
+    "empty": "tom",
+    "filter": "Filtrer indstillinger",
+    "filter_n": "{count} indstillinger passer.",
+    "filter_none": "Intet passer med \"{query}\". Prøv færre eller andre ord.",
+    "filter_one": "1 indstilling passer.",
+    "gone_record": "{name} (findes ikke længere)",
+    "list_empty": "Ingen poster.",
+    "model_instant": "Ændringer her gælder med det samme og kun for dig.",
+    "n_changes": "{count} ugemte ændringer",
+    "none": "ingen",
+    "not_saved": "Ikke gemt:",
+    "off": "fra",
+    "on": "til",
+    "one_change": "1 ugemt ændring",
+    "open_source": "Åbn",
+    "remove": "Fjern",
+    "save_changes": "Gem ændringer",
+    "save_failed": "Det lykkedes ikke at gemme.",
+    "saved_list": "Gemt: {list}.",
+    "saved_list_more": "Gemt: {list} og {count} mere.",
+    "sections": "Afsnit på denne side",
+    "show_all_changes": "Vis alle {count}",
+    "show_fewer": "Vis færre",
+    "summary": "Oversigt",
+    "undo": "Fortryd",
+    "undo_failed": "Det lykkedes ikke at fortryde.",
+    "undone": "Ændringerne er fortrudt.",
+    "unsaved_region": "Ugemte ændringer"
+  },
+  "shell": {
+    "loading_console": "Indlæser konsollen",
+    "skip_to_content": "Gå til hovedindholdet",
+    "start_failed": "Konsollen kunne ikke starte."
+  },
+  "table": {
+    "ascending": "stigende",
+    "columns": "Kolonner",
+    "descending": "faldende",
+    "rows_one": "{count} række",
+    "rows_other": "{count} rækker",
+    "select_all": "Vælg alle",
+    "select_row": "Vælg {name}",
+    "sorted": "Sorteret efter {column}, {direction}"
+  },
+  "theme": {
+    "console_default": "Konsollens standard",
+    "dark": "Mørk",
+    "light": "Lys",
+    "title": "Tema"
+  },
+  "time": {
+    "just_now": "Lige nu"
+  },
+  "ui_form": {
+    "save_failed": "Kunne ikke gemme. Dine ændringer er der stadig.",
+    "saved": "Gemt",
+    "saving": "Gemmer…",
+    "unsaved": "Ændringer er ikke gemt"
+  },
+  "user_menu": {
+    "label": "Konto",
+    "sign_out": "Log ud"
+  },
+  "ux35": {
+    "breadcrumb": "Brødkrummer",
+    "open_menu": "Åbn menu",
+    "resize_sidebar": "Tilpas sidepanelbredde"
+  }
+}
