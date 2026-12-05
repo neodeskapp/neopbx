@@ -219,11 +219,35 @@ func TestCalleeWithoutRegisteredDevice(t *testing.T) {
 	s.b2.SetOnline(false)
 	s.a1.Dial("202")
 	s.settle()
-	if s.ast.Did("originate") {
-		t.Errorf("engine dialled an offline device: %v", s.ast.Actions())
-	}
 	rec := s.call("c1")
 	if rec.Outcome != OutcomeUnavailable || rec.Cause != asterisk.CauseSubscriberAbsent {
+		t.Errorf("record %+v", rec)
+	}
+	if len(rec.Legs) != 1 {
+		t.Errorf("the record lists devices that were not registered: %+v", rec.Legs)
+	}
+	s.assertClean()
+}
+
+// Asterisk reports a device that just registered as offline until it
+// answered the first OPTIONS, but dials it all the same: the engine rings
+// it (#125).
+func TestADeviceAsteriskReportsOfflineStillRings(t *testing.T) {
+	s := newTwoUsers(t, fake.Behaviour{Unqualified: true, AnswerAfter: time.Second}, fake.Behaviour{})
+	s.b2.SetOnline(false)
+	s.a1.Dial("202")
+	s.settle()
+	if !s.b1.Ringing() {
+		t.Fatalf("b1 does not ring: %v", s.ast.Actions())
+	}
+	s.advance(time.Second)
+	if !s.a1.TalksTo(s.b1) {
+		t.Fatal("caller does not talk to b1")
+	}
+	s.a1.HangUp()
+	s.settle()
+	rec := s.call("c1")
+	if rec.Outcome != OutcomeAnswered || len(rec.Legs) != 2 {
 		t.Errorf("record %+v", rec)
 	}
 	s.assertClean()

@@ -216,8 +216,11 @@ How a phase 0 call goes:
    the dialled number in the directory.
 2. Unknown number: the caller is hung up with cause 1 (unallocated), outcome `unknown_number`. Own
    extension: cause 17 (busy), outcome `self_call`.
-3. `RingUser` asks Asterisk which of the callee's devices are online and dials them all. The caller
-   gets ringing. No device online: cause 20, outcome `unavailable`.
+3. `RingUser` dials every device of the callee whose endpoint Asterisk knows. A device Asterisk
+   reports offline is dialled too, because Asterisk 24 reports a device that just registered as
+   offline until it answered the first OPTIONS, and dials it all the same; a device with no
+   registration fails the dial at once and is left out of the record. The caller gets ringing. No
+   device that can be dialled: cause 20, outcome `unavailable`.
 4. The first device to answer wins. The others are hung up with cause 26 (answered elsewhere). The
    engine makes the call's mixing bridge and adds the answering device, then answers the caller and
    adds it, and the call enters `Talk`. The caller is answered only once someone is in the bridge,

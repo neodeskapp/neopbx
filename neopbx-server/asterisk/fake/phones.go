@@ -28,6 +28,10 @@ type Behaviour struct {
 	// DTMF is sent DTMFAfter after the call is up.
 	DTMF      string
 	DTMFAfter time.Duration
+	// Unqualified keeps the phone's endpoint offline while the phone is
+	// registered and can be dialled, as Asterisk reports a new
+	// registration until the first OPTIONS to it is answered.
+	Unqualified bool
 }
 
 // Phone is a SIP phone registered at an endpoint of the fake.
@@ -76,7 +80,7 @@ func (p *Phone) endpoint() string { return "PJSIP/" + p.resource }
 
 func (p *Phone) endpointLocked() asterisk.Endpoint {
 	e := asterisk.Endpoint{Tech: "PJSIP", Resource: p.resource, State: asterisk.EndpointOffline}
-	if p.online {
+	if p.online && !p.behaviour.Unqualified {
 		e.State = asterisk.EndpointOnline
 	}
 	e.Channels = append(e.Channels, p.channels...)

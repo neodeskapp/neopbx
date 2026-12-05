@@ -398,6 +398,19 @@ func (c *Call) Dial(dev Device, timeout time.Duration) (*Leg, error) {
 	return l, nil
 }
 
+// dropLeg removes a leg that Dial made and that never got a channel. It
+// must be the call's newest leg.
+func (c *Call) dropLeg(l *Leg) {
+	n := len(c.legs)
+	if n == 0 || c.legs[n-1] != l || !l.Destroyed {
+		return
+	}
+	c.legs = c.legs[:n-1]
+	c.rec.Legs = c.rec.Legs[:n-1]
+	delete(c.e.legs, l.Channel)
+	c.dirty = true
+}
+
 // Hangup hangs a leg up with a cause and records result as the leg's
 // result unless it has one. Once Asterisk took the request the leg counts
 // as gone. A leg that is gone is left alone.
