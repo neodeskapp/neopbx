@@ -2341,9 +2341,14 @@
   {
    "key": "say.date.the",
    "group": "say",
-   "about": "Before the day of a date after a weekday: am Montag, dem fünften.",
+   "about": "Before the day of a date: on Monday, the fifth; am Montag, dem fünften."
+  },
+  {
+   "key": "say.date.of",
+   "group": "say",
+   "about": "Between the day and the month: the fifth of December.",
    "languages": [
-    "de"
+    "en"
    ]
   },
   {
@@ -2424,7 +2429,7 @@
   {
    "key": "say.and",
    "group": "say",
-   "about": "Between the last two parts of a duration."
+   "about": "Between the last two parts of a duration; in English also after hundreds and thousands: one hundred and five."
   }
  ]
 }

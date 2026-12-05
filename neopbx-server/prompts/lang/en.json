@@ -355,6 +355,8 @@
  "say.date.today": "today",
  "say.date.yesterday": "yesterday",
  "say.date.on": "on",
+ "say.date.the": "the",
+ "say.date.of": "of",
  "say.time.oclock": "o'clock",
  "say.time.oh": "oh",
  "say.time.am": "a.m.",

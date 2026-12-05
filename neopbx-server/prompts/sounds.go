@@ -58,14 +58,11 @@ func split(text string) []segment {
 	return out
 }
 
-// cleanPiece trims spaces and the punctuation a piece starts with.
+// cleanPiece trims spaces and the punctuation a piece starts with; a piece
+// of punctuation alone is empty.
 func cleanPiece(s string) string {
 	s = strings.TrimSpace(s)
-	s = strings.TrimLeftFunc(s, func(r rune) bool { return r == ',' || r == ';' || r == ':' || unicode.IsSpace(r) })
-	if s == "." || s == "," || s == ":" {
-		return ""
-	}
-	return strings.TrimSpace(s)
+	return strings.TrimLeftFunc(s, func(r rune) bool { return r == ',' || r == ';' || r == ':' || r == '.' || unicode.IsSpace(r) })
 }
 
 // Sounds lists the sound files of lang, in catalogue order. Tones are

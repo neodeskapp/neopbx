@@ -5,10 +5,9 @@ import (
 	"time"
 )
 
-// English speaks English: "two thousand three hundred forty-five",
-// "on Monday, December fifth", "two thirty p.m.", "two minutes and five
-// seconds". Numbers leave out "and" after the hundreds, as American
-// English does, to match the voice.
+// English speaks British English, to match the voice: "two thousand three
+// hundred and forty-five", "on Monday, the fifth of December", "two thirty
+// p.m.", "two minutes and five seconds".
 type English struct{}
 
 // Language is "en".
@@ -25,6 +24,9 @@ func (e English) Number(n int64, _ Gender) ([]string, error) {
 	return e.number(n), nil
 }
 
+// number says n > 0. "and" comes before the last part under a hundred
+// when something bigger came first: one hundred and five, two thousand and
+// twenty-six, one million and one.
 func (e English) number(n int64) []string {
 	var out []string
 	if n >= 1_000_000 {
@@ -42,6 +44,9 @@ func (e English) number(n int64) []string {
 		n %= 100
 	}
 	if n > 0 {
+		if len(out) > 0 {
+			out = append(out, "say.and")
+		}
 		out = append(out, numberKey(n))
 	}
 	return out
@@ -54,7 +59,8 @@ func (English) Digits(s string) ([]string, error) { return digits(s) }
 func (English) Key(k string) ([]string, error) { return key(k) }
 
 // Date says "today", "yesterday", "on Monday" within the last week, else
-// "on Monday, December fifth", with the year when it is not this year.
+// "on Monday, the fifth of December", with the year when it is not this
+// year.
 func (e English) Date(t, now time.Time) []string {
 	days := daysBetween(t, now)
 	switch {
@@ -65,7 +71,7 @@ func (e English) Date(t, now time.Time) []string {
 	case days > 1 && days < 7:
 		return []string{"say.date.on", weekdayKeys[t.Weekday()]}
 	}
-	out := []string{"say.date.on", weekdayKeys[t.Weekday()], monthKey(t.Month()), "say.ordinal." + strconv.Itoa(t.Day())}
+	out := []string{"say.date.on", weekdayKeys[t.Weekday()], "say.date.the", "say.ordinal." + strconv.Itoa(t.Day()), "say.date.of", monthKey(t.Month())}
 	if t.Year() != now.Year() {
 		out = append(out, e.year(t.Year())...)
 	}
@@ -73,7 +79,7 @@ func (e English) Date(t, now time.Time) []string {
 }
 
 // year says a year the way people do: twenty twenty-five, two thousand
-// five, nineteen oh eight.
+// and five, nineteen oh eight.
 func (e English) year(y int) []string {
 	if y <= 0 || y > 9999 {
 		return nil

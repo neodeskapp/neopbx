@@ -138,6 +138,10 @@ func TestTextsAreCutAtPlaceholders(t *testing.T) {
 	if len(got) != 2 || got[0].Text != "Received" || got[1].Text != "at" || got[1].ID != "voicemail.envelope_received-2" {
 		t.Errorf("envelope: %+v", got)
 	}
+	got = c.PromptSounds("recording.notice_key", "de")
+	if len(got) != 2 || got[1].Text != "Das Gespräch wird dann nicht aufgezeichnet." {
+		t.Errorf("the piece after a placeholder starts with its punctuation: %+v", got)
+	}
 	got = c.PromptSounds("general.goodbye", "de")
 	if len(got) != 1 || got[0].ID != "general.goodbye" || got[0].Text != "Auf Wiederhören." {
 		t.Errorf("goodbye: %+v", got)
@@ -180,7 +184,7 @@ func TestExpandSpeaksTheValues(t *testing.T) {
 			"queue.position-1 say.number.1"},
 		{"en", "voicemail.envelope_received", map[string]Value{
 			"date": Date(time.Date(2026, 11, 2, 14, 30, 0, 0, time.UTC)), "time": Time(time.Date(2026, 11, 2, 14, 30, 0, 0, time.UTC))},
-			"voicemail.envelope_received-1 say.date.on say.day.monday say.month.11 say.ordinal.2 voicemail.envelope_received-2 say.number.2 say.number.30 say.time.pm"},
+			"voicemail.envelope_received-1 say.date.on say.day.monday say.date.the say.ordinal.2 say.date.of say.month.11 voicemail.envelope_received-2 say.number.2 say.number.30 say.time.pm"},
 		{"de", "voicemail.greeting_name", map[string]Value{"name": Media("sound:/var/lib/neopbx/media/names/7")},
 			"media:sound:/var/lib/neopbx/media/names/7 voicemail.greeting_name-1"},
 		{"de", "status.now", map[string]Value{"status": PromptValue("status.away")},
