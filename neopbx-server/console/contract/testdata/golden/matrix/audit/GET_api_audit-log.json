@@ -370,6 +370,27 @@
         "via": "session"
        },
        {
+        "action": "certificate.self_signed_made",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "names": [
+          "localhost",
+          "<client-ip>"
+         ],
+         "not_after": "<time>"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "certificate",
+        "via": "system"
+       },
+       {
         "action": "devseed.password_links_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -455,7 +476,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 19
+      "total": 20
      },
      "success": true
     }
@@ -781,6 +802,27 @@
         "via": "session"
        },
        {
+        "action": "certificate.self_signed_made",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "names": [
+          "localhost",
+          "<client-ip>"
+         ],
+         "not_after": "<time>"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "certificate",
+        "via": "system"
+       },
+       {
         "action": "devseed.password_links_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -866,7 +908,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 22
+      "total": 23
      },
      "success": true
     }
