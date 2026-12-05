@@ -127,7 +127,9 @@ func (p *Phone) SetOnline(online bool) {
 
 // Dial makes the phone call number. The call enters the application as
 // a call from a device (StasisStart with the argument "device", in the
-// context neopbx-devices). It returns the new channel's id.
+// context neopbx-devices). While the connection is down the call cannot
+// enter the application and stays outside it, as Asterisk's failsafe
+// dialplan would take it. It returns the new channel's id.
 func (p *Phone) Dial(number string) asterisk.ChannelID {
 	f := p.f
 	f.mu.Lock()
@@ -142,13 +144,15 @@ func (p *Phone) Dial(number string) asterisk.ChannelID {
 			Language:  "en",
 			CreatedAt: f.clock.Now(),
 		},
-		inApp: true,
+		inApp: f.connected,
 		phone: p,
 		vars:  map[string]string{},
 	}
 	f.channels[c.ID] = c
 	p.channels = append(p.channels, c.ID)
-	f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel, Args: []string{"device"}})
+	if c.inApp {
+		f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel, Args: []string{"device"}})
+	}
 	return c.ID
 }
 
