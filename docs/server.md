@@ -91,6 +91,7 @@ telling it anything (calls go on, new calls take the failsafe), then closes the 
 
 Commands: `neopbx-server version`, `help`, `migrate [--status]`, `config check`, `cert ...`,
 `env template`, `env add-missing FILE`, `reset-password USERNAME`, `console-allow-from show|clear`,
+`api-token create|revoke` ([accounts.md](accounts.md)),
 `backup`, `backup list`, `restore FILE`,
 and `cli ...`, the command line, which also runs when the binary is started as `neopbx`
 ([cli.md](cli.md)).
