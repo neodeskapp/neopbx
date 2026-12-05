@@ -19,9 +19,8 @@ import (
 // Transport is the SIP transport a phone uses.
 type Transport string
 
-// SIP transports. UDP, TCP and TLS work now. WS and WSS (SIP over
-// WebSocket, for the web caller tests) are named so options can list them;
-// a phone configured with them fails to start until they are built.
+// SIP transports. WS and WSS are SIP over WebSocket (RFC 7118), as the
+// web caller speaks it.
 const (
 	UDP Transport = "udp"
 	TCP Transport = "tcp"
@@ -60,9 +59,12 @@ type Config struct {
 	Domain string
 	// Transport is the SIP transport. Empty means UDP.
 	Transport Transport
-	// TLSConfig is used for the TLS transport, both to listen and to
-	// connect. It must hold a certificate for listening.
+	// TLSConfig is used for the TLS and WSS transports, both to listen and
+	// to connect. It must hold a certificate for listening.
 	TLSConfig *tls.Config
+	// WebSocketPath is the path of the registrar's WebSocket for WS and
+	// WSS, such as "/ws" for Asterisk. Empty means "/".
+	WebSocketPath string
 	// IP is the address the phone binds its SIP and RTP sockets to and
 	// writes into Contact and SDP. Empty means 127.0.0.1. Against a PBX in
 	// a container, use an address the container can reach, such as the
@@ -216,6 +218,19 @@ func (p *Phone) start() error {
 	if cfg.TLSConfig != nil {
 		uaOpts = append(uaOpts, sipgo.WithUserAgenTLSConfig(cfg.TLSConfig))
 	}
+	if cfg.Transport == WS || cfg.Transport == WSS {
+		path := cfg.WebSocketPath
+		if path == "" {
+			path = "/"
+		}
+		if !strings.HasPrefix(path, "/") {
+			return fmt.Errorf("phonefarm: WebSocketPath %q does not start with /", path)
+		}
+		uaOpts = append(uaOpts, sipgo.WithUserAgentTransportLayerOptions(sip.WithTransportLayerTransports(sip.TransportsConfig{
+			WS:  &sip.TransportWS{DialURI: func(addr string) string { return "ws://" + addr + path }},
+			WSS: &sip.TransportWSS{TransportWS: &sip.TransportWS{DialURI: func(addr string) string { return "wss://" + addr + path }}},
+		})))
+	}
 	ua, err := sipgo.NewUA(uaOpts...)
 	if err != nil {
 		return err
@@ -236,17 +251,17 @@ func (p *Phone) start() error {
 		}
 		p.pconn = pc
 		p.port = pc.LocalAddr().(*net.UDPAddr).Port
-	case TCP, TLS:
+	case TCP, TLS, WS, WSS:
 		p.network = string(cfg.Transport)
 		ln, err := net.Listen("tcp", addr)
 		if err != nil {
 			return fmt.Errorf("phonefarm: open SIP socket: %w", err)
 		}
 		p.port = ln.Addr().(*net.TCPAddr).Port
-		if cfg.Transport == TLS {
+		if cfg.Transport == TLS || cfg.Transport == WSS {
 			if cfg.TLSConfig == nil {
 				ln.Close()
-				return errors.New("phonefarm: the TLS transport needs a TLSConfig")
+				return fmt.Errorf("phonefarm: the %s transport needs a TLSConfig", strings.ToUpper(string(cfg.Transport)))
 			}
 			ln = tls.NewListener(ln, cfg.TLSConfig)
 		}
@@ -309,6 +324,10 @@ func (p *Phone) start() error {
 			err = p.srv.ServeUDP(p.pconn)
 		case cfg.Transport == TLS:
 			err = p.srv.ServeTLS(p.ln)
+		case cfg.Transport == WS:
+			err = p.srv.ServeWS(p.ln)
+		case cfg.Transport == WSS:
+			err = p.srv.ServeWSS(p.ln)
 		default:
 			err = p.srv.ServeTCP(p.ln)
 		}

@@ -65,6 +65,7 @@ Rules that keep these tests fast and stable:
 |---|---|
 | Start a phone | `f.Phone(user, options...)`, or `NewPhone(Config)` without a farm |
 | Options | `Password`, `AuthUser`, `DisplayName`, `Codecs`, `Tone`, `SendsDTMF`, `UsesTransport`, `Configure(func(*Config))` |
+| Transports | UDP (default), TCP, TLS, and SIP over WebSocket (RFC 7118) as WS and WSS; `Config.WebSocketPath` names the registrar's WebSocket path, `/ws` for Asterisk |
 | Farm defaults | `WithRegistrar`, `WithDomain`, `WithIP`, `WithTransport`, `WithTLSConfig`, `WithStableWindow`, `WithTimeout` |
 | Register | `Register(ctx)`, `Unregister(ctx)`; digest MD5 and SHA-256; a refusal is a `*StatusError` with the code |
 | Place a call | `Dial(ctx, target)`: a number or user goes to the registrar, `user@host` and `sip:` URIs go there directly |
@@ -168,8 +169,8 @@ the self-tests five times in a row with the race detector.
 
 ## Not covered yet
 
-- SRTP with SDES and DTLS ([#5](https://github.com/neodeskapp/neopbx/issues/5)) and SIP over WebSocket, WS and WSS ([#6](https://github.com/neodeskapp/neopbx/issues/6)). The options `Media` and
-  `Transport` name them; a phone configured with them fails to start.
+- SRTP with SDES and DTLS ([#5](https://github.com/neodeskapp/neopbx/issues/5)). The option `Media` names them; a phone configured with
+  them fails to start.
 - G.722 and Opus ([#7](https://github.com/neodeskapp/neopbx/issues/7)). The `Codec` names exist; a phone configured with them fails to start.
 - Refreshing a registration or subscription before it expires ([#8](https://github.com/neodeskapp/neopbx/issues/8)). Tests run shorter than the
   300 and 600 seconds the phones ask for.
