@@ -159,8 +159,11 @@ func (s *Service) CreateTarget(ctx context.Context, name string, enabled bool, s
 }
 
 // UpdateTarget changes a target: its name, whether it is on, and its
-// settings. A secret left empty in st keeps the stored one when the kind
-// stays the same.
+// settings. A secret left empty in st keeps the stored one while it would
+// still go to the same place: the same kind, and for SFTP the same host,
+// port and user, for S3 the same endpoint and access key. Otherwise the
+// secret has to be given again, so nobody can send a stored password to
+// a server of their own.
 func (s *Service) UpdateTarget(ctx context.Context, id int64, name string, enabled bool, st target.Settings) (TargetRow, error) {
 	have, err := s.Target(ctx, id)
 	if err != nil {
@@ -169,7 +172,7 @@ func (s *Service) UpdateTarget(ctx context.Context, id int64, name string, enabl
 	if name, err = checkTargetName(name); err != nil {
 		return TargetRow{}, err
 	}
-	if st.Kind == have.Settings.Kind {
+	if samePlace(have.Settings, st) {
 		old := target.SecretsOf(have.Settings)
 		if st.Password == "" {
 			st.Password = old.Password
@@ -199,6 +202,25 @@ func (s *Service) UpdateTarget(ctx context.Context, id int64, name string, enabl
 		return TargetRow{}, err
 	}
 	return s.Target(ctx, id)
+}
+
+// samePlace reports whether the stored secrets of have would go to the
+// same server under next.
+func samePlace(have, next target.Settings) bool {
+	if have.Kind != next.Kind {
+		return false
+	}
+	switch next.Kind {
+	case target.KindSFTP:
+		port := next.Port
+		if port == 0 {
+			port = 22
+		}
+		return strings.EqualFold(have.Host, next.Host) && have.Port == port && have.User == next.User
+	case target.KindS3:
+		return strings.TrimSuffix(have.Endpoint, "/") == strings.TrimSuffix(next.Endpoint, "/") && have.AccessKeyID == next.AccessKeyID
+	}
+	return true
 }
 
 // DeleteTarget removes a target; the files on it stay. A target the

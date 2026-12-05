@@ -2,6 +2,7 @@ package backup
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -239,5 +240,43 @@ func TestTargetSecretsAreSealedAndKeptWhenLeftEmpty(t *testing.T) {
 	}
 	if _, err := s.CreateTarget(ctx, "offsite", true, st); err == nil {
 		t.Errorf("a second target with the same name was taken")
+	}
+	// Another endpoint does not get the stored secret
+	st.Endpoint = "https://s3.attacker.example"
+	var se *target.SettingsError
+	if _, err := s.UpdateTarget(ctx, row.ID, "Offsite", true, st); !errors.As(err, &se) || se.Field != "secret_access_key" {
+		t.Errorf("the stored secret key went along to another endpoint: %v", err)
+	}
+}
+
+func TestAnSFTPPasswordStaysOnlyWithItsServer(t *testing.T) {
+	ctx := context.Background()
+	in := newInstall(t, "sqlite")
+	s := newService(t, in, clock.Real(), &notes{})
+	st := target.Settings{Kind: target.KindSFTP, Host: "nas.fernhill.example", User: "backup", Password: "nas password", Folder: "pbx"}
+	row, err := s.CreateTarget(ctx, "NAS", true, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.Password = ""
+	st.Folder = "pbx-2"
+	row, err = s.UpdateTarget(ctx, row.ID, "NAS", true, st)
+	if err != nil || row.Settings.Password != "nas password" {
+		t.Fatalf("another folder on the same server: %v %+v", err, row.Settings)
+	}
+	for name, change := range map[string]func(*target.Settings){
+		"host": func(s *target.Settings) { s.Host = "ssh.attacker.example" },
+		"port": func(s *target.Settings) { s.Port = 2222 },
+		"user": func(s *target.Settings) { s.User = "someone" },
+	} {
+		next := st
+		change(&next)
+		var se *target.SettingsError
+		if _, err := s.UpdateTarget(ctx, row.ID, "NAS", true, next); !errors.As(err, &se) || se.Field != "password" {
+			t.Errorf("another %s kept the password: %v", name, err)
+		}
+	}
+	if got, _ := s.Target(ctx, row.ID); got.Settings.Host != "nas.fernhill.example" || got.Settings.Password != "nas password" {
+		t.Errorf("a refused change was stored: %+v", got.Settings)
 	}
 }

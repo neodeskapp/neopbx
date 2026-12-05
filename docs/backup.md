@@ -112,7 +112,9 @@ system admin with a mail address, when the server sends mail (Settings › Mail)
 | `sftp` | `host`, `port`, `user`, `password` or `private_key`, `folder`, `host_key` | The host key must be trusted: Test shows the key the server presents with its SHA256 fingerprint, and Trust saves it. |
 | `s3` | `endpoint`, `region`, `bucket`, `prefix`, `path_style`, `access_key_id`, `secret_access_key` | AWS Signature Version 4 with the payload's SHA-256. One upload is one PUT, so a backup on S3 is at most 5 GB. |
 
-Secrets are sealed with the server secret and never answered. The SFTP and S3 targets connect only
+Secrets are sealed with the server secret and never answered. A change that leaves a secret empty
+keeps the stored one only while it would go to the same place: for SFTP the same host, port and
+user, for S3 the same endpoint and access key; otherwise the secret has to be given again. The SFTP and S3 targets connect only
 to public addresses, and to private ones inside the target's `allowed_networks`; cloud metadata
 addresses are always refused (package `ssrfguard`). An S3 endpoint over plain `http` is taken only
 with allowed networks. A copy goes to a temporary name first (folder, SFTP) and appears under its
