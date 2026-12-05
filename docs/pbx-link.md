@@ -142,15 +142,15 @@ The server's source is a `pbx.SettingsSource`; a part adds itself with `Add` and
 type extensions struct{ db *store.DB }
 
 func (p extensions) Fill(ctx context.Context, m *pbx.Model) error {
-	rows, err := p.load(ctx) // users with their extension and devices
+	rows, err := p.load(ctx) // extensions with their devices
 	if err != nil {
 		return err // the apply fails with source_failed; the old files stay
 	}
 	for _, u := range rows {
-		m.Users = append(m.Users, engine.User{ID: u.ID, Extension: u.Extension, Name: u.Name})
+		m.Extensions = append(m.Extensions, engine.Extension{ID: u.ID, Number: u.Number, Name: u.Name})
 		for _, d := range u.Devices {
-			m.Devices = append(m.Devices, engine.Device{ID: d.ID, UserID: u.ID, Name: d.Name})
-			m.Asterisk.Devices = append(m.Asterisk.Devices, astconf.Device{ID: d.ID, Extension: u.Extension /* ... */})
+			m.Devices = append(m.Devices, engine.Device{ID: d.ID, ExtensionID: u.ID, Name: d.Name})
+			m.Asterisk.Devices = append(m.Asterisk.Devices, astconf.Device{ID: d.ID, Extension: u.Number /* ... */})
 		}
 	}
 	return nil

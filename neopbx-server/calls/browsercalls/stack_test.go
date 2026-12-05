@@ -78,10 +78,10 @@ const browserTone = 2700
 
 func setup() calls.Setup {
 	return calls.Setup{
-		Users: []calls.User{
-			{ID: "ada", Extension: "201", Name: "Ada Lang", Devices: []calls.Device{{ID: browserDevice, WebRTC: true}}},
-			{ID: "ben", Extension: "202", Name: "Ben Kohl", Devices: []calls.Device{{ID: "b1"}}},
-			{ID: "cleo", Extension: "203", Name: "Cleo Brandt", Devices: []calls.Device{{ID: "c1"}}},
+		Extensions: []calls.Extension{
+			{ID: "ada", Number: "201", Name: "Ada Lang", Devices: []calls.Device{{ID: browserDevice, WebRTC: true}}},
+			{ID: "ben", Number: "202", Name: "Ben Kohl", Devices: []calls.Device{{ID: "b1"}}},
+			{ID: "cleo", Number: "203", Name: "Cleo Brandt", Devices: []calls.Device{{ID: "c1"}}},
 		},
 		RingTimeout:  45 * time.Second,
 		PhoneTimeout: 20 * time.Second,

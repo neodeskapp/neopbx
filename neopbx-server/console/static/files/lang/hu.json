@@ -224,6 +224,7 @@
     "department_name_taken": "Egy másik részlegnek már ez a neve.",
     "department_not_empty": "A részlegnek még vannak tagjai.",
     "department_not_found": "Ez a részleg nem létezik.",
+    "destination_in_use": "Más beállítások még ide küldenek hívásokat. Előbb módosítsd őket.",
     "destination_invalid": "A cél nem létezik, vagy egy másik céghez tartozik.",
     "device_fixed": "Egy eszköz megtartja a mellékét és a fajtáját. Inkább adj hozzá új eszközt.",
     "device_kind_invalid": "Az eszköz fajtája desk_phone, web, app, adapter vagy sip.",

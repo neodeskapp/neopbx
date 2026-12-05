@@ -224,6 +224,7 @@
     "department_name_taken": "Alt departament are deja acest nume.",
     "department_not_empty": "Departamentul încă are membri.",
     "department_not_found": "Acest departament nu există.",
+    "destination_in_use": "Alte setări încă trimit apeluri aici. Modifică-le mai întâi.",
     "destination_invalid": "Destinația nu există sau aparține altei firme.",
     "device_fixed": "Un dispozitiv își păstrează extensia și tipul. Adaugă în schimb un dispozitiv nou.",
     "device_kind_invalid": "Tipul dispozitivului este desk_phone, web, app, adapter sau sip.",

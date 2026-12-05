@@ -224,6 +224,7 @@
     "department_name_taken": "किसी दूसरे विभाग का यही नाम है।",
     "department_not_empty": "इस विभाग में अब भी सदस्य हैं।",
     "department_not_found": "यह विभाग मौजूद नहीं है।",
+    "destination_in_use": "दूसरी सेटिंग्स अभी भी कॉल यहाँ भेजती हैं। पहले उन्हें बदलें।",
     "destination_invalid": "गंतव्य मौजूद नहीं है या किसी दूसरी कंपनी का है।",
     "device_fixed": "डिवाइस अपना एक्सटेंशन और प्रकार रखता है। इसके बजाय नया डिवाइस जोड़ें।",
     "device_kind_invalid": "डिवाइस का प्रकार desk_phone, web, app, adapter या sip है।",

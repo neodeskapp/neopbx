@@ -224,6 +224,7 @@
     "department_name_taken": "Інший відділ має таку назву.",
     "department_not_empty": "У відділі ще є учасники.",
     "department_not_found": "Цього відділу не існує.",
+    "destination_in_use": "Інші налаштування ще спрямовують сюди виклики. Спершу зміни їх.",
     "destination_invalid": "Призначення не існує або належить іншій компанії.",
     "device_fixed": "Пристрій зберігає свій внутрішній номер і тип. Натомість додай новий пристрій.",
     "device_kind_invalid": "Тип пристрою: desk_phone, web, app, adapter або sip.",

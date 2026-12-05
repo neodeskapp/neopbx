@@ -101,9 +101,9 @@ its console output and the log files the spec names. Asterisk runs with `TZ=UTC`
 ```go
 func TestFirstDeviceToAnswerWins(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: []calls.User{
-		{ID: "alice", Extension: "201", Name: "Alice", Devices: []calls.Device{{ID: "a1"}}},
-		{ID: "bob", Extension: "202", Name: "Bob", Devices: []calls.Device{{ID: "b1"}, {ID: "b2"}}},
+	pbx := calls.Start(t, calls.Setup{Extensions: []calls.Extension{
+		{ID: "alice", Number: "201", Name: "Alice", Devices: []calls.Device{{ID: "a1"}}},
+		{ID: "bob", Number: "202", Name: "Bob", Devices: []calls.Device{{ID: "b1"}, {ID: "b2"}}},
 	}})
 	ctx := pbx.Context()
 	out, _ := pbx.Phone("a1").Dial(ctx, "202")

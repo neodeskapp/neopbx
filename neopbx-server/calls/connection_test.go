@@ -13,13 +13,13 @@ import (
 )
 
 // threeUsers adds carol (203, device c1) to alice and bob.
-func threeUsers() []calls.User {
-	return append(aliceAndBob(), calls.User{ID: "carol", Extension: "203", Name: "Carol Example", Devices: []calls.Device{{ID: "c1"}}})
+func threeUsers() []calls.Extension {
+	return append(aliceAndBob(), calls.Extension{ID: "carol", Number: "203", Name: "Carol Example", Devices: []calls.Device{{ID: "c1"}}})
 }
 
 func TestCallGoesOnWhileTheEngineIsAway(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: threeUsers()})
+	pbx := calls.Start(t, calls.Setup{Extensions: threeUsers()})
 	ctx := pbx.Context()
 	a1, b1 := pbx.Phone("a1"), pbx.Phone("b1")
 	out, in := answered(t, pbx)
@@ -54,7 +54,7 @@ func TestCallGoesOnWhileTheEngineIsAway(t *testing.T) {
 
 func TestCallThatEndedWhileTheEngineWasAwayIsCleanedUp(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceAndBob()})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceAndBob()})
 	ctx := pbx.Context()
 	out, in := answered(t, pbx)
 
@@ -77,7 +77,7 @@ func TestCallThatEndedWhileTheEngineWasAwayIsCleanedUp(t *testing.T) {
 
 func TestNewEngineClearsCallsItDoesNotKnow(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceAndBob()})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceAndBob()})
 	ctx := pbx.Context()
 	out, in := answered(t, pbx)
 
@@ -96,7 +96,7 @@ func TestNewEngineClearsCallsItDoesNotKnow(t *testing.T) {
 // reach the engine once the client has subscribed again.
 func TestEngineHearsRegistrationsOnceTheFirstDeviceExists(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: []calls.User{{ID: "alice", Extension: "201", Name: "Alice Example"}}})
+	pbx := calls.Start(t, calls.Setup{Extensions: []calls.Extension{{ID: "alice", Number: "201", Name: "Alice Example"}}})
 	ctx := pbx.Context()
 	phone := pbx.AddDevice(ctx, "alice", calls.Device{ID: "a1", Offline: true})
 	registered := func(ev asterisk.Event) bool {

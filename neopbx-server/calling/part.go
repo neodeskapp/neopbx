@@ -91,7 +91,7 @@ func (p Part) Fill(ctx context.Context, m *pbx.Model) error {
 		}
 	}
 	m.Asterisk.InboundFallback.DeviceIDs = fb
-	m.Users = append(m.Users, pm.users...)
+	m.Extensions = append(m.Extensions, pm.extensions...)
 	m.Devices = append(m.Devices, pm.engDevs...)
 	return nil
 }

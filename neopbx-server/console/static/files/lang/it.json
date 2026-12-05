@@ -224,6 +224,7 @@
     "department_name_taken": "Un altro reparto ha questo nome.",
     "department_not_empty": "Il reparto ha ancora dei membri.",
     "department_not_found": "Questo reparto non esiste.",
+    "destination_in_use": "Altre impostazioni inviano ancora chiamate qui. Modificale prima.",
     "destination_invalid": "La destinazione non esiste o appartiene a un'altra azienda.",
     "device_fixed": "Un dispositivo mantiene il suo interno e il suo tipo. Aggiungi invece un nuovo dispositivo.",
     "device_kind_invalid": "Il tipo di dispositivo è desk_phone, web, app, adapter o sip.",

@@ -224,6 +224,7 @@
     "department_name_taken": "En anden afdeling har dette navn.",
     "department_not_empty": "Afdelingen har stadig medlemmer.",
     "department_not_found": "Denne afdeling findes ikke.",
+    "destination_in_use": "Andre indstillinger sender stadig opkald hertil. Ret dem først.",
     "destination_invalid": "Destinationen findes ikke eller hører til et andet firma.",
     "device_fixed": "En enhed beholder sit lokalnummer og sin type. Tilføj i stedet en ny enhed.",
     "device_kind_invalid": "Enhedstypen er desk_phone, web, app, adapter eller sip.",
