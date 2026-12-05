@@ -228,6 +228,7 @@
     "passkey_not_found": "Ez a jelkulcs nem létezik.",
     "passkey_sign_in_off": "A csak jelkulccsal való bejelentkezés ki van kapcsolva ezen a szerveren.",
     "passkey_unavailable": "A jelkulcsok csak gépnévvel és HTTPS-sel elérhető címen működnek.",
+    "password_reset_unavailable": "A jelszóhivatkozások e-mailben való küldéséhez kell a konzol címe. Egy rendszergazda a Beállítások, Általános alatt adja meg.",
     "password_too_long": "A jelszó hosszabb 128 karakternél.",
     "password_too_short": "A jelszónak legalább 8 karakterből kell állnia.",
     "pbx_asterisk_not_running": "Az Asterisk nem válaszol a vezérlő socketjén. Ellenőrizd, hogy fut-e.",

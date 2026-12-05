@@ -228,6 +228,7 @@
     "passkey_not_found": "Essa chave de acesso não existe.",
     "passkey_sign_in_off": "O início de sessão só com uma chave de acesso está desativado neste servidor.",
     "passkey_unavailable": "As chaves de acesso só funcionam num endereço com nome de anfitrião e HTTPS.",
+    "password_reset_unavailable": "Os links de senha por e-mail precisam do endereço do console. Um administrador o define em Configurações, Geral.",
     "password_too_long": "A palavra-passe tem mais de 128 caracteres.",
     "password_too_short": "A palavra-passe precisa de pelo menos 8 caracteres.",
     "pbx_asterisk_not_running": "O Asterisk não responde no seu socket de controle. Verifique se ele está em execução.",

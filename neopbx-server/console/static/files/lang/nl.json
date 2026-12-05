@@ -228,6 +228,7 @@
     "passkey_not_found": "Die passkey bestaat niet.",
     "passkey_sign_in_off": "Aanmelden met alleen een passkey staat uit op deze server.",
     "passkey_unavailable": "Passkeys werken alleen op een adres met een hostnaam en HTTPS.",
+    "password_reset_unavailable": "Wachtwoordlinks per mail hebben het consoleadres nodig. Een beheerder stelt het in onder Instellingen, Algemeen.",
     "password_too_long": "Het wachtwoord is langer dan 128 tekens.",
     "password_too_short": "Het wachtwoord heeft minstens 8 tekens nodig.",
     "pbx_asterisk_not_running": "Asterisk reageert niet op zijn besturingssocket. Controleer of het draait.",

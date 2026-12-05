@@ -228,6 +228,7 @@
     "passkey_not_found": "そのパスキーは存在しません。",
     "passkey_sign_in_off": "このサーバーでは、パスキーだけでのサインインはオフになっています。",
     "passkey_unavailable": "パスキーは、ホスト名と HTTPS のあるアドレスでのみ使えます。",
+    "password_reset_unavailable": "メールでのパスワードリンクにはコンソールのアドレスが必要です。管理者が「設定」の「一般」で設定します。",
     "password_too_long": "パスワードが128文字を超えています。",
     "password_too_short": "パスワードは8文字以上必要です。",
     "pbx_asterisk_not_running": "Asterisk が制御ソケットで応答しません。動作しているか確認してください。",

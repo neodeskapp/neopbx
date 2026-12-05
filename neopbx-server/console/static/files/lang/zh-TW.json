@@ -228,6 +228,7 @@
     "passkey_not_found": "該通行金鑰不存在。",
     "passkey_sign_in_off": "此伺服器已關閉僅用通行金鑰登入。",
     "passkey_unavailable": "通行金鑰只能在具有主機名稱和 HTTPS 的位址上使用。",
+    "password_reset_unavailable": "透過郵件傳送的密碼連結需要主控台位址。管理員可在「設定」的「常規」中設定。",
     "password_too_long": "密碼超過 128 個字元。",
     "password_too_short": "密碼至少需要 8 個字元。",
     "pbx_asterisk_not_running": "Asterisk 沒有在其控制通訊端上回應。請確認它正在執行。",

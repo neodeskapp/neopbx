@@ -228,6 +228,7 @@
     "passkey_not_found": "해당 패스키가 없습니다.",
     "passkey_sign_in_off": "이 서버에서는 패스키만으로 로그인하는 기능이 꺼져 있습니다.",
     "passkey_unavailable": "패스키는 호스트 이름과 HTTPS가 있는 주소에서만 작동합니다.",
+    "password_reset_unavailable": "메일로 보내는 비밀번호 링크에는 콘솔 주소가 필요합니다. 관리자가 설정의 일반에서 지정합니다.",
     "password_too_long": "비밀번호가 128자보다 깁니다.",
     "password_too_short": "비밀번호는 8자 이상이어야 합니다.",
     "pbx_asterisk_not_running": "Asterisk가 제어 소켓에서 응답하지 않습니다. 실행 중인지 확인하세요.",

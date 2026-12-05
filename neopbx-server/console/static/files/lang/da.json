@@ -228,6 +228,7 @@
     "passkey_not_found": "Den adgangsnøgle findes ikke.",
     "passkey_sign_in_off": "Login kun med en adgangsnøgle er slået fra på denne server.",
     "passkey_unavailable": "Adgangsnøgler virker kun på en adresse med et værtsnavn og HTTPS.",
+    "password_reset_unavailable": "Adgangskodelinks pr. mail kræver konsollens adresse. En administrator angiver den under Indstillinger, Generelt.",
     "password_too_long": "Adgangskoden er længere end 128 tegn.",
     "password_too_short": "Adgangskoden skal have mindst 8 tegn.",
     "pbx_asterisk_not_running": "Asterisk svarer ikke på sin kontrolsocket. Tjek, at den kører.",

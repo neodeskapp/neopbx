@@ -228,6 +228,7 @@
     "passkey_not_found": "Cette clé d'accès n'existe pas.",
     "passkey_sign_in_off": "La connexion avec une clé d'accès seule est désactivée sur ce serveur.",
     "passkey_unavailable": "Les clés d'accès ne fonctionnent qu'à une adresse avec un nom d'hôte et HTTPS.",
+    "password_reset_unavailable": "Les liens de mot de passe par e-mail ont besoin de l'adresse de la console. Un administrateur la définit dans Paramètres, Général.",
     "password_too_long": "Le mot de passe dépasse 128 caractères.",
     "password_too_short": "Le mot de passe doit comporter au moins 8 caractères.",
     "pbx_asterisk_not_running": "Asterisk ne répond pas sur son socket de contrôle. Vérifiez qu'il fonctionne.",

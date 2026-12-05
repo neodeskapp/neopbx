@@ -228,6 +228,7 @@
     "passkey_not_found": "Tento přístupový klíč neexistuje.",
     "passkey_sign_in_off": "Přihlášení pouze přístupovým klíčem je na tomto serveru vypnuté.",
     "passkey_unavailable": "Přístupové klíče fungují jen na adrese s názvem hostitele a HTTPS.",
+    "password_reset_unavailable": "Odkazy na heslo e-mailem potřebují adresu konzole. Správce ji nastaví v Nastavení, Obecné.",
     "password_too_long": "Heslo je delší než 128 znaků.",
     "password_too_short": "Heslo musí mít alespoň 8 znaků.",
     "pbx_asterisk_not_running": "Asterisk neodpovídá na svém řídicím socketu. Zkontrolujte, že běží.",

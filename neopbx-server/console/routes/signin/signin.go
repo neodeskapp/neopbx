@@ -66,7 +66,7 @@ type setupState struct {
 	MustEnrol bool   `json:"must_enrol"`
 	CSRFToken string `json:"csrf_token"`
 	// PasswordReset says the sign-in page may offer "Forgot password":
-	// the server can send mail.
+	// the server can send mail and has a console address.
 	PasswordReset bool `json:"password_reset"`
 	// PasskeySignIn says the sign-in page may offer a sign-in with a
 	// passkey: the setting is on and passkeys work at this address.
@@ -95,7 +95,7 @@ func (h *handlers) setupState(w http.ResponseWriter, r *http.Request) {
 	p := authn.From(r)
 	mustEnrol := p != nil && p.Session != nil && p.Session.MustEnrol && p.Impersonator == nil && p.Account.SecondFactor == ""
 	reset := false
-	if h.d.Mail != nil {
+	if base, err := h.resetBase(r); err == nil && base != "" && h.d.Mail != nil {
 		if _, ready, err := h.d.Mail.Ready(r.Context(), nil); err == nil {
 			reset = ready
 		}

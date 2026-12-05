@@ -228,6 +228,7 @@
     "passkey_not_found": "Khóa truy cập đó không tồn tại.",
     "passkey_sign_in_off": "Đăng nhập chỉ bằng khóa truy cập đã bị tắt trên máy chủ này.",
     "passkey_unavailable": "Khóa truy cập chỉ hoạt động ở địa chỉ có tên máy chủ và HTTPS.",
+    "password_reset_unavailable": "Liên kết mật khẩu qua thư cần địa chỉ của bảng điều khiển. Quản trị viên đặt nó trong Cài đặt, Chung.",
     "password_too_long": "Mật khẩu dài hơn 128 ký tự.",
     "password_too_short": "Mật khẩu cần ít nhất 8 ký tự.",
     "pbx_asterisk_not_running": "Asterisk không trả lời trên socket điều khiển của nó. Hãy kiểm tra xem nó có đang chạy không.",

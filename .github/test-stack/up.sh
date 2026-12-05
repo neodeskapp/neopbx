@@ -110,6 +110,10 @@ case "$cmd" in
             if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_MAIL_SINK_DIR='; then
                 echo "NEOPBX_MAIL_SINK_DIR=$dir/mail"
             fi
+            # Reset links are built only from the console address
+            if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_PUBLIC_URL='; then
+                echo "NEOPBX_PUBLIC_URL=http://127.0.0.1:$port"
+            fi
         } >"$dir/env"
         for setting in "$@"; do
             if ! [[ "$setting" =~ ^NEOPBX_[A-Z0-9_]+=.*$ ]]; then

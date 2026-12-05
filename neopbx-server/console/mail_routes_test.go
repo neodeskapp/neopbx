@@ -206,6 +206,7 @@ func TestForgotPasswordAnswersTheSameForEveryone(t *testing.T) {
 			t.Fatal("the sign-in page offers a reset without mail")
 		}
 		configureMail(t, owner, fake)
+		owner.do("PATCH", "/api/settings/accounts", map[string]any{"public_url": "https://pbx.fernhill-it.example"}).want(t, 200, "public url")
 		if anon.do("GET", "/api/auth/state", nil).data()["password_reset"] != true {
 			t.Fatal("the sign-in page does not offer a reset")
 		}
@@ -305,6 +306,48 @@ func TestSecurityNoticesGoOutAndCanBeSwitchedOff(t *testing.T) {
 		other.do("PUT", "/api/me/password", map[string]any{"current_password": "ben-password-2", "new_password": "ben-password-3"}).want(t, 200, "password")
 		if got := subjects(); len(got) != 3 {
 			t.Fatalf("switched-off notices went out: %v", got)
+		}
+	})
+}
+
+// A reset link goes only to the console address an admin set. The Host
+// of the request is the asker's to choose: a link built from it would
+// carry the token to a site of the asker's.
+func TestForgotPasswordLinksOnlyToTheConsoleAddress(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s, fake := mailServer(t, db)
+		owner := s.setup()
+		configureMail(t, owner, fake)
+		ben := s.addUser(owner, "ben", "", "user")
+		owner.do("PATCH", "/api/users/"+ben, map[string]any{"email": "ben@fernhill-it.example"}).want(t, 200, "email")
+		anon := s.client("198.51.100.7")
+		anon.headers["Host"] = "pbx.attacker.example"
+		if anon.do("GET", "/api/auth/state", nil).data()["password_reset"] != false {
+			t.Fatal("the sign-in page offers a reset without a console address")
+		}
+		if a := anon.do("POST", "/api/auth/password-reset", map[string]any{"login": "ben"}); a.status != 409 || a.code() != "password_reset_unavailable" {
+			t.Fatalf("without a console address: %d %s", a.status, a.raw)
+		}
+		s.deliver()
+		if n := len(fake.Mails()); n != 0 {
+			t.Fatalf("%d mails without a console address", n)
+		}
+		owner.do("PATCH", "/api/settings/accounts", map[string]any{"public_url": "https://pbx.fernhill-it.example"}).want(t, 200, "public url")
+		if anon.do("GET", "/api/auth/state", nil).data()["password_reset"] != true {
+			t.Fatal("the sign-in page does not offer a reset")
+		}
+		anon.do("POST", "/api/auth/password-reset", map[string]any{"login": "ben"}).want(t, 200, "reset")
+		s.deliver()
+		mails := fake.Mails()
+		if len(mails) != 1 {
+			t.Fatalf("mails %d, want 1", len(mails))
+		}
+		m := readMail(t, mails[0])
+		if link := linkInMail.FindString(m.text); !strings.HasPrefix(link, "https://pbx.fernhill-it.example/set-password#") {
+			t.Fatalf("reset link %q", link)
+		}
+		if strings.Contains(m.text+m.html, "attacker") {
+			t.Fatal("the asker's host is in the mail")
 		}
 	})
 }

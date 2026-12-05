@@ -228,6 +228,7 @@
     "passkey_not_found": "Den nyckeln finns inte.",
     "passkey_sign_in_off": "Inloggning med enbart en nyckel är avstängd på den här servern.",
     "passkey_unavailable": "Nycklar fungerar bara på en adress med värdnamn och HTTPS.",
+    "password_reset_unavailable": "Lösenordslänkar via e-post kräver konsolens adress. En administratör anger den under Inställningar, Allmänt.",
     "password_too_long": "Lösenordet är längre än 128 tecken.",
     "password_too_short": "Lösenordet behöver minst 8 tecken.",
     "pbx_asterisk_not_running": "Asterisk svarar inte på sin styrsocket. Kontrollera att den körs.",

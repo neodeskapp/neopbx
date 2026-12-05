@@ -228,6 +228,7 @@
     "passkey_not_found": "Questa passkey non esiste.",
     "passkey_sign_in_off": "L'accesso con la sola passkey è disattivato su questo server.",
     "passkey_unavailable": "Le passkey funzionano solo a un indirizzo con nome host e HTTPS.",
+    "password_reset_unavailable": "I link per la password via e-mail richiedono l'indirizzo della console. Un amministratore lo imposta in Impostazioni, Generale.",
     "password_too_long": "La password supera i 128 caratteri.",
     "password_too_short": "La password deve avere almeno 8 caratteri.",
     "pbx_asterisk_not_running": "Asterisk non risponde sul suo socket di controllo. Verifica che sia in esecuzione.",

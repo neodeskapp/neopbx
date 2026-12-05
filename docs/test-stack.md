@@ -36,7 +36,8 @@ Each instance has a name (lower-case letters, digits and dashes) and a folder
 `${RUNNER_TEMP:-$TMPDIR}/neopbx-stack-<name>` with `data/`, `secrets/` (mode 0700), `mail/` (mode
 0700), `logs/`, `env` (the server's settings) and `url`. Every instance runs with
 `NEOPBX_MAIL_SINK_DIR` set to its `mail/` folder: each mail the server sends is a JSON file there,
-and nothing goes to a mail server. Settings after the binary folder go to the server:
+and nothing goes to a mail server. `NEOPBX_PUBLIC_URL` is the instance's own address, so "Forgot
+password" can build its links. Settings after the binary folder go to the server:
 
 ```sh
 .github/test-stack/up.sh start idle /tmp/neopbx-bin NEOPBX_SESSION_IDLE_SECONDS=10

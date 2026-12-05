@@ -290,7 +290,7 @@ impersonator. Session-only routes refuse while it lasts.
 server can send mail and the account has an address, the link of a new account goes there by mail
 (`send_mail`, on by default), and a new link does with `send_mail`; the answer still carries the
 link and says in `mail_queued` whether it was mailed. "Forgot password" on the sign-in page sends a
-link that works for an hour ([mail.md](mail.md)).
+link that works for an hour, and only while the console address is set ([mail.md](mail.md)).
 
 **Disable**: a disabled account cannot sign in, its sessions end at once and its tokens are refused.
 

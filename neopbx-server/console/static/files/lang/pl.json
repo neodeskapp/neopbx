@@ -228,6 +228,7 @@
     "passkey_not_found": "Taki klucz dostępu nie istnieje.",
     "passkey_sign_in_off": "Logowanie samym kluczem dostępu jest wyłączone na tym serwerze.",
     "passkey_unavailable": "Klucze dostępu działają tylko pod adresem z nazwą hosta i HTTPS.",
+    "password_reset_unavailable": "Linki do hasła wysyłane pocztą wymagają adresu konsoli. Administrator ustawia go w Ustawienia, Ogólne.",
     "password_too_long": "Hasło ma więcej niż 128 znaków.",
     "password_too_short": "Hasło musi mieć co najmniej 8 znaków.",
     "pbx_asterisk_not_running": "Asterisk nie odpowiada na swoim gnieździe sterującym. Sprawdź, czy działa.",

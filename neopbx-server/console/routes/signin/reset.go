@@ -22,12 +22,27 @@ import (
 // ResetAnswerTime, so neither its words nor its timing tell whether an
 // account exists. The Login rate limiter counts the requests per address,
 // and an account gets at most one such mail per ResetCooldown.
+//
+// The link is built from the console address an admin set
+// (server.public_url, NEOPBX_PUBLIC_URL) and never from the request: the
+// asker chooses the request's Host, and a link to their own site would
+// hand them the token. Without that address the route answers 409.
 
 // ResetCooldown is the least time between two reset mails of one account.
 const ResetCooldown = 5 * time.Minute
 
 // ResetAnswerTime is the least time the answer takes.
 var ResetAnswerTime = 400 * time.Millisecond
+
+// resetBase is the console address of reset links: the configured one,
+// "" when none is set.
+func (h *handlers) resetBase(r *http.Request) (string, error) {
+	set, err := h.a.Settings(r.Context())
+	if err != nil {
+		return "", err
+	}
+	return set.PublicURL, nil
+}
 
 // baseURL is the console's address for links in mails.
 func (h *handlers) baseURL(r *http.Request) string {
@@ -63,6 +78,15 @@ func (h *handlers) requestReset(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.mail_not_configured", "mail_not_configured")
 		return
 	}
+	base, err := h.resetBase(r)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
+	if base == "" {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.password_reset_unavailable", "password_reset_unavailable")
+		return
+	}
 	ids, err := h.resetTargets(r, login)
 	if err != nil {
 		routeutil.Internal(w, r, "find the account", err)
@@ -70,7 +94,6 @@ func (h *handlers) requestReset(w http.ResponseWriter, r *http.Request) {
 	}
 	sender := securitymail.New(h.d)
 	now := h.a.Now()
-	base := h.baseURL(r)
 	for _, id := range ids {
 		err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 			a, found, err := authn.GetAccount(ctx, tx, id)

@@ -228,6 +228,7 @@
     "passkey_not_found": "Bu geçiş anahtarı yok.",
     "passkey_sign_in_off": "Yalnızca geçiş anahtarıyla oturum açma bu sunucuda kapalı.",
     "passkey_unavailable": "Geçiş anahtarları yalnızca ana bilgisayar adı ve HTTPS olan bir adreste çalışır.",
+    "password_reset_unavailable": "Posta ile parola bağlantıları için konsol adresi gerekir. Bir yönetici bunu Ayarlar, Genel altında belirler.",
     "password_too_long": "Parola 128 karakterden uzun.",
     "password_too_short": "Parolanın en az 8 karakteri olmalı.",
     "pbx_asterisk_not_running": "Asterisk kontrol soketinde yanıt vermiyor. Çalıştığını kontrol et.",

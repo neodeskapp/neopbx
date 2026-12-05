@@ -228,6 +228,7 @@
     "passkey_not_found": "Cheia de acces nu există.",
     "passkey_sign_in_off": "Conectarea doar cu o cheie de acces este dezactivată pe acest server.",
     "passkey_unavailable": "Cheile de acces funcționează doar la o adresă cu nume de gazdă și HTTPS.",
+    "password_reset_unavailable": "Linkurile pentru parolă prin e-mail au nevoie de adresa consolei. Un administrator o setează în Setări, Generale.",
     "password_too_long": "Parola are mai mult de 128 de caractere.",
     "password_too_short": "Parola are nevoie de cel puțin 8 caractere.",
     "pbx_asterisk_not_running": "Asterisk nu răspunde pe socketul său de control. Verifică dacă rulează.",

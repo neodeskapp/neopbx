@@ -3857,7 +3857,7 @@
         "operationId": "requestPasswordReset",
         "tags": ["auth"],
         "summary": "Ask for a password link by mail",
-        "description": "Needs no sign-in. Every active local account the username or email address fits gets a link by mail that works for an hour, at most one per account in five minutes. The answer is the same whether an account fits or not. 409 `mail_not_configured` when the server cannot send mail.",
+        "description": "Needs no sign-in. Every active local account the username or email address fits gets a link by mail that works for an hour, at most one per account in five minutes. The answer is the same whether an account fits or not. The link is built from the console address (server.public_url), never from the request. 409 `mail_not_configured` when the server cannot send mail, 409 `password_reset_unavailable` when no console address is set.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -4935,7 +4935,7 @@
           "csrf_token": { "type": "string" },
           "password_reset": {
             "type": "boolean",
-            "description": "The server can send mail, so the sign-in page offers \"Forgot password\"."
+            "description": "The server can send mail and has a console address, so the sign-in page offers \"Forgot password\"."
           },
           "passkey_sign_in": {
             "type": "boolean",

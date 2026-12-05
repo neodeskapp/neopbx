@@ -67,9 +67,13 @@ notice. A new address alone sends nothing, because addresses of phones change al
 `POST /api/auth/password-reset` takes a username or an email address. Every active local account
 it fits that has an address gets a password link by mail that works for an hour, at most one such
 mail per account in five minutes. The answer is the same whether an account fits or not, and it
-takes at least 400 ms either way. The `Login` rate limiter counts the requests per address. The
-route answers 409 `mail_not_configured` while the server cannot send mail, and `GET
-/api/auth/state` says in `password_reset` whether the sign-in page offers the link.
+takes at least 400 ms either way. The `Login` rate limiter counts the requests per address.
+
+The link is built from the console address (`NEOPBX_PUBLIC_URL`, saved `server.public_url`) and
+never from the request: whoever asks chooses the request's Host, and a link to their own site would
+hand them the token. The route answers 409 `mail_not_configured` while the server cannot send mail
+and 409 `password_reset_unavailable` while no console address is set. `GET /api/auth/state` says
+in `password_reset` whether the sign-in page offers the link.
 
 ## Tests
 
@@ -79,5 +83,6 @@ route answers 409 `mail_not_configured` while the server cannot send mail, and `
 - With `NEOPBX_MAIL_SINK_DIR` set, the transport is the sink: every mail becomes a JSON file in
   that folder (kind, from, to, language, subject, text, html, sent_at) and nothing is sent. The
   test stack sets it for every instance (`up.sh mail <name>` prints the folder), and devseed saves
-  mail settings for the made-up server `smtp.fernhill.example`, so every mail path runs. The
+  mail settings for the made-up server `smtp.fernhill.example`, so every mail path runs. The stack
+  also sets `NEOPBX_PUBLIC_URL` to the instance's own address, which "Forgot password" needs. The
   browser tests read the files with `readMails()` from `web-ui/e2e/stack.ts`.

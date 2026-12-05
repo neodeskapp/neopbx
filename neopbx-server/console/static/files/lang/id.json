@@ -228,6 +228,7 @@
     "passkey_not_found": "Kunci sandi itu tidak ada.",
     "passkey_sign_in_off": "Masuk hanya dengan kunci sandi dinonaktifkan di server ini.",
     "passkey_unavailable": "Kunci sandi hanya berfungsi di alamat dengan nama host dan HTTPS.",
+    "password_reset_unavailable": "Tautan kata sandi lewat email memerlukan alamat konsol. Administrator mengaturnya di Pengaturan, Umum.",
     "password_too_long": "Kata sandi lebih dari 128 karakter.",
     "password_too_short": "Kata sandi memerlukan minimal 8 karakter.",
     "pbx_asterisk_not_running": "Asterisk tidak menjawab di soket kontrolnya. Periksa apakah Asterisk berjalan.",

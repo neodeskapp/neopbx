@@ -228,6 +228,7 @@
     "passkey_not_found": "Esa llave de acceso no existe.",
     "passkey_sign_in_off": "El inicio de sesión solo con una llave de acceso está desactivado en este servidor.",
     "passkey_unavailable": "Las llaves de acceso solo funcionan en una dirección con nombre de host y HTTPS.",
+    "password_reset_unavailable": "Los enlaces de contraseña por correo necesitan la dirección de la consola. Un administrador la configura en Ajustes, General.",
     "password_too_long": "La contraseña tiene más de 128 caracteres.",
     "password_too_short": "La contraseña necesita al menos 8 caracteres.",
     "pbx_asterisk_not_running": "Asterisk no responde en su socket de control. Comprueba que esté en marcha.",

@@ -228,6 +228,7 @@
     "passkey_not_found": "Diesen Passkey gibt es nicht.",
     "passkey_sign_in_off": "Die Anmeldung nur mit einem Passkey ist auf diesem Server ausgeschaltet.",
     "passkey_unavailable": "Passkeys funktionieren nur unter einer Adresse mit Hostname und HTTPS.",
+    "password_reset_unavailable": "Passwort-Links per Mail brauchen die Konsolenadresse. Ein Administrator legt sie unter Einstellungen, Allgemein fest.",
     "password_too_long": "Das Passwort ist länger als 128 Zeichen.",
     "password_too_short": "Das Passwort braucht mindestens 8 Zeichen.",
     "pbx_asterisk_not_running": "Asterisk antwortet nicht auf seinem Steuer-Socket. Prüfe, ob es läuft.",
