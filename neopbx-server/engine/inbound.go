@@ -79,6 +79,10 @@ func (e *Engine) routeTrunkCall(c *Call, ch asterisk.Channel) {
 		c.End(OutcomeNoRoute, EndedBySystem, asterisk.CauseNoRoute)
 		return
 	}
+	if t.Bridge != nil {
+		e.routeBridgeCall(c, ch, t, routing)
+		return
+	}
 	plan := routing.Plan
 	c.caller.Trunk = t.ID
 	c.rec.TrunkID = t.ID

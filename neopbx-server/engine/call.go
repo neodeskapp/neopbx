@@ -267,6 +267,9 @@ type Call struct {
 	// afterGiveUp is asked when an application gives up after a blind
 	// transfer, before the call ends: it rings the transferrer again.
 	afterGiveUp func(outcome Outcome) Application
+	// bridgePath holds the ids of the servers a call that came in over a
+	// bridge passed (bridge.go).
+	bridgePath []string
 }
 
 // newCall starts a call for a channel that entered the application.
