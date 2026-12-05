@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "country": "DE",
+  "name": "Germany",
+  "country_code": "49",
+  "international_prefix": "00",
+  "national_prefix": "0",
+  "national_number_min_digits": 4,
+  "national_number_max_digits": 13,
+  "mobile_prefixes": ["15", "16", "17"],
+  "emergency": {
+    "numbers": ["110", "112"],
+    "dialled_prefixes": ["0"]
+  },
+  "anonymous_prefixes": ["#31#"],
+  "refused_by_default": [
+    {"prefix": "+49900", "note": "Premium rate services (0900)"},
+    {"prefix": "+49137", "note": "Mass traffic and televoting services (0137)"},
+    {"prefix": "+49118", "note": "Directory enquiry services (0118)"},
+    {"prefix": "+4912", "note": "Innovative services (012)"},
+    {"prefix": "+881", "note": "Global mobile satellite systems"},
+    {"prefix": "+882", "note": "International networks"}
+  ],
+  "sources": [
+    {"url": "https://www.bundesnetzagentur.de/DE/Fachthemen/Telekommunikation/Nummerierung/start.html", "read_date": "2026-12-05"},
+    {"url": "https://www.bundesnetzagentur.de/DE/Fachthemen/Telekommunikation/Nummerierung/DramaNumbers/artikel.html", "read_date": "2026-12-05"}
+  ]
+}
