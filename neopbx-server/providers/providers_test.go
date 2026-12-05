@@ -16,7 +16,7 @@ import (
 func accountInput() Inputs {
 	return Inputs{
 		ID: "sample1", Login: "0123456789", AuthLogin: "0123456789@example.invalid",
-		Password: "example-password", Numbers: []string{"+49 30 5550100"},
+		Password: "example-password", Numbers: []string{"+49 30 23125100"},
 		Host: "registrar.example.invalid", Proxy: "proxy.example.invalid", Domain: "sip.example.invalid",
 	}
 }
@@ -94,7 +94,7 @@ func TestEveryVariantConvertsForAsterisk(t *testing.T) {
 						t.Fatal(err)
 					}
 					if trunk.Mode != astconf.TrunkMode(variant.Mode) || trunk.Transport != astconf.Transport(transport.Protocol) ||
-						!slices.Equal(trunk.DIDs, []string{"+49305550100"}) {
+						!slices.Equal(trunk.DIDs, []string{"+493023125100"}) {
 						t.Fatalf("wrong mode, transport or DID: %s %s %v", trunk.Mode, trunk.Transport, trunk.DIDs)
 					}
 					if !slices.IsSorted(unsupported) || len(slices.Compact(slices.Clone(unsupported))) != len(unsupported) {
@@ -213,7 +213,7 @@ func TestToTrunkKeepsSRVAndReportsMissingSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	if trunk.Host != "secure-sipconnect.ipfonie.de" || trunk.Port != 0 || !trunk.SRTP ||
-		trunk.Username != "+49305550100" || trunk.AuthUsername != in.Login || !trunk.SendPAI {
+		trunk.Username != "+493023125100" || trunk.AuthUsername != in.Login || !trunk.SendPAI {
 		t.Fatal("incorrect host, port, encryption or authentication for Plusnet TLS")
 	}
 	if !slices.Contains(unsupported, "/dial_formats") || !slices.Contains(unsupported, "/emergency") ||
@@ -235,13 +235,34 @@ func TestToTrunkKeepsSRVAndReportsMissingSettings(t *testing.T) {
 	}
 }
 
+// DeutschlandLAN registers the registration number from the Telefoniecenter,
+// which is a block prefix and not one of the trunk's DIDs.
+func TestDeutschlandLANRegistersTheRegistrationNumber(t *testing.T) {
+	template, err := Get("telekom-deutschlandlan")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, variant := range []string{"registration", "bulk-registration"} {
+		in := accountInput()
+		in.Variant, in.Transport = variant, "tls"
+		in.Login = "+4930231251"
+		trunk, _, err := template.ToTrunk(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if trunk.Username != in.Login || trunk.AuthUsername != in.AuthLogin || slices.Contains(trunk.DIDs, trunk.Username) {
+			t.Fatalf("%s: username %q, auth username %q, DIDs %v", variant, trunk.Username, trunk.AuthUsername, trunk.DIDs)
+		}
+	}
+}
+
 func TestToTrunkRejectsBadAccountInputs(t *testing.T) {
 	template, err := Get("plusnet-ipfonie-extended")
 	if err != nil {
 		t.Fatal(err)
 	}
 	in := accountInput()
-	in.Numbers = []string{"+49 30 5550100", "+49305550100"}
+	in.Numbers = []string{"+49 30 23125100", "+493023125100"}
 	if _, _, err := template.ToTrunk(in); err == nil || !strings.Contains(err.Error(), "unique") {
 		t.Fatalf("expected a duplicate number error, got %v", err)
 	}

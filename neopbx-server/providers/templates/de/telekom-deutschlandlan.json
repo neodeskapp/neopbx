@@ -51,7 +51,7 @@
       ],
       "auth": {
         "username": {
-          "input": "primary_number"
+          "input": "login"
         },
         "auth_username": {
           "input": "auth_login"
@@ -114,7 +114,7 @@
         ]
       },
       "quirks": [
-        "Put the registered number block prefix first. Enter the telephony access number as the digest user.",
+        "Enter the registration number from the Telefoniecenter as the SIP user and the telephony access number as the digest user. The registration number is the block prefix followed by the first digit of the extension range.",
         "The registrar supplies the SIP domain. Resolve and connect to the outbound proxy, leaving its transport port to DNS.",
         "This variant uses RFC 3261. In that mode the Request-URI can hold the registration contact rather than the DID."
       ],
@@ -129,6 +129,11 @@
         "dtmf": "rfc4733"
       },
       "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.registration_number",
+          "required": true
+        },
         {
           "id": "auth_login",
           "label_key": "providers.fields.telephony_access_number",
@@ -247,7 +252,7 @@
       ],
       "auth": {
         "username": {
-          "input": "primary_number"
+          "input": "login"
         },
         "auth_username": {
           "input": "auth_login"
@@ -310,7 +315,7 @@
         ]
       },
       "quirks": [
-        "Put the registered number block prefix first. Enter the telephony access number as the digest user.",
+        "Enter the registration number from the Telefoniecenter as the SIP user and the telephony access number as the digest user. The registration number is the block prefix followed by the first digit of the extension range.",
         "The registrar supplies the SIP domain. Resolve and connect to the outbound proxy, leaving its transport port to DNS.",
         "RFC 6140 bulk number registration uses the bnc parameter. The Request-URI carries the DID."
       ],
@@ -325,6 +330,11 @@
         "dtmf": "rfc4733"
       },
       "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.registration_number",
+          "required": true
+        },
         {
           "id": "auth_login",
           "label_key": "providers.fields.telephony_access_number",
