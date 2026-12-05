@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/departments/{id}/members",
+ "id": "HEAD /api/settings/oidc/providers/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/departments/999999999/members"
+  "path": "/api/settings/oidc/providers/999999999"
  },
  "answers": [
   {
@@ -32,7 +32,10 @@
   },
   {
    "roles": [
-    "user"
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -57,9 +60,6 @@
   },
   {
    "roles": [
-    "receptionist",
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
