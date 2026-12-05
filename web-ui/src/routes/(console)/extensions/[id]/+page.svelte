@@ -295,12 +295,12 @@
 					...(departmentName ? [{ label: t('extensions.department'), value: departmentName }] : []),
 					{
 						label: t('extensions.caller_id'),
-						value: extension.outbound_caller_id,
+						value: extension.outbound_caller_id ? callerFact : '',
 						empty: t('extensions.caller_id_main')
 					},
 					{
 						label: t('extensions.emergency_caller_id'),
-						value: extension.emergency_caller_id,
+						value: extension.emergency_caller_id ? emergencyFact : '',
 						empty: t('extensions.emergency_inherited')
 					},
 					{ label: t('extensions.outbound'), value: t(OUTBOUND_KEY[extension.outbound_calls]) },
@@ -359,6 +359,8 @@
 		<Empty word={t('extensions.no_person')} />
 	{/if}
 {/snippet}
+{#snippet callerFact()}<bdi dir="ltr">{extension?.outbound_caller_id}</bdi>{/snippet}
+{#snippet emergencyFact()}<bdi dir="ltr">{extension?.emergency_caller_id}</bdi>{/snippet}
 {#snippet statusFact()}<Status
 		tone={extension?.enabled ? 'good' : 'neutral'}
 		label={extension?.enabled ? t('extensions.status_on') : t('extensions.status_off')}
@@ -414,7 +416,7 @@
 		>
 	</MenuButton>
 {/snippet}
-{#snippet didNumberCell(d: DID)}{d.number}{/snippet}
+{#snippet didNumberCell(d: DID)}<bdi dir="ltr">{d.number}</bdi>{/snippet}
 {#snippet didNameCell(d: DID)}{#if d.name}{d.name}{:else}<Empty />{/if}{/snippet}
 
 {#if !allowed}

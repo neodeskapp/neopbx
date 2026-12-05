@@ -49,7 +49,8 @@
 	{#if withMore}<span class="cell-sub">{r.person || t('extensions.no_person')}</span>{/if}
 {/snippet}
 {#snippet departmentCell(r: PreviewRow)}{r.department}{/snippet}
-{#snippet didsCell(r: PreviewRow)}{#if r.dids.length}{r.dids.join(', ')}{:else}<Empty />{/if}{/snippet}
+{#snippet didsCell(r: PreviewRow)}{#if r.dids.length}<bdi dir="ltr">{r.dids.join(', ')}</bdi>{:else}<Empty
+		/>{/if}{/snippet}
 {#snippet resultCell(r: PreviewRow)}
 	<Status
 		tone={r.ok ? 'good' : 'danger'}

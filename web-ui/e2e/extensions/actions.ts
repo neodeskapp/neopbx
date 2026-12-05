@@ -16,7 +16,7 @@ export async function openExtensions(page: Page, search = ''): Promise<void> {
 
 /** The page's More menu */
 export async function more(page: Page, item: string | RegExp): Promise<void> {
-	await page.getByRole('button', { name: 'More', exact: true }).click();
+	await page.locator('.page-actions').getByRole('button', { name: 'More', exact: true }).click();
 	await page.getByRole('menuitem', { name: item }).click();
 }
 

@@ -49,16 +49,11 @@
 	/>{/snippet}
 {#snippet userFact()}<ValueCopy value={secret.sip_username} label={t('extensions.cred_username')} />{/snippet}
 
-<Dialog
-	class="credentials-dialog"
-	title={t('extensions.cred_title', { name: secret.name })}
-	size={qr ? 'large' : 'default'}
-	{onclose}
->
+<Dialog class="credentials-dialog" title={t('extensions.cred_title', { name: secret.name })} {onclose}>
 	{#if reason === 'new'}
 		<Notice tone="warning" message={t('extensions.cred_once')} />
 	{/if}
-	<div class={qr ? 'dialog-cols' : ''}>
+	<div class="cred-body">
 		<div class="cred-values">
 			<Facts items={facts} />
 			<ValueField value={secret.sip_password} label={t('extensions.cred_password')} />
@@ -81,10 +76,14 @@
 </Dialog>
 
 <style>
+	.cred-body,
 	.cred-values {
 		display: grid;
+		gap: var(--space-4);
+		min-width: 0;
+	}
+	.cred-values {
 		gap: var(--space-3);
-		align-content: start;
 	}
 	.cred-note,
 	figcaption {
