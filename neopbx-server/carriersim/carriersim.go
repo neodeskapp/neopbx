@@ -227,6 +227,8 @@ type providerData struct {
 type acceptedForm struct {
 	Index      int
 	Form, E164 string
+	// Pattern is Form as a regular expression of the dialplan's REGEX.
+	Pattern string
 }
 
 var reHeader = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]{0,63}$`)
@@ -275,7 +277,8 @@ func provider(p ProviderTrunk) (*providerData, error) {
 		if !numbering.ValidE164(n) {
 			return nil, fmt.Errorf("carriersim: %q is no E.164 number", n)
 		}
-		d.Accepted = append(d.Accepted, acceptedForm{Index: i, Form: plan.Format(n, d.Format), E164: n})
+		form := plan.Format(n, d.Format)
+		d.Accepted = append(d.Accepted, acceptedForm{Index: i, Form: form, E164: n, Pattern: strings.ReplaceAll(form, "+", "[+]")})
 	}
 	d.Main = d.Numbers[0]
 	return d, nil

@@ -154,7 +154,7 @@ func TestTheProviderTrunkIsChecked(t *testing.T) {
 		t.Error("the address-based trunk still takes calls from the whole network")
 	}
 	for _, want := range []string{
-		`PJSIP_HEADER(read,P-Asserted-Identity)`, `GotoIf($["${SIM_CLI}" = "03023125011"]?ok-1)`,
+		`PJSIP_HEADER(read,P-Asserted-Identity)`, `GotoIf($[${REGEX("sips?:03023125011@" ${SIM_CLI_RAW})}]?ok-1)`,
 		"exten => +493023125011,1,Goto(carrier-to-provider,${EXTEN},1)",
 		"Set(PJSIP_HEADER(add,P-Called-Party-ID)=<sip:${ARG1}@sip.provider.invalid>)",
 	} {
