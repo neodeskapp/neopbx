@@ -2,20 +2,23 @@ package main
 
 import (
 	"context"
-	"github.com/neodeskapp/neopbx/neopbx-server/calling"
-	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
 	"log"
 	"os"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/ari"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
+	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
 )
 
 // startPBX starts the link to Asterisk (package pbx) in the background:
@@ -24,7 +27,7 @@ import (
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
-	tlsSource pbx.TLSSource, calls *calling.Store, pres *presence.Service, registry *jobs.Registry) (*pbx.Service, error) {
+	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, registry *jobs.Registry) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -61,20 +64,34 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// The directory reads the store again after each change in the
 	// background, so the engine never waits for the database.
 	registry.Add("call directory", calls.Directory().Run)
+	// An extension rings by its status and forwarding rules, forwards may
+	// reach outside numbers and "my mobile", and devices change their
+	// status with dial codes. The pickup code is a dial code too. Ring
+	// groups, paging groups and intercom are destination kinds of their
+	// own; the intercom code reaches the engine through the directory. An
+	// extension without a ring time of its own rings 30 seconds.
+	dests := engine.NewDestinations(30 * time.Second)
+	forwarding.Register(dests, forwarding.Options{Source: statuses})
+	groups := &ringgroups.Runtime{Source: ringgroups.For(calls), Bus: bus}
+	groups.Register(dests)
+	dialCodes := engine.NewDialCodes(statuses)
+	forwarding.RegisterFeatures(dialCodes, statuses, statuses.SetStatusByCode)
 	svc, err := pbx.New(pbx.Options{
-		Directory: calls.Directory(),
-		Routing:   calls.Directory(),
-		Features:  calls.Features(),
-		Journal:   journal,
-		ConfigDir: cfg.AsteriskConfigDir,
-		Source:    source,
-		Link:      client,
-		Control:   pbx.Control{Path: cfg.AsteriskControl},
-		Bus:       bus,
-		Metrics:   mc.Asterisk(),
-		Sink:      pres,
-		Observe:   pres.Observe,
-		Pickup:    engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},
+		Destinations: dests,
+		DialCodes:    dialCodes,
+		Directory:    groups.Directory(calls.Directory()),
+		Routing:      calls.Directory(),
+		Features:     calls.Features(),
+		Journal:      journal,
+		ConfigDir:    cfg.AsteriskConfigDir,
+		Source:       source,
+		Link:         client,
+		Control:      pbx.Control{Path: cfg.AsteriskControl},
+		Bus:          bus,
+		Metrics:      mc.Asterisk(),
+		Sink:         pres,
+		Observe:      pres.Observe,
+		Pickup:       engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},
 	})
 	if err != nil {
 		return nil, err

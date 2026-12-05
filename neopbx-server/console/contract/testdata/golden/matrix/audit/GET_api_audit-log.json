@@ -567,6 +567,39 @@
         "via": "local"
        },
        {
+        "action": "devseed.ring_groups_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "paging_groups": 1,
+         "ring_groups": 2
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "ring_group",
+        "via": "local"
+       },
+       {
+        "action": "devseed.statuses_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "<id>",
+        "target_type": "extension",
+        "via": "local"
+       },
+       {
         "action": "devseed.presence_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -805,7 +838,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 39
+      "total": 41
      },
      "success": true
     }
@@ -876,6 +909,24 @@
         "via": "session"
        },
        {
+        "action": "settings.status_names_updated",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "custom_1": "",
+         "custom_2": ""
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "settings",
+        "via": "session"
+       },
+       {
         "action": "settings.mail_test_sent",
         "actor_id": "<id>",
         "actor_name": "e2e_system_admin",
@@ -906,6 +957,24 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "account",
+        "via": "session"
+       },
+       {
+        "action": "intercom.settings_updated",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "dial_prefix": "*9",
+         "scope": "department"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "settings",
         "via": "session"
        },
        {
@@ -1437,6 +1506,39 @@
         "via": "local"
        },
        {
+        "action": "devseed.ring_groups_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "paging_groups": 1,
+         "ring_groups": 2
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "ring_group",
+        "via": "local"
+       },
+       {
+        "action": "devseed.statuses_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "<id>",
+        "target_type": "extension",
+        "via": "local"
+       },
+       {
         "action": "devseed.presence_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1637,45 +1739,11 @@
         "target_id": "<id>",
         "target_type": "account",
         "via": "local"
-       },
-       {
-        "action": "devseed.accounts_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "accounts": 7
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "account",
-        "via": "local"
-       },
-       {
-        "action": "devseed.departments_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "departments": 4
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "department",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 48
+      "total": 52
      },
      "success": true
     }
