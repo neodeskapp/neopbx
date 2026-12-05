@@ -68,6 +68,7 @@ var (
 	ErrRangeNotFound        = notFound("refused_range_not_found")
 	ErrRangeTaken           = conflict("refused_range_taken")
 	ErrDepartmentInvalid    = invalid("department_invalid")
+	ErrDepartmentNotFound   = notFound("department_not_found")
 	ErrTrunkNotAssigned     = invalid("trunk_not_assigned")
 	ErrLimitInvalid         = invalid("limit_invalid")
 	ErrCountryUnknown       = invalid("country_unknown")
@@ -103,6 +104,7 @@ var Refusals = []error{
 	ErrRangeNotFound,
 	ErrRangeTaken,
 	ErrDepartmentInvalid,
+	ErrDepartmentNotFound,
 	ErrTrunkNotAssigned,
 	ErrLimitInvalid,
 	ErrCountryUnknown,

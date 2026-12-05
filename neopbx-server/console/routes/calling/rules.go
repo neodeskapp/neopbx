@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
@@ -711,11 +712,18 @@ func (h *handlers) setEmergency(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handlers) setDepartmentEmergency(w http.ResponseWriter, r *http.Request) {
-	dept, ok := pathID(w, r, "id", calling.ErrDepartmentInvalid)
+	dept, ok := pathID(w, r, "id", calling.ErrDepartmentNotFound)
 	if !ok {
 		return
 	}
-	if !reach(w, r, "route.view", "route.edit", dept, calling.ErrDepartmentInvalid) {
+	if !reach(w, r, "route.view", "route.edit", dept, calling.ErrDepartmentNotFound) {
+		return
+	}
+	if _, found, err := access.GetDepartment(r.Context(), h.d.Store, dept); err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	} else if !found {
+		problem(w, r, calling.ErrDepartmentNotFound)
 		return
 	}
 	var in struct {
