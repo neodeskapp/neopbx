@@ -411,6 +411,14 @@ func checkAll(ctx context.Context, q store.Querier, x *Queue) error {
 	if err := calling.CheckInternalNumber(ctx, q, x.Number, x.DepartmentID); err != nil {
 		return err
 	}
+	var taken int
+	if err := q.QueryRow(ctx, `SELECT COUNT(*) FROM numbers WHERE number = ? AND NOT (kind = ? AND owner_id = ?)`,
+		x.Number, queues.Kind, x.ID).Scan(&taken); err != nil {
+		return err
+	}
+	if taken > 0 {
+		return calling.ErrNumberTaken
+	}
 	if _, found, err := access.GetDepartment(ctx, q, x.DepartmentID); err != nil {
 		return err
 	} else if !found {

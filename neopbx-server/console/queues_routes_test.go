@@ -40,7 +40,13 @@ func TestQueuesAreMadeChangedAndDeletedWithTheirAgents(t *testing.T) {
 		if got := owner.do("GET", "/api/numbers/801", nil).want(t, 200, "lookup").data(); got["free"] != false {
 			t.Fatalf("lookup %v", got)
 		}
-		// A DID can point at it.
+		// Nor a queue on an extension's number.
+		if a := owner.do("POST", "/api/queues", map[string]any{"number": "201", "name": "Clash"}); a.status != 409 || a.code() != "number_taken" {
+			t.Fatalf("a queue on an extension's number: %d %s", a.status, a.raw)
+		}
+		if a := owner.do("POST", "/api/queues", map[string]any{"number": "801", "name": "Twin"}); a.status != 409 || a.code() != "number_taken" {
+			t.Fatalf("a queue on another queue's number: %d %s", a.status, a.raw)
+		}
 		upd := owner.do("PATCH", "/api/queues/"+id, map[string]any{
 			"name": "Support line", "timeout_destination": map[string]any{"kind": "extension", "id": a},
 			"agents": []any{map[string]any{"extension_id": b}},
