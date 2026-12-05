@@ -19,8 +19,16 @@ type variablesBody struct {
 }
 
 // Originate creates the channel in the application (POST
-// /channels/create), then dials it (POST /channels/{id}/dial). When the
-// dial cannot start, the channel is hung up again.
+// /channels/create), then dials it (POST /channels/{id}/dial).
+//
+// When the dial cannot start, the channel is hung up again. The same
+// happens when the create request got no answer, because Asterisk may
+// have made the channel all the same. That hang-up runs in the background
+// with its own deadline (Config.RequestTimeout): Originate returns the
+// error at once and never waits longer than ctx allows, so a stuck
+// Asterisk cannot hold up the caller (the call engine's loop) beyond its
+// command timeout. A channel the hang-up does not reach stays in the
+// application until the engine clears it as an orphan.
 func (c *Client) Originate(ctx context.Context, req asterisk.OriginateRequest) (asterisk.Channel, error) {
 	if req.ID == "" || req.Endpoint == "" {
 		return asterisk.Channel{}, asterisk.NewError("originate", asterisk.ErrInvalid, "id and endpoint are required")
@@ -49,6 +57,9 @@ func (c *Client) Originate(ctx context.Context, req asterisk.OriginateRequest) (
 	}
 	var w wireChannel
 	if err := c.do(ctx, "create channel", http.MethodPost, "channels/create", q, body, &w, nil); err != nil {
+		if noAnswer(err) {
+			c.hangUpLater(req.ID)
+		}
 		return asterisk.Channel{}, err
 	}
 	dq := url.Values{}
@@ -59,12 +70,30 @@ func (c *Client) Originate(ctx context.Context, req asterisk.OriginateRequest) (
 		dq.Set("timeout", seconds(req.Timeout))
 	}
 	if err := c.do(ctx, "dial channel", http.MethodPost, ch(req.ID)+"/dial", dq, nil, nil, nil); err != nil {
-		if herr := c.Hangup(context.WithoutCancel(ctx), req.ID, asterisk.CauseFailure); herr != nil && !errors.Is(herr, asterisk.ErrNotFound) {
-			c.log.Warn("could not hang up a channel whose dial failed", "channel", req.ID, "err", herr)
-		}
+		c.hangUpLater(req.ID)
 		return asterisk.Channel{}, err
 	}
 	return w.model(), nil
+}
+
+// noAnswer reports whether a request failed without an answer from
+// Asterisk, so nothing is known about whether it happened.
+func noAnswer(err error) bool {
+	var aerr *asterisk.Error
+	return errors.As(err, &aerr) && aerr.Status == 0 && errors.Is(err, asterisk.ErrUnavailable)
+}
+
+// hangUpLater hangs up a channel the client made for a request that
+// failed. It does not wait: the hang-up runs in its own goroutine, limited
+// by Config.RequestTimeout, so the caller's deadline holds.
+func (c *Client) hangUpLater(id asterisk.ChannelID) {
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), c.cfg.RequestTimeout)
+		defer cancel()
+		if err := c.Hangup(ctx, id, asterisk.CauseFailure); err != nil && !errors.Is(err, asterisk.ErrNotFound) {
+			c.log.Warn("could not hang up a channel whose dial failed", "channel", id, "err", err)
+		}
+	}()
 }
 
 // Channel returns a channel.
