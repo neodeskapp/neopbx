@@ -1,0 +1,30 @@
+{
+  "id": "de-ni",
+  "country": "DE",
+  "region": "NI",
+  "name": {
+    "en": "Germany, Niedersachsen",
+    "de": "Deutschland, Niedersachsen"
+  },
+  "include": [
+    "de"
+  ],
+  "sources": [
+    "Niedersächsisches Gesetz über die Feiertage (NFeiertagsG), § 2, with Reformation Day since 2018",
+    "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+  ],
+  "holidays": [
+    {
+      "key": "reformation",
+      "name": {
+        "en": "Reformation Day",
+        "de": "Reformationstag"
+      },
+      "rule": {
+        "month": 10,
+        "day": 31,
+        "from": 2018
+      }
+    }
+  ]
+}

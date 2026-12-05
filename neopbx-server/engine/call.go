@@ -243,7 +243,8 @@ type Call struct {
 	// fired.
 	forget    *timer
 	forgetDue bool
-	// values are what features keep on the call (Value, SetValue);
+	// values are what features and applications keep on the call (Value,
+	// SetValue): the caller's language, the menus it went through;
 	// visited and forwards are its forwards so far (Forward).
 	values   map[string]any
 	visited  map[Ref]bool

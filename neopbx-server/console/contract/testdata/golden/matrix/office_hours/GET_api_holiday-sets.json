@@ -1,0 +1,412 @@
+{
+ "id": "GET /api/holiday-sets",
+ "request": {
+  "method": "GET",
+  "path": "/api/holiday-sets"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission officehours.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist",
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "country": "AT",
+        "holidays": 13,
+        "id": "<id>",
+        "include": [],
+        "name": "Austria",
+        "region": "",
+        "sources": [
+         "Feiertagsruhegesetz 1957 (FRG), § 1, and Arbeitsruhegesetz (ARG), § 7, https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10008541"
+        ]
+       },
+       {
+        "country": "CH",
+        "holidays": 8,
+        "id": "<id>",
+        "include": [],
+        "name": "Switzerland, days most cantons keep",
+        "region": "",
+        "sources": [
+         "Bundesverfassung Art. 110 Abs. 3 (1 August) and the overview of the Federal Office of Justice, https://www.bj.admin.ch/bj/de/home/publiservice/service/zivilprozessrecht/kant-feiertage.html. Cantons add and drop days; add them to a schedule as its own holidays"
+        ]
+       },
+       {
+        "country": "DE",
+        "holidays": 10,
+        "id": "<id>",
+        "include": [],
+        "name": "Germany, nationwide",
+        "region": "",
+        "sources": [
+         "Einigungsvertrag Art. 2 Abs. 2 (Tag der Deutschen Einheit) and the holiday laws of the 16 states",
+         "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+        ]
+       },
+       {
+        "country": "DE",
+        "holidays": 3,
+        "id": "<id>",
+        "include": [
+         "de"
+        ],
+        "name": "Germany, Brandenburg",
+        "region": "BB",
+        "sources": [
+         "Gesetz über die Sonn- und Feiertage (Feiertagsgesetz, FTG) Brandenburg, § 2",
+         "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+        ]
+       },
+       {
+        "country": "DE",
+        "holidays": 3,
+        "id": "<id>",
+        "include": [
+         "de"
+        ],
+        "name": "Germany, Berlin",
+        "region": "BE",
+        "sources": [
+         "Gesetz über die Sonn- und Feiertage (Feiertagsgesetz) Berlin, § 1, with International Women's Day since 2019 and the one-off Liberation Day of 2020 and 2025",
+         "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+        ]
+       },
+       {
+        "country": "DE",
+        "holidays": 3,
+        "id": "<id>",
+        "include": [
+         "de"
+        ],
+        "name": "Germany, Baden-Württemberg",
+        "region": "BW",
+        "sources": [
+         "Gesetz über die Sonntage und Feiertage (Feiertagsgesetz, FTG) Baden-Württemberg, § 1",
+         "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+        ]
+       },
+       {
+        "country": "DE",
+        "holidays": 4,
+        "id": "<id>",
+        "include": [
+         "de"
+        ],
+        "name": "Germany, Bayern",
+        "region": "BY",
+        "sources": [
+         "Gesetz über den Schutz der Sonn- und Feiertage (Feiertagsgesetz, FTG) Bayern, Art. 1. Assumption Day is a holiday in communities with a mainly Catholic population, which is most of them; Augsburg's peace festival (8 August) is left out because it holds in one city only",
+         "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+        ]
+       },
+       {
+        "country": "DE",
+        "holidays": 1,
+        "id": "<id>",
+        "include": [
+         "de"
+        ],
+        "name": "Germany, Bremen",
+        "region": "HB",
+        "sources": [
+         "Gesetz über die Sonn- und Feiertage Bremen, § 2, with Reformation Day since 2018",
+         "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+        ]
+       },
+       {
+        "country": "DE",
+        "holidays": 1,
+        "id": "<id>",
+        "include": [
+         "de"
+        ],
+        "name": "Germany, Hessen",
+        "region": "HE",
+        "sources": [
+         "Hessisches Feiertagsgesetz (HFeiertagsG), § 1",
+         "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+        ]
+       },
+       {
+        "country": "DE",
+        "holidays": 1,
+        "id": "<id>",
+        "include": [
+         "de"
+        ],
+        "name": "Germany, Hamburg",
+        "region": "HH",
+        "sources": [
+         "Gesetz über Sonntage, Feiertage, Gedenktage und Trauertage (Feiertagsgesetz) Hamburg, § 1, with Reformation Day since 2018",
+         "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+        ]
+       },
+       {
+        "country": "DE",
+        "holidays": 2,
+        "id": "<id>",
+        "include": [
+         "de"
+        ],
+        "name": "Germany, Mecklenburg-Vorpommern",
+        "region": "MV",
+        "sources": [
+         "Gesetz über Sonn- und Feiertage (Feiertagsgesetz, FTG M-V), § 2, with International Women's Day since 2023",
+         "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+        ]
+       },
+       {
+        "country": "DE",
+        "holidays": 1,
+        "id": "<id>",
+        "include": [
+         "de"
+        ],
+        "name": "Germany, Niedersachsen",
+        "region": "NI",
+        "sources": [
+         "Niedersächsisches Gesetz über die Feiertage (NFeiertagsG), § 2, with Reformation Day since 2018",
+         "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+        ]
+       },
+       {
+        "country": "DE",
+        "holidays": 2,
+        "id": "<id>",
+        "include": [
+         "de"
+        ],
+        "name": "Germany, Nordrhein-Westfalen",
+        "region": "NW",
+        "sources": [
+         "Gesetz über die Sonn- und Feiertage (Feiertagsgesetz NW), § 2",
+         "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+        ]
+       },
+       {
+        "country": "DE",
+        "holidays": 2,
+        "id": "<id>",
+        "include": [
+         "de"
+        ],
+        "name": "Germany, Rheinland-Pfalz",
+        "region": "RP",
+        "sources": [
+         "Landesgesetz über den Schutz der Sonn- und Feiertage (Feiertagsgesetz, LFtG) Rheinland-Pfalz, § 2",
+         "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+        ]
+       },
+       {
+        "country": "DE",
+        "holidays": 1,
+        "id": "<id>",
+        "include": [
+         "de"
+        ],
+        "name": "Germany, Schleswig-Holstein",
+        "region": "SH",
+        "sources": [
+         "Gesetz über Sonn- und Feiertage (SFTG) Schleswig-Holstein, § 2, with Reformation Day since 2018",
+         "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+        ]
+       },
+       {
+        "country": "DE",
+        "holidays": 3,
+        "id": "<id>",
+        "include": [
+         "de"
+        ],
+        "name": "Germany, Saarland",
+        "region": "SL",
+        "sources": [
+         "Gesetz über die Sonn- und Feiertage (Feiertagsgesetz, SFG) Saarland, § 2",
+         "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+        ]
+       },
+       {
+        "country": "DE",
+        "holidays": 2,
+        "id": "<id>",
+        "include": [
+         "de"
+        ],
+        "name": "Germany, Sachsen",
+        "region": "SN",
+        "sources": [
+         "Gesetz über Sonn- und Feiertage im Freistaat Sachsen (SächsSFG), § 1. Corpus Christi is a holiday in some communities only and is left out",
+         "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+        ]
+       },
+       {
+        "country": "DE",
+        "holidays": 2,
+        "id": "<id>",
+        "include": [
+         "de"
+        ],
+        "name": "Germany, Sachsen-Anhalt",
+        "region": "ST",
+        "sources": [
+         "Gesetz über die Sonn- und Feiertage (FeiertG LSA), § 2",
+         "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+        ]
+       },
+       {
+        "country": "DE",
+        "holidays": 2,
+        "id": "<id>",
+        "include": [
+         "de"
+        ],
+        "name": "Germany, Thüringen",
+        "region": "TH",
+        "sources": [
+         "Thüringer Feier- und Gedenktagsgesetz (ThürFtG), § 2, with World Children's Day since 2019. Corpus Christi is a holiday in some communities only and is left out",
+         "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+        ]
+       },
+       {
+        "country": "FR",
+        "holidays": 11,
+        "id": "<id>",
+        "include": [],
+        "name": "France",
+        "region": "",
+        "sources": [
+         "Code du travail, article L3133-1, https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033008128"
+        ]
+       },
+       {
+        "country": "GB",
+        "holidays": 8,
+        "id": "<id>",
+        "include": [],
+        "name": "United Kingdom, England and Wales",
+        "region": "EAW",
+        "sources": [
+         "Banking and Financial Dealings Act 1971, Schedule 1, and GOV.UK: Bank holidays, https://www.gov.uk/bank-holidays. One-off bank holidays (coronations, jubilees) are not included"
+        ]
+       },
+       {
+        "country": "NL",
+        "holidays": 10,
+        "id": "<id>",
+        "include": [],
+        "name": "Netherlands",
+        "region": "",
+        "sources": [
+         "Algemene termijnenwet, artikel 3, https://wetten.overheid.nl/BWBR0002448, and Rijksoverheid: officiële feestdagen, https://www.rijksoverheid.nl/onderwerpen/feestdagen"
+        ]
+       },
+       {
+        "country": "US",
+        "holidays": 11,
+        "id": "<id>",
+        "include": [],
+        "name": "United States, federal holidays",
+        "region": "",
+        "sources": [
+         "5 U.S.C. 6103, and the U.S. Office of Personnel Management: Federal holidays, https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/"
+        ]
+       }
+      ],
+      "limit": 100,
+      "offset": 0,
+      "total": 23
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

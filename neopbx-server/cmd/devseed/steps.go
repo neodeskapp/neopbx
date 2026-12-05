@@ -66,6 +66,8 @@ var steps = []step{
 	{"presence", "BLF and speed dial keys on two desk phones, a shared department and a pickup rule", seedPresence},
 	{"statuses", "statuses of some people, and forwarding rules, exceptions and a status schedule for extension 200", seedStatuses},
 	{"ring-groups", "two ring groups, a paging group and a DID that rings the support line", seedRingGroups},
+	{"office-hours", "office hours of the company and the support hotline, with Berlin's public holidays", seedOfficeHours},
+	{"ivr", "IVR menus 800, 801 and 802, the main number to the main menu, the sales line by office hours", seedIVR},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 }
 
@@ -82,6 +84,8 @@ type seeder struct {
 	// secrets folder.
 	offsite string
 	// calling is the store of core calling; extensions by number and
+	// schedules by a short name, as the office hours step made them.
+	schedules map[string]int64
 	// trunks by a short name, as their steps made them.
 	calling    *calling.Store
 	extensions map[string]int64

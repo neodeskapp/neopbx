@@ -1,0 +1,41 @@
+{
+  "id": "de-th",
+  "country": "DE",
+  "region": "TH",
+  "name": {
+    "en": "Germany, Thüringen",
+    "de": "Deutschland, Thüringen"
+  },
+  "include": [
+    "de"
+  ],
+  "sources": [
+    "Thüringer Feier- und Gedenktagsgesetz (ThürFtG), § 2, with World Children's Day since 2019. Corpus Christi is a holiday in some communities only and is left out",
+    "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+  ],
+  "holidays": [
+    {
+      "key": "childrens_day",
+      "name": {
+        "en": "World Children's Day",
+        "de": "Weltkindertag"
+      },
+      "rule": {
+        "month": 9,
+        "day": 20,
+        "from": 2019
+      }
+    },
+    {
+      "key": "reformation",
+      "name": {
+        "en": "Reformation Day",
+        "de": "Reformationstag"
+      },
+      "rule": {
+        "month": 10,
+        "day": 31
+      }
+    }
+  ]
+}

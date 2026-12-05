@@ -1,0 +1,40 @@
+{
+  "id": "de-st",
+  "country": "DE",
+  "region": "ST",
+  "name": {
+    "en": "Germany, Sachsen-Anhalt",
+    "de": "Deutschland, Sachsen-Anhalt"
+  },
+  "include": [
+    "de"
+  ],
+  "sources": [
+    "Gesetz über die Sonn- und Feiertage (FeiertG LSA), § 2",
+    "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+  ],
+  "holidays": [
+    {
+      "key": "epiphany",
+      "name": {
+        "en": "Epiphany",
+        "de": "Heilige Drei Könige"
+      },
+      "rule": {
+        "month": 1,
+        "day": 6
+      }
+    },
+    {
+      "key": "reformation",
+      "name": {
+        "en": "Reformation Day",
+        "de": "Reformationstag"
+      },
+      "rule": {
+        "month": 10,
+        "day": 31
+      }
+    }
+  ]
+}

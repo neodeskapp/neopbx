@@ -129,7 +129,9 @@
      "data": {
       "items": [
        {
+        "break_destination": null,
         "caller_pattern": "anonymous",
+        "closed_destination": null,
         "created_at": "<time>",
         "department_id": "<id>",
         "destination": {
@@ -137,6 +139,7 @@
          "kind": "extension"
         },
         "did_id": "<id>",
+        "holiday_destination": null,
         "id": "<id>",
         "name": "Anonymous callers",
         "position": 0,

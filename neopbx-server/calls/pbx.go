@@ -167,6 +167,11 @@ type Setup struct {
 	// that takes the configuration from the store's calling.Part puts it
 	// in here. The trunks it leaves must still point at the simulator.
 	Configure func(p *PBX, cfg *astconf.Config) error
+
+	// Engine may change the engine's configuration before each start:
+	// destination kinds of later features, a directory that knows their
+	// numbers.
+	Engine func(p *PBX, cfg *engine.Config)
 }
 
 // resolver is the directory of a test with Setup.Resolve in front.
@@ -706,7 +711,7 @@ func (p *PBX) StartEngine() {
 	if p.setup.Extend != nil {
 		directory = p.setup.Extend(p, dests, directory)
 	}
-	eng, err := engine.New(engine.Config{
+	cfg := engine.Config{
 		Features:     features,
 		Routing:      routing,
 		Asterisk:     port,
@@ -720,7 +725,11 @@ func (p *PBX) StartEngine() {
 		Destinations: dests,
 		DialCodes:    p.dialCodes,
 		NewID:        func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
-	})
+	}
+	if p.setup.Engine != nil {
+		p.setup.Engine(p, &cfg)
+	}
+	eng, err := engine.New(cfg)
 	if err != nil {
 		p.mu.Unlock()
 		p.t.Fatal(err)

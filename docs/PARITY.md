@@ -280,20 +280,20 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| IVR-01 | Digital receptionist | planned | 3 |  |  |
-| IVR-02 | Key actions | planned | 3 |  |  |
-| IVR-03 | Direct dial in IVR | planned | 3 |  |  |
-| IVR-04 | Timeout and invalid input | planned | 3 |  |  |
-| IVR-05 | Hours destinations | planned | 3 |  |  |
+| IVR-01 | Digital receptionist | planned | 3 | `go:TestAKeySendsTheCallerToTheOptionsDestination`<br>`go:TestIVRMenuTakesAKeyAsRFC4733FromTheOutside`<br>`e2e:lists the seeded menus by number, and axe finds nothing` | IVR menus with a number, greetings per language, keys and office hours (docs/ivr.md); 19 console languages still English. |
+| IVR-02 | Key actions | planned | 3 | `go:TestNestedMenusGoDeeperAndBack`<br>`go:TestTheEndCallKeySaysGoodbye`<br>`e2e:a new key goes to the support menu and is saved` | Keys send on, repeat, end the call, go back or choose a language; ring group, queue and voicemail come as destination kinds of their parts. |
+| IVR-03 | Direct dial in IVR | planned | 3 | `go:TestDirectDialReachesAnExtensionAndWaitsForMoreDigits`<br>`go:TestIVRMenuLetsAnInternalCallerDialAnExtension` | Direct dialling of extensions, waiting for more digits when a longer number can follow. |
+| IVR-04 | Timeout and invalid input | planned | 3 | `go:TestNoKeyRepeatsTheMenuThenTakesTheTimeoutDestination`<br>`go:TestWrongKeysSayInvalidAndEndTheCallAfterTheLastTry` | Timeout and wrong keys with repeat counts and destinations. |
+| IVR-05 | Hours destinations | planned | 3 | `go:TestOutsideItsHoursTheMenuSendsTheCallOnWithoutAGreeting`<br>`go:TestABreakAndAHolidayTakeTheirOwnDestinationOrTheClosedOne` | Closed, break and holiday destinations on menus, DIDs and inbound rules. |
 | IVR-06 | SMS forward from IVR number | planned | 8 |  |  |
-| IVR-07 | Call by name | planned | 4 |  |  |
-| IVR-08 | Prompt recording | planned | 3 | `go:TestPromptSetsAndRecordings` | Uploading WAV or MP3 per prompt works through the API (docs/prompts.md); recording by phone or in the browser is open. |
+| IVR-07 | Call by name | planned | 4 |  | Not built: needs the recorded names of voicemail (issue filed). |
+| IVR-08 | Prompt recording | planned | 3 | `go:TestUploadsAreConvertedToEightKilohertzMono`<br>`e2e:a greeting recording is uploaded, plays and is removed` | WAV upload converted to 8 kHz mono; recording by phone or browser and MP3 not yet (#234). |
 | IVR-09 | IVR types | planned | 9 |  |  |
-| IVR-10 | Department menu | planned | 3 |  |  |
-| IVR-11 | Office hours | planned | 3 |  |  |
-| IVR-12 | Hours applied at destination | planned | 3 |  |  |
-| IVR-13 | Holidays | planned | 3 |  |  |
-| IVR-14 | Override office hours | planned | 3 |  |  |
+| IVR-10 | Department menu | planned | 3 | `go:TestClosedOfficeHoursSendAnOutsideCallerPastTheMenu` | A menu with a greeting and no keys follows office hours to its closed destination. |
+| IVR-11 | Office hours | planned | 3 | `go:TestStateFollowsHoursBreaksAndTheTimeZone`<br>`e2e:the week grid takes a break on Saturday and saves it with the holidays` | Schedules with weekly hours, breaks, time zone and department hours (docs/office-hours.md). |
+| IVR-12 | Hours applied at destination | planned | 3 | `go:TestOutsideItsHoursTheMenuSendsTheCallOnWithoutAGreeting` | Each DID, rule and menu follows its own schedule. |
+| IVR-13 | Holidays | planned | 3 | `go:TestHolidaysOfTheScheduleAndOfPublicSetsClose`<br>`go:TestPublicHolidaySetsFollowTheirRules`<br>`e2e:new office hours get a holiday of their own and are deleted again` | Own holidays (runs, yearly) and public sets for the German states and six more countries; a holiday prompt per holiday not yet. |
+| IVR-14 | Override office hours | planned | 3 | `go:TestFeatureCodesSwitchOfficeHoursForThoseWhoMay`<br>`go:TestAnOverrideHoldsUntilItEnds`<br>`e2e:closing by hand for an hour shows it, and the schedule takes over again` | Open, closed, break or holiday by hand for a while, by API, console and feature codes *31* to *33*. |
 | IVR-15 | Holiday call script | planned | 9 |  |  |
 | IVR-16 | Visual call flow designer | planned | 9 |  |  |
 | IVR-17 | Call flow call components | planned | 9 |  |  |
