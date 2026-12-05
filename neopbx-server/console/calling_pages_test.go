@@ -54,6 +54,37 @@ func TestDIDRangeAddsEveryNumberOrNone(t *testing.T) {
 	})
 }
 
+func TestDIDRangeStaysInTheDepartmentRoleOwnTrunksAndDepartment(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		sales := s.department(owner, "Sales")
+		support := s.department(owner, "Support")
+		s.addUser(owner, "gina", sales, "group_admin")
+		gina := s.login("gina", "gina-password", "192.0.2.173")
+		mine := owner.do("POST", "/api/trunks", map[string]any{"name": "Sales line", "template_id": "generic", "transport": "udp",
+			"settings": map[string]any{"mode": "address", "host": "192.0.2.10"}}).want(t, 201, "sales trunk").data()["id"].(string)
+		theirs := owner.do("POST", "/api/trunks", map[string]any{"name": "Support line", "template_id": "generic", "transport": "udp",
+			"settings": map[string]any{"mode": "address", "host": "192.0.2.11"}}).want(t, 201, "support trunk").data()["id"].(string)
+		owner.do("PUT", "/api/trunks/"+mine+"/departments", map[string]any{"departments": []any{map[string]any{"department_id": sales}, map[string]any{"department_id": support}}}).
+			want(t, 200, "assign sales")
+		owner.do("PUT", "/api/trunks/"+theirs+"/departments", map[string]any{"departments": []any{map[string]any{"department_id": support}}}).
+			want(t, 200, "assign support")
+		// Another department's numbers, even on a trunk both may use.
+		if a := gina.do("POST", "/api/dids/range", map[string]any{"first": "+493023125400", "last": "+493023125401", "trunk_id": mine, "department_id": support}); a.status != 403 {
+			t.Errorf("a range for another department: %d %s", a.status, a.raw)
+		}
+		if a := gina.do("POST", "/api/dids/range", map[string]any{"first": "+493023125400", "last": "+493023125401", "trunk_id": theirs, "department_id": sales}); a.code() != "trunk_not_assigned" {
+			t.Errorf("a range on a trunk the department may not use: %d %s", a.status, a.raw)
+		}
+		gina.do("POST", "/api/dids/range", map[string]any{"first": "+493023125400", "last": "+493023125401", "trunk_id": mine, "department_id": sales}).
+			want(t, 201, "a range of the department on its trunk")
+		if n := len(owner.do("GET", "/api/dids", nil).want(t, 200, "list").items()); n != 2 {
+			t.Errorf("%d DIDs after the refused ranges and one range of two", n)
+		}
+	})
+}
+
 func TestDIDsFilterByDepartment(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s := newServer(t, db, nil)
@@ -162,6 +193,17 @@ func TestOutboundRulesTakeANewOrder(t *testing.T) {
 		gina := s.login("gina", "gina-password", "192.0.2.172")
 		if a := gina.do("PUT", "/api/outbound-rules/order", map[string]any{"ids": []string{ids[0], ids[2], ids[1]}}); a.status != 403 {
 			t.Errorf("a department role moved the server's rules: %d %s", a.status, a.raw)
+		}
+		// Its own rules it may swap: only their positions change.
+		other := owner.do("POST", "/api/outbound-rules", map[string]any{"name": "Sales two", "position": 100, "department_id": sales, "trunk_ids": []string{trunk}}).
+			want(t, 201, "second sales rule").data()["id"].(string)
+		got = gina.do("PUT", "/api/outbound-rules/order", map[string]any{"ids": []string{other, ids[0], ids[1], ids[2]}}).want(t, 200, "own rules").items()
+		names = nil
+		for _, x := range got {
+			names = append(names, x.(map[string]any)["name"].(string))
+		}
+		if strings.Join(names, ",") != "Sales two,Mobile,National,Sales" {
+			t.Errorf("order after the department role's move: %v", names)
 		}
 	})
 }
