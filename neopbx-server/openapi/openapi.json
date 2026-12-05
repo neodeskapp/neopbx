@@ -88,6 +88,11 @@
       "description": "The server's certificate for HTTPS and SIP over TLS: its sources, uploads and ACME."
     },
     {
+      "name": "phones",
+      "x-displayName": "Desk phones",
+      "description": "Provisioning of desk phones: the files phones fetch, the phones and their keys, the vendors' models, resync and reboot, the vendors' redirect services and the fetch log (docs/provisioning.md)."
+    },
+    {
       "name": "prompts",
       "x-displayName": "Prompts",
       "description": "What the phone system says: the catalogue of prompts, the sound packs that speak it, prompt sets with recordings admins upload, and listening."
@@ -6228,6 +6233,1289 @@
           "429": { "$ref": "#/components/responses/RateLimited" },
           "502": { "$ref": "#/components/responses/Error" },
           "504": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/provisioning/{id}/{token}/{file}": {
+      "get": {
+        "operationId": "getPhoneFile",
+        "tags": ["phones"],
+        "summary": "A file of a phone's own URL",
+        "description": "What a desk phone fetches from the URL NeoPBX gave it. The token must be the phone's, the User-Agent its vendor's and model's with its MAC address, a device certificate (when the vendor's authority is known) the phone's, and the file one its model fetches. A file with a password goes out only over HTTPS. While the phone's window is closed, only addresses it used before get its files, unless the first-contact setting is open or the phone proves itself with its certificate. Too many refusals lock the address out for 30 minutes. Every request goes into the fetch log. Needs no sign-in.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          },
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's token, 43 characters."
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The file name, as the phone asks for it."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              },
+              "application/xml": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "404": {
+            "description": "Refused, or nothing there. Every refusal gets the same answer: `404 page not found`. The fetch log says why.",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from the address this minute.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until a request may be sent again.",
+                "required": true,
+                "schema": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "503": {
+            "description": "The server's data could not be read.",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/provisioning/mac/{file}": {
+      "get": {
+        "operationId": "getPhoneBootstrapFile",
+        "tags": ["phones"],
+        "summary": "A file of the MAC path",
+        "description": "Where DHCP option 66 and SIP PnP send phones. A phone is known by the MAC address in the file name or its User-Agent; while its window is open, or from an address it used before, or with a valid device certificate, it gets a file that moves it to its own URL. Files a vendor's phones ask for on the way get an empty file that is the same for everyone. Needs no sign-in.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The file name, as the phone asks for it."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              },
+              "application/xml": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "404": {
+            "description": "Refused, or nothing there. Every refusal gets the same answer: `404 page not found`. The fetch log says why.",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from the address this minute.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until a request may be sent again.",
+                "required": true,
+                "schema": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "503": {
+            "description": "The server's data could not be read.",
+            "content": {
+              "text/plain": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/provisioning/vendors": {
+      "get": {
+        "operationId": "listPhoneVendors",
+        "tags": ["phones"],
+        "summary": "The phone vendors NeoPBX provisions",
+        "description": "Each vendor with its documents, whether NeoPBX checks its phones' certificates, its redirect service and SIP PnP.",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneVendorPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/provisioning/models": {
+      "get": {
+        "operationId": "listPhoneModels",
+        "tags": ["phones"],
+        "summary": "The phone models NeoPBX provisions",
+        "description": "Every model with what it can do: lines, keys, expansion modules, codecs, TLS versions, SRTP and the files it fetches.",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "vendor",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Only this vendor's models."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneModelPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/provisioning/models/{id}": {
+      "get": {
+        "operationId": "getPhoneModel",
+        "tags": ["phones"],
+        "summary": "A phone model",
+        "description": "404 `model_not_found` for an id the catalog does not have.",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The model's catalog id, such as yealink-t54w."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneModel" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/provisioning/fetches": {
+      "get": {
+        "operationId": "listPhoneFetches",
+        "tags": ["phones"],
+        "summary": "The fetch log",
+        "description": "Every request of a phone, newest first: what it asked for, from where, with which User-Agent and certificate, and what it got. Lines of phones NeoPBX does not know only for a system role; the rest by the department of the phone's device.",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Only lines from this time on, RFC 3339."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneFetchPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/provisioning/discovered": {
+      "get": {
+        "operationId": "listDiscoveredPhones",
+        "tags": ["phones"],
+        "summary": "Phones that asked over SIP PnP",
+        "description": "The phones that sent a SIP PnP SUBSCRIBE since the server started, newest first, and the phone NeoPBX has for each MAC address. They belong to no department until added, so only a system role may list them (403 `permission_denied` for the others).",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneDiscoveredPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/provisioning/settings": {
+      "get": {
+        "operationId": "getProvisioningSettings",
+        "tags": ["phones"],
+        "summary": "The provisioning settings",
+        "description": "The server's address for phones, transport, SRTP, TLS, codecs, the first-contact rules, the device certificate rule, the resync interval and the Yealink RPS account (without its secret).",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/ProvisioningSettings" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "patch": {
+        "operationId": "saveProvisioningSettings",
+        "tags": ["phones"],
+        "summary": "Change the provisioning settings",
+        "description": "Members left out keep their value. A browser session needs a step-up; an API token with the permission does not. 400 `settings_invalid` names the field in the text; 400 `redirect_key_incomplete` when the RPS account would have an id without a secret or the other way round.",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "base_url": {
+                    "type": "string",
+                    "description": "The server's address as phones reach it, such as https://pbx.example.com; empty until set."
+                  },
+                  "sip_host": {
+                    "type": "string",
+                    "description": "The name phones register to; empty takes base_url's host."
+                  },
+                  "transport": { "enum": ["udp", "tcp", "tls"] },
+                  "srtp": { "enum": ["off", "optional", "required"] },
+                  "tls_min_version": { "enum": ["1.2", "1.3"] },
+                  "register_seconds": { "type": "integer", "minimum": 60, "maximum": 86400 },
+                  "country": { "type": "string" },
+                  "codecs": {
+                    "type": "array",
+                    "items": {
+                      "enum": ["opus", "g722", "pcma", "pcmu", "g729"]
+                    }
+                  },
+                  "first_contact": {
+                    "enum": ["window", "open"],
+                    "description": "window: a phone's files go out while its window is open, then only to the addresses it used; open: to whoever has the URL."
+                  },
+                  "window_seconds": { "type": "integer", "minimum": 300, "maximum": 2592000 },
+                  "client_certificates": { "enum": ["verify", "require"] },
+                  "resync_minutes": { "type": "integer", "minimum": 0, "maximum": 43200 },
+                  "pnp": {
+                    "type": "boolean",
+                    "description": "Answer SIP PnP: phones that start ask 224.0.1.75 for their provisioning address and get the MAC path."
+                  },
+                  "pnp_interface": {
+                    "type": "string",
+                    "description": "The network interface to listen for SIP PnP on; empty for the system's choice."
+                  },
+                  "yealink_rps": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "base_url": {
+                        "type": "string",
+                        "description": "Empty for Yealink's own, https://api-dm.yealink.com:8445."
+                      },
+                      "access_key_id": { "type": "string" },
+                      "access_key_secret": {
+                        "type": "string",
+                        "description": "Write only, kept sealed; an empty value removes it."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/ProvisioningSettings" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/phones": {
+      "get": {
+        "operationId": "listPhones",
+        "tags": ["phones"],
+        "summary": "The desk phones",
+        "description": "The phones the permission reaches by their device's department; phones without a device only for a system role.",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "vendor",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Only this vendor's phones."
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Only this model."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Only MAC addresses that hold this, in any form."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhonePage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "post": {
+        "operationId": "createPhone",
+        "tags": ["phones"],
+        "summary": "Add a desk phone",
+        "description": "Assigns a MAC address and a model to a device, with keys and settings, makes the phone's admin password and opens its provisioning window. 400 `mac_invalid`, `model_unknown`, `device_not_found` (also for a device the permission does not reach) or `phone_invalid` (a key or setting the model cannot carry; the text names the field); 409 `mac_taken` or `device_taken`.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "mac": { "type": "string", "description": "12 hex digits, with or without separators." },
+                  "model": {
+                    "type": "string",
+                    "description": "A catalog id from GET /api/provisioning/models."
+                  },
+                  "device_id": {
+                    "type": "string",
+                    "description": "The device whose SIP identity the phone uses; empty for none (system roles only)."
+                  },
+                  "keys": {
+                    "type": "array",
+                    "items": { "$ref": "#/components/schemas/PhoneKey" }
+                  },
+                  "settings": { "$ref": "#/components/schemas/PhoneSettings" }
+                },
+                "required": ["mac", "model"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Phone" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/phones/{id}": {
+      "get": {
+        "operationId": "getPhone",
+        "tags": ["phones"],
+        "summary": "A desk phone",
+        "description": "404 `phone_not_found` also for a phone the permission does not reach.",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Phone" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "patch": {
+        "operationId": "updatePhone",
+        "tags": ["phones"],
+        "summary": "Change a desk phone",
+        "description": "Members left out keep their value. Moving the phone to another device gives it a new URL. The errors of POST /api/phones, and 404 `phone_not_found`.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "mac": { "type": "string", "description": "12 hex digits, with or without separators." },
+                  "model": {
+                    "type": "string",
+                    "description": "A catalog id from GET /api/provisioning/models."
+                  },
+                  "device_id": {
+                    "type": "string",
+                    "description": "The device whose SIP identity the phone uses; empty for none (system roles only)."
+                  },
+                  "keys": {
+                    "type": "array",
+                    "items": { "$ref": "#/components/schemas/PhoneKey" }
+                  },
+                  "settings": { "$ref": "#/components/schemas/PhoneSettings" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Phone" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "delete": {
+        "operationId": "deletePhone",
+        "tags": ["phones"],
+        "summary": "Remove a desk phone",
+        "description": "Its URL stops working at once. It stays on a redirect service until DELETE /api/phones/{id}/redirect.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/phones/{id}/provisioning": {
+      "get": {
+        "operationId": "getPhoneProvisioning",
+        "tags": ["phones"],
+        "summary": "How the phone finds its files",
+        "description": "The phone's own URL, the MAC path for DHCP option 66, the window, the known addresses, the phone's admin login and what a phone set up by hand needs. The answer holds secrets; reading it is written to the audit log. 409 `no_server_address` until the provisioning settings have a base URL.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneProvisioning" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/phones/{id}/provisioning/qr": {
+      "get": {
+        "operationId": "getPhoneProvisioningQR",
+        "tags": ["phones"],
+        "summary": "The phone's URL as a QR code",
+        "description": "An SVG image. The URL opens the phone's files: show it only to who sets the phone up. Reading it is written to the audit log.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The QR code.",
+            "content": {
+              "image/svg+xml": {
+                "schema": { "type": "string" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/phones/{id}/provisioning/rotate": {
+      "post": {
+        "operationId": "rotatePhoneURL",
+        "tags": ["phones"],
+        "summary": "Give the phone a new URL",
+        "description": "The old URL stops working at once; the phone needs the new one (by hand, a redirect service, or the MAC path in its window).",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneProvisioning" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/phones/{id}/provisioning/window": {
+      "post": {
+        "operationId": "openPhoneWindow",
+        "tags": ["phones"],
+        "summary": "Open the phone's provisioning window",
+        "description": "For the window time of the settings the phone gets its files from any address, and the addresses it uses are remembered.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Phone" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/phones/{id}/config": {
+      "get": {
+        "operationId": "getPhoneConfig",
+        "tags": ["phones"],
+        "summary": "The files the phone gets next",
+        "description": "Every file of the phone as it would get it now, with the passwords and the token of its URL replaced, and the settings its model cannot carry. 409 `phone_not_ready` without an enabled device, `no_server_address` without a base URL; 400 `phone_invalid` when a setting does not fit.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneConfig" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/phones/{id}/resync": {
+      "post": {
+        "operationId": "resyncPhone",
+        "tags": ["phones"],
+        "summary": "Make the phone fetch its files",
+        "description": "Opens the phone's window, then sends a SIP NOTIFY with check-sync through Asterisk; the phone fetches its files without a reboot. 409 `asterisk_off` without Asterisk, `phone_not_ready` without a device, `phone_unreachable` when Asterisk does not know the device; 503 `asterisk_not_running`.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Phone" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/phones/{id}/reboot": {
+      "post": {
+        "operationId": "rebootPhone",
+        "tags": ["phones"],
+        "summary": "Reboot the phone",
+        "description": "Opens the phone's window, then sends a SIP NOTIFY with check-sync and reboot=true through Asterisk. 409 `asterisk_off` without Asterisk, `phone_not_ready` without a device, `phone_unreachable` when Asterisk does not know the device; 503 `asterisk_not_running`.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Phone" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/phones/{id}/redirect": {
+      "post": {
+        "operationId": "redirectPhone",
+        "tags": ["phones"],
+        "summary": "Point the phone here through its vendor's redirect service",
+        "description": "Hands the phone's own URL to the vendor's service (Yealink RPS) and opens the phone's window. 409 `redirect_not_set_up` without an account, `redirect_not_available` for a service NeoPBX has no client for yet (Snom SRAPS); 502 `redirect_failed` when the service refused.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Phone" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "delete": {
+        "operationId": "unredirectPhone",
+        "tags": ["phones"],
+        "summary": "Take the phone off the redirect service",
+        "description": "The errors of POST.",
+        "x-permission": "device.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Phone" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/phones/{id}/fetches": {
+      "get": {
+        "operationId": "listPhoneFetchesOfPhone",
+        "tags": ["phones"],
+        "summary": "The fetch log of one phone",
+        "description": "The phone's requests, newest first.",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The phone's id."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PhoneFetchPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -13061,6 +14349,693 @@
             "type": "array",
             "items": { "type": "string" },
             "description": "The person's groups: names from the group search, else DNs."
+          }
+        }
+      },
+      "PhoneVendor": {
+        "type": "object",
+        "required": ["id", "name", "client_certificate", "redirect", "pnp", "models", "sources"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "client_certificate": {
+            "type": "boolean",
+            "description": "NeoPBX checks the certificate the vendor builds into its phones against the vendor's authority."
+          },
+          "redirect": {
+            "type": "string",
+            "description": "The vendor's redirect service (`yealink-rps`, `snom-sraps`), empty for none."
+          },
+          "pnp": {
+            "type": "boolean",
+            "description": "The phones ask for their provisioning address with SIP PnP."
+          },
+          "models": { "type": "integer", "minimum": 0 },
+          "sources": {
+            "type": "array",
+            "description": "The vendor documents the data and templates follow.",
+            "items": {
+              "type": "object",
+              "required": ["title", "version", "url"],
+              "additionalProperties": false,
+              "properties": {
+                "title": { "type": "string" },
+                "version": { "type": "string" },
+                "url": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "PhoneVendorPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": { "$ref": "#/components/schemas/PhoneVendor" }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "PhoneModel": {
+        "type": "object",
+        "required": [
+          "id",
+          "vendor",
+          "name",
+          "family",
+          "lines",
+          "line_keys",
+          "expansion",
+          "key_capacity",
+          "codecs",
+          "tls_versions",
+          "srtp",
+          "files"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "The catalog id, `<vendor>-<model>`." },
+          "vendor": { "type": "string" },
+          "name": { "type": "string" },
+          "family": { "type": "string" },
+          "lines": { "type": "integer", "description": "How many SIP accounts the model holds." },
+          "line_keys": { "type": "integer", "description": "The programmable keys of the phone itself." },
+          "expansion": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["name", "modules", "keys", "first_index"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string" },
+                  "modules": { "type": "integer" },
+                  "keys": { "type": "integer" },
+                  "first_index": {
+                    "type": "integer",
+                    "description": "The vendor's own index of the first key of module 1, for vendors that number every key in one range; 0 otherwise."
+                  }
+                }
+              },
+              { "type": "null" }
+            ]
+          },
+          "key_capacity": {
+            "type": "integer",
+            "description": "The keys a phone may set: its own and those of every expansion module."
+          },
+          "codecs": {
+            "type": "array",
+            "items": {
+              "enum": ["opus", "g722", "pcma", "pcmu", "g729"]
+            }
+          },
+          "tls_versions": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "srtp": { "type": "boolean" },
+          "files": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The files a phone of the model fetches, in its order; `{mac}` stands for its MAC address."
+          }
+        }
+      },
+      "PhoneModelPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": { "$ref": "#/components/schemas/PhoneModel" }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "PhoneKey": {
+        "type": "object",
+        "required": ["index", "kind"],
+        "additionalProperties": false,
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "From 1: the phone's own keys, then expansion module 1, 2 and so on."
+          },
+          "kind": {
+            "enum": ["line", "blf", "speed_dial", "dtmf", "intercom", "voicemail", "park", "none"]
+          },
+          "value": {
+            "type": "string",
+            "description": "The extension, number or digits; empty for line, voicemail and none."
+          },
+          "label": { "type": "string" },
+          "line": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The account the key uses, from 1; 0 is line 1."
+          }
+        }
+      },
+      "PhoneSettings": {
+        "type": "object",
+        "required": [],
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "type": "string",
+            "description": "A console language code; empty takes the user's or the server's."
+          },
+          "time_zone": { "type": "string", "description": "An IANA zone; empty takes the server's." },
+          "country": {
+            "type": "string",
+            "description": "ISO 3166 code for the call progress tones; empty takes the provisioning settings'."
+          },
+          "codecs": {
+            "type": "array",
+            "items": {
+              "enum": ["opus", "g722", "pcma", "pcmu", "g729"]
+            },
+            "description": "In order of preference; empty takes the provisioning settings'."
+          },
+          "ntp_servers": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "phonebook": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["url"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string" },
+                  "url": { "type": "string" },
+                  "refresh_seconds": { "type": "integer" }
+                }
+              },
+              { "type": "null" }
+            ]
+          },
+          "firmware": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["url"],
+                "additionalProperties": false,
+                "properties": {
+                  "url": { "type": "string" },
+                  "version": {
+                    "type": "string",
+                    "description": "The image's version: a phone that reports it gets no image."
+                  }
+                }
+              },
+              { "type": "null" }
+            ]
+          },
+          "syslog": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["host"],
+                "additionalProperties": false,
+                "properties": {
+                  "host": { "type": "string" },
+                  "port": { "type": "integer" },
+                  "transport": { "enum": ["", "udp", "tcp", "tls"] },
+                  "level": { "type": "integer", "minimum": 0, "maximum": 7 }
+                }
+              },
+              { "type": "null" }
+            ]
+          },
+          "vlan_id": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4094,
+            "description": "0 for none."
+          },
+          "vlan_priority": { "type": "integer", "minimum": 0, "maximum": 7 },
+          "lldp": { "type": ["boolean", "null"], "description": "null keeps the default, on." },
+          "paging": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["address"],
+              "additionalProperties": false,
+              "properties": {
+                "address": {
+                  "type": "string",
+                  "description": "IPv4 multicast address and port: 239.1.1.1:5000."
+                },
+                "label": { "type": "string" }
+              }
+            }
+          },
+          "resync_minutes": { "type": ["integer", "null"], "description": "null takes the provisioning settings'." },
+          "auto_answer": {
+            "type": "boolean",
+            "description": "Answer every call at once: door phones and paging stations."
+          },
+          "voicemail_number": { "type": "string" }
+        }
+      },
+      "Phone": {
+        "type": "object",
+        "required": [
+          "id",
+          "mac",
+          "model",
+          "vendor",
+          "device_id",
+          "department_id",
+          "keys",
+          "settings",
+          "redirect",
+          "window_until",
+          "last_fetch",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "An id: digits as text." },
+          "mac": { "type": "string", "pattern": "^[0-9a-f]{2}(:[0-9a-f]{2}){5}$" },
+          "model": { "type": "string" },
+          "vendor": { "type": "string" },
+          "device_id": { "type": ["string", "null"], "description": "An id: digits as text." },
+          "department_id": {
+            "type": ["string", "null"],
+            "description": "The device's department; null for a phone without a device."
+          },
+          "keys": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PhoneKey" }
+          },
+          "settings": {
+            "type": "object",
+            "required": [
+              "language",
+              "time_zone",
+              "country",
+              "codecs",
+              "ntp_servers",
+              "phonebook",
+              "firmware",
+              "syslog",
+              "vlan_id",
+              "vlan_priority",
+              "lldp",
+              "paging",
+              "resync_minutes",
+              "auto_answer",
+              "voicemail_number"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "language": {
+                "type": "string",
+                "description": "A console language code; empty takes the user's or the server's."
+              },
+              "time_zone": { "type": "string", "description": "An IANA zone; empty takes the server's." },
+              "country": {
+                "type": "string",
+                "description": "ISO 3166 code for the call progress tones; empty takes the provisioning settings'."
+              },
+              "codecs": {
+                "type": "array",
+                "items": {
+                  "enum": ["opus", "g722", "pcma", "pcmu", "g729"]
+                },
+                "description": "In order of preference; empty takes the provisioning settings'."
+              },
+              "ntp_servers": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "phonebook": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": ["url"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": { "type": "string" },
+                      "url": { "type": "string" },
+                      "refresh_seconds": { "type": "integer" }
+                    }
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "firmware": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": ["url"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "url": { "type": "string" },
+                      "version": {
+                        "type": "string",
+                        "description": "The image's version: a phone that reports it gets no image."
+                      }
+                    }
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "syslog": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": ["host"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "host": { "type": "string" },
+                      "port": { "type": "integer" },
+                      "transport": { "enum": ["", "udp", "tcp", "tls"] },
+                      "level": { "type": "integer", "minimum": 0, "maximum": 7 }
+                    }
+                  },
+                  { "type": "null" }
+                ]
+              },
+              "vlan_id": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4094,
+                "description": "0 for none."
+              },
+              "vlan_priority": { "type": "integer", "minimum": 0, "maximum": 7 },
+              "lldp": { "type": ["boolean", "null"], "description": "null keeps the default, on." },
+              "paging": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["address"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "address": {
+                      "type": "string",
+                      "description": "IPv4 multicast address and port: 239.1.1.1:5000."
+                    },
+                    "label": { "type": "string" }
+                  }
+                }
+              },
+              "resync_minutes": {
+                "type": ["integer", "null"],
+                "description": "null takes the provisioning settings'."
+              },
+              "auto_answer": {
+                "type": "boolean",
+                "description": "Answer every call at once: door phones and paging stations."
+              },
+              "voicemail_number": { "type": "string" }
+            }
+          },
+          "redirect": {
+            "type": "string",
+            "description": "The redirect service that points the phone here, empty for none."
+          },
+          "window_until": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "Until then the phone gets its files from any address."
+          },
+          "last_fetch": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["at", "address", "user_agent", "firmware"],
+                "additionalProperties": false,
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "RFC 3339 in UTC with milliseconds."
+                  },
+                  "address": { "type": "string" },
+                  "user_agent": { "type": "string" },
+                  "firmware": { "type": "string" }
+                }
+              },
+              { "type": "null" }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "PhonePage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": { "$ref": "#/components/schemas/Phone" }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "PhoneProvisioning": {
+        "type": "object",
+        "required": ["url", "mac_url", "window_until", "known_addresses", "admin_user", "admin_password", "manual"],
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The phone's own URL, with its token. It opens the phone's files: treat it as a password."
+          },
+          "mac_url": { "type": "string", "description": "The URL for DHCP option 66 and SIP PnP." },
+          "window_until": { "type": ["string", "null"], "format": "date-time" },
+          "known_addresses": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "admin_user": { "type": "string" },
+          "admin_password": { "type": "string", "description": "The phone's own admin password, made by the server." },
+          "manual": {
+            "type": "object",
+            "required": ["sip_server", "sip_port", "transport", "user", "password"],
+            "additionalProperties": false,
+            "properties": {
+              "sip_server": { "type": "string" },
+              "sip_port": { "type": "integer" },
+              "transport": { "type": "string" },
+              "user": { "type": "string" },
+              "password": {
+                "type": "string",
+                "description": "The device's SIP password; empty while the phone has no usable device."
+              }
+            }
+          }
+        }
+      },
+      "PhoneConfig": {
+        "type": "object",
+        "required": ["files"],
+        "additionalProperties": false,
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "content", "warnings"],
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string" },
+                "content": {
+                  "type": "string",
+                  "description": "The file with every password replaced by ********."
+                },
+                "warnings": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "Settings the model or the driver cannot carry, in English."
+                }
+              }
+            }
+          }
+        }
+      },
+      "PhoneFetch": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "phone_id",
+          "department_id",
+          "mac",
+          "address",
+          "user_agent",
+          "file",
+          "status",
+          "result",
+          "reason",
+          "secure",
+          "certificate"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "phone_id": { "type": ["string", "null"], "description": "An id: digits as text." },
+          "department_id": { "type": ["string", "null"], "description": "An id: digits as text." },
+          "mac": { "type": "string" },
+          "address": { "type": "string" },
+          "user_agent": { "type": "string" },
+          "file": { "type": "string" },
+          "status": { "type": "integer" },
+          "result": { "enum": ["served", "refused"] },
+          "reason": {
+            "enum": [
+              "config",
+              "bootstrap",
+              "placeholder",
+              "address_locked",
+              "rate_limited",
+              "unknown_phone",
+              "wrong_token",
+              "unknown_file",
+              "user_agent_mismatch",
+              "mac_mismatch",
+              "certificate_invalid",
+              "certificate_required",
+              "needs_https",
+              "first_contact",
+              "not_ready",
+              "error"
+            ]
+          },
+          "secure": { "type": "boolean" },
+          "certificate": { "enum": ["verified", "none", "invalid"] }
+        }
+      },
+      "PhoneFetchPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": { "$ref": "#/components/schemas/PhoneFetch" }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "PhoneDiscovered": {
+        "type": "object",
+        "required": ["mac", "vendor", "model", "firmware", "address", "at", "phone_id"],
+        "additionalProperties": false,
+        "properties": {
+          "mac": { "type": "string" },
+          "vendor": { "type": "string", "description": "The vendor the phone named in its SUBSCRIBE." },
+          "model": { "type": "string" },
+          "firmware": { "type": "string" },
+          "address": { "type": "string" },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "phone_id": {
+            "type": ["string", "null"],
+            "description": "The phone with this MAC address, null while there is none."
+          }
+        }
+      },
+      "PhoneDiscoveredPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": { "$ref": "#/components/schemas/PhoneDiscovered" }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "ProvisioningSettings": {
+        "type": "object",
+        "required": [
+          "base_url",
+          "sip_host",
+          "transport",
+          "srtp",
+          "tls_min_version",
+          "register_seconds",
+          "country",
+          "codecs",
+          "first_contact",
+          "window_seconds",
+          "client_certificates",
+          "resync_minutes",
+          "pnp",
+          "pnp_interface",
+          "mac_url",
+          "yealink_rps"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "base_url": {
+            "type": "string",
+            "description": "The server's address as phones reach it, such as https://pbx.example.com; empty until set."
+          },
+          "sip_host": {
+            "type": "string",
+            "description": "The name phones register to; empty takes base_url's host."
+          },
+          "transport": { "enum": ["udp", "tcp", "tls"] },
+          "srtp": { "enum": ["off", "optional", "required"] },
+          "tls_min_version": { "enum": ["1.2", "1.3"] },
+          "register_seconds": { "type": "integer", "minimum": 60, "maximum": 86400 },
+          "country": { "type": "string" },
+          "codecs": {
+            "type": "array",
+            "items": {
+              "enum": ["opus", "g722", "pcma", "pcmu", "g729"]
+            }
+          },
+          "first_contact": {
+            "enum": ["window", "open"],
+            "description": "window: a phone's files go out while its window is open, then only to the addresses it used; open: to whoever has the URL."
+          },
+          "window_seconds": { "type": "integer", "minimum": 300, "maximum": 2592000 },
+          "client_certificates": { "enum": ["verify", "require"] },
+          "resync_minutes": { "type": "integer", "minimum": 0, "maximum": 43200 },
+          "pnp": {
+            "type": "boolean",
+            "description": "Answer SIP PnP: phones that start ask 224.0.1.75 for their provisioning address and get the MAC path."
+          },
+          "pnp_interface": {
+            "type": "string",
+            "description": "The network interface to listen for SIP PnP on; empty for the system's choice."
+          },
+          "mac_url": {
+            "type": ["string", "null"],
+            "description": "The URL for DHCP option 66 and SIP PnP; null until base_url is set."
+          },
+          "yealink_rps": {
+            "type": "object",
+            "required": ["configured", "base_url", "access_key_id"],
+            "additionalProperties": false,
+            "properties": {
+              "configured": { "type": "boolean" },
+              "base_url": { "type": "string" },
+              "access_key_id": { "type": "string" }
+            }
           }
         }
       },

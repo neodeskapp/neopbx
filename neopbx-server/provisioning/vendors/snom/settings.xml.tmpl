@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NeoPBX writes this file for the Snom {{.ModelName}} {{.MACColons}} alone. It holds the SIP
+     passwords and is sent only over HTTPS. Settings named after the Snom Service Hub's setting
+     pages; perm="R" keeps a setting from being changed on the phone ("Permission Flags"). -->
+<settings>
+  <phone-settings>
+    <!-- Provisioning: the phone's own URL, a resync timer, firmware updates only with a firmware -->
+    <setting_server perm="R">{{x .ProvisioningURL}}</setting_server>
+    <settings_refresh_timer perm="R">{{.RefreshSeconds}}</settings_refresh_timer>
+    <update_policy perm="R">{{.UpdatePolicy}}</update_policy>
+{{- if .FirmwareURL}}
+    <firmware perm="R">{{x .FirmwareURL}}</firmware>
+{{- end}}
+    <!-- The phone's web interface and admin menu -->
+{{- if .AdminPassword}}
+{{- if .WebServerLogin}}
+    <webserver_admin_name perm="R">admin</webserver_admin_name>
+    <webserver_admin_password perm="R">{{x .AdminPassword}}</webserver_admin_password>
+{{- else}}
+    <http_user perm="R">admin</http_user>
+    <http_pass perm="R">{{x .AdminPassword}}</http_pass>
+{{- end}}
+    <admin_mode_password perm="R">{{x .AdminPassword}}</admin_mode_password>
+{{- end}}
+    <!-- Language, time and tones -->
+{{- if .LanguageName}}
+    <language perm="RW">{{x .LanguageName}}</language>
+{{- end}}
+{{- if .WebLanguage}}
+    <web_language perm="RW">{{x .WebLanguage}}</web_language>
+{{- end}}
+{{- if .TimeZone}}
+    <timezone perm="RW">{{x .TimeZone}}</timezone>
+{{- end}}
+{{- if .Tones}}
+    <tone_scheme perm="RW">{{x .Tones}}</tone_scheme>
+{{- end}}
+{{- if .NTP}}
+    <ntp_server perm="R">{{x .NTP}}</ntp_server>
+{{- end}}
+{{- if .NTPRefresh}}
+    <ntp_refresh_timer perm="R">{{.NTPRefresh}}</ntp_refresh_timer>
+{{- end}}
+    <!-- Network: VLAN and LLDP -->
+{{- if .Network.VLANID}}
+    <vlan_id perm="R">{{.Network.VLANID}}</vlan_id>
+    <vlan_qos perm="R">{{.Network.VLANPriority}}</vlan_qos>
+{{- end}}
+    <lldp_enable perm="R">{{if .Network.LLDP}}on{{else}}off{{end}}</lldp_enable>
+{{- if .Syslog}}
+    <syslog_server perm="R">{{x .Syslog}}</syslog_server>
+{{- end}}
+{{- range .Accounts}}
+    <!-- Identity {{.N}}: user_outbound carries the transport, codecs in order of preference -->
+    <user_active idx="{{.N}}" perm="R">on</user_active>
+    <user_realname idx="{{.N}}" perm="R">{{x .DisplayName}}</user_realname>
+    <user_name idx="{{.N}}" perm="R">{{x .User}}</user_name>
+    <user_pass idx="{{.N}}" perm="R">{{x .Password}}</user_pass>
+    <user_host idx="{{.N}}" perm="R">{{x $.Server.Host}}</user_host>
+    <user_outbound idx="{{.N}}" perm="R">{{x .Outbound}}</user_outbound>
+    <user_expiry idx="{{.N}}" perm="R">{{.Expiry}}</user_expiry>
+    <user_srtp idx="{{.N}}" perm="R">{{.SRTP}}</user_srtp>
+    <user_savp idx="{{.N}}" perm="R">{{.SAVP}}</user_savp>
+    <codec_priority_list idx="{{.N}}" perm="R">{{x .Codecs}}</codec_priority_list>
+    <user_dtmf_info idx="{{.N}}" perm="R">off</user_dtmf_info>
+    <user_auto_connect idx="{{.N}}" perm="R">{{if .AutoAnswer}}on{{else}}off{{end}}</user_auto_connect>
+{{- if .VoicemailNumber}}
+    <user_mailbox idx="{{.N}}" perm="R">{{x .VoicemailNumber}}</user_mailbox>
+{{- end}}
+{{- end}}
+{{- range .UnusedAccounts}}
+    <user_active idx="{{.}}" perm="R">off</user_active>
+{{- end}}
+  </phone-settings>
+  <!-- Function keys: idx from 0 on the phone, expansion modules from the model's first index -->
+  <functionKeys>
+{{- range .Keys}}
+    <fkey idx="{{.Idx}}" context="{{.Context}}" label="{{x .Label}}" perm="RW">{{x .Value}}</fkey>
+{{- end}}
+  </functionKeys>
+</settings>
