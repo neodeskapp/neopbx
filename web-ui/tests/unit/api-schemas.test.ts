@@ -23,6 +23,34 @@ import {
 	LoginResult,
 	TotpStart as SignInTotpStart
 } from '../../src/lib/api/signin.ts';
+import {
+	Extension,
+	ExtensionPage,
+	FreeNumbers,
+	IVRGreeting,
+	IVRLanguageRule,
+	IVRMenu,
+	IVRMenuPage,
+	IVROption
+} from '../../src/lib/api/ivr.ts';
+import {
+	DID,
+	DIDPage,
+	HolidayDate,
+	HolidayDatePage,
+	HolidaySet,
+	HolidaySetPage,
+	HolidaySetYear,
+	InboundRule,
+	InboundRulePage,
+	Schedule,
+	ScheduleHoliday,
+	ScheduleOverride,
+	SchedulePage,
+	ScheduleRange,
+	ScheduleState,
+	ScheduleUse
+} from '../../src/lib/api/schedules.ts';
 import { Token, TokenCreated, TokenPage } from '../../src/lib/api/tokens.ts';
 import {
 	Ended,
@@ -67,9 +95,12 @@ function openNullable(schema: Schema): { schema: Schema; nullable: boolean } {
 	const s = resolved(schema);
 	const types = Array.isArray(s.type) ? (s.type as string[]) : s.type ? [s.type as string] : [];
 	if (types.includes('null')) return { schema: s, nullable: true };
-	if (Array.isArray(s.oneOf)) {
-		const rest = (s.oneOf as Schema[]).filter((x) => resolved(x).type !== 'null');
-		if (rest.length < s.oneOf.length)
+	// A nullable member is oneOf or anyOf with { type: 'null' }, as openapi.json writes both
+	const alternatives = (Array.isArray(s.oneOf) ? s.oneOf : Array.isArray(s.anyOf) ? s.anyOf : null) as
+		Schema[] | null;
+	if (alternatives) {
+		const rest = alternatives.filter((x) => resolved(x).type !== 'null');
+		if (rest.length < alternatives.length)
 			return { schema: rest.length === 1 ? rest[0]! : { oneOf: rest }, nullable: true };
 	}
 	return { schema: s, nullable: false };
@@ -121,6 +152,30 @@ function drift(valibot: Valibot, schema: Schema, at = '$'): string[] {
 
 /** Each console schema and the openapi.json schema it reads */
 const PAIRS: [string, unknown, string][] = [
+	['Schedule', Schedule, 'Schedule'],
+	['SchedulePage', SchedulePage, 'SchedulePage'],
+	['ScheduleRange', ScheduleRange, 'ScheduleRange'],
+	['ScheduleHoliday', ScheduleHoliday, 'ScheduleHoliday'],
+	['ScheduleOverride', ScheduleOverride, 'ScheduleOverride'],
+	['ScheduleState', ScheduleState, 'ScheduleState'],
+	['ScheduleUse', ScheduleUse, 'ScheduleUse'],
+	['HolidayDate', HolidayDate, 'HolidayDate'],
+	['HolidayDatePage', HolidayDatePage, 'HolidayDatePage'],
+	['HolidaySet', HolidaySet, 'HolidaySet'],
+	['HolidaySetPage', HolidaySetPage, 'HolidaySetPage'],
+	['HolidaySetYear', HolidaySetYear, 'HolidaySetYear'],
+	['DID', DID, 'DID'],
+	['DIDPage', DIDPage, 'DIDPage'],
+	['InboundRule', InboundRule, 'InboundRule'],
+	['InboundRulePage', InboundRulePage, 'InboundRulePage'],
+	['IVRMenu', IVRMenu, 'IVRMenu'],
+	['IVRMenuPage', IVRMenuPage, 'IVRMenuPage'],
+	['IVROption', IVROption, 'IVROption'],
+	['IVRGreeting', IVRGreeting, 'IVRGreeting'],
+	['IVRLanguageRule', IVRLanguageRule, 'IVRLanguageRule'],
+	['Extension', Extension, 'Extension'],
+	['ExtensionPage', ExtensionPage, 'ExtensionPage'],
+	['FreeNumbers', FreeNumbers, 'FreeNumbers'],
 	['AccountSettings', AccountSettings, 'AccountSettings'],
 	['AuditEntry', AuditEntry, 'AuditEntry'],
 	['AuditPage', AuditPage, 'AuditPage'],
