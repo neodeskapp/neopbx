@@ -315,21 +315,21 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| VM-01 | Voicemail per user | planned | 4 |  |  |
-| VM-02 | Greetings per status | planned | 4 |  |  |
-| VM-03 | Email delivery | planned | 4 |  |  |
-| VM-04 | Voicemail in clients | planned | 4 |  |  |
-| VM-05 | Voicemail menu | planned | 4 |  |  |
-| VM-06 | Dial out from voicemail | planned | 4 |  |  |
-| VM-07 | Leave message directly | planned | 4 |  |  |
-| VM-08 | Operator from voicemail | planned | 4 |  |  |
-| VM-09 | Minimum length | planned | 4 |  |  |
-| VM-10 | Quota and cleanup | planned | 4 |  |  |
-| VM-11 | Remote storage | planned | 4 |  |  |
-| VM-12 | MWI | planned | 4 | `go:TestTheMessageLampFollowsTheMailbox`<br>`go:TestSetMessagesSetsTheMailboxOfTheExtension` | Lamp plumbing done (presence.Mailboxes, SetMessages); the voicemail part feeds it. |
-| VM-13 | Voicemail transcription | planned | 10 |  |  |
-| VM-14 | Shared voicemail | planned | 4 |  |  |
-| VM-15 | Self-identification name | planned | 4 |  |  |
+| VM-01 | Voicemail per user | planned | 4 | `go:TestACallNobodyAnswersEndsInTheBoxAndLightsTheLamp`<br>`go:TestVoicemailBoxesBelongToTheirPersonAndAdminsSeeTheirDepartments`<br>`go:TestThePINIsAskedAndALockoutFollowsWrongOnes`<br>`e2e:changes the mail and refuses a trivial PIN before it takes a good one` | API, CLI, console, all built (#387); the website docs page is missing |
+| VM-02 | Greetings per status | planned | 4 | `go:TestARecordedGreetingPlaysInsteadOfTheDefault`<br>`go:TestABusyExtensionPlaysTheBusyGreeting`<br>`go:TestAGreetingAndANewPINByPhone`<br>`go:TestVoicemailGreetingsAndSettings`<br>`e2e:uploads a busy greeting, then deletes it; the default plays again` | Upload, record by phone and delete built (#387); recording in the browser is not built |
+| VM-03 | Email delivery | planned | 4 | `go:TestMailBuildCarriesAnAttachmentAfterTheText` | None, notice, attachment, attachment and delete built (#387) |
+| VM-04 | Voicemail in clients | planned | 4 | `go:TestVoicemailBoxesBelongToTheirPersonAndAdminsSeeTheirDepartments`<br>`web:playing a new message marks it heard once`<br>`e2e:a message opens with its player; playing it marks it heard` | Console list, player, mark, forward, call back, delete built (#387); web caller and apps not yet |
+| VM-05 | Voicemail menu | planned | 4 | `go:TestTheOwnPhoneListensWithoutAPINAndTheLampGoesOut`<br>`go:TestDeleteForwardAndCallBackFromTheMenu`<br>`go:TestACallerLeavesAToneAndTheOwnerHearsItInTheMenu` | Menu by *97 and from a DID built (#387); changing the status by phone is not in the menu yet |
+| VM-06 | Dial out from voicemail | planned | 4 | `go:TestNoCallBackWhileTheSettingIsOff` | Calling a message's caller back from the menu, off by default (#387); free dial-out from the menu not built |
+| VM-07 | Leave message directly | planned | 4 | `go:TestTheCallerSendsListensAndRecordsAgain` | Dial code *4 plus the box's number (#387) |
+| VM-08 | Operator from voicemail | planned | 4 | `go:TestTheOperatorKeyLeavesTheGreeting` | * during the greeting goes to the box's operator (#387) |
+| VM-09 | Minimum length | planned | 4 | `go:TestAShortMessageIsDiscarded` | Shortest message setting (#387) |
+| VM-10 | Quota and cleanup | planned | 4 | `go:TestHousekeepingDeletesOldMessagesAndBoxesOfDeletedExtensions`<br>`go:TestAFullBoxSaysSoAndRecordsNothing` | Quota with a warning mail, retention, box limits built (#387); purge all is not built |
+| VM-11 | Remote storage | planned | 4 |  | Not built: voicemail goes into backups, but not into the archive targets of recordings |
+| VM-12 | MWI | planned | 4 | `go:TestACallerLeavesAToneAndTheOwnerHearsItInTheMenu`<br>`go:TestASharedBoxTakesMessagesOnItsNumberAndLightsItsMembers` | Lamps through res_mwi_external (#387) |
+| VM-13 | Voicemail transcription | planned | 10 |  | Seam only: voicemail.Transcriber and the transcript column (#387); the speech part fills it |
+| VM-14 | Shared voicemail | planned | 4 | `go:TestASharedBoxTakesMessagesOnItsNumberAndLightsItsMembers`<br>`go:TestASharedVoicemailBoxHasANumberAndMembers` | Shared boxes with a number and members built (#387) |
+| VM-15 | Self-identification name | planned | 4 |  | The name greeting is recorded and played (#387); call by name does not use it yet |
 
 ## Fax (FAX)
 

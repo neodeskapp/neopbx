@@ -1,0 +1,232 @@
+# Voicemail
+
+NeoPBX keeps voicemail itself: the call engine plays the greeting, records the caller through
+Asterisk and runs the dial-in menu; the recordings are files in the media folder and everything
+else is in the store. This page describes the model, the calls, the dial-in menu, the API, the
+command line and the console pages.
+
+The code:
+
+| Package | What it is |
+|---|---|
+| `neopbx-server/voicemail` | The model, the store, the engine applications (leave a message, the dial-in menu, a greeting by phone), PINs, mails, housekeeping, the backup entry |
+| `neopbx-server/console/routes/voicemail` | The API |
+| `neopbx-server/engine/background.go` | What an application needs that the engine did not offer: work outside the loop, placing a call as an extension dials it, segments, leaving the bridge |
+| `neopbx-server/asterisk/ari/recordings.go` | Reading and deleting a finished recording over ARI |
+| `web-ui/src/lib/voicemail`, `web-ui/src/routes/(console)/voicemail` | The console pages |
+
+## Boxes
+
+- Every extension has a box (`kind` `extension`). The server makes it the first time it needs it:
+  at its start, after a change of extensions, and when someone opens their voicemail. A deleted
+  extension leaves its box behind, and the hourly housekeeping removes it with its files.
+- A shared box (`kind` `shared`) has a number of its own in the number space and a name, for a
+  group or a department. Its members are extensions: they listen to it in the console and in the
+  menu, and their phones' message lamps count its messages.
+- A box is a destination `{kind: "voicemail", id}`: DIDs, inbound rules, a trunk's default, IVR
+  options, ring groups and forwarding rules can send a call to it. `{kind: "voicemail_menu", id:
+  <department>}` is the dial-in menu, which a DID can point at so people call in from outside.
+
+What a box holds:
+
+| Field | Meaning | Default |
+|---|---|---|
+| `enabled` | Callers can leave messages; off also darkens the lamp | on |
+| `take_unanswered` | A call to the extension that nobody answered, that was busy or found no phone, and that no forwarding rule took, ends in the box | on |
+| `skip_pin_own_device` | The extension's own devices open the menu without the PIN | on (extension), off (shared) |
+| `play_caller_id`, `play_received_at` | The menu says who called and when before a message | on |
+| `language` | The prompts' language; empty follows the department and the server | empty |
+| `temporary_greeting`, `temporary_until` | The temporary greeting plays instead of the others, until the time if one is set | off |
+| `delivery`, `mail_address` | Mail about a new message (below) and where it goes | the server's default delivery |
+| `operator` | Where * during the greeting sends the caller | none |
+| `max_messages` | How many messages the box keeps; 0 takes the server's setting | 0 |
+
+## Leaving a message
+
+The engine's application `voicemail`:
+
+1. The caller is taken out of the call's bridge (after a blind transfer they wait there), answered,
+   and the segment `voicemail` opens for the box's extension.
+2. A full box (its message limit, or the server's quota) says so and ends the call.
+3. The greeting by why the caller came: the temporary one while it is on; the busy one when the
+   extension was busy (the forwarding rule's segment says `busy`); else the not-available one; else
+   the default prompt with the recorded name, or "the person at extension 202", or the plain one.
+   Then the tone.
+4. The caller speaks. The recording runs until # (Asterisk's `terminateOn`), the longest message,
+   the silence limit, or a hang-up. During the greeting # skips to the tone and * goes to the
+   operator.
+5. After # or the time limit the caller chooses: 1 send, 2 listen, 3 record again. Nothing within
+   ten seconds sends it.
+6. The message is saved in the background, so a caller who hangs up after speaking leaves it too:
+   the server reads the WAV over ARI (`GET /recordings/stored/{name}/file`) once Asterisk has
+   written its header, drops one shorter than the shortest message, writes it into the media folder
+   (`voicemail/messages/<box>/<token>.wav`, mode 0640, folders 2750 like the rest of the media
+   folder, #136), stores the row, queues the mails, writes the audit entry
+   `voicemail.message_received` and deletes the recording from Asterisk's folder. The call ends
+   with the outcome `voicemail`.
+
+Asterisk records into `<spool>/recording`, which it does not make itself; the installers make it
+(owner asterisk, 0750). The recording is 16-bit PCM WAV at 8 kHz, which Asterisk plays back in the
+menu and every browser plays.
+
+What sends a call to a box:
+
+| How | Reason (greeting) |
+|---|---|
+| `engine.Config.Next`: the extension's application gave up with no answer, busy or unavailable, and the box takes unanswered calls | busy or not available |
+| A blind transfer to an extension that does not answer (the same seam) | not available |
+| A forwarding rule, IVR option, DID or ring group with the destination `voicemail` | busy when the rule's condition was busy |
+| The dial code `*4` with an extension's or a shared box's number after it (`*4202`) | direct |
+| A shared box's number | direct |
+
+## The dial-in menu
+
+The dial code `*97` (feature `voicemail.menu` in the feature code table, changed under the dial
+codes) opens the menu at the caller's own box: without the PIN from its own devices when the box
+allows it, else after the PIN. From another phone, or through a DID that points at
+`voicemail_menu`, the caller enters the box's number and the PIN, each ended by #. An unknown box
+is asked for its PIN all the same, so nobody learns which numbers have a box.
+
+- The PIN: digits only, the server's minimum length (4) to 12, nothing trivial (one digit repeated,
+  runs up or down such as 1234 or 7890, a short pattern repeated such as 1212, the box's number or
+  its reverse). It is stored as HMAC-SHA256 under a key made from the server secret with a random
+  salt, never in a log or an audit entry. Wrong PINs count across calls; after the server's limit
+  (5) the box is locked for the lockout time (15 minutes), the menu says so, and the audit entry
+  `voicemail.box_locked` is written. The owner or voicemail.edit ends it early. Three wrong tries
+  in one call end the call.
+- After the login: how many new and saved messages there are, then the main menu.
+
+| Key | Main menu | During or after a message | Greetings | Settings |
+|---|---|---|---|---|
+| 1 | new messages | play again | not available | change the PIN |
+| 2 | saved (heard) messages | call the caller back | on a call | |
+| 3 | greetings | | your name | |
+| 4 | settings | | for a while | |
+| 5 | | | switch the temporary greeting off | |
+| 6 | | next message | | |
+| 7 | | delete | | |
+| 8 | | forward to another box | | |
+| 9 | | save, next | | |
+| * | | back to the main menu | back | back |
+
+A message counts as heard once it starts playing. The envelope says the message's number, when it
+came and who left it, as the box says. Calling back is offered only with the server's setting on
+and a number to call: it places the call as the caller's own extension would dial it (or the box's
+extension from outside), with its barring, block lists, refused ranges and outbound rules. A
+greeting recorded in the menu is converted like an upload. Every change by phone writes its audit
+entry with `by: phone`.
+
+## Greetings by upload and by phone
+
+Uploads go through the prompts' converter (`media.Convert`): WAV or MP3 up to 20 MiB and 10
+minutes, trimmed, levelled to the prompts' loudness and written in every format Asterisk plays
+(`voicemail/greetings/<token>/sound.<format>` and the original). `POST
+.../greetings/{kind}/record` rings the person's own extension (click to call) with a number only
+the server knows; when they answer they speak after the tone.
+
+## Message lamps
+
+The service implements `presence.Mailboxes`: an extension with a box that is on, and every member
+of a shared box, gets the mailbox `<number>@neopbx` on its devices. After every change the service
+sets the counts (new and heard, the extension's own box plus its shared boxes) through
+`presence.Service.SetMessages`, which goes to `res_mwi_external` over ARI. It sends them again after
+a new connection to Asterisk.
+
+## Mails
+
+| Delivery | Mail |
+|---|---|
+| `none` | none |
+| `notify` | a notice with a link to the message in the console |
+| `attach` | the recording attached (a link instead when it is larger than the setting) |
+| `attach_delete` | the recording attached; the message is not kept |
+
+A mail goes to the box's mail address, else to the extension's account, else (a shared box) to the
+accounts of its members, in each recipient's language (`server.mail.voicemail.*` in all 26
+languages), through the mail queue in the transaction that stores the message. The mail package
+carries attachments (`mail.Attachment`), sealed with the body while they wait. The quota warning
+(`server.mail.voicemail_quota.*`) goes to the owners and system admins once when voicemail crosses
+the warning share of the quota, and again only after it fell below.
+
+## Settings, retention and quota
+
+`/api/voicemail/settings` (server.config), saved as JSON under `voicemail.settings`:
+`max_message_seconds` (180), `min_message_seconds` (2), `silence_seconds` (5), `max_messages`
+(100), `pin_min_length` (4), `pin_max_failures` (5), `pin_lockout_seconds` (900),
+`retention_days` (0 keeps), `quota_bytes` (0 is no limit), `warn_percent` (80), `callback` (off),
+`attach_max_bytes` (10 MiB), `default_delivery` (notify). The job "voicemail housekeeping" runs
+every hour: it deletes messages past the retention with their files, removes the boxes of deleted
+extensions, removes files no row names (older than an hour) and sends the quota warning.
+
+The backup registry holds `voicemail` (the folder `voicemail/` of the media folder) as an optional
+group; the rows are in the database.
+
+## Transcripts
+
+`voicemail.Transcriber` (`Transcribe(ctx, wav, language)`) and the columns `transcript` and
+`transcript_status` are the seam for the speech part. With a transcriber set
+(`Service.SetTranscriber`) each new message gets `pending`, then `done` with the text or `failed`.
+Until then messages have none, and the console says so.
+
+## The API
+
+| Route | Who |
+|---|---|
+| `GET /api/voicemail/my-boxes` | any signed-in account: its own box and the shared boxes its extension is a member of |
+| `GET /api/voicemail/boxes`, `POST` | voicemail.view (list), voicemail.edit (a shared box) |
+| `GET`, `PATCH /api/voicemail/boxes/{id}`, `PUT .../pin`, `POST .../unlock` | the owner; members read; voicemail.view reads, voicemail.edit changes; name, number, operator, size and members need voicemail.edit |
+| `DELETE /api/voicemail/boxes/{id}` | voicemail.edit, shared boxes only |
+| `GET .../messages`, `GET`, `PATCH /api/voicemail/messages/{id}`, `GET .../audio`, `POST .../move`, `POST .../forward` | owner, members, voicemail.view |
+| `DELETE /api/voicemail/messages/{id}` | owner, members, voicemail.edit |
+| `GET .../greetings`, `PUT`, `DELETE .../greetings/{kind}`, `GET .../audio`, `POST .../record` | owner or voicemail.edit change; listeners read |
+| `GET`, `PATCH /api/voicemail/settings`, `GET /api/voicemail/usage` | server.config |
+
+A box or message the account does not reach answers 404. The audio of a message streams with
+ranges; a request from the start writes `voicemail.message_listened`. Every change writes an
+audit entry: `voicemail.box_created`, `_updated`, `_deleted`, `_unlocked`, `_locked`,
+`voicemail.pin_changed`, `voicemail.greeting_uploaded`, `_recorded`, `_deleted`,
+`_recording_requested`, `voicemail.message_received`, `_updated`, `_moved`, `_forwarded`,
+`_deleted`, `_listened`, `voicemail.settings_updated`.
+
+The command line has the group `voicemail`:
+
+```sh
+neopbx voicemail mine
+neopbx voicemail messages 3 --heard new
+neopbx voicemail listen 41 -o message.wav
+neopbx voicemail upload-greeting 3 unavailable --file greeting.wav
+neopbx voicemail set-pin 3 --pin-stdin
+neopbx voicemail create-box --number 610 --name "Support mailbox" --members 4,7
+neopbx voicemail set-settings --retention-days 90 --callback true
+```
+
+## The console
+
+- **Voicemail** (`/voicemail`, everyone): the own box and the shared boxes as a choice at the top,
+  with three tabs. Messages: the list (all, new, heard), a click opens the message with the player
+  (playing it marks it heard), the row menu marks, forwards a copy, calls back and deletes.
+  Greetings: each kind with its state, listen, upload, record by phone and delete. Settings (the
+  owner or voicemail.edit): the box's settings, the PIN and the lockout. `?box=` opens another box
+  the account reaches, `?message=` one message (the mail's link).
+- **Mailboxes** (`/voicemail/boxes`, voicemail.view): every box, Add shared mailbox
+  (voicemail.edit), and the tab Settings (server.config) with the server's settings and the usage.
+
+## Tests
+
+```sh
+cd neopbx-server
+go test ./voicemail/ ./asterisk/ari/ ./console/mail/
+go test -run 'Voicemail' ./console/
+go test -tags calls -run TestACallerLeavesAToneAndTheOwnerHearsItInTheMenu ./calls/
+cd ../web-ui && npx vitest run tests/unit/voicemail
+NEOPBX_URL=... E2E_SECRETS_DIR=... npx playwright test e2e/voicemail
+```
+
+The engine's rules run against the fake Asterisk on a real store (`voicemail/engine_test.go`,
+`menu_test.go`): unanswered and busy calls ending in the box with the right greeting, a box that
+takes no unanswered calls, send, listen and record again, short messages dropped, a full box, a
+recorded and a temporary greeting, the operator key, a shared box with its members' lamps, a blind
+transfer ending in the box, the menu with and without the PIN, the lockout across calls, an
+unknown box, delete, forward, call back on and off, a greeting and a new PIN by phone. The call
+test places the calls through the real Asterisk: Alice leaves her tone, Bob's lamp goes on, Bob
+hears the tone in the menu, the lamp goes off, and 7 deletes the message.

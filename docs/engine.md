@@ -293,7 +293,9 @@ type Application interface {
   timers set with `c.After(name, d)`. `Leave` stops what the application started; it runs before
   the call moves on or ends.
 - The application acts only through the `*Call`: `c.Dial`, `c.Hangup`, `c.Answer`, `c.Connect`,
-  `c.Play`, `c.StartRecording`, `c.After`, `c.Cancel`, and `c.Do` for any other port operation with
+  `c.Play`, `c.StartRecording`, `c.After`, `c.Cancel`, `c.Background` (work outside the loop, such
+  as the store, with its result back in the loop), `c.DialAs` (a number placed as an extension
+  dials it), `c.StartSegment` and `c.EndSegment`, `c.LeaveBridge`, and `c.Do` for any other port operation with
   the command timeout.
 - An application that rings or pages many devices of many extensions (ring groups, paging,
   intercom) has more in `engine/groups.go`: `c.DialWith` (a dial with channel variables such as
