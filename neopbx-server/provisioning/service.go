@@ -319,7 +319,8 @@ type RenderedFile struct {
 	Warnings []string `json:"warnings"`
 }
 
-// Preview renders every file of a phone with its passwords replaced.
+// Preview renders every file of a phone with its passwords and the token
+// of its URL replaced.
 func (s *Service) Preview(ctx context.Context, set Settings, ph Phone) ([]RenderedFile, error) {
 	p, err := s.Profile(ctx, set, ph)
 	if err != nil {
@@ -329,6 +330,10 @@ func (s *Service) Preview(ctx context.Context, set Settings, ph Phone) ([]Render
 	if err != nil {
 		return nil, err
 	}
+	// The token opens the phone's files, so the preview hides it like the
+	// passwords; the phone's URL is read through the audited route
+	token := s.Tokens.For(ph.ID, ph.TokenGeneration)
+	p.ProvisioningURL = strings.Replace(p.ProvisioningURL, "/"+token+"/", "/"+redactedPassword+"/", 1)
 	m := s.Catalog.Model(ph.Model)
 	var out []RenderedFile
 	for _, spec := range d.Files(m, ph.MAC) {

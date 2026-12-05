@@ -243,7 +243,7 @@ for a browser session, a step-up. No new permission names were needed.
 | `GET`, `PATCH /api/provisioning/settings` | Base URL, SIP host, transport, SRTP, TLS, codecs, first contact, window, certificates, resync, PnP, the Yealink RPS account |
 | `GET /api/phones`, `POST /api/phones`, `GET`, `PATCH`, `DELETE /api/phones/{id}` | Phones: MAC, model, device, keys, own settings |
 | `GET /api/phones/{id}/provisioning`, `/provisioning/qr`, `POST .../rotate`, `POST .../window` | The URL, the QR code, a new URL, the window |
-| `GET /api/phones/{id}/config` | The files the phone gets next, passwords replaced, with warnings |
+| `GET /api/phones/{id}/config` | The files the phone gets next, passwords and the URL's token replaced, with warnings |
 | `POST /api/phones/{id}/resync`, `/reboot` | SIP NOTIFY through Asterisk |
 | `POST`, `DELETE /api/phones/{id}/redirect` | The vendor's redirect service |
 | `GET /api/phones/{id}/fetches`, `GET /api/provisioning/fetches` | The fetch log |

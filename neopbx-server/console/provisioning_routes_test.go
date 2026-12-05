@@ -96,6 +96,12 @@ func TestAPhoneFromTheAPIToItsFiles(t *testing.T) {
 		if strings.Contains(string(cfg.raw), "sip-pass-17") || !strings.Contains(string(cfg.raw), "account.1.password = ********") {
 			t.Errorf("the preview: %s", cfg.raw)
 		}
+		// The token opens the files like a password: the preview hides it
+		// too, so only the provisioning route, which is audited, shows it
+		token := strings.TrimSuffix(strings.TrimPrefix(url, "https://pbx.example/provisioning/"+id+"/"), "/")
+		if strings.Contains(string(cfg.raw), token) || !strings.Contains(string(cfg.raw), "/provisioning/"+id+"/********/") {
+			t.Errorf("the preview shows the phone's URL: %s", cfg.raw)
+		}
 		log := owner.do("GET", "/api/phones/"+id+"/fetches", nil).want(t, 200, "fetches").items()
 		if len(log) != 2 || log[0].(map[string]any)["reason"] != "needs_https" || log[1].(map[string]any)["result"] != "served" {
 			t.Errorf("fetch log: %v", log)

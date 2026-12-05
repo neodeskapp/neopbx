@@ -8166,7 +8166,7 @@
           "phones"
         ],
         "summary": "The files the phone gets next",
-        "description": "Every file of the phone as it would get it now, with the passwords replaced, and the settings its model cannot carry. 409 `phone_not_ready` without an enabled device, `no_server_address` without a base URL; 400 `phone_invalid` when a setting does not fit.",
+        "description": "Every file of the phone as it would get it now, with the passwords and the token of its URL replaced, and the settings its model cannot carry. 409 `phone_not_ready` without an enabled device, `no_server_address` without a base URL; 400 `phone_invalid` when a setting does not fit.",
         "x-permission": "device.edit",
         "security": [
           {
