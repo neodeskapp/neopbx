@@ -1,8 +1,9 @@
 {
- "id": "HEAD /api/calls/{id}",
+ "id": "POST /api/calls/{id}/resume",
  "request": {
-  "method": "HEAD",
-  "path": "/api/calls/999999999"
+  "method": "POST",
+  "path": "/api/calls/999999999/resume",
+  "body": {}
  },
  "answers": [
   {
@@ -27,7 +28,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -57,7 +63,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "call_not_found",
+     "error": "This call does not exist.",
+     "success": false
+    }
    }
   }
  ]

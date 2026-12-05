@@ -52,6 +52,9 @@ type Options struct {
 	Journal engine.Journal
 	// Sink gets the engine's live events. Nil drops them.
 	Sink engine.Sink
+	// Features are the settings for hold and transfer; nil means
+	// engine.DefaultFeatures.
+	Features engine.FeatureSource
 	// Directory is the engine's directory; nil uses the users and devices
 	// of the model, as they were at the last apply.
 	Directory engine.Directory
@@ -300,6 +303,7 @@ func New(o Options) (*Service, error) {
 		dir = o.Directory
 	}
 	eng, err := engine.New(engine.Config{
+		Features:    o.Features,
 		Asterisk:    s.tap,
 		Routing:     o.Routing,
 		TrunkDown:   s.trunkDown,

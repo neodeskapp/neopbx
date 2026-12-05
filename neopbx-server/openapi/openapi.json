@@ -98,7 +98,7 @@
     {"name": "extensions", "x-displayName": "Extensions and devices", "description": "Extensions, their devices with their SIP credentials, and the number space every internal number comes from."},
     {"name": "trunks", "x-displayName": "Trunks and numbers", "description": "Provider templates, trunks, the departments that may use them, and the DIDs that reach the server."},
     {"name": "call_rules", "x-displayName": "Call rules", "description": "Inbound and outbound rules with their dry run, blocked numbers, refused ranges, the emergency route and the calling settings."},
-    {"name": "calls", "x-displayName": "Calls", "description": "The call journal, the live calls and the call control seed: make a call for an extension and end a call."}
+    {"name": "calls", "x-displayName": "Calls", "description": "The call journal, the live calls and call control: make a call for an extension, hold, resume, transfer, merge and end calls."}
   ],
   "paths": {
     "/api/health": {
@@ -11158,6 +11158,142 @@
         }
       }
     },
+      "/api/calling/call-handling": {
+        "get": {
+          "operationId": "getCallHandling",
+          "tags": [
+            "call_rules"
+          ],
+          "summary": "Read the call handling settings",
+          "description": "Music on hold and blind transfers.",
+          "x-permission": "server.config",
+          "security": [
+            {
+              "session": []
+            },
+            {
+              "apiToken": []
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Done.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "success",
+                      "data"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "success": {
+                        "const": true
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/CallHandling"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "401": {
+              "$ref": "#/components/responses/SignInRequired"
+            },
+            "403": {
+              "$ref": "#/components/responses/Forbidden"
+            },
+            "429": {
+              "$ref": "#/components/responses/RateLimited"
+            }
+          }
+        },
+        "patch": {
+          "operationId": "setCallHandling",
+          "tags": [
+            "call_rules"
+          ],
+          "summary": "Change the call handling settings",
+          "description": "Give only what changes. 400 music_class_invalid, setting_out_of_range.",
+          "x-permission": "server.config",
+          "security": [
+            {
+              "session": []
+            },
+            {
+              "apiToken": []
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [],
+                  "additionalProperties": false,
+                  "properties": {
+                    "music_on_hold_class": {
+                      "type": "string"
+                    },
+                    "transfer_ring_seconds": {
+                      "type": "integer"
+                    },
+                    "transfer_ring_back": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Done.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "success",
+                      "data"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "success": {
+                        "const": true
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/CallHandling"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/Error"
+            },
+            "401": {
+              "$ref": "#/components/responses/SignInRequired"
+            },
+            "403": {
+              "$ref": "#/components/responses/Forbidden"
+            },
+            "413": {
+              "$ref": "#/components/responses/PayloadTooLarge"
+            },
+            "415": {
+              "$ref": "#/components/responses/UnsupportedMediaType"
+            },
+            "429": {
+              "$ref": "#/components/responses/RateLimited"
+            }
+          }
+        }
+      },
     "/api/calls": {
       "get": {
         "operationId": "listCalls",
@@ -11572,7 +11708,400 @@
           }
         }
       }
-    }
+    },
+      "/api/calls/{id}/hold": {
+        "post": {
+          "operationId": "holdCall",
+          "tags": [
+            "calls"
+          ],
+          "summary": "Put a call on hold",
+          "description": "The other party hears music on hold and the extension's device hears nothing until resume. Only in an answered call of two. 409 call_party_not_found when the extension takes no part in the call, call_not_answered, call_has_three_parties, call_held_by_other.",
+          "security": [
+            {
+              "session": []
+            },
+            {
+              "apiToken": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "The call's id."
+            }
+          ],
+          "requestBody": {
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [],
+                  "additionalProperties": false,
+                  "properties": {
+                    "extension_id": {
+                      "type": "string",
+                      "description": "The extension whose part of the call acts; your own when left out. Another extension needs call.control in its department."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Done.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "success"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "success": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/Error"
+            },
+            "401": {
+              "$ref": "#/components/responses/SignInRequired"
+            },
+            "403": {
+              "$ref": "#/components/responses/Forbidden"
+            },
+            "404": {
+              "$ref": "#/components/responses/Error"
+            },
+            "409": {
+              "$ref": "#/components/responses/Error"
+            },
+            "413": {
+              "$ref": "#/components/responses/PayloadTooLarge"
+            },
+            "415": {
+              "$ref": "#/components/responses/UnsupportedMediaType"
+            },
+            "429": {
+              "$ref": "#/components/responses/RateLimited"
+            },
+            "503": {
+              "$ref": "#/components/responses/Error"
+            }
+          }
+        }
+      },
+      "/api/calls/{id}/resume": {
+        "post": {
+          "operationId": "resumeCall",
+          "tags": [
+            "calls"
+          ],
+          "summary": "Take a call off hold",
+          "description": "Ends the hold the same extension started with hold. 409 call_held_by_other when another party holds the call.",
+          "security": [
+            {
+              "session": []
+            },
+            {
+              "apiToken": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "The call's id."
+            }
+          ],
+          "requestBody": {
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [],
+                  "additionalProperties": false,
+                  "properties": {
+                    "extension_id": {
+                      "type": "string",
+                      "description": "The extension whose part of the call acts; your own when left out. Another extension needs call.control in its department."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Done.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "success"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "success": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/Error"
+            },
+            "401": {
+              "$ref": "#/components/responses/SignInRequired"
+            },
+            "403": {
+              "$ref": "#/components/responses/Forbidden"
+            },
+            "404": {
+              "$ref": "#/components/responses/Error"
+            },
+            "409": {
+              "$ref": "#/components/responses/Error"
+            },
+            "413": {
+              "$ref": "#/components/responses/PayloadTooLarge"
+            },
+            "415": {
+              "$ref": "#/components/responses/UnsupportedMediaType"
+            },
+            "429": {
+              "$ref": "#/components/responses/RateLimited"
+            },
+            "503": {
+              "$ref": "#/components/responses/Error"
+            }
+          }
+        }
+      },
+      "/api/calls/{id}/transfer": {
+        "post": {
+          "operationId": "transferCall",
+          "tags": [
+            "calls"
+          ],
+          "summary": "Transfer a call",
+          "description": "With number, a blind transfer: the other party is handed to the number, which is resolved like a number the extension dials (barring, block lists, outbound rules, caller ID), and the extension leaves the call. When the target does not answer, the extension rings again if the call handling settings say so. With call_id, an attended transfer: the other parties of the extension's two calls talk to each other and the extension leaves both; a second call that still rings gets the first call blind. Give one of the two (400 transfer_target_missing). 409 transfer_refused when the number cannot be reached from the extension, calls_not_joinable.",
+          "security": [
+            {
+              "session": []
+            },
+            {
+              "apiToken": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "The call's id."
+            }
+          ],
+          "requestBody": {
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [],
+                  "additionalProperties": false,
+                  "properties": {
+                    "extension_id": {
+                      "type": "string",
+                      "description": "The extension whose part of the call acts; your own when left out. Another extension needs call.control in its department."
+                    },
+                    "number": {
+                      "type": "string",
+                      "maxLength": 40,
+                      "description": "The number to hand the call to."
+                    },
+                    "call_id": {
+                      "type": "string",
+                      "description": "The extension's other call; its other party takes the call."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Done.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "success"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "success": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/Error"
+            },
+            "401": {
+              "$ref": "#/components/responses/SignInRequired"
+            },
+            "403": {
+              "$ref": "#/components/responses/Forbidden"
+            },
+            "404": {
+              "$ref": "#/components/responses/Error"
+            },
+            "409": {
+              "$ref": "#/components/responses/Error"
+            },
+            "413": {
+              "$ref": "#/components/responses/PayloadTooLarge"
+            },
+            "415": {
+              "$ref": "#/components/responses/UnsupportedMediaType"
+            },
+            "429": {
+              "$ref": "#/components/responses/RateLimited"
+            },
+            "503": {
+              "$ref": "#/components/responses/Error"
+            }
+          }
+        }
+      },
+      "/api/calls/{id}/merge": {
+        "post": {
+          "operationId": "mergeCalls",
+          "tags": [
+            "calls"
+          ],
+          "summary": "Merge two calls into a conference of three",
+          "description": "The other party of the extension's call call_id joins this call, and that call ends. The three talk until fewer than two are left.",
+          "security": [
+            {
+              "session": []
+            },
+            {
+              "apiToken": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              },
+              "description": "The call's id."
+            }
+          ],
+          "requestBody": {
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [],
+                  "additionalProperties": false,
+                  "properties": {
+                    "extension_id": {
+                      "type": "string",
+                      "description": "The extension whose part of the call acts; your own when left out. Another extension needs call.control in its department."
+                    },
+                    "call_id": {
+                      "type": "string",
+                      "description": "The extension's other call."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Done.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "required": [
+                      "success"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "success": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/Error"
+            },
+            "401": {
+              "$ref": "#/components/responses/SignInRequired"
+            },
+            "403": {
+              "$ref": "#/components/responses/Forbidden"
+            },
+            "404": {
+              "$ref": "#/components/responses/Error"
+            },
+            "409": {
+              "$ref": "#/components/responses/Error"
+            },
+            "413": {
+              "$ref": "#/components/responses/PayloadTooLarge"
+            },
+            "415": {
+              "$ref": "#/components/responses/UnsupportedMediaType"
+            },
+            "429": {
+              "$ref": "#/components/responses/RateLimited"
+            },
+            "503": {
+              "$ref": "#/components/responses/Error"
+            }
+          }
+        }
+      }
   },
   "components": {
     "securitySchemes": {
@@ -16035,6 +16564,29 @@
           }
         }
       },
+        "CallHandling": {
+          "type": "object",
+          "required": [
+            "music_on_hold_class",
+            "transfer_ring_seconds",
+            "transfer_ring_back"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "music_on_hold_class": {
+              "type": "string",
+              "description": "The music on hold class a held party hears, and a party that waits for a transfer target."
+            },
+            "transfer_ring_seconds": {
+              "type": "integer",
+              "description": "How long the target of a blind transfer rings; 0 for the target's own ring time."
+            },
+            "transfer_ring_back": {
+              "type": "boolean",
+              "description": "Ring the transferring extension again when the target does not take the call."
+            }
+          }
+        },
       "CallLeg": {
         "type": "object",
         "required": [
@@ -16367,7 +16919,10 @@
           "answered_by",
           "ringing_device_ids",
           "started_at",
-          "answered_at"
+          "answered_at",
+          "parties",
+          "on_hold",
+          "held_by"
         ],
         "additionalProperties": false,
         "properties": {
@@ -16429,6 +16984,27 @@
             ],
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "parties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveParty"
+            },
+            "description": "Who talks in the answered call now: two, or three in a conference of three. A transfer changes them; empty while the call rings."
+          },
+          "on_hold": {
+            "type": "boolean",
+            "description": "A party holds the call, from its phone or through the API."
+          },
+          "held_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiveParty"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

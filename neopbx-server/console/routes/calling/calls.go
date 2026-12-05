@@ -121,6 +121,11 @@ type liveCall struct {
 	Ringing      []string    `json:"ringing_device_ids"`
 	StartedAt    httpx.Time  `json:"started_at"`
 	AnsweredAt   *httpx.Time `json:"answered_at"`
+	// Parties are who talk now (two, or three in a conference of three);
+	// a transfer changes them. OnHold is set while a party holds the call.
+	Parties []liveParty `json:"parties"`
+	OnHold  bool        `json:"on_hold"`
+	HeldBy  *liveParty  `json:"held_by"`
 }
 
 func partyOf(p engine.Party) liveParty {
@@ -140,11 +145,7 @@ func (h *handlers) liveCalls(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, c := range calls {
-		var answered string
-		if c.AnsweredBy != nil {
-			answered = c.AnsweredBy.UserID
-		}
-		if !h.mayRead(r, c.DepartmentID, c.From.UserID, c.To.UserID, answered) {
+		if !h.mayRead(r, c.DepartmentID, callExtensions(c)...) {
 			continue
 		}
 		lc := liveCall{ID: c.ID, State: string(c.State), Direction: string(c.Direction), DepartmentID: c.DepartmentID,
@@ -156,6 +157,15 @@ func (h *handlers) liveCalls(w http.ResponseWriter, r *http.Request) {
 		if c.AnsweredBy != nil {
 			p := partyOf(*c.AnsweredBy)
 			lc.AnsweredBy = &p
+		}
+		lc.Parties = []liveParty{}
+		for _, p := range c.Parties {
+			lc.Parties = append(lc.Parties, partyOf(p))
+		}
+		lc.OnHold = c.Held
+		if c.HeldBy != nil {
+			p := partyOf(*c.HeldBy)
+			lc.HeldBy = &p
 		}
 		out.Items = append(out.Items, lc)
 	}
@@ -256,12 +266,13 @@ func (h *handlers) hangUp(w http.ResponseWriter, r *http.Request) {
 		notFound()
 		return
 	}
-	var answered string
-	if call.AnsweredBy != nil {
-		answered = call.AnsweredBy.UserID
-	}
 	own, isOwn := h.ownExtension(r)
-	mine := isOwn && (call.From.UserID == idText(own.ID) || call.To.UserID == idText(own.ID) || answered == idText(own.ID))
+	mine := false
+	if isOwn {
+		for _, e := range callExtensions(*call) {
+			mine = mine || e == idText(own.ID)
+		}
+	}
 	dept, _ := routeutil.ParseID(call.DepartmentID)
 	if !mine {
 		if !h.mayRead(r, call.DepartmentID) {

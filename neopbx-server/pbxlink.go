@@ -48,11 +48,15 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// Core calling writes its devices, trunks and failsafe into the
 	// configuration and gives the engine its directory and journal.
 	source.Add(calls.Part())
+	// Devices suggest the music on hold class of the call handling
+	// settings.
+	source.Add(calls.MusicPart())
 	journal := calling.NewJournal(db)
 	registry.Add("call journal", journal.Run)
 	svc, err := pbx.New(pbx.Options{
 		Directory: calls.Directory(),
 		Routing:   calls.Directory(),
+		Features:  calls.Features(),
 		Journal:   journal,
 		ConfigDir: cfg.AsteriskConfigDir,
 		Source:    source,

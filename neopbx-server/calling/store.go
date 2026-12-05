@@ -35,6 +35,9 @@ type Store struct {
 
 	dirOnce sync.Once
 	dir     *Directory
+
+	featOnce sync.Once
+	feat     *Features
 }
 
 // SealPurpose is the purpose of the key SIP passwords are sealed with.

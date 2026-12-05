@@ -5965,8 +5965,30 @@
     },
     {
       "name": "calls",
-      "summary": "The call journal, the calls up now, and making and ending calls.",
+      "summary": "The call journal, the calls up now, and making, holding, transferring, merging and ending calls.",
       "commands": [
+        {
+          "name": "calls handling",
+          "action": "handling",
+          "summary": "Show the call handling settings: music on hold class, transfer ring time, ring back.",
+          "usage": "neopbx calls handling [flags]",
+          "method": "GET",
+          "path": "/api/calling/call-handling",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx calls handling"
+          ]
+        },
         {
           "name": "calls hangup",
           "action": "hangup",
@@ -5992,6 +6014,42 @@
           "asks_first": true,
           "examples": [
             "neopbx calls hangup 3f2a9c1e0b7d4a55 --yes"
+          ]
+        },
+        {
+          "name": "calls hold",
+          "action": "hold",
+          "summary": "Put a call on hold: the other party hears music on hold.",
+          "description": "Only in an answered call of two. The extension's device hears nothing until neopbx calls resume. Acting for another extension needs call.control in its department.",
+          "usage": "neopbx calls hold \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/calls/{id}/hold",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx calls live"
+            }
+          ],
+          "flags": [
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension whose part of the call acts; your own when left out",
+              "field": "extension_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx calls hold 3f2a9c1e0b7d4a55"
           ]
         },
         {
@@ -6134,6 +6192,85 @@
           ]
         },
         {
+          "name": "calls merge",
+          "action": "merge",
+          "summary": "Merge two calls of the extension into a conference of three.",
+          "description": "The other party of the call named with --call joins this call, and that call ends. The three talk until fewer than two are left.",
+          "usage": "neopbx calls merge \u003cid\u003e --call CALL [flags]",
+          "method": "POST",
+          "path": "/api/calls/{id}/merge",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx calls live"
+            }
+          ],
+          "flags": [
+            {
+              "name": "call",
+              "in": "body",
+              "type": "string",
+              "help": "the extension's other call",
+              "required": true,
+              "field": "call_id"
+            },
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension whose part of the call acts; your own when left out",
+              "field": "extension_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx calls merge 3f2a9c1e0b7d4a55 --call 9b1d0e7c2a4f6e81"
+          ]
+        },
+        {
+          "name": "calls resume",
+          "action": "resume",
+          "summary": "Take a call off the hold neopbx calls hold put it on.",
+          "usage": "neopbx calls resume \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/calls/{id}/resume",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx calls live"
+            }
+          ],
+          "flags": [
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension whose part of the call acts; your own when left out",
+              "field": "extension_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx calls resume 3f2a9c1e0b7d4a55"
+          ]
+        },
+        {
           "name": "calls show",
           "action": "show",
           "summary": "Show a call of the journal with its legs.",
@@ -6158,6 +6295,100 @@
           "asks_first": false,
           "examples": [
             "neopbx calls show 3f2a9c1e0b7d4a55"
+          ]
+        },
+        {
+          "name": "calls transfer",
+          "action": "transfer",
+          "summary": "Transfer a call to a number, or join it with another call of the extension.",
+          "description": "With --number the other party is handed to the number, which is dialled with the extension's rights, and the extension leaves the call; when nobody answers, the extension rings again if the call handling settings say so. With --call the other parties of the two calls talk to each other and the extension leaves both (an attended transfer). Give one of the two.",
+          "usage": "neopbx calls transfer \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/calls/{id}/transfer",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx calls live"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the number to hand the call to"
+            },
+            {
+              "name": "call",
+              "in": "body",
+              "type": "string",
+              "help": "the extension's other call, whose other party takes this one",
+              "field": "call_id"
+            },
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension whose part of the call acts; your own when left out",
+              "field": "extension_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx calls transfer 3f2a9c1e0b7d4a55 --number 203",
+            "neopbx calls transfer 3f2a9c1e0b7d4a55 --call 9b1d0e7c2a4f6e81"
+          ]
+        },
+        {
+          "name": "calls update-handling",
+          "action": "update-handling",
+          "summary": "Change the call handling settings. Give only what changes.",
+          "usage": "neopbx calls update-handling [flags]",
+          "method": "PATCH",
+          "path": "/api/calling/call-handling",
+          "args": [],
+          "flags": [
+            {
+              "name": "music-class",
+              "in": "body",
+              "type": "string",
+              "help": "the music on hold class held parties hear",
+              "field": "music_on_hold_class"
+            },
+            {
+              "name": "transfer-ring-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long the target of a blind transfer rings; 0 for its own ring time",
+              "field": "transfer_ring_seconds"
+            },
+            {
+              "name": "transfer-ring-back",
+              "in": "body",
+              "type": "bool",
+              "help": "ring the transferring extension again when nobody answers",
+              "field": "transfer_ring_back"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx calls update-handling --transfer-ring-seconds 25 --transfer-ring-back=false"
           ]
         }
       ]
@@ -6358,7 +6589,7 @@
     }
   ],
   "counts": {
-    "commands": 137,
+    "commands": 143,
     "excluded": 48,
     "groups": 23
   }

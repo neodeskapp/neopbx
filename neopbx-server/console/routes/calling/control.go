@@ -1,0 +1,276 @@
+package calling
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+)
+
+// Call control: hold, resume, transfer and merge, and the call handling
+// settings. A person controls the calls of their own extension without a
+// permission; acting for another extension needs call.control in that
+// extension's department. A call the person cannot see answers 404.
+func (h *handlers) registerControl() {
+	d := h.d
+	d.Router.Post("/api/calls/{id}/hold", h.hold, d.RequireAuth)
+	d.Router.Post("/api/calls/{id}/resume", h.resume, d.RequireAuth)
+	d.Router.Post("/api/calls/{id}/transfer", h.transfer, d.RequireAuth)
+	d.Router.Post("/api/calls/{id}/merge", h.merge, d.RequireAuth)
+	d.Router.Get("/api/calling/call-handling", h.getCallHandling, d.RequirePermission("server.config"))
+	d.Router.Patch("/api/calling/call-handling", h.setCallHandling, d.RequirePermission("server.config"))
+}
+
+// controlIn is the body every control request takes: the extension whose
+// part of the call acts, the person's own when left out.
+type controlIn struct {
+	ExtensionID string `json:"extension_id"`
+	// Number is the target of a blind transfer, CallID the other call of
+	// an attended transfer or a merge.
+	Number string `json:"number"`
+	CallID string `json:"call_id"`
+}
+
+// visibleCall finds a live call the person may see, or answers 404.
+func (h *handlers) visibleCall(w http.ResponseWriter, r *http.Request, id string) (engine.CallSnapshot, bool) {
+	notFound := func() { routeutil.Fail(w, r, http.StatusNotFound, "api_errors.call_not_found", "call_not_found") }
+	if h.d.PBX == nil {
+		notFound()
+		return engine.CallSnapshot{}, false
+	}
+	calls, err := h.d.PBX.Calls(r.Context())
+	if err != nil && !errors.Is(err, engine.ErrStopped) {
+		routeutil.Internal(w, r, "live", err)
+		return engine.CallSnapshot{}, false
+	}
+	for _, c := range calls {
+		if c.ID == id && h.mayRead(r, c.DepartmentID, callExtensions(c)...) {
+			return c, true
+		}
+	}
+	notFound()
+	return engine.CallSnapshot{}, false
+}
+
+// callExtensions lists the extensions that take part in a live call.
+func callExtensions(c engine.CallSnapshot) []string {
+	out := []string{c.From.UserID, c.To.UserID}
+	if c.AnsweredBy != nil {
+		out = append(out, c.AnsweredBy.UserID)
+	}
+	for _, p := range c.Parties {
+		out = append(out, p.UserID)
+	}
+	return out
+}
+
+// actor resolves the extension that acts and checks the person may act
+// for it. It answers and reports false when not.
+func (h *handlers) actor(w http.ResponseWriter, r *http.Request, asked string) (calling.Extension, bool) {
+	own, isOwn := h.ownExtension(r)
+	if asked == "" {
+		if !isOwn {
+			problem(w, r, calling.ErrExtensionNotFound)
+			return calling.Extension{}, false
+		}
+		return own, true
+	}
+	id, ok := routeutil.ParseID(asked)
+	if !ok {
+		problem(w, r, calling.ErrExtensionNotFound)
+		return calling.Extension{}, false
+	}
+	if isOwn && own.ID == id {
+		return own, true
+	}
+	x, err := calling.GetExtension(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read", err)
+		return calling.Extension{}, false
+	}
+	if !reach(w, r, "call.view", "call.control", x.DepartmentID, calling.ErrExtensionNotFound) {
+		return calling.Extension{}, false
+	}
+	return x, true
+}
+
+// controlFailed answers an engine refusal.
+func controlFailed(w http.ResponseWriter, r *http.Request, err error) {
+	code := ""
+	switch {
+	case errors.Is(err, engine.ErrCallNotFound):
+		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.call_not_found", "call_not_found")
+		return
+	case errors.Is(err, engine.ErrNotParty):
+		code = "call_party_not_found"
+	case errors.Is(err, engine.ErrNotAnswered):
+		code = "call_not_answered"
+	case errors.Is(err, engine.ErrNotTwoParties):
+		code = "call_has_three_parties"
+	case errors.Is(err, engine.ErrHeldByOther):
+		code = "call_held_by_other"
+	case errors.Is(err, engine.ErrTransferRefused):
+		code = "transfer_refused"
+	case errors.Is(err, engine.ErrNotJoinable), errors.Is(err, engine.ErrAlreadyConnected):
+		code = "calls_not_joinable"
+	case errors.Is(err, engine.ErrStopped):
+		routeutil.Fail(w, r, http.StatusServiceUnavailable, "api_errors.pbx_asterisk_not_running", "asterisk_unavailable")
+		return
+	default:
+		routeutil.Internal(w, r, "call control", err)
+		return
+	}
+	routeutil.Fail(w, r, http.StatusConflict, "api_errors."+code, code)
+}
+
+// control runs one request: it finds the call, the acting extension, runs
+// the engine's step and writes the audit entry.
+func (h *handlers) control(w http.ResponseWriter, r *http.Request, in controlIn, action string,
+	step func(callID, extensionID string) error, details map[string]any) {
+	call, ok := h.visibleCall(w, r, r.PathValue("id"))
+	if !ok {
+		return
+	}
+	x, ok := h.actor(w, r, in.ExtensionID)
+	if !ok {
+		return
+	}
+	if err := step(call.ID, idText(x.ID)); err != nil {
+		controlFailed(w, r, err)
+		return
+	}
+	if details == nil {
+		details = map[string]any{}
+	}
+	details["extension"] = x.Number
+	dept, _ := routeutil.ParseID(call.DepartmentID)
+	_ = h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		switch action {
+		case "call.held":
+			return audit(r, tx, auditlog.Entry{Action: "call.held", TargetType: "call", TargetID: call.ID, DepartmentID: dept, Details: details})
+		case "call.resumed":
+			return audit(r, tx, auditlog.Entry{Action: "call.resumed", TargetType: "call", TargetID: call.ID, DepartmentID: dept, Details: details})
+		case "call.transferred":
+			return audit(r, tx, auditlog.Entry{Action: "call.transferred", TargetType: "call", TargetID: call.ID, DepartmentID: dept, Details: details})
+		case "call.joined":
+			return audit(r, tx, auditlog.Entry{Action: "call.joined", TargetType: "call", TargetID: call.ID, DepartmentID: dept, Details: details})
+		case "call.merged":
+			return audit(r, tx, auditlog.Entry{Action: "call.merged", TargetType: "call", TargetID: call.ID, DepartmentID: dept, Details: details})
+		}
+		return nil
+	})
+	kit.OK(w, r, nil)
+}
+
+func (h *handlers) hold(w http.ResponseWriter, r *http.Request) {
+	var in controlIn
+	if !kit.BindOptional(w, r, &in) {
+		return
+	}
+	h.control(w, r, in, "call.held", func(id, ext string) error { return h.d.PBX.Hold(r.Context(), id, ext) }, nil)
+}
+
+func (h *handlers) resume(w http.ResponseWriter, r *http.Request) {
+	var in controlIn
+	if !kit.BindOptional(w, r, &in) {
+		return
+	}
+	h.control(w, r, in, "call.resumed", func(id, ext string) error { return h.d.PBX.Resume(r.Context(), id, ext) }, nil)
+}
+
+// transfer hands the call on: to a number (blind), or to the other party
+// of another call of the same extension (attended, "connect these two
+// calls").
+func (h *handlers) transfer(w http.ResponseWriter, r *http.Request) {
+	var in controlIn
+	if !kit.BindOptional(w, r, &in) {
+		return
+	}
+	switch {
+	case (in.Number == "") == (in.CallID == ""):
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.transfer_target_missing", "transfer_target_missing")
+		return
+	case len(in.Number) > 40:
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.number_invalid", "number_invalid")
+		return
+	case in.Number != "":
+		h.control(w, r, in, "call.transferred", func(id, ext string) error {
+			return h.d.PBX.Transfer(r.Context(), id, ext, in.Number)
+		}, map[string]any{"number": in.Number})
+	default:
+		if _, ok := h.visibleCall(w, r, in.CallID); !ok {
+			return
+		}
+		h.control(w, r, in, "call.joined", func(id, ext string) error {
+			return h.d.PBX.JoinCalls(r.Context(), id, in.CallID, ext)
+		}, map[string]any{"call_id": in.CallID})
+	}
+}
+
+// merge makes a conference of three from two calls of the extension.
+func (h *handlers) merge(w http.ResponseWriter, r *http.Request) {
+	var in controlIn
+	if !kit.BindOptional(w, r, &in) {
+		return
+	}
+	if in.CallID == "" || in.Number != "" {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.transfer_target_missing", "transfer_target_missing")
+		return
+	}
+	if _, ok := h.visibleCall(w, r, in.CallID); !ok {
+		return
+	}
+	h.control(w, r, in, "call.merged", func(id, ext string) error {
+		return h.d.PBX.Merge(r.Context(), id, in.CallID, ext)
+	}, map[string]any{"call_id": in.CallID})
+}
+
+func (h *handlers) getCallHandling(w http.ResponseWriter, r *http.Request) {
+	c, err := calling.GetCallHandling(r.Context(), h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	kit.OK(w, r, c)
+}
+
+func (h *handlers) setCallHandling(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		MusicClass          *string `json:"music_on_hold_class"`
+		TransferRingSeconds *int    `json:"transfer_ring_seconds"`
+		TransferRingBack    *bool   `json:"transfer_ring_back"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	c, err := calling.GetCallHandling(r.Context(), h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	if in.MusicClass != nil {
+		c.MusicClass = *in.MusicClass
+	}
+	if in.TransferRingSeconds != nil {
+		c.TransferRingSeconds = *in.TransferRingSeconds
+	}
+	if in.TransferRingBack != nil {
+		c.TransferRingBack = *in.TransferRingBack
+	}
+	if !h.write(w, r, "call handling", func(tx *store.Tx) error {
+		if err := h.s.SetCallHandling(r.Context(), tx, c); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "calling.call_handling_updated", TargetType: "settings", TargetID: "call_handling",
+			Details: map[string]any{"music_on_hold_class": c.MusicClass, "transfer_ring_seconds": c.TransferRingSeconds,
+				"transfer_ring_back": c.TransferRingBack}})
+	}) {
+		return
+	}
+	kit.OK(w, r, c)
+}
