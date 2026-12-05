@@ -15,6 +15,16 @@ import { wrapped } from '../../../src/lib/api/client.ts';
 import { answerSchema, check, fixtureOf, type Json } from '../helpers/openapi.ts';
 import { AccountSettings } from '../../../src/lib/api/accountSettings.ts';
 import { AuditPage } from '../../../src/lib/api/audit.ts';
+import {
+	Backup,
+	BackupOperation,
+	BackupPage,
+	BackupSchedule,
+	BackupStatus,
+	BackupTarget,
+	BackupTargetPage,
+	BackupTargetTest
+} from '../../../src/lib/api/backups.ts';
 import { CertificateStatus } from '../../../src/lib/api/certificates.ts';
 import { LdapSettings, OidcProviderPage, SignInOptions } from '../../../src/lib/api/identity.ts';
 import { Department, DepartmentPage, MemberPage, MemberSet } from '../../../src/lib/api/departments.ts';
@@ -72,7 +82,15 @@ const CASES: [string, string, string, v.GenericSchema][] = [
 	['mail/mail-settings', 'get', '/api/settings/mail', MailSettings],
 	['mail/outbox', 'get', '/api/settings/mail/outbox', OutboxPage],
 	['certificates-self-signed', 'get', '/api/certificates', CertificateStatus],
-	['certificates-uploaded', 'post', '/api/certificates/upload', CertificateStatus]
+	['certificates-uploaded', 'post', '/api/certificates/upload', CertificateStatus],
+	['backups/backups', 'get', '/api/backups', BackupPage],
+	['backups/backup', 'get', '/api/backups/{id}', Backup],
+	['backups/status', 'get', '/api/backups/status', BackupStatus],
+	['backups/operation', 'post', '/api/backups', BackupOperation],
+	['backups/schedule', 'get', '/api/backups/schedule', BackupSchedule],
+	['backups/targets', 'get', '/api/backup-targets', BackupTargetPage],
+	['backups/target-created', 'post', '/api/backup-targets', BackupTarget],
+	['backups/target-test', 'post', '/api/backup-targets/{id}/test', BackupTargetTest]
 ];
 
 describe('the fixtures of the people pages', () => {
@@ -90,7 +108,7 @@ describe('the fixtures of the people pages', () => {
 			.readdirSync(path.join(root, 'tests/fixtures/accounts'))
 			.map((f) => f.replace(/\.json$/, ''))
 			.sort();
-		const nested = ['identity', 'mail'].flatMap((dir) =>
+		const nested = ['identity', 'mail', 'backups'].flatMap((dir) =>
 			fs.readdirSync(path.join(root, 'tests/fixtures', dir)).map((f) => `${dir}/${f.replace(/\.json$/, '')}`)
 		);
 		expect([...files, ...nested].sort()).toEqual([...new Set(CASES.map((c) => c[0]))].sort());

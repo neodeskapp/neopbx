@@ -1,0 +1,40 @@
+{
+	"success": true,
+	"data": {
+		"running": null,
+		"last": {
+			"id": "8519b8f551b4",
+			"kind": "backup",
+			"trigger": "manual",
+			"state": "succeeded",
+			"step": "database",
+			"started_at": "2026-12-05T16:00:00.194Z",
+			"finished_at": "2026-12-05T16:00:00.282Z",
+			"backup_id": "neopbx-20261205-160000-manual-15d4e6",
+			"safety_backup_id": null,
+			"error_code": null,
+			"error": null,
+			"uploads": []
+		},
+		"next_run_at": "2026-12-06T01:30:00.000Z",
+		"last_restore": null,
+		"folder": "/var/lib/neopbx/backups",
+		"free_bytes": 14981283840,
+		"contents": [
+			{
+				"group": "database",
+				"size_bytes": 410376,
+				"optional": false,
+				"key": false
+			},
+			{
+				"group": "keys",
+				"size_bytes": 921,
+				"optional": false,
+				"key": true
+			}
+		],
+		"passphrase_min_length": 12,
+		"upload_max_bytes": 21474836480
+	}
+}

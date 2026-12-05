@@ -1,0 +1,18 @@
+{
+	"success": true,
+	"data": {
+		"enabled": true,
+		"frequency": "daily",
+		"time": "02:30",
+		"weekday": 1,
+		"keep_count": 7,
+		"keep_days": 30,
+		"leave_out": [],
+		"target_ids": [
+			"1"
+		],
+		"passphrase_set": false,
+		"time_zone": "Europe/Berlin",
+		"next_run_at": "2026-12-06T01:30:00.000Z"
+	}
+}
