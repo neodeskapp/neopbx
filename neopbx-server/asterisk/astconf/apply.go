@@ -1,0 +1,382 @@
+package astconf
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+)
+
+// Reloader asks the running Asterisk to reload one module. The port to
+// Asterisk implements it (over ARI: PUT /asterisk/modules/{name}).
+type Reloader interface {
+	ReloadModule(ctx context.Context, name string) error
+}
+
+// owner says what applies a changed file: a module reload, or only a
+// restart of Asterisk.
+type owner struct {
+	module  string
+	restart bool
+}
+
+// fileOwners maps each file Render writes to the Asterisk module that reads
+// it. Core parts of Asterisk ("http", "logger", "cdr", "cel") reload under
+// their own names.
+var fileOwners = map[string]owner{
+	FileAsterisk:       {restart: true},
+	FileModules:        {restart: true},
+	FileLogger:         {module: "logger"},
+	FilePJSIP:          {module: "res_pjsip.so"},
+	FilePJSIPTransport: {restart: true},
+	FilePJSIPDevices:   {module: "res_pjsip.so"},
+	FilePJSIPTrunks:    {module: "res_pjsip.so"},
+	FileRTP:            {module: "res_rtp_asterisk.so"},
+	FileHTTP:           {module: "http"},
+	FileARI:            {module: "res_ari.so"},
+	FileExtensions:     {module: "pbx_config.so"},
+	FileMusicOnHold:    {module: "res_musiconhold.so"},
+	FileCDR:            {module: "cdr"},
+	FileCEL:            {module: "cel"},
+	FileIndications:    {module: "indications"},
+}
+
+// The static files change only with a new NeoPBX version, which restarts
+// Asterisk anyway.
+func init() {
+	for name := range staticFiles {
+		fileOwners[name] = owner{restart: true}
+	}
+}
+
+// reloadOrder is the order modules reload in: logging and the HTTP server
+// first, then what calls use, the dialplan last so it never points at an
+// endpoint that is not there yet.
+var reloadOrder = []string{
+	"logger", "cdr", "cel", "indications", "http", "res_ari.so", "res_rtp_asterisk.so",
+	"res_musiconhold.so", "res_pjsip.so", "pbx_config.so",
+}
+
+// FilePerm is the mode of every file Apply writes. The files hold passwords:
+// Asterisk reads them through its group, nobody else may.
+const FilePerm fs.FileMode = 0o640
+
+// Change is one file that differs from what is on disk.
+type Change struct {
+	File string `json:"file"`
+	// Kind is "added" for a file that is not on disk yet, else "changed".
+	Kind string `json:"kind"`
+}
+
+// Result says what Apply changed, or would change in a dry run. It names
+// files only, never their content, so it can be logged and shown.
+type Result struct {
+	Changes []Change `json:"changes"`
+	// Reloaded lists the modules reloaded, in order: in a dry run or with a
+	// nil Reloader, the ones that would be.
+	Reloaded []string `json:"reloaded"`
+	// RestartNeeded is true when a changed file is read only when Asterisk
+	// starts. The files are written; the caller restarts Asterisk when it
+	// suits.
+	RestartNeeded bool `json:"restart_needed"`
+	// RestartFiles are the changed files that need the restart.
+	RestartFiles []string `json:"restart_files"`
+	// CustomCreated is true when the custom/ folder was missing and was
+	// created with its README.
+	CustomCreated bool `json:"custom_created"`
+	DryRun        bool `json:"dry_run"`
+}
+
+// Options change how Apply works.
+type Options struct {
+	// DryRun compares and plans but writes and reloads nothing.
+	DryRun bool
+}
+
+// fileSystem is the part of the OS Apply uses. Tests swap it to make single
+// steps fail.
+type fileSystem interface {
+	ReadFile(name string) ([]byte, error)
+	WriteFileSync(name string, data []byte, perm fs.FileMode) error
+	Rename(from, to string) error
+	Remove(name string) error
+	SyncDir(dir string) error
+	Mkdir(name string, perm fs.FileMode) error
+	Stat(name string) (fs.FileInfo, error)
+	Glob(pattern string) ([]string, error)
+}
+
+type osFS struct{}
+
+func (osFS) ReadFile(name string) ([]byte, error)      { return os.ReadFile(name) }
+func (osFS) Rename(from, to string) error              { return os.Rename(from, to) }
+func (osFS) Remove(name string) error                  { return os.Remove(name) }
+func (osFS) Mkdir(name string, perm fs.FileMode) error { return os.Mkdir(name, perm) }
+func (osFS) Stat(name string) (fs.FileInfo, error)     { return os.Stat(name) }
+func (osFS) Glob(pattern string) ([]string, error)     { return filepath.Glob(pattern) }
+
+// WriteFileSync creates a new file with exactly perm (no umask), writes it
+// and flushes it to disk before closing.
+func (osFS) WriteFileSync(name string, data []byte, perm fs.FileMode) error {
+	f, err := os.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm)
+	if err != nil {
+		return err
+	}
+	if err := f.Chmod(perm); err != nil {
+		f.Close()
+		return err
+	}
+	if _, err := f.Write(data); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
+}
+
+func (osFS) SyncDir(dir string) error {
+	d, err := os.Open(dir)
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+	return d.Sync()
+}
+
+// tmpSuffix marks the files Apply writes before it renames them into place.
+// Asterisk never reads them: no include names them.
+const tmpSuffix = ".neopbx-tmp"
+
+// Apply brings the files in dir to the rendered set and reloads what
+// changed.
+//
+// It compares each file with the one on disk, writes the changed ones next
+// to their targets and flushes them, then renames them into place. When a
+// write fails nothing has been renamed and the old set stays as it was; when
+// a rename fails, the files already replaced get their old content back.
+// Only after every file is in place are the modules that read them
+// reloaded, each once, in a fixed order. A file read only at start sets
+// RestartNeeded instead.
+//
+// With a nil Reloader, as before Asterisk's first start, nothing reloads;
+// Reloaded still lists what a running Asterisk would reload.
+//
+// Apply never touches dir/custom/ except to create it, with a README, when
+// it is missing. Two Apply calls on one folder must not run at once; the
+// server runs them one after the other.
+func Apply(ctx context.Context, dir string, files Files, r Reloader, opts Options) (Result, error) {
+	return applyWith(ctx, osFS{}, dir, files, r, opts)
+}
+
+// Plan reports what Apply would change, without writing or reloading.
+func Plan(dir string, files Files) (Result, error) {
+	return applyWith(context.Background(), osFS{}, dir, files, nil, Options{DryRun: true})
+}
+
+func applyWith(ctx context.Context, fsys fileSystem, dir string, files Files, r Reloader, opts Options) (Result, error) {
+	res := Result{DryRun: opts.DryRun, Changes: []Change{}, Reloaded: []string{}, RestartFiles: []string{}}
+	for _, name := range files.Names() {
+		if _, ok := fileOwners[name]; !ok {
+			return res, fmt.Errorf("astconf: %s is not a file NeoPBX writes", name)
+		}
+	}
+	if fi, err := fsys.Stat(dir); err != nil {
+		return res, fmt.Errorf("astconf: configuration folder: %w", err)
+	} else if !fi.IsDir() {
+		return res, fmt.Errorf("astconf: configuration folder %s is not a folder", dir)
+	}
+
+	// Compare with what is on disk.
+	type pending struct {
+		name    string
+		data    []byte
+		old     []byte
+		existed bool
+	}
+	var todo []pending
+	for _, name := range files.Names() {
+		old, err := fsys.ReadFile(filepath.Join(dir, name))
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			todo = append(todo, pending{name: name, data: files[name]})
+			res.Changes = append(res.Changes, Change{File: name, Kind: "added"})
+		case err != nil:
+			return res, fmt.Errorf("astconf: read %s: %w", name, err)
+		case string(old) != string(files[name]):
+			todo = append(todo, pending{name: name, data: files[name], old: old, existed: true})
+			res.Changes = append(res.Changes, Change{File: name, Kind: "changed"})
+		}
+	}
+
+	// The reload plan.
+	modules := map[string]bool{}
+	for _, c := range res.Changes {
+		o := fileOwners[c.File]
+		if o.restart {
+			res.RestartNeeded = true
+			res.RestartFiles = append(res.RestartFiles, c.File)
+		} else {
+			modules[o.module] = true
+		}
+	}
+	for _, m := range reloadOrder {
+		if modules[m] {
+			res.Reloaded = append(res.Reloaded, m)
+		}
+	}
+
+	customDir := filepath.Join(dir, CustomDir)
+	_, err := fsys.Stat(customDir)
+	needCustom := errors.Is(err, fs.ErrNotExist)
+	if err != nil && !needCustom {
+		return res, fmt.Errorf("astconf: %s: %w", CustomDir, err)
+	}
+	res.CustomCreated = needCustom
+
+	if opts.DryRun {
+		return res, nil
+	}
+
+	// Leftovers of an apply that stopped half way.
+	if stale, err := fsys.Glob(filepath.Join(dir, ".*"+tmpSuffix)); err == nil {
+		for _, s := range stale {
+			_ = fsys.Remove(s)
+		}
+	}
+
+	if needCustom {
+		if err := fsys.Mkdir(customDir, 0o750); err != nil {
+			return res, fmt.Errorf("astconf: create %s: %w", CustomDir, err)
+		}
+		if err := fsys.WriteFileSync(filepath.Join(customDir, "README"), []byte(customReadme), FilePerm); err != nil {
+			return res, fmt.Errorf("astconf: write %s/README: %w", CustomDir, err)
+		}
+	}
+
+	tmpName := func(name string) string { return filepath.Join(dir, "."+name+tmpSuffix) }
+
+	// Write every changed file next to its target. A failure here leaves
+	// the old set untouched.
+	for i, p := range todo {
+		if err := fsys.WriteFileSync(tmpName(p.name), p.data, FilePerm); err != nil {
+			for _, q := range todo[:i+1] {
+				_ = fsys.Remove(tmpName(q.name))
+			}
+			return res, fmt.Errorf("astconf: write %s: %w", p.name, err)
+		}
+	}
+
+	// Rename them into place. On a failure, put back what was replaced.
+	for i, p := range todo {
+		if err := fsys.Rename(tmpName(p.name), filepath.Join(dir, p.name)); err != nil {
+			var rollbackErrs []error
+			for _, q := range todo[:i] {
+				target := filepath.Join(dir, q.name)
+				if !q.existed {
+					if e := fsys.Remove(target); e != nil {
+						rollbackErrs = append(rollbackErrs, e)
+					}
+					continue
+				}
+				if e := fsys.WriteFileSync(tmpName(q.name), q.old, FilePerm); e != nil {
+					rollbackErrs = append(rollbackErrs, e)
+					continue
+				}
+				if e := fsys.Rename(tmpName(q.name), target); e != nil {
+					rollbackErrs = append(rollbackErrs, e)
+				}
+			}
+			for _, q := range todo[i:] {
+				_ = fsys.Remove(tmpName(q.name))
+			}
+			_ = fsys.SyncDir(dir)
+			err = fmt.Errorf("astconf: replace %s: %w", p.name, err)
+			if len(rollbackErrs) > 0 {
+				err = fmt.Errorf("%w; putting the old files back failed too: %w", err, errors.Join(rollbackErrs...))
+			}
+			return res, err
+		}
+	}
+	if len(todo) > 0 {
+		if err := fsys.SyncDir(dir); err != nil {
+			return res, fmt.Errorf("astconf: sync %s: %w", dir, err)
+		}
+	}
+
+	// Reload. Every module gets its reload even when one fails, so as much
+	// as possible of the new set is live.
+	var reloadErrs []error
+	if r != nil {
+		for _, m := range res.Reloaded {
+			if err := ctx.Err(); err != nil {
+				reloadErrs = append(reloadErrs, err)
+				break
+			}
+			if err := r.ReloadModule(ctx, m); err != nil {
+				reloadErrs = append(reloadErrs, fmt.Errorf("reload %s: %w", m, err))
+			}
+		}
+	}
+	if len(reloadErrs) > 0 {
+		return res, fmt.Errorf("astconf: files written, %w", errors.Join(reloadErrs...))
+	}
+	return res, nil
+}
+
+// Summary is a one-line description of a result for logs.
+func (r Result) Summary() string {
+	if len(r.Changes) == 0 && !r.CustomCreated {
+		return "no changes"
+	}
+	parts := make([]string, 0, len(r.Changes))
+	for _, c := range r.Changes {
+		parts = append(parts, c.File+" "+c.Kind)
+	}
+	sort.Strings(parts)
+	s := strings.Join(parts, ", ")
+	if r.CustomCreated {
+		if s != "" {
+			s += ", "
+		}
+		s += CustomDir + "/ created"
+	}
+	if len(r.Reloaded) > 0 {
+		s += "; reload " + strings.Join(r.Reloaded, ", ")
+	}
+	if r.RestartNeeded {
+		s += "; restart needed for " + strings.Join(r.RestartFiles, ", ")
+	}
+	return s
+}
+
+const customReadme = `Hand-written additions to NeoPBX's Asterisk configuration
+=========================================================
+
+NeoPBX writes every file in the folder above from its settings and
+replaces them whenever the settings change. Put changes that must survive
+into this folder instead. NeoPBX never writes here, except this README when
+the folder is first created.
+
+Files here are included at fixed places:
+
+  modules*.conf       at the end of modules.conf, inside [modules]:
+                      load, noload and require lines
+  logger*.conf        at the end of logger.conf, inside [logfiles]
+  pjsip*.conf         at the end of pjsip.conf: new PJSIP objects
+  extensions*.conf    at the end of extensions.conf: new contexts
+  musiconhold*.conf   at the end of musiconhold.conf: new classes
+
+A section here cannot change one NeoPBX wrote: a second section with the
+same name and type is an error. The other files take no additions.
+
+Asterisk reads these files when the module that owns them reloads, for
+example "module reload res_pjsip.so" for pjsip*.conf. NeoPBX reloads a
+module only when one of its own files changed.
+`

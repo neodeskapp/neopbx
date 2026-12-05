@@ -1,0 +1,126 @@
+package astconf
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+)
+
+// anyNumber matches every dialled string that starts with a digit, "*", "#"
+// or "+". It does not match the special extensions (h, i, s, t), which a
+// pattern such as "_." would.
+const anyNumber = "_[0-9*#+]!"
+
+// renderExtensions writes the dialplan. It is small on purpose: the call
+// engine decides what happens to every call. The dialplan only hands calls
+// to the engine, holds the hints, and keeps the failsafe for when the engine
+// is not connected.
+func renderExtensions(cfg Config) *confWriter {
+	w := newConfWriter(FileExtensions)
+	w.section("general")
+	w.setBool("static", true)
+	w.setBool("writeprotect", true)
+	w.setBool("autofallthrough", true)
+	w.setBool("clearglobalvars", true)
+
+	w.section("globals")
+
+	// Entry into the call engine. When the engine has not registered the
+	// Stasis application, Stasis sets STASISSTATUS to FAILED right away and
+	// the call goes on to the failsafe. When the engine is done with a call
+	// and hands it back without a new place in the dialplan, it ends.
+	entry := func(context, kind, failsafe, failsafeExten string, extens ...string) {
+		w.section(context, fmt.Sprintf("Calls from %ss enter the call engine. The failsafe takes them when", kind),
+			"the engine is not connected.")
+		for _, e := range extens {
+			w.dialplan(fmt.Sprintf("exten => %s,1,Stasis(%s,%s)", e, ARIApplication, kind))
+			w.dialplan(fmt.Sprintf(` same => n,GotoIf($["${STASISSTATUS}" = "FAILED"]?%s,%s,1)`, failsafe, failsafeExten))
+			w.dialplan(" same => n,Hangup()")
+		}
+	}
+	entry(DeviceContext, "device", FailsafeDeviceContext, "${EXTEN}", anyNumber)
+	entry(TrunkContext, "trunk", FailsafeInboundContext, "s", anyNumber, "s")
+
+	renderHints(w, cfg)
+	renderFailsafe(w, cfg)
+
+	w.blank()
+	w.comment("Contexts in these files add to the dialplan. The call engine can send calls there.")
+	w.directive("tryinclude", CustomDir+"/extensions*.conf")
+	return w
+}
+
+func renderHints(w *confWriter, cfg Config) {
+	w.section(HintContext, "Hints for BLF keys and presence. Phones subscribe here (the endpoints'",
+		"subscribe_context).")
+	hints := append([]Hint(nil), cfg.Hints...)
+	sort.Slice(hints, func(i, j int) bool { return hints[i].Extension < hints[j].Extension })
+	for _, h := range hints {
+		devs := sortedEndpoints(h.DeviceIDs)
+		line := fmt.Sprintf("exten => %s,hint,%s", h.Extension, strings.Join(devs, "&"))
+		if h.Presence {
+			line += ",CustomPresence:" + h.Extension
+		}
+		w.dialplan(line)
+	}
+}
+
+func renderFailsafe(w *confWriter, cfg Config) {
+	e := cfg.Emergency
+	numbers := emergencyNumberSet(e)
+	emergency := e.TrunkID != "" && len(numbers) > 0
+
+	w.section(FailsafeDeviceContext,
+		"Failsafe for calls from devices: emergency numbers go out through the",
+		"emergency trunk, everything else is refused with cause 34 (no circuit).",
+	)
+	if emergency {
+		for _, n := range numbers {
+			w.dialplan(fmt.Sprintf("exten => %s,1,Goto(%s,${EXTEN},1)", n, FailsafeEmergencyContext))
+		}
+	}
+	w.dialplan(fmt.Sprintf("exten => %s,1,Hangup(34)", anyNumber))
+
+	if emergency {
+		w.section(FailsafeEmergencyContext,
+			"Emergency calls carry the device's emergency caller ID (set_var on its",
+			"endpoint) or the server's, and are never anonymous.",
+		)
+		trunk := TrunkEndpoint(e.TrunkID)
+		for _, n := range numbers {
+			w.dialplan(fmt.Sprintf(`exten => %s,1,GotoIf($["${%s}" != ""]?cid)`, n, EmergencyCallerIDVar))
+			w.dialplan(fmt.Sprintf(" same => n,Set(%s=%s)", EmergencyCallerIDVar, e.CallerID))
+			w.dialplan(fmt.Sprintf(" same => n(cid),Set(CALLERID(num)=${%s})", EmergencyCallerIDVar))
+			w.dialplan(" same => n,Set(CALLERID(num-pres)=allowed)")
+			w.dialplan(fmt.Sprintf(" same => n,Dial(PJSIP/${EXTEN}@%s)", trunk))
+			w.dialplan(" same => n,Hangup()")
+		}
+	}
+
+	fb := cfg.InboundFallback
+	targets := sortedEndpoints(fb.DeviceIDs)
+	if fb.Number != "" {
+		targets = append(targets, "PJSIP/"+fb.Number+"@"+TrunkEndpoint(fb.TrunkID))
+	}
+	w.section(FailsafeInboundContext, "Failsafe for inbound calls: ring the fallback destination.")
+	if len(targets) == 0 {
+		w.dialplan("exten => s,1,Hangup(34)")
+		return
+	}
+	ring := fb.RingSeconds
+	if ring == 0 {
+		ring = 60
+	}
+	w.dialplan(fmt.Sprintf("exten => s,1,Dial(%s,%d)", strings.Join(targets, "&"), ring))
+	w.dialplan(" same => n,Hangup()")
+}
+
+// sortedEndpoints returns "PJSIP/dev-<id>" for each device, sorted.
+func sortedEndpoints(ids []string) []string {
+	out := make([]string, len(ids))
+	for i, id := range ids {
+		out[i] = "PJSIP/" + DeviceEndpoint(id)
+	}
+	sort.Strings(out)
+	return out
+}
