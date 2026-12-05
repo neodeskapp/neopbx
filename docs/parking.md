@@ -1,0 +1,123 @@
+# Call parking
+
+A parked call waits on a shared parking slot, with music on hold, until someone takes it: by
+dialling the slot, by a BLF or park key, from the console or the web caller through the API. When
+nobody takes it in time, it comes back to the person who parked it. This page describes how
+parking works and how it plugs into the call engine.
+
+The code:
+
+| Package | What it is |
+|---|---|
+| `neopbx-server/engine` (`park.go`) | Parking in the call engine: the destination kinds, the park and retrieve applications, the codes, the slots' lamps |
+| `neopbx-server/parking` | The slots and the settings in the store, the engine's source, the directory, the `pbx.Part` |
+| `neopbx-server/console/routes/callfeatures` (`parking.go`) | The API |
+| `web-ui/src/routes/(console)/parking` | The console page |
+
+## Slots
+
+A slot is an internal number of the number space (kind `park_slot`), so nothing else can take its
+number. It belongs to a department and has:
+
+| Member | Default | What it does |
+|---|---|---|
+| `number`, `name` | | The slot's internal number and what people call it |
+| `timeout_seconds` | 180 | How long a call stays parked before it comes back (10 to 3600) |
+| `capacity` | 1 | How many calls the slot holds at once (1 to 20); a park orbit holds several |
+| `music_class` | empty | The music on hold class parked callers hear; empty plays the call handling settings' class. A department's own music is a class of its own here |
+| `return_destination` | null | Where a call goes when its time is up; null rings the parker |
+
+The parking settings (`/api/parking/settings`) hold the two dial codes and
+`max_parked_calls`, a limit on the calls parked on the whole server (0 for none).
+
+In multi-company mode a slot serves only its own department: only extensions of that department
+park on it and take calls from it. Outside multi-company mode every extension may use every slot.
+
+## Parking and taking a call
+
+What happens when a device reaches a slot depends on how:
+
+- **A blind transfer to the slot's number parks.** A phone's REFER, a park key (which transfers
+  to the slot) or the API's park request: the other party stays in the call's mixing bridge and
+  hears music on hold, and the transferring extension is the parker. A slot that is full, or one
+  the extension may not use, refuses the transfer; the phone keeps its call.
+- **Dialling the slot's number takes the call** that has waited longest there. The device's
+  channel joins the parked call, as a pickup does, and the two talk. A slot without a call says
+  so (`park.empty`) and hangs up.
+
+Two dial codes do the same without a slot's number:
+
+| Code | Default | Dialled alone | Followed by |
+|---|---|---|---|
+| Park | `*00*` | rings while the phone holds its other call; the phone's attended transfer to the code then parks on the first free slot | a slot's number: parks there (by blind transfer) |
+| Retrieve | `*10*` | takes the call that waited longest on any slot the caller may use | a slot's number: takes from that slot; a slot's number, `*` and an extension's number: the call that extension parked |
+
+A blind transfer to the park code alone parks on the first free slot the parties may use. The
+codes may not start each other; the console and the API refuse such a pair.
+
+### When nobody takes it
+
+When the slot's time is up, the call rings the parker's devices (or the return destination) with
+the parked party's caller ID; the music goes on while they ring. When nobody answers, the engine
+asks what follows a call nobody answered (forwarding, voicemail), else the call ends.
+
+### The journal
+
+A parked call's record gets a segment `park` with the parker as its extension. It closes with
+`retrieved` (someone took it), `timeout` (it came back) or `hung_up` (the parked party left). The
+leg of the device that took it has the role `retrieve`.
+
+## BLF and park keys
+
+Every slot has a hint in its department's hint context: `exten => 700,hint,Stasis:ext-700`. The
+engine sets the device state `Stasis:ext-<number>` to in use while a call waits on the slot and
+to not in use otherwise, and again after every connect to Asterisk. A phone's BLF or park key on
+the slot's number shows it; pressing the key transfers to the slot (park) or dials it (take). The
+device keys of kind `park` hold the slot's number (presence.md).
+
+## Live state
+
+The engine tells the server after every change of a slot; the server publishes the bus event
+`parking_changed` with `slot_id`, `department_id`, `number` and `calls`. `GET /api/park-slots`
+answers each slot with the calls parked on it now (`calls`: who waits, who parked, since when,
+when it comes back).
+
+## The API
+
+| Route | Permission |
+|---|---|
+| `GET`, `POST /api/park-slots`, `GET`, `PATCH`, `DELETE /api/park-slots/{id}` | parking.view, parking.edit |
+| `GET /api/parking/settings` | parking.view |
+| `PATCH /api/parking/settings` | server.config |
+| `POST /api/calls/{id}/park` | your own calls; another extension's needs call.control |
+| `POST /api/park-slots/{id}/retrieve` | your own extension; another's needs call.control |
+
+The park request answers the parked call (`slot_id`, `returns_at`). The retrieve request rings
+the extension's devices with the parked party; the first to answer talks with it. Every change
+writes an audit entry: `park_slot.created`, `park_slot.updated`, `park_slot.deleted`,
+`parking.settings_updated`, `call.parked`, `call.retrieved`. The command line has the group
+`neopbx parking`.
+
+## The console
+
+The page Parking (`/parking`) lists the slots with the calls that wait on each, how long they have
+waited and when they come back, live. Anyone with call.control (or the slot's own people) takes a
+call from there to their own extension. Admins with parking.edit add and change slots in a sheet
+and change the dial codes and the limit in the settings below the list.
+
+## Tests
+
+```sh
+cd neopbx-server
+go test -run 'Park|Slot|Retrieve|Lamps' ./engine/
+go test ./parking/
+go test -run 'ParkSlots|ParkingSettings' ./console/
+go test -tags calls -run 'TestAPhoneParks|TestAParkedCallComesBack' ./calls/
+```
+
+The engine's rules are unit tests against the fake Asterisk (`engine/park_test.go`): parking by a
+phone's transfer and taking by dialling, the return to the parker and what follows when nobody
+answers, a full slot that refuses the transfer, the park code's first free slot, the retrieve code
+with a parker, another company's slot, the API's park and retrieve, a slot's own music and the
+lamps after a reconnect. The call tests park through the real Asterisk with phones of the farm
+and check the audio by frequency both ways.

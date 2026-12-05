@@ -52,6 +52,7 @@ migration, a setting or an environment variable.
 | `calling`, `console/routes/calling` | Core calling: extensions, devices, the number space, trunks, DIDs, call rules, the emergency route, the call journal, the engine's directory and the `pbx.Part` ([calling.md](calling.md)) |
 | `numbering` | Number plans per country as data: E.164 conversions, emergency numbers, refused ranges ([calling.md](calling.md)) |
 | `presence`, `console/routes/presence` | BLF and presence: what each extension is doing, who may see whom, hints and subscribe scopes, pickup rules, device keys, message lamps ([presence.md](presence.md)) |
+| `parking`, `conferences`, `hotdesk`, `pinhash`, `console/routes/callfeatures` | Call parking, conference rooms and hot desking, and the stored form of PINs people dial ([parking.md](parking.md), [conferences.md](conferences.md), [hot-desking.md](hot-desking.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
 

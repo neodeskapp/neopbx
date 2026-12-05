@@ -76,7 +76,7 @@ it names exist and pass.
 | EXT-32 | SRTP mode per extension | planned | 1 |  |  |
 | EXT-33 | Network restrictions per extension | planned | 1 |  |  |
 | EXT-34 | E911 location per user | planned | 1 |  |  |
-| EXT-35 | Allow hot desking | planned | 3 |  |  |
+| EXT-35 | Allow hot desking | planned | 3 | `go:TestHotDeskingNeedsAnAllowedExtensionAndKeepsThePINToItsPerson` | Per-extension permission and PIN for hot desking; own PIN without a permission. |
 | EXT-36 | SSO and 2FA per user | planned | 0 |  | Sign-in through any OIDC provider. |
 | EXT-37 | Credentials | planned | 1 | `go:TestDevicePasswordIsShownOnceAndRevealNeedsAStepUp` | Device SIP passwords made by the server, sealed, shown once, reveal with a step-up; console page to come. |
 | EXT-38 | Personal call and meeting link name | planned | 11 |  |  |
@@ -136,8 +136,8 @@ it names exist and pass.
 | PHN-22 | DND key remap | planned | 5 |  | Not built yet: needs the status part; status keys (kind status) exist. |
 | PHN-23 | BLF keys | planned | 5 | `e2e:adds a BLF key, moves it up and removes it again`<br>`go:TestAChangeOfModelChangesTheFiles`<br>`go:TestDeviceKeysBelongToTheirPersonAndShowOnlyWhatTheyMaySee`<br>`go:TestKeysAreCheckedNumberedAndKeptInOrder` | Line, BLF, speed dial, DTMF, intercom, voicemail and park keys, expansion modules. Keys per device in the store, API, CLI and console; provisioning still renders its own keys. |
 | PHN-24 | Default BLF transfer method | planned | 5 |  | Not built yet: the key data has no transfer method; provisioning adds it with the phone templates. |
-| PHN-25 | Hot desking phones | planned | 5 |  |  |
-| PHN-26 | Hot desking admin | planned | 5 |  |  |
+| PHN-25 | Hot desking phones | planned | 5 | `go:TestAPhoneLogsInWithTheCodeAndThePINAndOutWithTheCodeAlone`<br>`go:TestASharedDeskPhoneRingsForWhoLoggedIn`<br>`go:TestWrongPINsLockTheExtensionOut` | Shared desk phones log in with *77*&lt;extension> and PIN, out with *77*; the endpoint stays dev-&lt;id>, the directory and Asterisk follow the person; provisioning of the person's keys is open. |
+| PHN-26 | Hot desking admin | planned | 5 | `go:TestOnlyDeskPhonesAreSharedAndALoginNeedsThePermission`<br>`go:TestTheLogoutTimeLogsThePhoneOutOnceADay` | Status list with who is logged in, remote logout and a daily logout time. |
 | PHN-27 | DECT | planned | 5 |  |  |
 | PHN-28 | ATAs (FXS) | planned | 5 |  |  |
 | PHN-29 | Door phones, PA, conference phones | planned | 5 |  |  |
@@ -206,23 +206,23 @@ it names exist and pass.
 | CALL-04 | Divert | planned | 1 |  |  |
 | CALL-05 | Hold and music on hold | planned | 1 | `go:TestPhoneHoldIsJournalledAsSegments`<br>`go:TestHoldThroughTheAPI`<br>`go:TestHoldPlaysMusicToTheOtherSide`<br>`go:TestMusicPartSetsTheDevicesClass` | Hold from phones and the API with the settings' class; department and queue classes and MOH management belong to CALL-22 and CALL-10. |
 | CALL-06 | New call / second line | planned | 1 | `go:TestCallWaitingAndSwitchingBetweenCalls` | A device takes several calls and switches with hold; the web caller's second line is phase 2. |
-| CALL-07 | Park orbits | planned | 3 |  |  |
-| CALL-08 | Shared parking | planned | 3 |  |  |
-| CALL-09 | Park auto-pickup | planned | 3 |  |  |
-| CALL-10 | Parking MOH per department | planned | 3 |  |  |
-| CALL-11 | Max parked calls | planned | 3 |  |  |
+| CALL-07 | Park orbits | planned | 3 | `go:TestParkNumbersAndCodesResolve`<br>`go:TestTheRetrieveCodeTakesTheCallOneExtensionParked` | Slots with a capacity are park orbits; park by transfer to *00*&lt;slot>, take with *10*&lt;slot> or *10*&lt;slot>*&lt;extension>. API, CLI, engine and call tests; console page open. |
+| CALL-08 | Shared parking | planned | 3 | `go:TestABlindTransferToASlotParksTheCallAndDiallingTheSlotTakesIt`<br>`go:TestAPhoneParksACallAndAnotherDialsTheSlot`<br>`go:TestTheLampsAreSetAgainAfterAReconnect` | Shared slots as internal numbers with a BLF hint and lamp; park by REFER or API, take by dialling. Engine, API, CLI and call tests; console page open. |
+| CALL-09 | Park auto-pickup | planned | 3 | `go:TestAParkedCallComesBackToTheParkerWhenItsTimeIsUp`<br>`go:TestAParkedCallComesBackToTheParkersPhone` | A parked call comes back to the parker or the slot's return destination after its timeout; then Next (forwarding, voicemail). |
+| CALL-10 | Parking MOH per department | planned | 3 | `go:TestASlotWithItsOwnMusicPlaysIt` | Each slot plays its own music on hold class (a department's music); the class per department itself comes with the music on hold settings. |
+| CALL-11 | Max parked calls | planned | 3 | `go:TestAFullSlotRefusesTheTransferAndThePhoneKeepsItsCall`<br>`go:TestTheParkingSettingsRefuseCodesThatHideEachOther` | Slot capacity and the server-wide max_parked_calls setting. |
 | CALL-12 | Directed and group pickup | done | 3 | `go:TestDirectedPickupTakesTheCallThatRingsAtTheExtension`<br>`go:TestGroupPickupTakesTheCallThatRangLongest`<br>`go:TestDirectedPickupAcrossDepartmentsIsRefused`<br>`go:TestPickupFollowsTheDepartmentsRuleAndCallControl`<br>`go:TestDirectedPickupFromABLFKeyConnectsTheCaller`<br>`go:TestGroupPickupByCodeConnectsTheCaller`<br>`go:TestPickupFromAnotherDepartmentIsRefused`<br>`web:saves the pickup rule, and the shares only when they changed`<br>`e2e:Support’s pickup rule changes and goes back, and axe finds nothing` | *20*&lt;ext> and *20* in the engine; who may pick up is a rule per department (presence.md). |
 | CALL-13 | Intercom | planned | 3 |  |  |
 | CALL-14 | Paging group | planned | 3 |  |  |
 | CALL-15 | Multicast paging | planned | 3 |  |  |
 | CALL-16 | Ad hoc conference in call | planned | 2 | `go:TestMergeMakesAConferenceOfThree` | Merge of two calls into a call of three through the API and CLI; adding a party directly and the console are open. |
-| CALL-17 | Conference shortcut | planned | 3 |  |  |
-| CALL-18 | Scheduled audio conference | planned | 3 |  |  |
-| CALL-19 | Conference DTMF relay | planned | 3 |  |  |
+| CALL-17 | Conference shortcut | planned | 3 | `go:TestAModeratorMutesLocksRemovesAndEnds`<br>`go:TestAnInvitedExtensionJoinsWhenItAnswers`<br>`go:TestThreePhonesMeetInAConferenceRoom` | Rooms with live participants, mute one or all, remove, lock, call an extension in, end; outside numbers cannot be called in yet. |
+| CALL-18 | Scheduled audio conference | planned | 3 | `go:TestAConferenceRoomAsksForItsPIN`<br>`go:TestAScheduledRoomTakesNobodyOutsideItsTimes`<br>`go:TestThePINDecidesTheRoleAndThreeWrongPINsEndTheCall` | Dial-in rooms with participant and moderator PINs, opening times and music; calling a list of people at the start is open. |
+| CALL-19 | Conference DTMF relay | planned | 3 | `go:TestKeysMuteOneselfAndLetAModeratorLockTheRoom`<br>`go:TestKeysPassToTheOthersWhenTheRoomSaysSo` | A room passes keys on (dtmf_passthrough) or uses them for its own controls. |
 | CALL-20 | On-demand recording | planned | 4 |  |  |
 | CALL-21 | Stereo recording | planned | 4 |  |  |
 | CALL-22 | Music on hold files and playlists | planned | 1 | `go:TestMusicOnHoldLinksTheMusicPack` | A default music pack (CC0) and a chime fallback are in place (docs/prompts.md); uploads and playlists are open. |
-| CALL-23 | Dial codes | planned | 3 |  |  |
+| CALL-23 | Dial codes | planned | 3 | `go:TestTheSettingsKeepTheCodesApart` | Parking codes *00* and *10* and the hot desking code *77* are configurable settings; they move into the feature code table once it is on main. |
 | CALL-24 | Call control by dial codes from the mobile | planned | 3 |  |  |
 | CALL-25 | Echo test | planned | 1 |  |  |
 | CALL-26 | Operator extension | planned | 1 |  |  |

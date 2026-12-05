@@ -367,7 +367,8 @@ control API is phase 9.
 
 ## Left for the parts after this one
 
-Console pages for all of the above; statuses and forwarding rules (they hook in as `engine.Next`
+Parking, conference rooms and hot desking are in [parking.md](parking.md),
+[conferences.md](conferences.md) and [hot-desking.md](hot-desking.md). Console pages for all of the above; statuses and forwarding rules (they hook in as `engine.Next`
 and new applications); BLF and presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings pages; bridges
 between servers; the Plusnet real-network test (the dry run is what it uses instead of dialling);
 provisioning; the web caller's routes on the short-lived credentials (#257); office hours for

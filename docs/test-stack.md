@@ -93,7 +93,12 @@ Support, Sales has an outbound rule and an emergency caller ID of its own, one r
 the refused ranges of Germany are in, and the journal has four calls. Five more calls show hold and
 transfers (transfers.md): a call from outside that Lea holds and hands blind to Jonas, Mira's
 attended transfer of Ben to Clara with its consultation call, and Jonas's conference of three. The
-call handling settings have a transfer ring time of 25 seconds.
+call handling settings have a transfer ring time of 25 seconds. Parking, conference rooms and hot
+desking (parking.md, conferences.md, hot-desking.md): the slots 700 and 701 of Fernhill IT and 710
+of Support (which returns calls to Mira, 300), the rooms 800 (with both PINs, Clara as moderator,
+names announced), 801 and 802 (open for two hours tomorrow), and two shared desk phones of the
+extension "Hot desk" (290) with a logout time of 18:00; Mira is logged in at the first, and Mira and
+Jonas may log in. The PINs devseed made are in the secrets folder (`dialled_pins`).
 
 The secrets folder holds:
 
