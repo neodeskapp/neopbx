@@ -199,7 +199,7 @@ func (p *Phone) dial(ctx context.Context, target string, headers ...sip.Header) 
 	if err != nil {
 		return nil, err
 	}
-	media, err := newMediaSession(p.ip, p.cfg.Tone, p.window(), p.logf)
+	media, err := newMediaSession(p.ip, p.cfg.Tone, p.window(), p.cfg.Media, p.logf)
 	if err != nil {
 		return nil, err
 	}
@@ -240,12 +240,15 @@ func (p *Phone) dial(ctx context.Context, target string, headers ...sip.Header) 
 		return nil, fmt.Errorf("phonefarm: INVITE %s: %w", target, err)
 	}
 	c.cs = cs
-	p.wg.Add(1)
-	go func() {
-		defer p.wg.Done()
+	if !p.goTracked(func() {
 		defer cancel()
 		c.waitAnswer(inviteCtx, offer)
-	}()
+	}) {
+		cancel()
+		p.removeCall(c)
+		media.close()
+		return nil, errors.New("phonefarm: phone is closed")
+	}
 	return c, nil
 }
 
@@ -287,8 +290,8 @@ func (c *Call) waitAnswer(ctx context.Context, offer *sdpAudio) {
 	}
 	res := c.cs.InviteResponse
 	remote, perr := parseSDP(res.Body())
-	if perr == nil && remote.unsupported != "" {
-		perr = fmt.Errorf("phonefarm: answer uses %s", remote.unsupported)
+	if perr == nil && c.p.mediaProblem(remote) != "" {
+		perr = fmt.Errorf("phonefarm: answer uses %s", c.p.mediaProblem(remote))
 	}
 	if perr == nil {
 		perr = c.media.apply(remote, offer, c.canSend(remote))
@@ -346,10 +349,10 @@ func (p *Phone) handleInvite(req *sip.Request, tx sip.ServerTransaction) {
 		return
 	}
 	offer, err := parseSDP(req.Body())
-	if err != nil || offer.unsupported != "" {
+	if err != nil || p.mediaProblem(offer) != "" {
 		reason := "Not Acceptable Here"
 		if err == nil {
-			reason = "phonefarm does not support " + offer.unsupported
+			reason = "phonefarm does not take " + p.mediaProblem(offer)
 		}
 		respond(tx, req, 488, reason)
 		return
@@ -394,13 +397,11 @@ func (p *Phone) handleInvite(req *sip.Request, tx sip.ServerTransaction) {
 		cancel()
 		if err == nil {
 			c.logf("replaces call %s", shortID(replaced.callID))
-			p.wg.Add(1)
-			go func() {
-				defer p.wg.Done()
+			p.goTracked(func() {
 				ctx, cancel := context.WithTimeout(p.ctx, 5*time.Second)
 				defer cancel()
 				_ = replaced.Hangup(ctx)
-			}()
+			})
 		}
 	}
 	p.mu.Lock()
@@ -432,6 +433,23 @@ func (p *Phone) handleInvite(req *sip.Request, tx sip.ServerTransaction) {
 }
 
 // supportsAny tells whether the phone has a codec of the offer.
+// mediaProblem says why the phone cannot take an SDP, or "".
+func (p *Phone) mediaProblem(s *sdpAudio) string {
+	switch {
+	case s.unsupported != "":
+		return s.unsupported
+	case p.cfg.Media == SDESSRTP && !s.srtp():
+		return "plain RTP (the phone asks for SRTP)"
+	case p.cfg.Media != SDESSRTP && s.srtp():
+		return "SRTP (RTP/SAVP)"
+	case p.cfg.Media == SDESSRTP:
+		if _, ok := pickCrypto(s); !ok {
+			return "SRTP without a " + sdesSuite + " key"
+		}
+	}
+	return ""
+}
+
 func (p *Phone) supportsAny(offer *sdpAudio) bool {
 	for _, ac := range p.codecs {
 		if _, ok := offer.find(string(ac.codec())); ok {
@@ -506,7 +524,7 @@ func (c *Call) Answer(ctx context.Context) error {
 	}
 	c.responding = true
 	c.mu.Unlock()
-	media, err := newMediaSession(c.p.ip, c.p.cfg.Tone, c.p.window(), c.p.logf)
+	media, err := newMediaSession(c.p.ip, c.p.cfg.Tone, c.p.window(), c.p.cfg.Media, c.p.logf)
 	if err != nil {
 		return err
 	}
@@ -531,11 +549,9 @@ func (c *Call) Answer(ctx context.Context) error {
 	// for the goroutine when it closes (shutdown ends the transaction, so
 	// it returns at sipgo's next retransmission at the latest).
 	errc := make(chan error, 1)
-	c.p.wg.Add(1)
-	go func() {
-		defer c.p.wg.Done()
-		errc <- c.ss.RespondSDP(answer.marshal())
-	}()
+	if !c.p.goTracked(func() { errc <- c.ss.RespondSDP(answer.marshal()) }) {
+		errc <- errors.New("phonefarm: phone is closed")
+	}
 	select {
 	case err = <-errc:
 	case <-ctx.Done():
@@ -591,7 +607,15 @@ func (c *Call) answerSDP(media *mediaSession, offer *sdpAudio) (*sdpAudio, error
 			dir = Inactive
 		}
 	}
+	if media.sdes {
+		cr, ok := pickCrypto(offer)
+		if !ok {
+			return nil, fmt.Errorf("phonefarm: the offer has no usable %s key", sdesSuite)
+		}
+		media.useCryptoTag(cr.tag)
+	}
 	s := &sdpAudio{sessionID: c.sdpID, version: c.sdpVersion, addr: media.laddr.IP, port: media.laddr.Port, direction: dir, ptime: 20}
+	media.secure(s)
 	s.formats = append(s.formats, sdpFormat{pt: pt, name: string(chosen.codec()), clock: chosen.clockRate()})
 	if ev, ok := offer.find("telephone-event"); ok {
 		s.formats = append(s.formats, sdpFormat{pt: ev.pt, name: "telephone-event", clock: 8000})
@@ -626,11 +650,9 @@ func (c *Call) Reject(ctx context.Context, code int) error {
 	c.mu.Unlock()
 	reason := reasonPhrase(code)
 	errc := make(chan error, 1)
-	c.p.wg.Add(1)
-	go func() {
-		defer c.p.wg.Done()
-		errc <- c.ss.Respond(code, reason, nil)
-	}()
+	if !c.p.goTracked(func() { errc <- c.ss.Respond(code, reason, nil) }) {
+		errc <- errors.New("phonefarm: phone is closed")
+	}
 	var err error
 	select {
 	case err = <-errc:
@@ -983,7 +1005,7 @@ func (p *Phone) handleReInvite(req *sip.Request, tx sip.ServerTransaction) {
 		c.mu.Unlock()
 	} else {
 		offer, err := parseSDP(req.Body())
-		if err != nil || offer.unsupported != "" {
+		if err != nil || p.mediaProblem(offer) != "" {
 			respond(tx, req, 488, "Not Acceptable Here")
 			return
 		}

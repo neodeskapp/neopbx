@@ -40,7 +40,8 @@
 // it knows: a leg that is gone counts as hung up, a leg that was answered
 // counts as answered, and calls that ended in the meantime finish their
 // clean-up. Channels and bridges in the application that no call knows
-// are hung up and destroyed after Config.OrphanGrace. New calls cannot
+// are hung up and destroyed after Config.OrphanGrace, except after another
+// client had taken the application over: those may be its calls. New calls cannot
 // reach the engine while the connection is down; Asterisk's dialplan
 // sends them to the failsafe.
 package engine
@@ -107,14 +108,17 @@ type Engine struct {
 	started atomic.Bool
 
 	// Owned by the loop.
-	runCtx    context.Context
-	calls     map[string]*Call
-	order     []*Call
-	legs      map[asterisk.ChannelID]*Leg
-	bridges   map[asterisk.BridgeID]*Call
-	media     map[string]*mediaRef
-	timers    map[*timer]struct{}
-	connected bool
+	runCtx  context.Context
+	calls   map[string]*Call
+	order   []*Call
+	legs    map[asterisk.ChannelID]*Leg
+	bridges map[asterisk.BridgeID]*Call
+	media   map[string]*mediaRef
+	timers  map[*timer]struct{}
+	// replaced is set when another client took the application over
+	// (ApplicationReplaced). The reconnect after it does not remove
+	// channels and bridges no call knows: they may be that client's calls.
+	replaced bool
 }
 
 // mediaRef ties a playback or recording to its call and target leg.
@@ -156,20 +160,19 @@ func New(cfg Config) (*Engine, error) {
 		cfg.Route = DefaultRoute(cfg.RingTimeout)
 	}
 	return &Engine{
-		cfg:       cfg,
-		port:      cfg.Asterisk,
-		clock:     cfg.Clock,
-		log:       cfg.Logger,
-		sink:      cfg.Sink,
-		inbox:     make(chan func(), 1024),
-		done:      make(chan struct{}),
-		calls:     map[string]*Call{},
-		legs:      map[asterisk.ChannelID]*Leg{},
-		bridges:   map[asterisk.BridgeID]*Call{},
-		media:     map[string]*mediaRef{},
-		timers:    map[*timer]struct{}{},
-		connected: true,
-		runCtx:    context.Background(),
+		cfg:     cfg,
+		port:    cfg.Asterisk,
+		clock:   cfg.Clock,
+		log:     cfg.Logger,
+		sink:    cfg.Sink,
+		inbox:   make(chan func(), 1024),
+		done:    make(chan struct{}),
+		calls:   map[string]*Call{},
+		legs:    map[asterisk.ChannelID]*Leg{},
+		bridges: map[asterisk.BridgeID]*Call{},
+		media:   map[string]*mediaRef{},
+		timers:  map[*timer]struct{}{},
+		runCtx:  context.Background(),
 	}, nil
 }
 
@@ -359,19 +362,19 @@ func (e *Engine) now() time.Time { return e.clock.Now() }
 func (e *Engine) handle(ev asterisk.Event) {
 	switch ev := ev.(type) {
 	case asterisk.ConnectionLost:
-		e.connected = false
 		e.log.Warn("lost the connection to Asterisk", "err", ev.Err)
 		e.sink.Publish(LiveEvent{Type: LiveAsteriskLost, At: e.now()})
 		return
 	case asterisk.ApplicationReplaced:
-		e.connected = false
+		// The port drops the connection after this and connects again.
+		e.replaced = true
 		e.log.Error("another client took over the Asterisk application", "app", asterisk.AppName)
 		e.sink.Publish(LiveEvent{Type: LiveAsteriskLost, At: e.now()})
 		return
 	case asterisk.ConnectionRestored:
-		e.connected = true
 		e.sink.Publish(LiveEvent{Type: LiveAsteriskRestored, At: e.now()})
-		e.reconcile()
+		e.reconcile(!e.replaced)
+		e.replaced = false
 		return
 	case asterisk.StasisStart:
 		if leg, ok := e.legs[ev.Channel.ID]; ok {
@@ -510,8 +513,15 @@ func (e *Engine) maybeRemove(c *Call) {
 		}
 		return
 	}
+	e.forgetCall(c)
+}
+
+// forgetCall drops a call and everything the engine keeps of it.
+func (e *Engine) forgetCall(c *Call) {
 	e.cancel(c.forget)
 	c.forget = nil
+	e.cancel(c.retry)
+	c.retry = nil
 	delete(e.calls, c.ID)
 	for i, oc := range e.order {
 		if oc == c {
@@ -533,9 +543,12 @@ func (e *Engine) maybeRemove(c *Call) {
 }
 
 // reconcile compares what the engine knows with Asterisk after a
-// reconnect.
-func (e *Engine) reconcile() {
+// reconnect. A channel it cannot ask about is skipped with the rest of its
+// call; the other calls are still checked. With orphans set it then
+// removes what no call knows.
+func (e *Engine) reconcile(orphans bool) {
 	for _, c := range append([]*Call(nil), e.order...) {
+	legs:
 		for _, leg := range append([]*Leg(nil), c.legs...) {
 			if leg.Destroyed {
 				continue
@@ -552,7 +565,7 @@ func (e *Engine) reconcile() {
 				e.dispatch(leg, asterisk.ChannelDestroyed{At: asterisk.At{At: e.now()}, Channel: asterisk.Channel{ID: leg.Channel}, Cause: cause})
 			case err != nil:
 				e.log.Warn("could not check a channel after the reconnect", "channel", leg.Channel, "err", err)
-				return
+				break legs
 			case ch.State == asterisk.StateUp && leg.State != LegUp && !leg.Gone:
 				e.dispatch(leg, asterisk.ChannelStateChange{At: asterisk.At{At: e.now()}, Channel: ch})
 			case ch.State == asterisk.StateRinging && leg.State == LegNew && !leg.Gone:
@@ -564,7 +577,9 @@ func (e *Engine) reconcile() {
 			e.maybeRemove(c)
 		}
 	}
-	e.findOrphans()
+	if orphans {
+		e.findOrphans()
+	}
 }
 
 // findOrphans removes channels and bridges of the application that no

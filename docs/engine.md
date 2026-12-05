@@ -73,7 +73,17 @@ client dials again with a growing pause. After each connect it subscribes the ap
 `endpoint:PJSIP` again (for registration events) and sends `ConnectionRestored`, also after the
 first connect. Asterisk refuses that subscription with 422 while no PJSIP endpoint exists, as on a
 new server without devices; the client then tries again with a growing pause while the connection
-lasts. A registration before the subscription works is not reported.
+lasts. A registration before the subscription works is not reported. The pause before a reconnect
+starts small again only after a connection stayed up for `MaxBackoff`; a connection that breaks
+right after it was made makes the pauses grow.
+
+When another client registers the application `neopbx` (a second server process on the same
+Asterisk), Asterisk sends `ApplicationReplaced` and gives that client the events from then on. The
+client passes the event on, drops its socket, sends `ConnectionLost` with `ari.ErrReplaced` and
+connects again after `MaxBackoff` (30 s), so two processes do not take the application from each
+other every moment. The engine logs an error, publishes `asterisk.lost`, and after the next
+`ConnectionRestored` checks its own calls but leaves channels and bridges it does not know alone,
+because they may be the other process's calls. A later reconnect clears them as usual.
 
 What Asterisk 24.0.0 does, checked with the integration tests and the samples in
 `asterisk/ari/testdata/asterisk-24.0.0`, and what the fake does the same way:
@@ -94,14 +104,18 @@ What Asterisk 24.0.0 does, checked with the integration tests and the samples in
 - Hanging up a channel in a bridge sends `ChannelHangupRequest`, `ChannelLeftBridge`, `StasisEnd`
   and `ChannelDestroyed`, in that order (with a `ChannelVarset` for `STASISSTATUS` before the
   last).
+- `PlaybackStarted` comes before a playback can be stopped: Asterisk publishes the state
+  "playing" and only then marks the playback controllable, and a stop in between answers 500
+  "Could not stop playback". `StopPlayback` tries again for up to a second.
 - ARI takes the media of a playback as one comma-separated parameter, so a media URI must not
   contain a comma. The client refuses one with `ErrInvalid`.
 - Channels stay in the application while no client is connected, and are still there after the
   reconnect.
 - Every event about a channel in the application comes twice, once for the channel and once for
   its PJSIP endpoint, because the application also subscribes to `endpoint:PJSIP`. The two copies
-  are the same message byte for byte. The client drops a message that equals one of the last 16 it
-  read on the connection, so the engine gets each event once.
+  are the same message byte for byte, but other messages can come between them under load. The
+  client keeps a SHA-256 of the last 4096 messages it read on the connection and drops a message
+  it has seen, so the engine gets each event once.
 - A phone that puts the call on hold sends `ChannelHold` and stops its audio. The mixing bridge
   passes the hold on: Asterisk plays music on hold (the holding endpoint's `moh_suggest` class) to
   the other channel, without a re-INVITE to its phone, until `ChannelUnhold`. The fake's `Hold` and
@@ -130,7 +144,8 @@ What happens to calls while the connection is down:
   takes them (emergency numbers, the fallback destination).
 - On `ConnectionRestored` the engine asks Asterisk about every leg it knows. A leg that is gone
   counts as hung up, a leg that is up counts as answered, and calls that ended in the meantime
-  finish their clean-up. Channels and bridges in the application that no call knows are removed
+  finish their clean-up. A channel Asterisk does not answer about skips the rest of its call; the
+  other calls are still checked. Channels and bridges in the application that no call knows are removed
   after a grace of two seconds, which also clears calls a previous server process left behind.
 
 ## The engine
@@ -184,10 +199,14 @@ go eng.Run(ctx)
   of a user at once, `Talk` is the answered call with caller and callee in the call's mixing bridge.
 - The engine updates legs from events before the application sees the event. A leg is gone after
   `ChannelHangupRequest`, `StasisEnd` or `ChannelDestroyed`, or when Asterisk took the engine's own
-  hang-up.
+  hang-up. A soft `ChannelHangupRequest` the engine did not send (Asterisk's own dial limit, a
+  hang-up on Asterisk's console) carries cause 32; a leg the engine dialled then waits for
+  `ChannelDestroyed`, whose cause decides the leg's result (19 is `no_answer`).
 - `Call.End` ends a call: the application leaves, every remaining leg hangs up (the caller with the
   call's cause, the others with normal clearing), the bridge is destroyed and the journal gets the
-  final record. The engine forgets the call when its bridge is gone and every leg is destroyed or
+  final record. When a hang-up or the bridge's removal fails (Asterisk did not answer in time), the
+  engine tries the clean-up again after 1, 2, 4, 8 and 16 seconds; after that it forgets the call
+  and leaves its channels and bridge to the orphan check. The engine forgets the call when its bridge is gone and every leg is destroyed or
   has left the application. For a leg that left without `ChannelDestroyed` it waits two seconds
   for that event, to keep the cause it carries, and then forgets the call anyway.
 - Transfers by phones are not carried out yet (phase 1). When a channel enters the application in
@@ -203,10 +222,15 @@ How a phase 0 call goes:
    the dialled number in the directory.
 2. Unknown number: the caller is hung up with cause 1 (unallocated), outcome `unknown_number`. Own
    extension: cause 17 (busy), outcome `self_call`.
-3. `RingUser` asks Asterisk which of the callee's devices are online and dials them all. The caller
-   gets ringing. No device online: cause 20, outcome `unavailable`.
+3. `RingUser` dials every device of the callee whose endpoint Asterisk knows. A device Asterisk
+   reports offline is dialled too, because Asterisk 24 reports a device that just registered as
+   offline until it answered the first OPTIONS, and dials it all the same; a device with no
+   registration fails the dial at once and is left out of the record. The caller gets ringing. No
+   device that can be dialled: cause 20, outcome `unavailable`.
 4. The first device to answer wins. The others are hung up with cause 26 (answered elsewhere). The
-   caller is answered, both legs go into a mixing bridge, and the call enters `Talk`.
+   engine makes the call's mixing bridge and adds the answering device, then answers the caller and
+   adds it, and the call enters `Talk`. The caller is answered only once someone is in the bridge,
+   so a failure on the way ends a call that was never answered.
 5. A device that is busy or fails drops out. When none is left, the outcome is `busy` if any was
    busy or declined, otherwise `no_answer` or `unavailable`.
 6. The ring time ends (the user's own or `Config.RingTimeout`): every device stops, the caller is
@@ -290,6 +314,8 @@ bob := ast.AddPhone("dev-b1", asterisk.Party{Name: "Bob", Number: "202"},
 | zero value | rings until the call ends or the test calls `Answer` |
 | `AnswerAfter` | answers after ringing that long |
 | `Busy` | refuses every call as busy |
+| `BusyInBand` | signals busy in-band: a final `Dial` with `BUSY`, and the channel stays until hung up |
+| `Unqualified` | is registered and can be dialled, but its endpoint reports offline, as before the first OPTIONS answer |
 | `Unreachable` | never responds; the dial fails after `UnreachableAfter` (32 s by default) |
 | `HangUpAfter` | hangs up that long after the call is up |
 | `DTMF`, `DTMFAfter` | sends digits after the call is up |
@@ -298,7 +324,9 @@ bob := ast.AddPhone("dev-b1", asterisk.Party{Name: "Bob", Number: "202"},
 A phone can also act by hand: `Dial(number)`, `Answer()`, `HangUp()` (declines a ringing call),
 `SendDTMF`, `Hold` and `Resume` (the phone stops and starts its audio), `SetOnline(false)`, `Transfer(number)` and `AttendedTransfer()` (the events
 Asterisk sends for a phone's REFER), and `LeaveApplication()` (the channel leaves Stasis by
-itself, as when Asterisk moves it into a bridge outside the application).
+itself, as when Asterisk moves it into a bridge outside the application). `RequestHangup(id, cause)`
+hangs a channel up from outside the application, as Asterisk's console or its dial limit does, and
+`Replace()` plays another client taking the application over.
 
 The fake delivers events the way Asterisk's subscriptions do: nothing about a dialplan channel
 after its `StasisEnd` unless the application is subscribed to `endpoint:PJSIP`, which

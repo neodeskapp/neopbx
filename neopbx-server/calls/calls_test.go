@@ -4,6 +4,7 @@ package calls_test
 
 import (
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -402,5 +403,77 @@ func TestHoldPlaysMusicToTheOtherSide(t *testing.T) {
 	must(t, out.WaitEnded(ctx))
 	_, err := pbx.WaitEnded(ctx, "c1")
 	must(t, err)
+	pbx.AssertIdle(ctx)
+}
+
+// Desk phones on SIP over TLS with SDES-SRTP call each other and a phone
+// on plain RTP, through the engine, with audio both ways (#5). The SRTP
+// phones refuse plain RTP, so a call that works was encrypted on their
+// side.
+func TestSRTPDeskPhonesOverTLS(t *testing.T) {
+	t.Parallel()
+	pbx := calls.Start(t, calls.Setup{Users: []calls.User{
+		{ID: "alice", Extension: "201", Name: "Alice", Devices: []calls.Device{{ID: "a1", SRTP: true}}},
+		{ID: "bob", Extension: "202", Name: "Bob", Devices: []calls.Device{{ID: "b1", SRTP: true}}},
+		{ID: "carol", Extension: "203", Name: "Carol", Devices: []calls.Device{{ID: "c1"}}},
+	}})
+	ctx := pbx.Context()
+	a1, b1, c1 := pbx.Phone("a1"), pbx.Phone("b1"), pbx.Phone("c1")
+
+	out, err := a1.Dial(ctx, "202")
+	must(t, err)
+	in, err := b1.WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	must(t, out.HearsOnly(ctx, b1.Tone()))
+	must(t, in.HearsOnly(ctx, a1.Tone()))
+	must(t, out.Hangup(ctx))
+	if _, err := pbx.WaitEnded(ctx, "c1"); err != nil {
+		t.Fatal(err)
+	}
+
+	out, err = c1.Dial(ctx, "201")
+	must(t, err)
+	in, err = a1.WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	must(t, out.HearsOnly(ctx, a1.Tone()))
+	must(t, in.HearsOnly(ctx, c1.Tone()))
+	must(t, in.Hangup(ctx))
+	rec, err := pbx.WaitEnded(ctx, "c2")
+	must(t, err)
+	if rec.Outcome != engine.OutcomeAnswered {
+		t.Errorf("outcome %s", rec.Outcome)
+	}
+	if !strings.Contains(a1.Log(), "Via: SIP/2.0/TLS") || !strings.Contains(a1.Log(), "RTP/SAVP") {
+		t.Error("a1 did not call over TLS with SRTP")
+	}
+	pbx.AssertIdle(ctx)
+}
+
+// A phone that speaks only G.722 calls a phone that speaks only G.711:
+// Asterisk transcodes, and the tones arrive both ways (#7).
+func TestG722PhoneCallsAG711Phone(t *testing.T) {
+	t.Parallel()
+	pbx := calls.Start(t, calls.Setup{Users: []calls.User{
+		{ID: "alice", Extension: "201", Name: "Alice", Devices: []calls.Device{{ID: "a1", Codecs: []phonefarm.Codec{phonefarm.G722}}}},
+		{ID: "bob", Extension: "202", Name: "Bob", Devices: []calls.Device{{ID: "b1", Codecs: []phonefarm.Codec{phonefarm.PCMA}}}},
+	}})
+	ctx := pbx.Context()
+	a1, b1 := pbx.Phone("a1"), pbx.Phone("b1")
+	out, err := a1.Dial(ctx, "202")
+	must(t, err)
+	in, err := b1.WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	must(t, out.HearsOnly(ctx, b1.Tone()))
+	must(t, in.HearsOnly(ctx, a1.Tone()))
+	if !strings.Contains(a1.Log(), "media: G722/9") {
+		t.Error("a1 did not use G.722")
+	}
+	must(t, out.Hangup(ctx))
+	if _, err := pbx.WaitEnded(ctx, "c1"); err != nil {
+		t.Fatal(err)
+	}
 	pbx.AssertIdle(ctx)
 }

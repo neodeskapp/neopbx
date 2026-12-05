@@ -219,11 +219,35 @@ func TestCalleeWithoutRegisteredDevice(t *testing.T) {
 	s.b2.SetOnline(false)
 	s.a1.Dial("202")
 	s.settle()
-	if s.ast.Did("originate") {
-		t.Errorf("engine dialled an offline device: %v", s.ast.Actions())
-	}
 	rec := s.call("c1")
 	if rec.Outcome != OutcomeUnavailable || rec.Cause != asterisk.CauseSubscriberAbsent {
+		t.Errorf("record %+v", rec)
+	}
+	if len(rec.Legs) != 1 {
+		t.Errorf("the record lists devices that were not registered: %+v", rec.Legs)
+	}
+	s.assertClean()
+}
+
+// Asterisk reports a device that just registered as offline until it
+// answered the first OPTIONS, but dials it all the same: the engine rings
+// it (#125).
+func TestADeviceAsteriskReportsOfflineStillRings(t *testing.T) {
+	s := newTwoUsers(t, fake.Behaviour{Unqualified: true, AnswerAfter: time.Second}, fake.Behaviour{})
+	s.b2.SetOnline(false)
+	s.a1.Dial("202")
+	s.settle()
+	if !s.b1.Ringing() {
+		t.Fatalf("b1 does not ring: %v", s.ast.Actions())
+	}
+	s.advance(time.Second)
+	if !s.a1.TalksTo(s.b1) {
+		t.Fatal("caller does not talk to b1")
+	}
+	s.a1.HangUp()
+	s.settle()
+	rec := s.call("c1")
+	if rec.Outcome != OutcomeAnswered || len(rec.Legs) != 2 {
 		t.Errorf("record %+v", rec)
 	}
 	s.assertClean()
@@ -491,5 +515,95 @@ func TestTwoDevicesAnsweringAtOnceGiveOneWinner(t *testing.T) {
 		t.Errorf("b2 leg %s, want answered_elsewhere", l.Result)
 	}
 	s.a1.HangUp()
+	s.assertClean()
+}
+
+// The caller is answered only once the bridge exists and the callee is in
+// it (#94).
+func TestTheCallerIsAnsweredAfterTheCalleeIsInTheBridge(t *testing.T) {
+	s := newTwoUsers(t, fake.Behaviour{AnswerAfter: time.Second}, fake.Behaviour{})
+	s.a1.Dial("202")
+	s.advance(time.Second)
+	if !s.a1.TalksTo(s.b1) {
+		t.Fatal("call does not talk")
+	}
+	pos := map[string]int{}
+	for i, a := range s.ast.Actions() {
+		switch {
+		case strings.HasPrefix(a, "bridge-create c1"):
+			pos["create"] = i
+		case a == "bridge-add c1 c1-1":
+			pos["callee"] = i
+		case strings.HasPrefix(a, "answer "):
+			pos["answer"] = i
+		case strings.HasPrefix(a, "bridge-add c1 "):
+			pos["caller"] = i
+		}
+	}
+	if len(pos) != 4 || !(pos["create"] < pos["callee"] && pos["callee"] < pos["answer"] && pos["answer"] < pos["caller"]) {
+		t.Errorf("order %v in %v; want create, callee, answer, caller", pos, s.ast.Actions())
+	}
+	s.a1.HangUp()
+	s.assertClean()
+}
+
+// When the bridge cannot be made, the caller is never answered (#94).
+func TestACallerIsNotAnsweredWhenTheBridgeFails(t *testing.T) {
+	s := newTwoUsers(t, fake.Behaviour{AnswerAfter: time.Second}, fake.Behaviour{})
+	s.cfg.CommandTimeout = 50 * time.Millisecond
+	s.stopEngine()
+	s.startEngine()
+	s.ast.Stall("create bridge", 1)
+	s.a1.Dial("202")
+	s.advance(time.Second)
+	if s.ast.Did("answer ") {
+		t.Errorf("the caller was answered although no bridge exists: %v", s.ast.Actions())
+	}
+	if rec := s.call("c1"); rec.Outcome != OutcomeFailed {
+		t.Errorf("outcome %s, want failed", rec.Outcome)
+	}
+	s.advance(leftGrace)
+	s.assertClean()
+}
+
+// A device that signals busy in-band sends a final Dial with BUSY and
+// stays: the engine hangs it up, and the call ends as busy (#32).
+func TestADeviceThatSignalsBusyInBandEndsTheCallAsBusy(t *testing.T) {
+	s := newTwoUsers(t, fake.Behaviour{BusyInBand: true, RespondAfter: time.Second}, fake.Behaviour{})
+	s.b2.SetOnline(false)
+	s.a1.Dial("202")
+	s.advance(time.Second)
+	rec := s.call("c1")
+	if rec.Outcome != OutcomeBusy || rec.Cause != asterisk.CauseBusy {
+		t.Fatalf("record %+v, want busy", rec)
+	}
+	if l := s.legResult(rec, "b1"); l.Result != LegBusy {
+		t.Errorf("b1's leg %+v, want busy", l)
+	}
+	s.assertClean()
+}
+
+// A soft hang-up the engine did not send (Asterisk's dial limit, or the
+// console) carries cause 32; the leg waits for ChannelDestroyed and its
+// cause before it counts as gone (#30).
+func TestASoftHangupFromOutsideKeepsTheRealCause(t *testing.T) {
+	s := newTwoUsers(t, fake.Behaviour{}, fake.Behaviour{})
+	s.b2.SetOnline(false)
+	s.a1.Dial("202")
+	s.advance(2 * time.Second)
+	if !s.b1.Ringing() {
+		t.Fatal("b1 does not ring")
+	}
+	if !s.ast.RequestHangup("c1-1", asterisk.CauseNoAnswer) {
+		t.Fatal("no channel c1-1")
+	}
+	s.settle()
+	rec := s.call("c1")
+	if rec.Outcome != OutcomeNoAnswer {
+		t.Errorf("outcome %s, want no_answer", rec.Outcome)
+	}
+	if l := s.legResult(rec, "b1"); l.Result != LegNoAnswer || l.Cause != asterisk.CauseNoAnswer {
+		t.Errorf("b1's leg %+v, want no_answer with cause 19", l)
+	}
 	s.assertClean()
 }

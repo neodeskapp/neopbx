@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io/fs"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -269,5 +270,46 @@ func TestControlSendDoesNotWaitForTheCommand(t *testing.T) {
 	}
 	if err := (Control{Path: filepath.Join(t.TempDir(), "none.ctl")}).Send(context.Background(), "core restart now"); !errors.Is(err, ErrNotRunning) {
 		t.Errorf("without Asterisk: %v", err)
+	}
+}
+
+// NEOPBX_SIP_IPV6 turns the IPv6 transports on and off; auto follows
+// whether the machine has a public IPv6 address (#154).
+func TestSIPOverIPv6FollowsTheSetting(t *testing.T) {
+	had := HasPublicIPv6
+	t.Cleanup(func() { HasPublicIPv6 = had })
+	for _, tc := range []struct {
+		value  string
+		public bool
+		want   string
+	}{
+		{"on", false, "::"}, {"off", true, ""}, {"auto", true, "::"}, {"auto", false, ""}, {"", false, ""},
+	} {
+		HasPublicIPv6 = func() bool { return tc.public }
+		cfg, err := config.Load(func(k string) string {
+			return map[string]string{"NEOPBX_DATA_DIR": "/srv/neopbx", "NEOPBX_SIP_IPV6": tc.value}[k]
+		}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := SystemConfig(cfg, "test-only-ari-password-0123456789", Modules()).System.IPv6Address; got != tc.want {
+			t.Errorf("NEOPBX_SIP_IPV6=%q with a public address %v: %q, want %q", tc.value, tc.public, got, tc.want)
+		}
+	}
+	if _, err := config.Load(func(k string) string {
+		return map[string]string{"NEOPBX_DATA_DIR": "/srv/neopbx", "NEOPBX_SIP_IPV6": "maybe"}[k]
+	}, nil); err == nil || !strings.Contains(err.Error(), "NEOPBX_SIP_IPV6") {
+		t.Errorf("a wrong value: %v", err)
+	}
+}
+
+func TestPublicIPv6(t *testing.T) {
+	for addr, want := range map[string]bool{
+		"2001:db8::1": true, "fd7a:115c:a1e0::1": false, "fe80::1": false, "::1": false,
+		"::ffff:192.0.2.1": false, "192.0.2.1": false,
+	} {
+		if got := publicIPv6(netip.MustParseAddr(addr)); got != want {
+			t.Errorf("%s: %v", addr, got)
+		}
 	}
 }

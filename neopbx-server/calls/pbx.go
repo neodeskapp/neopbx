@@ -66,7 +66,20 @@ type Device struct {
 	// EmergencyCallerID is the number the failsafe sends with this
 	// device's emergency calls; empty means Setup.EmergencyCallerID.
 	EmergencyCallerID string
+	// Codecs are the codecs the phone offers, best first, and its
+	// endpoint allows; empty means PCMU and PCMA.
+	Codecs []phonefarm.Codec
+	// SRTP makes the device a desk phone on SIP over TLS with SDES-SRTP:
+	// its endpoint and its phone speak only TLS and RTP/SAVP. Asterisk
+	// then gets a TLS listener on 5061 with a certificate for the test.
+	SRTP bool
 }
+
+// tlsPaths are where the test's certificate goes in the container.
+const (
+	tlsCertPath = "/etc/neopbx/tls/cert.pem"
+	tlsKeyPath  = "/etc/neopbx/tls/key.pem"
+)
 
 // Setup describes the phone system of one test.
 type Setup struct {
@@ -132,6 +145,8 @@ type PBX struct {
 	run    *engineRun
 	ariURL string
 	port   *tracingPort
+	// tls is the test's certificate, when a device uses SRTP.
+	tls *testCert
 }
 
 type engineRun struct {
@@ -206,12 +221,23 @@ func Start(t *testing.T, s Setup) *PBX {
 		t.Fatal(err)
 	}
 	music := sandbox.ToneWAV(MusicOnHoldTones, 10*time.Second)
+	uploads := []sandbox.Upload{
+		{Dir: sandbox.ConfigDir, Files: conf},
+		{Dir: "/var/lib", Files: map[string][]byte{"neopbx/moh/default/music.wav": music}},
+	}
+	if cfg.System.TLS.Enabled {
+		p.tls, err = newTestCert(p.ip, p.Sandbox.IP)
+		if err != nil {
+			t.Fatal(err)
+		}
+		uploads = append(uploads, sandbox.Upload{Dir: "/etc", Files: map[string][]byte{
+			strings.TrimPrefix(tlsCertPath, "/etc/"): p.tls.certPEM,
+			strings.TrimPrefix(tlsKeyPath, "/etc/"):  p.tls.keyPEM,
+		}})
+	}
 	p.Asterisk = sandbox.StartAsterisk(t, sandbox.AsteriskSpec{
-		Role: "pbx",
-		Uploads: []sandbox.Upload{
-			{Dir: sandbox.ConfigDir, Files: conf},
-			{Dir: "/var/lib", Files: map[string][]byte{"neopbx/moh/default/music.wav": music}},
-		},
+		Role:     "pbx",
+		Uploads:  uploads,
 		LogFiles: []string{"full.log"},
 		IP:       p.ip,
 	})
@@ -246,9 +272,7 @@ func Start(t *testing.T, s Setup) *PBX {
 		phonefarm.WithTimeout(s.PhoneTimeout))
 	for _, u := range s.Users {
 		for _, d := range u.Devices {
-			ph := p.Farm.Phone(astconf.DeviceEndpoint(d.ID),
-				phonefarm.Password(p.devicePassword(d.ID)),
-				phonefarm.DisplayName(u.Name))
+			ph := p.phone(u, d)
 			p.phones[d.ID] = ph
 			if d.Offline {
 				continue
@@ -306,6 +330,45 @@ var MusicOnHoldTones = []float64{523, 659, 784}
 
 func (p *PBX) devicePassword(id string) string { return "test-only-device-" + id }
 
+// deviceConfig is a device's endpoint in astconf.
+func (p *PBX) deviceConfig(u User, d Device) astconf.Device {
+	dev := astconf.Device{
+		ID: d.ID, Extension: u.Extension, DisplayName: u.Name,
+		Password: p.devicePassword(d.ID), Transport: astconf.TransportUDP,
+		Codecs: []string{"ulaw", "alaw"}, EmergencyCallerID: d.EmergencyCallerID,
+	}
+	if d.SRTP {
+		dev.Transport, dev.SRTP = astconf.TransportTLS, true
+	}
+	if len(d.Codecs) > 0 {
+		dev.Codecs = nil
+		for _, c := range d.Codecs {
+			dev.Codecs = append(dev.Codecs, astCodec[c])
+		}
+	}
+	return dev
+}
+
+// astCodec maps the farm's codec names to Asterisk's.
+var astCodec = map[phonefarm.Codec]string{phonefarm.PCMU: "ulaw", phonefarm.PCMA: "alaw", phonefarm.G722: "g722", phonefarm.Opus: "opus"}
+
+// phone makes the farm phone of a device.
+func (p *PBX) phone(u User, d Device) *phonefarm.Phone {
+	opts := []phonefarm.PhoneOption{phonefarm.Password(p.devicePassword(d.ID)), phonefarm.DisplayName(u.Name)}
+	if len(d.Codecs) > 0 {
+		opts = append(opts, phonefarm.Codecs(d.Codecs...))
+	}
+	if d.SRTP {
+		opts = append(opts, phonefarm.Configure(func(c *phonefarm.Config) {
+			c.Transport = phonefarm.TLS
+			c.TLSConfig = p.tls.config
+			c.Registrar = p.Asterisk.IP + ":5061"
+			c.Media = phonefarm.SDESSRTP
+		}))
+	}
+	return p.Farm.Phone(astconf.DeviceEndpoint(d.ID), opts...)
+}
+
 // config builds the configuration astconf writes.
 func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 	s := p.setup
@@ -334,12 +397,14 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 			seen[d.ID] = true
 			p.devices[d.ID] = d
 			p.Directory.AddDevice(engine.Device{ID: d.ID, UserID: u.ID, Name: u.Name})
-			cfg.Devices = append(cfg.Devices, astconf.Device{
-				ID: d.ID, Extension: u.Extension, DisplayName: u.Name,
-				Password: p.devicePassword(d.ID), Transport: astconf.TransportUDP,
-				Codecs: []string{"ulaw", "alaw"}, EmergencyCallerID: d.EmergencyCallerID,
-			})
+			cfg.Devices = append(cfg.Devices, p.deviceConfig(u, d))
 			hint.DeviceIDs = append(hint.DeviceIDs, d.ID)
+			if d.SRTP {
+				cfg.System.TLS.Enabled = true
+				cfg.System.TLSCertFile, cfg.System.TLSKeyFile = tlsCertPath, tlsKeyPath
+				// The test's certificate is its own authority.
+				cfg.System.TLSCAFile = tlsCertPath
+			}
 		}
 		if len(hint.DeviceIDs) > 0 {
 			cfg.Hints = append(cfg.Hints, hint)
@@ -441,6 +506,10 @@ func (p *PBX) StartEngine() {
 		p.mu.Unlock()
 		p.t.Fatal(err)
 	}
+	// The mark comes before anything runs: an engine that connects before
+	// the test goroutine gets the processor back must not be missed
+	// (#190).
+	since := p.live.mark()
 	ctx, cancel := context.WithCancel(context.Background())
 	r := &engineRun{eng: eng, client: client, cancel: cancel, done: make(chan struct{})}
 	var wg sync.WaitGroup
@@ -460,7 +529,6 @@ func (p *PBX) StartEngine() {
 			p.t.Errorf("calls: the engine got these events twice:\n%s", strings.Join(twice, "\n"))
 		}
 	})
-	since := p.live.mark()
 	p.mu.Unlock()
 	p.t.Cleanup(p.StopEngine)
 
@@ -637,15 +705,11 @@ func (p *PBX) AddDevice(ctx context.Context, userID string, d Device) *phonefarm
 	p.devices[d.ID] = d
 	p.Directory.AddDevice(engine.Device{ID: d.ID, UserID: u.ID, Name: u.Name})
 	if _, err := p.Reconfigure(ctx, func(c *astconf.Config) {
-		c.Devices = append(c.Devices, astconf.Device{
-			ID: d.ID, Extension: u.Extension, DisplayName: u.Name,
-			Password: p.devicePassword(d.ID), Transport: astconf.TransportUDP,
-			Codecs: []string{"ulaw", "alaw"}, EmergencyCallerID: d.EmergencyCallerID,
-		})
+		c.Devices = append(c.Devices, p.deviceConfig(User{ID: u.ID, Extension: u.Extension, Name: u.Name}, d))
 	}); err != nil {
 		p.t.Fatalf("calls: add device %s: %v", d.ID, err)
 	}
-	ph := p.Farm.Phone(astconf.DeviceEndpoint(d.ID), phonefarm.Password(p.devicePassword(d.ID)), phonefarm.DisplayName(u.Name))
+	ph := p.phone(User{ID: u.ID, Extension: u.Extension, Name: u.Name}, d)
 	p.phones[d.ID] = ph
 	if !d.Offline {
 		if err := ph.Register(ctx); err != nil {

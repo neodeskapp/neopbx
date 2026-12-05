@@ -11,7 +11,7 @@ import (
 // RingUser rings every device of a user at once. The caller hears ringing.
 // The first device to answer wins: the others stop ringing and the call
 // is connected. When nobody answers within Timeout, when every device is
-// busy or fails, or when the user has no device that is online, the
+// busy or fails, or when the user has no device that can be dialled, the
 // application gives up (Call.GiveUp) with no_answer, busy or unavailable.
 type RingUser struct {
 	User    User
@@ -32,7 +32,7 @@ func NewRingUser(u User, timeout time.Duration) *RingUser {
 // Name returns "ring_user".
 func (r *RingUser) Name() string { return "ring_user" }
 
-// Enter dials every device of the user that is online.
+// Enter dials every device of the user that Asterisk knows.
 func (r *RingUser) Enter(c *Call) {
 	ctx, cancel := c.e.command()
 	devices, err := c.Directory().Devices(ctx, r.User.ID)
@@ -43,10 +43,17 @@ func (r *RingUser) Enter(c *Call) {
 		return
 	}
 	for _, dev := range devices {
-		if !online(c, dev) {
+		known, on := endpointState(c, dev)
+		if !known {
 			continue
 		}
-		leg, _ := c.Dial(dev, r.Timeout)
+		leg, err := c.Dial(dev, r.Timeout)
+		if err != nil && !on {
+			// Not registered: Asterisk has no contact to dial. Such a
+			// device never rang, so the record does not list it.
+			c.dropLeg(leg)
+			continue
+		}
 		r.legs = append(r.legs, leg)
 	}
 	if r.alive() == 0 {
@@ -61,10 +68,16 @@ func (r *RingUser) Enter(c *Call) {
 	c.After("ring", r.Timeout)
 }
 
-// online asks Asterisk whether a device is registered. An endpoint
-// Asterisk does not know counts as offline; any other error counts as
-// online, so the dial decides.
-func online(c *Call, dev Device) bool {
+// endpointState asks Asterisk about a device's endpoint. known is false
+// when Asterisk does not know the endpoint; such a device is not dialled.
+// on is false when Asterisk reports it offline.
+//
+// An offline device is dialled all the same: Asterisk 24 reports a device
+// that just registered as offline until the first OPTIONS to it is
+// answered (#125), and dials its contact anyway. A device with no contact
+// fails the dial at once. Any other error counts as online, so the dial
+// decides.
+func endpointState(c *Call, dev Device) (known, on bool) {
 	var ep asterisk.Endpoint
 	err := c.Do("get endpoint", func(ctx context.Context, p asterisk.Port) error {
 		var err error
@@ -73,11 +86,11 @@ func online(c *Call, dev Device) bool {
 	})
 	switch {
 	case errors.Is(err, asterisk.ErrNotFound):
-		return false
+		return false, false
 	case err != nil:
-		return true
+		return true, true
 	}
-	return ep.State != asterisk.EndpointOffline
+	return true, ep.State != asterisk.EndpointOffline
 }
 
 func (r *RingUser) alive() int {
