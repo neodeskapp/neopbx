@@ -1,0 +1,239 @@
+package numbering
+
+import (
+	"testing"
+)
+
+// The numbers in these tests come from the ranges the Bundesnetzagentur
+// reserves for made-up numbers: Berlin (0)30 23125 000 to 999, Hamburg
+// (0)40 66969 xxx, the mobile block (0)171 39200 00 to 99 and
+// (0)176 040690 00 to 99 (decision P24).
+
+func germany(t *testing.T) *Plan {
+	t.Helper()
+	p, err := Get("DE")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func TestGermanDialledNumbersBecomeE164(t *testing.T) {
+	p := germany(t)
+	for _, tc := range []struct {
+		in, area, want string
+	}{
+		{"+493023125000", "", "+493023125000"},
+		{"+49 30 23125001", "", "+493023125001"},
+		{"0049 30 23125002", "", "+493023125002"},
+		{"030 23125003", "", "+493023125003"},
+		{"030/231 25-004", "", "+493023125004"},
+		{"(030) 23125005", "", "+493023125005"},
+		{"040 66969123", "", "+494066969123"},
+		{"0171 3920042", "", "+491713920042"},
+		{"0176 04069077", "", "+4917604069077"},
+		{"+49 171 3920099", "", "+491713920099"},
+		{"0043 1 2345678", "", "+4312345678"},
+		{"+44 20 7946 0000", "", "+442079460000"},
+		{"23125006", "30", "+493023125006"},
+		{"66969007", "40", "+494066969007"},
+	} {
+		got, err := p.Dialled(tc.in, tc.area)
+		if err != nil || got != tc.want {
+			t.Errorf("Dialled(%q, %q) = %q, %v; want %q", tc.in, tc.area, got, err, tc.want)
+		}
+	}
+}
+
+func TestGermanDialledNumbersThatAreNotNumbers(t *testing.T) {
+	p := germany(t)
+	for _, in := range []string{
+		"", "201", "23125006", // a local number needs an area code
+		"0", "00", "0123", "+0493023125000",
+		"+4930231250001234567", "030abc", "*21#", "anonymous",
+	} {
+		if got, err := p.Dialled(in, ""); err == nil {
+			t.Errorf("Dialled(%q) = %q, want an error", in, got)
+		}
+	}
+}
+
+func TestGermanNumbersInEveryProviderFormat(t *testing.T) {
+	p := germany(t)
+	for _, tc := range []struct {
+		e164                            string
+		e164v, noPlus, national, intl00 string
+	}{
+		{"+493023125000", "+493023125000", "493023125000", "03023125000", "00493023125000"},
+		{"+491713920042", "+491713920042", "491713920042", "01713920042", "00491713920042"},
+		{"+4917604069077", "+4917604069077", "4917604069077", "017604069077", "004917604069077"},
+		// Another country's number has no national form here.
+		{"+442079460000", "+442079460000", "442079460000", "00442079460000", "00442079460000"},
+	} {
+		for f, want := range map[Format]string{
+			FormatE164: tc.e164v, FormatE164NoPlus: tc.noPlus, FormatNational: tc.national, FormatInternational00: tc.intl00,
+		} {
+			if got := p.Format(tc.e164, f); got != want {
+				t.Errorf("Format(%s, %s) = %q, want %q", tc.e164, f, got, want)
+			}
+		}
+	}
+	if got := p.Format("110", FormatE164NoPlus); got != "110" {
+		t.Errorf("a short number changed: %q", got)
+	}
+}
+
+func TestGermanCallerNumbersFromProviders(t *testing.T) {
+	p := germany(t)
+	for _, tc := range []struct {
+		in   string
+		as   Format
+		want string
+	}{
+		{"+493023125010", FormatE164, "+493023125010"},
+		{"03023125011", FormatNational, "+493023125011"},
+		{"00493023125012", FormatInternational00, "+493023125012"},
+		{"493023125013", FormatE164NoPlus, "+493023125013"},
+		{"03023125014", FormatE164NoPlus, "+493023125014"},
+		{"01713920015", FormatE164, "+491713920015"},
+		{"0044 20 7946 0001", FormatNational, "+442079460001"},
+	} {
+		got, ok := p.Received(tc.in, tc.as)
+		if !ok || got != tc.want {
+			t.Errorf("Received(%q, %s) = %q, %v; want %q", tc.in, tc.as, got, ok, tc.want)
+		}
+	}
+	for _, in := range []string{"", "anonymous", "Anonymous", "493023125013", "sip:x", "+49"} {
+		if got, ok := p.Received(in, FormatNational); ok {
+			t.Errorf("Received(%q) = %q, want nothing", in, got)
+		}
+	}
+	// Round trip: every format reads back as the same number.
+	for _, e := range []string{"+493023125099", "+491713920077", "+4917604069001"} {
+		for _, f := range Formats {
+			if got, ok := p.Received(p.Format(e, f), f); !ok || got != e {
+				t.Errorf("%s written as %s reads back as %q, %v", e, f, got, ok)
+			}
+		}
+	}
+}
+
+func TestGermanEmergencyNumbers(t *testing.T) {
+	p := germany(t)
+	for in, want := range map[string]string{"110": "110", "112": "112", "0110": "110", "0112": "112", " 112 ": "112"} {
+		if got, ok := p.Emergency(in); !ok || got != want {
+			t.Errorf("Emergency(%q) = %q, %v; want %q", in, got, ok, want)
+		}
+	}
+	for _, in := range []string{"111", "1120", "00112", "+49112", "116117", "11"} {
+		if got, ok := p.Emergency(in); ok {
+			t.Errorf("Emergency(%q) = %q, want no emergency number", in, got)
+		}
+	}
+	al := p.EmergencyAliases()
+	if al["0110"] != "110" || al["0112"] != "112" || len(al) != 2 {
+		t.Errorf("aliases %v", al)
+	}
+}
+
+func TestGermanAnonymousPrefixAndKinds(t *testing.T) {
+	p := germany(t)
+	if rest, ok := p.StripAnonymous("#31#03023125000"); !ok || rest != "03023125000" {
+		t.Errorf("StripAnonymous = %q, %v", rest, ok)
+	}
+	if rest, ok := p.StripAnonymous("03023125000"); ok || rest != "03023125000" {
+		t.Errorf("StripAnonymous without a prefix = %q, %v", rest, ok)
+	}
+	if _, ok := p.StripAnonymous("#31#"); ok {
+		t.Error("the prefix alone is not an anonymous call")
+	}
+	if !p.Mobile("+491713920042") || !p.Mobile("+4917604069077") || p.Mobile("+493023125000") || p.Mobile("+4417100000000") {
+		t.Error("mobile ranges are wrong")
+	}
+	if !p.Domestic("+493023125000") || p.Domestic("+442079460000") {
+		t.Error("domestic is wrong")
+	}
+	if p.Display("+493023125000") != "03023125000" || p.Display("+442079460000") != "+442079460000" {
+		t.Error("display is wrong")
+	}
+}
+
+func TestGermanRefusedRangesByDefault(t *testing.T) {
+	p := germany(t)
+	want := map[string]bool{"+49900": true, "+49137": true, "+49118": true, "+4912": true}
+	for _, r := range p.RefusedByDefault {
+		delete(want, r.Prefix)
+		if !ValidPrefix(r.Prefix) || r.Note == "" {
+			t.Errorf("range %+v", r)
+		}
+	}
+	if len(want) != 0 {
+		t.Errorf("missing premium ranges: %v", want)
+	}
+	// 0900 numbers fall into the range in every way they can be dialled.
+	for _, in := range []string{"0900 1234567", "0049 900 1234567", "+49 900 1234567"} {
+		e, err := p.Dialled(in, "")
+		if err != nil || e[:6] != "+49900" {
+			t.Errorf("Dialled(%q) = %q, %v", in, e, err)
+		}
+	}
+}
+
+func TestCountryFilesAreChecked(t *testing.T) {
+	good := `{"format":1,"country":"XY","name":"X","country_code":"99","international_prefix":"00","national_prefix":"0",
+		"national_number_min_digits":4,"national_number_max_digits":12,"mobile_prefixes":[],"emergency":{"numbers":["112"],"dialled_prefixes":[]},
+		"anonymous_prefixes":[],"refused_by_default":[],"sources":[{"url":"https://example.org","read_date":"2026-12-05"}]}`
+	if _, err := Parse([]byte(good)); err != nil {
+		t.Fatalf("a good file is refused: %v", err)
+	}
+	for name, bad := range map[string]string{
+		"unknown field": `{"format":1,"extra":1}`,
+		"no emergency":  `{"format":1,"country":"XY","name":"X","country_code":"99","international_prefix":"00","national_number_min_digits":4,"national_number_max_digits":12,"emergency":{"numbers":[]},"sources":[{"url":"https://example.org","read_date":"x"}]}`,
+		"bad prefix":    `{"format":1,"country":"XY","name":"X","country_code":"99","international_prefix":"00","national_number_min_digits":4,"national_number_max_digits":12,"emergency":{"numbers":["112"]},"refused_by_default":[{"prefix":"0900","note":"x"}],"sources":[{"url":"https://example.org","read_date":"x"}]}`,
+		"no sources":    `{"format":1,"country":"XY","name":"X","country_code":"99","international_prefix":"00","national_number_min_digits":4,"national_number_max_digits":12,"emergency":{"numbers":["112"]}}`,
+		"too long":      `{"format":1,"country":"XY","name":"X","country_code":"999","international_prefix":"00","national_number_min_digits":4,"national_number_max_digits":13,"emergency":{"numbers":["112"]},"sources":[{"url":"https://example.org","read_date":"x"}]}`,
+	} {
+		if _, err := Parse([]byte(bad)); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	if _, err := Get("ZZ"); err == nil {
+		t.Error("an unknown country has a plan")
+	}
+	if got := Countries(); len(got) == 0 || got[0] != "DE" {
+		t.Errorf("countries %v", got)
+	}
+}
+
+func TestNumberPatterns(t *testing.T) {
+	for _, tc := range []struct {
+		pattern, number string
+		want            bool
+	}{
+		{"+493023125000", "+493023125000", true},
+		{"+493023125000", "+493023125001", false},
+		{"+4930231250*", "+493023125099", true},
+		{"+4930231250*", "+494066969000", false},
+		{"*099", "+493023125099", true},
+		{"*099", "+493023125098", false},
+		{"*", "+493023125000", true},
+		{"*", "", true},
+		{"anonymous", "", true},
+		{"anonymous", "+493023125000", false},
+		{"+4930*", "", false},
+	} {
+		if got := Match(tc.pattern, tc.number); got != tc.want {
+			t.Errorf("Match(%q, %q) = %v", tc.pattern, tc.number, got)
+		}
+	}
+	for _, p := range []string{"anonymous", "*", "+4930*", "*123", "0900*", "+493023125000"} {
+		if !ValidPattern(p) {
+			t.Errorf("%q refused", p)
+		}
+	}
+	for _, p := range []string{"", "**", "+49*30", "abc", "+", "anonym", "1234567890123456"} {
+		if ValidPattern(p) {
+			t.Errorf("%q accepted", p)
+		}
+	}
+}

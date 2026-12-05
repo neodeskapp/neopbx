@@ -1,0 +1,735 @@
+package calling
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+)
+
+// checkDestination checks that a destination exists.
+func checkDestination(ctx context.Context, q store.Querier, d *Destination) error {
+	if d == nil {
+		return nil
+	}
+	if !slices.Contains(Kinds, d.Kind) {
+		return ErrDestinationInvalid
+	}
+	id, ok := parseID(d.ID)
+	if !ok {
+		return ErrDestinationInvalid
+	}
+	switch d.Kind {
+	case KindExtension:
+		if _, err := GetExtension(ctx, q, id); err != nil {
+			if err == ErrExtensionNotFound {
+				return ErrDestinationInvalid
+			}
+			return err
+		}
+	}
+	return nil
+}
+
+// DestinationDepartment is the department a destination belongs to.
+func DestinationDepartment(ctx context.Context, q store.Querier, d Destination) (int64, error) {
+	id, ok := parseID(d.ID)
+	if !ok {
+		return 0, ErrDestinationInvalid
+	}
+	switch d.Kind {
+	case KindExtension:
+		x, err := GetExtension(ctx, q, id)
+		if err != nil {
+			return 0, ErrDestinationInvalid
+		}
+		return x.DepartmentID, nil
+	}
+	return 0, ErrDestinationInvalid
+}
+
+// checkDestinationIn checks a destination, and in multi-company mode that
+// it lies in the department.
+func checkDestinationIn(ctx context.Context, q store.Querier, d *Destination, departmentID int64) error {
+	if err := checkDestination(ctx, q, d); err != nil || d == nil {
+		return err
+	}
+	multi, err := access.MultiCompany(ctx, q)
+	if err != nil || !multi {
+		return err
+	}
+	dept, err := DestinationDepartment(ctx, q, *d)
+	if err != nil {
+		return err
+	}
+	if dept != departmentID {
+		return ErrDestinationInvalid
+	}
+	return nil
+}
+
+// DIDs.
+
+const didColumns = `d.id, d.number, d.trunk_id, d.department_id, d.name, d.destination_kind, d.destination_id, d.created_at, d.updated_at`
+
+func scanDID(s interface{ Scan(...any) error }) (DID, error) {
+	var d DID
+	var kind, dest string
+	err := s.Scan(&d.ID, &d.Number, &d.TrunkID, &d.DepartmentID, &d.Name, &kind, &dest, &d.CreatedAt, &d.UpdatedAt)
+	if kind != "" {
+		d.Destination = &Destination{Kind: kind, ID: dest}
+	}
+	return d, err
+}
+
+// ListDIDs lists the DIDs in scope by number, of one trunk when trunkID
+// is not 0.
+func ListDIDs(ctx context.Context, q store.Querier, scope access.Scope, trunkID int64, limit, offset int) ([]DID, int, error) {
+	cond, args := scope.SQL("d.department_id")
+	if trunkID != 0 {
+		cond += ` AND d.trunk_id = ?`
+		args = append(args, trunkID)
+	}
+	total, err := count(ctx, q, `SELECT COUNT(*) FROM dids d WHERE `+cond, args...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count dids: %w", err)
+	}
+	rows, err := q.Query(ctx, `SELECT `+didColumns+` FROM dids d WHERE `+cond+` ORDER BY d.number LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("list dids: %w", err)
+	}
+	defer rows.Close()
+	out := []DID{}
+	for rows.Next() {
+		d, err := scanDID(rows)
+		if err != nil {
+			return nil, 0, err
+		}
+		out = append(out, d)
+	}
+	return out, total, rows.Err()
+}
+
+// GetDID reads one DID.
+func GetDID(ctx context.Context, q store.Querier, id int64) (DID, error) {
+	d, err := scanDID(q.QueryRow(ctx, `SELECT `+didColumns+` FROM dids d WHERE d.id = ?`, id))
+	if isNoRows(err) {
+		return d, ErrDIDNotFound
+	}
+	return d, err
+}
+
+func checkDID(ctx context.Context, q store.Querier, d DID) error {
+	if !numbering.ValidE164(d.Number) {
+		return ErrPhoneNumberInvalid
+	}
+	if d.Name != "" {
+		if err := checkName(d.Name); err != nil {
+			return err
+		}
+	}
+	if err := checkDepartment(ctx, q, d.DepartmentID); err != nil {
+		return err
+	}
+	if _, err := GetTrunk(ctx, q, d.TrunkID); err != nil {
+		return err
+	}
+	n, err := count(ctx, q, `SELECT COUNT(*) FROM dids WHERE number = ? AND id <> ?`, d.Number, d.ID)
+	if err != nil {
+		return err
+	}
+	if n > 0 {
+		return ErrDIDTaken
+	}
+	return checkDestinationIn(ctx, q, d.Destination, d.DepartmentID)
+}
+
+func destParts(d *Destination) (string, string) {
+	if d == nil {
+		return "", ""
+	}
+	return d.Kind, d.ID
+}
+
+// CreateDID adds a DID.
+func (s *Store) CreateDID(ctx context.Context, tx *store.Tx, d DID) (int64, error) {
+	if err := checkDID(ctx, tx, d); err != nil {
+		return 0, err
+	}
+	kind, dest := destParts(d.Destination)
+	now := store.TimeValue(s.now())
+	return tx.Insert(ctx, `INSERT INTO dids (number, trunk_id, department_id, name, destination_kind, destination_id, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, d.Number, d.TrunkID, d.DepartmentID, d.Name, kind, dest, now, now)
+}
+
+// UpdateDID saves a DID.
+func (s *Store) UpdateDID(ctx context.Context, tx *store.Tx, d DID) error {
+	if err := checkDID(ctx, tx, d); err != nil {
+		return err
+	}
+	kind, dest := destParts(d.Destination)
+	_, err := tx.Exec(ctx, `UPDATE dids SET number = ?, trunk_id = ?, department_id = ?, name = ?, destination_kind = ?,
+		destination_id = ?, updated_at = ? WHERE id = ?`, d.Number, d.TrunkID, d.DepartmentID, d.Name, kind, dest,
+		store.TimeValue(s.now()), d.ID)
+	return err
+}
+
+// DeleteDID removes a DID with its inbound rules.
+func (s *Store) DeleteDID(ctx context.Context, tx *store.Tx, id int64) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM inbound_rules WHERE did_id = ?`, id); err != nil {
+		return err
+	}
+	res, err := tx.Exec(ctx, `DELETE FROM dids WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrDIDNotFound
+	}
+	return nil
+}
+
+// Inbound rules.
+
+const inboundColumns = `r.id, r.did_id, r.department_id, r.position, r.name, r.caller_pattern, r.schedule_id,
+	r.destination_kind, r.destination_id, r.created_at, r.updated_at`
+
+func scanInbound(s interface{ Scan(...any) error }) (InboundRule, error) {
+	var r InboundRule
+	err := s.Scan(&r.ID, &r.DIDID, &r.DepartmentID, &r.Position, &r.Name, &r.CallerPattern, &r.ScheduleID,
+		&r.Destination.Kind, &r.Destination.ID, &r.CreatedAt, &r.UpdatedAt)
+	return r, err
+}
+
+// ListInboundRules lists the inbound rules in scope, of one DID when didID
+// is not 0, by DID and position.
+func ListInboundRules(ctx context.Context, q store.Querier, scope access.Scope, didID int64, limit, offset int) ([]InboundRule, int, error) {
+	cond, args := scope.SQL("r.department_id")
+	if didID != 0 {
+		cond += ` AND r.did_id = ?`
+		args = append(args, didID)
+	}
+	total, err := count(ctx, q, `SELECT COUNT(*) FROM inbound_rules r WHERE `+cond, args...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count inbound rules: %w", err)
+	}
+	rows, err := q.Query(ctx, `SELECT `+inboundColumns+` FROM inbound_rules r WHERE `+cond+
+		` ORDER BY r.did_id, r.position, r.id LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("list inbound rules: %w", err)
+	}
+	defer rows.Close()
+	out := []InboundRule{}
+	for rows.Next() {
+		r, err := scanInbound(rows)
+		if err != nil {
+			return nil, 0, err
+		}
+		out = append(out, r)
+	}
+	return out, total, rows.Err()
+}
+
+// GetInboundRule reads one inbound rule.
+func GetInboundRule(ctx context.Context, q store.Querier, id int64) (InboundRule, error) {
+	r, err := scanInbound(q.QueryRow(ctx, `SELECT `+inboundColumns+` FROM inbound_rules r WHERE r.id = ?`, id))
+	if isNoRows(err) {
+		return r, ErrRuleNotFound
+	}
+	return r, err
+}
+
+func checkInbound(ctx context.Context, q store.Querier, r *InboundRule) error {
+	if r.Name != "" {
+		if err := checkName(r.Name); err != nil {
+			return err
+		}
+	}
+	if !numbering.ValidPattern(r.CallerPattern) {
+		return ErrPatternInvalid
+	}
+	if r.ScheduleID != "" {
+		// Office hours come with phase 3; until then a rule always applies.
+		return ErrRuleInvalid
+	}
+	if r.Position < 0 || r.Position > 10000 {
+		return ErrRuleInvalid
+	}
+	d, err := GetDID(ctx, q, r.DIDID)
+	if err != nil {
+		return err
+	}
+	r.DepartmentID = d.DepartmentID
+	return checkDestinationIn(ctx, q, &r.Destination, d.DepartmentID)
+}
+
+// CreateInboundRule adds an inbound rule. Its department is its DID's.
+func (s *Store) CreateInboundRule(ctx context.Context, tx *store.Tx, r InboundRule) (int64, error) {
+	if err := checkInbound(ctx, tx, &r); err != nil {
+		return 0, err
+	}
+	now := store.TimeValue(s.now())
+	return tx.Insert(ctx, `INSERT INTO inbound_rules (did_id, department_id, position, name, caller_pattern, schedule_id,
+		destination_kind, destination_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		r.DIDID, r.DepartmentID, r.Position, r.Name, r.CallerPattern, r.ScheduleID, r.Destination.Kind, r.Destination.ID, now, now)
+}
+
+// UpdateInboundRule saves an inbound rule.
+func (s *Store) UpdateInboundRule(ctx context.Context, tx *store.Tx, r InboundRule) error {
+	if err := checkInbound(ctx, tx, &r); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `UPDATE inbound_rules SET did_id = ?, department_id = ?, position = ?, name = ?, caller_pattern = ?,
+		schedule_id = ?, destination_kind = ?, destination_id = ?, updated_at = ? WHERE id = ?`,
+		r.DIDID, r.DepartmentID, r.Position, r.Name, r.CallerPattern, r.ScheduleID, r.Destination.Kind, r.Destination.ID,
+		store.TimeValue(s.now()), r.ID)
+	return err
+}
+
+// DeleteInboundRule removes an inbound rule.
+func (s *Store) DeleteInboundRule(ctx context.Context, tx *store.Tx, id int64) error {
+	res, err := tx.Exec(ctx, `DELETE FROM inbound_rules WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrRuleNotFound
+	}
+	return nil
+}
+
+// Outbound rules.
+
+const outboundColumns = `r.id, r.department_id, r.position, r.name, r.prefix, r.min_length, r.max_length, r.extensions,
+	r.strip_digits, r.prepend, r.trunk_ids, r.created_at, r.updated_at`
+
+func scanOutbound(s interface{ Scan(...any) error }) (OutboundRule, error) {
+	var r OutboundRule
+	var dept *int64
+	var trunks string
+	err := s.Scan(&r.ID, &dept, &r.Position, &r.Name, &r.Prefix, &r.MinLength, &r.MaxLength, &r.Extensions,
+		&r.StripDigits, &r.Prepend, &trunks, &r.CreatedAt, &r.UpdatedAt)
+	if err != nil {
+		return r, err
+	}
+	r.DepartmentID = dept
+	if err := json.Unmarshal([]byte(trunks), &r.TrunkIDs); err != nil {
+		return r, fmt.Errorf("outbound rule %d trunks: %w", r.ID, err)
+	}
+	if r.TrunkIDs == nil {
+		r.TrunkIDs = []string{}
+	}
+	return r, nil
+}
+
+// outboundScope is the condition for the outbound rules a scope sees:
+// the server's rules, which apply to every department, and the rules of
+// its departments.
+func outboundScope(scope access.Scope) (string, []any) {
+	if scope.All {
+		return "1=1", nil
+	}
+	cond, args := scope.SQL("r.department_id")
+	if scope.None() {
+		return "1=0", nil
+	}
+	return "(r.department_id IS NULL OR " + cond + ")", args
+}
+
+func listOutboundRules(ctx context.Context, q store.Querier, scope access.Scope) ([]OutboundRule, error) {
+	list, _, err := ListOutboundRules(ctx, q, scope, 100000, 0)
+	return list, err
+}
+
+// ListOutboundRules lists the outbound rules a scope sees, in the order
+// they are tried.
+func ListOutboundRules(ctx context.Context, q store.Querier, scope access.Scope, limit, offset int) ([]OutboundRule, int, error) {
+	cond, args := outboundScope(scope)
+	total, err := count(ctx, q, `SELECT COUNT(*) FROM outbound_rules r WHERE `+cond, args...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count outbound rules: %w", err)
+	}
+	rows, err := q.Query(ctx, `SELECT `+outboundColumns+` FROM outbound_rules r WHERE `+cond+
+		` ORDER BY r.position, r.id LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("list outbound rules: %w", err)
+	}
+	defer rows.Close()
+	out := []OutboundRule{}
+	for rows.Next() {
+		r, err := scanOutbound(rows)
+		if err != nil {
+			return nil, 0, err
+		}
+		out = append(out, r)
+	}
+	return out, total, rows.Err()
+}
+
+// GetOutboundRule reads one outbound rule.
+func GetOutboundRule(ctx context.Context, q store.Querier, id int64) (OutboundRule, error) {
+	r, err := scanOutbound(q.QueryRow(ctx, `SELECT `+outboundColumns+` FROM outbound_rules r WHERE r.id = ?`, id))
+	if isNoRows(err) {
+		return r, ErrRuleNotFound
+	}
+	return r, err
+}
+
+var (
+	reDialPrefix  = regexp.MustCompile(`^[0-9*#+]{0,20}$`)
+	reExtRanges   = regexp.MustCompile(`^[0-9]{1,8}(-[0-9]{1,8})?(,[0-9]{1,8}(-[0-9]{1,8})?)*$`)
+	reDialPrepend = regexp.MustCompile(`^[0-9+]{0,20}$`)
+)
+
+func checkOutbound(ctx context.Context, q store.Querier, r OutboundRule) error {
+	if err := checkName(r.Name); err != nil {
+		return err
+	}
+	if !reDialPrefix.MatchString(r.Prefix) || !reDialPrepend.MatchString(r.Prepend) ||
+		(r.Extensions != "" && !reExtRanges.MatchString(r.Extensions)) {
+		return ErrRuleInvalid
+	}
+	if r.MinLength < 0 || r.MaxLength < 0 || r.MaxLength > 32 || (r.MaxLength != 0 && r.MaxLength < r.MinLength) ||
+		r.StripDigits < 0 || r.StripDigits > 20 || r.Position < 0 || r.Position > 10000 {
+		return ErrRuleInvalid
+	}
+	if len(r.TrunkIDs) == 0 || len(r.TrunkIDs) > 5 {
+		return ErrRuleInvalid
+	}
+	seen := map[string]bool{}
+	for _, id := range r.TrunkIDs {
+		n, ok := parseID(id)
+		if !ok || seen[id] {
+			return ErrRuleInvalid
+		}
+		seen[id] = true
+		t, err := GetTrunk(ctx, q, n)
+		if err != nil {
+			return err
+		}
+		if r.DepartmentID != nil && !slices.ContainsFunc(t.Departments, func(d TrunkDepartment) bool { return d.DepartmentID == *r.DepartmentID }) {
+			// A department's rule may only use trunks the department may use.
+			return ErrTrunkNotAssigned
+		}
+	}
+	if r.DepartmentID != nil {
+		return checkDepartment(ctx, q, *r.DepartmentID)
+	}
+	return nil
+}
+
+func (s *Store) writeOutbound(ctx context.Context, tx *store.Tx, r OutboundRule, insert bool) (int64, error) {
+	if err := checkOutbound(ctx, tx, r); err != nil {
+		return 0, err
+	}
+	trunks, err := json.Marshal(r.TrunkIDs)
+	if err != nil {
+		return 0, err
+	}
+	now := store.TimeValue(s.now())
+	if insert {
+		return tx.Insert(ctx, `INSERT INTO outbound_rules (department_id, position, name, prefix, min_length, max_length,
+			extensions, strip_digits, prepend, trunk_ids, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			r.DepartmentID, r.Position, r.Name, r.Prefix, r.MinLength, r.MaxLength, r.Extensions, r.StripDigits, r.Prepend,
+			string(trunks), now, now)
+	}
+	_, err = tx.Exec(ctx, `UPDATE outbound_rules SET department_id = ?, position = ?, name = ?, prefix = ?, min_length = ?,
+		max_length = ?, extensions = ?, strip_digits = ?, prepend = ?, trunk_ids = ?, updated_at = ? WHERE id = ?`,
+		r.DepartmentID, r.Position, r.Name, r.Prefix, r.MinLength, r.MaxLength, r.Extensions, r.StripDigits, r.Prepend,
+		string(trunks), now, r.ID)
+	return r.ID, err
+}
+
+// CreateOutboundRule adds an outbound rule.
+func (s *Store) CreateOutboundRule(ctx context.Context, tx *store.Tx, r OutboundRule) (int64, error) {
+	return s.writeOutbound(ctx, tx, r, true)
+}
+
+// UpdateOutboundRule saves an outbound rule.
+func (s *Store) UpdateOutboundRule(ctx context.Context, tx *store.Tx, r OutboundRule) error {
+	_, err := s.writeOutbound(ctx, tx, r, false)
+	return err
+}
+
+// DeleteOutboundRule removes an outbound rule.
+func (s *Store) DeleteOutboundRule(ctx context.Context, tx *store.Tx, id int64) error {
+	res, err := tx.Exec(ctx, `DELETE FROM outbound_rules WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrRuleNotFound
+	}
+	return nil
+}
+
+// Blocked numbers.
+
+// ListBlockedNumbers lists the blocked numbers a scope sees: the server's
+// and those of its departments.
+func ListBlockedNumbers(ctx context.Context, q store.Querier, scope access.Scope, limit, offset int) ([]BlockedNumber, int, error) {
+	cond, args := outboundScope(scope)
+	total, err := count(ctx, q, `SELECT COUNT(*) FROM blocked_numbers r WHERE `+cond, args...)
+	if err != nil {
+		return nil, 0, err
+	}
+	rows, err := q.Query(ctx, `SELECT r.id, r.department_id, r.pattern, r.direction, r.note, r.created_at FROM blocked_numbers r
+		WHERE `+cond+` ORDER BY r.pattern, r.id LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	out := []BlockedNumber{}
+	for rows.Next() {
+		var b BlockedNumber
+		if err := rows.Scan(&b.ID, &b.DepartmentID, &b.Pattern, &b.Direction, &b.Note, &b.CreatedAt); err != nil {
+			return nil, 0, err
+		}
+		out = append(out, b)
+	}
+	return out, total, rows.Err()
+}
+
+// GetBlockedNumber reads one blocked number.
+func GetBlockedNumber(ctx context.Context, q store.Querier, id int64) (BlockedNumber, error) {
+	var b BlockedNumber
+	err := q.QueryRow(ctx, `SELECT id, department_id, pattern, direction, note, created_at FROM blocked_numbers WHERE id = ?`, id).
+		Scan(&b.ID, &b.DepartmentID, &b.Pattern, &b.Direction, &b.Note, &b.CreatedAt)
+	if isNoRows(err) {
+		return b, ErrBlockNotFound
+	}
+	return b, err
+}
+
+// CreateBlockedNumber adds a blocked number or pattern.
+func (s *Store) CreateBlockedNumber(ctx context.Context, tx *store.Tx, b BlockedNumber) (int64, error) {
+	if !numbering.ValidPattern(b.Pattern) || b.Pattern == "*" {
+		return 0, ErrPatternInvalid
+	}
+	switch b.Direction {
+	case BlockInbound, BlockOutbound, BlockBoth:
+	default:
+		return 0, ErrRuleInvalid
+	}
+	if len(b.Note) > 200 || strings.ContainsFunc(b.Note, func(r rune) bool { return r < 0x20 }) {
+		return 0, ErrRuleInvalid
+	}
+	if b.DepartmentID != nil {
+		if err := checkDepartment(ctx, tx, *b.DepartmentID); err != nil {
+			return 0, err
+		}
+	}
+	return tx.Insert(ctx, `INSERT INTO blocked_numbers (department_id, pattern, direction, note, created_at) VALUES (?, ?, ?, ?, ?)`,
+		b.DepartmentID, b.Pattern, b.Direction, b.Note, store.TimeValue(s.now()))
+}
+
+// DeleteBlockedNumber removes a blocked number.
+func (s *Store) DeleteBlockedNumber(ctx context.Context, tx *store.Tx, id int64) error {
+	res, err := tx.Exec(ctx, `DELETE FROM blocked_numbers WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrBlockNotFound
+	}
+	return nil
+}
+
+// Refused ranges.
+
+// ListRefusedRanges lists the refused ranges by prefix.
+func ListRefusedRanges(ctx context.Context, q store.Querier, limit, offset int) ([]RefusedRange, int, error) {
+	total, err := count(ctx, q, `SELECT COUNT(*) FROM refused_ranges`)
+	if err != nil {
+		return nil, 0, err
+	}
+	rows, err := q.Query(ctx, `SELECT id, prefix, note, created_at FROM refused_ranges ORDER BY prefix LIMIT ? OFFSET ?`, limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	out := []RefusedRange{}
+	for rows.Next() {
+		var r RefusedRange
+		if err := rows.Scan(&r.ID, &r.Prefix, &r.Note, &r.CreatedAt); err != nil {
+			return nil, 0, err
+		}
+		out = append(out, r)
+	}
+	return out, total, rows.Err()
+}
+
+// CreateRefusedRange adds a refused range.
+func (s *Store) CreateRefusedRange(ctx context.Context, tx *store.Tx, r RefusedRange) (int64, error) {
+	if !numbering.ValidPrefix(r.Prefix) {
+		return 0, ErrPhoneNumberInvalid
+	}
+	if len(r.Note) > 200 || strings.ContainsFunc(r.Note, func(c rune) bool { return c < 0x20 }) {
+		return 0, ErrRuleInvalid
+	}
+	n, err := count(ctx, tx, `SELECT COUNT(*) FROM refused_ranges WHERE prefix = ?`, r.Prefix)
+	if err != nil {
+		return 0, err
+	}
+	if n > 0 {
+		return 0, ErrRangeTaken
+	}
+	return tx.Insert(ctx, `INSERT INTO refused_ranges (prefix, note, created_at) VALUES (?, ?, ?)`, r.Prefix, r.Note, store.TimeValue(s.now()))
+}
+
+// DeleteRefusedRange removes a refused range.
+func (s *Store) DeleteRefusedRange(ctx context.Context, tx *store.Tx, id int64) error {
+	res, err := tx.Exec(ctx, `DELETE FROM refused_ranges WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrRangeNotFound
+	}
+	return nil
+}
+
+// SeedRefusedRanges adds the country's default refused ranges once per
+// server. It runs at the start; an admin may remove them afterwards and
+// they do not come back.
+func (s *Store) SeedRefusedRanges(ctx context.Context) error {
+	return s.db.InTx(ctx, func(tx *store.Tx) error { return s.SeedRefusedRangesIn(ctx, tx) })
+}
+
+// SeedRefusedRangesIn is SeedRefusedRanges in a transaction of the
+// caller's.
+func (s *Store) SeedRefusedRangesIn(ctx context.Context, tx *store.Tx) error {
+	{
+		done, err := config(ctx, tx, KeyRangesSeeded)
+		if err != nil || done != "" {
+			return err
+		}
+		plan, err := Plan(ctx, tx)
+		if err != nil {
+			return err
+		}
+		for _, r := range plan.RefusedByDefault {
+			n, err := count(ctx, tx, `SELECT COUNT(*) FROM refused_ranges WHERE prefix = ?`, r.Prefix)
+			if err != nil {
+				return err
+			}
+			if n == 0 {
+				if _, err := tx.Exec(ctx, `INSERT INTO refused_ranges (prefix, note, created_at) VALUES (?, ?, ?)`,
+					r.Prefix, r.Note, store.TimeValue(s.now())); err != nil {
+					return err
+				}
+			}
+		}
+		return setConfig(ctx, tx, KeyRangesSeeded, plan.Country, s.now())
+	}
+}
+
+// Emergency settings.
+
+// GetEmergency reads the server's and the departments' emergency
+// settings.
+func GetEmergency(ctx context.Context, q store.Querier) (EmergencySettings, error) {
+	var e EmergencySettings
+	plan, err := Plan(ctx, q)
+	if err != nil {
+		return e, err
+	}
+	e.Country = plan.Country
+	e.Numbers = slices.Clone(plan.EmergencyPlan.Numbers)
+	if e.AreaCode, err = config(ctx, q, KeyAreaCode); err != nil {
+		return e, err
+	}
+	if e.TrunkID, err = config(ctx, q, KeyEmergencyTrunk); err != nil {
+		return e, err
+	}
+	if e.CallerID, err = config(ctx, q, KeyEmergencyCallerID); err != nil {
+		return e, err
+	}
+	rows, err := q.Query(ctx, `SELECT department_id, trunk_id, caller_id FROM department_emergency ORDER BY department_id`)
+	if err != nil {
+		return e, err
+	}
+	defer rows.Close()
+	e.Departments = []DepartmentEmergency{}
+	for rows.Next() {
+		var d DepartmentEmergency
+		var trunk *int64
+		if err := rows.Scan(&d.DepartmentID, &trunk, &d.CallerID); err != nil {
+			return e, err
+		}
+		if trunk != nil {
+			d.TrunkID = idText(*trunk)
+		}
+		e.Departments = append(e.Departments, d)
+	}
+	return e, rows.Err()
+}
+
+// SetServerEmergency saves the server's country, area code, emergency
+// trunk and caller ID.
+func (s *Store) SetServerEmergency(ctx context.Context, tx *store.Tx, country, areaCode, trunkID, callerID string) error {
+	if _, err := numbering.Get(country); err != nil {
+		return ErrCountryUnknown
+	}
+	if areaCode != "" && !reAreaCode.MatchString(areaCode) {
+		return ErrPhoneNumberInvalid
+	}
+	if err := checkE164(callerID); err != nil {
+		return err
+	}
+	if trunkID != "" {
+		id, ok := parseID(trunkID)
+		if !ok {
+			return ErrTrunkNotFound
+		}
+		if _, err := GetTrunk(ctx, tx, id); err != nil {
+			return err
+		}
+		if callerID == "" {
+			return ErrPhoneNumberInvalid
+		}
+	}
+	now := s.now()
+	for k, v := range map[string]string{KeyCountry: country, KeyAreaCode: areaCode, KeyEmergencyTrunk: trunkID, KeyEmergencyCallerID: callerID} {
+		if err := setConfig(ctx, tx, k, v, now); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// SetDepartmentEmergency saves a department's own emergency trunk and
+// caller ID; both empty removes them.
+func (s *Store) SetDepartmentEmergency(ctx context.Context, tx *store.Tx, d DepartmentEmergency) error {
+	if err := checkDepartment(ctx, tx, d.DepartmentID); err != nil {
+		return err
+	}
+	if err := checkE164(d.CallerID); err != nil {
+		return err
+	}
+	if d.TrunkID == "" && d.CallerID == "" {
+		_, err := tx.Exec(ctx, `DELETE FROM department_emergency WHERE department_id = ?`, d.DepartmentID)
+		return err
+	}
+	var trunk *int64
+	if d.TrunkID != "" {
+		id, ok := parseID(d.TrunkID)
+		if !ok {
+			return ErrTrunkNotFound
+		}
+		if _, err := GetTrunk(ctx, tx, id); err != nil {
+			return err
+		}
+		trunk = &id
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO department_emergency (department_id, trunk_id, caller_id, updated_at) VALUES (?, ?, ?, ?)
+		ON CONFLICT (department_id) DO UPDATE SET trunk_id = excluded.trunk_id, caller_id = excluded.caller_id, updated_at = excluded.updated_at`,
+		d.DepartmentID, trunk, d.CallerID, store.TimeValue(s.now()))
+	return err
+}

@@ -1,0 +1,324 @@
+package engine
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+)
+
+// OutboundDial places a call to the outside world: it tries the trunks
+// of a Decision in order. A trunk that is full, not registered, or that
+// fails in a way that means "try elsewhere" (a 5xx answer, 408, no
+// answer from the provider at all) gives way to the next one; a busy or
+// refused call does not, because another provider would reach the same
+// person. The first trunk whose call is answered wins and the call enters
+// Talk.
+//
+// An emergency call skips the call limits and the registration check,
+// and tries the next trunk after any failure, busy and refused included:
+// it tries every trunk the decision lists, and it is never anonymous.
+type OutboundDial struct {
+	d         Decision
+	emergency bool
+	next      int
+	leg       *Leg
+	choice    TrunkChoice
+}
+
+func newOutboundDial(d Decision, emergency bool) *OutboundDial {
+	return &OutboundDial{d: d, emergency: emergency}
+}
+
+// Name returns "outbound_dial".
+func (o *OutboundDial) Name() string { return "outbound_dial" }
+
+// Enter tries the first trunk.
+func (o *OutboundDial) Enter(c *Call) {
+	caller := c.Caller().Channel
+	c.Do("ring caller", func(ctx context.Context, p asterisk.Port) error { return p.Ring(ctx, caller) })
+	o.tryNext(c)
+}
+
+// failover reports whether a failed call may try the next trunk: the
+// provider could not take it (5xx, 408, no response, gone), as opposed to
+// the person being busy or refusing.
+func failover(cause asterisk.Cause, status asterisk.DialStatus) bool {
+	switch status {
+	case asterisk.DialCongestion, asterisk.DialUnavailable:
+		return true
+	case asterisk.DialBusy:
+		return false
+	}
+	switch cause {
+	case asterisk.CauseNoUserResponse, // 408
+		asterisk.CauseDestinationOutOrder, // 502
+		asterisk.CauseCongestion,          // 503
+		asterisk.CauseFailure,             // 500
+		41, 42, 47, 102,                   // temporary failure, switch congestion, resource unavailable, 504
+		asterisk.CauseInterworking, 0:
+		return true
+	}
+	return false
+}
+
+// tryNext dials the next usable trunk, or gives up when none is left.
+func (o *OutboundDial) tryNext(c *Call) {
+	for o.next < len(o.d.Trunks) {
+		choice := o.d.Trunks[o.next]
+		o.next++
+		if choice.Skipped != "" {
+			continue
+		}
+		if reason := c.e.trunkUnusable(c, choice.TrunkID, o.emergency); reason != "" {
+			c.Logger().Info("trunk skipped", "trunk", choice.TrunkID, "reason", reason)
+			c.e.noteTrunkFailure(choice.TrunkID, reason)
+			continue
+		}
+		o.choice = choice
+		leg, err := c.DialTrunk(choice, !o.emergency && o.d.Anonymous)
+		if err != nil {
+			c.e.noteTrunkFailure(choice.TrunkID, "dial_failed")
+			continue
+		}
+		o.leg = leg
+		c.rec.TrunkID = choice.TrunkID
+		if o.d.Anonymous && !o.emergency {
+			c.rec.CallerIDPresented = "anonymous"
+		} else {
+			c.rec.CallerIDPresented = choice.CallerIDE164
+		}
+		c.dirty = true
+		return
+	}
+	outcome := OutcomeTrunksFailed
+	if len(o.d.Trunks) == 0 {
+		outcome = OutcomeNoRoute
+	}
+	if o.emergency {
+		c.Logger().Error("an emergency call found no trunk that took it", "number", o.d.Number)
+	}
+	c.GiveUp(outcome, asterisk.CauseCongestion)
+}
+
+// Event follows the trunk's leg.
+func (o *OutboundDial) Event(c *Call, leg *Leg, ev asterisk.Event) {
+	if leg == c.Caller() {
+		if leg.Gone {
+			c.End(OutcomeCancelled, EndedByCaller, asterisk.CauseNormal)
+		}
+		return
+	}
+	if leg == nil || leg != o.leg {
+		return
+	}
+	if leg.State == LegUp && !leg.Gone {
+		c.Connect(leg)
+		return
+	}
+	if !leg.Gone && leg.DialStatus.Final() && leg.DialStatus != asterisk.DialAnswer {
+		c.Hangup(leg, asterisk.CauseNormal, resultFor(leg))
+	}
+	if !leg.Gone {
+		if leg.State == LegRinging && c.state != CallRinging {
+			c.SetRinging("")
+			c.rec.Segments[c.segment].TrunkID = leg.Trunk
+		}
+		return
+	}
+	// The trunk's leg is gone without an answer.
+	o.leg = nil
+	c.trunk, c.trunkDept = "", ""
+	// An emergency call tries every trunk it has, whatever the last one
+	// answered.
+	if o.emergency || failover(leg.Cause, leg.DialStatus) {
+		c.e.noteTrunkFailure(leg.Trunk, fmt.Sprintf("cause_%d", leg.Cause))
+		o.tryNext(c)
+		return
+	}
+	switch leg.Result {
+	case LegBusy, LegRejected:
+		c.GiveUp(OutcomeBusy, leg.Cause)
+	case LegNoAnswer:
+		c.GiveUp(OutcomeNoAnswer, asterisk.CauseNoAnswer)
+	default:
+		cause := leg.Cause
+		if cause == 0 {
+			cause = asterisk.CauseNormal
+		}
+		c.GiveUp(OutcomeUnavailable, cause)
+	}
+}
+
+// Timer ends the ringing when the outbound ring time is up.
+func (o *OutboundDial) Timer(c *Call, name string) {
+	if name == "outbound" {
+		c.GiveUp(OutcomeNoAnswer, asterisk.CauseNoAnswer)
+	}
+}
+
+// Leave hangs up the trunk's leg unless it was answered.
+func (o *OutboundDial) Leave(c *Call) {
+	if o.leg != nil && !o.leg.Gone && o.leg.State != LegUp {
+		c.Hangup(o.leg, asterisk.CauseNormal, LegCancelled)
+	}
+}
+
+// DialTrunk makes a leg that calls an outside number through a trunk. The
+// caller ID goes in the trunk's format and, for a provider that reads
+// P-Preferred-Identity, in that header too; an anonymous call restricts
+// the presentation, and Asterisk then sends Privacy: id and an anonymous
+// From.
+func (c *Call) DialTrunk(choice TrunkChoice, anonymous bool) (*Leg, error) {
+	c.seq++
+	now := c.e.now()
+	l := &Leg{
+		Channel:   asterisk.ChannelID(fmt.Sprintf("%s-%d", c.ID, c.seq)),
+		Role:      RoleCallee,
+		Trunk:     choice.TrunkID,
+		Number:    choice.Number,
+		State:     LegNew,
+		StartedAt: now,
+	}
+	c.addLeg(l)
+	// chan_pjsip writes From and P-Asserted-Identity from the outgoing
+	// channel's connected line. The dial names no caller channel, which
+	// would copy the caller's own number there, so the connected line
+	// keeps what is set here.
+	shown := asterisk.Party{Number: choice.CallerID}
+	vars := map[string]string{"CONNECTEDLINE(num)": choice.CallerID, "CONNECTEDLINE(name)": ""}
+	pres := "allowed"
+	if anonymous {
+		pres = "prohib"
+		if shown.Number == "" {
+			shown.Number = "anonymous"
+		}
+	}
+	vars["CALLERID(pres)"], vars["CONNECTEDLINE(pres)"] = pres, pres
+	if choice.CallerID == "" {
+		delete(vars, "CONNECTEDLINE(num)")
+	}
+	ctx, cancel := c.e.command()
+	routing, _ := c.e.routing(ctx)
+	cancel()
+	if routing != nil {
+		if t, ok := routing.Trunks[choice.TrunkID]; ok && t.NetworkHeader == "ppi" && !anonymous && choice.CallerID != "" {
+			vars["PJSIP_HEADER(add,P-Preferred-Identity)"] = fmt.Sprintf("<sip:%s@%s>", choice.CallerID, t.Domain)
+		}
+	}
+	c.trunk, c.trunkDept = choice.TrunkID, c.rec.DepartmentID
+	timeout := c.e.cfg.OutboundRingTimeout
+	err := c.Do("originate", func(ctx context.Context, p asterisk.Port) error {
+		_, err := p.Originate(ctx, asterisk.OriginateRequest{
+			ID:        l.Channel,
+			Endpoint:  "PJSIP/" + choice.Number + "@" + TrunkEndpointPrefix + choice.TrunkID,
+			CallerID:  shown,
+			Timeout:   timeout + 5*time.Second,
+			AppArgs:   []string{"leg", c.ID},
+			Variables: vars,
+		})
+		return err
+	})
+	if err != nil {
+		c.trunk, c.trunkDept = "", ""
+		l.Result = LegUnavailable
+		l.gone(now)
+		l.Destroyed = true
+		c.syncLeg(l)
+		return l, err
+	}
+	c.After("outbound", timeout)
+	return l, nil
+}
+
+// trunkUnusable says why a call cannot use a trunk now: its call limit or
+// its department's is reached, or it is not registered. An emergency call
+// ignores both.
+func (e *Engine) trunkUnusable(c *Call, trunkID string, emergency bool) string {
+	if emergency {
+		return ""
+	}
+	ctx, cancel := e.command()
+	routing, err := e.routing(ctx)
+	cancel()
+	if err != nil || routing == nil {
+		return ""
+	}
+	t, ok := routing.Trunks[trunkID]
+	if !ok {
+		return SkipUnknown
+	}
+	if t.CallLimit > 0 && e.trunkCalls(trunkID, "") >= t.CallLimit {
+		return "call_limit"
+	}
+	if limit := t.Departments[c.rec.DepartmentID]; limit > 0 && e.trunkCalls(trunkID, c.rec.DepartmentID) >= limit {
+		return "department_call_limit"
+	}
+	if e.cfg.TrunkDown != nil && e.cfg.TrunkDown(trunkID) {
+		return "not_registered"
+	}
+	return ""
+}
+
+// trunkCalls counts the live calls that use a trunk, of one department
+// when department is not "".
+func (e *Engine) trunkCalls(trunkID, department string) int {
+	n := 0
+	for _, c := range e.order {
+		if !c.ended && c.trunk == trunkID && (department == "" || c.trunkDept == department) {
+			n++
+		}
+	}
+	return n
+}
+
+// TrunkState is what the engine knows of a trunk now.
+type TrunkState struct {
+	// Calls counts the live calls on the trunk.
+	Calls int
+	// LastFailure is why the trunk last could not take a call, with
+	// when; empty when it never failed.
+	LastFailure   string
+	LastFailureAt time.Time
+}
+
+type trunkFailure struct {
+	reason string
+	at     time.Time
+}
+
+func (e *Engine) noteTrunkFailure(trunkID, reason string) {
+	e.trunkFailures[trunkID] = trunkFailure{reason: reason, at: e.now()}
+}
+
+// TrunkStates returns the state of every trunk the engine has seen.
+func (e *Engine) TrunkStates(ctx context.Context) (map[string]TrunkState, error) {
+	out := make(chan map[string]TrunkState, 1)
+	if !e.post(func() {
+		m := map[string]TrunkState{}
+		for _, c := range e.order {
+			if !c.ended && c.trunk != "" {
+				s := m[c.trunk]
+				s.Calls++
+				m[c.trunk] = s
+			}
+		}
+		for id, f := range e.trunkFailures {
+			s := m[id]
+			s.LastFailure, s.LastFailureAt = f.reason, f.at
+			m[id] = s
+		}
+		out <- m
+	}) {
+		return nil, ErrStopped
+	}
+	select {
+	case m := <-out:
+		return m, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-e.done:
+		return nil, ErrStopped
+	}
+}

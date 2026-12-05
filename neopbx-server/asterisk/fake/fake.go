@@ -134,6 +134,10 @@ type channel struct {
 	subs int
 	// localPeer is the other half of a Local channel pair.
 	localPeer *channel
+	// number is the outside number of a channel through a trunk, and
+	// behaviour how its far end answers.
+	number    string
+	behaviour *Behaviour
 }
 
 type bridge struct {

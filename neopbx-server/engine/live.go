@@ -23,11 +23,15 @@ const (
 // CallSnapshot is a live call as the live call list and the event sink
 // see it.
 type CallSnapshot struct {
-	ID         string
-	State      CallState
-	From       Party
-	To         Party
-	AnsweredBy *Party
+	ID           string
+	State        CallState
+	Direction    Direction
+	DepartmentID string
+	TrunkID      string
+	Emergency    bool
+	From         Party
+	To           Party
+	AnsweredBy   *Party
 	// Ringing lists the ids of the devices that ring now.
 	Ringing    []string
 	StartedAt  time.Time

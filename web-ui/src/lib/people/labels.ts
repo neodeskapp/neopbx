@@ -160,17 +160,28 @@ export const PERMISSION_KEY: Readonly<Record<string, string>> = {
 export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	account: 'audit.area_account',
 	auth: 'audit.area_auth',
+	blocked_number: 'audit.area_blocked_number',
+	call: 'audit.area_call',
+	calling: 'audit.area_calling',
 	certificate: 'audit.area_certificate',
 	department: 'audit.area_department',
+	device: 'audit.area_device',
+	did: 'audit.area_did',
+	emergency: 'audit.area_emergency',
+	extension: 'audit.area_extension',
 	impersonation: 'audit.area_impersonation',
+	inbound_rule: 'audit.area_inbound_rule',
 	oidc_provider: 'audit.area_oidc_provider',
+	outbound_rule: 'audit.area_outbound_rule',
 	pbx: 'audit.area_pbx',
 	profile: 'audit.area_profile',
+	refused_range: 'audit.area_refused_range',
 	role: 'audit.area_role',
 	session: 'audit.area_session',
 	settings: 'audit.area_settings',
 	setup: 'audit.area_setup',
 	token: 'audit.area_token',
+	trunk: 'audit.area_trunk',
 	webcaller: 'audit.area_webcaller'
 };
 
@@ -265,14 +276,23 @@ export const PERMISSION_SECTION: Readonly<Record<string, string>> = {
 export const TARGET_KEY: Readonly<Record<string, string>> = {
 	account: 'audit.target_account',
 	asterisk: 'audit.target_asterisk',
+	blocked_number: 'audit.target_blocked_number',
+	call: 'audit.target_call',
 	certificate: 'audit.target_certificate',
 	department: 'audit.target_department',
 	device: 'audit.target_device',
+	did: 'audit.target_did',
+	emergency: 'audit.target_emergency',
+	extension: 'audit.target_extension',
+	inbound_rule: 'audit.target_inbound_rule',
 	oidc_provider: 'audit.target_oidc_provider',
+	outbound_rule: 'audit.target_outbound_rule',
 	passkey: 'audit.target_passkey',
+	refused_range: 'audit.target_refused_range',
 	role: 'audit.target_role',
 	session: 'audit.target_session',
 	settings: 'audit.target_settings',
 	theme: 'audit.target_theme',
-	token: 'audit.target_token'
+	token: 'audit.target_token',
+	trunk: 'audit.target_trunk'
 };

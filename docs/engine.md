@@ -175,8 +175,10 @@ go eng.Run(ctx)
 
 ### The call model
 
-- A **call** starts when a device's channel enters the application with the argument `device`.
-  Calls from trunks (argument `trunk`) end with `no_route` until inbound rules exist.
+- A **call** starts when a device's channel enters the application with the argument `device`,
+  or a trunk's with the argument `trunk`. Calls to and from the outside world follow the routing
+  data (`Config.Routing`), and every destination goes through the registry `Config.Destinations`;
+  [calling.md](calling.md) describes both.
 - Each channel of a call is a **leg**: the caller's leg, and one leg per device the engine dials.
   A leg has a role (caller or callee), a device, a state (new, ringing, up), a dial status, and once
   it is gone a cause and a result.

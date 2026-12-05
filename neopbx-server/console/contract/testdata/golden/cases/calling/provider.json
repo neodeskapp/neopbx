@@ -1,0 +1,159 @@
+{
+ "id": "calling/provider",
+ "request": {
+  "method": "GET",
+  "path": "/api/providers/plusnet-ipfonie-extended"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission trunk.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "country": "DE",
+      "id": "<id>",
+      "product": "IPfonie Extended",
+      "provider": "Plusnet",
+      "sources": [
+       "https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"
+      ],
+      "variants": [
+       {
+        "fields": [
+         {
+          "id": "<id>",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+         },
+         {
+          "id": "<id>",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+         },
+         {
+          "id": "<id>",
+          "label_key": "providers.fields.numbers",
+          "required": true
+         }
+        ],
+        "id": "<id>",
+        "mode": "register",
+        "profile": {
+         "anonymous_from": true,
+         "call_limit": 0,
+         "caller_id_format": "national",
+         "dial_format": "e164",
+         "emergency_numbers": [],
+         "from_format": "national",
+         "inbound_format": "e164",
+         "inbound_header": "",
+         "inbound_source": "request_uri",
+         "network_header": "pai",
+         "notes": [
+          "Keep the postal service address correct in the Plusnet account. Plusnet uses it for emergency calls.",
+          "NAT is allowed. Leave STUN disabled and turn off SIP ALG.",
+          "Leave the SIP proxy field empty in the standard setup.",
+          "Use the assigned number block prefix, including the area code, as the SIP login.",
+          "Each block of 10, 100 or 1000 numbers has its own SIP login and registration."
+         ],
+         "privacy_id": true
+        },
+        "recommended_transport": "",
+        "transports": [
+         "udp"
+        ]
+       }
+      ]
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

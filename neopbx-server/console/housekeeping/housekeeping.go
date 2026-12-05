@@ -10,6 +10,7 @@ package housekeeping
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"regexp"
@@ -34,7 +35,16 @@ type Rule struct {
 	// Keep is how long rows stay, read at every run so a setting can
 	// change it; zero or less keeps every row.
 	Keep func(ctx context.Context) time.Duration
+	// Key is the table's key column, by which rows are deleted in
+	// batches; empty means "id". Rows of other tables that reference a
+	// deleted row go with it through ON DELETE CASCADE.
+	Key string
 }
+
+// BatchSize is how many rows one delete statement removes. Each batch
+// is its own statement, so other writes get a turn between batches
+// (#24): on SQLite all writes share one connection.
+var BatchSize = 500
 
 var plainName = regexp.MustCompile(`^[a-z_][a-z0-9_]*$`)
 
@@ -55,7 +65,10 @@ func New(db *store.DB) *Service {
 // Add registers a rule. It panics on a rule with a name that is not plain,
 // which is a programming error.
 func (s *Service) Add(r Rule) {
-	if !plainName.MatchString(r.Table) || !plainName.MatchString(r.Column) || r.Keep == nil {
+	if r.Key == "" {
+		r.Key = "id"
+	}
+	if !plainName.MatchString(r.Table) || !plainName.MatchString(r.Column) || !plainName.MatchString(r.Key) || r.Keep == nil {
 		panic(fmt.Sprintf("housekeeping: rule %q needs a plain table, a plain column and Keep", r.Name))
 	}
 	s.mu.Lock()
@@ -94,13 +107,34 @@ func (s *Service) RunOnce(ctx context.Context) ([]Result, error) {
 			continue
 		}
 		cutoff := s.now().Add(-keep)
-		res, err := s.db.Exec(ctx, `DELETE FROM `+r.Table+` WHERE `+r.Column+` < ?`, store.TimeValue(cutoff))
+		var deleted int64
+		var err error
+		for {
+			var res sql.Result
+			res, err = s.db.Exec(ctx, `DELETE FROM `+r.Table+` WHERE `+r.Key+` IN (SELECT `+r.Key+` FROM `+r.Table+
+				` WHERE `+r.Column+` < ? LIMIT ?)`, store.TimeValue(cutoff), BatchSize)
+			if err != nil {
+				break
+			}
+			n, _ := res.RowsAffected()
+			deleted += n
+			if n < int64(BatchSize) {
+				break
+			}
+			select {
+			case <-ctx.Done():
+				err = ctx.Err()
+			case <-time.After(5 * time.Millisecond):
+			}
+			if err != nil {
+				break
+			}
+		}
 		if err != nil {
 			errs = append(errs, fmt.Errorf("housekeeping %s: %w", r.Name, err))
 			continue
 		}
-		n, _ := res.RowsAffected()
-		out = append(out, Result{Name: r.Name, Deleted: n})
+		out = append(out, Result{Name: r.Name, Deleted: deleted})
 	}
 	return out, errors.Join(errs...)
 }

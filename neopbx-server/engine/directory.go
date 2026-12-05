@@ -13,7 +13,9 @@ import (
 // does not know.
 var ErrUnknown = errors.New("engine: unknown")
 
-// User is a person with an extension.
+// User is an extension: its number, its name and how its calls go out.
+// A person has at most one; its devices ring together. The ID is the
+// extension's id in the store.
 type User struct {
 	ID        string
 	Extension string
@@ -21,7 +23,27 @@ type User struct {
 	// RingTimeout is how long the user's devices ring before the call
 	// gives up. Zero means the engine's default.
 	RingTimeout time.Duration
+	// DepartmentID scopes the calls of the extension, picks its outbound
+	// rules, trunks and emergency route.
+	DepartmentID string
+	// OutboundCallerID is the number (E.164) the extension's outside calls
+	// present when the trunk may present it.
+	OutboundCallerID string
+	// EmergencyCallerID is the number its emergency calls carry when the
+	// device has none of its own.
+	EmergencyCallerID string
+	// OutboundCalls bars outside calls: "" or "all" allows every call,
+	// "national" only numbers of the server's country, "internal" none.
+	// Emergency calls are never barred.
+	OutboundCalls string
 }
+
+// The outbound call classes of User.OutboundCalls.
+const (
+	OutboundAll      = "all"
+	OutboundNational = "national"
+	OutboundInternal = "internal"
+)
 
 // Device is one phone, web caller or app of a user. Each device is its own
 // PJSIP endpoint named dev-<id> (decision P8).
@@ -29,6 +51,9 @@ type Device struct {
 	ID     string
 	UserID string
 	Name   string
+	// EmergencyCallerID is the number (E.164) this device's emergency
+	// calls carry, for a device at another address than the rest.
+	EmergencyCallerID string
 }
 
 // EndpointPrefix starts the PJSIP endpoint name of every device.
@@ -44,19 +69,21 @@ func (d Device) Endpoint() string { return "PJSIP/" + d.Resource() }
 // DestinationKind says what a number leads to.
 type DestinationKind string
 
-// The kinds of destination. Phase 0 knows users; queues, ring groups, IVR
-// menus, voicemail and the rest are added as new kinds with their own
-// application.
+// The kinds of destination. Phase 1 knows extensions; queues, ring
+// groups, IVR menus, voicemail and the rest are added as new kinds with a
+// Resolver in the Destinations registry.
 const (
-	DestinationUser DestinationKind = "user"
+	DestinationExtension DestinationKind = "extension"
 )
 
 // Destination is what a dialled number leads to.
 type Destination struct {
 	Kind DestinationKind
+	// ID is the id of what the number leads to: the extension's id.
+	ID string
 	// Number is the number as dialled.
 	Number string
-	// User is set for DestinationUser.
+	// User is set for DestinationExtension.
 	User User
 }
 
@@ -109,7 +136,7 @@ func (d *MemoryDirectory) ResolveNumber(_ context.Context, number string) (Desti
 	defer d.mu.Unlock()
 	for _, u := range d.users {
 		if u.Extension == number {
-			return Destination{Kind: DestinationUser, Number: number, User: u}, nil
+			return Destination{Kind: DestinationExtension, ID: u.ID, Number: number, User: u}, nil
 		}
 	}
 	return Destination{}, ErrUnknown
