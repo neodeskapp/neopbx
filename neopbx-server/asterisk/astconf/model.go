@@ -34,8 +34,11 @@ const (
 	// calls when Stasis fails.
 	FailsafeInboundContext = "neopbx-failsafe-inbound"
 	// EmergencyCallerIDVar is the channel variable a device endpoint sets
-	// with the caller ID that its emergency calls carry.
-	EmergencyCallerIDVar = "NEOPBX_EMERGENCY_CALLERID"
+	// with the caller ID that its emergency calls carry. Channel variables
+	// start with NPBX_: names that start with NEOPBX_ are environment
+	// variables of the server, and console/config checks that each one is
+	// a documented setting.
+	EmergencyCallerIDVar = "NPBX_EMERGENCY_CALLERID"
 	// MailboxContext is the context part of every mailbox name
 	// ("<extension>@neopbx").
 	MailboxContext = "neopbx"

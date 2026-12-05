@@ -44,7 +44,7 @@ func TestFailsafeEmergencyNumbersComeFromTheCountries(t *testing.T) {
 	if !strings.Contains(got, "Dial(PJSIP/${EXTEN}@trk-t1)") {
 		t.Error("emergency calls do not go out through the emergency trunk")
 	}
-	if !strings.Contains(got, "Set(NEOPBX_EMERGENCY_CALLERID=+49305550100)") {
+	if !strings.Contains(got, "Set(NPBX_EMERGENCY_CALLERID=+49305550100)") {
 		t.Error("the server's emergency caller ID is not the fallback")
 	}
 }

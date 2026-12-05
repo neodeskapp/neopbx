@@ -280,7 +280,7 @@ func TestRealAsterisk(t *testing.T) {
 	mustContain(t, "endpoint dev-w9c8", c.cli("pjsip show endpoint dev-w9c8"),
 		"webrtc", "media_encryption", "dtls", "neopbx-devices")
 	mustContain(t, "endpoint dev-d1a2", c.cli("pjsip show endpoint dev-d1a2"),
-		"Anna Example", "NEOPBX_EMERGENCY_CALLERID", "+49305550101")
+		"Anna Example", "NPBX_EMERGENCY_CALLERID", "+49305550101")
 	mustContain(t, "auth dev-d1a2", c.cli("pjsip show auth dev-d1a2"), "dev-d1a2")
 	mustContain(t, "ARI users", c.cli("ari show users"), ARIUser)
 	if code := ariCall(t, "GET", ari+"/asterisk/info", cfg.System.ARIPassword); code != 200 {

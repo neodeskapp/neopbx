@@ -111,7 +111,7 @@ When the server is down, no application is connected to ARI. `Stasis` then fails
 - From a device (`neopbx-failsafe-devices`): an emergency number goes to
   `neopbx-failsafe-emergency`, which sets the caller ID, makes it visible, and dials the number as it
   was dialled through the emergency trunk. The caller ID is the device's own emergency caller ID
-  (the endpoint sets it in the channel variable `NEOPBX_EMERGENCY_CALLERID`) or else the server's.
+  (the endpoint sets it in the channel variable `NPBX_EMERGENCY_CALLERID`) or else the server's.
   Every other number is refused with cause 34 (no circuit available).
 - From a trunk (`neopbx-failsafe-inbound`): the call rings the fallback destination, the listed
   devices together and an outside number through a trunk, for the set time. Without a fallback the
