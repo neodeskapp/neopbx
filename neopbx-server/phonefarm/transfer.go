@@ -56,6 +56,7 @@ func (c *Call) refer(ctx context.Context, referTo string) error {
 	req := sip.NewRequest(sip.REFER, target)
 	req.AppendHeader(sip.NewHeader("Refer-To", referTo))
 	req.AppendHeader(sip.NewHeader("Referred-By", "<"+c.p.aor.String()+">"))
+	c.p.bind(req)
 	c.logf("REFER to %s", referTo)
 	res, err := c.dialog().Do(ctx, req)
 	if err != nil {
@@ -207,6 +208,7 @@ func (c *Call) notifyRefer(ctx context.Context, code int, reason string, final b
 	req.AppendHeader(sip.NewHeader("Subscription-State", state))
 	req.AppendHeader(sip.NewHeader("Content-Type", "message/sipfrag;version=2.0"))
 	req.SetBody([]byte("SIP/2.0 " + strconv.Itoa(code) + " " + reason + "\r\n"))
+	c.p.bind(req)
 	if _, err := c.dialog().Do(ctx, req); err != nil {
 		c.logf("NOTIFY of transfer progress failed: %v", err)
 	}
