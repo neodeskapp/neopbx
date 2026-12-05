@@ -87,8 +87,8 @@ func RegisterService(d *kit.Deps, a *authn.Service, svc *backup.Service) {
 	d.Router.Post("/api/backups/{id}/restore", h.restore, run, a.StepUpForSessions)
 }
 
-// notify tells the server's parts of a failed operation: an event on the
-// bus, and the log.
+// notify tells of a failed operation: the log, an event on the bus, and a
+// mail to the owners and system admins when the server sends mail.
 func notify(d *kit.Deps, op backup.Operation) {
 	code := op.ErrorCode
 	if code == "" {
@@ -98,6 +98,7 @@ func notify(d *kit.Deps, op backup.Operation) {
 	if d.Bus != nil {
 		d.Bus.Publish(events.Event{Type: TypeBackupFailed, Data: map[string]string{"trigger": op.Trigger, "backup_id": op.BackupID, "error": code}})
 	}
+	mailFailureLogged(d, op)
 }
 
 func (h *handlers) audit(r *http.Request, action, targetType, targetID string, details map[string]any) {

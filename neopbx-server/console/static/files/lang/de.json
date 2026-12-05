@@ -1440,6 +1440,14 @@
   },
   "server": {
     "mail": {
+      "backup_failed": {
+        "action": "Sicherungen öffnen",
+        "lead_manual": "Eine Sicherung deiner Telefonanlage hat nicht geklappt, oder eine Kopie davon hat ein Ziel nicht erreicht.",
+        "lead_schedule": "Die Sicherung deiner Telefonanlage nach Zeitplan hat nicht geklappt, oder eine Kopie davon hat ein Ziel nicht erreicht.",
+        "reason": "Grund",
+        "subject": "Eine Sicherung hat nicht geklappt",
+        "targets": "Ziele ohne Kopie"
+      },
       "fact_address": "Adresse",
       "fact_browser": "Browser",
       "fact_time": "Wann",

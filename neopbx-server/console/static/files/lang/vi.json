@@ -1440,6 +1440,14 @@
   },
   "server": {
     "mail": {
+      "backup_failed": {
+        "action": "Open the backups",
+        "lead_manual": "A backup of your phone system did not work, or a copy of it did not reach a target.",
+        "lead_schedule": "The scheduled backup of your phone system did not work, or a copy of it did not reach a target.",
+        "reason": "Why",
+        "subject": "A backup did not work",
+        "targets": "Targets without a copy"
+      },
       "fact_address": "Địa chỉ",
       "fact_browser": "Trình duyệt",
       "fact_time": "Thời gian",
