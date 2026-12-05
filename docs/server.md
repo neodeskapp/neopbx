@@ -48,6 +48,8 @@ migration, a setting or an environment variable.
 | `cmd/repotool` | Repository checks: `bump-version`, `check-js`, `i18n-check` |
 | `cmd/devseed` | Fills a marked test database with the sample company Fernhill IT ([test-stack.md](test-stack.md)) |
 | `calling`, `console/routes/calling` | Core calling: extensions, devices, the number space, trunks, DIDs, call rules, the emergency route, the call journal, the engine's directory and the `pbx.Part` ([calling.md](calling.md)) |
+| `schedules`, `console/routes/officehours` | Office hours: schedules, public holiday sets as data, the override and its feature codes ([office-hours.md](office-hours.md)) |
+| `ivr`, `console/routes/ivrmenus` | The digital receptionist: IVR menus, their recordings and the engine application ([ivr.md](ivr.md)) |
 | `numbering` | Number plans per country as data: E.164 conversions, emergency numbers, refused ranges ([calling.md](calling.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.

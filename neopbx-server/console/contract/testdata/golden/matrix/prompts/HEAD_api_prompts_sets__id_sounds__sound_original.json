@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/trunks/HEAD_api_providers.json
- "id": "HEAD /api/providers",
+ "id": "HEAD /api/prompts/sets/{id}/sounds/{sound}/original",
  "request": {
   "method": "HEAD",
-  "path": "/api/providers"
-========
- "id": "HEAD /api/phones/{id}/provisioning/qr",
- "request": {
-  "method": "HEAD",
-  "path": "/api/phones/999999999/provisioning/qr"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_phones__id_provisioning_qr.json
+  "path": "/api/prompts/sets/999999999/sounds/999999999/original"
  },
  "answers": [
   {
@@ -70,10 +63,9 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -85,7 +77,6 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },

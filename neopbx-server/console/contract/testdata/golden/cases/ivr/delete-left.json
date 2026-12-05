@@ -1,5 +1,4 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/ivr/delete-left.json
  "id": "ivr/delete-left",
  "request": {
   "method": "DELETE",
@@ -7,12 +6,6 @@
   "notes": [
    "sent as owner in every role's turn"
   ]
-========
- "id": "HEAD /provisioning/mac/{file}",
- "request": {
-  "method": "HEAD",
-  "path": "/provisioning/mac/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_provisioning_mac__file.json
  },
  "answers": [
   {
