@@ -1,0 +1,155 @@
+# The Asterisk modules NeoPBX builds, ships and loads. One module per line,
+# without ".so". Nothing else is built. docs/asterisk-build.md says why each
+# group is here and what was left out.
+#
+# The build turns exactly these modules on in menuselect and fails if one of
+# them is missing from the result. The tests load each of them and fail if one
+# does not run. The list is installed as share/neopbx/modules.txt so the
+# config writer can generate modules.conf from it.
+
+# SIP: PJSIP and its parts
+res_pjproject
+res_pjsip
+res_pjsip_session
+chan_pjsip
+res_pjsip_sdp_rtp
+res_pjsip_authenticator_digest
+res_pjsip_outbound_authenticator_digest
+res_pjsip_endpoint_identifier_user
+res_pjsip_endpoint_identifier_ip
+res_pjsip_registrar
+res_pjsip_outbound_registration
+res_pjsip_path
+res_pjsip_nat
+res_pjsip_acl
+res_pjsip_transport_websocket
+res_pjsip_caller_id
+res_pjsip_diversion
+res_pjsip_rfc3326
+res_pjsip_header_funcs
+res_pjsip_refer
+res_pjsip_notify
+res_pjsip_dtmf_info
+res_pjsip_empty_info
+res_pjsip_dlg_options
+res_pjsip_messaging
+res_pjsip_t38
+res_pjsip_sips_contact
+res_pjsip_logger
+
+# SIP subscriptions: BLF, presence and message waiting
+res_pjsip_pubsub
+res_pjsip_outbound_publish
+res_pjsip_exten_state
+res_pjsip_dialog_info_body_generator
+res_pjsip_pidf_body_generator
+res_pjsip_xpidf_body_generator
+res_pjsip_pidf_digium_body_supplement
+res_pjsip_pidf_eyebeam_body_supplement
+res_pjsip_mwi
+res_pjsip_mwi_body_generator
+res_mwi_external
+
+# Media: RTP, encryption, NAT helpers, timing
+res_rtp_asterisk
+res_rtp_multicast
+res_srtp
+res_stun_monitor
+res_timing_timerfd
+res_crypto
+
+# HTTP and WebSocket
+res_http_websocket
+res_websocket_client
+
+# ARI and Stasis
+res_stasis
+res_stasis_answer
+res_stasis_device_state
+res_stasis_mailbox
+res_stasis_playback
+res_stasis_recording
+res_stasis_snoop
+app_stasis
+res_ari
+res_ari_model
+res_ari_applications
+res_ari_asterisk
+res_ari_bridges
+res_ari_channels
+res_ari_device_states
+res_ari_endpoints
+res_ari_events
+res_ari_mailboxes
+res_ari_playbacks
+res_ari_recordings
+res_ari_sounds
+
+# Channels for bridges, external media and speech
+chan_bridge_media
+chan_rtp
+chan_audiosocket
+res_audiosocket
+chan_websocket
+
+# Bridging
+bridge_simple
+bridge_softmix
+bridge_native_rtp
+bridge_holding
+
+# Codecs and their SDP attributes
+codec_ulaw
+codec_alaw
+codec_a_mu
+codec_g722
+codec_gsm
+codec_resample
+codec_opus_open_source
+res_format_attr_opus
+res_format_attr_g729
+res_format_attr_h263
+res_format_attr_h264
+res_format_attr_vp8
+
+# File formats
+format_wav
+format_wav_gsm
+format_sln
+format_pcm
+format_gsm
+format_ogg_vorbis
+
+# Music on hold
+res_musiconhold
+
+# Fax
+res_fax
+res_fax_spandsp
+
+# Configuration storage
+res_sorcery_config
+res_sorcery_memory
+res_sorcery_memory_cache
+res_sorcery_astdb
+
+# Dialplan for the generated entry, hints and failsafe
+pbx_config
+app_dial
+app_playback
+app_stack
+app_verbose
+func_callerid
+func_channel
+func_strings
+func_logic
+func_devstate
+func_presencestate
+func_talkdetect
+func_volume
+func_pjsip_aor
+func_pjsip_contact
+func_pjsip_endpoint
+
+# Logging
+res_security_log
