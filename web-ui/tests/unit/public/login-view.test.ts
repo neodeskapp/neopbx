@@ -307,6 +307,32 @@ describe('the mandatory second factor', () => {
 		expect(go).toHaveBeenCalledWith('/settings');
 	});
 
+	test('Back to sign in ends the half-signed-in session, and the next sign-in has a new CSRF token', async () => {
+		server.reply(
+			'GET /api/auth/state',
+			authState({ signed_in: true, must_enrol: true, csrf_token: 'csrf-session' }),
+			authState({ signed_in: true, must_enrol: true, csrf_token: 'csrf-session' }),
+			authState({ csrf_token: 'csrf-after' })
+		);
+		server.reply(
+			'POST /api/me/second-factor/totp',
+			ok({ secret: 'JBSWY3DPEHPK3PXP', otpauth_uri: 'otpauth://totp/x?secret=JBSWY3DPEHPK3PXP' })
+		);
+		server.reply('POST /api/auth/logout', ok());
+		server.reply('POST /api/auth/login', signedIn);
+		render(LoginView, { query: readLoginQuery(''), go: vi.fn() });
+		await waitFor(() => expect(screen.getByText('JBSWY3DPEHPK3PXP')).toBeInTheDocument());
+		await userEvent.click(screen.getByRole('button', { name: 'auth.back_to_sign_in' }));
+		await waitFor(() => expect(field('auth.username')).toBeInTheDocument());
+		const logout = server.sent.filter((s) => s.method === 'POST' && s.url === '/api/auth/logout');
+		expect(logout).toHaveLength(1);
+		expect(logout[0]!.csrf).toBe('csrf-session');
+		await typePassword();
+		await userEvent.keyboard('{Enter}');
+		await waitFor(() => expect(server.posted('POST /api/auth/login')).toHaveLength(1));
+		expect(server.sent.find((s) => s.url === '/api/auth/login')!.csrf).toBe('csrf-after');
+	});
+
 	test('a failed start says so and offers Try again', async () => {
 		server.reply(
 			'GET /api/auth/state',

@@ -101,6 +101,15 @@ export function usePasswordLink(token: string, password: string): Promise<unknow
 	});
 }
 
+/**
+ * POST /api/auth/logout: ends the session a sign-in started while the
+ * required second factor is not set up yet, when the person leaves the
+ * set-up
+ */
+export function endSignIn(): Promise<unknown> {
+	return api(Ok, '/api/auth/logout', { method: 'POST', allowAnonymous: true });
+}
+
 /** POST /api/me/second-factor/totp (TOTPStart) */
 export const TotpStart = v.object({ secret: v.string(), otpauth_uri: v.string() });
 export type TotpStart = v.InferOutput<typeof TotpStart>;

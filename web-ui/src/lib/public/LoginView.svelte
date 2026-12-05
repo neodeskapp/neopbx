@@ -25,6 +25,7 @@
 	import {
 		answerSecondFactor,
 		confirmTotp,
+		endSignIn,
 		getAuthState,
 		signIn,
 		startTotp,
@@ -242,6 +243,29 @@
 		codeInput?.focus();
 	}
 
+	/*
+	 * Leaving the set-up ends the session the sign-in started, so the next
+	 * person at this browser gets the form and not this account's set-up.
+	 * The next sign-in needs a CSRF token that is not bound to it.
+	 */
+	async function leaveEnrol() {
+		if (busy) return;
+		busy = true;
+		try {
+			await endSignIn();
+		} catch {
+			/* Without an answer the session still ends with its idle time */
+		}
+		try {
+			setCsrfToken((await getAuthState()).csrf_token);
+		} catch {
+			/* The sign-in says so if the token is refused */
+		}
+		busy = false;
+		enrolment = null;
+		await backToPassword();
+	}
+
 	async function submitEnrol(e?: SubmitEvent) {
 		e?.preventDefault();
 		if (busy || !enrolment) return;
@@ -414,7 +438,7 @@
 					<Button variant="primary" block onclick={() => void showEnrol()}>{t('errors.try_again')}</Button>
 				{/if}
 				<p class="public-links">
-					<Button variant="link" onclick={() => void backToPassword()}>{t('auth.back_to_sign_in')}</Button>
+					<Button variant="link" onclick={() => void leaveEnrol()}>{t('auth.back_to_sign_in')}</Button>
 				</p>
 			</form>
 		{:else}
