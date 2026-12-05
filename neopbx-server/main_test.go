@@ -75,7 +75,7 @@ func TestMigrateAndItsStatus(t *testing.T) {
 		t.Fatalf("status before: %d %q %q", code, out.String(), errOut.String())
 	}
 	out.Reset()
-	if code := run([]string{"migrate"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "at migration 0001 (1 applied now, sqlite)") {
+	if code := run([]string{"migrate"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "at migration 0002 (2 applied now, sqlite)") {
 		t.Fatalf("migrate: %d %q %q", code, out.String(), errOut.String())
 	}
 	out.Reset()
