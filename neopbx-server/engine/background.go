@@ -1,0 +1,84 @@
+package engine
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+)
+
+// Background runs work outside the engine's loop, so an application can
+// wait for the database or a file without holding up every other call,
+// and then runs done in the loop with work's error. done does not run when
+// the call ended in the meantime. work gets a context that ends when the
+// engine stops or after timeout; it must not touch the call.
+//
+// Voicemail uses it to check a PIN, read a box's messages and save a
+// recording.
+func (c *Call) Background(timeout time.Duration, work func(ctx context.Context) error, done func(c *Call, err error)) {
+	e := c.e
+	parent := e.runCtx
+	go func() {
+		ctx, cancel := context.WithTimeout(parent, timeout)
+		err := work(ctx)
+		cancel()
+		e.post(func() {
+			if c.ended {
+				return
+			}
+			done(c, err)
+			if !c.ended && c.dirty {
+				c.save()
+			}
+		})
+	}()
+}
+
+// DialAs places the call to number as extension from dials it from dev:
+// Decide with the extension's barring, block lists, refused ranges and
+// outbound rules, then the destination or the trunks, as for a number
+// dialled on a phone. The current application leaves when the call moves
+// on. Voicemail calls a message's caller back with it.
+func (c *Call) DialAs(dev Device, from Extension, number string) {
+	if c.ended {
+		return
+	}
+	c.e.routeNumber(c, dev, from, number, false)
+}
+
+// StartSegment opens a segment of the call record of kind for an
+// extension ("voicemail" for the box of extensionID), closing the one
+// that is open.
+func (c *Call) StartSegment(kind, extensionID string) {
+	c.openSegment(kind, extensionID, "")
+	c.dirty = true
+}
+
+// EndSegment closes the open segment with result.
+func (c *Call) EndSegment(result string) {
+	c.closeSegment(result)
+	c.dirty = true
+}
+
+// LeaveBridge takes a leg out of the call's bridge, so an application can
+// play to it and record it alone: voicemail after a blind transfer, whose
+// waiting party sits in the bridge with music on hold. A leg that is in no
+// bridge is left as it is.
+func (c *Call) LeaveBridge(l *Leg) error {
+	if l == nil || l.bridge == "" || l.Gone {
+		return nil
+	}
+	bridge, ch := l.bridge, l.Channel
+	err := c.Do("remove from bridge", func(ctx context.Context, p asterisk.Port) error {
+		if err := p.StopBridgeMOH(ctx, bridge); err != nil && !errors.Is(err, asterisk.ErrNotFound) && !errors.Is(err, asterisk.ErrInvalidState) {
+			c.Logger().Debug("bridge music did not stop", "err", err)
+		}
+		return p.RemoveFromBridge(ctx, bridge, ch)
+	})
+	if err == nil || errors.Is(err, asterisk.ErrNotFound) || errors.Is(err, asterisk.ErrInvalidState) {
+		l.bridge = ""
+		return nil
+	}
+	return err
+}

@@ -1,0 +1,713 @@
+package voicemail
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
+)
+
+// The keys of the dial-in menu.
+const (
+	keyNew       = "1"
+	keySaved     = "2"
+	keyGreetings = "3"
+	keySettings  = "4"
+	keyBack      = "*"
+
+	keyRepeat   = "1"
+	keyCallBack = "2"
+	keyNext     = "6"
+	keyDelete   = "7"
+	keyForward  = "8"
+	keySave     = "9"
+
+	keyGreetUnavailable = "1"
+	keyGreetBusy        = "2"
+	keyGreetName        = "3"
+	keyGreetTemporary   = "4"
+	keyTemporaryOff     = "5"
+
+	keyChangePIN = "1"
+)
+
+// The times of the menu.
+const (
+	menuWait      = 8 * time.Second
+	entryWait     = 10 * time.Second
+	maxLogins     = 3
+	maxSilences   = 3
+	greetingLimit = 2 * time.Minute
+	greetingQuiet = 5 * time.Second
+)
+
+// menu is the dial-in menu: the caller logs in to a box with its number
+// and PIN (or from the extension's own phone without the PIN, when the
+// box allows it), hears how many messages wait, listens to them, saves,
+// deletes and forwards them, calls a caller back, records greetings and
+// changes the PIN.
+type menu struct {
+	voice
+	s    *Service
+	dept int64
+	own  bool
+
+	snap     *snapshot
+	box      Box
+	logins   int
+	silences int
+	// The caller's own extension, when they call from a device.
+	callerExt  int64
+	callerDev  engine.Device
+	list       []Message
+	idx        int
+	newPIN     string
+	rec        string
+	n          int
+	greetKind  string
+	recording  bool
+	plan       *numbering.Plan
+	loggedInAt time.Time
+}
+
+func (s *Service) menu(dept int64, own bool) engine.Application {
+	return &menu{s: s, dept: dept, own: own}
+}
+
+func (m *menu) Name() string { return "voicemail_menu" }
+
+func (m *menu) Enter(c *engine.Call) {
+	m.snap = m.s.current()
+	if m.snap == nil {
+		c.End(engine.OutcomeFailed, engine.EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	if err := c.LeaveBridge(c.Caller()); err != nil {
+		c.Logger().Warn("voicemail could not take the caller out of the bridge", "err", err)
+	}
+	if err := c.Answer(); err != nil {
+		c.End(engine.OutcomeFailed, engine.EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	rec := c.Record()
+	if id, ok := parseID(rec.From.ExtensionID); ok {
+		m.callerExt = id
+		m.callerDev = c.Caller().Device
+	}
+	if m.dept == 0 {
+		dept, _ := parseID(rec.DepartmentID)
+		m.dept = dept
+	}
+	m.player = m.s.player(m.snap, Box{DepartmentID: m.dept})
+	m.player.Location = m.snap.zone(m.dept)
+	c.StartSegment(SegmentKind, "")
+	if m.own && m.callerExt != 0 {
+		if b, ok := m.snap.extensionBox(m.callerExt); ok && b.Enabled {
+			m.pick(c, b)
+			if b.SkipPINOwnDevice {
+				m.loggedIn(c)
+				return
+			}
+			m.askPIN(c)
+			return
+		}
+	}
+	m.askBox(c)
+}
+
+// pick sets the box the caller logs in to; prompts follow its language.
+func (m *menu) pick(c *engine.Call, b Box) {
+	m.box = b
+	m.player = m.s.player(m.snap, b)
+	m.player.Location = m.snap.zone(b.DepartmentID)
+}
+
+func (m *menu) end(c *engine.Call, parts ...any) {
+	m.say(c, func(c *engine.Call) { c.End(OutcomeVoicemail, engine.EndedBySystem, asterisk.CauseNormal) }, append(parts, say("general.goodbye"))...)
+}
+
+func (m *menu) askBox(c *engine.Call) {
+	m.box = Box{}
+	m.ask(c, 8, true, entryWait, func(c *engine.Call, digits string) {
+		if digits == "" {
+			m.silence(c, m.askBox)
+			return
+		}
+		b, ok := m.snap.boxByNumber(digits)
+		if ok && b.Enabled && m.inScope(b) {
+			m.pick(c, b)
+		} else {
+			// Ask for the PIN all the same, so a caller cannot find out
+			// which numbers have a box.
+			m.box = Box{}
+		}
+		m.askPIN(c)
+	}, say("voicemail.enter_mailbox"))
+}
+
+// inScope reports whether a caller of this menu may log in to the box: in
+// multi-company mode only boxes of the menu's department.
+func (m *menu) inScope(b Box) bool {
+	return !m.snap.multiCompany || m.dept == 0 || b.DepartmentID == m.dept
+}
+
+// silence counts a menu that got no key; after a few the call ends.
+func (m *menu) silence(c *engine.Call, again func(c *engine.Call)) {
+	m.silences++
+	if m.silences >= maxSilences {
+		m.end(c)
+		return
+	}
+	again(c)
+}
+
+func (m *menu) askPIN(c *engine.Call) {
+	m.ask(c, MaxPINLength, true, entryWait, func(c *engine.Call, pin string) {
+		boxID := m.box.ID
+		var res pinResult
+		m.s.background(c, 5*time.Second, func(ctx context.Context) error {
+			var err error
+			res, err = m.s.checkPIN(ctx, boxID, pin)
+			return err
+		}, func(c *engine.Call, err error) {
+			switch {
+			case err != nil:
+				c.Logger().Warn("voicemail could not check the PIN", "err", err)
+				m.end(c, say("error.technical"))
+			case res == pinLocked:
+				m.end(c, say("voicemail.locked"))
+			case res == pinOK:
+				m.loggedIn(c)
+			default:
+				m.logins++
+				if m.logins >= maxLogins {
+					m.say(c, func(c *engine.Call) { c.End(OutcomeVoicemail, engine.EndedBySystem, asterisk.CauseNormal) }, say("general.too_many_attempts"))
+					return
+				}
+				next := m.askBox
+				if m.own && m.box.ID != 0 && m.box.ExtensionID != nil && *m.box.ExtensionID == m.callerExt {
+					next = m.askPIN
+				}
+				m.say(c, next, say("voicemail.wrong_pin"))
+			}
+		})
+	}, say("voicemail.enter_pin"))
+}
+
+func (m *menu) loggedIn(c *engine.Call) {
+	m.silences = 0
+	m.loggedInAt = c.Now()
+	boxID := m.box.ID
+	var fresh, heard int
+	var plan *numbering.Plan
+	db := m.s.o.DB
+	m.s.background(c, 5*time.Second, func(ctx context.Context) error {
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM voicemail_messages WHERE box_id = ? AND heard_at IS NULL`, boxID).Scan(&fresh); err != nil {
+			return err
+		}
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM voicemail_messages WHERE box_id = ? AND heard_at IS NOT NULL`, boxID).Scan(&heard); err != nil {
+			return err
+		}
+		p, err := calling.Plan(ctx, db)
+		if err == nil {
+			plan = p
+		}
+		return nil
+	}, func(c *engine.Call, err error) {
+		if err != nil {
+			c.Logger().Warn("voicemail could not count the messages", "err", err)
+		}
+		m.plan = plan
+		var parts []any
+		if fresh == 0 {
+			parts = append(parts, say("voicemail.no_new_messages"))
+		} else {
+			parts = append(parts, sayWith("voicemail.new_messages", map[string]prompts.Value{"count": prompts.Number(int64(fresh))}))
+		}
+		if heard > 0 {
+			parts = append(parts, sayWith("voicemail.saved_messages", map[string]prompts.Value{"count": prompts.Number(int64(heard))}))
+		}
+		m.mainMenu(c, parts...)
+	})
+}
+
+func (m *menu) mainMenu(c *engine.Call, before ...any) {
+	parts := append(before, sayWith("voicemail.main_menu", map[string]prompts.Value{
+		"key_new": key(keyNew), "key_saved": key(keySaved), "key_greetings": key(keyGreetings), "key_settings": key(keySettings)}))
+	m.ask(c, 1, false, menuWait, func(c *engine.Call, k string) {
+		switch k {
+		case keyNew:
+			m.silences = 0
+			m.listMessages(c, "new")
+		case keySaved:
+			m.silences = 0
+			m.listMessages(c, "heard")
+		case keyGreetings:
+			m.silences = 0
+			m.greetingsMenu(c)
+		case keySettings:
+			m.silences = 0
+			m.settingsMenu(c)
+		case "":
+			m.silence(c, func(c *engine.Call) { m.mainMenu(c) })
+		default:
+			m.mainMenu(c, say("general.invalid_choice"))
+		}
+	}, parts...)
+}
+
+func (m *menu) listMessages(c *engine.Call, which string) {
+	boxID := m.box.ID
+	var list []Message
+	db := m.s.o.DB
+	m.s.background(c, 5*time.Second, func(ctx context.Context) error {
+		var err error
+		list, _, err = ListMessages(ctx, db, boxID, MessageFilter{Heard: which, Oldest: which == "new"}, 200, 0)
+		return err
+	}, func(c *engine.Call, err error) {
+		if err != nil {
+			c.Logger().Warn("voicemail could not list the messages", "err", err)
+			m.end(c, say("error.technical"))
+			return
+		}
+		m.list, m.idx = list, 0
+		if len(list) == 0 {
+			if which == "new" {
+				m.mainMenu(c, say("voicemail.no_new_messages"))
+			} else {
+				m.mainMenu(c, say("voicemail.no_more_messages"))
+			}
+			return
+		}
+		m.playMessage(c, true)
+	})
+}
+
+// callBackAllowed reports whether the menu offers to call the message's
+// caller back: the setting is on, the caller left a number, and the call
+// has an extension whose rights the call back takes.
+func (m *menu) callBackAllowed(msg Message) bool {
+	return m.snap.settings.Callback && msg.CallerNumber != "" && m.rightsExtension() != 0
+}
+
+// rightsExtension is the extension a call back is placed as: the caller's
+// own, else the box's.
+func (m *menu) rightsExtension() int64 {
+	if m.callerExt != 0 {
+		return m.callerExt
+	}
+	if m.box.ExtensionID != nil {
+		return *m.box.ExtensionID
+	}
+	return 0
+}
+
+// spoken is a caller's number as the menu says it: national for numbers of
+// the server's country.
+func (m *menu) spoken(number string) string {
+	if m.plan != nil && numbering.ValidE164(number) {
+		return m.plan.Format(number, numbering.FormatNational)
+	}
+	return number
+}
+
+func (m *menu) playMessage(c *engine.Call, envelope bool) {
+	msg := m.list[m.idx]
+	var parts []any
+	if envelope {
+		if m.idx == len(m.list)-1 && len(m.list) > 1 {
+			parts = append(parts, say("voicemail.last_message"))
+		} else {
+			parts = append(parts, sayWith("voicemail.message_number", map[string]prompts.Value{"number": prompts.Number(int64(m.idx + 1))}))
+		}
+		if m.box.PlayReceivedAt {
+			at := msg.ReceivedAt.Time
+			parts = append(parts, sayWith("voicemail.envelope_received", map[string]prompts.Value{"date": prompts.Date(at), "time": prompts.Time(at)}))
+		}
+		if m.box.PlayCallerID {
+			if msg.CallerNumber == "" {
+				parts = append(parts, say("voicemail.envelope_from_unknown"))
+			} else {
+				parts = append(parts, sayWith("voicemail.envelope_from", map[string]prompts.Value{"number": prompts.Phone(m.spoken(msg.CallerNumber))}))
+			}
+		}
+		parts = append(parts, clip(m.s.soundRef(msg.file)))
+		if !msg.Heard {
+			m.markHeard(c, msg)
+		}
+	}
+	parts = append(parts, sayWith("voicemail.message_menu", map[string]prompts.Value{
+		"key_repeat": key(keyRepeat), "key_delete": key(keyDelete), "key_save": key(keySave), "key_next": key(keyNext)}),
+		sayWith("voicemail.forward_option", map[string]prompts.Value{"key": key(keyForward)}))
+	if m.callBackAllowed(msg) {
+		parts = append(parts, sayWith("voicemail.callback_option", map[string]prompts.Value{"key": key(keyCallBack)}))
+	}
+	parts = append(parts, sayWith("voicemail.back_to_menu", map[string]prompts.Value{"key": key(keyBack)}))
+	m.ask(c, 1, false, menuWait, m.messageKey, parts...)
+}
+
+func (m *menu) messageKey(c *engine.Call, k string) {
+	msg := m.list[m.idx]
+	switch k {
+	case keyRepeat:
+		m.silences = 0
+		m.playMessage(c, true)
+	case keyNext:
+		m.silences = 0
+		m.next(c)
+	case keySave:
+		m.silences = 0
+		m.say(c, m.next, say("voicemail.message_saved"))
+	case keyDelete:
+		m.silences = 0
+		m.deleteMessage(c, msg)
+	case keyForward:
+		m.silences = 0
+		m.forward(c, msg)
+	case keyCallBack:
+		if m.callBackAllowed(msg) {
+			m.callBack(c, msg)
+			return
+		}
+		m.playMessage(c, false)
+	case keyBack:
+		m.silences = 0
+		m.mainMenu(c)
+	case "":
+		m.silence(c, func(c *engine.Call) { m.playMessage(c, false) })
+	default:
+		m.say(c, func(c *engine.Call) { m.playMessage(c, false) }, say("general.invalid_choice"))
+	}
+}
+
+func (m *menu) next(c *engine.Call) {
+	m.idx++
+	if m.idx >= len(m.list) {
+		m.mainMenu(c, say("voicemail.no_more_messages"))
+		return
+	}
+	m.playMessage(c, true)
+}
+
+func (m *menu) markHeard(c *engine.Call, msg Message) {
+	box := m.box
+	m.list[m.idx].Heard = true
+	m.s.background(c, 5*time.Second, func(ctx context.Context) error {
+		return m.s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+			if err := setHeard(ctx, tx, msg.ID, true, 0, m.s.Now()); err != nil {
+				return err
+			}
+			return m.s.writeAudit(ctx, tx, "voicemail.message_updated", box, map[string]any{"message_id": idText(msg.ID), "heard": true, "by": "phone"})
+		})
+	}, func(c *engine.Call, err error) {
+		if err != nil {
+			c.Logger().Warn("voicemail could not mark a message heard", "err", err)
+			return
+		}
+		m.s.Changed()
+	})
+}
+
+func (m *menu) deleteMessage(c *engine.Call, msg Message) {
+	box := m.box
+	var file string
+	m.s.background(c, 5*time.Second, func(ctx context.Context) error {
+		return m.s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+			var err error
+			if file, err = deleteMessage(ctx, tx, msg.ID); err != nil {
+				return err
+			}
+			return m.s.writeAudit(ctx, tx, "voicemail.message_deleted", box, map[string]any{"message_id": idText(msg.ID), "by": "phone"})
+		})
+	}, func(c *engine.Call, err error) {
+		if err != nil && !errors.Is(err, ErrMessageNotFound) {
+			c.Logger().Warn("voicemail could not delete a message", "err", err)
+			m.say(c, func(c *engine.Call) { m.playMessage(c, false) }, say("error.technical"))
+			return
+		}
+		m.s.RemoveFiles(file)
+		m.list = append(m.list[:m.idx], m.list[m.idx+1:]...)
+		m.idx--
+		m.say(c, m.next, say("voicemail.message_deleted"))
+	})
+}
+
+func (m *menu) forward(c *engine.Call, msg Message) {
+	m.ask(c, 8, true, entryWait, func(c *engine.Call, digits string) {
+		to, ok := m.snap.boxByNumber(digits)
+		if !ok || !to.Enabled || to.ID == m.box.ID || !m.inScope(to) {
+			m.say(c, func(c *engine.Call) { m.playMessage(c, false) }, say("general.invalid_choice"))
+			return
+		}
+		from := m.box
+		var file string
+		m.s.background(c, 10*time.Second, func(ctx context.Context) error {
+			return m.s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+				copied, f, err := m.s.CopyMessage(ctx, tx, msg, to, m.s.Now())
+				file = f
+				if err != nil {
+					return err
+				}
+				return m.s.writeAudit(ctx, tx, "voicemail.message_forwarded", from, map[string]any{"message_id": idText(msg.ID),
+					"to_box_id": idText(to.ID), "copy_id": idText(copied.ID), "by": "phone"})
+			})
+		}, func(c *engine.Call, err error) {
+			if err != nil {
+				if file != "" {
+					m.s.removeFile(file)
+				}
+				c.Logger().Warn("voicemail could not forward a message", "err", err)
+				what := "error.technical"
+				if errors.Is(err, ErrBoxFull) {
+					what = "voicemail.mailbox_full"
+				}
+				m.say(c, func(c *engine.Call) { m.playMessage(c, false) }, say(what))
+				return
+			}
+			m.s.Changed()
+			m.say(c, func(c *engine.Call) { m.playMessage(c, false) }, say("voicemail.message_forwarded"))
+		})
+	}, say("voicemail.forward_enter_box"))
+}
+
+// callBack places a call to the message's caller as the menu's extension
+// would dial it: its barring, the block lists and its outbound rules.
+func (m *menu) callBack(c *engine.Call, msg Message) {
+	extID := m.rightsExtension()
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	u, err := c.Directory().Extension(ctx, idText(extID))
+	cancel()
+	if err != nil {
+		m.say(c, func(c *engine.Call) { m.playMessage(c, false) }, say("error.call_failed"))
+		return
+	}
+	dev := m.callerDev
+	if dev.ID == "" {
+		dev = engine.Device{ExtensionID: u.ID}
+	}
+	m.stop(c)
+	c.EndSegment("call_back")
+	c.DialAs(dev, u, msg.CallerNumber)
+}
+
+func (m *menu) greetingsMenu(c *engine.Call, before ...any) {
+	parts := append(before, sayWith("voicemail.greetings_menu", map[string]prompts.Value{
+		"key_unavailable": key(keyGreetUnavailable), "key_busy": key(keyGreetBusy), "key_name": key(keyGreetName)}),
+		sayWith("voicemail.temporary_option", map[string]prompts.Value{"key": key(keyGreetTemporary)}))
+	if m.box.TemporaryGreeting {
+		parts = append(parts, sayWith("voicemail.temporary_off_option", map[string]prompts.Value{"key": key(keyTemporaryOff)}))
+	}
+	parts = append(parts, sayWith("voicemail.back_to_menu", map[string]prompts.Value{"key": key(keyBack)}))
+	m.ask(c, 1, false, menuWait, func(c *engine.Call, k string) {
+		kinds := map[string]string{keyGreetUnavailable: GreetingUnavailable, keyGreetBusy: GreetingBusy, keyGreetName: GreetingName, keyGreetTemporary: GreetingTemporary}
+		switch {
+		case kinds[k] != "":
+			m.silences = 0
+			m.greetKind = kinds[k]
+			m.say(c, m.recordGreeting, say("voicemail.record_after_tone"), say("tone.beep"))
+		case k == keyTemporaryOff && m.box.TemporaryGreeting:
+			m.silences = 0
+			m.temporaryOff(c)
+		case k == keyBack:
+			m.silences = 0
+			m.mainMenu(c)
+		case k == "":
+			m.silence(c, func(c *engine.Call) { m.greetingsMenu(c) })
+		default:
+			m.greetingsMenu(c, say("general.invalid_choice"))
+		}
+	}, parts...)
+}
+
+func (m *menu) recordGreeting(c *engine.Call) {
+	m.n++
+	m.rec = fmt.Sprintf("neopbx-vmg-%s-%d", c.ID, m.n)
+	err := c.StartRecording(c.Caller(), asterisk.RecordRequest{Name: m.rec, Format: RecordFormat, IfExists: "overwrite",
+		TerminateOn: "#", MaxDuration: greetingLimit, MaxSilence: greetingQuiet})
+	if err != nil {
+		c.Logger().Warn("voicemail could not record a greeting", "err", err)
+		m.greetingsMenu(c, say("error.technical"))
+		return
+	}
+	m.recording = true
+}
+
+func (m *menu) greetingRecorded(c *engine.Call) {
+	m.recording = false
+	box, kind, name := m.box, m.greetKind, m.rec
+	m.s.background(c, m.s.o.FetchTimeout+10*time.Second, func(ctx context.Context) error {
+		return m.s.saveGreetingRecording(ctx, box, kind, name, 0)
+	}, func(c *engine.Call, err error) {
+		if err != nil {
+			c.Logger().Warn("voicemail could not save a greeting", "err", err)
+			m.greetingsMenu(c, say("error.technical"))
+			return
+		}
+		if kind == GreetingTemporary {
+			m.box.TemporaryGreeting = true
+		}
+		m.greetingsMenu(c, say("voicemail.greeting_saved"))
+	})
+}
+
+func (m *menu) temporaryOff(c *engine.Call) {
+	box := m.box
+	m.s.background(c, 5*time.Second, func(ctx context.Context) error {
+		return m.s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+			if _, err := tx.Exec(ctx, `UPDATE voicemail_boxes SET temporary_greeting = 0, updated_at = ? WHERE id = ?`, store.TimeValue(m.s.Now()), box.ID); err != nil {
+				return err
+			}
+			return m.s.writeAudit(ctx, tx, "voicemail.box_updated", box, map[string]any{"temporary_greeting": false, "by": "phone"})
+		})
+	}, func(c *engine.Call, err error) {
+		if err != nil {
+			m.greetingsMenu(c, say("error.technical"))
+			return
+		}
+		m.box.TemporaryGreeting = false
+		m.s.Changed()
+		m.greetingsMenu(c, say("general.disabled"))
+	})
+}
+
+func (m *menu) settingsMenu(c *engine.Call, before ...any) {
+	parts := append(before, sayWith("voicemail.settings_menu", map[string]prompts.Value{"key_pin": key(keyChangePIN)}),
+		sayWith("voicemail.back_to_menu", map[string]prompts.Value{"key": key(keyBack)}))
+	m.ask(c, 1, false, menuWait, func(c *engine.Call, k string) {
+		switch k {
+		case keyChangePIN:
+			m.silences = 0
+			m.askNewPIN(c)
+		case keyBack:
+			m.silences = 0
+			m.mainMenu(c)
+		case "":
+			m.silence(c, func(c *engine.Call) { m.settingsMenu(c) })
+		default:
+			m.settingsMenu(c, say("general.invalid_choice"))
+		}
+	}, parts...)
+}
+
+func (m *menu) askNewPIN(c *engine.Call) {
+	m.ask(c, MaxPINLength, true, entryWait, func(c *engine.Call, pin string) {
+		if err := CheckPIN(pin, m.snap.settings.PINMinLength, m.box.Number); err != nil {
+			m.settingsMenu(c, say("voicemail.pin_too_simple"))
+			return
+		}
+		m.newPIN = pin
+		m.ask(c, MaxPINLength, true, entryWait, func(c *engine.Call, again string) {
+			pin := m.newPIN
+			m.newPIN = ""
+			if again != pin {
+				m.settingsMenu(c, say("voicemail.pin_mismatch"))
+				return
+			}
+			box := m.box
+			m.s.background(c, 5*time.Second, func(ctx context.Context) error {
+				hash, err := m.s.pins.Hash(pin)
+				if err != nil {
+					return err
+				}
+				return m.s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+					if err := setPIN(ctx, tx, box.ID, hash, m.s.Now()); err != nil {
+						return err
+					}
+					return m.s.writeAudit(ctx, tx, "voicemail.pin_changed", box, map[string]any{"by": "phone"})
+				})
+			}, func(c *engine.Call, err error) {
+				if err != nil {
+					m.settingsMenu(c, say("error.technical"))
+					return
+				}
+				m.mainMenu(c, say("voicemail.pin_changed"))
+			})
+		}, say("voicemail.repeat_pin"))
+	}, say("voicemail.new_pin"))
+}
+
+func (m *menu) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
+	if leg != nil && leg == c.Caller() && leg.Gone {
+		// The caller hung up: voicemail took the call.
+		c.End(OutcomeVoicemail, engine.EndedByCaller, asterisk.CauseNormal)
+		return
+	}
+	switch e := ev.(type) {
+	case asterisk.RecordingFinished:
+		if m.recording && e.Recording.Name == m.rec {
+			m.greetingRecorded(c)
+		}
+		return
+	case asterisk.RecordingFailed:
+		if m.recording && e.Recording.Name == m.rec {
+			m.recording = false
+			m.greetingsMenu(c, say("error.technical"))
+		}
+		return
+	}
+	m.event(c, leg, ev)
+}
+
+func (m *menu) Timer(c *engine.Call, name string) { m.timer(c, name) }
+
+func (m *menu) Leave(c *engine.Call) {
+	m.stop(c)
+	if m.recording {
+		m.recording = false
+		name := m.rec
+		_ = c.Do("cancel recording", func(ctx context.Context, p asterisk.Port) error { return p.CancelRecording(ctx, name) })
+	}
+}
+
+// The results of a PIN check.
+type pinResult int
+
+const (
+	pinWrong pinResult = iota
+	pinOK
+	pinLocked
+)
+
+// checkPIN checks a PIN for a box and counts a wrong one; boxID 0 is a box
+// that does not exist, which is always wrong. A locked box is locked
+// whatever was entered. The PIN never reaches a log.
+func (s *Service) checkPIN(ctx context.Context, boxID int64, pin string) (pinResult, error) {
+	if boxID == 0 {
+		s.pins.Match(pinPrefix+"AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", pin)
+		return pinWrong, nil
+	}
+	set, err := LoadSettings(ctx, s.o.DB)
+	if err != nil {
+		return pinWrong, err
+	}
+	st, err := readPIN(ctx, s.o.DB, boxID)
+	if err != nil {
+		return pinWrong, err
+	}
+	now := s.o.Now()
+	if !st.locked.IsZero() && now.Before(st.locked) {
+		return pinLocked, nil
+	}
+	if st.hash != "" && s.pins.Match(st.hash, pin) {
+		return pinOK, pinPassed(ctx, s.o.DB, boxID)
+	}
+	locked, err := pinFailed(ctx, s.o.DB, boxID, set.PINMaxFailures, time.Duration(set.PINLockoutSeconds)*time.Second, now)
+	if err != nil {
+		return pinWrong, err
+	}
+	if locked {
+		b, err := GetBox(ctx, s.o.DB, boxID)
+		if err == nil {
+			_ = s.writeAudit(ctx, s.o.DB, "voicemail.box_locked", b, map[string]any{"failures": set.PINMaxFailures})
+		}
+		return pinLocked, nil
+	}
+	return pinWrong, nil
+}
