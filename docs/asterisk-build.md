@@ -126,8 +126,9 @@ the bundled OpenSSL looks for its default store under `/usr/lib/ssl`, which a sl
   `asterisk.conf`. Keep `verbose` below 3, or the health check's console connections show up every
   ten seconds.
 - Health check: `core waitfullybooted` over the control socket.
-- Exposed ports: 5060 UDP and TCP, 5061 TCP, 8088 TCP, 10000 to 10999 UDP. NeoPBX sets the real
-  ones in the configuration. ARI and Asterisk's HTTP server stay on 127.0.0.1 in production (P8).
+- Exposed ports: 5060 UDP and TCP, 5061 TCP, 10000 to 10999 UDP. NeoPBX sets the real ones in the
+  configuration. Asterisk's HTTP server (ARI) is not exposed: the config writer binds it to the
+  loopback address, and the server reaches it from the same network namespace (P8, P20).
 
 `docker/asterisk/test/smoke.sh [image]` checks the image: it refuses to start without
 configuration, becomes healthy with the test configuration, runs as a user other than root, passes

@@ -112,3 +112,113 @@ func TestTLSTransportSpeaksTLS12AndVerifiesServers(t *testing.T) {
 		})
 	}
 }
+
+// fieldErrors returns the fields Validate complains about.
+func fieldErrors(t *testing.T, cfg Config) map[string]string {
+	t.Helper()
+	out := map[string]string{}
+	err := Validate(cfg)
+	if err == nil {
+		return out
+	}
+	ve, ok := err.(ValidationError)
+	if !ok {
+		t.Fatalf("got %v, want a ValidationError", err)
+	}
+	for _, e := range ve {
+		out[e.Field] = e.Problem
+	}
+	return out
+}
+
+// TestHTTPServerStaysOnLoopback checks #62: ARI's HTTP server binds to a
+// loopback address, or to a private one only when that is asked for.
+func TestHTTPServerStaysOnLoopback(t *testing.T) {
+	for _, tc := range []struct {
+		addr    string
+		private bool
+		ok      bool
+	}{
+		{"127.0.0.1", false, true},
+		{"127.0.0.2", false, true},
+		{"::1", false, true},
+		{"0.0.0.0", false, false},
+		{"::", false, false},
+		{"203.0.113.10", false, false},
+		{"192.168.1.10", false, false},
+		{"::ffff:127.0.0.1", false, true},
+		{"192.168.1.10", true, true},
+		{"10.0.0.5", true, true},
+		{"fd00::5", true, true},
+		{"0.0.0.0", true, false},
+		{"::", true, false},
+		{"203.0.113.10", true, false},
+		{"169.254.1.1", true, false},
+	} {
+		cfg := sampleConfig()
+		cfg.System.HTTP.Address = tc.addr
+		cfg.System.HTTP.AllowPrivateAddress = tc.private
+		_, refused := fieldErrors(t, cfg)["system.http.address"]
+		if refused == tc.ok {
+			t.Errorf("address %s, private allowed %v: refused %v", tc.addr, tc.private, refused)
+		}
+	}
+}
+
+// TestTrunkSourcesNameOneProvider checks #63: a trunk's host and match
+// entries cannot cover the loopback address the web callers come from,
+// catch-all or very wide networks, or addresses no provider sends from.
+func TestTrunkSourcesNameOneProvider(t *testing.T) {
+	refused := []string{
+		"127.0.0.1", "127.0.0.0/8", "127.1.2.3", "::1", "0.0.0.0", "::", "0.0.0.0/0", "::/0",
+		"10.0.0.0/8", "198.51.0.0/15", "2001:db8::/31", "169.254.10.1", "fe80::1", "224.0.0.1",
+		"ff02::1", "255.255.255.255", "::ffff:198.51.100.7", "localhost", "pbx.localhost",
+		"LOCALHOST.",
+	}
+	accepted := []string{
+		"198.51.100.7", "198.51.0.0/16", "2001:db8::/32", "2001:db8::7", "sip.example.com",
+		"10.1.2.3", "192.168.1.0/24",
+	}
+	for _, v := range refused {
+		for _, where := range []string{"host", "match"} {
+			cfg := sampleConfig()
+			field := "trunks[0].host"
+			if where == "host" {
+				if strings.Contains(v, "/") {
+					continue // a host is never a network
+				}
+				cfg.Trunks[0].Host = v
+			} else {
+				cfg.Trunks[0].Match = []string{v}
+				field = "trunks[0].match[0]"
+			}
+			if _, ok := fieldErrors(t, cfg)[field]; !ok {
+				t.Errorf("%s %q was accepted", where, v)
+			}
+		}
+	}
+	for _, v := range accepted {
+		cfg := sampleConfig()
+		cfg.Trunks[0].Match = []string{v}
+		if errs := fieldErrors(t, cfg); len(errs) > 0 {
+			t.Errorf("match %q was refused: %v", v, errs)
+		}
+	}
+	// A private HTTP address must not be inside a trunk's networks.
+	cfg := sampleConfig()
+	cfg.System.HTTP.Address, cfg.System.HTTP.AllowPrivateAddress = "192.168.1.10", true
+	cfg.Trunks[0].Match = []string{"192.168.0.0/16"}
+	if _, ok := fieldErrors(t, cfg)["trunks[0].match[0]"]; !ok {
+		t.Error("a trunk network that holds the HTTP server's address was accepted")
+	}
+}
+
+// TestDevicesAreFoundBeforeTrunks checks the second half of #63: the From
+// user is looked at before the address, so a request that names a device is
+// challenged even when it comes from a trunk's address.
+func TestDevicesAreFoundBeforeTrunks(t *testing.T) {
+	o := sectionOptions(t, renderSample(t, nil)[FilePJSIP], "global")
+	if v := o["endpoint_identifier_order"]; len(v) != 1 || v[0] != "username,ip" {
+		t.Errorf("endpoint_identifier_order = %v", v)
+	}
+}

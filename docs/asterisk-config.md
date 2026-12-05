@@ -38,7 +38,7 @@ folder the group Asterisk runs with and the setgid bit, so new files get that gr
 | `pjsip_devices.conf` | one endpoint, aor and auth per device (`dev-<id>`) | `res_pjsip.so` | reload |
 | `pjsip_trunks.conf` | endpoint, aor, auth, registration and identify per trunk (`trk-<id>`) | `res_pjsip.so` | reload |
 | `rtp.conf` | RTP port range, ICE, STUN | `res_rtp_asterisk.so` | reload |
-| `http.conf` | Asterisk's HTTP server for ARI and the WebSocket transport, on 127.0.0.1:8088 | `http` | reload |
+| `http.conf` | Asterisk's HTTP server for ARI and the WebSocket transport, on 127.0.0.1:8088 (see below) | `http` | reload |
 | `ari.conf` | the ARI user `neopbx` and its password | `res_ari.so` | reload |
 | `extensions.conf` | the dialplan: entry into Stasis, hints, failsafe | `pbx_config.so` | reload |
 | `musiconhold.conf` | music on hold classes | `res_musiconhold.so` | reload |
@@ -53,6 +53,12 @@ the module, when the file is missing. They change only with a new NeoPBX version
 
 A music on hold class plays the files in its folder. Asterisk skips a class whose folder is empty,
 and warns when no class is left, so every folder needs at least one sound file.
+
+Asterisk's HTTP server has no TLS and carries ARI, which controls every call. Validate takes only a
+loopback address for it. Tests and setups where the server reaches Asterisk over a private network
+of their own set `HTTPServer.AllowPrivateAddress`, which also takes a private address (10/8,
+172.16/12, 192.168/16, fc00::/7), never the unspecified or a public one. The Asterisk image does not
+expose the port.
 
 Passwords appear only where Asterisk needs them: device and trunk passwords in
 `pjsip_devices.conf` and `pjsip_trunks.conf`, the ARI password in `ari.conf`.
@@ -99,6 +105,16 @@ The names the call engine relies on (decision P8):
   any extra addresses) or, for registration trunks, by the line parameter in the contact. A From
   header that names a trunk is not enough, so nobody can call in as a trunk. Registration trunks
   keep retrying for good, also after the provider refused the login.
+- Every request from a trunk's address is that trunk's, without a password, so a trunk's host and
+  match entries must name one provider. Validate refuses loopback, unspecified, link-local,
+  multicast and reserved addresses, IPv4-mapped IPv6 addresses, networks wider than /16 (IPv4) or
+  /32 (IPv6), `localhost`, and any network that holds the address of Asterisk's HTTP server: the
+  server proxies the web callers' WebSocket from there. A host name is checked by name only; what
+  it resolves to is not known when the files are written.
+- The From user is looked at before the address (`endpoint_identifier_order = username,ip` in
+  `pjsip.conf`). A request that names a device gets that device's challenge, also when it comes
+  from a trunk's address. Asterisk sorts its identifiers when their modules load, so this order
+  takes effect at start.
 
 ## The dialplan
 

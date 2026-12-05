@@ -11,9 +11,10 @@
 //	                                     after each handshake, "REQ <line>" for
 //	                                     the first line read, "TLSERR <error>"
 //	                                     for a failed handshake
-//	sippeer message TO RURI [USER PASS]  sends one MESSAGE over UDP, answers a
-//	                                     digest challenge when USER is given,
-//	                                     prints "STATUS <code>"
+//	sippeer message TO RURI [USER [PASS]]
+//	                                     sends one MESSAGE over UDP with USER in
+//	                                     From, answers a digest challenge when
+//	                                     PASS is given, prints "STATUS <code>"
 //
 // It knows just enough SIP for these cases.
 package main
@@ -46,8 +47,11 @@ func main() {
 	case "message":
 		need(4)
 		user, pass := "", ""
+		if len(os.Args) >= 5 {
+			user = os.Args[4]
+		}
 		if len(os.Args) >= 6 {
-			user, pass = os.Args[4], os.Args[5]
+			pass = os.Args[5]
 		}
 		fmt.Printf("STATUS %d\n", message(os.Args[2], os.Args[3], user, pass))
 	default:
@@ -239,7 +243,7 @@ func message(to, ruri, user, pass string) int {
 		}
 	}
 	code, headers := send("")
-	if code != 401 || user == "" {
+	if code != 401 || pass == "" {
 		return code
 	}
 	var challenge string

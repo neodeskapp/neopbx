@@ -227,6 +227,11 @@ func renderPJSIP(cfg Config) *confWriter {
 	w.set("type", "global")
 	w.set("user_agent", orDefault(s.UserAgent, "NeoPBX"))
 	w.set("default_realm", orDefault(s.Realm, "neopbx"))
+	// A request whose From user names a device is that device's and gets
+	// a challenge, even when it comes from a trunk's address. Only then
+	// does the address count. Asterisk sorts its identifiers when their
+	// modules load, so a change here takes a restart.
+	w.set("endpoint_identifier_order", "username,ip")
 	w.blank()
 	w.directive("include", FilePJSIPTransport)
 	w.directive("include", FilePJSIPDevices)

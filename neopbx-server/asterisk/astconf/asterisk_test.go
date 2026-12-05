@@ -198,8 +198,10 @@ func TestRealAsterisk(t *testing.T) {
 	cfg.Emergency.TrunkID = "t2"
 	cfg.InboundFallback.TrunkID = "t2"
 	cfg.System.TLSCAFile = "/etc/neopbx/tls/ca.pem"
-	// ARI is reached from the host on the container's address on network a.
+	// ARI is reached from the host on the container's address on network
+	// a, a private address the test has to allow.
 	cfg.System.HTTP.Address = astA.String()
+	cfg.System.HTTP.AllowPrivateAddress = true
 	files, err := Render(cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -429,6 +431,11 @@ func TestRealAsterisk(t *testing.T) {
 	}
 	if got := providerB.exec("message", sipAt(astB), "sip:4930555@"+astB.String()); got != "STATUS 404" {
 		t.Errorf("MESSAGE from the trunk's address: %s, want STATUS 404", got)
+	}
+	// A request that names a device in From is that device's and gets a
+	// challenge, also from a trunk's address (#63).
+	if got := providerB.exec("message", sipAt(astB), "sip:110@"+astB.String(), "dev-d1a2"); got != "STATUS 401" {
+		t.Errorf("MESSAGE as dev-d1a2 from the trunk's address: %s, want STATUS 401", got)
 	}
 	time.Sleep(2 * time.Second)
 	for id := range callIDs() {

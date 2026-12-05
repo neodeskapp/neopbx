@@ -175,10 +175,17 @@ type Listener struct {
 	Port    int
 }
 
-// HTTPServer is Asterisk's HTTP server.
+// HTTPServer is Asterisk's HTTP server. It has no TLS and carries ARI,
+// which controls every call, so it listens on a loopback address.
 type HTTPServer struct {
+	// Address is a loopback address, "127.0.0.1" or "::1".
 	Address string
 	Port    int
+	// AllowPrivateAddress lets Address be a private address (10.0.0.0/8,
+	// 172.16.0.0/12, 192.168.0.0/16, fc00::/7) instead, for tests and for
+	// setups where the server reaches Asterisk over a private network of
+	// their own. Never the unspecified or a public address.
+	AllowPrivateAddress bool
 }
 
 // Device is a phone, a web caller or an app: one PJSIP endpoint of its own.
