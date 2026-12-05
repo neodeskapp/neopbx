@@ -3,6 +3,7 @@ package console
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/csrf"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
@@ -18,9 +19,9 @@ type step struct {
 // steps lists the pipeline in the order a request passes it, in NeoDesk's
 // order without the steps NeoPBX has no use for:
 //
+//	body deadline      a body must arrive within bodyTimeout
 //	security headers   every answer carries them, errors and files too
 //	CORS               /api only; OPTIONS /api/... ends here
-//	bodies             a JSON body is read once, up to its limit
 //	sign-in            seam: Seams.Identify sets kit.Who
 //	CSRF token         GET, HEAD and OPTIONS get the token and its cookie
 //	access             seam: Seams.Access loads and checks what the identity may do
@@ -29,6 +30,8 @@ type step struct {
 //	no-store           /api answers are not cached unless the route says so
 //	CSRF gate          writes need the token, unless a bearer token signs them
 //	JSON bodies        writes to /api with a body must be JSON
+//	bodies             a JSON body is read once, up to its limit, when a
+//	                   route takes the request; never before the limits
 //	routes             the route table
 //	web app            the build's files and pages
 //
@@ -43,9 +46,9 @@ func (s *Server) steps(o Options, protector *csrf.Protector) []step {
 		return m
 	}
 	return []step{
+		{"body deadline", middleware.BodyDeadline(bodyTimeout)},
 		{"security headers", middleware.SecurityHeaders(middleware.SecurityOptions{HSTS: cfg.HSTS, Secure: kit.Secure})},
 		{"CORS", middleware.CORS(cfg.CORSOrigins)},
-		{"bodies", middleware.Bodies(cfg.BodyLimitBytes)},
 		{"sign-in", seam(o.Seams.Identify)},
 		{"CSRF token", protector.Provider},
 		{"access", seam(o.Seams.Access)},
@@ -54,10 +57,18 @@ func (s *Server) steps(o Options, protector *csrf.Protector) []step {
 		{"no-store", middleware.NoStore},
 		{"CSRF gate", protector.Gate},
 		{"JSON bodies", middleware.RequireJSON(nil)},
+		{"bodies", middleware.BodiesWhen(cfg.BodyLimitBytes, func(r *http.Request) bool {
+			_, ok := s.deps.Router.Find(r)
+			return ok
+		})},
 		{"routes", s.routes},
 		{"web app", s.webApp(o)},
 	}
 }
+
+// bodyTimeout is how long a request body may take to arrive
+// (middleware.BodyDeadline).
+var bodyTimeout = 30 * time.Second
 
 // buildPipeline chains the steps in front of end.
 func (s *Server) buildPipeline(o Options, protector *csrf.Protector) http.Handler {
