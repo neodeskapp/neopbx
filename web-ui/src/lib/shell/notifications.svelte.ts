@@ -94,7 +94,4 @@ export function onConsoleEvent(event: ConsoleEvent): void {
 	if (event.type === 'notification') void loadNotifications().catch(() => {});
 }
 
-/** Only console paths: a link from the server never leaves the console or runs script */
-export function safeLink(href: string): string {
-	return href.startsWith('/') && !href.startsWith('//') && !href.includes('\\') ? href : '/';
-}
+export { safeLink } from '#lib/util/links.ts';

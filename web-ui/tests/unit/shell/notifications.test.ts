@@ -188,6 +188,9 @@ describe('links', () => {
 		expect(safeLink('//evil.example/x')).toBe('/');
 		expect(safeLink('/\\evil.example')).toBe('/');
 		expect(safeLink('https://evil.example/x')).toBe('/');
+		expect(safeLink('/\t/evil.example')).toBe('/');
+		expect(safeLink('/\n/evil.example')).toBe('/');
+		expect(safeLink('')).toBe('/');
 		expect(safeLink('/voicemail?id=3')).toBe('/voicemail?id=3');
 	});
 });

@@ -8,6 +8,7 @@
  * SearchDialog.svelte does the loading and the keyboard.
  */
 
+import { safeLink } from '#lib/util/links.ts';
 import type { SearchPage } from './nav-model.ts';
 import { a11y } from './a11y.svelte.ts';
 
@@ -155,7 +156,14 @@ export function searchGrouped(query: string, data: SearchData): SearchOutcome {
 	const records = data.records?.items ?? [];
 	totals.record = Math.max(data.records?.total ?? 0, records.length);
 	for (const r of records.slice(0, MAX_RECORDS))
-		out.push({ kind: 'record', title: r.title, sub: r.sub, href: r.href, external: false, icon: r.icon });
+		out.push({
+			kind: 'record',
+			title: r.title,
+			sub: r.sub,
+			href: safeLink(r.href),
+			external: false,
+			icon: r.icon
+		});
 
 	return { results: out, totals };
 }

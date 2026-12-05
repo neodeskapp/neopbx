@@ -90,6 +90,14 @@ describe('searchAll', () => {
 		);
 	});
 
+	test("a record's address outside the console opens the start page instead", () => {
+		const items = ['https://evil.example/x', '//evil.example', 'javascript:alert(1)', '/\t/evil.example'].map(
+			(href) => ({ ...record('Erika'), href })
+		);
+		const out = searchGrouped('erika', { pages: [], records: { items, total: items.length } });
+		expect(out.results.map((r) => r.href)).toEqual(['/', '/', '/', '/']);
+	});
+
 	test('groups keep the order and the result index', () => {
 		const r = searchAll('ext', { pages, records: { items: [record('Ext 1')], total: 1 } });
 		const g = groupResults(r);
