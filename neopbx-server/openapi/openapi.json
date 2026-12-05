@@ -8002,7 +8002,7 @@
         "operationId": "getPhoneProvisioning",
         "tags": ["phones"],
         "summary": "How the phone finds its files",
-        "description": "The phone's own URL, the MAC path for DHCP option 66, the window, the known addresses, the phone's admin login and what a phone set up by hand needs. The answer holds secrets; reading it is written to the audit log. 409 `no_server_address` until the provisioning settings have a base URL.",
+        "description": "The phone's own URL, the MAC path for DHCP option 66, the window, the known addresses, the phone's admin login and what a phone set up by hand needs. The answer holds secrets; reading it is written to the audit log. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not (decision P26). 409 `no_server_address` until the provisioning settings have a base URL.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -8047,7 +8047,7 @@
         "operationId": "getPhoneProvisioningQR",
         "tags": ["phones"],
         "summary": "The phone's URL as a QR code",
-        "description": "An SVG image. The URL opens the phone's files: show it only to who sets the phone up. Reading it is written to the audit log.",
+        "description": "An SVG image. The URL opens the phone's files: show it only to who sets the phone up. Reading it is written to the audit log. A browser session needs a step-up first (403 `step_up_required`); an API token with the permission does not.",
         "x-permission": "device.edit",
         "security": [
           { "session": [] },
@@ -17586,7 +17586,7 @@
       },
       "PhoneVendor": {
         "type": "object",
-        "required": ["id", "name", "client_certificate", "redirect", "pnp", "models", "sources"],
+        "required": ["id", "name", "client_certificate", "redirect", "pnp", "unconfirmed", "models", "sources"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string" },
@@ -17602,6 +17602,11 @@
           "pnp": {
             "type": "boolean",
             "description": "The phones ask for their provisioning address with SIP PnP."
+          },
+          "unconfirmed": {
+            "type": "array",
+            "description": "Codes of what the vendor's documents leave open and a real phone has to confirm, such as user_agent_mac or device_ca_missing (docs/provisioning.md).",
+            "items": { "type": "string" }
           },
           "models": { "type": "integer", "minimum": 0 },
           "sources": {

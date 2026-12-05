@@ -46,10 +46,11 @@ func TestAPhoneFromTheAPIToItsFiles(t *testing.T) {
 		if strings.Contains(string(created.raw), "admin_password") {
 			t.Error("the phone's answer holds its admin password")
 		}
-		owner.do("GET", "/api/phones/"+id+"/provisioning", nil).want(t, 409, "provisioning without an address")
-
+		owner.do("GET", "/api/phones/"+id+"/provisioning", nil).want(t, 403, "the URL without a step-up")
+		owner.do("GET", "/api/phones/"+id+"/provisioning/qr", nil).want(t, 403, "the QR code without a step-up")
 		owner.do("PATCH", "/api/provisioning/settings", map[string]any{"base_url": "https://pbx.example"}).want(t, 403, "settings without a step-up")
 		owner.stepUp(ownerPassword)
+		owner.do("GET", "/api/phones/"+id+"/provisioning", nil).want(t, 409, "provisioning without an address")
 		set := owner.do("PATCH", "/api/provisioning/settings", map[string]any{"base_url": "https://pbx.example/", "transport": "udp", "srtp": "optional"})
 		if set.status != 400 || set.code() != "settings_invalid" || !strings.Contains(set.body["error"].(string), "srtp") {
 			t.Errorf("SRTP over UDP: %d %s", set.status, set.raw)

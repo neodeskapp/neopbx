@@ -113,8 +113,10 @@ func Register(d *kit.Deps, a *authn.Service, svc *prov.Service) {
 	d.Router.Get("/api/phones/{id}", h.get, view)
 	d.Router.Patch("/api/phones/{id}", h.update, edit)
 	d.Router.Delete("/api/phones/{id}", h.remove, edit)
-	d.Router.Get("/api/phones/{id}/provisioning", h.provisioning, edit)
-	d.Router.Get("/api/phones/{id}/provisioning/qr", h.qr, edit)
+	// The URL opens the phone's files like a password: a browser session
+	// shows it only after a step-up (P26); a token with device.edit may
+	d.Router.Get("/api/phones/{id}/provisioning", h.provisioning, edit, a.StepUpForSessions)
+	d.Router.Get("/api/phones/{id}/provisioning/qr", h.qr, edit, a.StepUpForSessions)
 	d.Router.Post("/api/phones/{id}/provisioning/rotate", h.rotate, edit)
 	d.Router.Post("/api/phones/{id}/provisioning/window", h.window, edit)
 	d.Router.Get("/api/phones/{id}/config", h.config, edit)

@@ -130,11 +130,11 @@ func TestPhonesGetThePhonesPortOnThePublicHostUntilAnAddressIsSet(t *testing.T) 
 			t.Fatalf("settings: %v", set)
 		}
 		id := owner.do("POST", "/api/phones", map[string]any{"mac": "000413aabb01", "model": "snom-d385", "device_id": dev}).want(t, 201, "create").data()["id"].(string)
+		owner.stepUp(ownerPassword)
 		url := owner.do("GET", "/api/phones/"+id+"/provisioning", nil).want(t, 200, "provisioning").data()["url"].(string)
 		if !strings.HasPrefix(url, "https://pbx.example.com:3377/provisioning/"+id+"/") {
 			t.Fatalf("the phone's URL: %s", url)
 		}
-		owner.stepUp(ownerPassword)
 		owner.do("PATCH", "/api/provisioning/settings", map[string]any{"base_url": "https://phones.example.com"}).want(t, 200, "settings")
 		url = owner.do("GET", "/api/phones/"+id+"/provisioning", nil).want(t, 200, "provisioning").data()["url"].(string)
 		if !strings.HasPrefix(url, "https://phones.example.com/provisioning/") {
