@@ -515,6 +515,119 @@ func TestARestoreInterruptedAfterThePostgresCommitIsFinished(t *testing.T) {
 	}
 }
 
+// A PostgreSQL dump is SQL that psql runs, and a backup file may come
+// from anywhere: a backslash command in it (\! runs a shell) is refused
+// and the install stays as it was.
+func TestAPsqlCommandInADumpIsRefused(t *testing.T) {
+	ctx := context.Background()
+	a := newInstall(t, "postgres")
+	a.setConfig("timezone", "Europe/Berlin")
+	info, err := Create(ctx, a.env, CreateOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if key, err := dumpKeyOf(t, info.Path); err != nil || key == "" {
+		t.Logf("the dump has no \\restrict line (pg_dump before 17.6): %v", err)
+	}
+	b := newInstall(t, "postgres")
+	b.setConfig("timezone", "UTC")
+	for name, cmd := range map[string]string{
+		"a line":        "\\! true\n",
+		"inside a line": "SELECT 1 \\! true\n",
+	} {
+		evil := rewritePayload(t, info.Path, func(dir string) {
+			dump := filepath.Join(dir, filepath.FromSlash(postgresFile))
+			raw, err := os.ReadFile(dump)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(dump, append(raw, []byte(cmd)...), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		})
+		res, err := b.restore(evil, StageOptions{Secret: a.read("data/secret")})
+		if err == nil || res != nil {
+			t.Errorf("%s: a dump with a psql command was restored", name)
+		}
+		if got := b.config("timezone"); got != "UTC" {
+			t.Errorf("%s: the refused restore changed the install: timezone %q", name, got)
+		}
+	}
+	// The same dump without the command restores
+	if _, err := b.restore(info.Path, StageOptions{Secret: a.read("data/secret")}); err != nil {
+		t.Fatalf("the clean dump: %v", err)
+	}
+	if got := b.config("timezone"); got != "Europe/Berlin" {
+		t.Errorf("timezone after the restore %q", got)
+	}
+}
+
+func dumpKeyOf(t *testing.T, path string) (string, error) {
+	t.Helper()
+	dir := t.TempDir()
+	if _, _, err := extract(path, "", dir); err != nil {
+		return "", err
+	}
+	return dumpRestrictKey(filepath.Join(dir, filepath.FromSlash(postgresFile)))
+}
+
+// rewritePayload copies an unencrypted backup with its payload changed by
+// change, the checksums made to fit, as someone who crafts a file would.
+func rewritePayload(t *testing.T, path string, change func(dir string)) string {
+	t.Helper()
+	m, err := ReadManifest(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if _, _, err := extract(path, "", dir); err != nil {
+		t.Fatal(err)
+	}
+	change(dir)
+	payload := filepath.Join(t.TempDir(), payloadPlain)
+	pw, err := newPayloadWriter(payload, "", m.CreatedAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := pw.addTree("database", filepath.Join(dir, "database")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "files")); err == nil {
+		if err := pw.addTree("files", filepath.Join(dir, "files")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	blob, err := pw.close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	blob.File = payloadPlain
+	m.Payload = blob
+	dst := filepath.Join(t.TempDir(), FileName(m.ID))
+	if err := writeArchive(dst, m, payload); err != nil {
+		t.Fatal(err)
+	}
+	return dst
+}
+
+func TestPsqlRestrictsFromTheAugust2025Releases(t *testing.T) {
+	for line, want := range map[string]bool{
+		"psql (PostgreSQL) 18.1":    true,
+		"psql (PostgreSQL) 17.6":    true,
+		"psql (PostgreSQL) 17.5":    false,
+		"psql (PostgreSQL) 16.10":   true,
+		"psql (PostgreSQL) 16.9":    false,
+		"psql (PostgreSQL) 15.14":   true,
+		"psql (PostgreSQL) 12.22":   false,
+		"psql (PostgreSQL) 19devel": true,
+		"something else":            false,
+	} {
+		if got := psqlRestricts(line); got != want {
+			t.Errorf("%q: %v, want %v", line, got, want)
+		}
+	}
+}
+
 func TestBackupsAreListedNewestFirstAndRetentionPicksTheOldOnes(t *testing.T) {
 	ctx := context.Background()
 	a := newInstall(t, "sqlite")

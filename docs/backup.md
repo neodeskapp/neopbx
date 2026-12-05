@@ -156,6 +156,11 @@ image has `postgresql18-client`. A native install takes the PostgreSQL client pa
 (`/usr/lib/postgresql/18/bin`). The address in `NEOPBX_DATABASE_URL` goes to the tools without its
 password, which they get in `PGPASSWORD`.
 
+A backup file can come from anywhere, so the restore runs its dump in psql's restricted mode
+(`\restrict`), in which psql refuses every backslash command (`\!` would run a shell). That needs
+psql 18, or 17.6, 16.10, 15.14, 14.19, 13.22 or a later point release of these; an older psql is
+refused with that sentence.
+
 ## API and command line
 
 | Route | Command | Permission |
