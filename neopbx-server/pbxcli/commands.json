@@ -2787,6 +2787,7 @@
     {
       "name": "backups download",
       "summary": "Download a backup file.",
+      "description": "A backup with keys also needs the permission backup.restore, which only the owner holds by default.",
       "route": "GET /api/backups/{id}/download",
       "permission": "backup.run",
       "args": [
@@ -2805,7 +2806,7 @@
       "summary": "Restore a backup: the server checks it, makes a safety backup and restarts with it.",
       "description": "Every session ends and the accounts, settings and keys are the backup's. A backup of a newer NeoPBX or with a wrong passphrase changes nothing; neopbx backups status says why.",
       "route": "POST /api/backups/{id}/restore",
-      "permission": "backup.run",
+      "permission": "backup.restore",
       "args": [
         {
           "name": "id",

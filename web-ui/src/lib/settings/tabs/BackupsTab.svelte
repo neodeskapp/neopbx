@@ -1,5 +1,6 @@
 <!--
-  Settings › Backups (backup.view; changes need backup.run): the server's
+  Settings › Backups (backup.view; changes need backup.run, and a download
+  with keys, an upload or a restore backup.restore): the server's
   backups with what runs now, the schedule and the targets backups are
   copied to (docs/backup.md).
 
@@ -56,6 +57,8 @@
 	import { ICONS } from '#lib/util/display.ts';
 
 	const canRun = canWrite('backup.run');
+	// Keys, uploads and restores are the owner's by default (backup.restore)
+	const canRestore = canWrite('backup.restore');
 
 	let rows = $state.raw<Backup[]>([]);
 	let total = $state(0);
@@ -219,10 +222,14 @@
 {#snippet actionsCell(b: Backup)}
 	{#if canRun}
 		<MenuButton kebab label={t('backups.actions_for', { name: b.name || b.id })}>
-			<MenuItem icon={ICONS.download} onselect={() => void download(b)}>{t('backups.download')}</MenuItem>
-			<MenuItem icon={ICONS.history} haspopup="dialog" onselect={() => (restoring = b)}
-				>{t('backups.restore_menu')}</MenuItem
-			>
+			{#if canRestore || !b.encrypted}
+				<MenuItem icon={ICONS.download} onselect={() => void download(b)}>{t('backups.download')}</MenuItem>
+			{/if}
+			{#if canRestore}
+				<MenuItem icon={ICONS.history} haspopup="dialog" onselect={() => (restoring = b)}
+					>{t('backups.restore_menu')}</MenuItem
+				>
+			{/if}
 			<MenuItem class="act-delete" icon={ICONS.delete} danger onselect={() => void remove(b)}
 				>{t('backups.delete_menu')}</MenuItem
 			>
@@ -264,10 +271,12 @@
 
 	<SettingsGroup id="backups-list" title={t('backups.list_title')} description={t('backups.list_desc')}>
 		{#snippet actions()}
-			{#if canRun}
+			{#if canRestore}
 				<Button class="upload-backup" icon={ICONS.upload} onclick={() => (uploadOpen = true)}
 					>{t('backups.upload')}</Button
 				>
+			{/if}
+			{#if canRun}
 				<Button
 					class="backup-now"
 					variant="primary"

@@ -152,6 +152,7 @@ export const PERMISSION_KEY: Readonly<Record<string, string>> = {
 	'log.view': 'perm.log_view',
 	'backup.view': 'perm.backup_view',
 	'backup.run': 'perm.backup_run',
+	'backup.restore': 'perm.backup_restore',
 	'server.config': 'perm.server_config',
 	'metrics.view': 'perm.metrics_view'
 };
@@ -272,6 +273,7 @@ export const PERMISSION_SECTION: Readonly<Record<string, string>> = {
 	'log.view': 'logs',
 	'backup.view': 'backup',
 	'backup.run': 'backup',
+	'backup.restore': 'backup',
 	'server.config': 'settings',
 	'metrics.view': ''
 };

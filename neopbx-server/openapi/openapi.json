@@ -6391,8 +6391,8 @@
         "operationId": "uploadBackup",
         "tags": ["backups"],
         "summary": "Upload a backup",
-        "description": "The body is a backup file (`application/x-tar` or `application/octet-stream`), at most NEOPBX_BACKUP_UPLOAD_MAX_BYTES. Its manifest is checked and it is kept under its id; the same backup again answers the one there. The payload is checked when it is restored. A browser session needs a step-up first (403 `step_up_required`); an API token does not (decision P26). Needs `backup.run`.",
-        "x-permission": "backup.run",
+        "description": "The body is a backup file (`application/x-tar` or `application/octet-stream`), at most NEOPBX_BACKUP_UPLOAD_MAX_BYTES. Its manifest is checked and it is kept under its id; the same backup again answers the one there. The payload is checked when it is restored. A browser session needs a step-up first (403 `step_up_required`); an API token does not (decision P26). Needs `backup.restore`, which only the owner holds by default.",
+        "x-permission": "backup.restore",
         "security": [
           { "session": [] },
           { "apiToken": [] }
@@ -6624,7 +6624,7 @@
         "operationId": "downloadBackup",
         "tags": ["backups"],
         "summary": "Download a backup",
-        "description": "The backup file as `application/x-tar`. It holds the whole install. A request with Range gets that part (206) and writes no audit entry; the whole file writes `backup.downloaded`. A browser session needs a step-up first (403 `step_up_required`); an API token does not (decision P26). Needs `backup.run`.",
+        "description": "The backup file as `application/x-tar`. It holds the whole install. A request with Range gets that part (206) and writes no audit entry; the whole file writes `backup.downloaded`. A browser session needs a step-up first (403 `step_up_required`); an API token does not (decision P26). Needs `backup.run`; a backup with keys needs `backup.restore` too (403 `permission_denied`), which only the owner holds by default.",
         "x-permission": "backup.run",
         "security": [
           { "session": [] },
@@ -6667,8 +6667,8 @@
         "operationId": "restoreBackup",
         "tags": ["backups"],
         "summary": "Restore a backup",
-        "description": "Checks the backup in the background (manifest, version, checksums, passphrase, the server secret), makes a safety backup of a server that has accounts, prepares the swap and restarts the server, which swaps the backup in at its start, updates the database and ends every session. A backup of a newer NeoPBX, of another database kind or with a wrong passphrase fails the operation and changes nothing. `secret` is the old server's secret for a backup without keys made by another server. A browser session needs a step-up first (403 `step_up_required`); an API token does not (decision P26). Needs `backup.run`.",
-        "x-permission": "backup.run",
+        "description": "Checks the backup in the background (manifest, version, checksums, passphrase, the server secret), makes a safety backup of a server that has accounts, prepares the swap and restarts the server, which swaps the backup in at its start, updates the database and ends every session. A backup of a newer NeoPBX, of another database kind or with a wrong passphrase fails the operation and changes nothing. `secret` is the old server's secret for a backup without keys made by another server. A browser session needs a step-up first (403 `step_up_required`); an API token does not (decision P26). Needs `backup.restore`, which only the owner holds by default.",
+        "x-permission": "backup.restore",
         "security": [
           { "session": [] },
           { "apiToken": [] }

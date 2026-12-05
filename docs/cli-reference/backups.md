@@ -44,6 +44,8 @@ Needs the permission backup.run; changes something, so the token needs read and 
 
 Download a backup file.
 
+A backup with keys also needs the permission backup.restore, which only the owner holds by default.
+
 ```sh
 neopbx backups download <id> [flags]
 ```
@@ -114,7 +116,7 @@ neopbx backups restore <id> [flags]
 | `--secret-stdin` | read the secret from standard input (its first line), so it stays out of the command line |
 | `--secret SECRET` | the old server's secret, for a backup without keys from another server |
 
-Needs the permission backup.run; changes something, so the token needs read and write access; deletes or ends something for good, so it asks first unless --yes is given; runs something on the server or a phone; changes who may do what. Calls `POST /api/backups/{id}/restore`.
+Needs the permission backup.restore; changes something, so the token needs read and write access; deletes or ends something for good, so it asks first unless --yes is given; runs something on the server or a phone; changes who may do what. Calls `POST /api/backups/{id}/restore`.
 
 ```sh
 neopbx backups restore neopbx-20261205-023000-scheduled-1a2b3c --passphrase-stdin --yes < passphrase.txt

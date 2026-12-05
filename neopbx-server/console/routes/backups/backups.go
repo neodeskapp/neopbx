@@ -69,10 +69,13 @@ func RegisterService(d *kit.Deps, a *authn.Service, svc *backup.Service) {
 	h := &handlers{d: d, svc: svc}
 	view := d.RequirePermission("backup.view")
 	run := d.RequirePermission("backup.run")
+	// Restoring replaces every account and a backup with keys holds the
+	// server secret: both are the owner's by default (backup.restore)
+	restore := d.RequirePermission("backup.restore")
 	d.Router.Get("/api/backups", h.list, view)
 	d.Router.Post("/api/backups", h.create, run)
 	d.Router.Get("/api/backups/status", h.status, view)
-	d.Router.Post("/api/backups/upload", h.upload, run, a.StepUpForSessions, kit.TakesUpload(uploadTypes...))
+	d.Router.Post("/api/backups/upload", h.upload, restore, a.StepUpForSessions, kit.TakesUpload(uploadTypes...))
 	d.Router.Get("/api/backups/schedule", h.schedule, view)
 	d.Router.Put("/api/backups/schedule", h.setSchedule, run)
 	d.Router.Get("/api/backup-targets", h.targets, view)
@@ -84,7 +87,7 @@ func RegisterService(d *kit.Deps, a *authn.Service, svc *backup.Service) {
 	d.Router.Get("/api/backups/{id}", h.get, view)
 	d.Router.Delete("/api/backups/{id}", h.delete, run)
 	d.Router.Get("/api/backups/{id}/download", h.download, run, a.StepUpForSessions)
-	d.Router.Post("/api/backups/{id}/restore", h.restore, run, a.StepUpForSessions)
+	d.Router.Post("/api/backups/{id}/restore", h.restore, restore, a.StepUpForSessions)
 }
 
 // notify tells of a failed operation: the log, an event on the bus, and a
@@ -410,6 +413,12 @@ func (h *handlers) download(w http.ResponseWriter, r *http.Request) {
 	in, err := backup.Get(h.d.Config.BackupDir, r.PathValue("id"))
 	if err != nil {
 		fail(w, r, err)
+		return
+	}
+	// A backup with keys holds the server secret, which opens every
+	// sealed value: downloading it needs backup.restore, not backup.run
+	if (in.Manifest.Encrypted || in.Manifest.Has(backup.ContentKeys)) && !authn.Grants(r).Has("backup.restore") {
+		kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.permission_denied", kit.Vars{"permission": "backup.restore"}), "permission_denied")
 		return
 	}
 	f, err := os.Open(in.Path)

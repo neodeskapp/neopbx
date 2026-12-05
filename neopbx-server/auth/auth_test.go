@@ -184,6 +184,25 @@ func TestSystemAdminLacksRecordingsByDefault(t *testing.T) {
 	}
 }
 
+// A backup with keys holds the server secret and a restore replaces every
+// account: only the owner downloads, uploads and restores by default, and
+// the owner may still give it to a system admin (#263).
+func TestOnlyTheOwnerRestoresBackupsByDefault(t *testing.T) {
+	for _, r := range Roles {
+		if r.Key != RoleOwner && slices.Contains(r.Defaults, "backup.restore") {
+			t.Errorf("%s holds backup.restore by default", r.Key)
+		}
+	}
+	sa, _ := BuiltIn(RoleSystemAdmin)
+	if !slices.Contains(sa.Defaults, "backup.run") || !slices.Contains(sa.Ceiling, "backup.restore") {
+		t.Errorf("system admin: backup.run %v, backup.restore in the ceiling %v",
+			slices.Contains(sa.Defaults, "backup.run"), slices.Contains(sa.Ceiling, "backup.restore"))
+	}
+	if p, ok := Lookup("backup.restore"); !ok || !p.System {
+		t.Errorf("backup.restore is %+v, %v, want a system permission", p, ok)
+	}
+}
+
 func TestCustomRoleKeys(t *testing.T) {
 	for key, want := range map[string]bool{"night_shift": true, "a1": true, "owner": false, "user": false, "Night": false, "x": false, "1abc": false} {
 		if ValidCustomKey(key) != want {

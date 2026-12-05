@@ -2,7 +2,8 @@
  * Backups (docs/backup.md): the server's backups (/api/backups, with the
  * status, upload, download and restore), the schedule
  * (/api/backups/schedule) and the targets backups are copied to
- * (/api/backup-targets). Reading needs backup.view, changes backup.run;
+ * (/api/backup-targets). Reading needs backup.view, changes backup.run,
+ * and a download with keys, an upload or a restore backup.restore;
  * download, upload and restore need a step-up in the browser. Secrets of
  * targets and the schedule's passphrase are write-only. Shapes as in
  * openapi.json (Backup, BackupPage, BackupOperation, BackupStatus,

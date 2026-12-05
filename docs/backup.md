@@ -76,7 +76,9 @@ The rules:
 ## In the console
 
 Settings › Backups (permission `backup.view`; changes need `backup.run`, which only system roles
-hold):
+hold; downloading a backup with keys, uploading and restoring need `backup.restore`, which only the
+owner holds by default, because a backup with keys holds the server secret and a restore replaces
+every account, the owner's too):
 
 - **Backups**: the list, what runs now, the last restore. Back up now opens a sheet with a name, the
   passphrase, the optional groups and the targets to copy to. A row's menu downloads, restores or
@@ -173,15 +175,15 @@ refused with that sentence.
 | `GET /api/backups/status` | `neopbx backups status` | backup.view |
 | `GET /api/backups/{id}` | `neopbx backups get` | backup.view |
 | `DELETE /api/backups/{id}` | `neopbx backups delete` | backup.run |
-| `GET /api/backups/{id}/download` | `neopbx backups download -o FILE` | backup.run, step-up |
-| `POST /api/backups/upload` | (the raw file; `curl --data-binary`) | backup.run, step-up |
-| `POST /api/backups/{id}/restore` | `neopbx backups restore` | backup.run, step-up |
+| `GET /api/backups/{id}/download` | `neopbx backups download -o FILE` | backup.run, and backup.restore for a backup with keys; step-up |
+| `POST /api/backups/upload` | (the raw file; `curl --data-binary`) | backup.restore, step-up |
+| `POST /api/backups/{id}/restore` | `neopbx backups restore` | backup.restore, step-up |
 | `GET`, `PUT /api/backups/schedule` | `neopbx backups schedule`, `schedule-set` | backup.view, backup.run |
 | `/api/backup-targets`, `/{id}`, `/{id}/test` | `neopbx backups target-list`, `target-add`, ... | backup.view, backup.run |
 
 Making a backup and restoring run in the background: the answer is the operation (202), and `GET
 /api/backups/status` says what runs and how the last one ended. One backup or restore runs at a
-time. The step-up applies to browser sessions; an API token with `backup.run` needs none (decision
+time. The step-up applies to browser sessions; an API token with the permission needs none (decision
 P26). Every change writes an audit entry (`backup.*`).
 
 ## Settings

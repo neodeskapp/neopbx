@@ -3,8 +3,9 @@
  * as its owner: the two seeded backups, the schedule and the folder target
  * Fernhill NAS; a backup made now with a passphrase; a download after a
  * step-up; the schedule saved and put back; a target added, tested and
- * removed; a restore refused for a wrong passphrase; the tab closed to a
- * manager. Nothing restores for real: that restarts the server, which the
+ * removed; a restore refused for a wrong passphrase; a system admin without
+ * uploads, restores and downloads of backups with keys (backup.restore is
+ * the owner's); the tab closed to a manager. Nothing restores for real: that restarts the server, which the
  * Go tests of the main package cover. The tests share the server's
  * backups, so they run in order.
  *
@@ -129,6 +130,25 @@ test('adds a folder target, tests it and removes it', async ({ page }) => {
 	await confirm(page, 'Remove target', 'Remove');
 	await expect(page.getByText('The target Second copy is removed.').first()).toBeVisible();
 	await expect(targets).not.toContainText('Second copy');
+});
+
+test.describe('as a system admin', () => {
+	test.use({ role: 'system_admin' });
+
+	test('backs up but neither uploads, restores nor downloads a backup with keys', async ({ page }) => {
+		await openTab(page);
+		await expect(page.getByRole('button', { name: 'Back up now' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Upload backup…' })).toBeHidden();
+		await page.getByRole('button', { name: 'Actions for Before the phone rollout' }).click();
+		await expect(page.getByRole('menuitem', { name: 'Delete…' })).toBeVisible();
+		await expect(page.getByRole('menuitem', { name: 'Download' })).toBeHidden();
+		await expect(page.getByRole('menuitem', { name: /Restore/ })).toBeHidden();
+		await page.keyboard.press('Escape');
+		const scheduled = list(page).getByRole('row').filter({ hasText: 'By the schedule' });
+		await scheduled.getByRole('button', { name: /^Actions for/ }).click();
+		await expect(page.getByRole('menuitem', { name: 'Download' })).toBeVisible();
+		await expect(page.getByRole('menuitem', { name: /Restore/ })).toBeHidden();
+	});
 });
 
 test.describe('as a manager', () => {

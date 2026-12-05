@@ -3802,6 +3802,7 @@
           "name": "backups download",
           "action": "download",
           "summary": "Download a backup file.",
+          "description": "A backup with keys also needs the permission backup.restore, which only the owner holds by default.",
           "usage": "neopbx backups download \u003cid\u003e [flags]",
           "method": "GET",
           "path": "/api/backups/{id}/download",
@@ -3903,7 +3904,7 @@
               "secret": true
             }
           ],
-          "permission": "backup.run",
+          "permission": "backup.restore",
           "public": false,
           "list": false,
           "read_only": false,

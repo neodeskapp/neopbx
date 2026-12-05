@@ -1,5 +1,5 @@
 <!--
-  Restore a backup (backup.run, step-up): says what happens (everything is
+  Restore a backup (backup.restore, step-up): says what happens (everything is
   replaced, a safety backup comes first, the server restarts, everyone
   signs in again), asks for the passphrase of an encrypted backup, and for
   a backup without keys from another server the old server's secret.
