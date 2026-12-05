@@ -101,6 +101,13 @@ func (h *handlers) checkNetwork(cfg *config.Config, n Network) (key, code string
 			return "api_errors.network_port_taken", "port_taken", kit.Vars{"port": strconv.Itoa(p)}
 		}
 	}
+	// SIP over UDP and the audio ports share the protocol: a SIP port in
+	// the audio range would make Asterisk give it to a call
+	for _, p := range []int{n.SIPPort, n.SIPTLSPort} {
+		if p >= n.RTPPortStart && p <= n.RTPPortEnd {
+			return "api_errors.network_port_in_rtp", "port_in_rtp_range", kit.Vars{"port": strconv.Itoa(p)}
+		}
+	}
 	if n.ExternalAddress != "" && !hostOrIP(n.ExternalAddress) {
 		return "api_errors.network_external_invalid", "external_address_invalid", nil
 	}

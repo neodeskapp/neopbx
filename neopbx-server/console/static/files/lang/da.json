@@ -166,6 +166,7 @@
     "network_external_invalid": "Den eksterne adresse skal være en IP-adresse eller et værtsnavn.",
     "network_invalid": "Disse netværksindstillinger giver ikke en gyldig Asterisk-konfiguration. Intet blev gemt.",
     "network_local_invalid": "{value} er ikke et netværk som 192.168.1.0/24.",
+    "network_port_in_rtp": "Port {port} ligger i området for lydportene.",
     "network_port_taken": "Port {port} bruges af konsollen eller af Asterisks HTTP-server.",
     "network_ports_same": "SIP og SIP over TLS skal have hver sin port.",
     "network_rtp_invalid": "Lydportene skal ligge mellem 1024 og 65535, den første under den sidste.",

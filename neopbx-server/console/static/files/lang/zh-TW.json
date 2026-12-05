@@ -166,6 +166,7 @@
     "network_external_invalid": "外部位址必須是 IP 位址或主機名稱。",
     "network_invalid": "這些網路設定無法產生有效的 Asterisk 組態。未儲存任何內容。",
     "network_local_invalid": "{value} 不是像 192.168.1.0/24 這樣的網路。",
+    "network_port_in_rtp": "連接埠 {port} 位於音訊連接埠範圍內。",
     "network_port_taken": "連接埠 {port} 已被主控台或 Asterisk 的 HTTP 伺服器使用。",
     "network_ports_same": "SIP 和 TLS 上的 SIP 各需一個連接埠。",
     "network_rtp_invalid": "音訊連接埠必須在 1024 到 65535 之間，起始連接埠小於結束連接埠。",

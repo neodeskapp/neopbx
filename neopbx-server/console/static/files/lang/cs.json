@@ -166,6 +166,7 @@
     "network_external_invalid": "Vnější adresa musí být IP adresa nebo název hostitele.",
     "network_invalid": "Tato nastavení sítě nedávají platnou konfiguraci Asterisku. Nic nebylo uloženo.",
     "network_local_invalid": "{value} není síť jako 192.168.1.0/24.",
+    "network_port_in_rtp": "Port {port} leží v rozsahu zvukových portů.",
     "network_port_taken": "Port {port} už používá konzole nebo HTTP server Asterisku.",
     "network_ports_same": "SIP a SIP přes TLS potřebují každý vlastní port.",
     "network_rtp_invalid": "Zvukové porty musí ležet mezi 1024 a 65535, první pod posledním.",

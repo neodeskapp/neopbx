@@ -166,6 +166,7 @@
     "network_external_invalid": "Adresa externă trebuie să fie o adresă IP sau un nume de gazdă.",
     "network_invalid": "Aceste setări de rețea nu dau o configurație Asterisk validă. Nu s-a salvat nimic.",
     "network_local_invalid": "{value} nu este o rețea precum 192.168.1.0/24.",
+    "network_port_in_rtp": "Portul {port} se află în intervalul porturilor audio.",
     "network_port_taken": "Portul {port} este folosit de consolă sau de serverul HTTP al Asterisk.",
     "network_ports_same": "SIP și SIP peste TLS au nevoie fiecare de propriul port.",
     "network_rtp_invalid": "Porturile audio trebuie să fie între 1024 și 65535, primul sub ultimul.",

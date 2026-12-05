@@ -142,6 +142,8 @@ func TestNetworkSettings(t *testing.T) {
 			{map[string]any{"rtp_port_start": 80}, "rtp_range_invalid"},
 			{map[string]any{"sip_port": 3376}, "port_taken"},
 			{map[string]any{"sip_port": 8088}, "port_taken"},
+			{map[string]any{"sip_port": 10500}, "port_in_rtp_range"},
+			{map[string]any{"rtp_port_start": 5000, "rtp_port_end": 6000}, "port_in_rtp_range"},
 			{map[string]any{"external_address": "pbx..example"}, "external_address_invalid"},
 			{map[string]any{"external_address": "-a.example"}, "external_address_invalid"},
 			{map[string]any{"local_networks": []string{"192.168.1.0/24", "office"}}, "local_network_invalid"},

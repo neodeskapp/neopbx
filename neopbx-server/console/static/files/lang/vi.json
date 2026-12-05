@@ -166,6 +166,7 @@
     "network_external_invalid": "Địa chỉ bên ngoài phải là địa chỉ IP hoặc tên máy chủ.",
     "network_invalid": "Các cài đặt mạng này không tạo ra cấu hình Asterisk hợp lệ. Chưa lưu gì.",
     "network_local_invalid": "{value} không phải mạng dạng 192.168.1.0/24.",
+    "network_port_in_rtp": "Cổng {port} nằm trong dải cổng âm thanh.",
     "network_port_taken": "Cổng {port} đã được bảng điều khiển hoặc máy chủ HTTP của Asterisk dùng.",
     "network_ports_same": "SIP và SIP qua TLS cần cổng riêng.",
     "network_rtp_invalid": "Các cổng âm thanh phải nằm trong khoảng 1024 đến 65535, cổng đầu nhỏ hơn cổng cuối.",

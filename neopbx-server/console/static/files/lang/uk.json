@@ -166,6 +166,7 @@
     "network_external_invalid": "Зовнішня адреса має бути IP-адресою або іменем хоста.",
     "network_invalid": "Ці налаштування мережі не дають чинної конфігурації Asterisk. Нічого не збережено.",
     "network_local_invalid": "{value} не є мережею на кшталт 192.168.1.0/24.",
+    "network_port_in_rtp": "Порт {port} лежить у діапазоні аудіопортів.",
     "network_port_taken": "Порт {port} зайнятий консоллю або HTTP-сервером Asterisk.",
     "network_ports_same": "SIP і SIP через TLS потребують окремих портів.",
     "network_rtp_invalid": "Аудіопорти мають бути між 1024 і 65535, перший менший за останній.",

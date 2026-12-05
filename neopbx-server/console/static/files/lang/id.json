@@ -166,6 +166,7 @@
     "network_external_invalid": "Alamat eksternal harus alamat IP atau nama host.",
     "network_invalid": "Pengaturan jaringan ini tidak menghasilkan konfigurasi Asterisk yang valid. Tidak ada yang disimpan.",
     "network_local_invalid": "{value} bukan jaringan seperti 192.168.1.0/24.",
+    "network_port_in_rtp": "Port {port} berada dalam rentang port audio.",
     "network_port_taken": "Port {port} sudah dipakai konsol atau server HTTP Asterisk.",
     "network_ports_same": "SIP dan SIP lewat TLS masing-masing butuh port sendiri.",
     "network_rtp_invalid": "Port audio harus di antara 1024 dan 65535, yang pertama di bawah yang terakhir.",

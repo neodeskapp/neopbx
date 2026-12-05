@@ -166,6 +166,7 @@
     "network_external_invalid": "Dış adres bir IP adresi ya da ana bilgisayar adı olmalı.",
     "network_invalid": "Bu ağ ayarları geçerli bir Asterisk yapılandırması oluşturmuyor. Hiçbir şey kaydedilmedi.",
     "network_local_invalid": "{value}, 192.168.1.0/24 gibi bir ağ değil.",
+    "network_port_in_rtp": "{port} numaralı bağlantı noktası ses bağlantı noktalarının aralığında.",
     "network_port_taken": "{port} portunu konsol ya da Asterisk'in HTTP sunucusu kullanıyor.",
     "network_ports_same": "SIP ve TLS üzerinden SIP için ayrı portlar gerekir.",
     "network_rtp_invalid": "Ses portları 1024 ile 65535 arasında olmalı, ilki sonuncudan küçük.",

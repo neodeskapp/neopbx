@@ -166,6 +166,7 @@
     "network_external_invalid": "يجب أن يكون العنوان الخارجي عنوان IP أو اسم مضيف.",
     "network_invalid": "لا تُنتج إعدادات الشبكة هذه تكوين Asterisk صالحًا. لم يُحفظ شيء.",
     "network_local_invalid": "{value} ليست شبكة مثل 192.168.1.0/24.",
+    "network_port_in_rtp": "المنفذ {port} يقع ضمن نطاق منافذ الصوت.",
     "network_port_taken": "المنفذ {port} مستخدم من قبل وحدة التحكم أو خادم HTTP الخاص بـ Asterisk.",
     "network_ports_same": "يحتاج SIP و SIP عبر TLS إلى منفذ لكل منهما.",
     "network_rtp_invalid": "يجب أن تقع منافذ الصوت بين 1024 و 65535، والأول أصغر من الأخير.",

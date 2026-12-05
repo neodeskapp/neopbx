@@ -166,6 +166,7 @@
     "network_external_invalid": "Het externe adres moet een IP-adres of een hostnaam zijn.",
     "network_invalid": "Deze netwerkinstellingen geven geen geldige Asterisk-configuratie. Er is niets opgeslagen.",
     "network_local_invalid": "{value} is geen netwerk zoals 192.168.1.0/24.",
+    "network_port_in_rtp": "Poort {port} ligt in het bereik van de audiopoorten.",
     "network_port_taken": "Poort {port} is al in gebruik door de console of de HTTP-server van Asterisk.",
     "network_ports_same": "SIP en SIP over TLS hebben elk een eigen poort nodig.",
     "network_rtp_invalid": "De audiopoorten moeten tussen 1024 en 65535 liggen, de eerste onder de laatste.",

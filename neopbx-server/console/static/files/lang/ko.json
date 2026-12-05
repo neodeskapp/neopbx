@@ -166,6 +166,7 @@
     "network_external_invalid": "외부 주소는 IP 주소나 호스트 이름이어야 합니다.",
     "network_invalid": "이 네트워크 설정으로는 올바른 Asterisk 구성이 되지 않습니다. 아무것도 저장되지 않았습니다.",
     "network_local_invalid": "{value}은(는) 192.168.1.0/24 같은 네트워크가 아닙니다.",
+    "network_port_in_rtp": "포트 {port}이(가) 오디오 포트 범위 안에 있습니다.",
     "network_port_taken": "포트 {port}는 콘솔이나 Asterisk의 HTTP 서버가 사용 중입니다.",
     "network_ports_same": "SIP와 SIP over TLS는 각각 별도의 포트가 필요합니다.",
     "network_rtp_invalid": "오디오 포트는 1024에서 65535 사이여야 하며 첫 번째가 마지막보다 작아야 합니다.",

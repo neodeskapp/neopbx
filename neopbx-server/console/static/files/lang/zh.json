@@ -166,6 +166,7 @@
     "network_external_invalid": "外部地址必须是 IP 地址或主机名。",
     "network_invalid": "这些网络设置无法生成有效的 Asterisk 配置。未保存任何内容。",
     "network_local_invalid": "{value} 不是像 192.168.1.0/24 这样的网络。",
+    "network_port_in_rtp": "端口 {port} 位于音频端口范围内。",
     "network_port_taken": "端口 {port} 已被控制台或 Asterisk 的 HTTP 服务器占用。",
     "network_ports_same": "SIP 和 TLS 上的 SIP 各需一个端口。",
     "network_rtp_invalid": "音频端口必须在 1024 到 65535 之间，起始端口小于结束端口。",

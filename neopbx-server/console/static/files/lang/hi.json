@@ -166,6 +166,7 @@
     "network_external_invalid": "बाहरी पता कोई IP पता या होस्ट नाम होना चाहिए।",
     "network_invalid": "इन नेटवर्क सेटिंग्स से Asterisk का मान्य कॉन्फ़िगरेशन नहीं बनता। कुछ भी सेव नहीं हुआ।",
     "network_local_invalid": "{value} 192.168.1.0/24 जैसा कोई नेटवर्क नहीं है।",
+    "network_port_in_rtp": "पोर्ट {port} ऑडियो पोर्ट की सीमा के भीतर है।",
     "network_port_taken": "पोर्ट {port} कंसोल या Asterisk के HTTP सर्वर के पास है।",
     "network_ports_same": "SIP और TLS पर SIP को अलग-अलग पोर्ट चाहिए।",
     "network_rtp_invalid": "ऑडियो पोर्ट 1024 और 65535 के बीच हों, पहला आख़िरी से कम।",

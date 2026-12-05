@@ -166,6 +166,7 @@
     "network_external_invalid": "外部アドレスは IP アドレスかホスト名にしてください。",
     "network_invalid": "このネットワーク設定では有効な Asterisk の構成になりません。何も保存されていません。",
     "network_local_invalid": "{value} は 192.168.1.0/24 のようなネットワークではありません。",
+    "network_port_in_rtp": "ポート {port} は音声ポートの範囲内にあります。",
     "network_port_taken": "ポート {port} はコンソールか Asterisk の HTTP サーバーが使っています。",
     "network_ports_same": "SIP と SIP over TLS にはそれぞれ別のポートが必要です。",
     "network_rtp_invalid": "音声ポートは 1024 から 65535 の間で、最初のポートは最後より小さくしてください。",

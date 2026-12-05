@@ -166,6 +166,7 @@
     "network_external_invalid": "Ulkoisen osoitteen on oltava IP-osoite tai isäntänimi.",
     "network_invalid": "Nämä verkkoasetukset eivät tuota kelvollista Asterisk-määritystä. Mitään ei tallennettu.",
     "network_local_invalid": "{value} ei ole verkko kuten 192.168.1.0/24.",
+    "network_port_in_rtp": "Portti {port} on ääniporttien alueella.",
     "network_port_taken": "Portti {port} on konsolin tai Asteriskin HTTP-palvelimen käytössä.",
     "network_ports_same": "SIP ja SIP over TLS tarvitsevat kumpikin oman porttinsa.",
     "network_rtp_invalid": "Ääniporttien on oltava välillä 1024–65535, ensimmäinen pienempi kuin viimeinen.",

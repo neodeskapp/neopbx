@@ -166,6 +166,7 @@
     "network_external_invalid": "L'adresse externe doit être une adresse IP ou un nom d'hôte.",
     "network_invalid": "Ces réglages réseau ne donnent pas une configuration Asterisk valide. Rien n'a été enregistré.",
     "network_local_invalid": "{value} n'est pas un réseau comme 192.168.1.0/24.",
+    "network_port_in_rtp": "Le port {port} se trouve dans la plage des ports audio.",
     "network_port_taken": "Le port {port} est pris par la console ou par le serveur HTTP d'Asterisk.",
     "network_ports_same": "SIP et SIP sur TLS ont chacun besoin de leur propre port.",
     "network_rtp_invalid": "Les ports audio doivent se situer entre 1024 et 65535, le premier en dessous du dernier.",

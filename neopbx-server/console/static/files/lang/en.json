@@ -166,6 +166,7 @@
     "network_external_invalid": "The external address must be an IP address or a host name.",
     "network_invalid": "These network settings do not make a valid Asterisk configuration. Nothing was saved.",
     "network_local_invalid": "{value} is not a network such as 192.168.1.0/24.",
+    "network_port_in_rtp": "Port {port} lies in the range of the audio ports.",
     "network_port_taken": "Port {port} is taken by the console or by Asterisk's HTTP server.",
     "network_ports_same": "SIP and SIP over TLS need a port each.",
     "network_rtp_invalid": "The audio ports must lie between 1024 and 65535, the first below the last.",

@@ -166,6 +166,7 @@
     "network_external_invalid": "Adres zewnętrzny musi być adresem IP lub nazwą hosta.",
     "network_invalid": "Te ustawienia sieci nie dają poprawnej konfiguracji Asteriska. Niczego nie zapisano.",
     "network_local_invalid": "{value} nie jest siecią taką jak 192.168.1.0/24.",
+    "network_port_in_rtp": "Port {port} leży w zakresie portów audio.",
     "network_port_taken": "Port {port} zajmuje konsola lub serwer HTTP Asteriska.",
     "network_ports_same": "SIP i SIP przez TLS potrzebują osobnych portów.",
     "network_rtp_invalid": "Porty audio muszą mieścić się między 1024 a 65535, pierwszy poniżej ostatniego.",
