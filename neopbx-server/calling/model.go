@@ -1,0 +1,308 @@
+// Package calling holds the data of core calling in the store: the number
+// space, extensions and their devices, trunks with the departments that
+// may use them, DIDs, inbound and outbound rules, blocked numbers, refused
+// ranges, the emergency settings and the call journal. It also turns that
+// data into what the call engine (engine.Directory, engine.RoutingSource)
+// and Asterisk's configuration (a pbx.Part) need. docs/calling.md
+// describes the model.
+//
+// Every list takes the access.Scope of the route's permission, so a
+// department role sees only its departments' rows.
+package calling
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+)
+
+// Problem is a refusal the routes answer as it is: an HTTP status and a
+// stable code. The text people read is the language key
+// "api_errors.<code>".
+type Problem struct {
+	Status int
+	Code   string
+}
+
+func (p *Problem) Error() string { return "calling: " + p.Code }
+
+func invalid(code string) error  { return &Problem{Status: http.StatusBadRequest, Code: code} }
+func conflict(code string) error { return &Problem{Status: http.StatusConflict, Code: code} }
+func notFound(code string) error { return &Problem{Status: http.StatusNotFound, Code: code} }
+
+// AsProblem returns the Problem in err, if there is one.
+func AsProblem(err error) (*Problem, bool) {
+	var p *Problem
+	ok := errors.As(err, &p)
+	return p, ok
+}
+
+// The refusals the package gives, by code. Each code has the text
+// api_errors.<code> in every language file.
+var (
+	ErrNumberInvalid        = invalid("number_invalid")
+	ErrNumberTaken          = conflict("number_taken")
+	ErrNumberOutsideRange   = invalid("number_outside_range")
+	ErrNameInvalid          = invalid("name_invalid")
+	ErrExtensionNotFound    = notFound("extension_not_found")
+	ErrAccountHasExtension  = conflict("account_has_extension")
+	ErrAccountNotInDept     = invalid("account_not_in_department")
+	ErrDeviceNotFound       = notFound("device_not_found")
+	ErrDeviceKindInvalid    = invalid("device_kind_invalid")
+	ErrTransportInvalid     = invalid("transport_invalid")
+	ErrPhoneNumberInvalid   = invalid("phone_number_invalid")
+	ErrOutboundCallsInvalid = invalid("outbound_calls_invalid")
+	ErrTrunkNotFound        = notFound("trunk_not_found")
+	ErrTrunkNameTaken       = conflict("trunk_name_taken")
+	ErrTrunkInvalid         = invalid("trunk_invalid")
+	ErrTemplateNotFound     = notFound("template_not_found")
+	ErrTrunkInUse           = conflict("trunk_in_use")
+	ErrDIDNotFound          = notFound("did_not_found")
+	ErrDIDTaken             = conflict("did_taken")
+	ErrDestinationInvalid   = invalid("destination_invalid")
+	ErrRuleNotFound         = notFound("rule_not_found")
+	ErrRuleInvalid          = invalid("rule_invalid")
+	ErrPatternInvalid       = invalid("pattern_invalid")
+	ErrBlockNotFound        = notFound("blocked_number_not_found")
+	ErrRangeNotFound        = notFound("refused_range_not_found")
+	ErrRangeTaken           = conflict("refused_range_taken")
+	ErrDepartmentInvalid    = invalid("department_invalid")
+	ErrTrunkNotAssigned     = invalid("trunk_not_assigned")
+	ErrLimitInvalid         = invalid("limit_invalid")
+	ErrCountryUnknown       = invalid("country_unknown")
+)
+
+// Destination is a typed reference to where a call goes: {kind, id}.
+// Phase 1 knows the kind "extension"; ring groups, queues, IVR menus,
+// voicemail and the rest add their kinds to the engine's registry and to
+// Kinds.
+type Destination struct {
+	Kind string `json:"kind"`
+	ID   string `json:"id"`
+}
+
+// IsZero reports an empty destination.
+func (d Destination) IsZero() bool { return d.Kind == "" && d.ID == "" }
+
+// The destination kinds the store checks. A later feature adds its kind
+// here and a resolver in the engine.
+const (
+	KindExtension = "extension"
+)
+
+// Kinds lists the destination kinds that exist now.
+var Kinds = []string{KindExtension}
+
+// Extension is a row of extensions.
+type Extension struct {
+	ID                int64      `json:"id,string"`
+	Number            string     `json:"number"`
+	DepartmentID      int64      `json:"department_id,string"`
+	AccountID         *int64     `json:"account_id,string"`
+	Name              string     `json:"name"`
+	Enabled           bool       `json:"enabled"`
+	OutboundCallerID  string     `json:"outbound_caller_id"`
+	EmergencyCallerID string     `json:"emergency_caller_id"`
+	OutboundCalls     string     `json:"outbound_calls"`
+	RingSeconds       int        `json:"ring_seconds"`
+	Devices           int        `json:"devices"`
+	CreatedAt         httpx.Time `json:"created_at"`
+	UpdatedAt         httpx.Time `json:"updated_at"`
+}
+
+// The outbound call classes of an extension (call barring). Emergency
+// calls are never barred.
+const (
+	OutboundAll      = "all"
+	OutboundNational = "national"
+	OutboundInternal = "internal"
+)
+
+// Device is a row of devices, without its password.
+type Device struct {
+	ID                  int64       `json:"id,string"`
+	ExtensionID         int64       `json:"extension_id,string"`
+	DepartmentID        int64       `json:"department_id,string"`
+	Name                string      `json:"name"`
+	Kind                string      `json:"kind"`
+	Transport           string      `json:"transport"`
+	Username            string      `json:"sip_username"`
+	EmergencyCallerID   string      `json:"emergency_caller_id"`
+	Enabled             bool        `json:"enabled"`
+	CredentialExpiresAt *httpx.Time `json:"credential_expires_at"`
+	CreatedAt           httpx.Time  `json:"created_at"`
+	UpdatedAt           httpx.Time  `json:"updated_at"`
+
+	sealed string
+}
+
+// The device kinds.
+const (
+	DeviceDeskPhone = "desk_phone"
+	DeviceWeb       = "web"
+	DeviceApp       = "app"
+	DeviceAdapter   = "adapter"
+	DeviceSIP       = "sip"
+)
+
+// DeviceKinds lists the device kinds.
+var DeviceKinds = []string{DeviceDeskPhone, DeviceWeb, DeviceApp, DeviceAdapter, DeviceSIP}
+
+// NumberEntry is a row of the number space.
+type NumberEntry struct {
+	Number       string     `json:"number"`
+	Kind         string     `json:"kind"`
+	OwnerID      string     `json:"owner_id"`
+	DepartmentID int64      `json:"department_id,string"`
+	Name         string     `json:"name"`
+	CreatedAt    httpx.Time `json:"created_at"`
+}
+
+// Trunk is a row of trunks, without its password. Inputs holds the
+// admin's inputs of the template's fields except the password; Settings
+// holds the fields of a generic trunk.
+type Trunk struct {
+	ID                 int64             `json:"id,string"`
+	Name               string            `json:"name"`
+	TemplateID         string            `json:"template_id"`
+	Variant            string            `json:"variant"`
+	Transport          string            `json:"transport"`
+	Enabled            bool              `json:"enabled"`
+	Inputs             TrunkInputs       `json:"inputs"`
+	Settings           GenericSettings   `json:"settings"`
+	HasPassword        bool              `json:"has_password"`
+	MainNumber         string            `json:"main_number"`
+	CallLimit          int               `json:"call_limit"`
+	Inbound            bool              `json:"inbound"`
+	Outbound           bool              `json:"outbound"`
+	DefaultDestination *Destination      `json:"default_destination"`
+	Departments        []TrunkDepartment `json:"departments"`
+	CreatedAt          httpx.Time        `json:"created_at"`
+	UpdatedAt          httpx.Time        `json:"updated_at"`
+
+	sealed string
+}
+
+// TrunkInputs are the values an admin types for a template's fields,
+// without the password.
+type TrunkInputs struct {
+	Login     string `json:"login"`
+	AuthLogin string `json:"auth_login"`
+	Domain    string `json:"domain"`
+	Host      string `json:"host"`
+	Proxy     string `json:"proxy"`
+}
+
+// GenericSettings describe a trunk made by hand. They are ignored for a
+// trunk from a template.
+type GenericSettings struct {
+	Mode         string   `json:"mode"`
+	Host         string   `json:"host"`
+	Port         int      `json:"port"`
+	Username     string   `json:"username"`
+	AuthUsername string   `json:"auth_username"`
+	FromUser     string   `json:"from_user"`
+	FromDomain   string   `json:"from_domain"`
+	Match        []string `json:"match"`
+	Codecs       []string `json:"codecs"`
+	CallerIDMode string   `json:"caller_id_mode"`
+	NumberFormat string   `json:"number_format"`
+	DTMF         string   `json:"dtmf_mode"`
+	SRTP         bool     `json:"srtp"`
+	T38          bool     `json:"t38"`
+}
+
+// TrunkDepartment says that a department may use a trunk, with how many
+// calls at once (0 for no limit of its own).
+type TrunkDepartment struct {
+	DepartmentID int64 `json:"department_id,string"`
+	CallLimit    int   `json:"call_limit"`
+}
+
+// DID is a row of dids.
+type DID struct {
+	ID           int64        `json:"id,string"`
+	Number       string       `json:"number"`
+	TrunkID      int64        `json:"trunk_id,string"`
+	DepartmentID int64        `json:"department_id,string"`
+	Name         string       `json:"name"`
+	Destination  *Destination `json:"destination"`
+	CreatedAt    httpx.Time   `json:"created_at"`
+	UpdatedAt    httpx.Time   `json:"updated_at"`
+}
+
+// InboundRule refines a DID by the caller's number.
+type InboundRule struct {
+	ID            int64       `json:"id,string"`
+	DIDID         int64       `json:"did_id,string"`
+	DepartmentID  int64       `json:"department_id,string"`
+	Position      int         `json:"position"`
+	Name          string      `json:"name"`
+	CallerPattern string      `json:"caller_pattern"`
+	ScheduleID    string      `json:"schedule_id"`
+	Destination   Destination `json:"destination"`
+	CreatedAt     httpx.Time  `json:"created_at"`
+	UpdatedAt     httpx.Time  `json:"updated_at"`
+}
+
+// OutboundRule picks trunks for a dialled number.
+type OutboundRule struct {
+	ID           int64      `json:"id,string"`
+	DepartmentID *int64     `json:"department_id,string"`
+	Position     int        `json:"position"`
+	Name         string     `json:"name"`
+	Prefix       string     `json:"prefix"`
+	MinLength    int        `json:"min_length"`
+	MaxLength    int        `json:"max_length"`
+	Extensions   string     `json:"extensions"`
+	StripDigits  int        `json:"strip_digits"`
+	Prepend      string     `json:"prepend"`
+	TrunkIDs     []string   `json:"trunk_ids"`
+	CreatedAt    httpx.Time `json:"created_at"`
+	UpdatedAt    httpx.Time `json:"updated_at"`
+}
+
+// BlockedNumber is a number or pattern that may not call in, be called,
+// or both.
+type BlockedNumber struct {
+	ID           int64      `json:"id,string"`
+	DepartmentID *int64     `json:"department_id,string"`
+	Pattern      string     `json:"pattern"`
+	Direction    string     `json:"direction"`
+	Note         string     `json:"note"`
+	CreatedAt    httpx.Time `json:"created_at"`
+}
+
+// The directions of a blocked number.
+const (
+	BlockInbound  = "inbound"
+	BlockOutbound = "outbound"
+	BlockBoth     = "both"
+)
+
+// RefusedRange is an E.164 prefix no outbound call reaches.
+type RefusedRange struct {
+	ID        int64      `json:"id,string"`
+	Prefix    string     `json:"prefix"`
+	Note      string     `json:"note"`
+	CreatedAt httpx.Time `json:"created_at"`
+}
+
+// EmergencySettings are the server's emergency route.
+type EmergencySettings struct {
+	Country     string                `json:"country"`
+	AreaCode    string                `json:"area_code"`
+	Numbers     []string              `json:"numbers"`
+	TrunkID     string                `json:"trunk_id"`
+	CallerID    string                `json:"caller_id"`
+	Departments []DepartmentEmergency `json:"departments"`
+}
+
+// DepartmentEmergency is a department's own emergency trunk and caller ID;
+// empty fields take the server's.
+type DepartmentEmergency struct {
+	DepartmentID int64  `json:"department_id,string"`
+	TrunkID      string `json:"trunk_id"`
+	CallerID     string `json:"caller_id"`
+}

@@ -1,0 +1,176 @@
+package calling
+
+import (
+	"context"
+	"crypto/rand"
+	"database/sql"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+)
+
+// Store reads and writes the calling tables. Writes take the transaction
+// of the route, so the audit entry goes in with the change. After a
+// committed write the route calls Changed, which empties the directory's
+// cache and tells the link to Asterisk.
+type Store struct {
+	db     *store.DB
+	sealer *auth.Sealer
+	now    func() time.Time
+
+	// onChange runs after Changed: the directory's cache and the link to
+	// Asterisk (pbx.Service.Changed) hang here.
+	onChange []func()
+}
+
+// SealPurpose is the purpose of the key SIP passwords are sealed with.
+const SealPurpose = "neopbx sip passwords"
+
+// New returns the store of the calling tables. serverSecret seals the SIP
+// passwords of devices and trunks.
+func New(db *store.DB, serverSecret string) (*Store, error) {
+	sealer, err := auth.NewSealerFor(serverSecret, SealPurpose)
+	if err != nil {
+		return nil, err
+	}
+	return &Store{db: db, sealer: sealer, now: time.Now}, nil
+}
+
+// DB is the database.
+func (s *Store) DB() *store.DB { return s.db }
+
+// OnChange adds a function Changed runs.
+func (s *Store) OnChange(fn func()) { s.onChange = append(s.onChange, fn) }
+
+// Changed says a write that changes what the engine or Asterisk must know
+// has been committed.
+func (s *Store) Changed() {
+	for _, fn := range s.onChange {
+		fn()
+	}
+}
+
+// Settings keys of core calling in server_config.
+const (
+	KeyCountry           = "calling.country"
+	KeyAreaCode          = "calling.area_code"
+	KeyEmergencyTrunk    = "calling.emergency_trunk_id"
+	KeyEmergencyCallerID = "calling.emergency_caller_id"
+	KeyRangesSeeded      = "calling.refused_ranges_seeded"
+	KeyRetentionDays     = "calling.journal_retention_days"
+	KeyFallbackDevices   = "calling.inbound_fallback_devices"
+)
+
+// DefaultCountry is the country of a server that has not chosen one.
+const DefaultCountry = "DE"
+
+// DefaultRetentionDays is how long the call journal keeps a call.
+const DefaultRetentionDays = 365
+
+func config(ctx context.Context, q store.Querier, key string) (string, error) {
+	var v string
+	err := q.QueryRow(ctx, `SELECT value FROM server_config WHERE key = ?`, key).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return v, err
+}
+
+func setConfig(ctx context.Context, q store.Querier, key, value string, now time.Time) error {
+	_, err := q.Exec(ctx, `INSERT INTO server_config (key, value, updated_at) VALUES (?, ?, ?)
+		ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+		key, value, store.TimeValue(now))
+	return err
+}
+
+// Plan returns the number plan of the server's country.
+func Plan(ctx context.Context, q store.Querier) (*numbering.Plan, error) {
+	c, err := config(ctx, q, KeyCountry)
+	if err != nil {
+		return nil, err
+	}
+	if c == "" {
+		c = DefaultCountry
+	}
+	return numbering.Get(c)
+}
+
+var (
+	reInternal = regexp.MustCompile(`^[1-9][0-9]{1,7}$`)
+	reAreaCode = regexp.MustCompile(`^[1-9][0-9]{0,5}$`)
+)
+
+// checkName checks a name people give a record: 1 to 80 characters, no
+// control characters, none of the characters a caller ID name cannot
+// carry.
+func checkName(name string) error {
+	if name != strings.TrimSpace(name) || name == "" || utf8.RuneCountInString(name) > 80 || !utf8.ValidString(name) ||
+		strings.ContainsAny(name, "\"<>\\;") || strings.ContainsFunc(name, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+		return ErrNameInvalid
+	}
+	return nil
+}
+
+// checkE164 checks an optional number of the outside world.
+func checkE164(n string) error {
+	if n != "" && !numbering.ValidE164(n) {
+		return ErrPhoneNumberInvalid
+	}
+	return nil
+}
+
+// checkDepartment checks that a department exists.
+func checkDepartment(ctx context.Context, q store.Querier, id int64) error {
+	_, found, err := access.GetDepartment(ctx, q, id)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return ErrDepartmentInvalid
+	}
+	return nil
+}
+
+func idText(id int64) string { return strconv.FormatInt(id, 10) }
+
+func parseID(s string) (int64, bool) {
+	id, err := strconv.ParseInt(s, 10, 64)
+	return id, err == nil && id > 0
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+// newPassword makes a SIP password: 40 hex digits, 160 random bits.
+func newPassword() string {
+	var b [20]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		panic(fmt.Sprintf("calling: no randomness: %v", err))
+	}
+	return hex.EncodeToString(b[:])
+}
+
+func count(ctx context.Context, q store.Querier, query string, args ...any) (int, error) {
+	var n int
+	err := q.QueryRow(ctx, query, args...).Scan(&n)
+	return n, err
+}
+
+// timeNow is a clock.
+type timeNow = func() time.Time
+
+func isNoRows(err error) bool { return errors.Is(err, sql.ErrNoRows) }

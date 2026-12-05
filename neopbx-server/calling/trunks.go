@@ -1,0 +1,397 @@
+package calling
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+	"github.com/neodeskapp/neopbx/neopbx-server/providers"
+)
+
+// placeholderNumber stands in for a trunk's numbers while it has none: the
+// template converter needs one, and nothing is dialled with it. Area code
+// 000 does not exist in the North American plan, so it is no one's number.
+const placeholderNumber = "+10000000000"
+
+// GenericTemplate is the template id of a trunk made by hand.
+const GenericTemplate = "generic"
+
+const trunkColumns = `t.id, t.name, t.template_id, t.variant, t.transport, t.enabled, t.inputs, t.settings, t.password,
+	t.main_number, t.call_limit, t.inbound, t.outbound, t.default_destination_kind, t.default_destination_id,
+	t.created_at, t.updated_at`
+
+func scanTrunk(s interface{ Scan(...any) error }) (Trunk, error) {
+	var t Trunk
+	var enabled, inbound, outbound int
+	var inputs, settings, kind, dest string
+	err := s.Scan(&t.ID, &t.Name, &t.TemplateID, &t.Variant, &t.Transport, &enabled, &inputs, &settings, &t.sealed,
+		&t.MainNumber, &t.CallLimit, &inbound, &outbound, &kind, &dest, &t.CreatedAt, &t.UpdatedAt)
+	if err != nil {
+		return t, err
+	}
+	t.Enabled, t.Inbound, t.Outbound = enabled == 1, inbound == 1, outbound == 1
+	t.HasPassword = t.sealed != ""
+	if err := json.Unmarshal([]byte(inputs), &t.Inputs); err != nil {
+		return t, fmt.Errorf("trunk %d inputs: %w", t.ID, err)
+	}
+	if err := json.Unmarshal([]byte(settings), &t.Settings); err != nil {
+		return t, fmt.Errorf("trunk %d settings: %w", t.ID, err)
+	}
+	if t.Settings.Match == nil {
+		t.Settings.Match = []string{}
+	}
+	if t.Settings.Codecs == nil {
+		t.Settings.Codecs = []string{}
+	}
+	if kind != "" {
+		t.DefaultDestination = &Destination{Kind: kind, ID: dest}
+	}
+	t.Departments = []TrunkDepartment{}
+	return t, nil
+}
+
+func loadTrunkDepartments(ctx context.Context, q store.Querier, trunks []Trunk) error {
+	if len(trunks) == 0 {
+		return nil
+	}
+	byID := map[int64]*Trunk{}
+	for i := range trunks {
+		byID[trunks[i].ID] = &trunks[i]
+	}
+	rows, err := q.Query(ctx, `SELECT trunk_id, department_id, call_limit FROM trunk_departments ORDER BY trunk_id, department_id`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var trunk int64
+		var d TrunkDepartment
+		if err := rows.Scan(&trunk, &d.DepartmentID, &d.CallLimit); err != nil {
+			return err
+		}
+		if t := byID[trunk]; t != nil {
+			t.Departments = append(t.Departments, d)
+		}
+	}
+	return rows.Err()
+}
+
+// ListTrunks lists the trunks a scope may see: every trunk for a scope of
+// all, else the trunks assigned to one of its departments.
+func ListTrunks(ctx context.Context, q store.Querier, scope access.Scope, limit, offset int) ([]Trunk, int, error) {
+	cond := "1=1"
+	var args []any
+	if !scope.All {
+		c, a := scope.SQL("td.department_id")
+		cond = `EXISTS (SELECT 1 FROM trunk_departments td WHERE td.trunk_id = t.id AND ` + c + `)`
+		args = a
+	}
+	total, err := count(ctx, q, `SELECT COUNT(*) FROM trunks t WHERE `+cond, args...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count trunks: %w", err)
+	}
+	rows, err := q.Query(ctx, `SELECT `+trunkColumns+` FROM trunks t WHERE `+cond+` ORDER BY lower(t.name), t.id LIMIT ? OFFSET ?`,
+		append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("list trunks: %w", err)
+	}
+	out := []Trunk{}
+	for rows.Next() {
+		t, err := scanTrunk(rows)
+		if err != nil {
+			rows.Close()
+			return nil, 0, err
+		}
+		out = append(out, t)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	return out, total, loadTrunkDepartments(ctx, q, out)
+}
+
+// GetTrunk reads one trunk with its departments.
+func GetTrunk(ctx context.Context, q store.Querier, id int64) (Trunk, error) {
+	t, err := scanTrunk(q.QueryRow(ctx, `SELECT `+trunkColumns+` FROM trunks t WHERE t.id = ?`, id))
+	if isNoRows(err) {
+		return t, ErrTrunkNotFound
+	}
+	if err != nil {
+		return t, err
+	}
+	list := []Trunk{t}
+	err = loadTrunkDepartments(ctx, q, list)
+	return list[0], err
+}
+
+// TrunkVisible reports whether a scope may see a trunk: a scope of all,
+// or one of its departments may use the trunk.
+func TrunkVisible(t Trunk, scope access.Scope) bool {
+	if scope.All {
+		return true
+	}
+	for _, d := range t.Departments {
+		if scope.Contains(d.DepartmentID) {
+			return true
+		}
+	}
+	return false
+}
+
+// TrunkConfig turns a trunk into Asterisk's trunk, with its password and
+// DIDs, and the provider profile the engine follows.
+func TrunkConfig(t Trunk, password string, dids []string) (astconf.Trunk, providers.Profile, error) {
+	id := idText(t.ID)
+	if t.TemplateID == GenericTemplate {
+		g := t.Settings
+		codecs := g.Codecs
+		if len(codecs) == 0 {
+			codecs = []string{"alaw", "ulaw"}
+		}
+		header := ""
+		switch g.CallerIDMode {
+		case "", providers.HeaderFrom:
+		case providers.HeaderPAI, providers.HeaderPPI:
+			header = g.CallerIDMode
+		default:
+			return astconf.Trunk{}, providers.Profile{}, ErrTrunkInvalid
+		}
+		format := numbering.Format(g.NumberFormat)
+		if format != "" && !numbering.ValidFormat(format) {
+			return astconf.Trunk{}, providers.Profile{}, ErrTrunkInvalid
+		}
+		at := astconf.Trunk{
+			ID: id, Mode: astconf.TrunkMode(g.Mode), Host: g.Host, Port: g.Port, Transport: astconf.Transport(t.Transport),
+			Username: g.Username, Password: password, AuthUsername: g.AuthUsername, FromUser: g.FromUser,
+			FromDomain: g.FromDomain, Match: slices.Clone(g.Match), Codecs: slices.Clone(codecs),
+			SRTP: g.SRTP, T38: g.T38, DTMF: g.DTMF, SendPAI: header == providers.HeaderPAI, DIDs: dids,
+		}
+		return at, providers.GenericProfile(header, format), nil
+	}
+	tpl, err := providers.Get(t.TemplateID)
+	if err != nil {
+		return astconf.Trunk{}, providers.Profile{}, ErrTemplateNotFound
+	}
+	numbers := dids
+	if len(numbers) == 0 {
+		// The template needs one number; a trunk without DIDs yet still
+		// registers.
+		numbers = []string{orDefault(t.MainNumber, placeholderNumber)}
+	}
+	in := providers.Inputs{
+		ID: id, Variant: t.Variant, Transport: t.Transport, Login: t.Inputs.Login, AuthLogin: t.Inputs.AuthLogin,
+		Password: password, Numbers: numbers, Domain: t.Inputs.Domain, Host: t.Inputs.Host, Proxy: t.Inputs.Proxy,
+	}
+	at, _, err := tpl.ToTrunk(in)
+	if err != nil {
+		return astconf.Trunk{}, providers.Profile{}, ErrTrunkInvalid
+	}
+	at.DIDs = dids
+	profile, err := tpl.Profile(t.Variant)
+	if err != nil {
+		return astconf.Trunk{}, providers.Profile{}, ErrTrunkInvalid
+	}
+	return at, profile, nil
+}
+
+func orDefault(v, def string) string {
+	if v == "" {
+		return def
+	}
+	return v
+}
+
+// checkTrunk checks a trunk's fields and that Asterisk would take it.
+func checkTrunk(t Trunk, password string) error {
+	if err := checkName(t.Name); err != nil {
+		return err
+	}
+	if err := checkE164(t.MainNumber); err != nil {
+		return err
+	}
+	if t.CallLimit < 0 || t.CallLimit > 10000 {
+		return ErrLimitInvalid
+	}
+	if t.DefaultDestination != nil && !slices.Contains(Kinds, t.DefaultDestination.Kind) {
+		return ErrDestinationInvalid
+	}
+	if t.TemplateID == "" {
+		return ErrTemplateNotFound
+	}
+	at, _, err := TrunkConfig(t, password, nil)
+	if err != nil {
+		return err
+	}
+	cfg := astconf.Defaults()
+	cfg.Trunks = []astconf.Trunk{at}
+	if err := astconf.Validate(cfg); err != nil {
+		// Only the trunk's own fields count here; the rest of this sample
+		// configuration is incomplete on purpose.
+		if strings.Contains(err.Error(), "trunks[0]") {
+			return ErrTrunkInvalid
+		}
+	}
+	return nil
+}
+
+func (s *Store) writeTrunk(ctx context.Context, tx *store.Tx, t Trunk, sealed string, insert bool) (int64, error) {
+	inputs, err := json.Marshal(t.Inputs)
+	if err != nil {
+		return 0, err
+	}
+	settings, err := json.Marshal(t.Settings)
+	if err != nil {
+		return 0, err
+	}
+	kind, dest := "", ""
+	if t.DefaultDestination != nil {
+		kind, dest = t.DefaultDestination.Kind, t.DefaultDestination.ID
+	}
+	n, err := count(ctx, tx, `SELECT COUNT(*) FROM trunks WHERE lower(name) = lower(?) AND id <> ?`, t.Name, t.ID)
+	if err != nil {
+		return 0, err
+	}
+	if n > 0 {
+		return 0, ErrTrunkNameTaken
+	}
+	now := store.TimeValue(s.now())
+	if insert {
+		return tx.Insert(ctx, `INSERT INTO trunks (name, template_id, variant, transport, enabled, inputs, settings, password,
+			main_number, call_limit, inbound, outbound, default_destination_kind, default_destination_id, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			t.Name, t.TemplateID, t.Variant, t.Transport, boolInt(t.Enabled), string(inputs), string(settings), sealed,
+			t.MainNumber, t.CallLimit, boolInt(t.Inbound), boolInt(t.Outbound), kind, dest, now, now)
+	}
+	_, err = tx.Exec(ctx, `UPDATE trunks SET name = ?, variant = ?, transport = ?, enabled = ?, inputs = ?, settings = ?,
+		password = ?, main_number = ?, call_limit = ?, inbound = ?, outbound = ?, default_destination_kind = ?,
+		default_destination_id = ?, updated_at = ? WHERE id = ?`,
+		t.Name, t.Variant, t.Transport, boolInt(t.Enabled), string(inputs), string(settings), sealed, t.MainNumber,
+		t.CallLimit, boolInt(t.Inbound), boolInt(t.Outbound), kind, dest, now, t.ID)
+	return t.ID, err
+}
+
+// CreateTrunk adds a trunk with its password, sealed.
+func (s *Store) CreateTrunk(ctx context.Context, tx *store.Tx, t Trunk, password string) (int64, error) {
+	if err := checkTrunk(t, password); err != nil {
+		return 0, err
+	}
+	if err := checkDestination(ctx, tx, t.DefaultDestination); err != nil {
+		return 0, err
+	}
+	sealed := ""
+	if password != "" {
+		var err error
+		if sealed, err = s.sealer.Seal(password); err != nil {
+			return 0, err
+		}
+	}
+	return s.writeTrunk(ctx, tx, t, sealed, true)
+}
+
+// UpdateTrunk saves a trunk. A nil password keeps the old one.
+func (s *Store) UpdateTrunk(ctx context.Context, tx *store.Tx, t Trunk, password *string) error {
+	old, err := GetTrunk(ctx, tx, t.ID)
+	if err != nil {
+		return err
+	}
+	sealed := old.sealed
+	plain := ""
+	if password != nil {
+		plain = *password
+		sealed = ""
+		if plain != "" {
+			if sealed, err = s.sealer.Seal(plain); err != nil {
+				return err
+			}
+		}
+	} else if old.sealed != "" {
+		if plain, err = s.sealer.Open(old.sealed); err != nil {
+			return err
+		}
+	}
+	if err := checkTrunk(t, plain); err != nil {
+		return err
+	}
+	if err := checkDestination(ctx, tx, t.DefaultDestination); err != nil {
+		return err
+	}
+	_, err = s.writeTrunk(ctx, tx, t, sealed, false)
+	return err
+}
+
+// TrunkPassword opens a trunk's password.
+func (s *Store) TrunkPassword(t Trunk) (string, error) {
+	if t.sealed == "" {
+		return "", nil
+	}
+	return s.sealer.Open(t.sealed)
+}
+
+// DeleteTrunk removes a trunk that has no DIDs any more. Outbound rules
+// forget it; emergency settings that name it lose it.
+func (s *Store) DeleteTrunk(ctx context.Context, tx *store.Tx, id int64) error {
+	n, err := count(ctx, tx, `SELECT COUNT(*) FROM dids WHERE trunk_id = ?`, id)
+	if err != nil {
+		return err
+	}
+	if n > 0 {
+		return ErrTrunkInUse
+	}
+	if v, err := config(ctx, tx, KeyEmergencyTrunk); err != nil {
+		return err
+	} else if v == idText(id) {
+		return ErrTrunkInUse
+	}
+	rules, err := listOutboundRules(ctx, tx, access.Scope{All: true})
+	if err != nil {
+		return err
+	}
+	for _, r := range rules {
+		if i := slices.Index(r.TrunkIDs, idText(id)); i >= 0 {
+			r.TrunkIDs = slices.Delete(r.TrunkIDs, i, i+1)
+			ids, _ := json.Marshal(r.TrunkIDs)
+			if _, err := tx.Exec(ctx, `UPDATE outbound_rules SET trunk_ids = ? WHERE id = ?`, string(ids), r.ID); err != nil {
+				return err
+			}
+		}
+	}
+	res, err := tx.Exec(ctx, `DELETE FROM trunks WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrTrunkNotFound
+	}
+	return nil
+}
+
+// SetTrunkDepartments replaces the departments that may use a trunk.
+func (s *Store) SetTrunkDepartments(ctx context.Context, tx *store.Tx, trunkID int64, list []TrunkDepartment) error {
+	seen := map[int64]bool{}
+	for _, d := range list {
+		if seen[d.DepartmentID] || d.CallLimit < 0 || d.CallLimit > 10000 {
+			return ErrLimitInvalid
+		}
+		seen[d.DepartmentID] = true
+		if err := checkDepartment(ctx, tx, d.DepartmentID); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM trunk_departments WHERE trunk_id = ?`, trunkID); err != nil {
+		return err
+	}
+	for _, d := range list {
+		if _, err := tx.Exec(ctx, `INSERT INTO trunk_departments (trunk_id, department_id, call_limit, created_at) VALUES (?, ?, ?, ?)`,
+			trunkID, d.DepartmentID, d.CallLimit, store.TimeValue(s.now())); err != nil {
+			return err
+		}
+	}
+	return nil
+}
