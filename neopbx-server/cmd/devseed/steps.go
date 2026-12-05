@@ -64,6 +64,7 @@ var steps = []step{
 	{"calls", "some calls in the call journal", seedCalls},
 	{"transfers", "calls that were held, transferred blind and attended, and a conference of three, and the call handling settings", seedTransfers},
 	{"presence", "BLF and speed dial keys on two desk phones, a shared department and a pickup rule", seedPresence},
+	{"fax", "fax boxes of a department, a person and accounting with faxes received and sent, the office fax number and fax detection", seedFax},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 }
 

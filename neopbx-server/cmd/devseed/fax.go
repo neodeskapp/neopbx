@@ -1,0 +1,217 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/fax"
+	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
+)
+
+// mediaDir is the server's media folder, where the seeded faxes' PDFs go;
+// run sets it from the settings before the steps.
+var mediaDir string
+
+// faxPDF draws the pages of a seeded fax: a cover page with the text, and
+// a page that looks like a letter.
+func faxPDF(text string, letter bool) ([]byte, int, error) {
+	cover, err := document.Cover(text, document.FineYRes)
+	if err != nil {
+		return nil, 0, err
+	}
+	pages := []*document.Page{cover}
+	if letter {
+		p := document.NewPage(document.FaxWidth, document.A4Rows(document.FineYRes), document.FaxXRes, document.FineYRes)
+		for line := 0; line < 40; line++ {
+			y := 400 + line*40
+			end := 1500 - (line%5)*120
+			for x := 200; x < end; x++ {
+				if (x/9)%7 != 0 {
+					for dy := 0; dy < 14; dy++ {
+						p.Set(x, y+dy)
+					}
+				}
+			}
+		}
+		pages = append(pages, p)
+	}
+	var b bytes.Buffer
+	w := document.NewPDF(&b)
+	for _, p := range pages {
+		if err := w.AddPage(p); err != nil {
+			return nil, 0, err
+		}
+	}
+	if err := w.Close("Fax", time.Time{}); err != nil {
+		return nil, 0, err
+	}
+	return b.Bytes(), len(pages), nil
+}
+
+func writeFaxFile(pdf []byte) (string, error) {
+	t := make([]byte, 16)
+	_, _ = rand.Read(t)
+	token := hex.EncodeToString(t)
+	if mediaDir == "" {
+		return token, nil
+	}
+	dir := filepath.Join(mediaDir, fax.Dir, token)
+	if err := os.MkdirAll(dir, 0o2750); err != nil {
+		return "", err
+	}
+	return token, os.WriteFile(filepath.Join(dir, "fax.pdf"), pdf, 0o640)
+}
+
+// seedFax adds fax boxes, faxes received and sent, a DID that points at
+// the office box and fax detection on the main number.
+func seedFax(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
+	d := s.departments
+	var accounts = map[string]int64{}
+	for _, name := range []string{"e2e_owner", "e2e_manager", "e2e_user"} {
+		var id int64
+		if err := tx.QueryRow(ctx, `SELECT id FROM accounts WHERE username = ?`, name).Scan(&id); err != nil {
+			return "", fmt.Errorf("%s: %w", name, err)
+		}
+		accounts[name] = id
+	}
+	ben := s.extensions["301"]
+	boxes := []fax.Box{
+		{DepartmentID: d["Fernhill IT"], Name: "Office fax", Kind: fax.KindDepartment, Number: "888", FaxNumber: "+493023125009",
+			Header: "Fernhill IT", MailTo: []string{"office@fernhill.example"}, MailMembers: false},
+		{DepartmentID: d["Support"], Name: "Ben Schulz", Kind: fax.KindUser, ExtensionID: &ben, FaxNumber: "+493023125004",
+			Header: "Fernhill IT Support", MailMembers: true},
+		{DepartmentID: d["Accounting"], Name: "Invoices", Kind: fax.KindShared, Number: "887", FaxNumber: "+493023125008",
+			MemberIDs: []string{fmt.Sprint(accounts["e2e_manager"]), fmt.Sprint(accounts["e2e_owner"])}, MailMembers: true},
+	}
+	ids := make([]int64, len(boxes))
+	for i, b := range boxes {
+		id, err := fax.CreateBox(ctx, tx, b, s.now)
+		if err != nil {
+			return "", fmt.Errorf("box %s: %w", b.Name, err)
+		}
+		ids[i] = id
+	}
+	// The office fax number points at the office box; the main number
+	// listens for fax machines and sends them there too.
+	var didID, mainID int64
+	if err := tx.QueryRow(ctx, `SELECT id FROM dids WHERE number = ?`, "+493023125009").Scan(&didID); err != nil {
+		return "", err
+	}
+	did, err := calling.GetDID(ctx, tx, didID)
+	if err != nil {
+		return "", err
+	}
+	did.Name = "Office fax"
+	did.Destination = &calling.Destination{Kind: fax.NumberKind, ID: fmt.Sprint(ids[0])}
+	if err := s.calling.UpdateDID(ctx, tx, did); err != nil {
+		return "", err
+	}
+	if err := tx.QueryRow(ctx, `SELECT id FROM dids WHERE number = ?`, "+493023125000").Scan(&mainID); err != nil {
+		return "", err
+	}
+	main, err := calling.GetDID(ctx, tx, mainID)
+	if err != nil {
+		return "", err
+	}
+	office, err := fax.GetBox(ctx, tx, ids[0])
+	if err != nil {
+		return "", err
+	}
+	if err := fax.SetDetection(ctx, tx, main, office, s.now); err != nil {
+		return "", err
+	}
+
+	type seeded struct {
+		box                         int
+		direction, status           string
+		remote, name, station, subj string
+		errCode, detail             string
+		ago                         time.Duration
+		read, cover, letter, t38    bool
+		attempts, maxAttempts, rate int
+		sentBy                      string
+		text                        string
+	}
+	faxes := []seeded{
+		{box: 0, direction: "in", status: "received", remote: "+494066969120", station: "+49 40 66969120", ago: 20 * time.Minute, letter: true, t38: true, rate: 14400,
+			text: "Delivery note\n\nNordlicht Logistik GmbH\nOrder 2026-4471: 12 desk phones, 2 analogue adapters\nDelivery on Monday between 9 and 12"},
+		{box: 0, direction: "in", status: "received", remote: "+493023125991", station: "+49 30 23125991", ago: 26 * time.Hour, read: true, letter: true, rate: 9600,
+			text: "Order confirmation\n\nPraxis Dr. Albers\nWe confirm the maintenance appointment on Thursday at 14:00."},
+		{box: 0, direction: "in", status: "received", remote: "", ago: 3 * 24 * time.Hour, read: true, errCode: "incomplete", detail: "HANGUP", rate: 7200,
+			text: "Price list\n\nPage 1 of 3"},
+		{box: 0, direction: "in", status: "failed", remote: "+498912345670", ago: 4 * 24 * time.Hour, errCode: "no_pages", detail: "NO_FAX",
+			text: ""},
+		{box: 1, direction: "out", status: "sent", remote: "04066969120", name: "Nordlicht Logistik", subj: "Delivery address", ago: 2 * time.Hour, cover: true, letter: true,
+			attempts: 1, maxAttempts: 3, rate: 14400, t38: true, sentBy: "e2e_user", station: "+49 40 66969120",
+			text: "Fax\n\nTo: Nordlicht Logistik 04066969120\nFrom: Ben Schulz Support\nPages: 2\nSubject: Delivery address\n\nPlease deliver to the side entrance."},
+		{box: 1, direction: "out", status: "failed", remote: "0891234567", name: "Hotel am See", subj: "Room booking", ago: 5 * time.Hour, cover: true,
+			attempts: 3, maxAttempts: 3, errCode: "busy", detail: "BUSY", sentBy: "e2e_user",
+			text: "Fax\n\nTo: Hotel am See 0891234567\nFrom: Ben Schulz Support\nPages: 1\nSubject: Room booking"},
+		{box: 1, direction: "out", status: "queued", remote: "03023125990", name: "Caller from Berlin", ago: 3 * time.Minute, letter: true,
+			attempts: 1, maxAttempts: 3, errCode: "no_answer", detail: "NO_ANSWER", sentBy: "e2e_user",
+			text: "Quote 2026-118\n\nFernhill IT Support"},
+		{box: 2, direction: "in", status: "received", remote: "+493023125992", station: "+49 30 23125992", ago: 50 * time.Minute, letter: true, rate: 14400,
+			text: "Invoice 2026-0912\n\nBüro Krause\nAmount due within 14 days"},
+	}
+	for _, f := range faxes {
+		at := s.now.Add(-f.ago).Truncate(time.Second)
+		var token string
+		var size, pages int
+		if f.text != "" {
+			pdf, n, err := faxPDF(f.text, f.letter)
+			if err != nil {
+				return "", err
+			}
+			if token, err = writeFaxFile(pdf); err != nil {
+				return "", err
+			}
+			size, pages = len(pdf), n
+		}
+		var readAt, finished, next any
+		if f.read {
+			readAt = store.TimeValue(at.Add(time.Hour))
+		}
+		if f.status != "queued" {
+			finished = store.TimeValue(at.Add(90 * time.Second))
+		} else {
+			next = store.TimeValue(s.now.Add(2 * time.Minute))
+		}
+		var sentBy any
+		if f.sentBy != "" {
+			sentBy = accounts[f.sentBy]
+		}
+		maxAttempts := f.maxAttempts
+		if maxAttempts == 0 {
+			maxAttempts = 1
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO faxes (box_id, department_id, direction, status, remote_number, remote_name, remote_station_id,
+			subject, pages, rate_bps, ecm, t38, error, detail, call_id, file, file_bytes, cover, attempts, max_attempts, next_attempt_at,
+			sent_by, read_at, created_at, started_at, finished_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			ids[f.box], boxes[f.box].DepartmentID, f.direction, f.status, f.remote, f.name, f.station, f.subj, pages, f.rate, boolInt(f.t38),
+			f.errCode, f.detail, token, size, boolInt(f.cover), f.attempts, maxAttempts, next, sentBy, readAt,
+			store.TimeValue(at), store.TimeValue(at), finished); err != nil {
+			return "", err
+		}
+	}
+	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "devseed.fax_seeded", TargetType: "fax_box",
+		Details: map[string]any{"boxes": len(boxes), "faxes": len(faxes)}}); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%d fax boxes with %d faxes, the office fax number and fax detection on the main number", len(boxes), len(faxes)), nil
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
