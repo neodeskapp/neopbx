@@ -103,9 +103,23 @@ type testControl struct {
 	mu       sync.Mutex
 	commands []string
 	down     bool
+	// hang, when set, holds each command until it is closed; entered
+	// gets a value as a command starts to wait.
+	hang    chan struct{}
+	entered chan struct{}
 }
 
 func (c *testControl) Command(ctx context.Context, command string) (string, error) {
+	c.mu.Lock()
+	hang, entered := c.hang, c.entered
+	c.mu.Unlock()
+	if hang != nil {
+		select {
+		case entered <- struct{}{}:
+		default:
+		}
+		<-hang
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.down {
@@ -703,4 +717,37 @@ func TestServiceOff(t *testing.T) {
 	}
 	s.Changed()
 	s.Stop()
+}
+
+// A status asked for while an apply hangs on a reload answers within the
+// wait, without the comparison of the files.
+func TestStatusDoesNotWaitForAHangingApply(t *testing.T) {
+	h := newHarness(t)
+	h.start()
+	hang := make(chan struct{})
+	h.control.mu.Lock()
+	h.control.hang, h.control.entered = hang, make(chan struct{}, 1)
+	h.control.mu.Unlock()
+	n := h.svc.applies.Load()
+	h.src.edit(func(m *Model) { m.Asterisk.System.RTPPortStart = 10100 })
+	h.svc.Changed()
+	h.clk.Advance(500 * time.Millisecond)
+	select {
+	case <-h.control.entered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the apply did not reach the reload")
+	}
+	begin := time.Now()
+	st := h.status()
+	if took := time.Since(begin); took > 3*statusFilesWait {
+		t.Errorf("the status took %v", took)
+	}
+	if !st.Enabled || st.Config.Checked {
+		t.Errorf("status during a hanging apply: %+v", st.Config)
+	}
+	close(hang)
+	h.waitApplies(n + 1)
+	if st := h.status(); !st.Config.Checked || !st.Config.MatchesDisk {
+		t.Errorf("status after the apply: %+v", st.Config)
+	}
 }

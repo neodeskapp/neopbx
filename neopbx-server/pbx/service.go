@@ -497,7 +497,10 @@ func (s *Service) Status(ctx context.Context) Status {
 	}
 	s.mu.Unlock()
 
-	if applied != nil && s.lockFiles(ctx) {
+	// An apply holds the folder while it reloads, which can take long
+	// when Asterisk hangs; the status then answers without the comparison.
+	fctx, fcancel := context.WithTimeout(ctx, statusFilesWait)
+	if applied != nil && s.lockFiles(fctx) {
 		plan, err := astconf.Plan(s.o.ConfigDir, applied)
 		s.unlockFiles()
 		if err == nil {
@@ -506,6 +509,7 @@ func (s *Service) Status(ctx context.Context) Status {
 			st.Config.MatchesDisk = len(plan.Changes) == 0
 		}
 	}
+	fcancel()
 	cctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 	if calls, err := s.eng.Calls(cctx); err == nil {
@@ -513,6 +517,10 @@ func (s *Service) Status(ctx context.Context) Status {
 	}
 	return st
 }
+
+// statusFilesWait is how long Status waits for an apply to let go of the
+// configuration folder.
+const statusFilesWait = time.Second
 
 func (s *Service) lockFiles(ctx context.Context) bool {
 	select {
