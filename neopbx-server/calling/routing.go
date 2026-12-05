@@ -599,7 +599,13 @@ func (s *Store) DeleteRefusedRange(ctx context.Context, tx *store.Tx, id int64) 
 // server. It runs at the start; an admin may remove them afterwards and
 // they do not come back.
 func (s *Store) SeedRefusedRanges(ctx context.Context) error {
-	return s.db.InTx(ctx, func(tx *store.Tx) error {
+	return s.db.InTx(ctx, func(tx *store.Tx) error { return s.SeedRefusedRangesIn(ctx, tx) })
+}
+
+// SeedRefusedRangesIn is SeedRefusedRanges in a transaction of the
+// caller's.
+func (s *Store) SeedRefusedRangesIn(ctx context.Context, tx *store.Tx) error {
+	{
 		done, err := config(ctx, tx, KeyRangesSeeded)
 		if err != nil || done != "" {
 			return err
@@ -621,7 +627,7 @@ func (s *Store) SeedRefusedRanges(ctx context.Context) error {
 			}
 		}
 		return setConfig(ctx, tx, KeyRangesSeeded, plan.Country, s.now())
-	})
+	}
 }
 
 // Emergency settings.

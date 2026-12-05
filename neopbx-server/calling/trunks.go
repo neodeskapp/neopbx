@@ -229,7 +229,11 @@ func checkTrunk(t Trunk, password string) error {
 	if err != nil {
 		return err
 	}
+	// Every transport is on here: whether the server offers TLS is the
+	// server's setting, and Part leaves out what it does not offer.
 	cfg := astconf.Defaults()
+	cfg.System.TLS.Enabled = true
+	cfg.System.TLSCertFile, cfg.System.TLSKeyFile = "/etc/asterisk/check.pem", "/etc/asterisk/check.key"
 	cfg.Trunks = []astconf.Trunk{at}
 	if err := astconf.Validate(cfg); err != nil {
 		// Only the trunk's own fields count here; the rest of this sample

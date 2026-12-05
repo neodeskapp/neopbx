@@ -445,3 +445,14 @@ func JournalRule(db *store.DB) housekeeping.Rule {
 			return time.Duration(RetentionDays(ctx, db)) * 24 * time.Hour
 		}}
 }
+
+// WriteCalls stores call records in the caller's transaction, as the
+// journal does; the sample data uses it.
+func WriteCalls(ctx context.Context, tx *store.Tx, recs []engine.CallRecord) error {
+	for _, r := range recs {
+		if err := writeCall(ctx, tx, r); err != nil {
+			return err
+		}
+	}
+	return nil
+}

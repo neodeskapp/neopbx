@@ -134,6 +134,11 @@ func TestPartWritesWhatAsteriskNeeds(t *testing.T) {
 			if _, _, err := f.s.CreateDevice(f.ctx, tx, Device{ExtensionID: x, Name: "Desk", Kind: DeviceDeskPhone, Enabled: true}); err != nil {
 				return err
 			}
+			// A TLS phone while the server offers no TLS stays out, and
+			// the rest still applies.
+			if _, _, err := f.s.CreateDevice(f.ctx, tx, Device{ExtensionID: x, Name: "Secure", Kind: DeviceDeskPhone, Transport: "tls", Enabled: true}); err != nil {
+				return err
+			}
 			return setConfig(f.ctx, tx, KeyFallbackExtension, idText(ext), time.Now())
 		})
 		cfg := astconf.Defaults()
@@ -171,7 +176,10 @@ func TestPartWritesWhatAsteriskNeeds(t *testing.T) {
 				t.Errorf("extensions.conf lacks %q", want)
 			}
 		}
-		if len(m.Users) != 2 || len(m.Devices) != 3 {
+		if strings.Contains(devices, "transport-tls") {
+			t.Error("a TLS device went into the configuration without TLS")
+		}
+		if len(m.Users) != 2 || len(m.Devices) != 4 || len(m.Asterisk.Devices) != 3 {
 			t.Errorf("model users %d devices %d", len(m.Users), len(m.Devices))
 		}
 	})

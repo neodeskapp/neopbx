@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
@@ -49,6 +50,10 @@ var steps = []step{
 	{"second-factor", "an e2e account with TOTP and recovery codes", seedSecondFactor},
 	{"colleagues", "people of Fernhill IT who have not set a password yet, and one disabled", seedColleagues},
 	{"password-links", "an expired password link of a colleague", seedPasswordLinks},
+	{"extensions", "extensions and devices for the seeded people", seedExtensions},
+	{"trunks", "two sample trunks from templates, both off, with DIDs from +49 30 23125", seedTrunks},
+	{"call-rules", "DID destinations, inbound and outbound rules, a blocked range, refused ranges, the emergency route", seedCallRules},
+	{"calls", "some calls in the call journal", seedCalls},
 }
 
 // seeder is what the steps share.
@@ -60,6 +65,11 @@ type seeder struct {
 	password, hash string
 	// departments by name, as the departments step made them.
 	departments map[string]int64
+	// calling is the store of core calling; extensions by number and
+	// trunks by a short name, as their steps made them.
+	calling    *calling.Store
+	extensions map[string]int64
+	trunks     map[string]int64
 }
 
 var actor = auditlog.Actor{Name: "devseed", Via: auditlog.ViaLocal}
@@ -93,7 +103,11 @@ func seed(ctx context.Context, db *store.DB, serverSecret, secrets string, out i
 	if err != nil {
 		return err
 	}
-	s := &seeder{secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{}}
+	calls, err := calling.New(db, serverSecret)
+	if err != nil {
+		return err
+	}
+	s := &seeder{secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{}, calling: calls}
 	for _, st := range steps {
 		var said string
 		err := db.InTx(ctx, func(tx *store.Tx) error {
