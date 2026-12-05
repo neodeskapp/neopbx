@@ -243,6 +243,11 @@ type Call struct {
 	// fired.
 	forget    *timer
 	forgetDue bool
+	// values are what features keep on the call (Value, SetValue);
+	// visited and forwards are its forwards so far (Forward).
+	values   map[string]any
+	visited  map[Ref]bool
+	forwards int
 	// retry runs the clean-up again when a hang-up or the bridge's removal
 	// failed (see Call.retryCleanup); retries counts the runs.
 	retry   *timer
@@ -327,7 +332,10 @@ func (e *Engine) routeDeviceCall(c *Call, ch asterisk.Channel) {
 		from = Extension{ID: dev.ExtensionID}
 	}
 	c.setCaller(dev, from)
-	if code := e.cfg.Pickup.Code; code != "" && strings.HasPrefix(ch.Dialplan.Extension, code) {
+	pctx, pcancel := e.command()
+	code := e.pickupCode(pctx)
+	pcancel()
+	if code != "" && strings.HasPrefix(ch.Dialplan.Extension, code) {
 		e.pickup(c, from, ch.Dialplan.Extension, strings.TrimPrefix(ch.Dialplan.Extension, code))
 		return
 	}
@@ -353,6 +361,9 @@ func (c *Call) setCaller(dev Device, from Extension) {
 // number, an emergency number or an outside number, as Decide says.
 func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string, anonymous bool) {
 	c.rec.To = Party{Number: number}
+	if !anonymous && e.featureCall(c, dev, from, number) {
+		return
+	}
 	ctx, cancel := e.command()
 	routing, err := e.routing(ctx)
 	if err != nil {

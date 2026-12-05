@@ -1,0 +1,214 @@
+# Statuses and forwarding
+
+Every extension has a status, and each status says what happens to a call: whether the devices
+ring and for how long, whether the mobile rings too, and where the call goes when nobody answers,
+when the extension is busy and when no device is online. Exceptions come first and send some
+callers somewhere else. This page describes the model, how the call engine applies it, the dial
+codes, the API, the command line and the console pages.
+
+The code:
+
+| Package | What it is |
+|---|---|
+| `neopbx-server/forwarding` | The model, the store, the engine side (the ring application, the destination kinds `external_number` and `my_mobile`), the status dial codes, the schedule job |
+| `neopbx-server/console/routes/forwarding` | The API |
+| `neopbx-server/engine` (`dialcodes.go`, `forward.go`) | Dial codes in the engine (`engine.DialCodes`), the forward count with loop protection, the busy check |
+| `web-ui/src/lib/forwarding`, `web-ui/src/routes/(console)/status*` | The console pages |
+
+## Statuses
+
+There are five statuses: `available`, `away`, `dnd` (do not disturb) and two of one's own,
+`custom_1` and `custom_2`. The console calls the last two Lunch and Business trip; the server
+renames them for everyone (`/api/status-settings`) and each extension for itself (its forwarding
+settings). Busy is no status: while an extension is on a call, the API answers `on_call: true` and
+the console shows it as busy.
+
+A status may carry a message (up to 120 characters) and an end. A status with an end is temporary:
+`until` says when it ends and `revert_to` what follows (by default the status before). The engine
+follows the end at once; the job of the store writes the new status within 20 seconds, with an
+audit entry by the system and the bus event.
+
+A status changes in four ways, and each sends the bus event `extension_status_changed` with
+`extension_id`, `department_id`, `status`, `message`, `until` and `by`:
+
+| By | How |
+|---|---|
+| `api` | `PUT /api/extensions/{id}/status`, the console, `neopbx statuses set` |
+| `dial_code` | A device dials a status code (below) |
+| `schedule` | An entry of the extension's status schedule |
+| `expiry` | A temporary status ended |
+
+## What a status does
+
+Each extension has a profile per status; a status without one has the defaults of
+`forwarding.DefaultProfile`.
+
+| Field | Meaning | Default |
+|---|---|---|
+| `no_answer_seconds` | How long the devices ring before the call counts as not answered; 0 takes the extension's ring time (`ring_seconds`), else 30 seconds | 0 |
+| `ring_devices` | Ring the extension's devices; off sends every call to the no-answer rule at once. Do not disturb never rings them | on, off for `dnd` |
+| `ring_mobile` | Ring the mobile number together with the devices | off |
+| `accept_multiple_calls` | Ring while the extension is on a call (call waiting); off takes the busy rule | on, off for `dnd` |
+| `push` | The apps get a push for incoming calls | on, off for `dnd` |
+| `ignore_ring_group_calls` | Ring groups leave the extension out | off |
+| `queues` | What a change to this status does to queue logins: `keep`, `log_in`, `log_out` | `keep`, `log_out` for `away` and `dnd` |
+| `forward` | The rules: `no_answer`, `busy`, `unregistered`, each with a target for `internal` and for `external` callers | none |
+
+A target is a destination `{kind, id}`. The kinds are those of `calling.Kinds` (now `extension`),
+and three this part adds:
+
+| Kind | Id | What happens |
+|---|---|---|
+| `external_number` | the number, E.164 | The call goes out through the trunks (below) |
+| `my_mobile` | the extension | The mobile number of the extension rings |
+| `busy` | none | The caller hears busy (cause 17); only in rules, not in exceptions |
+
+A missing target forwards nowhere: the call ends with the condition (`no_answer`, `busy`,
+`unavailable`). An external caller is a call that came in through a trunk; every other call is
+internal.
+
+### My mobile and rebound
+
+`mobile_number` is stored in E.164 (people type it as they dial it). With `mobile_confirm` on,
+the mobile hears a tone (2400 Hz) when it answers and takes the call with 1; any other key, or 15
+seconds of nothing, counts as not answered. That keeps a mobile's own voicemail out of the call.
+The tone becomes a spoken prompt once the prompt sets exist.
+
+### Exceptions
+
+Exceptions come before the status rules, in their order. One takes a call when its caller pattern
+matches the caller (the extension number for an internal caller, the E.164 number for an outside
+one; `anonymous`, `*`, or digits with a `*` at the start or the end), its `did` is the number the
+call came in on (or empty), and the time lies in its `hours` (ISO weekdays, `from` and `to` as
+`HH:MM`, in the zone of the extension's department; `to` before `from` runs past midnight).
+
+### The status schedule
+
+An entry changes the extension's status at a time of the week, in the zone of the department (the
+server's when the department has none). An entry runs once per minute it names.
+
+## How the engine rings an extension
+
+`forwarding.Register` replaces the `extension` resolver of `engine.Destinations`, so every way a
+call reaches an extension (a dialled number, a DID, an inbound rule, a trunk's default, another
+forward) rings it by its status:
+
+1. The exceptions, in order. The first that matches forwards the call (segment `forward`, result
+   `exception`).
+2. The status now (a temporary status that ended counts as its successor) and its profile.
+3. Busy: with `accept_multiple_calls` off and the extension on another call, the busy rule.
+4. The devices that are online ring for the status's time, and the mobile with them when
+   `ring_mobile` is on. A segment `ring` opens for the extension.
+5. The first device or the mobile to answer takes the call; the others stop.
+6. Nobody answers in time: the no-answer rule. Every device busy or declining: the busy rule. No
+   device online: the unregistered rule. Do not disturb, and a status with `ring_devices` off,
+   take the no-answer rule at once.
+
+Each forward adds a segment `forward` for the extension that forwarded, with the condition as its
+result (`no_answer`, `busy`, `unregistered`, `exception`), and the target opens its own segments:
+`ring` for another extension, the trunk's `ring` and `talk` for an outside number.
+
+### Forwards to the outside world
+
+A forward to `external_number` or `my_mobile` is placed as if the forwarding extension dialled the
+number: `engine.Decide` with its barring (`outbound_calls`), the block lists, the refused ranges,
+its department's outbound rules and the trunks its department may use, and the call limits. When
+an extension called, that caller must be allowed to reach the number too, so a forward never opens
+what barring or a block closes. A forward never makes an emergency call, and the store refuses an
+emergency number as target or mobile number. A forward that may not go out ends the call:
+`barred`, `blocked` or `no_route`.
+
+### Loops and depth
+
+`Call.Forward` counts forwards per call. A forward to a destination the call was at before is
+refused (segment result `loop`), and a call ends after `engine.MaxForwards` (5) forwards (`limit`).
+The call then ends with the outcome of the condition that forwarded it.
+
+## Dial codes
+
+Dial codes are data: the table `feature_codes` holds a code and a feature per row, and does not
+depend on the country. Each feature adds its codes in its own migration and registers a handler
+with `engine.DialCodes.Handle`; a code may take an argument (the digits after it). An emergency
+number and a number with the anonymous prefix are never dial codes.
+
+| Code | Feature |
+|---|---|
+| `*30` | `status.available` |
+| `*31` | `status.away` |
+| `*32` | `status.dnd` |
+| `*33` | `status.custom_1` |
+| `*34` | `status.custom_2` |
+| `*35` | `status.dnd_toggle`: do not disturb on, or back to available |
+| `*20*` | `pickup`: call pickup, followed by an extension's number or alone ([presence.md](presence.md)); the engine runs it itself |
+
+A status code answers, plays a short tone (1400 Hz) and hangs up; the call is journalled with the
+outcome `feature`. An admin changes a code or switches it off (`PATCH /api/feature-codes/{id}`,
+server.config); a code starts with `*` or `#`, has 2 to 8 characters, and no code may start
+another one.
+
+## The API
+
+| Route | Who |
+|---|---|
+| `GET /api/me/status` | the signed-in account's own extension; 404 `no_extension` without one |
+| `GET /api/statuses` | the extensions of the account's directory: its own departments, those presence.view reaches, and in single-company mode the published ones |
+| `GET /api/extensions/{id}/status` | own extension; else the directory, or presence.view, extension.view, status.edit or extension.edit in its department |
+| `PUT /api/extensions/{id}/status` | own extension; else status.edit or extension.edit in its department |
+| `GET /api/extensions/{id}/forwarding`, `.../forwarding/exceptions`, `.../status-schedule` | own extension; else status.edit, extension.view or extension.edit |
+| `PATCH /api/extensions/{id}/forwarding`, `POST`, `PATCH`, `DELETE` of exceptions and schedule entries | own extension; else status.edit or extension.edit |
+| `GET /api/feature-codes`, `GET /api/status-settings` | any signed-in account |
+| `PATCH /api/feature-codes/{id}`, `PATCH /api/status-settings` | server.config |
+
+An extension the account may not see answers 404; one it sees but may not change answers 403. Every
+change writes an audit entry: `extension.status_changed`, `extension.forwarding_updated`,
+`extension.forward_exception_created`, `_updated`, `_deleted`,
+`extension.status_schedule_created`, `_deleted`, `settings.feature_code_updated`,
+`settings.status_names_updated`. A change by dial code, schedule or expiry is written by the system
+with `by` in its details.
+
+The command line has the groups `statuses`, `forwarding` and `dial-codes`:
+
+```sh
+neopbx statuses mine
+neopbx statuses set 5 --status custom_1 --message "Back at 1 pm" --duration-seconds 3600
+neopbx forwarding get 5 --json
+neopbx forwarding set 5 --mobile-number "030 23125090" --mobile-confirm true
+neopbx forwarding add-exception 5 --caller-pattern "+4940*" --destination '{"kind":"extension","id":"7"}'
+neopbx dial-codes set 3 --code "*78"
+```
+
+## The console
+
+- **My status** (`/status`, every signed-in account): the status with its message and end, the
+  form that sets a new one for a while, the rules per status (one tab each), my mobile, the names
+  of the own statuses, the exceptions and the status schedule.
+- **Statuses** (`/statuses`, presence.view): who is available, away or busy, filtered by status,
+  every 15 seconds. An account with status.edit, extension.view or extension.edit opens an
+  extension's page (`/statuses/{id}`), the same parts for that extension.
+
+## Seams for later parts
+
+- **Ring groups** ask `State.IgnoresRingGroups(now)` before they ring a member.
+- **Queues** read `Profile.Queues` of the new status on `extension_status_changed` and log the agent
+  in or out.
+- **Apps** read `Profile.Push` before they send a push.
+- **Voicemail** registers its destination kind; it is then a target of rules and exceptions at once.
+- **Office hours** add hours that follow the department (exceptions and the schedule have their own
+  days and times now).
+
+## Tests
+
+```sh
+cd neopbx-server
+go test ./forwarding ./engine
+go test -run TestStatusAndForwarding ./console/
+go test -tags calls -run 'TestNoAnswerForwards|TestDoNotDisturbForwards|TestMyMobileRings|TestStatusDialCode' ./calls/
+cd ../web-ui && npx vitest run tests/unit/forwarding
+NEOPBX_URL=... E2E_SECRETS_DIR=... npx playwright test e2e/forwarding
+```
+
+The engine's rules run against the fake Asterisk (`forwarding/engine_test.go`): every condition for
+internal and external callers, temporary statuses, call waiting, do not disturb, my mobile with
+rebound, exceptions by caller and hours, loops and the depth limit, barring, blocks, refused
+ranges, emergency numbers and the department's trunks. The call tests place the same calls through
+the real Asterisk and the carrier simulator with audio checked by frequency.

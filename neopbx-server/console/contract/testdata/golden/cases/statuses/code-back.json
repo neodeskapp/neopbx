@@ -1,15 +1,21 @@
 {
- "id": "HEAD /api/provisioning/discovered",
+ "id": "statuses/code-back",
  "request": {
-  "method": "HEAD",
-  "path": "/api/provisioning/discovered"
+  "method": "PATCH",
+  "path": "/api/feature-codes/{code}",
+  "body": {
+   "code": "*30"
+  },
+  "notes": [
+   "sent as owner in every role's turn"
+  ]
  },
  "answers": [
   {
    "roles": [
     "signed-out"
    ],
-   "status": 401,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -27,7 +33,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "feature_code_not_found",
+     "error": "This dial code does not exist.",
+     "success": false
+    }
    }
   },
   {
@@ -35,9 +46,10 @@
     "user",
     "receptionist",
     "group_admin",
-    "manager"
+    "manager",
+    "system_admin"
    ],
-   "status": 403,
+   "status": 409,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -55,12 +67,16 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "feature_code_taken",
+     "error": "Another feature already uses this dial code.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "system_admin",
     "owner"
    ],
    "status": 200,
@@ -81,7 +97,17 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "code": "*30",
+      "enabled": true,
+      "feature": "status.available",
+      "id": "{code}",
+      "updated_at": "<time>"
+     },
+     "success": true
+    }
    }
   }
  ]
