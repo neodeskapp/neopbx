@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
@@ -145,7 +146,14 @@ func (c *Call) WaitWithMusic(class string) error {
 		return err
 	}
 	if !c.holdAlive {
+		// A call that goes from one queue to the next waits in a new
+		// bridge each time, while the last one's BridgeDestroyed may still
+		// be on its way.
+		c.holds++
 		id := asterisk.BridgeID(c.ID + "-hold")
+		if c.holds > 1 {
+			id = asterisk.BridgeID(fmt.Sprintf("%s-hold%d", c.ID, c.holds))
+		}
 		if err := c.Do("create holding bridge", func(ctx context.Context, p asterisk.Port) error {
 			_, err := p.CreateBridge(ctx, asterisk.BridgeRequest{ID: id, Type: asterisk.BridgeHolding, Name: "wait " + c.ID})
 			return err

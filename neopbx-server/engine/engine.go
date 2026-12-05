@@ -575,8 +575,10 @@ func (e *Engine) forgetCall(c *Call) {
 	if c.bridge != "" {
 		delete(e.bridges, c.bridge)
 	}
-	if c.hold != "" {
-		delete(e.bridges, c.hold)
+	for id, oc := range e.bridges {
+		if oc == c {
+			delete(e.bridges, id)
+		}
 	}
 	for key, ref := range e.media {
 		if ref.call == c {

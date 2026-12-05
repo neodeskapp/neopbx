@@ -230,6 +230,10 @@ type Call struct {
 	// hold is the holding bridge a caller waits in (WaitWithMusic).
 	hold      asterisk.BridgeID
 	holdAlive bool
+	// holds counts the holding bridges the call made, so each one gets an
+	// id of its own and a late BridgeDestroyed of the last one cannot be
+	// taken for the next.
+	holds int
 	// onEnd runs once when the call ends (OnEnd).
 	onEnd []func(*Call)
 	// callerRinging is set while the caller hears ringing the engine
@@ -767,6 +771,9 @@ func (c *Call) bridgeGone(id asterisk.BridgeID) {
 		c.bridgeAlive = false
 	case c.hold:
 		c.holdAlive = false
+	default:
+		// A holding bridge the call let go of before it made the next.
+		delete(c.e.bridges, id)
 	}
 	c.e.maybeRemove(c)
 }
