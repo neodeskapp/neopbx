@@ -173,6 +173,10 @@ func (h *handlers) orderOutbound(w http.ResponseWriter, r *http.Request) {
 		problem(w, r, err)
 		return
 	}
+	// The audit entry belongs to the department when every moved rule is
+	// one of its rules, so the department's own audit log shows it.
+	var dept int64
+	oneDepartment := true
 	for _, x := range list {
 		if _, moved := moves[x.ID]; !moved {
 			continue
@@ -181,13 +185,22 @@ func (h *handlers) orderOutbound(w http.ResponseWriter, r *http.Request) {
 			routeutil.Forbidden(w, r)
 			return
 		}
+		switch {
+		case x.DepartmentID == nil || dept != 0 && dept != *x.DepartmentID:
+			oneDepartment = false
+		case dept == 0:
+			dept = *x.DepartmentID
+		}
+	}
+	if !oneDepartment {
+		dept = 0
 	}
 	if len(moves) > 0 && !h.write(w, r, "order", func(tx *store.Tx) error {
 		if err := h.s.SetRulePositions(r.Context(), tx, moves); err != nil {
 			return err
 		}
 		return audit(r, tx, auditlog.Entry{Action: "outbound_rule.reordered", TargetType: "outbound_rule",
-			Details: map[string]any{"order": in.IDs, "moved": len(moves)}})
+			DepartmentID: dept, Details: map[string]any{"order": in.IDs, "moved": len(moves)}})
 	}) {
 		return
 	}

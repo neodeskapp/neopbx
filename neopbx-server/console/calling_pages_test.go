@@ -205,6 +205,10 @@ func TestOutboundRulesTakeANewOrder(t *testing.T) {
 		if strings.Join(names, ",") != "Sales two,Mobile,National,Sales" {
 			t.Errorf("order after the department role's move: %v", names)
 		}
+		// The move belongs to Sales, so Sales's own audit log shows it.
+		if !strings.Contains(string(gina.do("GET", "/api/audit-log?limit=50", nil).want(t, 200, "department audit").raw), `"outbound_rule.reordered"`) {
+			t.Error("the department role's audit log lacks its own reorder")
+		}
 	})
 }
 
