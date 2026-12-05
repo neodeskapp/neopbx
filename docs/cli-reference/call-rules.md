@@ -56,6 +56,10 @@ neopbx call-rules create-inbound --did DID --caller-pattern CALLER_PATTERN --des
 | `--destination JSON` | where matching calls go, as JSON: {"kind":"extension","id":"5"} (required) |
 | `--name NAME` | the rule's name |
 | `--position N` | the rule's place; lower is tried first |
+| `--schedule SCHEDULE` | the office hours calls follow (a schedule's id); empty for none |
+| `--closed-destination JSON` | where calls go while the office hours are not open, as JSON: {"kind":"extension","id":"5"}, or null for none |
+| `--break-destination JSON` | where calls go during a break, as JSON: {"kind":"extension","id":"5"}, or null for none |
+| `--holiday-destination JSON` | where calls go on a holiday, as JSON: {"kind":"extension","id":"5"}, or null for none |
 
 Needs the permission route.edit; changes something, so the token needs read and write access. Calls `POST /api/inbound-rules`.
 
@@ -321,6 +325,10 @@ neopbx call-rules update-inbound <id> [flags]
 | `--destination JSON` | where matching calls go, as JSON: {"kind":"extension","id":"5"} |
 | `--name NAME` | the rule's name |
 | `--position N` | the rule's place |
+| `--schedule SCHEDULE` | the office hours calls follow (a schedule's id); empty for none |
+| `--closed-destination JSON` | where calls go while the office hours are not open, as JSON: {"kind":"extension","id":"5"}, or null for none |
+| `--break-destination JSON` | where calls go during a break, as JSON: {"kind":"extension","id":"5"}, or null for none |
+| `--holiday-destination JSON` | where calls go on a holiday, as JSON: {"kind":"extension","id":"5"}, or null for none |
 
 Needs the permission route.edit; changes something, so the token needs read and write access. Calls `PATCH /api/inbound-rules/{id}`.
 

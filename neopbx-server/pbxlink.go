@@ -11,14 +11,18 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ivrmenus"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
+	"github.com/neodeskapp/neopbx/neopbx-server/ivr"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
+	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
+	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 )
 
 // startPBX starts the link to Asterisk (package pbx) in the background:
@@ -27,7 +31,8 @@ import (
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
-	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, registry *jobs.Registry) (*pbx.Service, error) {
+	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, registry *jobs.Registry,
+	voice *prompts.Library) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -76,6 +81,22 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	groups.Register(dests)
 	dialCodes := engine.NewDialCodes(statuses)
 	forwarding.RegisterFeatures(dialCodes, statuses, statuses.SetStatusByCode)
+	// IVR menus are a destination kind of their own. Their prompts play
+	// from the sound packs and prompt sets; without a library a menu plays
+	// its uploaded greeting and takes keys.
+	menus := ivr.New(db)
+	calls.OnChange(menus.Invalidate)
+	var speaker ivr.Speaker = ivr.RecordingsOnly
+	if voice != nil {
+		speaker = ivr.PromptSpeaker{Library: voice}
+	}
+	dests.Register(ivr.Kind, &ivr.Resolver{
+		Menus: menus, Speaker: speaker,
+		Recordings:      &ivr.Recordings{Dir: ivrmenus.GreetingsDir(cfg.AsteriskSpoolDir)},
+		Extensions:      calls.Directory().Extensions,
+		DefaultLanguage: menus.DepartmentLanguage,
+	})
+	dests.Register(schedules.KindOverride, &schedules.OverrideResolver{DB: db, Store: calls.Schedules(), Changed: calls.Changed})
 	svc, err := pbx.New(pbx.Options{
 		Destinations: dests,
 		DialCodes:    dialCodes,
