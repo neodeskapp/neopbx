@@ -1,0 +1,333 @@
+{
+ "id": "GET /api/webcaller/me",
+ "request": {
+  "method": "GET",
+  "path": "/api/webcaller/me"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "extension": {
+       "department_id": "<id>",
+       "enabled": true,
+       "id": "<id>",
+       "name": "Ben Schulz",
+       "number": "301"
+      },
+      "features": {
+       "merge": false,
+       "pickup_code": "*20*",
+       "record": false,
+       "status": true
+      },
+      "push": {
+       "enabled": true,
+       "public_key": "BAaxCyEDUHQD-UoKnVE2N2ZTAPO0-0OithLIvjqdnWQ061M4QM1-8OqaP6kL33aZSIYl347HiBEpjyI9L0Nei6k",
+       "show_caller": false
+      },
+      "web_device_id": null
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "extension": {
+       "department_id": "<id>",
+       "enabled": true,
+       "id": "<id>",
+       "name": "Lea Brandt",
+       "number": "202"
+      },
+      "features": {
+       "merge": false,
+       "pickup_code": "*20*",
+       "record": false,
+       "status": true
+      },
+      "push": {
+       "enabled": true,
+       "public_key": "BAaxCyEDUHQD-UoKnVE2N2ZTAPO0-0OithLIvjqdnWQ061M4QM1-8OqaP6kL33aZSIYl347HiBEpjyI9L0Nei6k",
+       "show_caller": false
+      },
+      "web_device_id": "<id>"
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "extension": {
+       "department_id": "<id>",
+       "enabled": true,
+       "id": "<id>",
+       "name": "Tobias Lang",
+       "number": "400"
+      },
+      "features": {
+       "merge": false,
+       "pickup_code": "*20*",
+       "record": false,
+       "status": true
+      },
+      "push": {
+       "enabled": true,
+       "public_key": "BAaxCyEDUHQD-UoKnVE2N2ZTAPO0-0OithLIvjqdnWQ061M4QM1-8OqaP6kL33aZSIYl347HiBEpjyI9L0Nei6k",
+       "show_caller": false
+      },
+      "web_device_id": null
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "extension": {
+       "department_id": "<id>",
+       "enabled": true,
+       "id": "<id>",
+       "name": "Mira Novak",
+       "number": "300"
+      },
+      "features": {
+       "merge": false,
+       "pickup_code": "*20*",
+       "record": false,
+       "status": true
+      },
+      "push": {
+       "enabled": true,
+       "public_key": "BAaxCyEDUHQD-UoKnVE2N2ZTAPO0-0OithLIvjqdnWQ061M4QM1-8OqaP6kL33aZSIYl347HiBEpjyI9L0Nei6k",
+       "show_caller": false
+      },
+      "web_device_id": "<id>"
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "extension": {
+       "department_id": "<id>",
+       "enabled": true,
+       "id": "<id>",
+       "name": "Jonas Weber",
+       "number": "201"
+      },
+      "features": {
+       "merge": false,
+       "pickup_code": "*20*",
+       "record": false,
+       "status": true
+      },
+      "push": {
+       "enabled": true,
+       "public_key": "BAaxCyEDUHQD-UoKnVE2N2ZTAPO0-0OithLIvjqdnWQ061M4QM1-8OqaP6kL33aZSIYl347HiBEpjyI9L0Nei6k",
+       "show_caller": false
+      },
+      "web_device_id": null
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "extension": {
+       "department_id": "<id>",
+       "enabled": true,
+       "id": "<id>",
+       "name": "Clara Fernhill",
+       "number": "200"
+      },
+      "features": {
+       "merge": false,
+       "pickup_code": "*20*",
+       "record": false,
+       "status": true
+      },
+      "push": {
+       "enabled": true,
+       "public_key": "BAaxCyEDUHQD-UoKnVE2N2ZTAPO0-0OithLIvjqdnWQ061M4QM1-8OqaP6kL33aZSIYl347HiBEpjyI9L0Nei6k",
+       "show_caller": false
+      },
+      "web_device_id": "<id>"
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}
