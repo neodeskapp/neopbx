@@ -33,7 +33,9 @@ type CallSnapshot struct {
 	To           Party
 	AnsweredBy   *Party
 	// Ringing lists the ids of the devices that ring now.
-	Ringing    []string
+	Ringing []string
+	// Held lists the ids of the devices whose phone holds the call now.
+	Held       []string
 	StartedAt  time.Time
 	AnsweredAt time.Time
 	EndedAt    time.Time
@@ -49,6 +51,10 @@ const (
 	LiveCallRinging  LiveEventType = "call.ringing"
 	LiveCallAnswered LiveEventType = "call.answered"
 	LiveCallEnded    LiveEventType = "call.ended"
+	// LiveCallHeld and LiveCallResumed: a phone of the call put it on hold
+	// or took it back.
+	LiveCallHeld    LiveEventType = "call.held"
+	LiveCallResumed LiveEventType = "call.resumed"
 	// LiveAsteriskLost and LiveAsteriskRestored carry no call.
 	LiveAsteriskLost     LiveEventType = "asterisk.lost"
 	LiveAsteriskRestored LiveEventType = "asterisk.restored"

@@ -166,7 +166,7 @@ func (r *RingUser) Leave(c *Call) {
 		if l == r.winner || l.Gone {
 			continue
 		}
-		if r.winner != nil {
+		if r.winner != nil || c.pickedUp {
 			c.Hangup(l, asterisk.CauseAnsweredElsewhere, LegAnsweredElsewhere)
 		} else {
 			c.Hangup(l, asterisk.CauseNormal, r.leaveResult)

@@ -105,6 +105,8 @@ type Config struct {
 	// Next picks what follows when an application gives up. The default
 	// ends the call.
 	Next Next
+	// Pickup sets the pickup codes; the zero value turns them off.
+	Pickup Pickup
 }
 
 // Engine is the call engine. Make one with New and start it with Run.
@@ -556,7 +558,10 @@ func (e *Engine) maybeRemove(c *Call) {
 		}
 	}
 	for _, l := range c.legs {
-		delete(e.legs, l.Channel)
+		// A leg that moved to another call (pickup) stays known there.
+		if e.legs[l.Channel] == l && l.call == c {
+			delete(e.legs, l.Channel)
+		}
 	}
 	if c.bridge != "" {
 		delete(e.bridges, c.bridge)

@@ -23,6 +23,9 @@ const (
 	// RoleTransfer is a channel Asterisk put into the call in place of
 	// another leg when a phone transferred the call (SIP REFER).
 	RoleTransfer LegRole = "transfer"
+	// RolePickup is a device's channel that picked up the call while it
+	// rang somewhere else (a pickup code).
+	RolePickup LegRole = "pickup"
 )
 
 // LegState is how far a leg got.
@@ -51,6 +54,8 @@ type Leg struct {
 	// DialStatus is the last status of the dial, for legs the engine
 	// dialled.
 	DialStatus asterisk.DialStatus
+	// Held is set while the leg's phone holds the call.
+	Held bool
 	// Gone is set when the channel hung up or left the application.
 	Gone bool
 	// Destroyed is set when Asterisk no longer has the channel.
@@ -111,6 +116,20 @@ func (l *Leg) apply(ev asterisk.Event, now time.Time) {
 		}
 		l.gone(now)
 		l.Destroyed = true
+	case asterisk.ChannelHold:
+		if !l.Held {
+			l.Held = true
+			if !c.ended {
+				c.publish(LiveCallHeld)
+			}
+		}
+	case asterisk.ChannelUnhold:
+		if l.Held {
+			l.Held = false
+			if !c.ended {
+				c.publish(LiveCallResumed)
+			}
+		}
 	case asterisk.ChannelEnteredBridge:
 		l.bridge = ev.Bridge.ID
 	case asterisk.ChannelLeftBridge:
@@ -213,6 +232,9 @@ type Call struct {
 	// fired.
 	forget    *timer
 	forgetDue bool
+	// pickedUp is set when a pickup code took the call while it rang: the
+	// devices that still ring stop as answered elsewhere.
+	pickedUp bool
 }
 
 // newCall starts a call for a channel that entered the application.
@@ -264,6 +286,10 @@ func (e *Engine) routeDeviceCall(c *Call, ch asterisk.Channel) {
 		from = User{ID: dev.UserID}
 	}
 	c.setCaller(dev, from)
+	if code := e.cfg.Pickup.Code; code != "" && strings.HasPrefix(ch.Dialplan.Extension, code) {
+		e.pickup(c, from, ch.Dialplan.Extension, strings.TrimPrefix(ch.Dialplan.Extension, code))
+		return
+	}
 	c.publish(LiveCallStarted)
 	e.routeNumber(c, dev, from, ch.Dialplan.Extension, false)
 }
@@ -645,7 +671,11 @@ func (c *Call) Connect(leg *Leg) {
 	now := c.e.now()
 	leg.Result = LegAnswered
 	c.syncLeg(leg)
-	c.closeSegment("answered")
+	if c.pickedUp {
+		c.closeSegment("picked_up")
+	} else {
+		c.closeSegment("answered")
+	}
 	if err := c.Answer(); err != nil {
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
 		return
@@ -843,6 +873,11 @@ func (c *Call) snapshot() CallSnapshot {
 			if l.Role == RoleCallee && !l.Gone {
 				s.Ringing = append(s.Ringing, l.Device.ID)
 			}
+		}
+	}
+	for _, l := range c.legs {
+		if l.Held && !l.Gone && l.Device.ID != "" {
+			s.Held = append(s.Held, l.Device.ID)
 		}
 	}
 	return s
