@@ -1,0 +1,627 @@
+// Package carriersim starts and drives the carrier simulator: a second
+// Asterisk that plays the phone network in NeoPBX's call tests.
+//
+// The simulator offers NeoPBX a registration trunk and an address-based
+// trunk, answers outside numbers with a tone, lets them ring, be busy or
+// fail with a chosen SIP code, has an emergency sink, and calls NeoPBX's
+// numbers with caller IDs in the formats providers use. Tests can also
+// register phones directly at it, as phones of the outside world. What it
+// does is hand-written configuration in etc/ (the dialplan is fine here: it
+// is a test tool); this package fills in a few values, starts it in the
+// sandbox, places calls through its ARI and reads what it saw.
+//
+// The simulator runs on the sandbox's internal network like every other
+// container of the call tests, and its dialplan sends calls only to
+// NeoPBX's trunks and to its own phones. It is the only "outside" the call
+// tests have: no test reaches a real provider or a real emergency service.
+package carriersim
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"crypto/rand"
+	"embed"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"path"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"text/template"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calls/sandbox"
+	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
+)
+
+//go:embed etc/*.conf
+var etc embed.FS
+
+// RegistrationUser is the user NeoPBX's registration trunk registers as
+// and sends in From.
+const RegistrationUser = "neopbx-reg"
+
+// EmergencyTone is the tone the emergency sink plays, in Hz: the last tone
+// of the phone farm's table, which a test with fewer than eight phones
+// gives to none of them.
+var EmergencyTone = phonefarm.Tones[len(phonefarm.Tones)-1]
+
+// The number plan of the simulated network. Every number is made up and
+// lives only in the simulator.
+
+// ToneNumber answers and plays a tone of hz, one of phonefarm.Tones.
+func ToneNumber(hz float64) string { return fmt.Sprintf("+49305551%04d", int(hz)) }
+
+// RingingNumber rings until the caller gives up.
+func RingingNumber(n int) string { return fmt.Sprintf("+49305552%03d", n) }
+
+// BusyNumber answers every call with 486 Busy Here.
+func BusyNumber(n int) string { return fmt.Sprintf("+49305553%03d", n) }
+
+// FailingNumber answers every call with the SIP code (400 to 699).
+func FailingNumber(code int) string { return fmt.Sprintf("+49305554%03d", code) }
+
+// AddressDID is one of NeoPBX's numbers that the simulator sends through
+// the address-based trunk (n from 0 to 99).
+func AddressDID(n int) string { return fmt.Sprintf("+493055501%02d", n) }
+
+// RegistrationDID is one of NeoPBX's numbers that the simulator sends
+// through the registration trunk (n from 0 to 99).
+func RegistrationDID(n int) string { return fmt.Sprintf("+493055502%02d", n) }
+
+// PhoneNumber is the number of the n-th phone registered at the simulator.
+func PhoneNumber(n int) string { return fmt.Sprintf("+49305557%03d", n) }
+
+// National writes an E.164 number of Germany the national way: +4930...
+// becomes 030....
+func National(e164 string) string {
+	if rest, ok := strings.CutPrefix(e164, "+49"); ok {
+		return "0" + rest
+	}
+	return e164
+}
+
+// WithoutPlus writes an E.164 number without its plus, as some providers
+// send it.
+func WithoutPlus(e164 string) string { return strings.TrimPrefix(e164, "+") }
+
+// Trunk is one of the two trunks the simulator offers NeoPBX.
+type Trunk string
+
+// The trunks.
+const (
+	// Address is the address-based trunk: NeoPBX is known by its address.
+	Address Trunk = "address"
+	// Registration is the trunk NeoPBX registers at.
+	Registration Trunk = "registration"
+)
+
+func (t Trunk) endpoint() string {
+	if t == Registration {
+		return RegistrationUser
+	}
+	return "neopbx-addr"
+}
+
+// Phone is a phone of the outside world, registered at the simulator.
+type Phone struct {
+	// User is its SIP user name and endpoint, lowercase letters, digits
+	// and dashes.
+	User string
+	// Password is its digest password; empty makes one.
+	Password string
+	// Number is its number in E.164; empty gives PhoneNumber(n) for the
+	// n-th phone, counted from 1.
+	Number string
+}
+
+// Options say what a simulator offers besides its fixed number plan.
+type Options struct {
+	// Phones are the phones tests may register at the simulator.
+	Phones []Phone
+	// EmergencyOperator is the user of one of Phones. When it is set, the
+	// emergency sink rings that phone after it answered, instead of
+	// playing EmergencyTone, so a test can check the audio both ways.
+	EmergencyOperator string
+}
+
+// Sim is a running simulator.
+type Sim struct {
+	ast  *sandbox.Asterisk
+	opts Options
+	data templateData
+	http *http.Client
+	seq  atomic.Int64
+
+	mu sync.Mutex
+}
+
+type templateData struct {
+	RegistrationUser     string
+	RegistrationPassword string
+	ARIPassword          string
+	PBXHost              string
+	PBXPort              int
+	Phones               []Phone
+	EmergencyOperator    string
+	EmergencyTone        int
+	Tones                []int
+}
+
+func secret() string {
+	var b [12]byte
+	_, _ = rand.Read(b[:])
+	return "test-only-" + hex.EncodeToString(b[:])
+}
+
+// Start starts a simulator in the sandbox and removes it when the test
+// ends. It fails the test when Asterisk warns while loading the
+// simulator's configuration.
+func Start(t testing.TB, opts Options) *Sim {
+	t.Helper()
+	s := &Sim{opts: opts, http: &http.Client{Timeout: 10 * time.Second}}
+	s.data = templateData{
+		RegistrationUser:     RegistrationUser,
+		RegistrationPassword: secret(),
+		ARIPassword:          secret(),
+		EmergencyTone:        int(EmergencyTone),
+	}
+	for _, hz := range phonefarm.Tones {
+		s.data.Tones = append(s.data.Tones, int(hz))
+	}
+	for i, p := range opts.Phones {
+		if p.Password == "" {
+			p.Password = secret()
+		}
+		if p.Number == "" {
+			p.Number = PhoneNumber(i + 1)
+		}
+		s.data.Phones = append(s.data.Phones, p)
+	}
+	if opts.EmergencyOperator != "" {
+		if _, ok := s.phone(opts.EmergencyOperator); !ok {
+			t.Fatalf("carriersim: the emergency operator %q is not one of the phones", opts.EmergencyOperator)
+		}
+		s.data.EmergencyOperator = opts.EmergencyOperator
+	}
+	files, err := s.render()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tones := map[string][]byte{}
+	for _, hz := range s.data.Tones {
+		tones[fmt.Sprintf("carriersim/tones/%d/tone.wav", hz)] = sandbox.ToneWAV([]float64{float64(hz)}, 10*time.Second)
+	}
+	s.ast = sandbox.StartAsterisk(t, sandbox.AsteriskSpec{
+		Role: "carrier",
+		Uploads: []sandbox.Upload{
+			{Dir: sandbox.ConfigDir, Files: files},
+			{Dir: "/var/lib", Files: tones},
+		},
+		LogFiles: []string{"carrier.log"},
+	})
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	problems, err := s.ast.Problems(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(problems) > 0 {
+		t.Fatalf("carriersim: Asterisk warned while loading the simulator:\n%s", strings.Join(problems, "\n"))
+	}
+	return s
+}
+
+func (s *Sim) phone(user string) (Phone, bool) {
+	for _, p := range s.data.Phones {
+		if p.User == user {
+			return p, true
+		}
+	}
+	return Phone{}, false
+}
+
+// render fills in the templates of etc/.
+func (s *Sim) render() (map[string][]byte, error) {
+	entries, err := etc.ReadDir("etc")
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]byte{}
+	for _, e := range entries {
+		text, err := etc.ReadFile(path.Join("etc", e.Name()))
+		if err != nil {
+			return nil, err
+		}
+		tpl, err := template.New(e.Name()).Option("missingkey=error").Parse(string(text))
+		if err != nil {
+			return nil, fmt.Errorf("carriersim: %s: %w", e.Name(), err)
+		}
+		var b bytes.Buffer
+		if err := tpl.Execute(&b, s.data); err != nil {
+			return nil, fmt.Errorf("carriersim: %s: %w", e.Name(), err)
+		}
+		out[e.Name()] = b.Bytes()
+	}
+	return out, nil
+}
+
+// Asterisk returns the simulator's container.
+func (s *Sim) Asterisk() *sandbox.Asterisk { return s.ast }
+
+// IP returns the simulator's address. NeoPBX's trunks point here.
+func (s *Sim) IP() string { return s.ast.IP }
+
+// Addr returns the simulator's SIP address, host:port.
+func (s *Sim) Addr() string { return s.ast.IP + ":5060" }
+
+// RegistrationPassword is the password of the registration trunk's user.
+func (s *Sim) RegistrationPassword() string { return s.data.RegistrationPassword }
+
+// Phones returns the phones of the options with their passwords and
+// numbers.
+func (s *Sim) Phones() []Phone { return append([]Phone(nil), s.data.Phones...) }
+
+// ConnectPBX tells the simulator where NeoPBX is, so the address-based
+// trunk knows whose calls it takes and where to send its calls. host must
+// be an address on the sandbox network.
+func (s *Sim) ConnectPBX(ctx context.Context, host string, port int) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if port == 0 {
+		port = 5060
+	}
+	s.data.PBXHost, s.data.PBXPort = host, port
+	files, err := s.render()
+	if err != nil {
+		return err
+	}
+	if err := s.ast.Put(ctx, sandbox.Upload{Dir: sandbox.ConfigDir, Files: map[string][]byte{"pjsip.conf": files["pjsip.conf"]}}); err != nil {
+		return err
+	}
+	out, err := s.ast.CLI(ctx, "module reload res_pjsip.so")
+	if err != nil {
+		return err
+	}
+	if !strings.Contains(out, "reloaded") {
+		return fmt.Errorf("carriersim: reload PJSIP: %s", strings.TrimSpace(out))
+	}
+	ep, err := s.ast.CLI(ctx, "pjsip show endpoint neopbx-addr")
+	if err != nil || !strings.Contains(ep, "neopbx-addr") {
+		return fmt.Errorf("carriersim: the address-based trunk did not load: %v %s", err, ep)
+	}
+	return nil
+}
+
+// RegisterPhone starts a phone of the farm as the simulator's phone user
+// and registers it at the simulator.
+func (s *Sim) RegisterPhone(ctx context.Context, f *phonefarm.Farm, user string, opts ...phonefarm.PhoneOption) (*phonefarm.Phone, error) {
+	p, ok := s.phone(user)
+	if !ok {
+		return nil, fmt.Errorf("carriersim: no phone %q in the options", user)
+	}
+	all := append([]phonefarm.PhoneOption{
+		phonefarm.Password(p.Password),
+		phonefarm.Configure(func(c *phonefarm.Config) {
+			c.Registrar = s.Addr()
+			c.Domain = ""
+		}),
+	}, opts...)
+	ph := f.Phone(user, all...)
+	if err := ph.Register(ctx); err != nil {
+		return ph, err
+	}
+	return ph, nil
+}
+
+// Registered reports whether the user (RegistrationUser or a phone) has a
+// registered contact at the simulator.
+func (s *Sim) Registered(ctx context.Context, user string) (bool, error) {
+	out, err := s.ast.CLI(ctx, "pjsip show contacts")
+	if err != nil {
+		return false, err
+	}
+	for _, l := range strings.Split(out, "\n") {
+		f := strings.Fields(l)
+		if len(f) >= 2 && f[0] == "Contact:" && strings.HasPrefix(f[1], user+"/") {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// WaitRegistered waits until the user has a registered contact.
+func (s *Sim) WaitRegistered(ctx context.Context, user string) error {
+	for {
+		ok, err := s.Registered(ctx, user)
+		if err != nil {
+			return err
+		}
+		if ok {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("carriersim: %s did not register: %w", user, ctx.Err())
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+}
+
+// CallRequest is a call the simulator places to NeoPBX, as a provider
+// delivers a call from the outside world.
+type CallRequest struct {
+	// Trunk is the trunk it comes through.
+	Trunk Trunk
+	// To is the called number exactly as the simulator sends it, for
+	// example AddressDID(0), or National(AddressDID(0)).
+	To string
+	// From is the caller's number exactly as the simulator sends it.
+	From string
+	// Name is the caller's name. Empty sends none.
+	Name string
+	// PAI sends the caller ID in P-Asserted-Identity too.
+	PAI bool
+	// Anonymous withholds the caller ID: From says anonymous, and with
+	// PAI the number goes only into P-Asserted-Identity with
+	// "Privacy: id".
+	Anonymous bool
+	// Tone is what the caller plays once NeoPBX answered, one of
+	// phonefarm.Tones.
+	Tone float64
+	// RingTime is how long the simulator waits for an answer. Zero means
+	// 60 seconds.
+	RingTime time.Duration
+}
+
+// Call places a call to NeoPBX and returns the key of its record. The call
+// goes on until NeoPBX or the test (Hangup) ends it.
+func (s *Sim) Call(ctx context.Context, req CallRequest) (string, error) {
+	if req.Trunk != Address && req.Trunk != Registration {
+		return "", fmt.Errorf("carriersim: unknown trunk %q", req.Trunk)
+	}
+	if req.Tone == 0 {
+		return "", errors.New("carriersim: a call needs the tone the caller plays")
+	}
+	if strings.ContainsAny(req.To+req.From+req.Name, "|,()\"\\\n") {
+		return "", errors.New("carriersim: numbers and names must not hold | , ( ) \" or \\")
+	}
+	ring := req.RingTime
+	if ring == 0 {
+		ring = 60 * time.Second
+	}
+	key := fmt.Sprintf("simcall-%d", s.seq.Add(1))
+	pres, pai := "allowed", ""
+	if req.Anonymous {
+		pres = "prohib"
+	}
+	if req.PAI {
+		pai = "-pai"
+	}
+	vars := map[string]string{
+		"__SIM_CALL":     key,
+		"__SIM_VIA":      req.Trunk.endpoint(),
+		"__SIM_TRUNK":    string(req.Trunk),
+		"__SIM_PAI":      pai,
+		"__SIM_CID_NUM":  req.From,
+		"__SIM_CID_NAME": req.Name,
+		"__SIM_CID_PRES": pres,
+		"__SIM_TONE":     strconv.Itoa(int(req.Tone)),
+		"__SIM_TIMEOUT":  strconv.Itoa(int(ring / time.Second)),
+	}
+	q := url.Values{
+		"endpoint":       {"Local/" + req.To + "@carrier-call/n"},
+		"context":        {"carrier-caller"},
+		"extension":      {"s"},
+		"priority":       {"1"},
+		"channelId":      {key},
+		"otherChannelId": {key + "-2"},
+		// Without formats the local channel offers every audio format,
+		// and the simulator has translators only for G.711.
+		"formats": {"alaw,ulaw"},
+		"timeout": {strconv.Itoa(int(ring/time.Second) + 5)},
+	}
+	body, _ := json.Marshal(map[string]any{"variables": vars})
+	if err := s.ari(ctx, http.MethodPost, "/channels?"+q.Encode(), body); err != nil {
+		return "", err
+	}
+	return key, nil
+}
+
+// Hangup ends a call the simulator placed, from the caller's side.
+func (s *Sim) Hangup(ctx context.Context, key string) error {
+	return s.ari(ctx, http.MethodDelete, "/channels/"+url.PathEscape(key), nil)
+}
+
+func (s *Sim) ari(ctx context.Context, method, p string, body []byte) error {
+	var rd io.Reader
+	if body != nil {
+		rd = bytes.NewReader(body)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, "http://"+s.ast.IP+":8088/ari"+p, rd)
+	if err != nil {
+		return err
+	}
+	req.SetBasicAuth("carrier", s.data.ARIPassword)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	resp, err := s.http.Do(req)
+	if err != nil {
+		return fmt.Errorf("carriersim: ARI %s %s: %w", method, p, err)
+	}
+	defer resp.Body.Close()
+	data, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+	if resp.StatusCode >= 300 {
+		return fmt.Errorf("carriersim: ARI %s %s: HTTP %d: %s", method, p, resp.StatusCode, strings.TrimSpace(string(data)))
+	}
+	return nil
+}
+
+// Record is one call as the simulator saw it.
+type Record struct {
+	// Key identifies the call: the channel id for calls into the
+	// simulator, the key Call returned for calls it placed.
+	Key string
+	// Source is where the call came from: "pbx" (from NeoPBX through a
+	// trunk), "phone" (from a phone at the simulator) or "test" (placed
+	// with Call).
+	Source string
+	// Trunk is the trunk, for calls from or to NeoPBX.
+	Trunk Trunk
+	// Endpoint is the simulator's PJSIP endpoint of the call.
+	Endpoint string
+	// Number is the called number as it was dialled or sent.
+	Number string
+	// CallerNumber, Presentation and CallerName are the caller ID as
+	// Asterisk read it (P-Asserted-Identity wins over From).
+	CallerNumber string
+	Presentation string
+	CallerName   string
+	// FromHeader, PAI and Privacy are the raw headers of the INVITE, for
+	// calls into the simulator.
+	FromHeader string
+	PAI        string
+	Privacy    string
+
+	At         time.Time
+	AnsweredAt time.Time
+	EndedAt    time.Time
+	// Cause is the hangup cause, DialStatus the result of the simulator's
+	// own Dial when it dialled on (to NeoPBX or a phone).
+	Cause      int
+	DialStatus string
+}
+
+// Emergency reports whether the call went to the emergency sink.
+func (r Record) Emergency() bool { return r.Number == "110" || r.Number == "112" }
+
+// Answered reports whether the call was answered.
+func (r Record) Answered() bool { return !r.AnsweredAt.IsZero() }
+
+// Ended reports whether the call is over.
+func (r Record) Ended() bool { return !r.EndedAt.IsZero() }
+
+// Records returns every call the simulator saw, oldest first.
+func (s *Sim) Records(ctx context.Context) ([]Record, error) {
+	text, err := s.ast.ReadFile(ctx, path.Join(sandbox.LogDir, "carrier.log"))
+	if err != nil {
+		return nil, err
+	}
+	return ParseRecords(text)
+}
+
+// WaitRecord waits for a record that match accepts and returns it.
+func (s *Sim) WaitRecord(ctx context.Context, match func(Record) bool) (Record, error) {
+	var last []Record
+	for {
+		recs, err := s.Records(ctx)
+		if err == nil {
+			last = recs
+			for _, r := range recs {
+				if match(r) {
+					return r, nil
+				}
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return Record{}, fmt.Errorf("carriersim: no such call: %w; saw %s", ctx.Err(), describe(last))
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+}
+
+func describe(recs []Record) string {
+	if len(recs) == 0 {
+		return "no calls"
+	}
+	var parts []string
+	for _, r := range recs {
+		parts = append(parts, fmt.Sprintf("%+v", r))
+	}
+	return strings.Join(parts, "; ")
+}
+
+// ParseRecords reads the SIMREC lines of the simulator's log.
+func ParseRecords(log string) ([]Record, error) {
+	byKey := map[string]*Record{}
+	var order []string
+	sc := bufio.NewScanner(strings.NewReader(log))
+	sc.Buffer(make([]byte, 64<<10), 1<<20)
+	for sc.Scan() {
+		line := sc.Text()
+		i := strings.Index(line, "SIMREC ")
+		if i < 0 {
+			continue
+		}
+		at, err := logTime(line)
+		if err != nil {
+			return nil, err
+		}
+		f := strings.Split(line[i+len("SIMREC "):], "|")
+		get := func(n int) string {
+			if n < len(f) {
+				return f[n]
+			}
+			return ""
+		}
+		key := get(1)
+		r := byKey[key]
+		switch f[0] {
+		case "call":
+			if len(f) != 12 {
+				return nil, fmt.Errorf("carriersim: a call record needs 12 fields: %q", line)
+			}
+			if r == nil {
+				r = &Record{Key: key}
+				byKey[key] = r
+				order = append(order, key)
+			}
+			r.Source, r.Trunk, r.Endpoint, r.Number = f[2], Trunk(f[3]), f[4], f[5]
+			r.CallerNumber, r.Presentation, r.CallerName = f[6], f[7], f[8]
+			r.FromHeader, r.PAI, r.Privacy = f[9], f[10], f[11]
+			r.At = at
+		case "answer":
+			if r != nil && r.AnsweredAt.IsZero() {
+				r.AnsweredAt = at
+			}
+		case "end":
+			if r != nil {
+				r.EndedAt = at
+				r.Cause, _ = strconv.Atoi(get(2))
+				r.DialStatus = get(3)
+			}
+		default:
+			return nil, fmt.Errorf("carriersim: unknown record %q", line)
+		}
+	}
+	out := make([]Record, 0, len(order))
+	for _, k := range order {
+		out = append(out, *byKey[k])
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].At.Before(out[j].At) })
+	return out, sc.Err()
+}
+
+// logTime reads the timestamp Asterisk puts first on a log line:
+// "[2026-12-05T10:00:00.123Z] ...".
+func logTime(line string) (time.Time, error) {
+	if !strings.HasPrefix(line, "[") {
+		return time.Time{}, fmt.Errorf("carriersim: no time on %q", line)
+	}
+	end := strings.Index(line, "]")
+	if end < 0 {
+		return time.Time{}, fmt.Errorf("carriersim: no time on %q", line)
+	}
+	return time.Parse("2006-01-02T15:04:05.000Z", line[1:end])
+}
