@@ -1,0 +1,209 @@
+/**
+ * The valibot schemas the console reads answers with (src/lib/api) take
+ * exactly what neopbx-server/openapi/openapi.json describes: the same
+ * member names, a member optional only where openapi.json does not
+ * require it, nullable only where openapi.json allows null, at every depth.
+ * v.object drops members it does not name, so a schema that lost a member
+ * or grew one the server never sends would otherwise read every answer
+ * without a word (#148).
+ */
+import * as v from 'valibot';
+import { describe, expect, test } from 'vitest';
+import { AccountSettings } from '../../src/lib/api/accountSettings.ts';
+import { AuditEntry, AuditPage } from '../../src/lib/api/audit.ts';
+import { Bootstrap, NavPage, NavSection, PanelAccess } from '../../src/lib/api/console.ts';
+import { Department, DepartmentPage, Member, MemberPage, MemberSet } from '../../src/lib/api/departments.ts';
+import { ImpersonationStatus } from '../../src/lib/api/impersonation.ts';
+import { Me, PasswordChanged, RecoveryCodes, StepUp, TotpStart } from '../../src/lib/api/me.ts';
+import { CatalogSection, PermissionCatalog, Role, RolePage } from '../../src/lib/api/roles.ts';
+import {
+	AuthState,
+	Languages,
+	LinkInfo,
+	LoginResult,
+	TotpStart as SignInTotpStart
+} from '../../src/lib/api/signin.ts';
+import { Token, TokenCreated, TokenPage } from '../../src/lib/api/tokens.ts';
+import {
+	Ended,
+	Membership,
+	PanelAccessRows,
+	PasswordLink,
+	Session,
+	SessionPage,
+	User,
+	UserCreated,
+	UserPage
+} from '../../src/lib/api/users.ts';
+import { component, flatObject, resolved, type Schema } from './helpers/openapi.ts';
+
+type Valibot = {
+	type: string;
+	wrapped?: Valibot;
+	entries?: Record<string, Valibot>;
+	item?: Valibot;
+	pipe?: Valibot[];
+};
+
+/** A valibot schema without its wrappers: what it is, and whether it takes undefined or null */
+function unwrap(s: Valibot): { schema: Valibot; optional: boolean; nullable: boolean } {
+	let schema = s;
+	let optional = false;
+	let nullable = false;
+	for (;;) {
+		if (schema.type === 'optional' || schema.type === 'exact_optional') optional = true;
+		else if (schema.type === 'nullable') nullable = true;
+		else if (schema.type === 'nullish') optional = nullable = true;
+		else if (schema.pipe && schema.pipe[0] !== schema) {
+			schema = schema.pipe[0]!;
+			continue;
+		} else return { schema, optional, nullable };
+		schema = schema.wrapped!;
+	}
+}
+
+/** Whether an openapi.json schema takes null, and the schema of its other values */
+function openNullable(schema: Schema): { schema: Schema; nullable: boolean } {
+	const s = resolved(schema);
+	const types = Array.isArray(s.type) ? (s.type as string[]) : s.type ? [s.type as string] : [];
+	if (types.includes('null')) return { schema: s, nullable: true };
+	if (Array.isArray(s.oneOf)) {
+		const rest = (s.oneOf as Schema[]).filter((x) => resolved(x).type !== 'null');
+		if (rest.length < s.oneOf.length)
+			return { schema: rest.length === 1 ? rest[0]! : { oneOf: rest }, nullable: true };
+	}
+	return { schema: s, nullable: false };
+}
+
+/** How a valibot schema and an openapi.json schema part ways, by path */
+function drift(valibot: Valibot, schema: Schema, at = '$'): string[] {
+	const out: string[] = [];
+	const { schema: vs } = unwrap(valibot);
+	const open = openNullable(schema).schema;
+	if (vs.type === 'object' || vs.type === 'loose_object' || vs.type === 'strict_object') {
+		const { properties, required } = flatObject(open);
+		// An object both sides leave open (a record of settings, a palette)
+		if (Object.keys(properties).length === 0 && Object.keys(vs.entries ?? {}).length === 0) return out;
+		const names = new Set([...Object.keys(vs.entries ?? {}), ...Object.keys(properties)]);
+		for (const name of [...names].sort()) {
+			const here = `${at}.${name}`;
+			const entry = vs.entries?.[name];
+			const prop = properties[name] as Schema | undefined;
+			if (!entry) {
+				out.push(`${here}: openapi.json has it, the console schema does not`);
+				continue;
+			}
+			if (!prop) {
+				out.push(`${here}: the console schema has it, openapi.json does not`);
+				continue;
+			}
+			const e = unwrap(entry);
+			const isRequired = required.includes(name);
+			if (e.optional === isRequired)
+				out.push(
+					`${here}: ${isRequired ? 'required in openapi.json, optional in the console schema' : 'optional in openapi.json, required in the console schema'}`
+				);
+			const p = openNullable(prop);
+			if (e.nullable !== p.nullable)
+				out.push(
+					`${here}: ${p.nullable ? 'openapi.json allows null, the console schema does not' : 'the console schema allows null, openapi.json does not'}`
+				);
+			out.push(...drift(entry, prop, here));
+		}
+		return out;
+	}
+	if (vs.type === 'array' && vs.item) {
+		const items = open.items as Schema | undefined;
+		if (items) out.push(...drift(vs.item, items, `${at}[]`));
+	}
+	return out;
+}
+
+/** Each console schema and the openapi.json schema it reads */
+const PAIRS: [string, unknown, string][] = [
+	['AccountSettings', AccountSettings, 'AccountSettings'],
+	['AuditEntry', AuditEntry, 'AuditEntry'],
+	['AuditPage', AuditPage, 'AuditPage'],
+	['Bootstrap', Bootstrap, 'Bootstrap'],
+	['NavPage', NavPage, 'NavPage'],
+	['NavSection', NavSection, 'NavSection'],
+	['PanelAccess', PanelAccess, 'PanelPolicy'],
+	['Department', Department, 'Department'],
+	['DepartmentPage', DepartmentPage, 'DepartmentPage'],
+	['Member', Member, 'Member'],
+	['MemberPage', MemberPage, 'MemberPage'],
+	['MemberSet', MemberSet, 'MemberSet'],
+	['ImpersonationStatus', ImpersonationStatus, 'Impersonation'],
+	['Me', Me, 'Me'],
+	['PasswordChanged', PasswordChanged, 'PasswordChanged'],
+	['RecoveryCodes', RecoveryCodes, 'RecoveryCodes'],
+	['StepUp', StepUp, 'StepUp'],
+	['TotpStart', TotpStart, 'TOTPStart'],
+	['CatalogSection', CatalogSection, 'CatalogEntry'],
+	['PermissionCatalog', PermissionCatalog, 'PermissionCatalog'],
+	['Role', Role, 'Role'],
+	['RolePage', RolePage, 'RolePage'],
+	['AuthState', AuthState, 'AuthState'],
+	['LinkInfo', LinkInfo, 'LinkInfo'],
+	['LoginResult', LoginResult, 'LoginResult'],
+	['Token', Token, 'Token'],
+	['TokenCreated', TokenCreated, 'TokenCreated'],
+	['TokenPage', TokenPage, 'TokenPage'],
+	['Ended', Ended, 'Ended'],
+	['Membership', Membership, 'Membership'],
+	['PanelAccessRows', PanelAccessRows, 'PanelAccess'],
+	['PasswordLink', PasswordLink, 'PasswordLink'],
+	['Session', Session, 'Session'],
+	['SessionPage', SessionPage, 'SessionPage'],
+	['User', User, 'User'],
+	['UserCreated', UserCreated, 'UserCreated'],
+	['UserPage', UserPage, 'UserPage'],
+	['Languages', Languages, 'Languages'],
+	['SignInTotpStart', SignInTotpStart, 'TOTPStart']
+];
+
+describe('the console schemas against openapi.json', () => {
+	test.each(PAIRS)('%s takes exactly what openapi.json describes', (_name, schema, name) => {
+		expect(drift(schema as Valibot, component(name))).toEqual([]);
+	});
+});
+
+describe('the drift check can fail', () => {
+	const user = User as unknown as Valibot & { entries: v.ObjectEntries };
+	const open = component('User');
+	const check = (s: unknown, o = open) => drift(s as Valibot, o);
+
+	test('a member the console schema dropped', () => {
+		const { email: _email, ...rest } = user.entries;
+		expect(check(v.object(rest))).toEqual(['$.email: openapi.json has it, the console schema does not']);
+	});
+
+	test('an optional member openapi.json does not have (#148)', () => {
+		expect(check(v.object({ ...user.entries, is_admin: v.optional(v.boolean()) }))).toEqual([
+			'$.is_admin: the console schema has it, openapi.json does not'
+		]);
+	});
+
+	test('optional where openapi.json requires it, nullable where it takes no null', () => {
+		expect(
+			check(v.object({ ...user.entries, email: v.optional(v.string()), username: v.nullable(v.string()) }))
+		).toEqual([
+			'$.email: required in openapi.json, optional in the console schema',
+			'$.username: the console schema allows null, openapi.json does not'
+		]);
+	});
+
+	test('a member deep in a list page', () => {
+		const page = v.object({
+			items: v.array(
+				v.object({ ...user.entries, memberships: v.array(v.object({ department_id: v.string() })) })
+			),
+			total: v.number(),
+			limit: v.number(),
+			offset: v.number()
+		});
+		expect(check(page, component('UserPage'))).toContain(
+			'$.items[].memberships[].role: openapi.json has it, the console schema does not'
+		);
+	});
+});

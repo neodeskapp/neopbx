@@ -25,7 +25,7 @@ export default defineConfig({
 	webServer: fixtures
 		? {
 				command: `node e2e/fixture-server.ts ${fixturePort}`,
-				url: `http://localhost:${fixturePort}/health`,
+				url: `http://localhost:${fixturePort}/api/health`,
 				reuseExistingServer: false
 			}
 		: undefined,

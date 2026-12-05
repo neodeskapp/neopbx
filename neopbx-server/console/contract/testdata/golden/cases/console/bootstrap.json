@@ -1,0 +1,5435 @@
+{
+ "id": "console/bootstrap",
+ "request": {
+  "method": "GET",
+  "path": "/api/console/bootstrap"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "access": {
+       "catalog": [
+        {
+         "key": "users",
+         "read": "account.view",
+         "write": "account.edit"
+        },
+        {
+         "key": "departments",
+         "read": "department.view",
+         "write": "department.edit"
+        },
+        {
+         "key": "roles",
+         "read": "role.view",
+         "write": "role.edit"
+        },
+        {
+         "key": "extensions",
+         "read": "extension.view",
+         "write": "extension.edit"
+        },
+        {
+         "key": "phones",
+         "read": "device.view",
+         "write": "device.edit"
+        },
+        {
+         "key": "office_hours",
+         "read": "officehours.view",
+         "write": "officehours.edit"
+        },
+        {
+         "key": "ring_groups",
+         "read": "ringgroup.view",
+         "write": "ringgroup.edit"
+        },
+        {
+         "key": "queues",
+         "read": "queue.view",
+         "write": "queue.edit"
+        },
+        {
+         "key": "receptionists",
+         "read": "ivr.view",
+         "write": "ivr.edit"
+        },
+        {
+         "key": "call_flows",
+         "read": "callflow.view",
+         "write": "callflow.edit"
+        },
+        {
+         "key": "prompts",
+         "read": "prompt.view",
+         "write": "prompt.edit"
+        },
+        {
+         "key": "phonebook",
+         "read": "phonebook.view",
+         "write": "phonebook.edit"
+        },
+        {
+         "key": "trunks",
+         "read": "trunk.view",
+         "write": "trunk.edit"
+        },
+        {
+         "key": "numbers",
+         "read": "number.view",
+         "write": "number.edit"
+        },
+        {
+         "key": "call_rules",
+         "read": "route.view",
+         "write": "route.edit"
+        },
+        {
+         "key": "live_calls",
+         "read": "call.view",
+         "write": "call.control"
+        },
+        {
+         "key": "recordings",
+         "read": "recording.view",
+         "write": "recording.delete"
+        },
+        {
+         "key": "voicemail",
+         "read": "voicemail.view",
+         "write": "voicemail.edit"
+        },
+        {
+         "key": "fax",
+         "read": "fax.view",
+         "write": "fax.send"
+        },
+        {
+         "key": "reports",
+         "read": "report.view",
+         "write": "report.schedule"
+        },
+        {
+         "key": "chat",
+         "read": "chat.view",
+         "write": "chat.edit"
+        },
+        {
+         "key": "meetings",
+         "read": "meeting.view",
+         "write": "meeting.edit"
+        },
+        {
+         "key": "integrations",
+         "read": "integration.view",
+         "write": "integration.edit"
+        },
+        {
+         "key": "tokens",
+         "read": "token.create",
+         "write": "token.create"
+        },
+        {
+         "key": "audit",
+         "read": "audit.view",
+         "write": null
+        },
+        {
+         "key": "logs",
+         "read": "log.view",
+         "write": null
+        },
+        {
+         "key": "backup",
+         "read": "backup.view",
+         "write": "backup.run"
+        },
+        {
+         "key": "settings",
+         "read": "server.config",
+         "write": "server.config"
+        }
+       ],
+       "pages": [
+        {
+         "prefix": "/extensions",
+         "section": "extensions"
+        },
+        {
+         "prefix": "/ring-groups",
+         "section": "ring_groups"
+        },
+        {
+         "prefix": "/queues",
+         "section": "queues"
+        },
+        {
+         "prefix": "/receptionists",
+         "section": "receptionists"
+        },
+        {
+         "prefix": "/call-flows",
+         "section": "call_flows"
+        },
+        {
+         "prefix": "/office-hours",
+         "section": "office_hours"
+        },
+        {
+         "prefix": "/phonebook",
+         "section": "phonebook"
+        },
+        {
+         "prefix": "/phones",
+         "section": "phones"
+        },
+        {
+         "prefix": "/prompts",
+         "section": "prompts"
+        },
+        {
+         "prefix": "/trunks",
+         "section": "trunks"
+        },
+        {
+         "prefix": "/numbers",
+         "section": "numbers"
+        },
+        {
+         "prefix": "/call-rules",
+         "section": "call_rules"
+        },
+        {
+         "prefix": "/calls/live",
+         "section": "live_calls"
+        },
+        {
+         "prefix": "/recordings",
+         "section": "recordings"
+        },
+        {
+         "prefix": "/reports",
+         "section": "reports"
+        },
+        {
+         "prefix": "/wallboard",
+         "section": "queues"
+        },
+        {
+         "prefix": "/users",
+         "section": "users"
+        },
+        {
+         "prefix": "/departments",
+         "section": "departments"
+        },
+        {
+         "prefix": "/roles",
+         "section": "roles"
+        },
+        {
+         "prefix": "/settings",
+         "section": "settings"
+        },
+        {
+         "prefix": "/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/tokens",
+         "section": "tokens"
+        },
+        {
+         "prefix": "/audit",
+         "section": "audit"
+        },
+        {
+         "prefix": "/logs",
+         "section": "logs"
+        },
+        {
+         "prefix": "/backup",
+         "section": "backup"
+        }
+       ],
+       "sections": {
+        "audit": "none",
+        "backup": "none",
+        "call_flows": "none",
+        "call_rules": "none",
+        "chat": "read",
+        "departments": "none",
+        "extensions": "none",
+        "fax": "none",
+        "integrations": "none",
+        "live_calls": "none",
+        "logs": "none",
+        "meetings": "read",
+        "numbers": "none",
+        "office_hours": "none",
+        "phonebook": "read",
+        "phones": "none",
+        "prompts": "none",
+        "queues": "none",
+        "receptionists": "none",
+        "recordings": "none",
+        "reports": "none",
+        "ring_groups": "none",
+        "roles": "none",
+        "settings": "none",
+        "tokens": "none",
+        "trunks": "none",
+        "users": "none",
+        "voicemail": "none"
+       }
+      },
+      "app_version": "<version>",
+      "branding": {
+       "app_description": "",
+       "app_name": "NeoPBX",
+       "footer_text": "",
+       "logo_dark_url": "",
+       "logo_url": "",
+       "revision": "1",
+       "theme_mode": "system"
+      },
+      "csrf_token": "<token>",
+      "formats_locales": [
+       "ar-SA",
+       "cs-CZ",
+       "da-DK",
+       "de-AT",
+       "de-CH",
+       "de-DE",
+       "en-AU",
+       "en-GB",
+       "en-US",
+       "es-ES",
+       "es-MX",
+       "fi-FI",
+       "fr-CH",
+       "fr-FR",
+       "hi-IN",
+       "hu-HU",
+       "id-ID",
+       "it-IT",
+       "ja-JP",
+       "ko-KR",
+       "nb-NO",
+       "nl-NL",
+       "pl-PL",
+       "pt-BR",
+       "pt-PT",
+       "ro-RO",
+       "sv-SE",
+       "th-TH",
+       "tr-TR",
+       "uk-UA",
+       "vi-VN",
+       "zh-CN",
+       "zh-TW"
+      ],
+      "impersonation": null,
+      "is_owner": false,
+      "lang": {
+       "available": [
+        {
+         "code": "en",
+         "flag": "en",
+         "name": "English",
+         "native": "English",
+         "rtl": false
+        },
+        {
+         "code": "de",
+         "flag": "de",
+         "name": "German",
+         "native": "Deutsch",
+         "rtl": false
+        },
+        {
+         "code": "ar",
+         "flag": "ar",
+         "name": "Arabic",
+         "native": "العربية",
+         "rtl": true
+        },
+        {
+         "code": "cs",
+         "flag": "cs",
+         "name": "Czech",
+         "native": "Čeština",
+         "rtl": false
+        },
+        {
+         "code": "da",
+         "flag": "da",
+         "name": "Danish",
+         "native": "Dansk",
+         "rtl": false
+        },
+        {
+         "code": "es",
+         "flag": "es",
+         "name": "Spanish",
+         "native": "Español",
+         "rtl": false
+        },
+        {
+         "code": "fi",
+         "flag": "fi",
+         "name": "Finnish",
+         "native": "Suomi",
+         "rtl": false
+        },
+        {
+         "code": "fr",
+         "flag": "fr",
+         "name": "French",
+         "native": "Français",
+         "rtl": false
+        },
+        {
+         "code": "hi",
+         "flag": "hi",
+         "name": "Hindi",
+         "native": "हिन्दी",
+         "rtl": false
+        },
+        {
+         "code": "hu",
+         "flag": "hu",
+         "name": "Hungarian",
+         "native": "Magyar",
+         "rtl": false
+        },
+        {
+         "code": "id",
+         "flag": "id",
+         "name": "Indonesian",
+         "native": "Bahasa Indonesia",
+         "rtl": false
+        },
+        {
+         "code": "it",
+         "flag": "it",
+         "name": "Italian",
+         "native": "Italiano",
+         "rtl": false
+        },
+        {
+         "code": "ja",
+         "flag": "ja",
+         "name": "Japanese",
+         "native": "日本語",
+         "rtl": false
+        },
+        {
+         "code": "ko",
+         "flag": "ko",
+         "name": "Korean",
+         "native": "한국어",
+         "rtl": false
+        },
+        {
+         "code": "nb",
+         "flag": "nb",
+         "name": "Norwegian",
+         "native": "Norsk",
+         "rtl": false
+        },
+        {
+         "code": "nl",
+         "flag": "nl",
+         "name": "Dutch",
+         "native": "Nederlands",
+         "rtl": false
+        },
+        {
+         "code": "pl",
+         "flag": "pl",
+         "name": "Polish",
+         "native": "Polski",
+         "rtl": false
+        },
+        {
+         "code": "pt",
+         "flag": "pt",
+         "name": "Portuguese",
+         "native": "Português",
+         "rtl": false
+        },
+        {
+         "code": "ro",
+         "flag": "ro",
+         "name": "Romanian",
+         "native": "Română",
+         "rtl": false
+        },
+        {
+         "code": "sv",
+         "flag": "sv",
+         "name": "Swedish",
+         "native": "Svenska",
+         "rtl": false
+        },
+        {
+         "code": "th",
+         "flag": "th",
+         "name": "Thai",
+         "native": "ไทย",
+         "rtl": false
+        },
+        {
+         "code": "tr",
+         "flag": "tr",
+         "name": "Turkish",
+         "native": "Türkçe",
+         "rtl": false
+        },
+        {
+         "code": "uk",
+         "flag": "uk",
+         "name": "Ukrainian",
+         "native": "Українська",
+         "rtl": false
+        },
+        {
+         "code": "vi",
+         "flag": "vi",
+         "name": "Vietnamese",
+         "native": "Tiếng Việt",
+         "rtl": false
+        },
+        {
+         "code": "zh",
+         "flag": "zh",
+         "name": "Chinese",
+         "native": "中文",
+         "rtl": false
+        },
+        {
+         "code": "zh-TW",
+         "flag": "zh-TW",
+         "name": "Chinese (Traditional)",
+         "native": "繁體中文",
+         "rtl": false
+        }
+       ],
+       "code": "en",
+       "dir": "ltr",
+       "strings_url": "/api/console/strings/en?v=02c52208ce5f3c6f"
+      },
+      "nav": [
+       {
+        "icon": "call_split",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/",
+          "icon": "home",
+          "keywords": "",
+          "page": "home",
+          "text": "Overview"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/phonebook",
+          "icon": "contacts",
+          "keywords": "",
+          "page": "phonebook",
+          "text": "Phonebook"
+         }
+        ],
+        "text": "Phone system"
+       },
+       {
+        "icon": "call",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls",
+          "icon": "history",
+          "keywords": "",
+          "page": "call-log",
+          "text": "Call log"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/chat",
+          "icon": "chat",
+          "keywords": "",
+          "page": "chat",
+          "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/meetings",
+          "icon": "videocam",
+          "keywords": "",
+          "page": "meetings",
+          "text": "Meetings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/fax",
+          "icon": "fax",
+          "keywords": "",
+          "page": "fax",
+          "text": "Fax"
+         }
+        ],
+        "text": "Calls"
+       },
+       {
+        "icon": "settings",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": false,
+          "external": true,
+          "group": "",
+          "href": "https://neopbx.org/docs",
+          "icon": "menu_book",
+          "keywords": "",
+          "page": "docs",
+          "text": "Documentation"
+         }
+        ],
+        "text": "System"
+       }
+      ],
+      "palettes": {
+       "dark": {
+        "accentBlue": "#58a6ff",
+        "accentBlueHover": "#79b8ff",
+        "accentBlueMuted": "rgba(88, 166, 255, 0.15)",
+        "accentGreen": "#72c98c",
+        "accentGreenHover": "#8fd6a4",
+        "accentGreenMuted": "rgba(114, 201, 140, 0.15)",
+        "accentPurple": "#a9bcc4",
+        "accentPurpleHover": "#c2d1d7",
+        "accentPurpleMuted": "rgba(169, 188, 196, 0.15)",
+        "accentRed": "#ff8f80",
+        "accentRedHover": "#ffaba0",
+        "accentRedMuted": "rgba(255, 143, 128, 0.15)",
+        "accentYellow": "#e3b85a",
+        "accentYellowHover": "#ecc97c",
+        "accentYellowMuted": "rgba(227, 184, 90, 0.15)",
+        "bgElevated": "#1f2323",
+        "bgPrimary": "#141616",
+        "bgSecondary": "#1b1e1e",
+        "bgTertiary": "#262a2a",
+        "borderPrimary": "#6a7474",
+        "borderSecondary": "#2c3131",
+        "textPrimary": "#e4e7e7",
+        "textSecondary": "#a3abad"
+       },
+       "light": {
+        "accentBlue": "#1b62cf",
+        "accentBlueHover": "#1854b3",
+        "accentBlueMuted": "rgba(27, 98, 207, 0.15)",
+        "accentGreen": "#1c793b",
+        "accentGreenHover": "#135c2b",
+        "accentGreenMuted": "rgba(28, 122, 59, 0.15)",
+        "accentPurple": "#4a5a62",
+        "accentPurpleHover": "#36444b",
+        "accentPurpleMuted": "rgba(74, 90, 98, 0.15)",
+        "accentRed": "#b3261e",
+        "accentRedHover": "#8c1d17",
+        "accentRedMuted": "rgba(179, 38, 30, 0.15)",
+        "accentYellow": "#875b00",
+        "accentYellowHover": "#6b4800",
+        "accentYellowMuted": "rgba(135, 91, 0, 0.15)",
+        "bgElevated": "#ffffff",
+        "bgPrimary": "#ffffff",
+        "bgSecondary": "#f3f4f4",
+        "bgTertiary": "#e8ebeb",
+        "borderPrimary": "#7e888b",
+        "borderSecondary": "#dde1e2",
+        "textPrimary": "#1b1e1f",
+        "textSecondary": "#566064"
+       }
+      },
+      "permissions": [
+       "chat.view",
+       "meeting.view",
+       "phonebook.view",
+       "presence.view"
+      ],
+      "server_time_zone": "UTC",
+      "session_policy": {
+       "idle_timeout_ms": 1800000,
+       "max_age_ms": 43200000,
+       "warn_before_ms": 60000
+      },
+      "user": {
+       "accessibility": null,
+       "avatar_version": null,
+       "clock": "",
+       "display_name": "Ben Schulz",
+       "formats": "",
+       "id": "<id>",
+       "preferred_language": null,
+       "role": "user",
+       "role_label": "User",
+       "time_zone": "",
+       "username": "e2e_user"
+      }
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "access": {
+       "catalog": [
+        {
+         "key": "users",
+         "read": "account.view",
+         "write": "account.edit"
+        },
+        {
+         "key": "departments",
+         "read": "department.view",
+         "write": "department.edit"
+        },
+        {
+         "key": "roles",
+         "read": "role.view",
+         "write": "role.edit"
+        },
+        {
+         "key": "extensions",
+         "read": "extension.view",
+         "write": "extension.edit"
+        },
+        {
+         "key": "phones",
+         "read": "device.view",
+         "write": "device.edit"
+        },
+        {
+         "key": "office_hours",
+         "read": "officehours.view",
+         "write": "officehours.edit"
+        },
+        {
+         "key": "ring_groups",
+         "read": "ringgroup.view",
+         "write": "ringgroup.edit"
+        },
+        {
+         "key": "queues",
+         "read": "queue.view",
+         "write": "queue.edit"
+        },
+        {
+         "key": "receptionists",
+         "read": "ivr.view",
+         "write": "ivr.edit"
+        },
+        {
+         "key": "call_flows",
+         "read": "callflow.view",
+         "write": "callflow.edit"
+        },
+        {
+         "key": "prompts",
+         "read": "prompt.view",
+         "write": "prompt.edit"
+        },
+        {
+         "key": "phonebook",
+         "read": "phonebook.view",
+         "write": "phonebook.edit"
+        },
+        {
+         "key": "trunks",
+         "read": "trunk.view",
+         "write": "trunk.edit"
+        },
+        {
+         "key": "numbers",
+         "read": "number.view",
+         "write": "number.edit"
+        },
+        {
+         "key": "call_rules",
+         "read": "route.view",
+         "write": "route.edit"
+        },
+        {
+         "key": "live_calls",
+         "read": "call.view",
+         "write": "call.control"
+        },
+        {
+         "key": "recordings",
+         "read": "recording.view",
+         "write": "recording.delete"
+        },
+        {
+         "key": "voicemail",
+         "read": "voicemail.view",
+         "write": "voicemail.edit"
+        },
+        {
+         "key": "fax",
+         "read": "fax.view",
+         "write": "fax.send"
+        },
+        {
+         "key": "reports",
+         "read": "report.view",
+         "write": "report.schedule"
+        },
+        {
+         "key": "chat",
+         "read": "chat.view",
+         "write": "chat.edit"
+        },
+        {
+         "key": "meetings",
+         "read": "meeting.view",
+         "write": "meeting.edit"
+        },
+        {
+         "key": "integrations",
+         "read": "integration.view",
+         "write": "integration.edit"
+        },
+        {
+         "key": "tokens",
+         "read": "token.create",
+         "write": "token.create"
+        },
+        {
+         "key": "audit",
+         "read": "audit.view",
+         "write": null
+        },
+        {
+         "key": "logs",
+         "read": "log.view",
+         "write": null
+        },
+        {
+         "key": "backup",
+         "read": "backup.view",
+         "write": "backup.run"
+        },
+        {
+         "key": "settings",
+         "read": "server.config",
+         "write": "server.config"
+        }
+       ],
+       "pages": [
+        {
+         "prefix": "/extensions",
+         "section": "extensions"
+        },
+        {
+         "prefix": "/ring-groups",
+         "section": "ring_groups"
+        },
+        {
+         "prefix": "/queues",
+         "section": "queues"
+        },
+        {
+         "prefix": "/receptionists",
+         "section": "receptionists"
+        },
+        {
+         "prefix": "/call-flows",
+         "section": "call_flows"
+        },
+        {
+         "prefix": "/office-hours",
+         "section": "office_hours"
+        },
+        {
+         "prefix": "/phonebook",
+         "section": "phonebook"
+        },
+        {
+         "prefix": "/phones",
+         "section": "phones"
+        },
+        {
+         "prefix": "/prompts",
+         "section": "prompts"
+        },
+        {
+         "prefix": "/trunks",
+         "section": "trunks"
+        },
+        {
+         "prefix": "/numbers",
+         "section": "numbers"
+        },
+        {
+         "prefix": "/call-rules",
+         "section": "call_rules"
+        },
+        {
+         "prefix": "/calls/live",
+         "section": "live_calls"
+        },
+        {
+         "prefix": "/recordings",
+         "section": "recordings"
+        },
+        {
+         "prefix": "/reports",
+         "section": "reports"
+        },
+        {
+         "prefix": "/wallboard",
+         "section": "queues"
+        },
+        {
+         "prefix": "/users",
+         "section": "users"
+        },
+        {
+         "prefix": "/departments",
+         "section": "departments"
+        },
+        {
+         "prefix": "/roles",
+         "section": "roles"
+        },
+        {
+         "prefix": "/settings",
+         "section": "settings"
+        },
+        {
+         "prefix": "/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/tokens",
+         "section": "tokens"
+        },
+        {
+         "prefix": "/audit",
+         "section": "audit"
+        },
+        {
+         "prefix": "/logs",
+         "section": "logs"
+        },
+        {
+         "prefix": "/backup",
+         "section": "backup"
+        }
+       ],
+       "sections": {
+        "audit": "none",
+        "backup": "none",
+        "call_flows": "none",
+        "call_rules": "none",
+        "chat": "read",
+        "departments": "read",
+        "extensions": "none",
+        "fax": "write",
+        "integrations": "none",
+        "live_calls": "write",
+        "logs": "none",
+        "meetings": "read",
+        "numbers": "none",
+        "office_hours": "read",
+        "phonebook": "write",
+        "phones": "none",
+        "prompts": "none",
+        "queues": "read",
+        "receptionists": "none",
+        "recordings": "none",
+        "reports": "none",
+        "ring_groups": "none",
+        "roles": "none",
+        "settings": "none",
+        "tokens": "none",
+        "trunks": "none",
+        "users": "read",
+        "voicemail": "none"
+       }
+      },
+      "app_version": "<version>",
+      "branding": {
+       "app_description": "",
+       "app_name": "NeoPBX",
+       "footer_text": "",
+       "logo_dark_url": "",
+       "logo_url": "",
+       "revision": "1",
+       "theme_mode": "system"
+      },
+      "csrf_token": "<token>",
+      "formats_locales": [
+       "ar-SA",
+       "cs-CZ",
+       "da-DK",
+       "de-AT",
+       "de-CH",
+       "de-DE",
+       "en-AU",
+       "en-GB",
+       "en-US",
+       "es-ES",
+       "es-MX",
+       "fi-FI",
+       "fr-CH",
+       "fr-FR",
+       "hi-IN",
+       "hu-HU",
+       "id-ID",
+       "it-IT",
+       "ja-JP",
+       "ko-KR",
+       "nb-NO",
+       "nl-NL",
+       "pl-PL",
+       "pt-BR",
+       "pt-PT",
+       "ro-RO",
+       "sv-SE",
+       "th-TH",
+       "tr-TR",
+       "uk-UA",
+       "vi-VN",
+       "zh-CN",
+       "zh-TW"
+      ],
+      "impersonation": null,
+      "is_owner": false,
+      "lang": {
+       "available": [
+        {
+         "code": "en",
+         "flag": "en",
+         "name": "English",
+         "native": "English",
+         "rtl": false
+        },
+        {
+         "code": "de",
+         "flag": "de",
+         "name": "German",
+         "native": "Deutsch",
+         "rtl": false
+        },
+        {
+         "code": "ar",
+         "flag": "ar",
+         "name": "Arabic",
+         "native": "العربية",
+         "rtl": true
+        },
+        {
+         "code": "cs",
+         "flag": "cs",
+         "name": "Czech",
+         "native": "Čeština",
+         "rtl": false
+        },
+        {
+         "code": "da",
+         "flag": "da",
+         "name": "Danish",
+         "native": "Dansk",
+         "rtl": false
+        },
+        {
+         "code": "es",
+         "flag": "es",
+         "name": "Spanish",
+         "native": "Español",
+         "rtl": false
+        },
+        {
+         "code": "fi",
+         "flag": "fi",
+         "name": "Finnish",
+         "native": "Suomi",
+         "rtl": false
+        },
+        {
+         "code": "fr",
+         "flag": "fr",
+         "name": "French",
+         "native": "Français",
+         "rtl": false
+        },
+        {
+         "code": "hi",
+         "flag": "hi",
+         "name": "Hindi",
+         "native": "हिन्दी",
+         "rtl": false
+        },
+        {
+         "code": "hu",
+         "flag": "hu",
+         "name": "Hungarian",
+         "native": "Magyar",
+         "rtl": false
+        },
+        {
+         "code": "id",
+         "flag": "id",
+         "name": "Indonesian",
+         "native": "Bahasa Indonesia",
+         "rtl": false
+        },
+        {
+         "code": "it",
+         "flag": "it",
+         "name": "Italian",
+         "native": "Italiano",
+         "rtl": false
+        },
+        {
+         "code": "ja",
+         "flag": "ja",
+         "name": "Japanese",
+         "native": "日本語",
+         "rtl": false
+        },
+        {
+         "code": "ko",
+         "flag": "ko",
+         "name": "Korean",
+         "native": "한국어",
+         "rtl": false
+        },
+        {
+         "code": "nb",
+         "flag": "nb",
+         "name": "Norwegian",
+         "native": "Norsk",
+         "rtl": false
+        },
+        {
+         "code": "nl",
+         "flag": "nl",
+         "name": "Dutch",
+         "native": "Nederlands",
+         "rtl": false
+        },
+        {
+         "code": "pl",
+         "flag": "pl",
+         "name": "Polish",
+         "native": "Polski",
+         "rtl": false
+        },
+        {
+         "code": "pt",
+         "flag": "pt",
+         "name": "Portuguese",
+         "native": "Português",
+         "rtl": false
+        },
+        {
+         "code": "ro",
+         "flag": "ro",
+         "name": "Romanian",
+         "native": "Română",
+         "rtl": false
+        },
+        {
+         "code": "sv",
+         "flag": "sv",
+         "name": "Swedish",
+         "native": "Svenska",
+         "rtl": false
+        },
+        {
+         "code": "th",
+         "flag": "th",
+         "name": "Thai",
+         "native": "ไทย",
+         "rtl": false
+        },
+        {
+         "code": "tr",
+         "flag": "tr",
+         "name": "Turkish",
+         "native": "Türkçe",
+         "rtl": false
+        },
+        {
+         "code": "uk",
+         "flag": "uk",
+         "name": "Ukrainian",
+         "native": "Українська",
+         "rtl": false
+        },
+        {
+         "code": "vi",
+         "flag": "vi",
+         "name": "Vietnamese",
+         "native": "Tiếng Việt",
+         "rtl": false
+        },
+        {
+         "code": "zh",
+         "flag": "zh",
+         "name": "Chinese",
+         "native": "中文",
+         "rtl": false
+        },
+        {
+         "code": "zh-TW",
+         "flag": "zh-TW",
+         "name": "Chinese (Traditional)",
+         "native": "繁體中文",
+         "rtl": false
+        }
+       ],
+       "code": "en",
+       "dir": "ltr",
+       "strings_url": "/api/console/strings/en?v=02c52208ce5f3c6f"
+      },
+      "nav": [
+       {
+        "icon": "call_split",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/",
+          "icon": "home",
+          "keywords": "",
+          "page": "home",
+          "text": "Overview"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "queues",
+          "text": "Queues"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
+          "href": "/office-hours",
+          "icon": "schedule",
+          "keywords": "",
+          "page": "office-hours",
+          "text": "Office hours"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/phonebook",
+          "icon": "contacts",
+          "keywords": "",
+          "page": "phonebook",
+          "text": "Phonebook"
+         }
+        ],
+        "text": "Phone system"
+       },
+       {
+        "icon": "call",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls",
+          "icon": "history",
+          "keywords": "",
+          "page": "call-log",
+          "text": "Call log"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls/live",
+          "icon": "phone_in_talk",
+          "keywords": "",
+          "page": "live-calls",
+          "text": "Live calls"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/chat",
+          "icon": "chat",
+          "keywords": "",
+          "page": "chat",
+          "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/meetings",
+          "icon": "videocam",
+          "keywords": "",
+          "page": "meetings",
+          "text": "Meetings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/fax",
+          "icon": "fax",
+          "keywords": "",
+          "page": "fax",
+          "text": "Fax"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/wallboard",
+          "icon": "monitoring",
+          "keywords": "",
+          "page": "wallboard",
+          "text": "Wallboard"
+         }
+        ],
+        "text": "Calls"
+       },
+       {
+        "icon": "groups",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/users",
+          "icon": "badge",
+          "keywords": "",
+          "page": "users",
+          "text": "Users"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/departments",
+          "icon": "apartment",
+          "keywords": "",
+          "page": "departments",
+          "text": "Departments"
+         }
+        ],
+        "text": "People"
+       },
+       {
+        "icon": "settings",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": false,
+          "external": true,
+          "group": "",
+          "href": "https://neopbx.org/docs",
+          "icon": "menu_book",
+          "keywords": "",
+          "page": "docs",
+          "text": "Documentation"
+         }
+        ],
+        "text": "System"
+       }
+      ],
+      "palettes": {
+       "dark": {
+        "accentBlue": "#58a6ff",
+        "accentBlueHover": "#79b8ff",
+        "accentBlueMuted": "rgba(88, 166, 255, 0.15)",
+        "accentGreen": "#72c98c",
+        "accentGreenHover": "#8fd6a4",
+        "accentGreenMuted": "rgba(114, 201, 140, 0.15)",
+        "accentPurple": "#a9bcc4",
+        "accentPurpleHover": "#c2d1d7",
+        "accentPurpleMuted": "rgba(169, 188, 196, 0.15)",
+        "accentRed": "#ff8f80",
+        "accentRedHover": "#ffaba0",
+        "accentRedMuted": "rgba(255, 143, 128, 0.15)",
+        "accentYellow": "#e3b85a",
+        "accentYellowHover": "#ecc97c",
+        "accentYellowMuted": "rgba(227, 184, 90, 0.15)",
+        "bgElevated": "#1f2323",
+        "bgPrimary": "#141616",
+        "bgSecondary": "#1b1e1e",
+        "bgTertiary": "#262a2a",
+        "borderPrimary": "#6a7474",
+        "borderSecondary": "#2c3131",
+        "textPrimary": "#e4e7e7",
+        "textSecondary": "#a3abad"
+       },
+       "light": {
+        "accentBlue": "#1b62cf",
+        "accentBlueHover": "#1854b3",
+        "accentBlueMuted": "rgba(27, 98, 207, 0.15)",
+        "accentGreen": "#1c793b",
+        "accentGreenHover": "#135c2b",
+        "accentGreenMuted": "rgba(28, 122, 59, 0.15)",
+        "accentPurple": "#4a5a62",
+        "accentPurpleHover": "#36444b",
+        "accentPurpleMuted": "rgba(74, 90, 98, 0.15)",
+        "accentRed": "#b3261e",
+        "accentRedHover": "#8c1d17",
+        "accentRedMuted": "rgba(179, 38, 30, 0.15)",
+        "accentYellow": "#875b00",
+        "accentYellowHover": "#6b4800",
+        "accentYellowMuted": "rgba(135, 91, 0, 0.15)",
+        "bgElevated": "#ffffff",
+        "bgPrimary": "#ffffff",
+        "bgSecondary": "#f3f4f4",
+        "bgTertiary": "#e8ebeb",
+        "borderPrimary": "#7e888b",
+        "borderSecondary": "#dde1e2",
+        "textPrimary": "#1b1e1f",
+        "textSecondary": "#566064"
+       }
+      },
+      "permissions": [
+       "account.view",
+       "call.control",
+       "call.view",
+       "chat.view",
+       "department.view",
+       "fax.send",
+       "fax.view",
+       "meeting.view",
+       "officehours.override",
+       "officehours.view",
+       "phonebook.edit",
+       "phonebook.view",
+       "presence.view",
+       "queue.view",
+       "status.edit"
+      ],
+      "server_time_zone": "UTC",
+      "session_policy": {
+       "idle_timeout_ms": 1800000,
+       "max_age_ms": 43200000,
+       "warn_before_ms": 60000
+      },
+      "user": {
+       "accessibility": null,
+       "avatar_version": null,
+       "clock": "",
+       "display_name": "Lea Brandt",
+       "formats": "",
+       "id": "<id>",
+       "preferred_language": null,
+       "role": "receptionist",
+       "role_label": "Receptionist",
+       "time_zone": "",
+       "username": "e2e_receptionist"
+      }
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "access": {
+       "catalog": [
+        {
+         "key": "users",
+         "read": "account.view",
+         "write": "account.edit"
+        },
+        {
+         "key": "departments",
+         "read": "department.view",
+         "write": "department.edit"
+        },
+        {
+         "key": "roles",
+         "read": "role.view",
+         "write": "role.edit"
+        },
+        {
+         "key": "extensions",
+         "read": "extension.view",
+         "write": "extension.edit"
+        },
+        {
+         "key": "phones",
+         "read": "device.view",
+         "write": "device.edit"
+        },
+        {
+         "key": "office_hours",
+         "read": "officehours.view",
+         "write": "officehours.edit"
+        },
+        {
+         "key": "ring_groups",
+         "read": "ringgroup.view",
+         "write": "ringgroup.edit"
+        },
+        {
+         "key": "queues",
+         "read": "queue.view",
+         "write": "queue.edit"
+        },
+        {
+         "key": "receptionists",
+         "read": "ivr.view",
+         "write": "ivr.edit"
+        },
+        {
+         "key": "call_flows",
+         "read": "callflow.view",
+         "write": "callflow.edit"
+        },
+        {
+         "key": "prompts",
+         "read": "prompt.view",
+         "write": "prompt.edit"
+        },
+        {
+         "key": "phonebook",
+         "read": "phonebook.view",
+         "write": "phonebook.edit"
+        },
+        {
+         "key": "trunks",
+         "read": "trunk.view",
+         "write": "trunk.edit"
+        },
+        {
+         "key": "numbers",
+         "read": "number.view",
+         "write": "number.edit"
+        },
+        {
+         "key": "call_rules",
+         "read": "route.view",
+         "write": "route.edit"
+        },
+        {
+         "key": "live_calls",
+         "read": "call.view",
+         "write": "call.control"
+        },
+        {
+         "key": "recordings",
+         "read": "recording.view",
+         "write": "recording.delete"
+        },
+        {
+         "key": "voicemail",
+         "read": "voicemail.view",
+         "write": "voicemail.edit"
+        },
+        {
+         "key": "fax",
+         "read": "fax.view",
+         "write": "fax.send"
+        },
+        {
+         "key": "reports",
+         "read": "report.view",
+         "write": "report.schedule"
+        },
+        {
+         "key": "chat",
+         "read": "chat.view",
+         "write": "chat.edit"
+        },
+        {
+         "key": "meetings",
+         "read": "meeting.view",
+         "write": "meeting.edit"
+        },
+        {
+         "key": "integrations",
+         "read": "integration.view",
+         "write": "integration.edit"
+        },
+        {
+         "key": "tokens",
+         "read": "token.create",
+         "write": "token.create"
+        },
+        {
+         "key": "audit",
+         "read": "audit.view",
+         "write": null
+        },
+        {
+         "key": "logs",
+         "read": "log.view",
+         "write": null
+        },
+        {
+         "key": "backup",
+         "read": "backup.view",
+         "write": "backup.run"
+        },
+        {
+         "key": "settings",
+         "read": "server.config",
+         "write": "server.config"
+        }
+       ],
+       "pages": [
+        {
+         "prefix": "/extensions",
+         "section": "extensions"
+        },
+        {
+         "prefix": "/ring-groups",
+         "section": "ring_groups"
+        },
+        {
+         "prefix": "/queues",
+         "section": "queues"
+        },
+        {
+         "prefix": "/receptionists",
+         "section": "receptionists"
+        },
+        {
+         "prefix": "/call-flows",
+         "section": "call_flows"
+        },
+        {
+         "prefix": "/office-hours",
+         "section": "office_hours"
+        },
+        {
+         "prefix": "/phonebook",
+         "section": "phonebook"
+        },
+        {
+         "prefix": "/phones",
+         "section": "phones"
+        },
+        {
+         "prefix": "/prompts",
+         "section": "prompts"
+        },
+        {
+         "prefix": "/trunks",
+         "section": "trunks"
+        },
+        {
+         "prefix": "/numbers",
+         "section": "numbers"
+        },
+        {
+         "prefix": "/call-rules",
+         "section": "call_rules"
+        },
+        {
+         "prefix": "/calls/live",
+         "section": "live_calls"
+        },
+        {
+         "prefix": "/recordings",
+         "section": "recordings"
+        },
+        {
+         "prefix": "/reports",
+         "section": "reports"
+        },
+        {
+         "prefix": "/wallboard",
+         "section": "queues"
+        },
+        {
+         "prefix": "/users",
+         "section": "users"
+        },
+        {
+         "prefix": "/departments",
+         "section": "departments"
+        },
+        {
+         "prefix": "/roles",
+         "section": "roles"
+        },
+        {
+         "prefix": "/settings",
+         "section": "settings"
+        },
+        {
+         "prefix": "/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/tokens",
+         "section": "tokens"
+        },
+        {
+         "prefix": "/audit",
+         "section": "audit"
+        },
+        {
+         "prefix": "/logs",
+         "section": "logs"
+        },
+        {
+         "prefix": "/backup",
+         "section": "backup"
+        }
+       ],
+       "sections": {
+        "audit": "read",
+        "backup": "none",
+        "call_flows": "write",
+        "call_rules": "write",
+        "chat": "write",
+        "departments": "write",
+        "extensions": "write",
+        "fax": "read",
+        "integrations": "none",
+        "live_calls": "read",
+        "logs": "none",
+        "meetings": "read",
+        "numbers": "write",
+        "office_hours": "write",
+        "phonebook": "write",
+        "phones": "write",
+        "prompts": "write",
+        "queues": "write",
+        "receptionists": "write",
+        "recordings": "none",
+        "reports": "none",
+        "ring_groups": "write",
+        "roles": "read",
+        "settings": "none",
+        "tokens": "write",
+        "trunks": "read",
+        "users": "write",
+        "voicemail": "none"
+       }
+      },
+      "app_version": "<version>",
+      "branding": {
+       "app_description": "",
+       "app_name": "NeoPBX",
+       "footer_text": "",
+       "logo_dark_url": "",
+       "logo_url": "",
+       "revision": "1",
+       "theme_mode": "system"
+      },
+      "csrf_token": "<token>",
+      "formats_locales": [
+       "ar-SA",
+       "cs-CZ",
+       "da-DK",
+       "de-AT",
+       "de-CH",
+       "de-DE",
+       "en-AU",
+       "en-GB",
+       "en-US",
+       "es-ES",
+       "es-MX",
+       "fi-FI",
+       "fr-CH",
+       "fr-FR",
+       "hi-IN",
+       "hu-HU",
+       "id-ID",
+       "it-IT",
+       "ja-JP",
+       "ko-KR",
+       "nb-NO",
+       "nl-NL",
+       "pl-PL",
+       "pt-BR",
+       "pt-PT",
+       "ro-RO",
+       "sv-SE",
+       "th-TH",
+       "tr-TR",
+       "uk-UA",
+       "vi-VN",
+       "zh-CN",
+       "zh-TW"
+      ],
+      "impersonation": null,
+      "is_owner": false,
+      "lang": {
+       "available": [
+        {
+         "code": "en",
+         "flag": "en",
+         "name": "English",
+         "native": "English",
+         "rtl": false
+        },
+        {
+         "code": "de",
+         "flag": "de",
+         "name": "German",
+         "native": "Deutsch",
+         "rtl": false
+        },
+        {
+         "code": "ar",
+         "flag": "ar",
+         "name": "Arabic",
+         "native": "العربية",
+         "rtl": true
+        },
+        {
+         "code": "cs",
+         "flag": "cs",
+         "name": "Czech",
+         "native": "Čeština",
+         "rtl": false
+        },
+        {
+         "code": "da",
+         "flag": "da",
+         "name": "Danish",
+         "native": "Dansk",
+         "rtl": false
+        },
+        {
+         "code": "es",
+         "flag": "es",
+         "name": "Spanish",
+         "native": "Español",
+         "rtl": false
+        },
+        {
+         "code": "fi",
+         "flag": "fi",
+         "name": "Finnish",
+         "native": "Suomi",
+         "rtl": false
+        },
+        {
+         "code": "fr",
+         "flag": "fr",
+         "name": "French",
+         "native": "Français",
+         "rtl": false
+        },
+        {
+         "code": "hi",
+         "flag": "hi",
+         "name": "Hindi",
+         "native": "हिन्दी",
+         "rtl": false
+        },
+        {
+         "code": "hu",
+         "flag": "hu",
+         "name": "Hungarian",
+         "native": "Magyar",
+         "rtl": false
+        },
+        {
+         "code": "id",
+         "flag": "id",
+         "name": "Indonesian",
+         "native": "Bahasa Indonesia",
+         "rtl": false
+        },
+        {
+         "code": "it",
+         "flag": "it",
+         "name": "Italian",
+         "native": "Italiano",
+         "rtl": false
+        },
+        {
+         "code": "ja",
+         "flag": "ja",
+         "name": "Japanese",
+         "native": "日本語",
+         "rtl": false
+        },
+        {
+         "code": "ko",
+         "flag": "ko",
+         "name": "Korean",
+         "native": "한국어",
+         "rtl": false
+        },
+        {
+         "code": "nb",
+         "flag": "nb",
+         "name": "Norwegian",
+         "native": "Norsk",
+         "rtl": false
+        },
+        {
+         "code": "nl",
+         "flag": "nl",
+         "name": "Dutch",
+         "native": "Nederlands",
+         "rtl": false
+        },
+        {
+         "code": "pl",
+         "flag": "pl",
+         "name": "Polish",
+         "native": "Polski",
+         "rtl": false
+        },
+        {
+         "code": "pt",
+         "flag": "pt",
+         "name": "Portuguese",
+         "native": "Português",
+         "rtl": false
+        },
+        {
+         "code": "ro",
+         "flag": "ro",
+         "name": "Romanian",
+         "native": "Română",
+         "rtl": false
+        },
+        {
+         "code": "sv",
+         "flag": "sv",
+         "name": "Swedish",
+         "native": "Svenska",
+         "rtl": false
+        },
+        {
+         "code": "th",
+         "flag": "th",
+         "name": "Thai",
+         "native": "ไทย",
+         "rtl": false
+        },
+        {
+         "code": "tr",
+         "flag": "tr",
+         "name": "Turkish",
+         "native": "Türkçe",
+         "rtl": false
+        },
+        {
+         "code": "uk",
+         "flag": "uk",
+         "name": "Ukrainian",
+         "native": "Українська",
+         "rtl": false
+        },
+        {
+         "code": "vi",
+         "flag": "vi",
+         "name": "Vietnamese",
+         "native": "Tiếng Việt",
+         "rtl": false
+        },
+        {
+         "code": "zh",
+         "flag": "zh",
+         "name": "Chinese",
+         "native": "中文",
+         "rtl": false
+        },
+        {
+         "code": "zh-TW",
+         "flag": "zh-TW",
+         "name": "Chinese (Traditional)",
+         "native": "繁體中文",
+         "rtl": false
+        }
+       ],
+       "code": "en",
+       "dir": "ltr",
+       "strings_url": "/api/console/strings/en?v=02c52208ce5f3c6f"
+      },
+      "nav": [
+       {
+        "icon": "call_split",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/",
+          "icon": "home",
+          "keywords": "",
+          "page": "home",
+          "text": "Overview"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/extensions",
+          "icon": "person",
+          "keywords": "",
+          "page": "extensions",
+          "text": "Extensions"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/ring-groups",
+          "icon": "group",
+          "keywords": "",
+          "page": "ring-groups",
+          "text": "Ring groups"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "queues",
+          "text": "Queues"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
+          "href": "/receptionists",
+          "icon": "dialpad",
+          "keywords": "",
+          "page": "receptionists",
+          "text": "Digital receptionists"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
+          "href": "/call-flows",
+          "icon": "account_tree",
+          "keywords": "",
+          "page": "call-flows",
+          "text": "Call flows"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
+          "href": "/office-hours",
+          "icon": "schedule",
+          "keywords": "",
+          "page": "office-hours",
+          "text": "Office hours"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/phonebook",
+          "icon": "contacts",
+          "keywords": "",
+          "page": "phonebook",
+          "text": "Phonebook"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/phones",
+          "icon": "deskphone",
+          "keywords": "",
+          "page": "phones",
+          "text": "Phones"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/prompts",
+          "icon": "record_voice_over",
+          "keywords": "",
+          "page": "prompts",
+          "text": "Prompts"
+         }
+        ],
+        "text": "Phone system"
+       },
+       {
+        "icon": "router",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/trunks",
+          "icon": "router",
+          "keywords": "",
+          "page": "trunks",
+          "text": "Trunks"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/numbers",
+          "icon": "pin",
+          "keywords": "",
+          "page": "numbers",
+          "text": "Numbers"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/call-rules",
+          "icon": "alt_route",
+          "keywords": "",
+          "page": "call-rules",
+          "text": "Call rules"
+         }
+        ],
+        "text": "Lines"
+       },
+       {
+        "icon": "call",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls",
+          "icon": "history",
+          "keywords": "",
+          "page": "call-log",
+          "text": "Call log"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls/live",
+          "icon": "phone_in_talk",
+          "keywords": "",
+          "page": "live-calls",
+          "text": "Live calls"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/chat",
+          "icon": "chat",
+          "keywords": "",
+          "page": "chat",
+          "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/meetings",
+          "icon": "videocam",
+          "keywords": "",
+          "page": "meetings",
+          "text": "Meetings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/fax",
+          "icon": "fax",
+          "keywords": "",
+          "page": "fax",
+          "text": "Fax"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/wallboard",
+          "icon": "monitoring",
+          "keywords": "",
+          "page": "wallboard",
+          "text": "Wallboard"
+         }
+        ],
+        "text": "Calls"
+       },
+       {
+        "icon": "groups",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/users",
+          "icon": "badge",
+          "keywords": "",
+          "page": "users",
+          "text": "Users"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/departments",
+          "icon": "apartment",
+          "keywords": "",
+          "page": "departments",
+          "text": "Departments"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/roles",
+          "icon": "admin_panel_settings",
+          "keywords": "",
+          "page": "roles",
+          "text": "Roles"
+         }
+        ],
+        "text": "People"
+       },
+       {
+        "icon": "settings",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/tokens",
+          "icon": "key",
+          "keywords": "",
+          "page": "tokens",
+          "text": "API tokens"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Logs",
+          "href": "/audit",
+          "icon": "policy",
+          "keywords": "",
+          "page": "audit",
+          "text": "Audit log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": true,
+          "group": "",
+          "href": "https://neopbx.org/docs",
+          "icon": "menu_book",
+          "keywords": "",
+          "page": "docs",
+          "text": "Documentation"
+         }
+        ],
+        "text": "System"
+       }
+      ],
+      "palettes": {
+       "dark": {
+        "accentBlue": "#58a6ff",
+        "accentBlueHover": "#79b8ff",
+        "accentBlueMuted": "rgba(88, 166, 255, 0.15)",
+        "accentGreen": "#72c98c",
+        "accentGreenHover": "#8fd6a4",
+        "accentGreenMuted": "rgba(114, 201, 140, 0.15)",
+        "accentPurple": "#a9bcc4",
+        "accentPurpleHover": "#c2d1d7",
+        "accentPurpleMuted": "rgba(169, 188, 196, 0.15)",
+        "accentRed": "#ff8f80",
+        "accentRedHover": "#ffaba0",
+        "accentRedMuted": "rgba(255, 143, 128, 0.15)",
+        "accentYellow": "#e3b85a",
+        "accentYellowHover": "#ecc97c",
+        "accentYellowMuted": "rgba(227, 184, 90, 0.15)",
+        "bgElevated": "#1f2323",
+        "bgPrimary": "#141616",
+        "bgSecondary": "#1b1e1e",
+        "bgTertiary": "#262a2a",
+        "borderPrimary": "#6a7474",
+        "borderSecondary": "#2c3131",
+        "textPrimary": "#e4e7e7",
+        "textSecondary": "#a3abad"
+       },
+       "light": {
+        "accentBlue": "#1b62cf",
+        "accentBlueHover": "#1854b3",
+        "accentBlueMuted": "rgba(27, 98, 207, 0.15)",
+        "accentGreen": "#1c793b",
+        "accentGreenHover": "#135c2b",
+        "accentGreenMuted": "rgba(28, 122, 59, 0.15)",
+        "accentPurple": "#4a5a62",
+        "accentPurpleHover": "#36444b",
+        "accentPurpleMuted": "rgba(74, 90, 98, 0.15)",
+        "accentRed": "#b3261e",
+        "accentRedHover": "#8c1d17",
+        "accentRedMuted": "rgba(179, 38, 30, 0.15)",
+        "accentYellow": "#875b00",
+        "accentYellowHover": "#6b4800",
+        "accentYellowMuted": "rgba(135, 91, 0, 0.15)",
+        "bgElevated": "#ffffff",
+        "bgPrimary": "#ffffff",
+        "bgSecondary": "#f3f4f4",
+        "bgTertiary": "#e8ebeb",
+        "borderPrimary": "#7e888b",
+        "borderSecondary": "#dde1e2",
+        "textPrimary": "#1b1e1f",
+        "textSecondary": "#566064"
+       }
+      },
+      "permissions": [
+       "account.create",
+       "account.delete",
+       "account.edit",
+       "account.sessions",
+       "account.view",
+       "audit.view",
+       "call.view",
+       "callflow.edit",
+       "callflow.view",
+       "chat.edit",
+       "chat.view",
+       "department.edit",
+       "department.members",
+       "department.view",
+       "device.edit",
+       "device.view",
+       "extension.delete",
+       "extension.edit",
+       "extension.view",
+       "fax.view",
+       "ivr.edit",
+       "ivr.view",
+       "meeting.view",
+       "number.edit",
+       "number.view",
+       "officehours.edit",
+       "officehours.view",
+       "phonebook.edit",
+       "phonebook.view",
+       "presence.view",
+       "prompt.edit",
+       "prompt.view",
+       "queue.edit",
+       "queue.view",
+       "ringgroup.edit",
+       "ringgroup.view",
+       "role.assign",
+       "role.view",
+       "route.edit",
+       "route.view",
+       "token.create",
+       "trunk.view"
+      ],
+      "server_time_zone": "UTC",
+      "session_policy": {
+       "idle_timeout_ms": 1800000,
+       "max_age_ms": 43200000,
+       "warn_before_ms": 60000
+      },
+      "user": {
+       "accessibility": null,
+       "avatar_version": null,
+       "clock": "",
+       "display_name": "Tobias Lang",
+       "formats": "",
+       "id": "<id>",
+       "preferred_language": null,
+       "role": "group_admin",
+       "role_label": "Group admin",
+       "time_zone": "",
+       "username": "e2e_group_admin"
+      }
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "access": {
+       "catalog": [
+        {
+         "key": "users",
+         "read": "account.view",
+         "write": "account.edit"
+        },
+        {
+         "key": "departments",
+         "read": "department.view",
+         "write": "department.edit"
+        },
+        {
+         "key": "roles",
+         "read": "role.view",
+         "write": "role.edit"
+        },
+        {
+         "key": "extensions",
+         "read": "extension.view",
+         "write": "extension.edit"
+        },
+        {
+         "key": "phones",
+         "read": "device.view",
+         "write": "device.edit"
+        },
+        {
+         "key": "office_hours",
+         "read": "officehours.view",
+         "write": "officehours.edit"
+        },
+        {
+         "key": "ring_groups",
+         "read": "ringgroup.view",
+         "write": "ringgroup.edit"
+        },
+        {
+         "key": "queues",
+         "read": "queue.view",
+         "write": "queue.edit"
+        },
+        {
+         "key": "receptionists",
+         "read": "ivr.view",
+         "write": "ivr.edit"
+        },
+        {
+         "key": "call_flows",
+         "read": "callflow.view",
+         "write": "callflow.edit"
+        },
+        {
+         "key": "prompts",
+         "read": "prompt.view",
+         "write": "prompt.edit"
+        },
+        {
+         "key": "phonebook",
+         "read": "phonebook.view",
+         "write": "phonebook.edit"
+        },
+        {
+         "key": "trunks",
+         "read": "trunk.view",
+         "write": "trunk.edit"
+        },
+        {
+         "key": "numbers",
+         "read": "number.view",
+         "write": "number.edit"
+        },
+        {
+         "key": "call_rules",
+         "read": "route.view",
+         "write": "route.edit"
+        },
+        {
+         "key": "live_calls",
+         "read": "call.view",
+         "write": "call.control"
+        },
+        {
+         "key": "recordings",
+         "read": "recording.view",
+         "write": "recording.delete"
+        },
+        {
+         "key": "voicemail",
+         "read": "voicemail.view",
+         "write": "voicemail.edit"
+        },
+        {
+         "key": "fax",
+         "read": "fax.view",
+         "write": "fax.send"
+        },
+        {
+         "key": "reports",
+         "read": "report.view",
+         "write": "report.schedule"
+        },
+        {
+         "key": "chat",
+         "read": "chat.view",
+         "write": "chat.edit"
+        },
+        {
+         "key": "meetings",
+         "read": "meeting.view",
+         "write": "meeting.edit"
+        },
+        {
+         "key": "integrations",
+         "read": "integration.view",
+         "write": "integration.edit"
+        },
+        {
+         "key": "tokens",
+         "read": "token.create",
+         "write": "token.create"
+        },
+        {
+         "key": "audit",
+         "read": "audit.view",
+         "write": null
+        },
+        {
+         "key": "logs",
+         "read": "log.view",
+         "write": null
+        },
+        {
+         "key": "backup",
+         "read": "backup.view",
+         "write": "backup.run"
+        },
+        {
+         "key": "settings",
+         "read": "server.config",
+         "write": "server.config"
+        }
+       ],
+       "pages": [
+        {
+         "prefix": "/extensions",
+         "section": "extensions"
+        },
+        {
+         "prefix": "/ring-groups",
+         "section": "ring_groups"
+        },
+        {
+         "prefix": "/queues",
+         "section": "queues"
+        },
+        {
+         "prefix": "/receptionists",
+         "section": "receptionists"
+        },
+        {
+         "prefix": "/call-flows",
+         "section": "call_flows"
+        },
+        {
+         "prefix": "/office-hours",
+         "section": "office_hours"
+        },
+        {
+         "prefix": "/phonebook",
+         "section": "phonebook"
+        },
+        {
+         "prefix": "/phones",
+         "section": "phones"
+        },
+        {
+         "prefix": "/prompts",
+         "section": "prompts"
+        },
+        {
+         "prefix": "/trunks",
+         "section": "trunks"
+        },
+        {
+         "prefix": "/numbers",
+         "section": "numbers"
+        },
+        {
+         "prefix": "/call-rules",
+         "section": "call_rules"
+        },
+        {
+         "prefix": "/calls/live",
+         "section": "live_calls"
+        },
+        {
+         "prefix": "/recordings",
+         "section": "recordings"
+        },
+        {
+         "prefix": "/reports",
+         "section": "reports"
+        },
+        {
+         "prefix": "/wallboard",
+         "section": "queues"
+        },
+        {
+         "prefix": "/users",
+         "section": "users"
+        },
+        {
+         "prefix": "/departments",
+         "section": "departments"
+        },
+        {
+         "prefix": "/roles",
+         "section": "roles"
+        },
+        {
+         "prefix": "/settings",
+         "section": "settings"
+        },
+        {
+         "prefix": "/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/tokens",
+         "section": "tokens"
+        },
+        {
+         "prefix": "/audit",
+         "section": "audit"
+        },
+        {
+         "prefix": "/logs",
+         "section": "logs"
+        },
+        {
+         "prefix": "/backup",
+         "section": "backup"
+        }
+       ],
+       "sections": {
+        "audit": "read",
+        "backup": "none",
+        "call_flows": "write",
+        "call_rules": "read",
+        "chat": "write",
+        "departments": "read",
+        "extensions": "write",
+        "fax": "write",
+        "integrations": "none",
+        "live_calls": "write",
+        "logs": "none",
+        "meetings": "write",
+        "numbers": "read",
+        "office_hours": "write",
+        "phonebook": "write",
+        "phones": "write",
+        "prompts": "write",
+        "queues": "write",
+        "receptionists": "write",
+        "recordings": "write",
+        "reports": "write",
+        "ring_groups": "write",
+        "roles": "read",
+        "settings": "none",
+        "tokens": "write",
+        "trunks": "read",
+        "users": "write",
+        "voicemail": "write"
+       }
+      },
+      "app_version": "<version>",
+      "branding": {
+       "app_description": "",
+       "app_name": "NeoPBX",
+       "footer_text": "",
+       "logo_dark_url": "",
+       "logo_url": "",
+       "revision": "1",
+       "theme_mode": "system"
+      },
+      "csrf_token": "<token>",
+      "formats_locales": [
+       "ar-SA",
+       "cs-CZ",
+       "da-DK",
+       "de-AT",
+       "de-CH",
+       "de-DE",
+       "en-AU",
+       "en-GB",
+       "en-US",
+       "es-ES",
+       "es-MX",
+       "fi-FI",
+       "fr-CH",
+       "fr-FR",
+       "hi-IN",
+       "hu-HU",
+       "id-ID",
+       "it-IT",
+       "ja-JP",
+       "ko-KR",
+       "nb-NO",
+       "nl-NL",
+       "pl-PL",
+       "pt-BR",
+       "pt-PT",
+       "ro-RO",
+       "sv-SE",
+       "th-TH",
+       "tr-TR",
+       "uk-UA",
+       "vi-VN",
+       "zh-CN",
+       "zh-TW"
+      ],
+      "impersonation": null,
+      "is_owner": false,
+      "lang": {
+       "available": [
+        {
+         "code": "en",
+         "flag": "en",
+         "name": "English",
+         "native": "English",
+         "rtl": false
+        },
+        {
+         "code": "de",
+         "flag": "de",
+         "name": "German",
+         "native": "Deutsch",
+         "rtl": false
+        },
+        {
+         "code": "ar",
+         "flag": "ar",
+         "name": "Arabic",
+         "native": "العربية",
+         "rtl": true
+        },
+        {
+         "code": "cs",
+         "flag": "cs",
+         "name": "Czech",
+         "native": "Čeština",
+         "rtl": false
+        },
+        {
+         "code": "da",
+         "flag": "da",
+         "name": "Danish",
+         "native": "Dansk",
+         "rtl": false
+        },
+        {
+         "code": "es",
+         "flag": "es",
+         "name": "Spanish",
+         "native": "Español",
+         "rtl": false
+        },
+        {
+         "code": "fi",
+         "flag": "fi",
+         "name": "Finnish",
+         "native": "Suomi",
+         "rtl": false
+        },
+        {
+         "code": "fr",
+         "flag": "fr",
+         "name": "French",
+         "native": "Français",
+         "rtl": false
+        },
+        {
+         "code": "hi",
+         "flag": "hi",
+         "name": "Hindi",
+         "native": "हिन्दी",
+         "rtl": false
+        },
+        {
+         "code": "hu",
+         "flag": "hu",
+         "name": "Hungarian",
+         "native": "Magyar",
+         "rtl": false
+        },
+        {
+         "code": "id",
+         "flag": "id",
+         "name": "Indonesian",
+         "native": "Bahasa Indonesia",
+         "rtl": false
+        },
+        {
+         "code": "it",
+         "flag": "it",
+         "name": "Italian",
+         "native": "Italiano",
+         "rtl": false
+        },
+        {
+         "code": "ja",
+         "flag": "ja",
+         "name": "Japanese",
+         "native": "日本語",
+         "rtl": false
+        },
+        {
+         "code": "ko",
+         "flag": "ko",
+         "name": "Korean",
+         "native": "한국어",
+         "rtl": false
+        },
+        {
+         "code": "nb",
+         "flag": "nb",
+         "name": "Norwegian",
+         "native": "Norsk",
+         "rtl": false
+        },
+        {
+         "code": "nl",
+         "flag": "nl",
+         "name": "Dutch",
+         "native": "Nederlands",
+         "rtl": false
+        },
+        {
+         "code": "pl",
+         "flag": "pl",
+         "name": "Polish",
+         "native": "Polski",
+         "rtl": false
+        },
+        {
+         "code": "pt",
+         "flag": "pt",
+         "name": "Portuguese",
+         "native": "Português",
+         "rtl": false
+        },
+        {
+         "code": "ro",
+         "flag": "ro",
+         "name": "Romanian",
+         "native": "Română",
+         "rtl": false
+        },
+        {
+         "code": "sv",
+         "flag": "sv",
+         "name": "Swedish",
+         "native": "Svenska",
+         "rtl": false
+        },
+        {
+         "code": "th",
+         "flag": "th",
+         "name": "Thai",
+         "native": "ไทย",
+         "rtl": false
+        },
+        {
+         "code": "tr",
+         "flag": "tr",
+         "name": "Turkish",
+         "native": "Türkçe",
+         "rtl": false
+        },
+        {
+         "code": "uk",
+         "flag": "uk",
+         "name": "Ukrainian",
+         "native": "Українська",
+         "rtl": false
+        },
+        {
+         "code": "vi",
+         "flag": "vi",
+         "name": "Vietnamese",
+         "native": "Tiếng Việt",
+         "rtl": false
+        },
+        {
+         "code": "zh",
+         "flag": "zh",
+         "name": "Chinese",
+         "native": "中文",
+         "rtl": false
+        },
+        {
+         "code": "zh-TW",
+         "flag": "zh-TW",
+         "name": "Chinese (Traditional)",
+         "native": "繁體中文",
+         "rtl": false
+        }
+       ],
+       "code": "en",
+       "dir": "ltr",
+       "strings_url": "/api/console/strings/en?v=02c52208ce5f3c6f"
+      },
+      "nav": [
+       {
+        "icon": "call_split",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/",
+          "icon": "home",
+          "keywords": "",
+          "page": "home",
+          "text": "Overview"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/extensions",
+          "icon": "person",
+          "keywords": "",
+          "page": "extensions",
+          "text": "Extensions"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/ring-groups",
+          "icon": "group",
+          "keywords": "",
+          "page": "ring-groups",
+          "text": "Ring groups"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "queues",
+          "text": "Queues"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
+          "href": "/receptionists",
+          "icon": "dialpad",
+          "keywords": "",
+          "page": "receptionists",
+          "text": "Digital receptionists"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
+          "href": "/call-flows",
+          "icon": "account_tree",
+          "keywords": "",
+          "page": "call-flows",
+          "text": "Call flows"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
+          "href": "/office-hours",
+          "icon": "schedule",
+          "keywords": "",
+          "page": "office-hours",
+          "text": "Office hours"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/phonebook",
+          "icon": "contacts",
+          "keywords": "",
+          "page": "phonebook",
+          "text": "Phonebook"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/phones",
+          "icon": "deskphone",
+          "keywords": "",
+          "page": "phones",
+          "text": "Phones"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/prompts",
+          "icon": "record_voice_over",
+          "keywords": "",
+          "page": "prompts",
+          "text": "Prompts"
+         }
+        ],
+        "text": "Phone system"
+       },
+       {
+        "icon": "router",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/trunks",
+          "icon": "router",
+          "keywords": "",
+          "page": "trunks",
+          "text": "Trunks"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/numbers",
+          "icon": "pin",
+          "keywords": "",
+          "page": "numbers",
+          "text": "Numbers"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/call-rules",
+          "icon": "alt_route",
+          "keywords": "",
+          "page": "call-rules",
+          "text": "Call rules"
+         }
+        ],
+        "text": "Lines"
+       },
+       {
+        "icon": "call",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls",
+          "icon": "history",
+          "keywords": "",
+          "page": "call-log",
+          "text": "Call log"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls/live",
+          "icon": "phone_in_talk",
+          "keywords": "",
+          "page": "live-calls",
+          "text": "Live calls"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/chat",
+          "icon": "chat",
+          "keywords": "",
+          "page": "chat",
+          "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/meetings",
+          "icon": "videocam",
+          "keywords": "",
+          "page": "meetings",
+          "text": "Meetings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/fax",
+          "icon": "fax",
+          "keywords": "",
+          "page": "fax",
+          "text": "Fax"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/reports",
+          "icon": "bar_chart",
+          "keywords": "",
+          "page": "reports",
+          "text": "Reports"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/wallboard",
+          "icon": "monitoring",
+          "keywords": "",
+          "page": "wallboard",
+          "text": "Wallboard"
+         }
+        ],
+        "text": "Calls"
+       },
+       {
+        "icon": "groups",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/users",
+          "icon": "badge",
+          "keywords": "",
+          "page": "users",
+          "text": "Users"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/departments",
+          "icon": "apartment",
+          "keywords": "",
+          "page": "departments",
+          "text": "Departments"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/roles",
+          "icon": "admin_panel_settings",
+          "keywords": "",
+          "page": "roles",
+          "text": "Roles"
+         }
+        ],
+        "text": "People"
+       },
+       {
+        "icon": "settings",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/tokens",
+          "icon": "key",
+          "keywords": "",
+          "page": "tokens",
+          "text": "API tokens"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Logs",
+          "href": "/audit",
+          "icon": "policy",
+          "keywords": "",
+          "page": "audit",
+          "text": "Audit log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": true,
+          "group": "",
+          "href": "https://neopbx.org/docs",
+          "icon": "menu_book",
+          "keywords": "",
+          "page": "docs",
+          "text": "Documentation"
+         }
+        ],
+        "text": "System"
+       }
+      ],
+      "palettes": {
+       "dark": {
+        "accentBlue": "#58a6ff",
+        "accentBlueHover": "#79b8ff",
+        "accentBlueMuted": "rgba(88, 166, 255, 0.15)",
+        "accentGreen": "#72c98c",
+        "accentGreenHover": "#8fd6a4",
+        "accentGreenMuted": "rgba(114, 201, 140, 0.15)",
+        "accentPurple": "#a9bcc4",
+        "accentPurpleHover": "#c2d1d7",
+        "accentPurpleMuted": "rgba(169, 188, 196, 0.15)",
+        "accentRed": "#ff8f80",
+        "accentRedHover": "#ffaba0",
+        "accentRedMuted": "rgba(255, 143, 128, 0.15)",
+        "accentYellow": "#e3b85a",
+        "accentYellowHover": "#ecc97c",
+        "accentYellowMuted": "rgba(227, 184, 90, 0.15)",
+        "bgElevated": "#1f2323",
+        "bgPrimary": "#141616",
+        "bgSecondary": "#1b1e1e",
+        "bgTertiary": "#262a2a",
+        "borderPrimary": "#6a7474",
+        "borderSecondary": "#2c3131",
+        "textPrimary": "#e4e7e7",
+        "textSecondary": "#a3abad"
+       },
+       "light": {
+        "accentBlue": "#1b62cf",
+        "accentBlueHover": "#1854b3",
+        "accentBlueMuted": "rgba(27, 98, 207, 0.15)",
+        "accentGreen": "#1c793b",
+        "accentGreenHover": "#135c2b",
+        "accentGreenMuted": "rgba(28, 122, 59, 0.15)",
+        "accentPurple": "#4a5a62",
+        "accentPurpleHover": "#36444b",
+        "accentPurpleMuted": "rgba(74, 90, 98, 0.15)",
+        "accentRed": "#b3261e",
+        "accentRedHover": "#8c1d17",
+        "accentRedMuted": "rgba(179, 38, 30, 0.15)",
+        "accentYellow": "#875b00",
+        "accentYellowHover": "#6b4800",
+        "accentYellowMuted": "rgba(135, 91, 0, 0.15)",
+        "bgElevated": "#ffffff",
+        "bgPrimary": "#ffffff",
+        "bgSecondary": "#f3f4f4",
+        "bgTertiary": "#e8ebeb",
+        "borderPrimary": "#7e888b",
+        "borderSecondary": "#dde1e2",
+        "textPrimary": "#1b1e1f",
+        "textSecondary": "#566064"
+       }
+      },
+      "permissions": [
+       "account.create",
+       "account.delete",
+       "account.edit",
+       "account.sessions",
+       "account.view",
+       "audit.view",
+       "call.control",
+       "call.listen",
+       "call.view",
+       "callflow.edit",
+       "callflow.view",
+       "chat.edit",
+       "chat.view",
+       "department.members",
+       "department.view",
+       "device.edit",
+       "device.view",
+       "extension.delete",
+       "extension.edit",
+       "extension.view",
+       "fax.send",
+       "fax.view",
+       "ivr.edit",
+       "ivr.view",
+       "meeting.edit",
+       "meeting.view",
+       "number.view",
+       "officehours.edit",
+       "officehours.override",
+       "officehours.view",
+       "phonebook.edit",
+       "phonebook.view",
+       "presence.view",
+       "prompt.edit",
+       "prompt.view",
+       "queue.agents",
+       "queue.edit",
+       "queue.view",
+       "recording.delete",
+       "recording.view",
+       "report.schedule",
+       "report.view",
+       "ringgroup.edit",
+       "ringgroup.view",
+       "role.assign",
+       "role.view",
+       "route.view",
+       "status.edit",
+       "token.create",
+       "trunk.view",
+       "voicemail.edit",
+       "voicemail.view"
+      ],
+      "server_time_zone": "UTC",
+      "session_policy": {
+       "idle_timeout_ms": 1800000,
+       "max_age_ms": 43200000,
+       "warn_before_ms": 60000
+      },
+      "user": {
+       "accessibility": null,
+       "avatar_version": null,
+       "clock": "",
+       "display_name": "Mira Novak",
+       "formats": "",
+       "id": "<id>",
+       "preferred_language": null,
+       "role": "manager",
+       "role_label": "Manager",
+       "time_zone": "",
+       "username": "e2e_manager"
+      }
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "access": {
+       "catalog": [
+        {
+         "key": "users",
+         "read": "account.view",
+         "write": "account.edit"
+        },
+        {
+         "key": "departments",
+         "read": "department.view",
+         "write": "department.edit"
+        },
+        {
+         "key": "roles",
+         "read": "role.view",
+         "write": "role.edit"
+        },
+        {
+         "key": "extensions",
+         "read": "extension.view",
+         "write": "extension.edit"
+        },
+        {
+         "key": "phones",
+         "read": "device.view",
+         "write": "device.edit"
+        },
+        {
+         "key": "office_hours",
+         "read": "officehours.view",
+         "write": "officehours.edit"
+        },
+        {
+         "key": "ring_groups",
+         "read": "ringgroup.view",
+         "write": "ringgroup.edit"
+        },
+        {
+         "key": "queues",
+         "read": "queue.view",
+         "write": "queue.edit"
+        },
+        {
+         "key": "receptionists",
+         "read": "ivr.view",
+         "write": "ivr.edit"
+        },
+        {
+         "key": "call_flows",
+         "read": "callflow.view",
+         "write": "callflow.edit"
+        },
+        {
+         "key": "prompts",
+         "read": "prompt.view",
+         "write": "prompt.edit"
+        },
+        {
+         "key": "phonebook",
+         "read": "phonebook.view",
+         "write": "phonebook.edit"
+        },
+        {
+         "key": "trunks",
+         "read": "trunk.view",
+         "write": "trunk.edit"
+        },
+        {
+         "key": "numbers",
+         "read": "number.view",
+         "write": "number.edit"
+        },
+        {
+         "key": "call_rules",
+         "read": "route.view",
+         "write": "route.edit"
+        },
+        {
+         "key": "live_calls",
+         "read": "call.view",
+         "write": "call.control"
+        },
+        {
+         "key": "recordings",
+         "read": "recording.view",
+         "write": "recording.delete"
+        },
+        {
+         "key": "voicemail",
+         "read": "voicemail.view",
+         "write": "voicemail.edit"
+        },
+        {
+         "key": "fax",
+         "read": "fax.view",
+         "write": "fax.send"
+        },
+        {
+         "key": "reports",
+         "read": "report.view",
+         "write": "report.schedule"
+        },
+        {
+         "key": "chat",
+         "read": "chat.view",
+         "write": "chat.edit"
+        },
+        {
+         "key": "meetings",
+         "read": "meeting.view",
+         "write": "meeting.edit"
+        },
+        {
+         "key": "integrations",
+         "read": "integration.view",
+         "write": "integration.edit"
+        },
+        {
+         "key": "tokens",
+         "read": "token.create",
+         "write": "token.create"
+        },
+        {
+         "key": "audit",
+         "read": "audit.view",
+         "write": null
+        },
+        {
+         "key": "logs",
+         "read": "log.view",
+         "write": null
+        },
+        {
+         "key": "backup",
+         "read": "backup.view",
+         "write": "backup.run"
+        },
+        {
+         "key": "settings",
+         "read": "server.config",
+         "write": "server.config"
+        }
+       ],
+       "pages": [
+        {
+         "prefix": "/extensions",
+         "section": "extensions"
+        },
+        {
+         "prefix": "/ring-groups",
+         "section": "ring_groups"
+        },
+        {
+         "prefix": "/queues",
+         "section": "queues"
+        },
+        {
+         "prefix": "/receptionists",
+         "section": "receptionists"
+        },
+        {
+         "prefix": "/call-flows",
+         "section": "call_flows"
+        },
+        {
+         "prefix": "/office-hours",
+         "section": "office_hours"
+        },
+        {
+         "prefix": "/phonebook",
+         "section": "phonebook"
+        },
+        {
+         "prefix": "/phones",
+         "section": "phones"
+        },
+        {
+         "prefix": "/prompts",
+         "section": "prompts"
+        },
+        {
+         "prefix": "/trunks",
+         "section": "trunks"
+        },
+        {
+         "prefix": "/numbers",
+         "section": "numbers"
+        },
+        {
+         "prefix": "/call-rules",
+         "section": "call_rules"
+        },
+        {
+         "prefix": "/calls/live",
+         "section": "live_calls"
+        },
+        {
+         "prefix": "/recordings",
+         "section": "recordings"
+        },
+        {
+         "prefix": "/reports",
+         "section": "reports"
+        },
+        {
+         "prefix": "/wallboard",
+         "section": "queues"
+        },
+        {
+         "prefix": "/users",
+         "section": "users"
+        },
+        {
+         "prefix": "/departments",
+         "section": "departments"
+        },
+        {
+         "prefix": "/roles",
+         "section": "roles"
+        },
+        {
+         "prefix": "/settings",
+         "section": "settings"
+        },
+        {
+         "prefix": "/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/tokens",
+         "section": "tokens"
+        },
+        {
+         "prefix": "/audit",
+         "section": "audit"
+        },
+        {
+         "prefix": "/logs",
+         "section": "logs"
+        },
+        {
+         "prefix": "/backup",
+         "section": "backup"
+        }
+       ],
+       "sections": {
+        "audit": "read",
+        "backup": "write",
+        "call_flows": "write",
+        "call_rules": "write",
+        "chat": "write",
+        "departments": "write",
+        "extensions": "write",
+        "fax": "write",
+        "integrations": "write",
+        "live_calls": "write",
+        "logs": "read",
+        "meetings": "write",
+        "numbers": "write",
+        "office_hours": "write",
+        "phonebook": "write",
+        "phones": "write",
+        "prompts": "write",
+        "queues": "write",
+        "receptionists": "write",
+        "recordings": "none",
+        "reports": "none",
+        "ring_groups": "write",
+        "roles": "write",
+        "settings": "write",
+        "tokens": "write",
+        "trunks": "write",
+        "users": "write",
+        "voicemail": "write"
+       }
+      },
+      "app_version": "<version>",
+      "branding": {
+       "app_description": "",
+       "app_name": "NeoPBX",
+       "footer_text": "",
+       "logo_dark_url": "",
+       "logo_url": "",
+       "revision": "1",
+       "theme_mode": "system"
+      },
+      "csrf_token": "<token>",
+      "formats_locales": [
+       "ar-SA",
+       "cs-CZ",
+       "da-DK",
+       "de-AT",
+       "de-CH",
+       "de-DE",
+       "en-AU",
+       "en-GB",
+       "en-US",
+       "es-ES",
+       "es-MX",
+       "fi-FI",
+       "fr-CH",
+       "fr-FR",
+       "hi-IN",
+       "hu-HU",
+       "id-ID",
+       "it-IT",
+       "ja-JP",
+       "ko-KR",
+       "nb-NO",
+       "nl-NL",
+       "pl-PL",
+       "pt-BR",
+       "pt-PT",
+       "ro-RO",
+       "sv-SE",
+       "th-TH",
+       "tr-TR",
+       "uk-UA",
+       "vi-VN",
+       "zh-CN",
+       "zh-TW"
+      ],
+      "impersonation": null,
+      "is_owner": false,
+      "lang": {
+       "available": [
+        {
+         "code": "en",
+         "flag": "en",
+         "name": "English",
+         "native": "English",
+         "rtl": false
+        },
+        {
+         "code": "de",
+         "flag": "de",
+         "name": "German",
+         "native": "Deutsch",
+         "rtl": false
+        },
+        {
+         "code": "ar",
+         "flag": "ar",
+         "name": "Arabic",
+         "native": "العربية",
+         "rtl": true
+        },
+        {
+         "code": "cs",
+         "flag": "cs",
+         "name": "Czech",
+         "native": "Čeština",
+         "rtl": false
+        },
+        {
+         "code": "da",
+         "flag": "da",
+         "name": "Danish",
+         "native": "Dansk",
+         "rtl": false
+        },
+        {
+         "code": "es",
+         "flag": "es",
+         "name": "Spanish",
+         "native": "Español",
+         "rtl": false
+        },
+        {
+         "code": "fi",
+         "flag": "fi",
+         "name": "Finnish",
+         "native": "Suomi",
+         "rtl": false
+        },
+        {
+         "code": "fr",
+         "flag": "fr",
+         "name": "French",
+         "native": "Français",
+         "rtl": false
+        },
+        {
+         "code": "hi",
+         "flag": "hi",
+         "name": "Hindi",
+         "native": "हिन्दी",
+         "rtl": false
+        },
+        {
+         "code": "hu",
+         "flag": "hu",
+         "name": "Hungarian",
+         "native": "Magyar",
+         "rtl": false
+        },
+        {
+         "code": "id",
+         "flag": "id",
+         "name": "Indonesian",
+         "native": "Bahasa Indonesia",
+         "rtl": false
+        },
+        {
+         "code": "it",
+         "flag": "it",
+         "name": "Italian",
+         "native": "Italiano",
+         "rtl": false
+        },
+        {
+         "code": "ja",
+         "flag": "ja",
+         "name": "Japanese",
+         "native": "日本語",
+         "rtl": false
+        },
+        {
+         "code": "ko",
+         "flag": "ko",
+         "name": "Korean",
+         "native": "한국어",
+         "rtl": false
+        },
+        {
+         "code": "nb",
+         "flag": "nb",
+         "name": "Norwegian",
+         "native": "Norsk",
+         "rtl": false
+        },
+        {
+         "code": "nl",
+         "flag": "nl",
+         "name": "Dutch",
+         "native": "Nederlands",
+         "rtl": false
+        },
+        {
+         "code": "pl",
+         "flag": "pl",
+         "name": "Polish",
+         "native": "Polski",
+         "rtl": false
+        },
+        {
+         "code": "pt",
+         "flag": "pt",
+         "name": "Portuguese",
+         "native": "Português",
+         "rtl": false
+        },
+        {
+         "code": "ro",
+         "flag": "ro",
+         "name": "Romanian",
+         "native": "Română",
+         "rtl": false
+        },
+        {
+         "code": "sv",
+         "flag": "sv",
+         "name": "Swedish",
+         "native": "Svenska",
+         "rtl": false
+        },
+        {
+         "code": "th",
+         "flag": "th",
+         "name": "Thai",
+         "native": "ไทย",
+         "rtl": false
+        },
+        {
+         "code": "tr",
+         "flag": "tr",
+         "name": "Turkish",
+         "native": "Türkçe",
+         "rtl": false
+        },
+        {
+         "code": "uk",
+         "flag": "uk",
+         "name": "Ukrainian",
+         "native": "Українська",
+         "rtl": false
+        },
+        {
+         "code": "vi",
+         "flag": "vi",
+         "name": "Vietnamese",
+         "native": "Tiếng Việt",
+         "rtl": false
+        },
+        {
+         "code": "zh",
+         "flag": "zh",
+         "name": "Chinese",
+         "native": "中文",
+         "rtl": false
+        },
+        {
+         "code": "zh-TW",
+         "flag": "zh-TW",
+         "name": "Chinese (Traditional)",
+         "native": "繁體中文",
+         "rtl": false
+        }
+       ],
+       "code": "en",
+       "dir": "ltr",
+       "strings_url": "/api/console/strings/en?v=02c52208ce5f3c6f"
+      },
+      "nav": [
+       {
+        "icon": "call_split",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/",
+          "icon": "home",
+          "keywords": "",
+          "page": "home",
+          "text": "Overview"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/extensions",
+          "icon": "person",
+          "keywords": "",
+          "page": "extensions",
+          "text": "Extensions"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/ring-groups",
+          "icon": "group",
+          "keywords": "",
+          "page": "ring-groups",
+          "text": "Ring groups"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "queues",
+          "text": "Queues"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
+          "href": "/receptionists",
+          "icon": "dialpad",
+          "keywords": "",
+          "page": "receptionists",
+          "text": "Digital receptionists"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
+          "href": "/call-flows",
+          "icon": "account_tree",
+          "keywords": "",
+          "page": "call-flows",
+          "text": "Call flows"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
+          "href": "/office-hours",
+          "icon": "schedule",
+          "keywords": "",
+          "page": "office-hours",
+          "text": "Office hours"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/phonebook",
+          "icon": "contacts",
+          "keywords": "",
+          "page": "phonebook",
+          "text": "Phonebook"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/phones",
+          "icon": "deskphone",
+          "keywords": "",
+          "page": "phones",
+          "text": "Phones"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/prompts",
+          "icon": "record_voice_over",
+          "keywords": "",
+          "page": "prompts",
+          "text": "Prompts"
+         }
+        ],
+        "text": "Phone system"
+       },
+       {
+        "icon": "router",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/trunks",
+          "icon": "router",
+          "keywords": "",
+          "page": "trunks",
+          "text": "Trunks"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/numbers",
+          "icon": "pin",
+          "keywords": "",
+          "page": "numbers",
+          "text": "Numbers"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/call-rules",
+          "icon": "alt_route",
+          "keywords": "",
+          "page": "call-rules",
+          "text": "Call rules"
+         }
+        ],
+        "text": "Lines"
+       },
+       {
+        "icon": "call",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls",
+          "icon": "history",
+          "keywords": "",
+          "page": "call-log",
+          "text": "Call log"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls/live",
+          "icon": "phone_in_talk",
+          "keywords": "",
+          "page": "live-calls",
+          "text": "Live calls"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/chat",
+          "icon": "chat",
+          "keywords": "",
+          "page": "chat",
+          "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/meetings",
+          "icon": "videocam",
+          "keywords": "",
+          "page": "meetings",
+          "text": "Meetings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/fax",
+          "icon": "fax",
+          "keywords": "",
+          "page": "fax",
+          "text": "Fax"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/wallboard",
+          "icon": "monitoring",
+          "keywords": "",
+          "page": "wallboard",
+          "text": "Wallboard"
+         }
+        ],
+        "text": "Calls"
+       },
+       {
+        "icon": "groups",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/users",
+          "icon": "badge",
+          "keywords": "",
+          "page": "users",
+          "text": "Users"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/departments",
+          "icon": "apartment",
+          "keywords": "",
+          "page": "departments",
+          "text": "Departments"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/roles",
+          "icon": "admin_panel_settings",
+          "keywords": "",
+          "page": "roles",
+          "text": "Roles"
+         }
+        ],
+        "text": "People"
+       },
+       {
+        "icon": "settings",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/settings",
+          "icon": "settings",
+          "keywords": "",
+          "page": "settings",
+          "text": "Settings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/integrations",
+          "icon": "hub",
+          "keywords": "",
+          "page": "integrations",
+          "text": "Integrations"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/tokens",
+          "icon": "key",
+          "keywords": "",
+          "page": "tokens",
+          "text": "API tokens"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Logs",
+          "href": "/audit",
+          "icon": "policy",
+          "keywords": "",
+          "page": "audit",
+          "text": "Audit log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Logs",
+          "href": "/logs",
+          "icon": "receipt_long",
+          "keywords": "",
+          "page": "logs",
+          "text": "Event log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/backup",
+          "icon": "backup",
+          "keywords": "",
+          "page": "backup",
+          "text": "Backup"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": true,
+          "group": "",
+          "href": "https://neopbx.org/docs",
+          "icon": "menu_book",
+          "keywords": "",
+          "page": "docs",
+          "text": "Documentation"
+         }
+        ],
+        "text": "System"
+       }
+      ],
+      "palettes": {
+       "dark": {
+        "accentBlue": "#58a6ff",
+        "accentBlueHover": "#79b8ff",
+        "accentBlueMuted": "rgba(88, 166, 255, 0.15)",
+        "accentGreen": "#72c98c",
+        "accentGreenHover": "#8fd6a4",
+        "accentGreenMuted": "rgba(114, 201, 140, 0.15)",
+        "accentPurple": "#a9bcc4",
+        "accentPurpleHover": "#c2d1d7",
+        "accentPurpleMuted": "rgba(169, 188, 196, 0.15)",
+        "accentRed": "#ff8f80",
+        "accentRedHover": "#ffaba0",
+        "accentRedMuted": "rgba(255, 143, 128, 0.15)",
+        "accentYellow": "#e3b85a",
+        "accentYellowHover": "#ecc97c",
+        "accentYellowMuted": "rgba(227, 184, 90, 0.15)",
+        "bgElevated": "#1f2323",
+        "bgPrimary": "#141616",
+        "bgSecondary": "#1b1e1e",
+        "bgTertiary": "#262a2a",
+        "borderPrimary": "#6a7474",
+        "borderSecondary": "#2c3131",
+        "textPrimary": "#e4e7e7",
+        "textSecondary": "#a3abad"
+       },
+       "light": {
+        "accentBlue": "#1b62cf",
+        "accentBlueHover": "#1854b3",
+        "accentBlueMuted": "rgba(27, 98, 207, 0.15)",
+        "accentGreen": "#1c793b",
+        "accentGreenHover": "#135c2b",
+        "accentGreenMuted": "rgba(28, 122, 59, 0.15)",
+        "accentPurple": "#4a5a62",
+        "accentPurpleHover": "#36444b",
+        "accentPurpleMuted": "rgba(74, 90, 98, 0.15)",
+        "accentRed": "#b3261e",
+        "accentRedHover": "#8c1d17",
+        "accentRedMuted": "rgba(179, 38, 30, 0.15)",
+        "accentYellow": "#875b00",
+        "accentYellowHover": "#6b4800",
+        "accentYellowMuted": "rgba(135, 91, 0, 0.15)",
+        "bgElevated": "#ffffff",
+        "bgPrimary": "#ffffff",
+        "bgSecondary": "#f3f4f4",
+        "bgTertiary": "#e8ebeb",
+        "borderPrimary": "#7e888b",
+        "borderSecondary": "#dde1e2",
+        "textPrimary": "#1b1e1f",
+        "textSecondary": "#566064"
+       }
+      },
+      "permissions": [
+       "account.create",
+       "account.delete",
+       "account.edit",
+       "account.impersonate",
+       "account.sessions",
+       "account.view",
+       "audit.view",
+       "backup.run",
+       "backup.view",
+       "call.control",
+       "call.view",
+       "callflow.edit",
+       "callflow.view",
+       "chat.edit",
+       "chat.view",
+       "department.create",
+       "department.delete",
+       "department.edit",
+       "department.members",
+       "department.view",
+       "device.edit",
+       "device.view",
+       "extension.delete",
+       "extension.edit",
+       "extension.view",
+       "fax.send",
+       "fax.view",
+       "integration.edit",
+       "integration.view",
+       "ivr.edit",
+       "ivr.view",
+       "log.view",
+       "meeting.edit",
+       "meeting.view",
+       "metrics.view",
+       "number.edit",
+       "number.view",
+       "officehours.edit",
+       "officehours.override",
+       "officehours.view",
+       "phonebook.edit",
+       "phonebook.view",
+       "presence.view",
+       "prompt.edit",
+       "prompt.view",
+       "queue.agents",
+       "queue.edit",
+       "queue.view",
+       "ringgroup.edit",
+       "ringgroup.view",
+       "role.assign",
+       "role.edit",
+       "role.view",
+       "route.edit",
+       "route.view",
+       "server.config",
+       "status.edit",
+       "token.create",
+       "token.manage",
+       "trunk.edit",
+       "trunk.view",
+       "voicemail.edit",
+       "voicemail.view"
+      ],
+      "server_time_zone": "UTC",
+      "session_policy": {
+       "idle_timeout_ms": 1800000,
+       "max_age_ms": 43200000,
+       "warn_before_ms": 60000
+      },
+      "user": {
+       "accessibility": null,
+       "avatar_version": null,
+       "clock": "",
+       "display_name": "Jonas Weber",
+       "formats": "",
+       "id": "<id>",
+       "preferred_language": null,
+       "role": "system_admin",
+       "role_label": "System admin",
+       "time_zone": "",
+       "username": "e2e_system_admin"
+      }
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "access": null,
+      "app_version": "<version>",
+      "branding": {
+       "app_description": "",
+       "app_name": "NeoPBX",
+       "footer_text": "",
+       "logo_dark_url": "",
+       "logo_url": "",
+       "revision": "1",
+       "theme_mode": "system"
+      },
+      "csrf_token": "<token>",
+      "formats_locales": [
+       "ar-SA",
+       "cs-CZ",
+       "da-DK",
+       "de-AT",
+       "de-CH",
+       "de-DE",
+       "en-AU",
+       "en-GB",
+       "en-US",
+       "es-ES",
+       "es-MX",
+       "fi-FI",
+       "fr-CH",
+       "fr-FR",
+       "hi-IN",
+       "hu-HU",
+       "id-ID",
+       "it-IT",
+       "ja-JP",
+       "ko-KR",
+       "nb-NO",
+       "nl-NL",
+       "pl-PL",
+       "pt-BR",
+       "pt-PT",
+       "ro-RO",
+       "sv-SE",
+       "th-TH",
+       "tr-TR",
+       "uk-UA",
+       "vi-VN",
+       "zh-CN",
+       "zh-TW"
+      ],
+      "impersonation": null,
+      "is_owner": true,
+      "lang": {
+       "available": [
+        {
+         "code": "en",
+         "flag": "en",
+         "name": "English",
+         "native": "English",
+         "rtl": false
+        },
+        {
+         "code": "de",
+         "flag": "de",
+         "name": "German",
+         "native": "Deutsch",
+         "rtl": false
+        },
+        {
+         "code": "ar",
+         "flag": "ar",
+         "name": "Arabic",
+         "native": "العربية",
+         "rtl": true
+        },
+        {
+         "code": "cs",
+         "flag": "cs",
+         "name": "Czech",
+         "native": "Čeština",
+         "rtl": false
+        },
+        {
+         "code": "da",
+         "flag": "da",
+         "name": "Danish",
+         "native": "Dansk",
+         "rtl": false
+        },
+        {
+         "code": "es",
+         "flag": "es",
+         "name": "Spanish",
+         "native": "Español",
+         "rtl": false
+        },
+        {
+         "code": "fi",
+         "flag": "fi",
+         "name": "Finnish",
+         "native": "Suomi",
+         "rtl": false
+        },
+        {
+         "code": "fr",
+         "flag": "fr",
+         "name": "French",
+         "native": "Français",
+         "rtl": false
+        },
+        {
+         "code": "hi",
+         "flag": "hi",
+         "name": "Hindi",
+         "native": "हिन्दी",
+         "rtl": false
+        },
+        {
+         "code": "hu",
+         "flag": "hu",
+         "name": "Hungarian",
+         "native": "Magyar",
+         "rtl": false
+        },
+        {
+         "code": "id",
+         "flag": "id",
+         "name": "Indonesian",
+         "native": "Bahasa Indonesia",
+         "rtl": false
+        },
+        {
+         "code": "it",
+         "flag": "it",
+         "name": "Italian",
+         "native": "Italiano",
+         "rtl": false
+        },
+        {
+         "code": "ja",
+         "flag": "ja",
+         "name": "Japanese",
+         "native": "日本語",
+         "rtl": false
+        },
+        {
+         "code": "ko",
+         "flag": "ko",
+         "name": "Korean",
+         "native": "한국어",
+         "rtl": false
+        },
+        {
+         "code": "nb",
+         "flag": "nb",
+         "name": "Norwegian",
+         "native": "Norsk",
+         "rtl": false
+        },
+        {
+         "code": "nl",
+         "flag": "nl",
+         "name": "Dutch",
+         "native": "Nederlands",
+         "rtl": false
+        },
+        {
+         "code": "pl",
+         "flag": "pl",
+         "name": "Polish",
+         "native": "Polski",
+         "rtl": false
+        },
+        {
+         "code": "pt",
+         "flag": "pt",
+         "name": "Portuguese",
+         "native": "Português",
+         "rtl": false
+        },
+        {
+         "code": "ro",
+         "flag": "ro",
+         "name": "Romanian",
+         "native": "Română",
+         "rtl": false
+        },
+        {
+         "code": "sv",
+         "flag": "sv",
+         "name": "Swedish",
+         "native": "Svenska",
+         "rtl": false
+        },
+        {
+         "code": "th",
+         "flag": "th",
+         "name": "Thai",
+         "native": "ไทย",
+         "rtl": false
+        },
+        {
+         "code": "tr",
+         "flag": "tr",
+         "name": "Turkish",
+         "native": "Türkçe",
+         "rtl": false
+        },
+        {
+         "code": "uk",
+         "flag": "uk",
+         "name": "Ukrainian",
+         "native": "Українська",
+         "rtl": false
+        },
+        {
+         "code": "vi",
+         "flag": "vi",
+         "name": "Vietnamese",
+         "native": "Tiếng Việt",
+         "rtl": false
+        },
+        {
+         "code": "zh",
+         "flag": "zh",
+         "name": "Chinese",
+         "native": "中文",
+         "rtl": false
+        },
+        {
+         "code": "zh-TW",
+         "flag": "zh-TW",
+         "name": "Chinese (Traditional)",
+         "native": "繁體中文",
+         "rtl": false
+        }
+       ],
+       "code": "en",
+       "dir": "ltr",
+       "strings_url": "/api/console/strings/en?v=02c52208ce5f3c6f"
+      },
+      "nav": [
+       {
+        "icon": "call_split",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/",
+          "icon": "home",
+          "keywords": "",
+          "page": "home",
+          "text": "Overview"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/extensions",
+          "icon": "person",
+          "keywords": "",
+          "page": "extensions",
+          "text": "Extensions"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/ring-groups",
+          "icon": "group",
+          "keywords": "",
+          "page": "ring-groups",
+          "text": "Ring groups"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "queues",
+          "text": "Queues"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
+          "href": "/receptionists",
+          "icon": "dialpad",
+          "keywords": "",
+          "page": "receptionists",
+          "text": "Digital receptionists"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
+          "href": "/call-flows",
+          "icon": "account_tree",
+          "keywords": "",
+          "page": "call-flows",
+          "text": "Call flows"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Routing",
+          "href": "/office-hours",
+          "icon": "schedule",
+          "keywords": "",
+          "page": "office-hours",
+          "text": "Office hours"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/phonebook",
+          "icon": "contacts",
+          "keywords": "",
+          "page": "phonebook",
+          "text": "Phonebook"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/phones",
+          "icon": "deskphone",
+          "keywords": "",
+          "page": "phones",
+          "text": "Phones"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/prompts",
+          "icon": "record_voice_over",
+          "keywords": "",
+          "page": "prompts",
+          "text": "Prompts"
+         }
+        ],
+        "text": "Phone system"
+       },
+       {
+        "icon": "router",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/trunks",
+          "icon": "router",
+          "keywords": "",
+          "page": "trunks",
+          "text": "Trunks"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/numbers",
+          "icon": "pin",
+          "keywords": "",
+          "page": "numbers",
+          "text": "Numbers"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/call-rules",
+          "icon": "alt_route",
+          "keywords": "",
+          "page": "call-rules",
+          "text": "Call rules"
+         }
+        ],
+        "text": "Lines"
+       },
+       {
+        "icon": "call",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls",
+          "icon": "history",
+          "keywords": "",
+          "page": "call-log",
+          "text": "Call log"
+         },
+         {
+          "bottom": true,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/voicemail",
+          "icon": "voicemail",
+          "keywords": "",
+          "page": "voicemail",
+          "text": "Voicemail"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/calls/live",
+          "icon": "phone_in_talk",
+          "keywords": "",
+          "page": "live-calls",
+          "text": "Live calls"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/chat",
+          "icon": "chat",
+          "keywords": "",
+          "page": "chat",
+          "text": "Chat"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/meetings",
+          "icon": "videocam",
+          "keywords": "",
+          "page": "meetings",
+          "text": "Meetings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/recordings",
+          "icon": "mic",
+          "keywords": "",
+          "page": "recordings",
+          "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/fax",
+          "icon": "fax",
+          "keywords": "",
+          "page": "fax",
+          "text": "Fax"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/reports",
+          "icon": "bar_chart",
+          "keywords": "",
+          "page": "reports",
+          "text": "Reports"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/wallboard",
+          "icon": "monitoring",
+          "keywords": "",
+          "page": "wallboard",
+          "text": "Wallboard"
+         }
+        ],
+        "text": "Calls"
+       },
+       {
+        "icon": "groups",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/users",
+          "icon": "badge",
+          "keywords": "",
+          "page": "users",
+          "text": "Users"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/departments",
+          "icon": "apartment",
+          "keywords": "",
+          "page": "departments",
+          "text": "Departments"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/roles",
+          "icon": "admin_panel_settings",
+          "keywords": "",
+          "page": "roles",
+          "text": "Roles"
+         }
+        ],
+        "text": "People"
+       },
+       {
+        "icon": "settings",
+        "id": "<id>",
+        "pages": [
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/settings",
+          "icon": "settings",
+          "keywords": "",
+          "page": "settings",
+          "text": "Settings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/integrations",
+          "icon": "hub",
+          "keywords": "",
+          "page": "integrations",
+          "text": "Integrations"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/tokens",
+          "icon": "key",
+          "keywords": "",
+          "page": "tokens",
+          "text": "API tokens"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Logs",
+          "href": "/audit",
+          "icon": "policy",
+          "keywords": "",
+          "page": "audit",
+          "text": "Audit log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Logs",
+          "href": "/logs",
+          "icon": "receipt_long",
+          "keywords": "",
+          "page": "logs",
+          "text": "Event log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/backup",
+          "icon": "backup",
+          "keywords": "",
+          "page": "backup",
+          "text": "Backup"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": true,
+          "group": "",
+          "href": "https://neopbx.org/docs",
+          "icon": "menu_book",
+          "keywords": "",
+          "page": "docs",
+          "text": "Documentation"
+         }
+        ],
+        "text": "System"
+       }
+      ],
+      "palettes": {
+       "dark": {
+        "accentBlue": "#58a6ff",
+        "accentBlueHover": "#79b8ff",
+        "accentBlueMuted": "rgba(88, 166, 255, 0.15)",
+        "accentGreen": "#72c98c",
+        "accentGreenHover": "#8fd6a4",
+        "accentGreenMuted": "rgba(114, 201, 140, 0.15)",
+        "accentPurple": "#a9bcc4",
+        "accentPurpleHover": "#c2d1d7",
+        "accentPurpleMuted": "rgba(169, 188, 196, 0.15)",
+        "accentRed": "#ff8f80",
+        "accentRedHover": "#ffaba0",
+        "accentRedMuted": "rgba(255, 143, 128, 0.15)",
+        "accentYellow": "#e3b85a",
+        "accentYellowHover": "#ecc97c",
+        "accentYellowMuted": "rgba(227, 184, 90, 0.15)",
+        "bgElevated": "#1f2323",
+        "bgPrimary": "#141616",
+        "bgSecondary": "#1b1e1e",
+        "bgTertiary": "#262a2a",
+        "borderPrimary": "#6a7474",
+        "borderSecondary": "#2c3131",
+        "textPrimary": "#e4e7e7",
+        "textSecondary": "#a3abad"
+       },
+       "light": {
+        "accentBlue": "#1b62cf",
+        "accentBlueHover": "#1854b3",
+        "accentBlueMuted": "rgba(27, 98, 207, 0.15)",
+        "accentGreen": "#1c793b",
+        "accentGreenHover": "#135c2b",
+        "accentGreenMuted": "rgba(28, 122, 59, 0.15)",
+        "accentPurple": "#4a5a62",
+        "accentPurpleHover": "#36444b",
+        "accentPurpleMuted": "rgba(74, 90, 98, 0.15)",
+        "accentRed": "#b3261e",
+        "accentRedHover": "#8c1d17",
+        "accentRedMuted": "rgba(179, 38, 30, 0.15)",
+        "accentYellow": "#875b00",
+        "accentYellowHover": "#6b4800",
+        "accentYellowMuted": "rgba(135, 91, 0, 0.15)",
+        "bgElevated": "#ffffff",
+        "bgPrimary": "#ffffff",
+        "bgSecondary": "#f3f4f4",
+        "bgTertiary": "#e8ebeb",
+        "borderPrimary": "#7e888b",
+        "borderSecondary": "#dde1e2",
+        "textPrimary": "#1b1e1f",
+        "textSecondary": "#566064"
+       }
+      },
+      "permissions": [
+       "account.create",
+       "account.delete",
+       "account.edit",
+       "account.impersonate",
+       "account.sessions",
+       "account.view",
+       "audit.view",
+       "backup.run",
+       "backup.view",
+       "call.control",
+       "call.listen",
+       "call.view",
+       "callflow.edit",
+       "callflow.view",
+       "chat.edit",
+       "chat.view",
+       "department.create",
+       "department.delete",
+       "department.edit",
+       "department.members",
+       "department.view",
+       "device.edit",
+       "device.view",
+       "extension.delete",
+       "extension.edit",
+       "extension.view",
+       "fax.send",
+       "fax.view",
+       "integration.edit",
+       "integration.view",
+       "ivr.edit",
+       "ivr.view",
+       "log.view",
+       "meeting.edit",
+       "meeting.view",
+       "metrics.view",
+       "number.edit",
+       "number.view",
+       "officehours.edit",
+       "officehours.override",
+       "officehours.view",
+       "phonebook.edit",
+       "phonebook.view",
+       "presence.view",
+       "prompt.edit",
+       "prompt.view",
+       "queue.agents",
+       "queue.edit",
+       "queue.view",
+       "recording.delete",
+       "recording.view",
+       "report.schedule",
+       "report.view",
+       "ringgroup.edit",
+       "ringgroup.view",
+       "role.assign",
+       "role.edit",
+       "role.view",
+       "route.edit",
+       "route.view",
+       "server.config",
+       "status.edit",
+       "token.create",
+       "token.manage",
+       "trunk.edit",
+       "trunk.view",
+       "voicemail.edit",
+       "voicemail.view"
+      ],
+      "server_time_zone": "UTC",
+      "session_policy": {
+       "idle_timeout_ms": 1800000,
+       "max_age_ms": 43200000,
+       "warn_before_ms": 60000
+      },
+      "user": {
+       "accessibility": null,
+       "avatar_version": null,
+       "clock": "",
+       "display_name": "Clara Fernhill",
+       "formats": "",
+       "id": "<id>",
+       "preferred_language": null,
+       "role": "owner",
+       "role_label": "Owner",
+       "time_zone": "",
+       "username": "e2e_owner"
+      }
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "id": "tokens/bad-token",
+ "request": {
+  "method": "GET",
+  "path": "/api/tokens/current",
+  "notes": [
+   "header Authorization: Bearer npt_not_a_token_of_this_server",
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "www-authenticate": "Bearer realm=\"NeoPBX\", error=\"invalid_token\"",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "token_invalid",
+     "error": "The API token is unknown, revoked or expired.",
+     "success": false
+    }
+   }
+  }
+ ]
+}
