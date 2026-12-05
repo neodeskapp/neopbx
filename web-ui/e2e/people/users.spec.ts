@@ -166,4 +166,25 @@ test.describe('One account', () => {
 		expect(bodyOf(await started)).toEqual({ user_id: '2', reason: 'Ticket 4711' });
 		await expect(page).toHaveURL(/\/$/);
 	});
+
+	test('sign in as asks for the code when the admin has a second factor', async ({ page }) => {
+		const me = JSON.parse(fs.readFileSync('tests/fixtures/accounts/me.json', 'utf8')) as {
+			data: Record<string, unknown>;
+		};
+		await page.route('**/api/me', (route) =>
+			route.fulfill({ json: { ...me, data: { ...me.data, second_factor: 'totp' } } })
+		);
+		let steppedUp = false;
+		page.on('request', (r) => {
+			if (r.url().endsWith('/api/auth/step-up')) steppedUp = true;
+		});
+		await open(page, '/users/2', 'Jonas Becker');
+		await moreAction(page, 'Sign in as…');
+		const d = dialog(page, 'Sign in as Jonas Becker');
+		await d.getByLabel('Your password').fill('correct horse');
+		await d.getByLabel(/^Reason/).fill('Ticket 4711');
+		await d.getByRole('button', { name: 'Start' }).click();
+		await expect(d.getByText('Enter the code.')).toBeVisible();
+		expect(steppedUp).toBe(false);
+	});
 });

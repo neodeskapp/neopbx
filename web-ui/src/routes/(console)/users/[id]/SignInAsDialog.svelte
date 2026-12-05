@@ -40,11 +40,12 @@
 		initial: { password: '', code: '', reason: '' },
 		validate: (v) => ({
 			password: v.password ? undefined : t('stepup.password_required'),
+			code: needsCode && !v.code.trim() ? t('stepup.code_required') : undefined,
 			reason: v.reason.trim().length < 3 ? t('users.reason_required') : undefined
 		}),
 		submit: async (v) => {
 			try {
-				await stepUp(v.password, needsCode && v.code.trim() ? v.code.trim() : undefined);
+				await stepUp(v.password, needsCode ? v.code.trim() : undefined);
 			} catch (err) {
 				throw new FormError(err instanceof Error ? err.message : t('stepup.failed'), 'password');
 			}
@@ -73,7 +74,7 @@
 				/>{/snippet}
 		</Field>
 		{#if needsCode}
-			<Field label={t('stepup.code')} hint={t('stepup.code_hint')} width="short">
+			<Field label={t('stepup.code')} hint={t('stepup.code_hint')} error={form.errors.code} width="short">
 				{#snippet children(f)}<Input
 						{...f}
 						inputmode="numeric"
