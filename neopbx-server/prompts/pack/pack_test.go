@@ -104,7 +104,10 @@ func TestReadRefusesBrokenArchives(t *testing.T) {
 	for name, bad := range map[string][]byte{
 		"a changed sound": rewrite(t, good, func(n string, d []byte) (string, []byte, bool) {
 			if strings.HasSuffix(n, "goodbye.ulaw") {
-				return n, []byte("other"), true
+				// The same size, so only the checksum tells
+				changed := bytes.Clone(d)
+				changed[0] ^= 0xff
+				return n, changed, true
 			}
 			return n, d, true
 		}, nil),
