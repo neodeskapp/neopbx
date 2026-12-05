@@ -117,6 +117,7 @@
       "ring_ms": 4200,
       "segments": [
        {
+        "detail": "",
         "device_id": "",
         "duration_ms": 4200,
         "ended_at": "<time>",
@@ -125,9 +126,12 @@
         "recording_id": "",
         "result": "answered",
         "started_at": "<time>",
+        "target_id": "",
+        "target_kind": "",
         "trunk_id": ""
        },
        {
+        "detail": "",
         "device_id": "",
         "duration_ms": 192500,
         "ended_at": "<time>",
@@ -136,6 +140,8 @@
         "recording_id": "",
         "result": "answered",
         "started_at": "<time>",
+        "target_id": "",
+        "target_kind": "",
         "trunk_id": ""
        }
       ],
@@ -200,6 +206,7 @@
       "ring_ms": 4200,
       "segments": [
        {
+        "detail": "",
         "device_id": "",
         "duration_ms": 4200,
         "ended_at": "<time>",
@@ -208,9 +215,12 @@
         "recording_id": "",
         "result": "answered",
         "started_at": "<time>",
+        "target_id": "",
+        "target_kind": "",
         "trunk_id": ""
        },
        {
+        "detail": "",
         "device_id": "",
         "duration_ms": 192500,
         "ended_at": "<time>",
@@ -219,6 +229,8 @@
         "recording_id": "",
         "result": "answered",
         "started_at": "<time>",
+        "target_id": "",
+        "target_kind": "",
         "trunk_id": ""
        }
       ],
@@ -283,6 +295,7 @@
       "ring_ms": 4200,
       "segments": [
        {
+        "detail": "",
         "device_id": "",
         "duration_ms": 4200,
         "ended_at": "<time>",
@@ -291,9 +304,12 @@
         "recording_id": "",
         "result": "answered",
         "started_at": "<time>",
+        "target_id": "",
+        "target_kind": "",
         "trunk_id": ""
        },
        {
+        "detail": "",
         "device_id": "",
         "duration_ms": 192500,
         "ended_at": "<time>",
@@ -302,6 +318,8 @@
         "recording_id": "",
         "result": "answered",
         "started_at": "<time>",
+        "target_id": "",
+        "target_kind": "",
         "trunk_id": ""
        }
       ],

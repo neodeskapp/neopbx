@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 470 |
-| done | 10 |
+| planned | 459 |
+| done | 21 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -23,7 +23,7 @@ it names exist and pass.
 | 0 | Foundation | 20 | 0 |
 | 1 | Core calling | 78 | 9 |
 | 2 | Web caller | 22 | 0 |
-| 3 | Groups and call centre | 73 | 1 |
+| 3 | Groups and call centre | 73 | 12 |
 | 4 | Voicemail, recording, fax | 31 | 0 |
 | 5 | Desk phones | 34 | 0 |
 | 6 | Reports and logs | 29 | 0 |
@@ -239,61 +239,61 @@ it names exist and pass.
 |---|---|---|---|---|---|
 | QUE-01 | Ring group | planned | 3 | `go:TestRingGroupsInTheStore`<br>`go:TestUnansweredRingGroupCallGoesToTheNoAnswerDestination`<br>`go:TestRingGroupRoutes`<br>`go:TestRingAllGroupTheFirstMemberToAnswerTakesTheCall`<br>`e2e:adds a ring group: members ordered with the keyboard, a no-answer destination` | Ring groups with number, department, members, ring time and no-answer destination: API, CLI, console, engine (docs/ring-groups.md); office hours, out-of-office, break and holiday destinations come with office hours. |
 | QUE-02 | Ring group strategies | planned | 3 | `go:TestRingAllRingsEveryMemberAndTheFirstAnswerWins`<br>`go:TestPrioritisedHuntRingsMembersInTheirOrder`<br>`go:TestHuntStartsAtAMemberPickedAtRandomAndWrapsAround`<br>`go:TestRingGroupHuntRingsTheNextMemberWithAudio` | Ring all, hunt (random start) and prioritised hunt as ring group strategies; paging is its own kind of group (paging groups); multicast paging is provisioning's. |
-| QUE-03 | Queue basics | planned | 3 |  |  |
-| QUE-04 | Polling strategies | planned | 3 |  |  |
-| QUE-05 | Skill-based routing | planned | 3 |  |  |
-| QUE-06 | Escalation modes | planned | 3 |  |  |
-| QUE-07 | Intro prompt | planned | 3 |  |  |
-| QUE-08 | Queue MOH and language | planned | 3 |  |  |
-| QUE-09 | Comfort prompts | planned | 3 |  |  |
-| QUE-10 | Position announcement | planned | 3 |  |  |
-| QUE-11 | Estimated wait time | planned | 3 |  |  |
+| QUE-03 | Queue basics | planned | 3 |  | Queue, number, department, ring time, maximum wait and its destinations are built (docs/queues.md); destinations per office-hours mode wait for office hours. |
+| QUE-04 | Polling strategies | done | 3 | `go:TestEveryStrategyOffersInItsOrder`<br>`go:TestRoundRobinGoesOnAfterTheLastAgentOffered`<br>`go:TestLoad200CallersAnd50Agents`<br>`go:TestQueueCallerHearsMusicUntilTheNextAgentAnswers`<br>`web:reads a queue and sends it back unchanged`<br>`e2e:a new queue is made with its agent, changed and deleted` |  |
+| QUE-05 | Skill-based routing | done | 3 | `go:TestSkillsRingTheBestLevelThatIsFree`<br>`go:TestSkillsEscalateToTheNextLevelWhenTheBestIsBusy`<br>`web:split lists and tell skill strategies apart`<br>`e2e:a new queue is made with its agent, changed and deleted` |  |
+| QUE-06 | Escalation modes | done | 3 | `go:TestEscalationPicksTheLevels`<br>`go:TestTimeDrivenEscalationAddsTheNextLevel` |  |
+| QUE-07 | Intro prompt | planned | 3 |  | Plays through the prompt resolver (queues.PromptPlayer); the call tests hear it as a tone, a call test with the sound packs is open. |
+| QUE-08 | Queue MOH and language | planned | 3 |  | Music on hold class and prompt language per queue are built; a call test with the sound packs is open. |
+| QUE-09 | Comfort prompts | planned | 3 |  | Plays through the prompt resolver; the console takes the order as a comma list for now. |
+| QUE-10 | Position announcement | planned | 3 |  | Plays through the prompt resolver; heard as a tone in calls/queues_test.go. |
+| QUE-11 | Estimated wait time | planned | 3 |  | Built (queues.estimatedWait), said through the prompt resolver. |
 | QUE-12 | No-answer prompt | planned | 3 |  |  |
 | QUE-13 | Holiday prompt | planned | 3 |  |  |
-| QUE-14 | Queue callback | planned | 3 |  |  |
-| QUE-15 | Callback on request | planned | 3 |  |  |
-| QUE-16 | Caller recording consent | planned | 4 | `go:TestAnnouncementPlaysBeforeTheRecordingStarts`<br>`go:TestObjectionKeyKeepsTheCallUnrecorded` | Notice and objection key are built; queue rules match once queues mark the call's queue, and asking callers to opt in is missing. |
-| QUE-17 | Wrap-up time | planned | 3 |  |  |
-| QUE-18 | Max callers in queue | planned | 3 |  |  |
-| QUE-19 | Priority queue | planned | 3 |  |  |
-| QUE-20 | SLA time | planned | 3 |  |  |
-| QUE-21 | Queue notifications | planned | 3 |  |  |
-| QUE-22 | Auto logout on missed calls | planned | 3 |  |  |
-| QUE-23 | Queue supervisors (managers) | planned | 3 |  |  |
-| QUE-24 | Agent login/logout | planned | 3 |  |  |
-| QUE-25 | Statistics reset schedule | planned | 3 |  |  |
+| QUE-14 | Queue callback | planned | 3 |  | Callback on request and after the maximum wait, prefix and failed count are built; the failed-callback mail is open. |
+| QUE-15 | Callback on request | planned | 3 |  | Plays through the prompt resolver; offered and booked in calls/queues_test.go. |
+| QUE-16 | Caller recording consent | planned | 4 | `go:TestAnnouncementPlaysBeforeTheRecordingStarts`<br>`go:TestObjectionKeyKeepsTheCallUnrecorded`<br>`go:TestQueueRulesMatchTheQueuesOfTheJournal` | Queue rules with a notice and an objection key are built; asking callers to opt in is missing. |
+| QUE-17 | Wrap-up time | done | 3 | `go:TestWrapUpHoldsTheAgentBack`<br>`e2e:a new queue is made with its agent, changed and deleted` |  |
+| QUE-18 | Max callers in queue | done | 3 | `go:TestAFullQueueSendsCallersOn`<br>`go:TestQueueSettingsAreChecked` |  |
+| QUE-19 | Priority queue | done | 3 | `go:TestAnAgentInTwoQueuesServesTheHigherPriorityFirst`<br>`go:TestPriorityCallersWaitAhead` |  |
+| QUE-20 | SLA time | done | 3 | `go:TestSLABreachIsFlaggedAndCounted`<br>`web:add the service level when the queue has one` |  |
+| QUE-21 | Queue notifications | planned | 3 |  | Open: mails to supervisors. |
+| QUE-22 | Auto logout on missed calls | done | 3 | `go:TestAgentsWhoMissCallsAreLoggedOut`<br>`go:TestTheEnginesLogoutIsStoredWithAnAuditEntry` |  |
+| QUE-23 | Queue supervisors (managers) | planned | 3 |  | Supervisors log agents in and out (queue.agents, live view); notifications and queue voicemail are open. |
+| QUE-24 | Agent login/logout | planned | 3 |  | *62 and *63 with a queue number, My queues and the live view are built; BLF and login by status or office hours are open. |
+| QUE-25 | Statistics reset schedule | done | 3 | `go:TestCountersResetAtMidnight`<br>`go:TestNextReset`<br>`go:TestManualResetClearsTheCounters` |  |
 | QUE-26 | Chat assignment | planned | 8 |  |  |
 | QUE-27 | Shared voicemail box | planned | 4 |  |  |
 | QUE-28 | Web call link for queues and ring groups | planned | 11 |  |  |
 | QUE-29 | Per-queue transcription | planned | 10 |  |  |
 | QUE-30 | Abandoned calls follow-up | planned | 3 |  |  |
-| QUE-31 | Queue panel | planned | 3 |  |  |
+| QUE-31 | Queue panel | planned | 3 |  | The live view of a queue (callers and agent states) is built; the panel of the web caller is open. |
 | QUE-32 | Wallboard | planned | 3 |  |  |
 | QUE-33 | Switchboard / receptionist view | planned | 3 |  |  |
 | QUE-34 | Mobile queue management | planned | 12 |  |  |
-| QUE-35 | SLA alerting | planned | 3 |  |  |
-| QUE-36 | Queue loop protection | planned | 3 |  |  |
-| QUE-37 | Agents in several queues | planned | 3 |  |  |
+| QUE-35 | SLA alerting | planned | 3 |  | SLA breaches are flagged live and counted; alerts to supervisors are open. |
+| QUE-36 | Queue loop protection | done | 3 | `go:TestQueuesThatWouldLoopAreRefused`<br>`go:TestQueuesThatOverflowIntoEachOtherStop` |  |
+| QUE-37 | Agents in several queues | done | 3 | `go:TestFeatureCodesLogAgentsInAndOut`<br>`go:TestAgentsLogInAndOutAndTakeABreak`<br>`e2e:an agent sees their queues, logs into one and takes a break` |  |
 | QUE-38 | Wake-up call menu type | deferred by owner | none |  | The hotel and PMS module is left out for now. |
 
 ## IVR, office hours and call flows (IVR)
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| IVR-01 | Digital receptionist | planned | 3 |  |  |
-| IVR-02 | Key actions | planned | 3 |  |  |
-| IVR-03 | Direct dial in IVR | planned | 3 |  |  |
-| IVR-04 | Timeout and invalid input | planned | 3 |  |  |
-| IVR-05 | Hours destinations | planned | 3 |  |  |
+| IVR-01 | Digital receptionist | planned | 3 | `go:TestAKeySendsTheCallerToTheOptionsDestination`<br>`go:TestIVRMenuTakesAKeyAsRFC4733FromTheOutside`<br>`e2e:lists the seeded menus by number, and axe finds nothing` | IVR menus with a number, greetings per language, keys and office hours (docs/ivr.md); 19 console languages still English. |
+| IVR-02 | Key actions | planned | 3 | `go:TestNestedMenusGoDeeperAndBack`<br>`go:TestTheEndCallKeySaysGoodbye`<br>`e2e:a new key goes to the support menu and is saved` | Keys send on, repeat, end the call, go back or choose a language; ring group, queue and voicemail come as destination kinds of their parts. |
+| IVR-03 | Direct dial in IVR | planned | 3 | `go:TestDirectDialReachesAnExtensionAndWaitsForMoreDigits`<br>`go:TestIVRMenuLetsAnInternalCallerDialAnExtension` | Direct dialling of extensions, waiting for more digits when a longer number can follow. |
+| IVR-04 | Timeout and invalid input | planned | 3 | `go:TestNoKeyRepeatsTheMenuThenTakesTheTimeoutDestination`<br>`go:TestWrongKeysSayInvalidAndEndTheCallAfterTheLastTry` | Timeout and wrong keys with repeat counts and destinations. |
+| IVR-05 | Hours destinations | planned | 3 | `go:TestOutsideItsHoursTheMenuSendsTheCallOnWithoutAGreeting`<br>`go:TestABreakAndAHolidayTakeTheirOwnDestinationOrTheClosedOne` | Closed, break and holiday destinations on menus, DIDs and inbound rules. |
 | IVR-06 | SMS forward from IVR number | planned | 8 |  |  |
-| IVR-07 | Call by name | planned | 4 |  |  |
-| IVR-08 | Prompt recording | planned | 3 | `go:TestPromptSetsAndRecordings` | Uploading WAV or MP3 per prompt works through the API (docs/prompts.md); recording by phone or in the browser is open. |
+| IVR-07 | Call by name | planned | 4 |  | Not built: needs the recorded names of voicemail (issue filed). |
+| IVR-08 | Prompt recording | planned | 3 | `go:TestUploadsAreConvertedToEightKilohertzMono`<br>`e2e:a greeting recording is uploaded, plays and is removed` | WAV upload converted to 8 kHz mono; recording by phone or browser and MP3 not yet (#234). |
 | IVR-09 | IVR types | planned | 9 |  |  |
-| IVR-10 | Department menu | planned | 3 |  |  |
-| IVR-11 | Office hours | planned | 3 |  |  |
-| IVR-12 | Hours applied at destination | planned | 3 |  |  |
-| IVR-13 | Holidays | planned | 3 |  |  |
-| IVR-14 | Override office hours | planned | 3 |  |  |
+| IVR-10 | Department menu | planned | 3 | `go:TestClosedOfficeHoursSendAnOutsideCallerPastTheMenu` | A menu with a greeting and no keys follows office hours to its closed destination. |
+| IVR-11 | Office hours | planned | 3 | `go:TestStateFollowsHoursBreaksAndTheTimeZone`<br>`e2e:the week grid takes a break on Saturday and saves it with the holidays` | Schedules with weekly hours, breaks, time zone and department hours (docs/office-hours.md). |
+| IVR-12 | Hours applied at destination | planned | 3 | `go:TestOutsideItsHoursTheMenuSendsTheCallOnWithoutAGreeting` | Each DID, rule and menu follows its own schedule. |
+| IVR-13 | Holidays | planned | 3 | `go:TestHolidaysOfTheScheduleAndOfPublicSetsClose`<br>`go:TestPublicHolidaySetsFollowTheirRules`<br>`e2e:new office hours get a holiday of their own and are deleted again` | Own holidays (runs, yearly) and public sets for the German states and six more countries; a holiday prompt per holiday not yet. |
+| IVR-14 | Override office hours | planned | 3 | `go:TestFeatureCodesSwitchOfficeHoursForThoseWhoMay`<br>`go:TestAnOverrideHoldsUntilItEnds`<br>`e2e:closing by hand for an hour shows it, and the schedule takes over again` | Open, closed, break or holiday by hand for a while, by API, console and feature codes *31* to *33*. |
 | IVR-15 | Holiday call script | planned | 9 |  |  |
 | IVR-16 | Visual call flow designer | planned | 9 |  |  |
 | IVR-17 | Call flow call components | planned | 9 |  |  |

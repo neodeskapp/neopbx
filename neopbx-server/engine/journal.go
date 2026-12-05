@@ -164,13 +164,19 @@ type LegRecord struct {
 // Segment is one stretch of a call: ringing an extension, talking to a device,
 // and later waiting in a queue or listening to a menu.
 type Segment struct {
-	Kind        string // ring, talk, dial (an outside number)
+	Kind        string // ring, talk, dial (an outside number), hours, ivr, queue, queue_offer
 	ExtensionID string
 	DeviceID    string
 	TrunkID     string
 	StartedAt   time.Time
 	EndedAt     time.Time
 	Result      string
+	// Target is what the segment was about, such as the IVR menu or the
+	// office hours a call went through; empty for ring and talk.
+	Target Ref
+	// Detail is what happened there in a word the kind defines, such as
+	// the keys a caller pressed in a menu.
+	Detail string
 	// RecordingID names the recording of a "recording" segment (a span
 	// recorded to one file) and of a "recording_paused" segment in it.
 	RecordingID string
@@ -266,9 +272,12 @@ type segmentJSON struct {
 	ExtensionID string  `json:"extension_id,omitempty"`
 	DeviceID    string  `json:"device_id,omitempty"`
 	TrunkID     string  `json:"trunk_id,omitempty"`
+	TargetKind  string  `json:"target_kind,omitempty"`
+	TargetID    string  `json:"target_id,omitempty"`
 	StartedAt   string  `json:"started_at"`
 	EndedAt     *string `json:"ended_at"`
 	Result      string  `json:"result,omitempty"`
+	Detail      string  `json:"detail,omitempty"`
 	RecordingID string  `json:"recording_id,omitempty"`
 }
 
@@ -327,7 +336,8 @@ func (r CallRecord) MarshalJSON() ([]byte, error) {
 	for _, s := range r.Segments {
 		j.Segments = append(j.Segments, segmentJSON{
 			Kind: s.Kind, ExtensionID: s.ExtensionID, DeviceID: s.DeviceID, TrunkID: s.TrunkID,
-			StartedAt: FormatTime(s.StartedAt), EndedAt: optTime(s.EndedAt), Result: s.Result, RecordingID: s.RecordingID,
+			TargetKind: string(s.Target.Kind), TargetID: s.Target.ID,
+			StartedAt: FormatTime(s.StartedAt), EndedAt: optTime(s.EndedAt), Result: s.Result, Detail: s.Detail, RecordingID: s.RecordingID,
 		})
 	}
 	return json.Marshal(j)

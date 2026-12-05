@@ -1,6 +1,10 @@
 package recording
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+)
 
 func TestDecideFollowsTheRules(t *testing.T) {
 	ext := func(id, mode string, change ...func(*Rule)) Rule {
@@ -120,5 +124,28 @@ func TestSettingsCheck(t *testing.T) {
 		if !isSetting || err.Field != field {
 			t.Errorf("%s: %v", field, s.Check())
 		}
+	}
+}
+
+func TestQueueRulesMatchTheQueuesOfTheJournal(t *testing.T) {
+	rec := engine.CallRecord{Segments: []engine.Segment{
+		{Kind: "ringing"},
+		{Kind: "queue", Target: engine.Ref{Kind: QueueKind, ID: "7"}},
+		{Kind: "queue_offer", Target: engine.Ref{Kind: QueueKind, ID: "7"}},
+		{Kind: "ivr", Target: engine.Ref{Kind: "ivr_menu", ID: "3"}},
+		{Kind: "queue", Target: engine.Ref{Kind: QueueKind, ID: "9"}},
+		{Kind: "talking"},
+	}}
+	got := QueuesInJournal(rec)
+	if len(got) != 2 || got[0] != "7" || got[1] != "9" {
+		t.Fatalf("queues = %v, want [7 9]", got)
+	}
+	rules := []Rule{{ID: "1", Enabled: true, AppliesTo: AppliesQueue, TargetID: "9", Direction: DirectionAll, Mode: ModeAlways}}
+	d := Decide(rules, Facts{Direction: DirectionInbound, QueueIDs: got, Parties: []Party{{ExtensionID: "100"}}})
+	if !d.Auto {
+		t.Fatal("a call that waited in queue 9 is not recorded by its rule")
+	}
+	if d := Decide(rules, Facts{Direction: DirectionInbound, QueueIDs: QueuesInJournal(engine.CallRecord{}), Parties: []Party{{ExtensionID: "100"}}}); d.Auto {
+		t.Fatal("a call without a queue is recorded by a queue rule")
 	}
 }

@@ -97,6 +97,9 @@ type Options struct {
 	// BridgeDTMF passes the parties' DTMF of a call to the engine
 	// (engine.Config.BridgeDTMF).
 	BridgeDTMF bool
+	// Resolvers are the destination kinds of later features (IVR menus,
+	// ring groups, queues) besides the extension, by kind.
+	Resolvers map[engine.DestinationKind]engine.Resolver
 }
 
 // RestartWhen says when Asterisk restarts.
@@ -348,7 +351,22 @@ func New(o Options) (*Service, error) {
 	if o.Directory != nil {
 		dir = o.Directory
 	}
+	// Resolvers join the registry the caller gave, or one of their own.
+	dests := o.Destinations
+	if len(o.Resolvers) > 0 {
+		if dests == nil {
+			ring := o.RingTimeout
+			if ring <= 0 {
+				ring = 30 * time.Second
+			}
+			dests = engine.NewDestinations(ring)
+		}
+		for kind, r := range o.Resolvers {
+			dests.Register(kind, r)
+		}
+	}
 	eng, err := engine.New(engine.Config{
+		Destinations: dests,
 		Features:     o.Features,
 		Asterisk:     s.tap,
 		Routing:      o.Routing,
@@ -359,7 +377,6 @@ func New(o Options) (*Service, error) {
 		Clock:        o.Clock,
 		RingTimeout:  o.RingTimeout,
 		Pickup:       o.Pickup,
-		Destinations: o.Destinations,
 		DialCodes:    o.DialCodes,
 		Companions:   o.Companions,
 		BridgeDTMF:   o.BridgeDTMF,

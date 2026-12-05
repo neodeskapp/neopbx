@@ -549,24 +549,6 @@
         "via": "system"
        },
        {
-        "action": "devseed.recordings_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "recordings": 5,
-         "rules": 6
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "recording",
-        "via": "local"
-       },
-       {
         "action": "devseed.backups_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -582,6 +564,53 @@
         "ip": "",
         "target_id": "<id>",
         "target_type": "backup_target",
+        "via": "local"
+       },
+       {
+        "action": "devseed.queues_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "queues": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "queue",
+        "via": "local"
+       },
+       {
+        "action": "devseed.ivr_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "ivr_menu",
+        "via": "local"
+       },
+       {
+        "action": "devseed.office_hours_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "schedule",
         "via": "local"
        },
        {
@@ -856,7 +885,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 42
+      "total": 44
      },
      "success": true
     }
@@ -953,32 +982,6 @@
         "details": {
          "ok": true,
          "to": "jonas.weber@fernhill.example"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "<id>",
-        "target_type": "settings",
-        "via": "session"
-       },
-       {
-        "action": "recording.settings_updated",
-        "actor_id": "<id>",
-        "actor_name": "e2e_system_admin",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "archive_after_days": 0,
-         "archive_mode": "copy",
-         "archive_target_id": "",
-         "encrypt": false,
-         "min_free_bytes": 524288000,
-         "pause_code": "[redacted]",
-         "quota_bytes": 0,
-         "retention_days": 90,
-         "stereo": true,
-         "toggle_code": "[redacted]"
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1532,24 +1535,6 @@
         "via": "system"
        },
        {
-        "action": "devseed.recordings_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "recordings": 5,
-         "rules": 6
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "recording",
-        "via": "local"
-       },
-       {
         "action": "devseed.backups_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1565,6 +1550,53 @@
         "ip": "",
         "target_id": "<id>",
         "target_type": "backup_target",
+        "via": "local"
+       },
+       {
+        "action": "devseed.queues_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "queues": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "queue",
+        "via": "local"
+       },
+       {
+        "action": "devseed.ivr_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "ivr_menu",
+        "via": "local"
+       },
+       {
+        "action": "devseed.office_hours_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "schedule",
         "via": "local"
        },
        {
@@ -1752,26 +1784,11 @@
         "target_id": "<id>",
         "target_type": "theme",
         "via": "local"
-       },
-       {
-        "action": "devseed.password_links_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {},
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "account",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 54
+      "total": 55
      },
      "success": true
     }

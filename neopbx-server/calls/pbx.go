@@ -173,6 +173,15 @@ type Setup struct {
 	// that takes the configuration from the store's calling.Part puts it
 	// in here. The trunks it leaves must still point at the simulator.
 	Configure func(p *PBX, cfg *astconf.Config) error
+
+	// Engine may change the engine's configuration before each start:
+	// destination kinds of later features, a directory that knows their
+	// numbers.
+	Engine func(p *PBX, cfg *engine.Config)
+	// RunInEngine, when set, may change the engine's configuration before
+	// each start of the engine and gets the engine once it runs: a feature
+	// that runs inside the engine (queues) wires itself in here.
+	RunInEngine func(cfg *engine.Config) func(*engine.Engine)
 }
 
 // resolver is the directory of a test with Setup.Resolve in front.
@@ -707,7 +716,7 @@ func (p *PBX) StartEngine() {
 	if p.setup.Extend != nil {
 		directory = p.setup.Extend(p, dests, directory)
 	}
-	eng, err := engine.New(engine.Config{
+	cfg := engine.Config{
 		Features:     features,
 		Routing:      routing,
 		Asterisk:     port,
@@ -723,7 +732,15 @@ func (p *PBX) StartEngine() {
 		Companions:   p.setup.Companions,
 		BridgeDTMF:   p.setup.Companions != nil,
 		NewID:        func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
-	})
+	}
+	if p.setup.Engine != nil {
+		p.setup.Engine(p, &cfg)
+	}
+	var started func(*engine.Engine)
+	if p.setup.RunInEngine != nil {
+		started = p.setup.RunInEngine(&cfg)
+	}
+	eng, err := engine.New(cfg)
 	if err != nil {
 		p.mu.Unlock()
 		p.t.Fatal(err)
@@ -746,6 +763,9 @@ func (p *PBX) StartEngine() {
 	}()
 	go func() { wg.Wait(); close(r.done) }()
 	p.run = r
+	if started != nil {
+		started(eng)
+	}
 	p.t.Cleanup(func() {
 		if twice := port.Twice(); len(twice) > 0 {
 			p.t.Errorf("calls: the engine got these events twice:\n%s", strings.Join(twice, "\n"))

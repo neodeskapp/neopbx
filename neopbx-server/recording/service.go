@@ -70,7 +70,8 @@ type Options struct {
 	Target func(ctx context.Context, id int64) (target.Settings, error)
 	// TargetOptions are the archive's dialer options.
 	TargetOptions target.Options
-	// QueuesOf names the queues a call went through, for queue rules.
+	// QueuesOf names the queues a call went through, for queue rules;
+	// nil reads them from the journal's queue segments (QueuesInJournal).
 	QueuesOf func(engine.CallRecord) []string
 	Now      func() time.Time
 	Logger   *slog.Logger
@@ -179,6 +180,9 @@ func New(o Options) (*Service, error) {
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
+	if o.QueuesOf == nil {
+		o.QueuesOf = QueuesInJournal
+	}
 	s := &Service{o: o, queuesOf: o.QueuesOf, log: o.Logger.With("part", "recording"), wake: make(chan struct{}, 1),
 		pend: map[string]*pending{}, early: map[string]bool{}}
 	if o.Secret != "" {
@@ -194,6 +198,24 @@ func New(o Options) (*Service, error) {
 	s.rulesV.Store(&empty)
 	s.dirty.Store(true)
 	return s, nil
+}
+
+// QueueKind is the destination kind of a call queue, as the queues part
+// marks the segments of a call that waited in one.
+const QueueKind engine.DestinationKind = "queue"
+
+// QueuesInJournal names the queues a call went through, from the targets
+// of its journal segments, each once in the order the call met them.
+func QueuesInJournal(rec engine.CallRecord) []string {
+	var ids []string
+	seen := map[string]bool{}
+	for _, sg := range rec.Segments {
+		if sg.Target.Kind == QueueKind && sg.Target.ID != "" && !seen[sg.Target.ID] {
+			seen[sg.Target.ID] = true
+			ids = append(ids, sg.Target.ID)
+		}
+	}
+	return ids
 }
 
 // Dir is the recordings' folder.

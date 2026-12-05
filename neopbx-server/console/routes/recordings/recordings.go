@@ -96,7 +96,7 @@ func fail(w http.ResponseWriter, r *http.Request, where string, err error) {
 	case errors.Is(err, recording.ErrRuleNotFound):
 		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.recording_rule_not_found", "recording_rule_not_found")
 	case errors.Is(err, recording.ErrRecordingNotFound):
-		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.recording_not_found", "recording_not_found")
+		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.call_recording_not_found", "call_recording_not_found")
 	case errors.Is(err, recording.ErrRuleName):
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.recording_rule_name_invalid", "recording_rule_name_invalid")
 	case errors.Is(err, recording.ErrRuleTarget):

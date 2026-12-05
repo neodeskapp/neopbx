@@ -15,7 +15,7 @@ in the console with an audit entry for each. This page is for people who work on
 | Muting a live recording, fetching and deleting its file | `asterisk.Recordings` (`asterisk/types.go`, `asterisk/ari/recordings.go`, the fake) |
 | Archive targets for files other than backups | `backup/target.OpenFiles` |
 | The routes | `neopbx-server/console/routes/recordings` |
-| The tables | migration `0013_recording.sql` (`recording_rules`, `recordings`, `recording_parties`, `call_segments.recording_id`) |
+| The tables | migration `0015_recording.sql` (`recording_rules`, `recordings`, `recording_parties`, `call_segments.recording_id`) |
 | Console pages | `/recordings`, `/recording-rules`, Settings › Recordings (`web-ui/src/routes/(console)/recordings`, `recording-rules`, `src/lib/settings/tabs/RecordingsTab.svelte`) |
 
 ## How a call is recorded
@@ -101,7 +101,8 @@ has room again). The service measures every minute and after each file.
 - For each party of the call (each extension that talks in it, or the call itself when none does)
   the first enabled rule that applies and matches the direction wins, in this order: the
   extension's, a queue's, the trunk's, the party's department's, the server's; inside one kind by
-  position.
+  position. A call went through a queue when its journal has a segment whose target is that queue
+  (`QueuesInJournal`), as the queues part writes while the caller waits.
 - The call is recorded from the start when a party's rule says `always`, unless another party's
   rule protects that party (`protect`) and the protected party's own rule does not say `always`.
 - A party may control the recording (dial codes, the API for its own extension) when its rule says
@@ -202,7 +203,6 @@ cd ../web-ui && npx vitest run tests/unit/recordings && npx playwright test e2e/
 
 ## What is not there yet
 
-- Queue rules match once the queues part marks the call's queue in the journal (`QueuesOf`).
 - Asking callers of a queue to opt in (3CX's "ask to opt in"); the objection key is the opt-out.
 - The mail with a link to a new recording and its transcript (3CX's per-user right).
 - Bulk actions on recordings, and transcribing on demand.
