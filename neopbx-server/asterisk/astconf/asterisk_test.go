@@ -209,12 +209,23 @@ func TestRealAsterisk(t *testing.T) {
 			tr.ContactUser = "inbound-calls"
 		case "t2":
 			tr.Host, tr.Port, tr.Transport, tr.Match = provB.String(), 5099, TransportUDP, nil
+		case "t4":
+			// The options of a trunk like Telekom's, registering with
+			// provider B through an outbound proxy (provider B too), over
+			// UDP because the proxy has no certificate.
+			tr.Host, tr.Port, tr.Transport = provB.String(), 5099, TransportUDP
+			tr.OutboundProxy, tr.OutboundProxyPort = provB.String(), 5099
+			tr.ClientDomain, tr.ClientPort = "", 0
+			tr.SRTPOptional = false
 		}
 	}
 	// t3 is TLS to a server with a self-signed certificate for another
 	// name: someone posing as a provider. Asterisk must not talk to it.
+	// It is qualified only by hand below: Asterisk's own first qualify
+	// comes at a random moment after the load and would log the refused
+	// certificate while the test checks that loading was clean.
 	cfg.Trunks = append(cfg.Trunks, Trunk{ID: "t3", Mode: TrunkAddress, Host: provA2.String(), Port: 5061,
-		Transport: TransportTLS, Codecs: []string{"alaw"}})
+		Transport: TransportTLS, Codecs: []string{"alaw"}, QualifySeconds: -1})
 	cfg.Emergency.TrunkID = "t2"
 	cfg.InboundFallback.TrunkID = "t2"
 	cfg.System.TLSCAFile = "/etc/neopbx/tls/ca.pem"
@@ -367,8 +378,14 @@ func TestRealAsterisk(t *testing.T) {
 		}
 	}
 	mustContain(t, "endpoints", c.cli("pjsip show endpoints"),
-		"dev-d1a2", "dev-d2b3", "dev-w9c8", "trk-t1", "trk-t2", "trk-t3")
-	mustContain(t, "registrations", c.cli("pjsip show registrations"), "trk-t1")
+		"dev-d1a2", "dev-d2b3", "dev-w9c8", "trk-t1", "trk-t2", "trk-t3", "trk-t4")
+	mustContain(t, "registrations", c.cli("pjsip show registrations"), "trk-t1", "trk-t4")
+	proxy := "sip:" + provB.String() + ":5099;lr"
+	mustContain(t, "endpoint trk-t4", c.cli("pjsip show endpoint trk-t4"),
+		"t38_udptl", "redundancy", "timers_sess_expires", proxy, "dtmf_mode")
+	mustContain(t, "aor trk-t4", c.cli("pjsip show aor trk-t4"), proxy)
+	mustContain(t, "auth trk-t4", c.cli("pjsip show auth trk-t4"), "example.net")
+	mustContain(t, "endpoint dev-d2b3", c.cli("pjsip show endpoint dev-d2b3"), "NPBX_EMERGENCY_TRUNK", "trk-t4")
 	mustContain(t, "identifies", c.cli("pjsip show identifies"), "trk-t1", "trk-t2")
 	mustContain(t, "endpoint dev-w9c8", c.cli("pjsip show endpoint dev-w9c8"),
 		"webrtc", "media_encryption", "dtls", "neopbx-devices")
@@ -456,7 +473,7 @@ func TestRealAsterisk(t *testing.T) {
 	// The failsafe: Stasis fails (no application is connected), so 110 from
 	// a device goes out through the emergency trunk with the emergency
 	// caller ID, and an inbound call rings the fallback.
-	for _, endpoint := range []string{"Local/110@neopbx-devices", "Local/4930555@neopbx-trunks", "Local/inbound-calls@neopbx-trunks"} {
+	for _, endpoint := range []string{"Local/110@neopbx-devices", "Local/0112@neopbx-devices", "Local/4930555@neopbx-trunks", "Local/inbound-calls@neopbx-trunks"} {
 		q := url.Values{"endpoint": {endpoint}, "context": {"test-answer"}, "extension": {"s"}, "priority": {"1"}}
 		if code := ariCall(t, "POST", ari+"/channels?"+q.Encode(), cfg.System.ARIPassword); code != 200 {
 			t.Fatalf("originate %s: HTTP %d", endpoint, code)
@@ -466,8 +483,11 @@ func TestRealAsterisk(t *testing.T) {
 	full := c.file("/var/log/asterisk/full.log")
 	for _, want := range []*regexp.Regexp{
 		regexp.MustCompile(`Executing \[110@neopbx-devices:1\] Stasis\(.*"neopbx,device"\)`),
-		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:3\] Set\(.*"CALLERID\(num\)=\+49305550100"\)`),
-		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:5\] Dial\(.*"PJSIP/110@trk-t2"\)`),
+		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:4\] Set\(.*"CALLERID\(num\)=\+49305550100"\)`),
+		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:6\] Dial\(.*"PJSIP/110@trk-t2"\)`),
+		// An outside-line 0 before 112 goes out as 112.
+		regexp.MustCompile(`Executing \[0112@neopbx-failsafe-devices:1\] Goto\(.*"neopbx-failsafe-emergency,112,1"\)`),
+		regexp.MustCompile(`Executing \[112@neopbx-failsafe-emergency:6\] Dial\(.*"PJSIP/112@trk-t2"\)`),
 		regexp.MustCompile(`Executing \[4930555@neopbx-trunks:1\] Stasis\(.*"neopbx,trunk"\)`),
 		regexp.MustCompile(`Executing \[inbound-calls@neopbx-trunks:1\] Stasis\(.*"neopbx,trunk"\)`),
 		regexp.MustCompile(`Executing \[inbound-calls@neopbx-trunks:2\] GotoIf\(.*\?neopbx-failsafe-inbound,s,1"\)`),
@@ -478,7 +498,7 @@ func TestRealAsterisk(t *testing.T) {
 		}
 	}
 	// Both calls reach the provider on the emergency trunk's address.
-	wantInvites := []string{"REQ INVITE sip:110@" + provB.String() + ":5099", "REQ INVITE sip:+491705550123@" + provB.String() + ":5099"}
+	wantInvites := []string{"REQ INVITE sip:110@" + provB.String() + ":5099", "REQ INVITE sip:112@" + provB.String() + ":5099", "REQ INVITE sip:+491705550123@" + provB.String() + ":5099"}
 	got := strings.Join(providerB.lines("REQ INVITE"), "\n")
 	for _, w := range wantInvites {
 		if !strings.Contains(got, w) {

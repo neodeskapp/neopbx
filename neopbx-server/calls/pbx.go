@@ -2,7 +2,7 @@
 // virtual phones through the real call engine and a real Asterisk, with
 // the audio checked by frequency.
 //
-// A test describes users and their devices, and Start does the rest: it
+// A test describes extensions and their devices, and Start does the rest: it
 // writes Asterisk's configuration with astconf, starts NeoPBX's Asterisk
 // image in the sandbox (and the carrier simulator when the test asks for
 // trunks), runs the call engine in the test process with an in-memory
@@ -41,21 +41,29 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/calls/sandbox"
 	"github.com/neodeskapp/neopbx/neopbx-server/carriersim"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
 )
 
-// User is a user of the test's phone system.
-type User struct {
-	// ID is the user's id, lowercase letters and digits.
-	ID        string
-	Extension string
-	Name      string
-	// RingTimeout is the user's own ring time; zero means Setup's.
+// Extension is an extension of the test's phone system.
+type Extension struct {
+	// ID is the extension's id, lowercase letters and digits, and Number
+	// its internal number.
+	ID     string
+	Number string
+	Name   string
+	// RingTimeout is the extension's own ring time; zero means Setup's.
 	RingTimeout time.Duration
 	Devices     []Device
+	// DepartmentID, OutboundCallerID, EmergencyCallerID and OutboundCalls
+	// go to the engine's extension as they are (see engine.Extension).
+	DepartmentID      string
+	OutboundCallerID  string
+	EmergencyCallerID string
+	OutboundCalls     string
 }
 
-// Device is a device of a user: a PJSIP endpoint dev-<ID> and a phone of
+// Device is a device of an extension: a PJSIP endpoint dev-<ID> and a phone of
 // the farm that registers there.
 type Device struct {
 	// ID is the device's id, lowercase letters and digits, unique in the
@@ -83,7 +91,7 @@ const (
 
 // Setup describes the phone system of one test.
 type Setup struct {
-	Users []User
+	Extensions []Extension
 	// RingTimeout is how long devices ring; zero means 20 seconds.
 	RingTimeout time.Duration
 	// Carrier starts the carrier simulator and connects NeoPBX to it
@@ -103,6 +111,10 @@ type Setup struct {
 	// PhoneTimeout is how long the contexts from Context last; zero means
 	// 15 seconds.
 	PhoneTimeout time.Duration
+	// Routing gives the engine its trunks, DIDs and rules; it is called
+	// once the carrier simulator runs. Nil means internal calls only.
+	// SimRouting is the routing of the simulator's two trunks.
+	Routing func(p *PBX) *engine.Routing
 }
 
 // DefaultEmergencyCallerID is the server's emergency caller ID when the
@@ -144,7 +156,9 @@ type PBX struct {
 	mu     sync.Mutex
 	run    *engineRun
 	ariURL string
-	port   *tracingPort
+	// routing is what Setup.Routing gave.
+	routing *engine.Routing
+	port    *tracingPort
 	// tls is the test's certificate, when a device uses SRTP.
 	tls *testCert
 }
@@ -262,6 +276,9 @@ func Start(t *testing.T, s Setup) *PBX {
 	p.ariURL = "http://" + p.proxy.Addr() + "/ari"
 
 	t.Cleanup(p.report)
+	if s.Routing != nil {
+		p.routing = s.Routing(p)
+	}
 	if !s.NoEngine {
 		p.StartEngine()
 	}
@@ -270,7 +287,7 @@ func Start(t *testing.T, s Setup) *PBX {
 		phonefarm.WithRegistrar(p.Asterisk.IP+":5060"),
 		phonefarm.WithIP(p.Sandbox.IP),
 		phonefarm.WithTimeout(s.PhoneTimeout))
-	for _, u := range s.Users {
+	for _, u := range s.Extensions {
 		for _, d := range u.Devices {
 			ph := p.phone(u, d)
 			p.phones[d.ID] = ph
@@ -331,9 +348,9 @@ var MusicOnHoldTones = []float64{523, 659, 784}
 func (p *PBX) devicePassword(id string) string { return "test-only-device-" + id }
 
 // deviceConfig is a device's endpoint in astconf.
-func (p *PBX) deviceConfig(u User, d Device) astconf.Device {
+func (p *PBX) deviceConfig(u Extension, d Device) astconf.Device {
 	dev := astconf.Device{
-		ID: d.ID, Extension: u.Extension, DisplayName: u.Name,
+		ID: d.ID, Extension: u.Number, DisplayName: u.Name,
 		Password: p.devicePassword(d.ID), Transport: astconf.TransportUDP,
 		Codecs: []string{"ulaw", "alaw"}, EmergencyCallerID: d.EmergencyCallerID,
 	}
@@ -353,7 +370,7 @@ func (p *PBX) deviceConfig(u User, d Device) astconf.Device {
 var astCodec = map[phonefarm.Codec]string{phonefarm.PCMU: "ulaw", phonefarm.PCMA: "alaw", phonefarm.G722: "g722", phonefarm.Opus: "opus"}
 
 // phone makes the farm phone of a device.
-func (p *PBX) phone(u User, d Device) *phonefarm.Phone {
+func (p *PBX) phone(u Extension, d Device) *phonefarm.Phone {
 	opts := []phonefarm.PhoneOption{phonefarm.Password(p.devicePassword(d.ID)), phonefarm.DisplayName(u.Name)}
 	if len(d.Codecs) > 0 {
 		opts = append(opts, phonefarm.Codecs(d.Codecs...))
@@ -386,17 +403,19 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 	cfg.System.HTTP.AllowPrivateAddress = true
 	cfg.MusicOnHold = []astconf.MusicOnHoldClass{{Name: "default", Directory: "/var/lib/neopbx/moh/default", Sort: "alpha"}}
 	seen := map[string]bool{}
-	for _, u := range s.Users {
-		p.Directory.AddUser(engine.User{ID: u.ID, Extension: u.Extension, Name: u.Name, RingTimeout: u.RingTimeout})
+	for _, u := range s.Extensions {
+		p.Directory.AddExtension(engine.Extension{ID: u.ID, Number: u.Number, Name: u.Name, RingTimeout: u.RingTimeout,
+			DepartmentID: u.DepartmentID, OutboundCallerID: u.OutboundCallerID, EmergencyCallerID: u.EmergencyCallerID,
+			OutboundCalls: u.OutboundCalls})
 		var hint astconf.Hint
-		hint.Extension = u.Extension
+		hint.Extension = u.Number
 		for _, d := range u.Devices {
 			if seen[d.ID] {
 				return cfg, fmt.Errorf("calls: device %s is there twice", d.ID)
 			}
 			seen[d.ID] = true
 			p.devices[d.ID] = d
-			p.Directory.AddDevice(engine.Device{ID: d.ID, UserID: u.ID, Name: u.Name})
+			p.Directory.AddDevice(engine.Device{ID: d.ID, ExtensionID: u.ID, Name: u.Name, EmergencyCallerID: d.EmergencyCallerID})
 			cfg.Devices = append(cfg.Devices, p.deviceConfig(u, d))
 			hint.DeviceIDs = append(hint.DeviceIDs, d.ID)
 			if d.SRTP {
@@ -493,7 +512,12 @@ func (p *PBX) StartEngine() {
 	}
 	port := newTracingPort(client, p.trace)
 	p.port = port
+	var routing engine.RoutingSource
+	if p.routing != nil {
+		routing = engine.StaticRouting{R: p.routing}
+	}
 	eng, err := engine.New(engine.Config{
+		Routing:     routing,
 		Asterisk:    port,
 		Directory:   p.Directory,
 		Journal:     p.Journal,
@@ -690,26 +714,26 @@ func readTree(dir string) (map[string][]byte, error) {
 	return out, err
 }
 
-// AddDevice gives a user of the setup another device while the system
+// AddDevice gives an extension of the setup another device while the system
 // runs: the directory learns it, astconf writes its endpoint and Asterisk
 // reloads PJSIP, and its phone registers unless the device is Offline.
-func (p *PBX) AddDevice(ctx context.Context, userID string, d Device) *phonefarm.Phone {
+func (p *PBX) AddDevice(ctx context.Context, extensionID string, d Device) *phonefarm.Phone {
 	p.t.Helper()
-	u, err := p.Directory.User(ctx, userID)
+	u, err := p.Directory.Extension(ctx, extensionID)
 	if err != nil {
-		p.t.Fatalf("calls: no user %q", userID)
+		p.t.Fatalf("calls: no extension %q", extensionID)
 	}
 	if _, ok := p.devices[d.ID]; ok {
 		p.t.Fatalf("calls: device %s is there already", d.ID)
 	}
 	p.devices[d.ID] = d
-	p.Directory.AddDevice(engine.Device{ID: d.ID, UserID: u.ID, Name: u.Name})
+	p.Directory.AddDevice(engine.Device{ID: d.ID, ExtensionID: u.ID, Name: u.Name})
 	if _, err := p.Reconfigure(ctx, func(c *astconf.Config) {
-		c.Devices = append(c.Devices, p.deviceConfig(User{ID: u.ID, Extension: u.Extension, Name: u.Name}, d))
+		c.Devices = append(c.Devices, p.deviceConfig(Extension{ID: u.ID, Number: u.Number, Name: u.Name}, d))
 	}); err != nil {
 		p.t.Fatalf("calls: add device %s: %v", d.ID, err)
 	}
-	ph := p.phone(User{ID: u.ID, Extension: u.Extension, Name: u.Name}, d)
+	ph := p.phone(Extension{ID: u.ID, Number: u.Number, Name: u.Name}, d)
 	p.phones[d.ID] = ph
 	if !d.Offline {
 		if err := ph.Register(ctx); err != nil {
@@ -916,4 +940,43 @@ func (p *PBX) Devices() []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// SimRouting is the engine's routing for the carrier simulator: its
+// address-based trunk "addr" (the emergency trunk) and its registration
+// trunk "reg", both sending the caller's number in E.164 in From and
+// P-Asserted-Identity and receiving dialled numbers in the national form;
+// one outbound rule that tries addr, then reg; the simulator's numbers
+// AddressDID(1) and RegistrationDID(1) as DIDs of department "d1" for the
+// extensions dids names (by DID number). The emergency caller ID is the
+// setup's.
+func SimRouting(p *PBX, dids map[string]string) *engine.Routing {
+	plan, err := numbering.Get("DE")
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	trunk := func(id, main string) engine.Trunk {
+		return engine.Trunk{ID: id, Name: id, Enabled: true, Inbound: true, Outbound: true, MainNumber: main,
+			Numbers: []string{main}, Domain: p.Carrier.IP(), NetworkHeader: "pai", CallerIDFormat: numbering.FormatE164,
+			DialFormat: numbering.FormatNational, InboundFormat: numbering.FormatE164, InboundSource: "request_uri"}
+	}
+	r := &engine.Routing{
+		Plan: plan,
+		Trunks: map[string]engine.Trunk{
+			TrunkAddress:      trunk(TrunkAddress, carriersim.AddressDID(1)),
+			TrunkRegistration: trunk(TrunkRegistration, carriersim.RegistrationDID(1)),
+		},
+		DIDs:      map[string]engine.DID{},
+		Outbound:  []engine.OutboundRule{{ID: "r1", TrunkIDs: []string{TrunkAddress, TrunkRegistration}}},
+		Emergency: engine.EmergencyRoute{TrunkID: TrunkAddress, CallerID: p.Config.Emergency.CallerID},
+	}
+	for number, user := range dids {
+		trunkID := TrunkAddress
+		if strings.HasPrefix(number, carriersim.RegistrationDID(0)[:len(carriersim.RegistrationDID(0))-2]) {
+			trunkID = TrunkRegistration
+		}
+		r.DIDs[number] = engine.DID{Number: number, TrunkID: trunkID, DepartmentID: "d1",
+			Destination: engine.Ref{Kind: engine.DestinationExtension, ID: user}}
+	}
+	return r
 }

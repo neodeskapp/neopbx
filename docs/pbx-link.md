@@ -143,15 +143,15 @@ The server's source is a `pbx.SettingsSource`; a part adds itself with `Add` and
 type extensions struct{ db *store.DB }
 
 func (p extensions) Fill(ctx context.Context, m *pbx.Model) error {
-	rows, err := p.load(ctx) // users with their extension and devices
+	rows, err := p.load(ctx) // extensions with their devices
 	if err != nil {
 		return err // the apply fails with source_failed; the old files stay
 	}
 	for _, u := range rows {
-		m.Users = append(m.Users, engine.User{ID: u.ID, Extension: u.Extension, Name: u.Name})
+		m.Extensions = append(m.Extensions, engine.Extension{ID: u.ID, Number: u.Number, Name: u.Name})
 		for _, d := range u.Devices {
-			m.Devices = append(m.Devices, engine.Device{ID: d.ID, UserID: u.ID, Name: d.Name})
-			m.Asterisk.Devices = append(m.Asterisk.Devices, astconf.Device{ID: d.ID, Extension: u.Extension /* ... */})
+			m.Devices = append(m.Devices, engine.Device{ID: d.ID, ExtensionID: u.ID, Name: d.Name})
+			m.Asterisk.Devices = append(m.Asterisk.Devices, astconf.Device{ID: d.ID, Extension: u.Number /* ... */})
 		}
 	}
 	return nil
@@ -170,9 +170,11 @@ Parts run in the order they were added and see what the earlier ones filled in, 
 can set `m.Asterisk.Emergency.TrunkID` after the extensions part added the devices. A part must
 answer from the store's current state, quickly, and must not keep the model.
 
-The call journal is in memory for now and keeps the newest 1000 calls;
-`pbx.Options.Journal` takes the store's journal when it exists. `pbx.Options.Sink` takes the live
-events for the push service.
+The server gives the service the store's journal, directory and routing data
+(`pbx.Options.Journal`, `Directory`, `Routing`, from package `calling`); without them the journal
+keeps the newest 1000 calls in memory and the directory follows the model. `pbx.Options.Sink`
+takes the live events for the push service. The service polls Asterisk's outbound registrations
+every 15 seconds over the control socket, so the engine skips a trunk whose registration is down.
 
 ## Tests
 

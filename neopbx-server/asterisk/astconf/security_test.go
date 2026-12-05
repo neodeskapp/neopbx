@@ -326,7 +326,7 @@ func TestContactUserReachesTheEngine(t *testing.T) {
 	// Asterisk would otherwise refuse as a duplicate.
 	files = renderSample(t, func(c *Config) {
 		c.Trunks[1].ContactUser = "inbound-calls"
-		c.Trunks = append(c.Trunks, Trunk{ID: "t3", Mode: TrunkRegister, Host: "198.51.100.9", Transport: TransportUDP,
+		c.Trunks = append(c.Trunks, Trunk{ID: "t5", Mode: TrunkRegister, Host: "198.51.100.9", Transport: TransportUDP,
 			Username: "u", Password: "test-only-secret", ContactUser: "inboundcalls", Codecs: []string{"alaw"}})
 	})
 	if n := strings.Count(string(files[FileExtensions]), ",1,Stasis(neopbx,trunk)"); n != 3 {

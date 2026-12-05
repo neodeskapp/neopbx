@@ -36,6 +36,10 @@ type Behaviour struct {
 	// registered and can be dialled, as Asterisk reports a new
 	// registration until the first OPTIONS to it is answered.
 	Unqualified bool
+	// FailCause makes the far end refuse every call with this hangup
+	// cause after RespondAfter, the way a provider answers with an error
+	// (34 for SIP 503, 38 for 500, 18 for 408, 17 for 486).
+	FailCause asterisk.Cause
 }
 
 // Phone is a SIP phone registered at an endpoint of the fake.
@@ -47,6 +51,17 @@ type Phone struct {
 	online    bool
 	channels  []asterisk.ChannelID
 	received  string
+	// A trunk (an endpoint trk-<id>) dials numbers: numbers holds the
+	// behaviour of each one, dials what the engine sent.
+	numbers map[string]Behaviour
+	dials   []Dialled
+}
+
+// Dialled is one call the engine sent through a trunk.
+type Dialled struct {
+	Number    string
+	CallerID  asterisk.Party
+	Variables map[string]string
 }
 
 // AddPhone registers a phone at the PJSIP endpoint named resource (for
@@ -71,13 +86,73 @@ func (f *Fake) Phone(resource string) *Phone {
 }
 
 // phoneForLocked finds the phone behind a dial string such as
-// PJSIP/dev-ab12.
+// PJSIP/dev-ab12, or the trunk behind PJSIP/+493023125000@trk-1.
 func (f *Fake) phoneForLocked(endpoint string) *Phone {
 	tech, resource, ok := strings.Cut(endpoint, "/")
 	if !ok || tech != "PJSIP" {
 		return nil
 	}
+	if _, trunk, ok := strings.Cut(resource, "@"); ok {
+		return f.phones[trunk]
+	}
 	return f.phones[resource]
+}
+
+// SetNumber sets how a trunk's far end answers calls to one number. A
+// number without its own behaviour gets the phone's.
+func (p *Phone) SetNumber(number string, b Behaviour) {
+	p.f.mu.Lock()
+	defer p.f.mu.Unlock()
+	if p.numbers == nil {
+		p.numbers = map[string]Behaviour{}
+	}
+	p.numbers[number] = b
+}
+
+// Dials lists the calls the engine sent through this trunk, in order.
+func (p *Phone) Dials() []Dialled {
+	p.f.mu.Lock()
+	defer p.f.mu.Unlock()
+	return append([]Dialled(nil), p.dials...)
+}
+
+// CallIn is a provider's call coming in on a trunk: the channel enters
+// the application as a call from a trunk (StasisStart with the argument
+// "trunk", in the context neopbx-trunks) with the called number as the
+// extension and the caller as Asterisk read it. headers are the SIP
+// headers the engine may read (PJSIP_HEADER(read,<name>)). It returns the
+// channel's id.
+func (p *Phone) CallIn(called string, caller asterisk.Party, headers map[string]string) asterisk.ChannelID {
+	f := p.f
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c := &channel{
+		Channel: asterisk.Channel{
+			ID:        f.newIDLocked(),
+			Name:      f.channelNameLocked(p.endpoint()),
+			State:     asterisk.StateRing,
+			Caller:    caller,
+			Dialplan:  asterisk.DialplanLocation{Context: "neopbx-trunks", Extension: called, Priority: 1},
+			Language:  "en",
+			CreatedAt: f.clock.Now(),
+		},
+		inApp: f.connected,
+		phone: p,
+		vars:  map[string]string{},
+	}
+	for name, v := range headers {
+		c.vars["PJSIP_HEADER(read,"+name+")"] = v
+	}
+	f.channels[c.ID] = c
+	p.channels = append(p.channels, c.ID)
+	if !c.inApp && !f.endpointWatchedLocked(c) {
+		f.quiet[c.ID] = true
+	}
+	if c.inApp {
+		c.subs = 1
+		f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel, Args: []string{"trunk"}})
+	}
+	return c.ID
 }
 
 func (p *Phone) endpoint() string { return "PJSIP/" + p.resource }

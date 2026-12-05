@@ -42,10 +42,10 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| EXT-01 | Create user | planned | 1 |  |  |
+| EXT-01 | Create user | planned | 1 | `go:TestNumberSpaceKeepsEveryNumberOnce` | API, CLI and engine in phase 1 core (docs/calling.md); console page to come. |
 | EXT-02 | Extension number length | planned | 1 |  |  |
-| EXT-03 | Assigned DIDs per user | planned | 1 |  |  |
-| EXT-04 | Outbound caller ID per user | planned | 1 |  |  |
+| EXT-03 | Assigned DIDs per user | planned | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices` | DIDs point at extensions through typed destinations; console page to come. |
+| EXT-04 | Outbound caller ID per user | planned | 1 | `go:TestOutboundCallPresentsTheCallerIDInTheTrunksFormat` | Presented when it is one of the trunk's DIDs, else the trunk's main number; console page to come. |
 | EXT-05 | User picks outbound number | planned | 1 |  |  |
 | EXT-06 | Statuses (profiles) | planned | 1 |  |  |
 | EXT-07 | Custom status message | planned | 1 |  |  |
@@ -78,11 +78,11 @@ it names exist and pass.
 | EXT-34 | E911 location per user | planned | 1 |  |  |
 | EXT-35 | Allow hot desking | planned | 3 |  |  |
 | EXT-36 | SSO and 2FA per user | planned | 0 |  | Sign-in through any OIDC provider. |
-| EXT-37 | Credentials | planned | 1 |  |  |
+| EXT-37 | Credentials | planned | 1 | `go:TestDevicePasswordIsShownOnceAndRevealNeedsAStepUp` | Device SIP passwords made by the server, sealed, shown once, reveal with a step-up; console page to come. |
 | EXT-38 | Personal call and meeting link name | planned | 11 |  |  |
 | EXT-39 | Calendar and contacts sync toggles | deferred by owner | none |  | Status and contacts can be set through the API and lookup providers instead. |
 | EXT-40 | User tags | planned | 1 |  |  |
-| EXT-41 | CSV import and export | planned | 1 |  |  |
+| EXT-41 | CSV import and export | planned | 1 | `go:TestBulkExtensionsAreAllOrNothing` | Bulk create through the API and CLI; CSV in the console to come. |
 | EXT-42 | Multi-edit | planned | 1 |  |  |
 | EXT-43 | Directory sync from Microsoft 365 and Google Workspace | deferred by owner | none |  | LDAP sync and OIDC sign-in are built instead. |
 | EXT-44 | Avatar | planned | 1 |  |  |
@@ -153,22 +153,22 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| TRK-01 | SIP trunk from template | planned | 1 |  |  |
+| TRK-01 | SIP trunk from template | planned | 1 | `go:TestPlusnetAndTelekomTemplatesHaveNoGaps` | Trunks from provider templates through the API and CLI; console page to come. |
 | TRK-02 | Supported provider list | planned | 1 |  |  |
-| TRK-03 | Generic trunks | planned | 1 |  |  |
+| TRK-03 | Generic trunks | planned | 1 | `go:TestTrunksDIDsAndRules` | Generic registration and address trunks through the API; console page to come. |
 | TRK-04 | Auth types | planned | 1 |  |  |
-| TRK-05 | Registrar, proxy, alternative proxy | planned | 1 |  |  |
+| TRK-05 | Registrar, proxy, alternative proxy | planned | 1 | `go:TestTelekomTrunkTakesItsProxyTimersAndProfile` | Registrar and outbound proxy from templates and in astconf; no alternative proxy yet. |
 | TRK-06 | DNS NAPTR/SRV failover | planned | 1 |  |  |
-| TRK-07 | Main number and default route | planned | 1 |  |  |
-| TRK-08 | DID list | planned | 1 |  |  |
-| TRK-09 | Simultaneous call limit | planned | 1 |  |  |
+| TRK-07 | Main number and default route | planned | 1 | `go:TestUnknownDIDGoesToTheDefaultOrIsRefused` | Main number and default destination of a trunk; console page to come. |
+| TRK-08 | DID list | planned | 1 | `go:TestTrunksDIDsAndRules` | DIDs through the API and CLI; CSV import to come. |
+| TRK-09 | Simultaneous call limit | planned | 1 | `go:TestTrunkCallLimit`<br>`go:TestTrunkCallLimitSendsTheNextCallToTheNextTrunk` | Per trunk and per department, in the engine; inbound over the limit is refused busy. |
 | TRK-10 | Allow inbound/outbound | planned | 1 |  |  |
 | TRK-11 | Trunk media options | planned | 1 |  |  |
 | TRK-12 | Trunk transport and SRTP | planned | 1 |  |  |
 | TRK-13 | Header mapping | planned | 1 |  |  |
-| TRK-14 | Limit trunk to department | planned | 1 |  |  |
+| TRK-14 | Limit trunk to department | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments` | Trunks belong to the server with a per-department assignment and limit. |
 | TRK-15 | Call source identification | planned | 1 |  |  |
-| TRK-16 | Trunk status | planned | 1 |  |  |
+| TRK-16 | Trunk status | planned | 1 | `go:TestParseRegistrations` | GET /api/trunks/{id}/status: registration, reachability, calls up, last error. |
 | TRK-17 | SIP trunk checker | planned | 1 |  |  |
 | TRK-18 | Provider template builder | planned | 1 |  |  |
 | TRK-19 | Twilio trunk setup | planned | 1 |  |  |
@@ -177,19 +177,19 @@ it names exist and pass.
 | TRK-22 | VoIP gateways | planned | 5 |  |  |
 | TRK-23 | Bridges between two servers | planned | 1 |  |  |
 | TRK-24 | Presence over bridges | planned | 1 |  |  |
-| TRK-25 | Inbound DID routing | planned | 1 |  |  |
+| TRK-25 | Inbound DID routing | planned | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices`<br>`go:TestDIDCallFromTheSimulatorRingsTheExtension` | DIDs to typed destinations in the engine; console page to come. |
 | TRK-26 | Inbound rules with hours | planned | 3 |  |  |
-| TRK-27 | Caller ID rules | planned | 1 |  |  |
-| TRK-28 | Outbound rules | planned | 1 |  |  |
-| TRK-29 | Five routes per rule | planned | 1 |  |  |
-| TRK-30 | Route failover logic | planned | 1 |  |  |
+| TRK-27 | Caller ID rules | planned | 1 | `go:TestInboundRulesPickByTheCallersNumber` | Inbound rules by caller pattern per DID; office hours in phase 3. |
+| TRK-28 | Outbound rules | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments`<br>`go:TestDryRunShowsTheRuleTrunkAndCallerID` | Ordered rules on prefix, length, extensions and department, with a dry run. |
+| TRK-29 | Five routes per rule | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments` | Up to five trunks per rule, strip and prepend. |
+| TRK-30 | Route failover logic | planned | 1 | `go:TestOutboundFailsOverOn503ButNotOn486`<br>`go:TestOutboundFailsOverOn503AndNotOn486` | Failover on 5xx, 408 and no answer, not on busy or refused; skips unregistered trunks. |
 | TRK-31 | Caller ID reformatting | planned | 1 |  |  |
-| TRK-32 | E.164 processing | planned | 1 |  |  |
+| TRK-32 | E.164 processing | planned | 1 | `go:TestGermanDialledNumbersBecomeE164`<br>`go:TestGermanNumbersInEveryProviderFormat` | E.164 everywhere; country data in numbering/countries. |
 | TRK-33 | Call types | planned | 1 |  |  |
-| TRK-34 | Hide caller ID per call | planned | 1 |  |  |
-| TRK-35 | Number blacklist | planned | 1 |  |  |
-| TRK-36 | Allowed country codes | planned | 1 |  |  |
-| TRK-37 | Emergency numbers | planned | 1 |  |  |
+| TRK-34 | Hide caller ID per call | planned | 1 | `go:TestAnonymousCallHidesTheCallerID`<br>`go:TestAnonymousCallHidesTheNumberAtTheSimulator` | #31# from the country data, or anonymous per call through the API. |
+| TRK-35 | Number blacklist | planned | 1 | `go:TestBlockedCallerNeverRings`<br>`go:TestBlockedNumberNeverReachesATrunk` | Blocked numbers and patterns, inbound, outbound or both, per server or department. |
+| TRK-36 | Allowed country codes | planned | 1 | `go:TestBlockedRefusedAndBarredNumbersNeverReachATrunk` | Refused ranges (premium rate by default) and national-only barring per extension. |
+| TRK-37 | Emergency numbers | planned | 1 | `go:TestEmergencyCallFromABarredExtensionTakesTheEmergencyRoute`<br>`go:TestEmergencyCallFromABarredDeviceThroughTheEngine` | Emergency calls skip every rule and limit, per-department trunk and caller ID, failsafe from the same data. |
 | TRK-38 | Emergency notifications | planned | 8 |  |  |
 | TRK-39 | E911 geolocation | planned | 1 |  |  |
 | TRK-40 | Outbound calls out of hours | planned | 3 |  |  |
@@ -474,7 +474,7 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| REP-01 | Call log | planned | 6 |  |  |
+| REP-01 | Call log | planned | 6 | `go:TestJournalWritesInBatchesAndKeepsTheNewestVersion` | The call journal is in the store with GET /api/calls (phase 1 core); reports come in phase 6. |
 | REP-02 | Inbound calls | planned | 6 |  |  |
 | REP-03 | Outbound calls | planned | 6 |  |  |
 | REP-04 | Chat log | planned | 8 |  |  |

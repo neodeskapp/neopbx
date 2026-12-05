@@ -121,7 +121,7 @@ func TestApplicationsGetDTMFAndRecordingEvents(t *testing.T) {
 		}
 	})
 	alice := h.user("alice", "201", "Alice")
-	h.dir.AddUser(User{ID: "greeting", Extension: "*97"})
+	h.dir.AddExtension(Extension{ID: "greeting", Number: "*97"})
 	a1 := h.device(alice, "a1", fake.Behaviour{})
 	a1.Dial("*97")
 	h.advance(7 * time.Second)

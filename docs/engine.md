@@ -170,7 +170,7 @@ on without it, and every other call goes on. No command from the loop waits with
 ```go
 eng, err := engine.New(engine.Config{
 	Asterisk:    ariClient,        // asterisk.Port
-	Directory:   directory,        // who is this number, which devices does a user have
+	Directory:   directory,        // who is this number, which devices does an extension have
 	Journal:     journal,          // call records
 	Sink:        sink,             // live state, optional
 	Clock:       clock.Real(),     // optional
@@ -180,8 +180,8 @@ go ariClient.Run(ctx)
 go eng.Run(ctx)
 ```
 
-- `Directory` resolves a dialled number to a destination (phase 0 knows users), names the device
-  behind a PJSIP endpoint and lists a user's devices. A device's endpoint is `dev-<device id>`
+- `Directory` resolves a dialled number to a destination (phase 0 knows extensions), names the device
+  behind a PJSIP endpoint and lists an extension's devices. A device's endpoint is `dev-<device id>`
   (decision P8). `engine.MemoryDirectory` is the in-memory version.
 - `Journal.Save` gets the whole call record each time it changes and replaces the earlier version.
   `engine.MemoryJournal` keeps them in memory.
@@ -190,13 +190,15 @@ go eng.Run(ctx)
 
 ### The call model
 
-- A **call** starts when a device's channel enters the application with the argument `device`.
-  Calls from trunks (argument `trunk`) end with `no_route` until inbound rules exist.
+- A **call** starts when a device's channel enters the application with the argument `device`,
+  or a trunk's with the argument `trunk`. Calls to and from the outside world follow the routing
+  data (`Config.Routing`), and every destination goes through the registry `Config.Destinations`;
+  [calling.md](calling.md) describes both.
 - Each channel of a call is a **leg**: the caller's leg, and one leg per device the engine dials.
   A leg has a role (caller or callee), a device, a state (new, ringing, up), a dial status, and once
   it is gone a cause and a result.
-- A call is in one **application** at a time. Phase 0 has two: `RingUser` rings every online device
-  of a user at once, `Talk` is the answered call with caller and callee in the call's mixing bridge.
+- A call is in one **application** at a time. Phase 0 has two: `RingExtension` rings every online device
+  of an extension at once, `Talk` is the answered call with caller and callee in the call's mixing bridge.
 - The engine updates legs from events before the application sees the event. A leg is gone after
   `ChannelHangupRequest`, `StasisEnd` or `ChannelDestroyed`, or when Asterisk took the engine's own
   hang-up. A soft `ChannelHangupRequest` the engine did not send (Asterisk's own dial limit, a
@@ -218,11 +220,11 @@ go eng.Run(ctx)
 
 How a phase 0 call goes:
 
-1. The caller's device channel enters the application. The engine finds the device, the user and
+1. The caller's device channel enters the application. The engine finds the device, the extension and
    the dialled number in the directory.
 2. Unknown number: the caller is hung up with cause 1 (unallocated), outcome `unknown_number`. Own
    extension: cause 17 (busy), outcome `self_call`.
-3. `RingUser` dials every device of the callee whose endpoint Asterisk knows. A device Asterisk
+3. `RingExtension` dials every device of the callee whose endpoint Asterisk knows. A device Asterisk
    reports offline is dialled too, because Asterisk 24 reports a device that just registered as
    offline until it answered the first OPTIONS, and dials it all the same; a device with no
    registration fails the dial at once and is left out of the record. The caller gets ringing. No
@@ -233,12 +235,12 @@ How a phase 0 call goes:
    so a failure on the way ends a call that was never answered.
 5. A device that is busy or fails drops out. When none is left, the outcome is `busy` if any was
    busy or declined, otherwise `no_answer` or `unavailable`.
-6. The ring time ends (the user's own or `Config.RingTimeout`): every device stops, the caller is
+6. The ring time ends (the extension's own or `Config.RingTimeout`): every device stops, the caller is
    hung up with cause 19, outcome `no_answer`.
 7. Either side hangs up while talking: the other side is hung up, the bridge goes, outcome
    `answered` with `ended_by` caller or callee.
 
-The journal record (`engine.CallRecord`) holds who called (user, extension, device, number), who was
+The journal record (`engine.CallRecord`) holds who called (extension id and number, device, number), who was
 called, who answered on which device, the start, answer and end times, the outcome, who ended the
 call, the cause, every leg with its times and result, and the segments (ringing, talking). Its JSON
 form follows the formats standard: snake_case names, timestamps in RFC 3339 UTC with milliseconds

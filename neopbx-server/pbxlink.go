@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
 	"log"
 	"os"
 
@@ -19,7 +21,8 @@ import (
 // call engine. It returns nil with NEOPBX_ASTERISK off. Only a password
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
-func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector, tlsSource pbx.TLSSource) (*pbx.Service, error) {
+func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
+	tlsSource pbx.TLSSource, calls *calling.Store, registry *jobs.Registry) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -42,7 +45,15 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	if tlsSource != nil {
 		source.Add(pbx.TLSPart{Source: tlsSource})
 	}
+	// Core calling writes its devices, trunks and failsafe into the
+	// configuration and gives the engine its directory and journal.
+	source.Add(calls.Part())
+	journal := calling.NewJournal(db)
+	registry.Add("call journal", journal.Run)
 	svc, err := pbx.New(pbx.Options{
+		Directory: calls.Directory(),
+		Routing:   calls.Directory(),
+		Journal:   journal,
 		ConfigDir: cfg.AsteriskConfigDir,
 		Source:    source,
 		Link:      client,
@@ -53,6 +64,7 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	if err != nil {
 		return nil, err
 	}
+	calls.OnChange(svc.Changed)
 	svc.Start(ctx)
 	log.Printf("Asterisk: configuration in %s, ARI at %s, control socket %s", cfg.AsteriskConfigDir, cfg.AsteriskARIURL, cfg.AsteriskControl)
 	return svc, nil

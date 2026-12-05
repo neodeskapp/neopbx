@@ -20,9 +20,9 @@ import (
 // numbers and devices up in. Both come from the same data, so a device
 // the engine knows is a device Asterisk knows.
 type Model struct {
-	Asterisk astconf.Config
-	Users    []engine.User
-	Devices  []engine.Device
+	Asterisk   astconf.Config
+	Extensions []engine.Extension
+	Devices    []engine.Device
 }
 
 // Source gives the current model. The service asks it at the start and
@@ -31,7 +31,7 @@ type Source interface {
 	Model(ctx context.Context) (Model, error)
 }
 
-// Part adds its data to the model: the extensions part adds users,
+// Part adds its data to the model: the extensions part adds extensions,
 // devices and hints, the trunks part adds trunks and the emergency route.
 // A part calls Service.Changed after its data changed.
 type Part interface {

@@ -8,14 +8,14 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 )
 
-// RingUser rings every device of a user at once. The caller hears ringing.
+// RingExtension rings every device of an extension at once. The caller hears ringing.
 // The first device to answer wins: the others stop ringing and the call
 // is connected. When nobody answers within Timeout, when every device is
-// busy or fails, or when the user has no device that can be dialled, the
+// busy or fails, or when the extension has no device that can be dialled, the
 // application gives up (Call.GiveUp) with no_answer, busy or unavailable.
-type RingUser struct {
-	User    User
-	Timeout time.Duration
+type RingExtension struct {
+	Extension Extension
+	Timeout   time.Duration
 
 	legs   []*Leg
 	winner *Leg
@@ -24,21 +24,21 @@ type RingUser struct {
 	leaveResult LegResult
 }
 
-// NewRingUser returns the application that rings u's devices for timeout.
-func NewRingUser(u User, timeout time.Duration) *RingUser {
-	return &RingUser{User: u, Timeout: timeout, leaveResult: LegCancelled}
+// NewRingExtension returns the application that rings u's devices for timeout.
+func NewRingExtension(u Extension, timeout time.Duration) *RingExtension {
+	return &RingExtension{Extension: u, Timeout: timeout, leaveResult: LegCancelled}
 }
 
-// Name returns "ring_user".
-func (r *RingUser) Name() string { return "ring_user" }
+// Name returns "ring_extension".
+func (r *RingExtension) Name() string { return "ring_extension" }
 
-// Enter dials every device of the user that Asterisk knows.
-func (r *RingUser) Enter(c *Call) {
+// Enter dials every device of the extension that Asterisk knows.
+func (r *RingExtension) Enter(c *Call) {
 	ctx, cancel := c.e.command()
-	devices, err := c.Directory().Devices(ctx, r.User.ID)
+	devices, err := c.Directory().Devices(ctx, r.Extension.ID)
 	cancel()
 	if err != nil {
-		c.Logger().Error("could not list the user's devices", "user", r.User.ID, "err", err)
+		c.Logger().Error("could not list the extension's devices", "extension", r.Extension.ID, "err", err)
 		c.GiveUp(OutcomeFailed, asterisk.CauseFailure)
 		return
 	}
@@ -64,7 +64,7 @@ func (r *RingUser) Enter(c *Call) {
 	c.Do("ring caller", func(ctx context.Context, p asterisk.Port) error {
 		return p.Ring(ctx, caller)
 	})
-	c.SetRinging(r.User.ID)
+	c.SetRinging(r.Extension.ID)
 	c.After("ring", r.Timeout)
 }
 
@@ -93,7 +93,7 @@ func endpointState(c *Call, dev Device) (known, on bool) {
 	return true, ep.State != asterisk.EndpointOffline
 }
 
-func (r *RingUser) alive() int {
+func (r *RingExtension) alive() int {
 	n := 0
 	for _, l := range r.legs {
 		if !l.Gone {
@@ -103,7 +103,7 @@ func (r *RingUser) alive() int {
 	return n
 }
 
-func (r *RingUser) owns(l *Leg) bool {
+func (r *RingExtension) owns(l *Leg) bool {
 	for _, m := range r.legs {
 		if m == l {
 			return true
@@ -113,7 +113,7 @@ func (r *RingUser) owns(l *Leg) bool {
 }
 
 // Event reacts to the caller giving up and to the devices.
-func (r *RingUser) Event(c *Call, leg *Leg, ev asterisk.Event) {
+func (r *RingExtension) Event(c *Call, leg *Leg, ev asterisk.Event) {
 	if leg == c.Caller() {
 		if leg.Gone {
 			c.End(OutcomeCancelled, EndedByCaller, asterisk.CauseNormal)
@@ -136,12 +136,12 @@ func (r *RingUser) Event(c *Call, leg *Leg, ev asterisk.Event) {
 		return
 	}
 	if _, ok := ev.(asterisk.ChannelStateChange); ok && leg.State == LegRinging {
-		c.SetRinging(r.User.ID)
+		c.SetRinging(r.Extension.ID)
 	}
 }
 
 // check gives up when no device rings any more.
-func (r *RingUser) check(c *Call) {
+func (r *RingExtension) check(c *Call) {
 	if r.alive() > 0 || r.winner != nil {
 		return
 	}
@@ -165,7 +165,7 @@ func (r *RingUser) check(c *Call) {
 }
 
 // Timer ends the ringing when the ring time is up.
-func (r *RingUser) Timer(c *Call, name string) {
+func (r *RingExtension) Timer(c *Call, name string) {
 	if name != "ring" {
 		return
 	}
@@ -174,7 +174,7 @@ func (r *RingUser) Timer(c *Call, name string) {
 }
 
 // Leave stops the devices that still ring.
-func (r *RingUser) Leave(c *Call) {
+func (r *RingExtension) Leave(c *Call) {
 	for _, l := range r.legs {
 		if l == r.winner || l.Gone {
 			continue

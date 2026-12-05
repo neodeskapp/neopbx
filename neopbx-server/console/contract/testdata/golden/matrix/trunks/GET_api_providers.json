@@ -1,0 +1,914 @@
+{
+ "id": "GET /api/providers",
+ "request": {
+  "method": "GET",
+  "path": "/api/providers"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission trunk.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "1&1 Voice SIP",
+        "provider": "1&1 Versatel",
+        "sources": [
+         "https://fs.1und1.net/docs/produkt/1und1_voice_business/ex_beschreibungen/2195-lb_1und1_voice_sip.pdf",
+         "https://www.1und1.net/hilfe/sip"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_user_number",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "",
+          "transports": [
+           "udp",
+           "tcp",
+           "tls"
+          ]
+         }
+        ]
+       },
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "SIP-Trunk",
+        "provider": "easybell",
+        "sources": [
+         "https://www.easybell.de/hilfe/telefon-konfiguration/allgemein/so-koennen-sie-telefonie-verschluesseln/",
+         "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/asterisk-telefonanlagen/",
+         "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_login",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "udp",
+          "transports": [
+           "udp",
+           "tcp",
+           "tls"
+          ]
+         },
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_login",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.separate_sip_auth_user",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "udp",
+          "transports": [
+           "udp",
+           "tcp",
+           "tls"
+          ]
+         }
+        ]
+       },
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "SIP-Trunking",
+        "provider": "fonial",
+        "sources": [
+         "https://www.fonial.de/hilfe/trunking/konfiguration-der-telefonanlagen/asterisk/"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_login",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "",
+          "transports": [
+           "udp"
+          ]
+         }
+        ]
+       },
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "SIP-Trunk Basic",
+        "provider": "M-net",
+        "sources": [
+         "https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_login",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "",
+          "transports": [
+           "udp",
+           "tcp",
+           "tls"
+          ]
+         }
+        ]
+       },
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "SIP-Trunk Premium",
+        "provider": "M-net",
+        "sources": [
+         "https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_login",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "",
+          "transports": [
+           "udp",
+           "tcp",
+           "tls"
+          ]
+         }
+        ]
+       },
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "SIP-Trunking",
+        "provider": "Placetel",
+        "sources": [
+         "https://www.placetel.de/hilfe/sip-trunking/anbindung-mit-asterisk-pjsip",
+         "https://www.placetel.de/hilfe/sip-trunking/anbindung-mit-sip"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_login",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "",
+          "transports": [
+           "udp"
+          ]
+         }
+        ]
+       },
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "IPfonie Basic",
+        "provider": "Plusnet",
+        "sources": [
+         "https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_login",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "",
+          "transports": [
+           "udp"
+          ]
+         }
+        ]
+       },
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "IPfonie Extended Connect",
+        "provider": "Plusnet",
+        "sources": [
+         "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise",
+         "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_login",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "tcp",
+          "transports": [
+           "udp",
+           "tcp"
+          ]
+         },
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_login",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "tls",
+          "transports": [
+           "tls"
+          ]
+         },
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "address",
+          "recommended_transport": "tcp",
+          "transports": [
+           "tcp"
+          ]
+         }
+        ]
+       },
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "IPfonie Extended",
+        "provider": "Plusnet",
+        "sources": [
+         "https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_login",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "",
+          "transports": [
+           "udp"
+          ]
+         }
+        ]
+       },
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "Cloud phone system SIP device",
+        "provider": "sipgate",
+        "sources": [
+         "https://help.sipgate.de/cloud-telefonanlage/anbindungen-und-integrationen/asteriske/wie-konfiguriere-ich-asterisk-fuer-sipgate",
+         "https://help.sipgate.de/cloud-telefonanlage/erste-schritte/konfigurationsanleitungen/konfiguration-von-endgeraeten"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_device_id",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "tls",
+          "transports": [
+           "tls",
+           "tcp",
+           "udp"
+          ]
+         }
+        ]
+       },
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "trunking",
+        "provider": "sipgate",
+        "sources": [
+         "https://help.sipgate.de/trunking/konfiguration-sipgate-trunking",
+         "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_login",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "tls",
+          "transports": [
+           "tls"
+          ]
+         },
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_login",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "udp",
+          "transports": [
+           "udp"
+          ]
+         }
+        ]
+       },
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "CompanyFlex SIP-Trunk",
+        "provider": "Deutsche Telekom",
+        "sources": [
+         "https://www.telekom.de/hilfe/downloads/1tr119"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.pilot_number",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.telephony_username",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.telephony_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.account_proxy",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "tls",
+          "transports": [
+           "tls",
+           "tcp"
+          ]
+         }
+        ]
+       },
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "DeutschlandLAN SIP-Trunk",
+        "provider": "Deutsche Telekom",
+        "sources": [
+         "https://geschaeftskunden.telekom.de/hilfe-und-service/festnetz-internet/deutschlandlan-sip-trunk-hilfe/sip-trunk-schritt-fuer-schritt",
+         "https://geschaeftskunden.telekom.de/internet-dsl/tarife/companyflex/sip-trunk/sip-trunk-technische-unterlage",
+         "https://www.telekom.de/hilfe/downloads/1tr114",
+         "https://www.telekom.de/hilfe/downloads/1tr118"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.registration_number",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.telephony_access_number",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.telephony_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "",
+          "transports": [
+           "tls",
+           "tcp"
+          ]
+         },
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.registration_number",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.telephony_access_number",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.telephony_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "",
+          "transports": [
+           "tls",
+           "tcp"
+          ]
+         },
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "address",
+          "recommended_transport": "",
+          "transports": [
+           "tls",
+           "tcp"
+          ]
+         }
+        ]
+       },
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "IP-based fixed line",
+        "provider": "Deutsche Telekom",
+        "sources": [
+         "https://www.telekom.de/hilfe/downloads/1tr114",
+         "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.telekom_email",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.telephony_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "",
+          "transports": [
+           "udp"
+          ]
+         }
+        ]
+       },
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "Anlagen-Anschluss Plus",
+        "provider": "Vodafone",
+        "sources": [
+         "https://www.vodafone.de/media/downloads/pdf/Anlagen-Anschluss-Plus-Schnittstellenbeschreibung_2024-03-01.pdf"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.registration_id",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.account_proxy",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "tcp",
+          "transports": [
+           "tcp",
+           "udp"
+          ]
+         }
+        ]
+       },
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "IP Anlagen-Anschluss",
+        "provider": "Vodafone",
+        "sources": [
+         "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.account_registrar",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.registration_id",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.account_proxy",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "tcp",
+          "transports": [
+           "tcp",
+           "udp",
+           "tls"
+          ]
+         },
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.account_peer",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.account_sip_domain",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "address",
+          "recommended_transport": "tcp",
+          "transports": [
+           "tcp",
+           "udp",
+           "tls"
+          ]
+         }
+        ]
+       }
+      ],
+      "limit": 100,
+      "offset": 0,
+      "total": 16
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

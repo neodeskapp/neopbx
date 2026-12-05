@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"io"
 	"log"
 	"net"
@@ -228,7 +229,15 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		log.Printf("FATAL: the certificate: %v", err)
 		return exitFailed
 	}
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager)
+	calls, err := calling.New(db, secret)
+	if err != nil {
+		log.Printf("FATAL: calling: %v", err)
+		return exitFailed
+	}
+	if err := calls.SeedRefusedRanges(ctx); err != nil {
+		log.Printf("WARN: the refused number ranges: %v", err)
+	}
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, registry)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -241,7 +250,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Certs: certManager,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Calling: calls, Certs: certManager,
 		Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {

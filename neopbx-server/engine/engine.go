@@ -3,7 +3,7 @@
 // does.
 //
 // Everything it needs is passed in through Config: the Asterisk port, the
-// clock, the Directory (who is this number, which devices does a user
+// clock, the Directory (who is this number, which devices does an extension
 // have), the Journal (call records) and the Sink (live state). It has no
 // HTTP API and no store of its own.
 //
@@ -27,8 +27,8 @@
 //
 // A call starts when a device's channel enters the application. Each
 // channel of the call is a Leg: the caller's leg, and one leg per device
-// the engine dials. A call is in one Application at a time: RingUser rings
-// every device of a user, Talk is the answered call. New features are new
+// the engine dials. A call is in one Application at a time: RingExtension rings
+// every device of an extension, Talk is the answered call. New features are new
 // applications; see Application.
 //
 // # Connection to Asterisk
@@ -72,7 +72,7 @@ type Config struct {
 	// Logger gets warnings and errors. Nil means slog.Default.
 	Logger *slog.Logger
 
-	// RingTimeout is how long devices ring when the user has no ring
+	// RingTimeout is how long devices ring when the extension has no ring
 	// time of their own. The default is 30 seconds.
 	RingTimeout time.Duration
 	// CommandTimeout limits each Asterisk command. The default is five
@@ -87,8 +87,21 @@ type Config struct {
 	// letters, digits and dashes. The default makes 16 random hex
 	// digits.
 	NewID func() string
-	// Route picks the application for a dialled destination. The
-	// default is DefaultRoute(RingTimeout).
+	// Routing gives the trunks, DIDs, rules and the number plan for calls
+	// to and from the outside world. Nil means internal calls only.
+	Routing RoutingSource
+	// Destinations resolves typed destinations ({kind, id}) to
+	// applications. The default is NewDestinations(RingTimeout).
+	Destinations *Destinations
+	// TrunkDown reports a trunk whose registration is down, so outbound
+	// calls skip it (emergency calls try it all the same). Nil treats
+	// every trunk as up.
+	TrunkDown func(trunkID string) bool
+	// OutboundRingTimeout is how long an outside number may ring. The
+	// default is two minutes.
+	OutboundRingTimeout time.Duration
+	// Route picks the application for a dialled internal number. The
+	// default resolves it through Destinations.
 	Route Route
 	// Next picks what follows when an application gives up. The default
 	// ends the call.
@@ -108,17 +121,21 @@ type Engine struct {
 	started atomic.Bool
 
 	// Owned by the loop.
-	runCtx  context.Context
-	calls   map[string]*Call
-	order   []*Call
-	legs    map[asterisk.ChannelID]*Leg
-	bridges map[asterisk.BridgeID]*Call
-	media   map[string]*mediaRef
-	timers  map[*timer]struct{}
+	runCtx    context.Context
+	calls     map[string]*Call
+	order     []*Call
+	legs      map[asterisk.ChannelID]*Leg
+	bridges   map[asterisk.BridgeID]*Call
+	media     map[string]*mediaRef
+	timers    map[*timer]struct{}
+	connected bool
 	// replaced is set when another client took the application over
 	// (ApplicationReplaced). The reconnect after it does not remove
 	// channels and bridges no call knows: they may be that client's calls.
 	replaced bool
+
+	dests         *Destinations
+	trunkFailures map[string]trunkFailure
 }
 
 // mediaRef ties a playback or recording to its call and target leg.
@@ -156,23 +173,44 @@ func New(cfg Config) (*Engine, error) {
 	if cfg.NewID == nil {
 		cfg.NewID = randomID
 	}
+	if cfg.Destinations == nil {
+		cfg.Destinations = NewDestinations(cfg.RingTimeout)
+	}
+	if cfg.OutboundRingTimeout <= 0 {
+		cfg.OutboundRingTimeout = 2 * time.Minute
+	}
 	if cfg.Route == nil {
-		cfg.Route = DefaultRoute(cfg.RingTimeout)
+		dests := cfg.Destinations
+		cfg.Route = func(c *Call, dest Destination) Application {
+			id := dest.ID
+			if id == "" {
+				id = dest.Extension.ID
+			}
+			app, err := dests.Application(c, Ref{Kind: dest.Kind, ID: id})
+			if err != nil {
+				c.Logger().Warn("destination does not resolve", "kind", dest.Kind, "id", id, "err", err)
+				return nil
+			}
+			return app
+		}
 	}
 	return &Engine{
-		cfg:     cfg,
-		port:    cfg.Asterisk,
-		clock:   cfg.Clock,
-		log:     cfg.Logger,
-		sink:    cfg.Sink,
-		inbox:   make(chan func(), 1024),
-		done:    make(chan struct{}),
-		calls:   map[string]*Call{},
-		legs:    map[asterisk.ChannelID]*Leg{},
-		bridges: map[asterisk.BridgeID]*Call{},
-		media:   map[string]*mediaRef{},
-		timers:  map[*timer]struct{}{},
-		runCtx:  context.Background(),
+		dests:         cfg.Destinations,
+		trunkFailures: map[string]trunkFailure{},
+		cfg:           cfg,
+		port:          cfg.Asterisk,
+		clock:         cfg.Clock,
+		log:           cfg.Logger,
+		sink:          cfg.Sink,
+		inbox:         make(chan func(), 1024),
+		done:          make(chan struct{}),
+		calls:         map[string]*Call{},
+		legs:          map[asterisk.ChannelID]*Leg{},
+		bridges:       map[asterisk.BridgeID]*Call{},
+		media:         map[string]*mediaRef{},
+		timers:        map[*timer]struct{}{},
+		connected:     true,
+		runCtx:        context.Background(),
 	}, nil
 }
 
@@ -433,7 +471,7 @@ func (e *Engine) dispatch(leg *Leg, ev asterisk.Event) {
 	if c.app != nil {
 		c.app.Event(c, leg, ev)
 	}
-	if !c.ended && c.caller.Gone {
+	if !c.ended && !c.precall && c.caller.Gone {
 		// The application did not end the call although the caller is
 		// gone: end it here so nothing is left behind.
 		outcome := OutcomeCancelled
