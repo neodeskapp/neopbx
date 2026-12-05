@@ -60,6 +60,21 @@ import {
 	ScheduleState,
 	ScheduleUse
 } from '../../src/lib/api/schedules.ts';
+import {
+	MyAgent,
+	MyQueue,
+	MyQueuePage,
+	Queue,
+	QueueAgent,
+	QueueAgentCounts,
+	QueueCaller,
+	QueueCounters,
+	QueueListItem,
+	QueueLive,
+	QueueLiveAgent,
+	QueueLiveSummary,
+	QueuePage
+} from '../../src/lib/api/queues.ts';
 import { Token, TokenCreated, TokenPage } from '../../src/lib/api/tokens.ts';
 import {
 	PushSubscription,
@@ -258,6 +273,19 @@ const PAIRS: [string, unknown, string][] = [
 	['PagingGroupPage', PagingGroupPage, 'PagingGroupPage'],
 	['IntercomSettings', IntercomSettings, 'IntercomSettings'],
 	['ExtensionChoice', ExtensionChoice, 'Extension'],
+	['Queue', Queue, 'Queue'],
+	['QueueAgent', QueueAgent, 'QueueAgent'],
+	['QueueListItem', QueueListItem, 'QueueListItem'],
+	['QueuePage', QueuePage, 'QueuePage'],
+	['QueueCounters', QueueCounters, 'QueueCounters'],
+	['QueueAgentCounts', QueueAgentCounts, 'QueueAgentCounts'],
+	['QueueLiveSummary', QueueLiveSummary, 'QueueLiveSummary'],
+	['QueueCaller', QueueCaller, 'QueueCaller'],
+	['QueueLiveAgent', QueueLiveAgent, 'QueueLiveAgent'],
+	['QueueLive', QueueLive, 'QueueLive'],
+	['MyQueue', MyQueue, 'MyQueue'],
+	['MyQueuePage', MyQueuePage, 'MyQueuePage'],
+	['MyAgent', MyAgent, 'MyAgent'],
 	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials']
 ];
 

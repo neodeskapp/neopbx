@@ -50,6 +50,7 @@ neopbx users create --username USERNAME [flags]
 | `--department-id DEPARTMENT_ID` | the department (default: the default department) |
 | `--role ROLE` | the role in the department: manager, group_admin, receptionist, user or a custom role's key |
 | `--password-stdin` | read the password from standard input (its first line), so it stays out of the command line |
+| `--password-fd N` | read the password from the open file descriptor N, 3 or higher (its first line) |
 | `--password PASSWORD` | the first password; prefer --password-stdin |
 | `--email EMAIL` | the mail address |
 | `--first-name FIRST_NAME` | the first name |

@@ -111,6 +111,46 @@ contains its technical sources and the date they were read.
 | M-net Static Mode and Teams | The provider gives fixed peers and describes separate redundancy and project setup for Static Mode. The Teams profile assumes a Microsoft SBC deployment. [Technical instructions](https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf) |
 | EWE business | The business site describes the telecom service. The material reviewed did not supply the trunk registrar or peer, authentication mapping or codec profile. [EWE business](https://business.ewe.de/) |
 
+## Setting up a provider that has no template
+
+A provider without a template, or a variant the public material does not describe (such as
+Plusnet's trunk that registers at `sip.plusnet.de` through a `proxyNN.sip.plusnet.de` host), is
+set up as a generic trunk. What the provider hands out:
+
+| Value | Generic setting | Note |
+|---|---|---|
+| Registrar | `mode: "register"`, `host` | A SIP domain or a host; `port` only when the provider names one |
+| Outbound proxy | `outbound_proxy`, `outbound_proxy_port` | Every request goes there; the registrar can then be a domain that resolves to no server |
+| User | `username` | The user of the registration and of From |
+| Auth user | `auth_username` | Only when it differs from the user |
+| Password | `--password-stdin` | Never on the command line; the settings, which hold the login, come with `--settings-stdin` |
+| The DIDs | `--numbers`, `--main-number` | In E.164 |
+| From domain | `from_domain` | Usually the registrar's domain |
+| How the caller ID goes out | `caller_id_mode` (`from`, `pai`, `ppi`), `number_format` | Found by test 3 |
+| Where the dialled number arrives | `inbound_source` (`request_uri`, `to`, `header`), `inbound_header` | Found by test 2 |
+
+Then run these tests in order. Each needs the one before it.
+
+1. **Register.** `neopbx trunks status ID` says `registered: true`. If not: the login, the
+   password, the proxy and the registrar's domain; Asterisk's log names the provider's answer
+   (401 or 403 is the login, a timeout the address or the proxy).
+2. **An inbound call shows where the dialled number arrives.** Call one of the trunk's numbers
+   with the DID sent to an extension and the trunk's default destination set to the same
+   extension. The call journal's inbound record (`neopbx calls list`, field `did`) shows the number
+   the trunk read. When it is not the DID, set `inbound_source` to `to`, then to `header` with
+   `inbound_header` `P-Called-Party-ID`, and call again.
+3. **An outbound call to an own number shows which caller ID form the provider accepts.** From an
+   extension that presents one of the trunk's numbers other than its main number, call another
+   of its numbers. The caller ID that arrives back on the DID is the presented number when the
+   provider took the form, its main number when it replaced it, and nothing when it refused the
+   call (a 403 in the journal's cause). Try `caller_id_mode` `pai`, `ppi` and `from`, each with
+   `number_format` `national`, `e164`, `e164_no_plus` and `international_00`.
+
+`neopbx-server realnet probe` runs tests 2 and 3 by itself against the trunk's own numbers only,
+within the daily cap, and prints the settings that worked without any login
+([real-network-test.md](real-network-test.md)). Settings that worked are what a new template
+variant needs, with the provider's public documentation as its source.
+
 ## Conversion to an Asterisk trunk
 
 Supply an account-specific `Inputs.ID` that meets `astconf`'s ID rules, the

@@ -111,3 +111,55 @@ func TestRenderFillsInTheOptions(t *testing.T) {
 func sinkOf(ext string) string {
 	return ext[strings.Index(ext, "[carrier-emergency]"):strings.Index(ext, "[carrier-to-pbx]")]
 }
+
+func TestTheProviderTrunkIsChecked(t *testing.T) {
+	good := ProviderTrunk{User: "plusnet-login", Numbers: []string{"+493023125010", "+493023125011"},
+		CallerIDHeader: "pai", CallerIDFormat: "national", CalledHeader: "P-Called-Party-ID"}
+	d, err := provider(good)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Domain != ProviderDomain || d.HeaderName != "P-Asserted-Identity" || d.Main != "+493023125010" ||
+		len(d.Accepted) != 2 || d.Accepted[1].Form != "03023125011" || d.Accepted[1].E164 != "+493023125011" || d.Password == "" {
+		t.Errorf("%+v", d)
+	}
+	for name, change := range map[string]func(*ProviderTrunk){
+		"no numbers":          func(p *ProviderTrunk) { p.Numbers = nil },
+		"a national number":   func(p *ProviderTrunk) { p.Numbers = []string{"03023125010"} },
+		"an unknown header":   func(p *ProviderTrunk) { p.CallerIDHeader = "contact" },
+		"an unknown format":   func(p *ProviderTrunk) { p.CallerIDFormat = "local" },
+		"a login with spaces": func(p *ProviderTrunk) { p.User = "a b" },
+		"a broken header":     func(p *ProviderTrunk) { p.CalledHeader = "X: y" },
+		"a domain with a dot": func(p *ProviderTrunk) { p.Domain = "provider" },
+	} {
+		p := good
+		change(&p)
+		if _, err := provider(p); err == nil {
+			t.Errorf("%s passed", name)
+		}
+	}
+	// The templates render with it
+	s := &Sim{data: templateData{RegistrationUser: RegistrationUser, Network: "172.30.0.0/16", Provider: d}}
+	files, err := s.render()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pj, ext := string(files["pjsip.conf"]), string(files["extensions.conf"])
+	for _, want := range []string{"[plusnet-login@sip.provider.invalid](aor-registered)", "aors = plusnet-login@sip.provider.invalid"} {
+		if !strings.Contains(pj, want) {
+			t.Errorf("pjsip.conf lacks %q", want)
+		}
+	}
+	if strings.Contains(pj, "match = 172.30.0.0/16") {
+		t.Error("the address-based trunk still takes calls from the whole network")
+	}
+	for _, want := range []string{
+		`PJSIP_HEADER(read,P-Asserted-Identity)`, `GotoIf($[${REGEX("sips?:03023125011@" ${SIM_CLI_RAW})}]?ok-1)`,
+		"exten => +493023125011,1,Goto(carrier-to-provider,${EXTEN},1)",
+		"Set(PJSIP_HEADER(add,P-Called-Party-ID)=<sip:${ARG1}@sip.provider.invalid>)",
+	} {
+		if !strings.Contains(ext, want) {
+			t.Errorf("extensions.conf lacks %q", want)
+		}
+	}
+}

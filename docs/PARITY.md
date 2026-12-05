@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 470 |
-| done | 10 |
+| planned | 459 |
+| done | 21 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -23,7 +23,7 @@ it names exist and pass.
 | 0 | Foundation | 20 | 0 |
 | 1 | Core calling | 78 | 9 |
 | 2 | Web caller | 22 | 0 |
-| 3 | Groups and call centre | 73 | 1 |
+| 3 | Groups and call centre | 73 | 12 |
 | 4 | Voicemail, recording, fax | 31 | 0 |
 | 5 | Desk phones | 34 | 0 |
 | 6 | Reports and logs | 29 | 0 |
@@ -157,7 +157,7 @@ it names exist and pass.
 | TRK-02 | Supported provider list | planned | 1 |  |  |
 | TRK-03 | Generic trunks | planned | 1 | `go:TestTrunksDIDsAndRules` | Generic registration and address trunks through the API; console page to come. |
 | TRK-04 | Auth types | planned | 1 |  |  |
-| TRK-05 | Registrar, proxy, alternative proxy | planned | 1 | `go:TestTelekomTrunkTakesItsProxyTimersAndProfile` | Registrar and outbound proxy from templates and in astconf; no alternative proxy yet. |
+| TRK-05 | Registrar, proxy, alternative proxy | planned | 1 | `go:TestTelekomTrunkTakesItsProxyTimersAndProfile`<br>`go:TestGenericTrunkTakesAProxyAndTheInboundNumbersPlace` | Registrar and outbound proxy from templates, on generic trunks and in astconf; no alternative proxy yet. |
 | TRK-06 | DNS NAPTR/SRV failover | planned | 1 |  |  |
 | TRK-07 | Main number and default route | planned | 1 | `go:TestUnknownDIDGoesToTheDefaultOrIsRefused` | Main number and default destination of a trunk; console page to come. |
 | TRK-08 | DID list | planned | 1 | `go:TestTrunksDIDsAndRules` | DIDs through the API and CLI; CSV import to come. |
@@ -169,7 +169,7 @@ it names exist and pass.
 | TRK-14 | Limit trunk to department | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments` | Trunks belong to the server with a per-department assignment and limit. |
 | TRK-15 | Call source identification | planned | 1 |  |  |
 | TRK-16 | Trunk status | planned | 1 | `go:TestParseRegistrations` | GET /api/trunks/{id}/status: registration, reachability, calls up, last error. |
-| TRK-17 | SIP trunk checker | planned | 1 |  |  |
+| TRK-17 | SIP trunk checker | planned | 1 | `go:TestRealnetSetupProbeAndSmokeAgainstTheSimulator` | neopbx-server realnet probe runs the checklist of docs/provider-templates.md against a generic trunk (registration, where the dialled number arrives, the caller ID form); API route and console page to come. |
 | TRK-18 | Provider template builder | planned | 1 |  |  |
 | TRK-19 | Twilio trunk setup | planned | 1 |  |  |
 | TRK-20 | SMS/MMS over trunk | planned | 8 |  |  |
@@ -239,41 +239,41 @@ it names exist and pass.
 |---|---|---|---|---|---|
 | QUE-01 | Ring group | planned | 3 | `go:TestRingGroupsInTheStore`<br>`go:TestUnansweredRingGroupCallGoesToTheNoAnswerDestination`<br>`go:TestRingGroupRoutes`<br>`go:TestRingAllGroupTheFirstMemberToAnswerTakesTheCall`<br>`e2e:adds a ring group: members ordered with the keyboard, a no-answer destination` | Ring groups with number, department, members, ring time and no-answer destination: API, CLI, console, engine (docs/ring-groups.md); office hours, out-of-office, break and holiday destinations come with office hours. |
 | QUE-02 | Ring group strategies | planned | 3 | `go:TestRingAllRingsEveryMemberAndTheFirstAnswerWins`<br>`go:TestPrioritisedHuntRingsMembersInTheirOrder`<br>`go:TestHuntStartsAtAMemberPickedAtRandomAndWrapsAround`<br>`go:TestRingGroupHuntRingsTheNextMemberWithAudio` | Ring all, hunt (random start) and prioritised hunt as ring group strategies; paging is its own kind of group (paging groups); multicast paging is provisioning's. |
-| QUE-03 | Queue basics | planned | 3 |  |  |
-| QUE-04 | Polling strategies | planned | 3 |  |  |
-| QUE-05 | Skill-based routing | planned | 3 |  |  |
-| QUE-06 | Escalation modes | planned | 3 |  |  |
-| QUE-07 | Intro prompt | planned | 3 |  |  |
-| QUE-08 | Queue MOH and language | planned | 3 |  |  |
-| QUE-09 | Comfort prompts | planned | 3 |  |  |
-| QUE-10 | Position announcement | planned | 3 |  |  |
-| QUE-11 | Estimated wait time | planned | 3 |  |  |
+| QUE-03 | Queue basics | planned | 3 |  | Queue, number, department, ring time, maximum wait and its destinations are built (docs/queues.md); destinations per office-hours mode wait for office hours. |
+| QUE-04 | Polling strategies | done | 3 | `go:TestEveryStrategyOffersInItsOrder`<br>`go:TestRoundRobinGoesOnAfterTheLastAgentOffered`<br>`go:TestLoad200CallersAnd50Agents`<br>`go:TestQueueCallerHearsMusicUntilTheNextAgentAnswers`<br>`web:reads a queue and sends it back unchanged`<br>`e2e:a new queue is made with its agent, changed and deleted` |  |
+| QUE-05 | Skill-based routing | done | 3 | `go:TestSkillsRingTheBestLevelThatIsFree`<br>`go:TestSkillsEscalateToTheNextLevelWhenTheBestIsBusy`<br>`web:split lists and tell skill strategies apart`<br>`e2e:a new queue is made with its agent, changed and deleted` |  |
+| QUE-06 | Escalation modes | done | 3 | `go:TestEscalationPicksTheLevels`<br>`go:TestTimeDrivenEscalationAddsTheNextLevel` |  |
+| QUE-07 | Intro prompt | planned | 3 |  | Plays through the prompt resolver (queues.PromptPlayer); the call tests hear it as a tone, a call test with the sound packs is open. |
+| QUE-08 | Queue MOH and language | planned | 3 |  | Music on hold class and prompt language per queue are built; a call test with the sound packs is open. |
+| QUE-09 | Comfort prompts | planned | 3 |  | Plays through the prompt resolver; the console takes the order as a comma list for now. |
+| QUE-10 | Position announcement | planned | 3 |  | Plays through the prompt resolver; heard as a tone in calls/queues_test.go. |
+| QUE-11 | Estimated wait time | planned | 3 |  | Built (queues.estimatedWait), said through the prompt resolver. |
 | QUE-12 | No-answer prompt | planned | 3 |  |  |
 | QUE-13 | Holiday prompt | planned | 3 |  |  |
-| QUE-14 | Queue callback | planned | 3 |  |  |
-| QUE-15 | Callback on request | planned | 3 |  |  |
+| QUE-14 | Queue callback | planned | 3 |  | Callback on request and after the maximum wait, prefix and failed count are built; the failed-callback mail is open. |
+| QUE-15 | Callback on request | planned | 3 |  | Plays through the prompt resolver; offered and booked in calls/queues_test.go. |
 | QUE-16 | Caller recording consent | planned | 4 |  |  |
-| QUE-17 | Wrap-up time | planned | 3 |  |  |
-| QUE-18 | Max callers in queue | planned | 3 |  |  |
-| QUE-19 | Priority queue | planned | 3 |  |  |
-| QUE-20 | SLA time | planned | 3 |  |  |
-| QUE-21 | Queue notifications | planned | 3 |  |  |
-| QUE-22 | Auto logout on missed calls | planned | 3 |  |  |
-| QUE-23 | Queue supervisors (managers) | planned | 3 |  |  |
-| QUE-24 | Agent login/logout | planned | 3 |  |  |
-| QUE-25 | Statistics reset schedule | planned | 3 |  |  |
+| QUE-17 | Wrap-up time | done | 3 | `go:TestWrapUpHoldsTheAgentBack`<br>`e2e:a new queue is made with its agent, changed and deleted` |  |
+| QUE-18 | Max callers in queue | done | 3 | `go:TestAFullQueueSendsCallersOn`<br>`go:TestQueueSettingsAreChecked` |  |
+| QUE-19 | Priority queue | done | 3 | `go:TestAnAgentInTwoQueuesServesTheHigherPriorityFirst`<br>`go:TestPriorityCallersWaitAhead` |  |
+| QUE-20 | SLA time | done | 3 | `go:TestSLABreachIsFlaggedAndCounted`<br>`web:add the service level when the queue has one` |  |
+| QUE-21 | Queue notifications | planned | 3 |  | Open: mails to supervisors. |
+| QUE-22 | Auto logout on missed calls | done | 3 | `go:TestAgentsWhoMissCallsAreLoggedOut`<br>`go:TestTheEnginesLogoutIsStoredWithAnAuditEntry` |  |
+| QUE-23 | Queue supervisors (managers) | planned | 3 |  | Supervisors log agents in and out (queue.agents, live view); notifications and queue voicemail are open. |
+| QUE-24 | Agent login/logout | planned | 3 |  | *62 and *63 with a queue number, My queues and the live view are built; BLF and login by status or office hours are open. |
+| QUE-25 | Statistics reset schedule | done | 3 | `go:TestCountersResetAtMidnight`<br>`go:TestNextReset`<br>`go:TestManualResetClearsTheCounters` |  |
 | QUE-26 | Chat assignment | planned | 8 |  |  |
 | QUE-27 | Shared voicemail box | planned | 4 |  |  |
 | QUE-28 | Web call link for queues and ring groups | planned | 11 |  |  |
 | QUE-29 | Per-queue transcription | planned | 10 |  |  |
 | QUE-30 | Abandoned calls follow-up | planned | 3 |  |  |
-| QUE-31 | Queue panel | planned | 3 |  |  |
+| QUE-31 | Queue panel | planned | 3 |  | The live view of a queue (callers and agent states) is built; the panel of the web caller is open. |
 | QUE-32 | Wallboard | planned | 3 |  |  |
 | QUE-33 | Switchboard / receptionist view | planned | 3 |  |  |
 | QUE-34 | Mobile queue management | planned | 12 |  |  |
-| QUE-35 | SLA alerting | planned | 3 |  |  |
-| QUE-36 | Queue loop protection | planned | 3 |  |  |
-| QUE-37 | Agents in several queues | planned | 3 |  |  |
+| QUE-35 | SLA alerting | planned | 3 |  | SLA breaches are flagged live and counted; alerts to supervisors are open. |
+| QUE-36 | Queue loop protection | done | 3 | `go:TestQueuesThatWouldLoopAreRefused`<br>`go:TestQueuesThatOverflowIntoEachOtherStop` |  |
+| QUE-37 | Agents in several queues | done | 3 | `go:TestFeatureCodesLogAgentsInAndOut`<br>`go:TestAgentsLogInAndOutAndTakeABreak`<br>`e2e:an agent sees their queues, logs into one and takes a break` |  |
 | QUE-38 | Wake-up call menu type | deferred by owner | none |  | The hotel and PMS module is left out for now. |
 
 ## IVR, office hours and call flows (IVR)

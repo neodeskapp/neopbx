@@ -185,6 +185,14 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM accounts WHERE status = 'disabled'`).Scan(&disabled); err != nil || disabled != 1 {
 			t.Errorf("%d disabled accounts, want 1 (%v)", disabled, err)
 		}
+		var queueCount, queueDID int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM queues`).Scan(&queueCount); err != nil || queueCount != 3 {
+			t.Errorf("%d queues, want 3 (%v)", queueCount, err)
+		}
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM dids d JOIN queues q ON d.destination_kind = 'queue'
+			AND d.destination_id = CAST(q.id AS TEXT) WHERE d.number = '+493023125006' AND q.number = '700'`).Scan(&queueDID); err != nil || queueDID != 1 {
+			t.Errorf("the DID to the support queue: %d (%v)", queueDID, err)
+		}
 		var audit int
 		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM audit_log WHERE action LIKE 'devseed.%'`).Scan(&audit); err != nil || audit != len(steps) {
 			t.Errorf("%d devseed audit entries, want one per step (%v)", audit, err)

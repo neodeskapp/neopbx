@@ -172,6 +172,10 @@ type Setup struct {
 	// destination kinds of later features, a directory that knows their
 	// numbers.
 	Engine func(p *PBX, cfg *engine.Config)
+	// RunInEngine, when set, may change the engine's configuration before
+	// each start of the engine and gets the engine once it runs: a feature
+	// that runs inside the engine (queues) wires itself in here.
+	RunInEngine func(cfg *engine.Config) func(*engine.Engine)
 }
 
 // resolver is the directory of a test with Setup.Resolve in front.
@@ -621,7 +625,10 @@ func (p *PBX) deviceRoute(d Device) []astconf.EmergencyHop {
 // CheckTrunkHosts makes sure every trunk and every extra address a trunk
 // accepts calls from is one of the allowed addresses: the carrier
 // simulator in the sandbox. A test configuration that names anything else
-// is refused before Asterisk sees it.
+// is refused before Asterisk sees it. A trunk with an outbound proxy sends
+// every request to the proxy, which must then be an allowed address; its
+// registrar may be a SIP domain, but only one under ".invalid", which
+// resolves nowhere (RFC 6761).
 func CheckTrunkHosts(cfg astconf.Config, allowed []string) error {
 	ok := map[string]bool{}
 	for _, a := range allowed {
@@ -633,6 +640,12 @@ func CheckTrunkHosts(cfg astconf.Config, allowed []string) error {
 	}
 	for _, tr := range cfg.Trunks {
 		hosts := append([]string{tr.Host}, tr.Match...)
+		if tr.OutboundProxy != "" {
+			hosts = append([]string{tr.OutboundProxy}, tr.Match...)
+			if _, err := netip.ParseAddr(tr.Host); err != nil && !strings.HasSuffix(strings.ToLower(tr.Host), ".invalid") {
+				return fmt.Errorf("calls: trunk %s registers at %q, which is no address of the sandbox and no name under .invalid; call tests never reach a real provider", tr.ID, tr.Host)
+			}
+		}
 		for _, h := range hosts {
 			ip, err := netip.ParseAddr(h)
 			if err != nil || !ok[ip.String()] {
@@ -720,6 +733,10 @@ func (p *PBX) StartEngine() {
 	if p.setup.Engine != nil {
 		p.setup.Engine(p, &cfg)
 	}
+	var started func(*engine.Engine)
+	if p.setup.RunInEngine != nil {
+		started = p.setup.RunInEngine(&cfg)
+	}
 	eng, err := engine.New(cfg)
 	if err != nil {
 		p.mu.Unlock()
@@ -743,6 +760,9 @@ func (p *PBX) StartEngine() {
 	}()
 	go func() { wg.Wait(); close(r.done) }()
 	p.run = r
+	if started != nil {
+		started(eng)
+	}
 	p.t.Cleanup(func() {
 		if twice := port.Twice(); len(twice) > 0 {
 			p.t.Errorf("calls: the engine got these events twice:\n%s", strings.Join(twice, "\n"))
