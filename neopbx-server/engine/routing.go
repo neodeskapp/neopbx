@@ -82,6 +82,9 @@ type DID struct {
 	TrunkID      string
 	DepartmentID string
 	Destination  Ref
+	// FaxDetect, when set, listens for a fax machine on the DID's calls
+	// and sends those to this fax destination (FaxDetect, docs/fax.md).
+	FaxDetect Ref
 }
 
 // InboundRule sends calls to a DID whose caller matches Pattern

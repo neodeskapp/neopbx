@@ -84,6 +84,10 @@ type Leg struct {
 	// held is set while the leg's phone holds the call (SIP re-INVITE
 	// with sendonly or inactive, ChannelHold).
 	held bool
+	// expectLeave is set while the engine has sent the leg into the
+	// dialplan and expects it back (fax, fax detection): its StasisEnd
+	// does not make it gone.
+	expectLeave bool
 	// who is how the leg shows to the other parties, filled when it is
 	// first needed.
 	who *Party
@@ -127,7 +131,7 @@ func (l *Leg) apply(ev asterisk.Event, now time.Time) {
 		l.left = false
 	case asterisk.StasisEnd:
 		l.left = true
-		if l.hangupAsked {
+		if l.hangupAsked || l.expectLeave {
 			break
 		}
 		l.gone(now)

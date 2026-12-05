@@ -1,0 +1,339 @@
+package engine
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+)
+
+const faxFile = "/var/spool/asterisk/fax/in-1.tif"
+
+// faxHarness is the routing harness with a fax box "box1" behind the DID
+// +493023125002 and a resolver that records each result.
+type faxHarness struct {
+	*routingHarness
+	results []FaxResult
+}
+
+func newFaxHarness(t *testing.T, change ...func(*Routing)) *faxHarness {
+	t.Helper()
+	all := append([]func(*Routing){func(r *Routing) {
+		d := r.DIDs["+493023125002"]
+		d.Destination = Ref{Kind: DestinationFax, ID: "box1"}
+		r.DIDs["+493023125002"] = d
+	}}, change...)
+	h := &faxHarness{routingHarness: newRoutingHarness(t, all...)}
+	h.eng.dests.Register(DestinationFax, ResolverFunc(func(c *Call, ref Ref) (Application, error) {
+		if ref.ID != "box1" {
+			return nil, errors.New("no such box")
+		}
+		return NewFaxReceive(FaxReceiveSpec{
+			File:     faxFile,
+			Settings: FaxSettings{ECM: true, MaxRate: 9600, StationID: "+49 30 23125002", MaxDuration: 10 * time.Minute},
+			Done:     func(r FaxResult) { h.results = append(h.results, r) },
+		}), nil
+	}))
+	return h
+}
+
+// in returns where a channel is in the dialplan and fails the test when it
+// is in the application.
+func (h *faxHarness) in(ch asterisk.ChannelID) string {
+	h.t.Helper()
+	to, ok := h.ast.InDialplan(ch)
+	if !ok {
+		h.t.Fatalf("channel %s is not in the dialplan", ch)
+	}
+	return to.Context
+}
+
+func (h *faxHarness) set(ch asterisk.ChannelID, name, value string) bool {
+	return h.ast.Did("set " + string(ch) + " " + name + "=" + value)
+}
+
+var successVars = map[string]string{
+	astconf.FaxVarStatus: "SUCCESS", astconf.FaxVarError: "", astconf.FaxVarPages: "3", astconf.FaxVarRate: "14400",
+	astconf.FaxVarRemoteID: "+49 40 66969123", astconf.FaxVarECMUsed: "yes", astconf.FaxVarMode: "T38",
+}
+
+func TestAFaxDIDReceivesThroughTheHelper(t *testing.T) {
+	h := newFaxHarness(t)
+	ch := h.carrierA.CallIn("03023125002", asterisk.Party{Number: "04066969123"}, nil)
+	h.settle()
+	if got := h.in(ch); got != astconf.FaxReceiveContext {
+		t.Fatalf("the call went to %s", got)
+	}
+	if st, _ := h.ast.ChannelState(ch); st != asterisk.StateUp {
+		t.Fatalf("the caller was not answered: %s", st)
+	}
+	for name, value := range map[string]string{
+		astconf.FaxVarFile: faxFile, astconf.FaxVarOptions: "f", astconf.FaxVarECM: "yes",
+		astconf.FaxVarMaxRate: "9600", astconf.FaxVarMinRate: "2400", astconf.FaxVarStationID: "+49 30 23125002",
+	} {
+		if !h.set(ch, name, value) {
+			t.Errorf("%s was not set to %q: %v", name, value, h.ast.Actions())
+		}
+	}
+	if h.b1.Ringing() {
+		t.Fatal("Bob rings for a fax number")
+	}
+	if len(h.results) != 0 {
+		t.Fatal("a result before the fax ended")
+	}
+	// The leg is still the call's while the fax runs.
+	if calls := h.liveCalls(); len(calls) != 1 || calls[0].State != CallTalking {
+		t.Fatalf("live calls during the fax: %+v", calls)
+	}
+	if err := h.ast.ReturnToApp(ch, []string{astconf.FaxDoneArg}, successVars); err != nil {
+		t.Fatal(err)
+	}
+	h.settle()
+	if len(h.results) != 1 {
+		t.Fatalf("%d results", len(h.results))
+	}
+	r := h.results[0]
+	if !r.Success || r.Pages != 3 || r.RateBPS != 14400 || r.RemoteStationID != "+49 40 66969123" || !r.ECM || !r.T38 || r.CallID != "c1" || r.Error != "" {
+		t.Fatalf("result %+v", r)
+	}
+	rec := h.call("c1")
+	if rec.Outcome != OutcomeAnswered || rec.AnsweredAt.IsZero() || rec.DID != "+493023125002" {
+		t.Fatalf("record %+v", rec)
+	}
+	seg := rec.Segments[len(rec.Segments)-1]
+	if seg.Kind != SegmentFax || seg.Result != "fax_done" || seg.EndedAt.IsZero() {
+		t.Fatalf("segments %+v", rec.Segments)
+	}
+	h.assertClean()
+}
+
+func TestACallerHangingUpDuringAFaxStillGivesTheResult(t *testing.T) {
+	h := newFaxHarness(t)
+	ch := h.carrierA.CallIn("03023125002", asterisk.Party{Number: "04066969123"}, nil)
+	h.settle()
+	h.in(ch)
+	// The hangup handler sets what it knows, then the channel is gone.
+	if err := h.ast.SetDialplanVars(ch, map[string]string{astconf.FaxVarStatus: "FAILED", astconf.FaxVarError: "HANGUP", astconf.FaxVarPages: "1"}); err != nil {
+		t.Fatal(err)
+	}
+	h.carrierA.HangUp()
+	h.settle()
+	if len(h.results) != 1 {
+		t.Fatalf("%d results", len(h.results))
+	}
+	if r := h.results[0]; r.Success || r.Pages != 1 || r.Error != "HANGUP" {
+		t.Fatalf("result %+v", r)
+	}
+	rec := h.call("c1")
+	if rec.Outcome != OutcomeAnswered || rec.EndedBy != EndedByCaller || rec.Segments[len(rec.Segments)-1].Result != "fax_failed" {
+		t.Fatalf("record %+v", rec)
+	}
+	h.assertClean()
+}
+
+func TestAFaxThatNeverEndsIsCutOff(t *testing.T) {
+	h := newFaxHarness(t)
+	ch := h.carrierA.CallIn("03023125002", asterisk.Party{Number: "04066969123"}, nil)
+	h.settle()
+	h.in(ch)
+	h.advance(10*time.Minute + time.Second)
+	if len(h.results) != 1 || h.results[0].Error != "TIMEOUT" || h.results[0].Success {
+		t.Fatalf("results %+v", h.results)
+	}
+	if _, ok := h.ast.ChannelState(ch); ok {
+		t.Fatal("the caller's channel is still there")
+	}
+	h.assertClean()
+}
+
+func TestFaxDetectionSendsAFaxMachineToTheFaxBox(t *testing.T) {
+	h := newFaxHarness(t, func(r *Routing) {
+		d := r.DIDs["+493023125001"]
+		d.FaxDetect = Ref{Kind: DestinationFax, ID: "box1"}
+		r.DIDs["+493023125001"] = d
+	})
+	ch := h.carrierA.CallIn("03023125001", asterisk.Party{Number: "04066969123"}, nil)
+	h.settle()
+	if !h.set(ch, "FAXOPT(faxdetect)", "cng,5") {
+		t.Fatalf("fax detection was not turned on: %v", h.ast.Actions())
+	}
+	if h.a1.Ringing() {
+		t.Fatal("Alice rings while the call is checked for a fax machine")
+	}
+	if !h.ast.FaxTone(ch) {
+		t.Fatal("detection is off")
+	}
+	h.settle()
+	if got := h.in(ch); got != astconf.FaxReceiveContext {
+		t.Fatalf("the detected fax went to %s", got)
+	}
+	if h.a1.Ringing() || h.a2.Ringing() {
+		t.Fatal("Alice rings for a fax")
+	}
+	if err := h.ast.ReturnToApp(ch, []string{astconf.FaxDoneArg}, successVars); err != nil {
+		t.Fatal(err)
+	}
+	h.settle()
+	if len(h.results) != 1 || !h.results[0].Success {
+		t.Fatalf("results %+v", h.results)
+	}
+	h.assertClean()
+}
+
+func TestWithoutAFaxToneTheVoiceDestinationRings(t *testing.T) {
+	h := newFaxHarness(t, func(r *Routing) {
+		d := r.DIDs["+493023125001"]
+		d.FaxDetect = Ref{Kind: DestinationFax, ID: "box1"}
+		r.DIDs["+493023125001"] = d
+	})
+	ch := h.carrierA.CallIn("03023125001", asterisk.Party{Number: "04066969123"}, nil)
+	h.settle()
+	h.advance(5 * time.Second)
+	if h.a1.Ringing() {
+		t.Fatal("Alice rings before detection is over")
+	}
+	h.advance(time.Second)
+	if !h.a1.Ringing() || !h.a2.Ringing() {
+		t.Fatal("Alice does not ring after detection")
+	}
+	if !h.set(ch, "FAXOPT(faxdetect)", "no") {
+		t.Fatal("detection was not turned off")
+	}
+	// A tone now no longer counts.
+	if h.ast.FaxTone(ch) {
+		t.Fatal("detection still on while Alice rings")
+	}
+	h.a1.Answer()
+	h.advance(time.Second)
+	if !h.a1.TalksTo(h.carrierA) {
+		t.Fatal("Alice does not talk to the caller")
+	}
+	h.carrierA.HangUp()
+	h.settle()
+	if rec := h.call("c1"); rec.Outcome != OutcomeAnswered || rec.AnsweredBy == nil || rec.AnsweredBy.DeviceID != "a1" {
+		t.Fatalf("record %+v", rec)
+	}
+	if len(h.results) != 0 {
+		t.Fatal("a fax result for a voice call")
+	}
+	h.assertClean()
+}
+
+func (h *faxHarness) send(number string) (string, error) {
+	return h.eng.SendFax(context.Background(), FaxSendRequest{
+		ExtensionID: "alice", Number: number, File: "/var/lib/neopbx/media/fax/out-1.tif",
+		Settings: FaxSettings{ECM: true, StationID: "+49 30 23125001", Header: "Fernhill IT, Alice"},
+		Done:     func(r FaxResult) { h.results = append(h.results, r) },
+	})
+}
+
+func TestSendingAFaxDialsThroughTheRulesAndRunsTheHelper(t *testing.T) {
+	h := newFaxHarness(t)
+	id, err := h.send("04066969123")
+	if err != nil || id != "c1" {
+		t.Fatalf("send: %q %v", id, err)
+	}
+	h.advance(time.Second)
+	leg := asterisk.ChannelID("c1-1")
+	if got := h.in(leg); got != astconf.FaxSendContext {
+		t.Fatalf("the answered fax went to %s", got)
+	}
+	d := h.carrierA.Dials()
+	if len(d) != 1 || d[0].Number != "+494066969123" || d[0].CallerID.Number != "+493023125001" {
+		t.Fatalf("dials %+v", d)
+	}
+	if !h.set(leg, astconf.FaxVarOptions, "fz") || !h.set(leg, astconf.FaxVarHeader, "Fernhill IT  Alice") {
+		t.Fatalf("send variables: %v", h.ast.Actions())
+	}
+	if err := h.ast.ReturnToApp(leg, []string{astconf.FaxDoneArg}, successVars); err != nil {
+		t.Fatal(err)
+	}
+	h.settle()
+	if len(h.results) != 1 || !h.results[0].Success || h.results[0].TrunkID != "1" || h.results[0].Pages != 3 {
+		t.Fatalf("results %+v", h.results)
+	}
+	rec := h.call("c1")
+	if rec.Direction != DirectionOutbound || rec.Outcome != OutcomeAnswered || rec.From.ExtensionID != "alice" || rec.To.Number != "+494066969123" {
+		t.Fatalf("record %+v", rec)
+	}
+	var kinds []string
+	for _, s := range rec.Segments {
+		kinds = append(kinds, s.Kind+":"+s.Result)
+	}
+	if strings.Join(kinds, " ") != "ring:answered fax:fax_done" && strings.Join(kinds, " ") != "fax:fax_done" {
+		t.Fatalf("segments %v", kinds)
+	}
+	h.assertClean()
+}
+
+func TestASentFaxFailsOverOn503AndReportsBusy(t *testing.T) {
+	h := newFaxHarness(t)
+	h.carrierA.SetNumber("+494066969123", fake.Behaviour{FailCause: asterisk.CauseCongestion})
+	h.carrierB.SetNumber("04066969123", fake.Behaviour{Busy: true}) // carrier B dials nationally
+	if _, err := h.send("04066969123"); err != nil {
+		t.Fatal(err)
+	}
+	h.advance(2 * time.Second)
+	if len(h.carrierB.Dials()) != 1 {
+		t.Fatal("no failover to the second trunk")
+	}
+	if len(h.results) != 1 || h.results[0].Outcome != OutcomeBusy || h.results[0].Success {
+		t.Fatalf("results %+v", h.results)
+	}
+	if rec := h.call("c1"); rec.Outcome != OutcomeBusy {
+		t.Fatalf("record %+v", rec)
+	}
+	h.assertClean()
+}
+
+func TestAFaxCannotGoToEmergencyInternalOrBarredNumbers(t *testing.T) {
+	h := newFaxHarness(t)
+	if _, err := h.send("112"); !errors.Is(err, ErrFaxEmergency) {
+		t.Errorf("112: %v", err)
+	}
+	if _, err := h.send("202"); !errors.Is(err, ErrFaxInternal) {
+		t.Errorf("202: %v", err)
+	}
+	alice := h.alice
+	alice.OutboundCalls = OutboundInternal
+	h.dir.AddExtension(alice)
+	var refused *FaxRefusedError
+	if _, err := h.send("04066969123"); !errors.As(err, &refused) || refused.Kind != DecideBarred {
+		t.Errorf("barred: %v", err)
+	}
+	if _, err := h.eng.SendFax(context.Background(), FaxSendRequest{ExtensionID: "alice", Number: "04066969123", File: "/tmp/../etc/passwd.tif"}); err == nil {
+		t.Error("a path with .. was taken")
+	}
+	if len(h.carrierA.Dials())+len(h.carrierB.Dials()) != 0 || len(h.results) != 0 {
+		t.Fatal("a refused fax dialled or reported")
+	}
+	h.assertClean()
+}
+
+func TestFaxVariablesCannotCarryArguments(t *testing.T) {
+	vars, err := faxVars("/var/spool/asterisk/fax/a.tif", FaxSettings{Header: "Acme, Inc. ${EXTEN} | x\nnext", StationID: "+49 30 23125000"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h := vars[astconf.FaxVarHeader]; strings.ContainsAny(h, ",$|{}\n") {
+		t.Errorf("header %q", h)
+	}
+	for _, bad := range []FaxSettings{{StationID: "abc"}, {MinRate: 14400, MaxRate: 9600}, {MaxRate: 3000}} {
+		if _, err := faxVars("/var/spool/asterisk/fax/a.tif", bad, false); err == nil {
+			t.Errorf("%+v was taken", bad)
+		}
+	}
+	for _, file := range []string{"relative.tif", "/a,b.tif", "/a.pdf", "/a/../b.tif"} {
+		if _, err := faxVars(file, FaxSettings{}, false); err == nil {
+			t.Errorf("file %q was taken", file)
+		}
+	}
+	if v, _ := faxVars("/f.tif", FaxSettings{AudioOnly: true}, true); v[astconf.FaxVarOptions] != "F" {
+		t.Errorf("audio only options %q", v[astconf.FaxVarOptions])
+	}
+}
