@@ -224,6 +224,7 @@
     "department_name_taken": "Tento název má jiné oddělení.",
     "department_not_empty": "Oddělení má stále členy.",
     "department_not_found": "Toto oddělení neexistuje.",
+    "destination_in_use": "Jiná nastavení sem ještě posílají hovory. Nejdřív je změň.",
     "destination_invalid": "Cíl neexistuje nebo patří jiné firmě.",
     "device_fixed": "Zařízení si ponechává svou linku i druh. Přidej místo toho nové zařízení.",
     "device_kind_invalid": "Druh zařízení je desk_phone, web, app, adapter nebo sip.",

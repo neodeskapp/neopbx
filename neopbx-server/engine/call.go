@@ -258,10 +258,10 @@ func (e *Engine) routeDeviceCall(c *Call, ch asterisk.Channel) {
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseRejected)
 		return
 	}
-	from, ferr := dir.User(ctx, dev.UserID)
+	from, ferr := dir.Extension(ctx, dev.ExtensionID)
 	cancel()
 	if ferr != nil {
-		from = User{ID: dev.UserID}
+		from = Extension{ID: dev.ExtensionID}
 	}
 	c.setCaller(dev, from)
 	c.publish(LiveCallStarted)
@@ -269,11 +269,11 @@ func (e *Engine) routeDeviceCall(c *Call, ch asterisk.Channel) {
 }
 
 // setCaller fills the caller's side of the record from its device.
-func (c *Call) setCaller(dev Device, from User) {
+func (c *Call) setCaller(dev Device, from Extension) {
 	c.caller.Device = dev
 	c.rec.From.DeviceID = dev.ID
-	c.rec.From.UserID = dev.UserID
-	c.rec.From.Extension = from.Extension
+	c.rec.From.ExtensionID = dev.ExtensionID
+	c.rec.From.Extension = from.Number
 	if from.Name != "" {
 		c.rec.From.Name = from.Name
 	}
@@ -284,7 +284,7 @@ func (c *Call) setCaller(dev Device, from User) {
 
 // routeNumber places a call of a device to a dialled number: an internal
 // number, an emergency number or an outside number, as Decide says.
-func (e *Engine) routeNumber(c *Call, dev Device, from User, number string, anonymous bool) {
+func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string, anonymous bool) {
 	c.rec.To = Party{Number: number}
 	ctx, cancel := e.command()
 	routing, err := e.routing(ctx)
@@ -307,7 +307,7 @@ func (e *Engine) routeNumber(c *Call, dev Device, from User, number string, anon
 	case DecideEmergency:
 		c.rec.Direction, c.rec.Emergency, c.rec.Anonymous = DirectionEmergency, true, false
 		c.rec.To = Party{Number: d.Number}
-		e.log.Warn("emergency call", "call", c.ID, "number", d.Number, "extension", from.Extension, "device", dev.ID)
+		e.log.Warn("emergency call", "call", c.ID, "number", d.Number, "extension", from.Number, "device", dev.ID)
 		c.save()
 		c.Enter(newOutboundDial(d, true))
 		return
@@ -336,8 +336,8 @@ func (e *Engine) routeNumber(c *Call, dev Device, from User, number string, anon
 	dest := d.Destination
 	c.dest = dest
 	if dest.Kind == DestinationExtension {
-		c.rec.To = Party{UserID: dest.User.ID, Extension: dest.User.Extension, Name: dest.User.Name, Number: d.Dialled}
-		if dest.User.ID == dev.UserID {
+		c.rec.To = Party{ExtensionID: dest.Extension.ID, Extension: dest.Extension.Number, Name: dest.Extension.Name, Number: d.Dialled}
+		if dest.Extension.ID == dev.ExtensionID {
 			c.End(OutcomeSelfCall, EndedBySystem, asterisk.CauseBusy)
 			return
 		}
@@ -372,7 +372,7 @@ func (c *Call) addLeg(l *Leg) {
 func (c *Call) syncLeg(l *Leg) {
 	r := &c.rec.Legs[l.index]
 	n := LegRecord{
-		Channel: l.Channel, Role: l.Role, UserID: l.Device.UserID, DeviceID: l.Device.ID, TrunkID: l.Trunk, Number: l.Number,
+		Channel: l.Channel, Role: l.Role, ExtensionID: l.Device.ExtensionID, DeviceID: l.Device.ID, TrunkID: l.Trunk, Number: l.Number,
 		StartedAt: l.StartedAt, RingingAt: l.RingingAt, AnsweredAt: l.AnsweredAt, EndedAt: l.EndedAt,
 		Result: l.Result, Cause: l.Cause,
 	}
@@ -442,7 +442,7 @@ func (c *Call) Dial(dev Device, timeout time.Duration) (*Leg, error) {
 	c.addLeg(l)
 	from := c.rec.From
 	shown := asterisk.Party{Name: from.Name, Number: from.Extension}
-	if shown.Number == "" || (c.precall && from.UserID == dev.UserID) {
+	if shown.Number == "" || (c.precall && from.ExtensionID == dev.ExtensionID) {
 		// A call from outside shows the caller's number; a call the API
 		// makes for an extension shows its own devices the number it is
 		// for.
@@ -664,18 +664,18 @@ func (c *Call) Connect(leg *Leg) {
 		}
 	}
 	c.rec.AnsweredAt = now
-	c.rec.AnsweredBy = &Party{UserID: leg.Device.UserID, DeviceID: leg.Device.ID, TrunkID: leg.Trunk, Number: leg.Number}
-	if leg.Device.UserID != "" {
+	c.rec.AnsweredBy = &Party{ExtensionID: leg.Device.ExtensionID, DeviceID: leg.Device.ID, TrunkID: leg.Trunk, Number: leg.Number}
+	if leg.Device.ExtensionID != "" {
 		ctx, cancel := c.e.command()
-		u, err := c.Directory().User(ctx, leg.Device.UserID)
+		u, err := c.Directory().Extension(ctx, leg.Device.ExtensionID)
 		cancel()
 		if err == nil {
-			c.rec.AnsweredBy.Extension = u.Extension
+			c.rec.AnsweredBy.Extension = u.Number
 			c.rec.AnsweredBy.Name = u.Name
 		}
 	}
 	c.state = CallTalking
-	c.openSegment("talk", leg.Device.UserID, leg.Device.ID)
+	c.openSegment("talk", leg.Device.ExtensionID, leg.Device.ID)
 	c.rec.Segments[c.segment].TrunkID = leg.Trunk
 	c.dirty = true
 	c.publish(LiveCallAnswered)
@@ -712,10 +712,10 @@ func (c *Call) bridgeGone() {
 
 // SetRinging marks the call as ringing and tells the sink which devices
 // ring.
-func (c *Call) SetRinging(userID string) {
+func (c *Call) SetRinging(extensionID string) {
 	if c.state != CallRinging {
 		c.state = CallRinging
-		c.openSegment("ring", userID, "")
+		c.openSegment("ring", extensionID, "")
 	}
 	c.publish(LiveCallRinging)
 }
@@ -794,9 +794,9 @@ func (c *Call) cleanup() {
 	}
 }
 
-func (c *Call) openSegment(kind, userID, deviceID string) {
+func (c *Call) openSegment(kind, extensionID, deviceID string) {
 	c.closeSegment("")
-	c.rec.Segments = append(c.rec.Segments, Segment{Kind: kind, UserID: userID, DeviceID: deviceID, StartedAt: c.e.now()})
+	c.rec.Segments = append(c.rec.Segments, Segment{Kind: kind, ExtensionID: extensionID, DeviceID: deviceID, StartedAt: c.e.now()})
 	c.segment = len(c.rec.Segments) - 1
 	c.dirty = true
 }

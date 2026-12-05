@@ -224,6 +224,7 @@
     "department_name_taken": "Een andere afdeling heeft deze naam.",
     "department_not_empty": "Deze afdeling heeft nog leden.",
     "department_not_found": "Deze afdeling bestaat niet.",
+    "destination_in_use": "Andere instellingen sturen nog gesprekken hierheen. Wijzig die eerst.",
     "destination_invalid": "De bestemming bestaat niet of hoort bij een ander bedrijf.",
     "device_fixed": "Een apparaat houdt zijn toestelnummer en zijn soort. Voeg in plaats daarvan een nieuw apparaat toe.",
     "device_kind_invalid": "Het soort apparaat is desk_phone, web, app, adapter of sip.",

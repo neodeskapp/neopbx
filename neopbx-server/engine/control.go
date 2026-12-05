@@ -28,9 +28,9 @@ type CallRequest struct {
 // clickToCall rings the extension's devices and, when one answers, places
 // the call to the number from it.
 type clickToCall struct {
-	req  CallRequest
-	user User
-	legs []*Leg
+	req       CallRequest
+	extension Extension
+	legs      []*Leg
 }
 
 func (a *clickToCall) Name() string { return "click_to_call" }
@@ -53,8 +53,8 @@ func (a *clickToCall) Event(c *Call, leg *Leg, ev asterisk.Event) {
 		leg.Role = RoleCaller
 		c.syncLeg(leg)
 		c.app = nil
-		c.setCaller(leg.Device, a.user)
-		c.e.routeNumber(c, leg.Device, a.user, a.req.Number, a.req.Anonymous)
+		c.setCaller(leg.Device, a.extension)
+		c.e.routeNumber(c, leg.Device, a.extension, a.req.Number, a.req.Anonymous)
 		return
 	}
 	for _, l := range a.legs {
@@ -105,7 +105,7 @@ func (e *Engine) MakeCall(ctx context.Context, req CallRequest) (string, error) 
 
 func (e *Engine) makeCall(req CallRequest) (string, error) {
 	ctx, cancel := e.command()
-	u, err := e.cfg.Directory.User(ctx, req.ExtensionID)
+	u, err := e.cfg.Directory.Extension(ctx, req.ExtensionID)
 	if err != nil {
 		cancel()
 		return "", err
@@ -118,8 +118,8 @@ func (e *Engine) makeCall(req CallRequest) (string, error) {
 	now := e.now()
 	c := &Call{ID: e.cfg.NewID(), e: e, state: CallRinging, timers: map[string]*timer{}, segment: -1}
 	c.rec = CallRecord{ID: c.ID, StartedAt: now, Direction: DirectionInternal, DepartmentID: u.DepartmentID,
-		From: Party{UserID: u.ID, Extension: u.Extension, Name: u.Name}, To: Party{Number: req.Number}}
-	app := &clickToCall{req: req, user: u}
+		From: Party{ExtensionID: u.ID, Extension: u.Number, Name: u.Name}, To: Party{Number: req.Number}}
+	app := &clickToCall{req: req, extension: u}
 	// The call needs a caller leg before anything rings: the first
 	// device leg stands in until one answers.
 	c.shownNumber = req.Number
@@ -189,7 +189,7 @@ func (e *Engine) HangUp(ctx context.Context, id string) error {
 // Route decides what a number dialled by an extension would do, without
 // placing a call: the dry run of the API.
 func (e *Engine) Route(ctx context.Context, extensionID, deviceID, number string, anonymous bool) (Decision, error) {
-	u, err := e.cfg.Directory.User(ctx, extensionID)
+	u, err := e.cfg.Directory.Extension(ctx, extensionID)
 	if err != nil {
 		return Decision{}, fmt.Errorf("engine: %w", err)
 	}

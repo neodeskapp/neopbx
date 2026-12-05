@@ -3,7 +3,7 @@
 // does.
 //
 // Everything it needs is passed in through Config: the Asterisk port, the
-// clock, the Directory (who is this number, which devices does a user
+// clock, the Directory (who is this number, which devices does an extension
 // have), the Journal (call records) and the Sink (live state). It has no
 // HTTP API and no store of its own.
 //
@@ -27,8 +27,8 @@
 //
 // A call starts when a device's channel enters the application. Each
 // channel of the call is a Leg: the caller's leg, and one leg per device
-// the engine dials. A call is in one Application at a time: RingUser rings
-// every device of a user, Talk is the answered call. New features are new
+// the engine dials. A call is in one Application at a time: RingExtension rings
+// every device of an extension, Talk is the answered call. New features are new
 // applications; see Application.
 //
 // # Connection to Asterisk
@@ -71,7 +71,7 @@ type Config struct {
 	// Logger gets warnings and errors. Nil means slog.Default.
 	Logger *slog.Logger
 
-	// RingTimeout is how long devices ring when the user has no ring
+	// RingTimeout is how long devices ring when the extension has no ring
 	// time of their own. The default is 30 seconds.
 	RingTimeout time.Duration
 	// CommandTimeout limits each Asterisk command. The default is five
@@ -179,7 +179,7 @@ func New(cfg Config) (*Engine, error) {
 		cfg.Route = func(c *Call, dest Destination) Application {
 			id := dest.ID
 			if id == "" {
-				id = dest.User.ID
+				id = dest.Extension.ID
 			}
 			app, err := dests.Application(c, Ref{Kind: dest.Kind, ID: id})
 			if err != nil {
