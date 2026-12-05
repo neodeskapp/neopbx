@@ -80,6 +80,20 @@ func (b *browser) do(method, path string, body any, v any) int {
 	return res.StatusCode
 }
 
+// rangeGet asks for a range of path and returns the status.
+func (b *browser) rangeGet(path, rng string) int {
+	b.t.Helper()
+	req, _ := http.NewRequest("GET", b.base+path, nil)
+	req.Header.Set("Range", rng)
+	res, err := b.c.Do(req)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	_, _ = io.Copy(io.Discard, res.Body)
+	res.Body.Close()
+	return res.StatusCode
+}
+
 func (b *browser) must(method, path string, body any, want int) map[string]any {
 	b.t.Helper()
 	var out map[string]any
@@ -199,6 +213,19 @@ func roundTripThroughTheConsole(t *testing.T, dialect string) {
 	var file []byte
 	if got := a.do("GET", "/api/backups/"+id+"/download", nil, &file); got != 200 {
 		t.Fatalf("download: %d", got)
+	}
+	// The console's step-up check writes no entry; the download and a
+	// range that asks for the whole file do
+	if got := a.rangeGet("/api/backups/"+id+"/download", "bytes=0-0"); got != http.StatusPartialContent {
+		t.Fatalf("the step-up check: %d", got)
+	}
+	if got := a.rangeGet("/api/backups/"+id+"/download", "bytes=0-"); got != http.StatusPartialContent {
+		t.Fatalf("a range download: %d", got)
+	}
+	var entries map[string]any
+	a.do("GET", "/api/audit-log?limit=100", nil, &entries)
+	if n := strings.Count(fmt.Sprint(entries), "backup.downloaded"); n != 2 {
+		t.Errorf("%d backup.downloaded entries, want 2 (the download and the range)", n)
 	}
 	close(stop)
 	waitExit(t, exit)

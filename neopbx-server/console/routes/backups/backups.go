@@ -401,6 +401,10 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 	accepted(w, r, operationOf(r, op))
 }
 
+// stepUpProbe is the range of the console's check whether a download
+// needs a step-up.
+const stepUpProbe = "bytes=0-0"
+
 // download answers GET /api/backups/{id}/download with the file.
 func (h *handlers) download(w http.ResponseWriter, r *http.Request) {
 	in, err := backup.Get(h.d.Config.BackupDir, r.PathValue("id"))
@@ -414,9 +418,10 @@ func (h *handlers) download(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer f.Close()
-	// A part of the file (the console's check for a step-up, a resumed
-	// download) writes no entry; the whole file does
-	if r.Method != http.MethodHead && r.Header.Get("Range") == "" {
+	// The console's check for a step-up asks for the first byte and writes
+	// no entry; every other read of the file does, a range too, since a
+	// range can ask for the whole file
+	if r.Method != http.MethodHead && r.Header.Get("Range") != stepUpProbe {
 		h.audit(r, "backup.downloaded", "backup", in.Manifest.ID, nil)
 	}
 	w.Header().Set("Content-Type", "application/x-tar")
