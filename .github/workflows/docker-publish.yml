@@ -21,6 +21,8 @@ name: Docker publish
 
 on:
   workflow_dispatch:
+  push:
+    branches: [install]
 
 permissions:
   contents: read
