@@ -1,0 +1,7 @@
+{
+	"success": true,
+	"data": {
+		"secret": "JBSWY3DPEHPK3PXP",
+		"otpauth_uri": "otpauth://totp/NeoPBX:erika?secret=JBSWY3DPEHPK3PXP&issuer=NeoPBX&algorithm=SHA1&digits=6&period=30"
+	}
+}

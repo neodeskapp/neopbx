@@ -1,0 +1,138 @@
+/**
+ * The fixture server's answers for the people pages (Users, Departments,
+ * Roles, API tokens, Audit log, Your account, Settings): the answers in
+ * tests/fixtures/accounts, recorded from a real server with invented
+ * people and checked against openapi.json by
+ * tests/unit/people/api-fixtures.test.ts.
+ *
+ * Reads answer their fixture. Writes answer the fixture of what the server
+ * sends back and change nothing. Two writes need a step-up, as on the
+ * server: removing a second factor and saving the sign-in settings answer
+ * 403 step_up_required until POST /api/auth/step-up took the password
+ * "correct horse"; the step-up is kept in a cookie, so each browser
+ * context starts without one.
+ */
+import fs from 'node:fs';
+import type http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'tests', 'fixtures', 'accounts');
+
+/** The password the fixture step-up takes */
+export const STEP_UP_PASSWORD = 'correct horse';
+
+const read = (name: string): unknown => JSON.parse(fs.readFileSync(path.join(DIR, `${name}.json`), 'utf8'));
+
+type Route = [method: string, pattern: RegExp, answer: string | null, status?: number];
+
+/** method, path, fixture (null: { success: true }), status */
+const ROUTES: Route[] = [
+	['GET', /^\/api\/users$/, 'users'],
+	['POST', /^\/api\/users$/, 'user-created', 201],
+	['GET', /^\/api\/users\/\d+$/, 'user'],
+	['PATCH', /^\/api\/users\/\d+$/, 'user'],
+	['DELETE', /^\/api\/users\/\d+$/, null],
+	['POST', /^\/api\/users\/\d+\/(disable|enable)$/, 'user'],
+	['PUT', /^\/api\/users\/\d+\/system-role$/, 'user'],
+	['POST', /^\/api\/users\/\d+\/password-link$/, 'password-link', 201],
+	['GET', /^\/api\/users\/\d+\/sessions$/, 'user-sessions'],
+	['DELETE', /^\/api\/users\/\d+\/sessions$/, 'ended'],
+	['DELETE', /^\/api\/users\/\d+\/sessions\/\d+$/, null],
+	['GET', /^\/api\/users\/\d+\/panel-access$/, 'user-panel-access'],
+	['PUT', /^\/api\/users\/\d+\/panel-access$/, 'user-panel-access'],
+	['GET', /^\/api\/departments$/, 'departments'],
+	['POST', /^\/api\/departments$/, 'department', 201],
+	['GET', /^\/api\/departments\/\d+$/, 'department'],
+	['PATCH', /^\/api\/departments\/\d+$/, 'department'],
+	['DELETE', /^\/api\/departments\/\d+$/, null],
+	['GET', /^\/api\/departments\/\d+\/members$/, 'members'],
+	['PUT', /^\/api\/departments\/\d+\/members\/\d+$/, 'member-set'],
+	['DELETE', /^\/api\/departments\/\d+\/members\/\d+$/, null],
+	['GET', /^\/api\/roles$/, 'roles'],
+	['POST', /^\/api\/roles$/, 'role-custom', 201],
+	['GET', /^\/api\/roles\/night_shift$/, 'role-custom'],
+	['GET', /^\/api\/roles\/[a-z_]+$/, 'role'],
+	['PATCH', /^\/api\/roles\/[a-z_]+$/, 'role-custom'],
+	['DELETE', /^\/api\/roles\/[a-z_]+$/, null],
+	['PUT', /^\/api\/roles\/[a-z_]+\/permissions$/, 'role'],
+	['GET', /^\/api\/roles\/[a-z_]+\/panel-access$/, 'role-panel-access'],
+	['PUT', /^\/api\/roles\/[a-z_]+\/panel-access$/, 'role-panel-access'],
+	['GET', /^\/api\/permissions$/, 'permissions'],
+	['GET', /^\/api\/tokens$/, 'tokens'],
+	['POST', /^\/api\/tokens$/, 'token-created', 201],
+	['DELETE', /^\/api\/tokens\/[a-z0-9]+$/, null],
+	['GET', /^\/api\/audit-log$/, 'audit'],
+	['GET', /^\/api\/me$/, 'me'],
+	['PATCH', /^\/api\/me$/, 'me'],
+	['GET', /^\/api\/me\/sessions$/, 'me-sessions'],
+	['DELETE', /^\/api\/me\/sessions\/\d+$/, null],
+	['POST', /^\/api\/me\/second-factor\/totp$/, 'totp-start'],
+	['GET', /^\/api\/settings\/accounts$/, 'account-settings'],
+	['PATCH', /^\/api\/settings\/accounts$/, 'account-settings']
+];
+
+/** Writes the server answers with step_up_required without a recent step-up */
+const NEEDS_STEP_UP: [string, RegExp][] = [
+	['DELETE', /^\/api\/users\/\d+\/second-factor$/],
+	['PATCH', /^\/api\/settings\/accounts$/]
+];
+
+function send(
+	res: http.ServerResponse,
+	status: number,
+	body: unknown,
+	headers: Record<string, string> = {}
+): void {
+	res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers });
+	res.end(JSON.stringify(body));
+}
+
+async function bodyOf(req: http.IncomingMessage): Promise<Record<string, unknown>> {
+	let text = '';
+	for await (const chunk of req) text += String(chunk);
+	try {
+		return text ? (JSON.parse(text) as Record<string, unknown>) : {};
+	} catch {
+		return {};
+	}
+}
+
+/** Answers the request when it is one of the people pages'; false when not */
+export async function accountsAnswer(
+	req: http.IncomingMessage,
+	res: http.ServerResponse,
+	url: URL
+): Promise<boolean> {
+	const method = req.method ?? 'GET';
+	const p = url.pathname;
+	const stepped = /(?:^|;\s*)fixture_step_up=1/.test(req.headers.cookie ?? '');
+
+	if (method === 'POST' && p === '/api/auth/step-up') {
+		const body = await bodyOf(req);
+		if (body.password !== STEP_UP_PASSWORD) {
+			send(res, 403, { success: false, error: 'The password or code is wrong.', code: 'step_up_failed' });
+			return true;
+		}
+		send(res, 200, read('step-up'), { 'Set-Cookie': 'fixture_step_up=1; Path=/; SameSite=Lax' });
+		return true;
+	}
+	if (NEEDS_STEP_UP.some(([m, re]) => m === method && re.test(p)) && !stepped) {
+		send(res, 403, {
+			success: false,
+			error: 'Confirm your password first.',
+			code: 'step_up_required'
+		});
+		return true;
+	}
+	if (method === 'DELETE' && /^\/api\/users\/\d+\/second-factor$/.test(p)) {
+		send(res, 200, read('user'));
+		return true;
+	}
+	const route = ROUTES.find(([m, re]) => m === method && re.test(p));
+	if (!route) return false;
+	const [, , answer, status = 200] = route;
+	if (method !== 'GET') await bodyOf(req);
+	send(res, status, answer ? read(answer) : { success: true });
+	return true;
+}

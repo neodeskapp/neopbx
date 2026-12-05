@@ -227,7 +227,9 @@ func (s *Service) Access(next http.Handler) http.Handler {
 				limit = t.Permissions
 			}
 			g.Restrict(limit, t.ReadOnly)
-			if t.ReadOnly && r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
+			// A read-only token only reads, but may revoke itself
+			self := r.Method == http.MethodDelete && r.URL.Path == "/api/tokens/"+t.ID
+			if t.ReadOnly && !self && r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
 				kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.token_read_only", nil), "token_read_only")
 				return
 			}

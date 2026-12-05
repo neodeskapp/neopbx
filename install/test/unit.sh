@@ -1,0 +1,184 @@
+#!/bin/bash
+#
+# Tests of the installer's and the manager's functions that need no Docker
+# and no root: the settings file, the version check, the system check, the
+# update's plan for Asterisk, the arguments, and the refusal to install a
+# release. Runs in a second; CI runs it on every pull request.
+#
+#   install/test/unit.sh
+
+set -Eeuo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+install=$(cd "$here/.." && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+failures=0
+
+# The functions only: both scripts run main only when started directly
+# shellcheck source=install/neopbx-docker.sh
+. "$install/neopbx-docker.sh"
+set +e
+
+check() {
+	local what=$1 want=$2 got=$3
+	if [ "$want" = "$got" ]; then
+		printf 'ok   %s\n' "$what"
+	else
+		printf 'FAIL %s\n  want: %s\n  got:  %s\n' "$what" "$want" "$got"
+		failures=$((failures + 1))
+	fi
+}
+
+# --- The settings file ---
+
+DIR=$work/opt
+mkdir -p "$DIR"
+write_env >/dev/null
+check "a new settings file has the template's content" "$(env_template)" "$(cat "$DIR/.env")"
+check "a new settings file is not readable by others" 640 "$(stat -c %a "$DIR/.env")"
+check "env_get reads a set key" 3376 "$(env_get NEOPBX_PORT)"
+check "env_get takes the default for a commented-out key" fallback "$(env_get NEOPBX_EXTERNAL_ADDRESS fallback)"
+
+# An existing file keeps its values and lines; only missing keys are added
+cat >"$DIR/.env" <<'EOF'
+# mine
+NEOPBX_PORT="4000"
+NEOPBX_SIP_PORT=5070
+# NEOPBX_SIP_TLS_PORT=5071
+NEOPBX_EXTERNAL_ADDRESS=pbx.example.net
+NEOPBX_EXTERNAL_ADDRESS='pbx2.example.net'
+EOF
+before=$(cat "$DIR/.env")
+write_env >/dev/null
+after=$(cat "$DIR/.env")
+check "an existing file keeps every line it had" "$before" "$(head -n "$(wc -l <<<"$before")" <<<"$after")"
+check "the keys it lacks are added once" \
+	"SERVER_IMAGE SERVER_TAG ASTERISK_IMAGE ASTERISK_TAG DATA_ROOT NEOPBX_RTP_PORT_START NEOPBX_RTP_PORT_END NEOPBX_LOCAL_NETWORKS NEOPBX_TRUST_PROXY NEOPBX_TIMEZONE NEOPBX_LOG_LEVEL" \
+	"$(tail -n +"$(($(wc -l <<<"$before") + 1))" <<<"$after" | sed -n 's/^#\{0,1\} \{0,1\}\([A-Z][A-Z0-9_]*\)=.*/\1/p' | xargs)"
+check "an added key keeps the template's form (set or commented out)" "NEOPBX_RTP_PORT_START=10000 # NEOPBX_TRUST_PROXY=off" \
+	"$(grep -E '^(NEOPBX_RTP_PORT_START|# NEOPBX_TRUST_PROXY)=' "$DIR/.env" | xargs)"
+check "a commented-out key counts as present" 1 "$(grep -c 'NEOPBX_SIP_TLS_PORT' "$DIR/.env")"
+write_env >/dev/null
+check "a second run adds nothing" "$after" "$(cat "$DIR/.env")"
+check "env_get strips double quotes" 4000 "$(env_get NEOPBX_PORT)"
+check "env_get takes the last line and strips single quotes" pbx2.example.net "$(env_get NEOPBX_EXTERNAL_ADDRESS)"
+check "every template key is a server setting or a compose variable" "" \
+	"$(env_keys | grep -v -E '^(NEOPBX_[A-Z0-9_]+|SERVER_IMAGE|SERVER_TAG|ASTERISK_IMAGE|ASTERISK_TAG|DATA_ROOT)$')"
+
+# Every NEOPBX_ name the install uses is a documented server setting (P16)
+settings=$(sed -n 's|^//[[:space:]]*\(NEOPBX_[A-Z0-9_]*\).*|\1|p' "$install/../neopbx-server/console/config/doc.go" | sort -u)
+used=$(cat "$install"/*.sh "$install"/compose.yml "$install"/../docker/entrypoint.sh "$install"/../docker/healthcheck.sh "$install"/../docker/Dockerfile |
+	grep -o 'NEOPBX_[A-Z0-9_]*' | sort -u)
+check "the config package documents settings" yes "$([ "$(wc -l <<<"$settings")" -gt 40 ] && echo yes || echo no)"
+check "every NEOPBX_ name the install uses is a server setting" "" "$(comm -13 <(printf '%s\n' "$settings") <(printf '%s\n' "$used") | xargs)"
+
+check "data_root is under the install folder by default" "$DIR/data" "$(data_root)"
+echo 'DATA_ROOT=/srv/pbx' >>"$DIR/.env"
+check "data_root takes an absolute DATA_ROOT" /srv/pbx "$(data_root)"
+
+# --- Versions ---
+
+version_at_least 2.24.0 2.24.0
+check "2.24.0 is at least 2.24.0" 0 $?
+version_at_least 2.40.3 2.24.0
+check "2.40.3 is at least 2.24.0" 0 $?
+version_at_least 2.9.1 2.24.0
+check "2.9.1 is older than 2.24.0" 1 $?
+version_at_least 5.0.0 2.24.0
+check "5.0.0 is at least 2.24.0" 0 $?
+version_at_least 2.24.0-desktop.1 2.24.0
+check "a suffix does not count" 0 $?
+
+# --- What an update does with Asterisk ---
+
+check "Asterisk does not run: start it" start "$(asterisk_plan new old false 0 false)"
+check "same image: keep it" keep "$(asterisk_plan same same true 0 false)"
+check "new image, no call up: recreate it" recreate "$(asterisk_plan new old true 0 false)"
+check "new image, calls up: wait" wait "$(asterisk_plan new old true 2 false)"
+check "new image, calls up, --force: recreate it" recreate "$(asterisk_plan new old true 2 true)"
+check "same image, --force: hand it to compose" recreate "$(asterisk_plan same same true 0 true)"
+
+# --- The calls Asterisk has up ---
+
+calls() { (docker() { printf '%b' "$answer"; return "$code"; } && active_calls) 2>&1 || echo failed; }
+answer='0 active calls\n0 calls processed\n' code=0
+check "no call up" 0 "$(calls)"
+answer='1 active call\n7 calls processed\n' code=0
+check "one call up" 1 "$(calls)"
+answer='12 active calls\n40 calls processed\n' code=0
+check "twelve calls up" 12 "$(calls)"
+answer='' code=1
+check "Asterisk does not answer: unknown, not none" failed "$(calls)"
+answer='Unable to connect to remote asterisk\n' code=0
+check "an answer without a count: unknown, not none" failed "$(calls)"
+
+# --- An install that stops half way says how to start again ---
+
+# half STEP: cmd_install that fails at the port check (ports) or later (images)
+half() {
+	local at=$1
+	(
+		need_root() { :; }
+		need_docker() { :; }
+		installed() { return 1; }
+		write_env() { :; }
+		check_ports() { [ "$at" != ports ] || die "ports busy"; }
+		copy_files() { :; }
+		make_folders() { :; }
+		get_images() { die "no images"; }
+		cmd_install
+	) 2>&1
+}
+check "a failed install says how to start again" yes "$(grep -q 'uninstall --yes' <<<"$(half images)" && echo yes || echo no)"
+check "a refused port check leaves nothing to clean up" no "$(grep -q 'uninstall --yes' <<<"$(half ports)" && echo yes || echo no)"
+
+# --- Arguments ---
+
+args() { (parse_args "$@" && echo "$COMMAND|$TARGET|$IMAGES_FROM|$PULL|$FORCE|$PURGE|$ASSUME_YES") 2>&1; }
+check "stop server" "stop|server||false|false|false|false" "$(COMMAND="" TARGET="" args stop server)"
+check "update --images-from --force --yes" "update||/tmp/i|false|true|false|true" "$(COMMAND="" args update --images-from /tmp/i --force --yes)"
+check "two commands are refused" "ERROR: Name one command, not \"install\" and \"update\"." "$(COMMAND="" args install update)"
+check "a target goes with stop, start and logs only" "ERROR: \"server\" goes with logs, stop and start only." "$(COMMAND="" TARGET="" args update server)"
+check "--images-from and --pull together are refused" "ERROR: Use --images-from or --pull, not both." "$(COMMAND="" IMAGES_FROM="" PULL=false args install --pull --images-from /x)"
+check "an owner name the server refuses is refused" "ERROR: --owner takes 1 to 64 lower-case letters, digits, dots, dashes, underscores and @, starting with a letter or digit." \
+	"$(COMMAND="" OWNER=owner args install --owner 'x","role":"y')"
+check "a relative install folder becomes absolute" "$PWD/rel/opt" "$( (COMMAND="" && parse_args status --dir rel/opt/ && echo "$DIR") 2>&1)"
+check "an unknown option is refused" "ERROR: Unknown argument: --nope" "$(COMMAND="" args install --nope | head -n 1)"
+
+# --- The installer ---
+
+# shellcheck source=install/install.sh
+. "$install/install.sh"
+set +e
+os() {
+	printf 'ID=%s\nVERSION_ID="%s"\nPRETTY_NAME="%s"\n' "$1" "$2" "$3" >"$work/os-release"
+	(check_os "$work/os-release" >/dev/null 2>&1)
+	echo $?
+}
+check "Debian 12 is supported" 0 "$(os debian 12 'Debian GNU/Linux 12 (bookworm)')"
+check "Debian 13 is supported" 0 "$(os debian 13 'Debian GNU/Linux 13 (trixie)')"
+check "Ubuntu 22.04 is supported" 0 "$(os ubuntu 22.04 'Ubuntu 22.04.5 LTS')"
+check "Ubuntu 24.04 is supported" 0 "$(os ubuntu 24.04 'Ubuntu 24.04.3 LTS')"
+check "Debian 11 is refused" 1 "$(os debian 11 'Debian GNU/Linux 11 (bullseye)')"
+check "Ubuntu 25.10 is refused" 1 "$(os ubuntu 25.10 'Ubuntu 25.10')"
+check "Fedora is refused" 1 "$(os fedora 43 'Fedora Linux 43')"
+ANY_OS=true
+check "--any-os goes on" 0 "$(os fedora 43 'Fedora Linux 43')"
+
+# A release is refused, before anything else and without root
+for run in "" "--release" "--release 1.0.0" "--yes"; do
+	# shellcheck disable=SC2086
+	out=$(bash "$install/install.sh" $run 2>&1)
+	code=$?
+	check "install.sh $run refuses to install a release" "1 yes" \
+		"$code $(grep -q 'NeoPBX has no release yet, and no signing key to check one with' <<<"$out" && echo yes || echo no)"
+done
+out=$(bash "$install/install.sh" --release 1.0.0 2>&1)
+check "the refusal names the release asked for" yes "$(grep -q 'cannot install 1.0.0' <<<"$out" && echo yes || echo no)"
+
+if [ "$failures" -gt 0 ]; then
+	printf '\n%d failed\n' "$failures"
+	exit 1
+fi
+printf '\nAll passed.\n'

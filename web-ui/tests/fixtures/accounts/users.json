@@ -1,0 +1,295 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "9",
+				"username": "emma",
+				"display_name": "Emma Neumann",
+				"email": "emma@fernhill-it.example",
+				"first_name": "Emma",
+				"last_name": "Neumann",
+				"language": "",
+				"time_zone": "",
+				"formats": "",
+				"clock": "",
+				"status": "active",
+				"identity_source": "local",
+				"system_role": "",
+				"system_role_label": "",
+				"second_factor": "",
+				"has_password": true,
+				"memberships": [
+					{
+						"department_id": "4",
+						"department_name": "Buchhaltung",
+						"role": "manager",
+						"role_label": "Manager"
+					}
+				],
+				"last_sign_in_at": null,
+				"password_changed_at": "2026-12-05T02:47:30.537Z",
+				"disabled_at": null,
+				"created_at": "2026-12-05T02:47:30.537Z",
+				"updated_at": "2026-12-05T02:47:30.537Z"
+			},
+			{
+				"id": "1",
+				"username": "erika",
+				"display_name": "Erika Mustermann",
+				"email": "erika@fernhill-it.example",
+				"first_name": "Erika",
+				"last_name": "Mustermann",
+				"language": "en",
+				"time_zone": "",
+				"formats": "",
+				"clock": "",
+				"status": "active",
+				"identity_source": "local",
+				"system_role": "owner",
+				"system_role_label": "Owner",
+				"second_factor": "",
+				"has_password": true,
+				"memberships": [
+					{
+						"department_id": "1",
+						"department_name": "Fernhill IT",
+						"role": "user",
+						"role_label": "User"
+					}
+				],
+				"last_sign_in_at": "2026-12-05T02:51:45.990Z",
+				"password_changed_at": "2026-12-05T02:47:25.635Z",
+				"disabled_at": null,
+				"created_at": "2026-12-05T02:47:25.635Z",
+				"updated_at": "2026-12-05T02:47:55.427Z"
+			},
+			{
+				"id": "2",
+				"username": "jonas",
+				"display_name": "Jonas Becker",
+				"email": "jonas@fernhill-it.example",
+				"first_name": "Jonas",
+				"last_name": "Becker",
+				"language": "",
+				"time_zone": "",
+				"formats": "",
+				"clock": "",
+				"status": "active",
+				"identity_source": "local",
+				"system_role": "",
+				"system_role_label": "",
+				"second_factor": "",
+				"has_password": true,
+				"memberships": [
+					{
+						"department_id": "3",
+						"department_name": "Support",
+						"role": "user",
+						"role_label": "User"
+					},
+					{
+						"department_id": "2",
+						"department_name": "Vertrieb",
+						"role": "manager",
+						"role_label": "Manager"
+					}
+				],
+				"last_sign_in_at": null,
+				"password_changed_at": "2026-12-05T02:47:26.251Z",
+				"disabled_at": null,
+				"created_at": "2026-12-05T02:47:26.251Z",
+				"updated_at": "2026-12-05T02:47:26.251Z"
+			},
+			{
+				"id": "3",
+				"username": "lena",
+				"display_name": "Lena Hoffmann",
+				"email": "lena@fernhill-it.example",
+				"first_name": "Lena",
+				"last_name": "Hoffmann",
+				"language": "",
+				"time_zone": "",
+				"formats": "",
+				"clock": "",
+				"status": "active",
+				"identity_source": "local",
+				"system_role": "",
+				"system_role_label": "",
+				"second_factor": "",
+				"has_password": true,
+				"memberships": [
+					{
+						"department_id": "2",
+						"department_name": "Vertrieb",
+						"role": "user",
+						"role_label": "User"
+					}
+				],
+				"last_sign_in_at": null,
+				"password_changed_at": "2026-12-05T02:47:26.729Z",
+				"disabled_at": null,
+				"created_at": "2026-12-05T02:47:26.729Z",
+				"updated_at": "2026-12-05T02:47:26.729Z"
+			},
+			{
+				"id": "5",
+				"username": "mia",
+				"display_name": "Mia Wagner",
+				"email": "mia@fernhill-it.example",
+				"first_name": "Mia",
+				"last_name": "Wagner",
+				"language": "",
+				"time_zone": "",
+				"formats": "",
+				"clock": "",
+				"status": "active",
+				"identity_source": "local",
+				"system_role": "",
+				"system_role_label": "",
+				"second_factor": "",
+				"has_password": true,
+				"memberships": [
+					{
+						"department_id": "3",
+						"department_name": "Support",
+						"role": "user",
+						"role_label": "User"
+					}
+				],
+				"last_sign_in_at": null,
+				"password_changed_at": "2026-12-05T02:47:28.049Z",
+				"disabled_at": null,
+				"created_at": "2026-12-05T02:47:28.049Z",
+				"updated_at": "2026-12-05T02:47:28.049Z"
+			},
+			{
+				"id": "8",
+				"username": "noah",
+				"display_name": "Noah Wolf",
+				"email": "noah@fernhill-it.example",
+				"first_name": "Noah",
+				"last_name": "Wolf",
+				"language": "",
+				"time_zone": "",
+				"formats": "",
+				"clock": "",
+				"status": "active",
+				"identity_source": "local",
+				"system_role": "",
+				"system_role_label": "",
+				"second_factor": "",
+				"has_password": false,
+				"memberships": [
+					{
+						"department_id": "1",
+						"department_name": "Fernhill IT",
+						"role": "user",
+						"role_label": "User"
+					}
+				],
+				"last_sign_in_at": null,
+				"password_changed_at": null,
+				"disabled_at": null,
+				"created_at": "2026-12-05T02:47:29.534Z",
+				"updated_at": "2026-12-05T02:47:29.534Z"
+			},
+			{
+				"id": "6",
+				"username": "paul",
+				"display_name": "Paul Richter",
+				"email": "paul@fernhill-it.example",
+				"first_name": "Paul",
+				"last_name": "Richter",
+				"language": "",
+				"time_zone": "",
+				"formats": "",
+				"clock": "",
+				"status": "active",
+				"identity_source": "local",
+				"system_role": "",
+				"system_role_label": "",
+				"second_factor": "",
+				"has_password": true,
+				"memberships": [
+					{
+						"department_id": "3",
+						"department_name": "Support",
+						"role": "receptionist",
+						"role_label": "Receptionist"
+					}
+				],
+				"last_sign_in_at": null,
+				"password_changed_at": "2026-12-05T02:47:28.714Z",
+				"disabled_at": null,
+				"created_at": "2026-12-05T02:47:28.714Z",
+				"updated_at": "2026-12-05T02:47:28.714Z"
+			},
+			{
+				"id": "7",
+				"username": "sara",
+				"display_name": "Sara Klein",
+				"email": "sara@fernhill-it.example",
+				"first_name": "Sara",
+				"last_name": "Klein",
+				"language": "",
+				"time_zone": "",
+				"formats": "",
+				"clock": "",
+				"status": "disabled",
+				"identity_source": "local",
+				"system_role": "",
+				"system_role_label": "",
+				"second_factor": "",
+				"has_password": true,
+				"memberships": [
+					{
+						"department_id": "4",
+						"department_name": "Buchhaltung",
+						"role": "user",
+						"role_label": "User"
+					}
+				],
+				"last_sign_in_at": null,
+				"password_changed_at": "2026-12-05T02:47:29.525Z",
+				"disabled_at": "2026-12-05T02:47:30.564Z",
+				"created_at": "2026-12-05T02:47:29.525Z",
+				"updated_at": "2026-12-05T02:47:30.564Z"
+			},
+			{
+				"id": "4",
+				"username": "tim",
+				"display_name": "Tim Schulz",
+				"email": "tim@fernhill-it.example",
+				"first_name": "Tim",
+				"last_name": "Schulz",
+				"language": "",
+				"time_zone": "",
+				"formats": "",
+				"clock": "",
+				"status": "active",
+				"identity_source": "local",
+				"system_role": "",
+				"system_role_label": "",
+				"second_factor": "",
+				"has_password": true,
+				"memberships": [
+					{
+						"department_id": "3",
+						"department_name": "Support",
+						"role": "group_admin",
+						"role_label": "Group admin"
+					}
+				],
+				"last_sign_in_at": null,
+				"password_changed_at": "2026-12-05T02:47:27.368Z",
+				"disabled_at": null,
+				"created_at": "2026-12-05T02:47:27.368Z",
+				"updated_at": "2026-12-05T02:47:27.368Z"
+			}
+		],
+		"total": 9,
+		"limit": 50,
+		"offset": 0
+	}
+}

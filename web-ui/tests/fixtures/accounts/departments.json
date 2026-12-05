@@ -1,0 +1,62 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "4",
+				"name": "Buchhaltung",
+				"is_default": false,
+				"language": "",
+				"time_zone": "",
+				"published": true,
+				"number_range_start": "400",
+				"number_range_end": "449",
+				"members": 2,
+				"created_at": "2026-12-05T02:47:25.676Z",
+				"updated_at": "2026-12-05T02:47:25.676Z"
+			},
+			{
+				"id": "1",
+				"name": "Fernhill IT",
+				"is_default": true,
+				"language": "de",
+				"time_zone": "",
+				"published": false,
+				"number_range_start": "",
+				"number_range_end": "",
+				"members": 2,
+				"created_at": "2026-12-05T00:00:00.000Z",
+				"updated_at": "2026-12-05T02:47:25.636Z"
+			},
+			{
+				"id": "3",
+				"name": "Support",
+				"is_default": false,
+				"language": "",
+				"time_zone": "",
+				"published": true,
+				"number_range_start": "300",
+				"number_range_end": "399",
+				"members": 4,
+				"created_at": "2026-12-05T02:47:25.669Z",
+				"updated_at": "2026-12-05T02:47:25.669Z"
+			},
+			{
+				"id": "2",
+				"name": "Vertrieb",
+				"is_default": false,
+				"language": "",
+				"time_zone": "",
+				"published": true,
+				"number_range_start": "200",
+				"number_range_end": "299",
+				"members": 2,
+				"created_at": "2026-12-05T02:47:25.659Z",
+				"updated_at": "2026-12-05T02:47:25.659Z"
+			}
+		],
+		"total": 4,
+		"limit": 50,
+		"offset": 0
+	}
+}

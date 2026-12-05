@@ -1,0 +1,40 @@
+{
+	"success": true,
+	"data": {
+		"user": {
+			"id": "10",
+			"username": "ida",
+			"display_name": "Ida Krause",
+			"email": "ida@fernhill-it.example",
+			"first_name": "Ida",
+			"last_name": "Krause",
+			"language": "",
+			"time_zone": "",
+			"formats": "",
+			"clock": "",
+			"status": "active",
+			"identity_source": "local",
+			"system_role": "",
+			"system_role_label": "",
+			"second_factor": "",
+			"has_password": false,
+			"memberships": [
+				{
+					"department_id": "3",
+					"department_name": "Support",
+					"role": "user",
+					"role_label": "User"
+				}
+			],
+			"last_sign_in_at": null,
+			"password_changed_at": null,
+			"disabled_at": null,
+			"created_at": "2026-12-05T02:51:46.224Z",
+			"updated_at": "2026-12-05T02:51:46.224Z"
+		},
+		"password_link": {
+			"url": "http://localhost:3376/set-password#example-link-token",
+			"expires_at": "2026-12-08T02:51:46.224Z"
+		}
+	}
+}

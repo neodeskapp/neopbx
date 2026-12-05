@@ -705,6 +705,14 @@ func (s *Service) onConnect(ctx context.Context) {
 	if err != nil {
 		logging.Logf("pbx", "WARN: Asterisk did not say when it started: %v", err)
 	} else {
+		// astconf keeps what it still owes Asterisk next to the files; an
+		// Asterisk that started after they were written read them all.
+		if s.lockFiles(ictx) {
+			if _, err := astconf.AsteriskStarted(s.o.ConfigDir, info.StartedAt); err != nil {
+				logging.Logf("pbx", "WARN: Asterisk's start time did not reach the configuration folder: %v", err)
+			}
+			s.unlockFiles()
+		}
 		s.mu.Lock()
 		s.st.info = &info
 		var pending []string

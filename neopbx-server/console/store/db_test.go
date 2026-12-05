@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -264,5 +265,71 @@ func TestOpenPostgresKeepsThePasswordOutOfErrors(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), "hunter2") {
 		t.Errorf("error %q holds the password", err)
+	}
+}
+
+// The database file holds SIP passwords and token hashes: it and its
+// -wal and -shm files are made for the owner only, whatever the umask
+// lets through, and so is a copy.
+func TestSQLiteFilesAreMadeForTheOwnerOnly(t *testing.T) {
+	old := syscall.Umask(0o022)
+	defer syscall.Umask(old)
+	dir := t.TempDir()
+	path := filepath.Join(dir, "neopbx.db")
+	db, err := store.OpenSQLite(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := context.Background()
+	if _, err := db.Exec(ctx, `CREATE TABLE t (x INTEGER)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO t (x) VALUES (1)`); err != nil {
+		t.Fatal(err)
+	}
+	copyPath := filepath.Join(dir, "copy.db")
+	if err := db.CopySQLiteTo(ctx, copyPath); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{path, path + "-wal", path + "-shm", copyPath} {
+		info, err := os.Stat(p)
+		if err != nil {
+			t.Errorf("%s: %v", filepath.Base(p), err)
+			continue
+		}
+		if mode := info.Mode().Perm(); mode != 0o600 {
+			t.Errorf("%s has mode %04o, want 0600", filepath.Base(p), mode)
+		}
+	}
+}
+
+// A copy that fails leaves no empty file behind that would look like a
+// copy, and leaves a file that was there before alone.
+func TestAFailedCopyLeavesNoFile(t *testing.T) {
+	dir := t.TempDir()
+	db, err := store.OpenSQLite(filepath.Join(dir, "neopbx.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	copyPath := filepath.Join(dir, "copy.db")
+	if err := db.CopySQLiteTo(ctx, copyPath); err == nil {
+		t.Fatal("a copy with a cancelled context worked")
+	}
+	if _, err := os.Stat(copyPath); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the failed copy left %s: %v", filepath.Base(copyPath), err)
+	}
+	there := filepath.Join(dir, "there.db")
+	if err := os.WriteFile(there, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.CopySQLiteTo(ctx, there); err == nil {
+		t.Fatal("a copy with a cancelled context worked")
+	}
+	if _, err := os.Stat(there); err != nil {
+		t.Errorf("the failed copy removed a file it did not make: %v", err)
 	}
 }

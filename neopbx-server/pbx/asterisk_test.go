@@ -5,11 +5,14 @@
 //	go test -tags asterisk -run TestRealAsterisk ./pbx/
 //
 // It needs Docker and the NeoPBX Asterisk image; NEOPBX_ASTERISK_IMAGE
-// names it (default neopbx-asterisk:dev). Asterisk runs in its own
+// names it (default neopbx-asterisk:dev), NEOPBX_TEST_DOCKER_PREFIX the
+// start of the container's and the network's name (default
+// neopbx-wiring-). Asterisk runs in its own
 // container as the test's user, so the configuration folder and the
 // control socket are shared the way the server and Asterisk share them.
-// It runs on Docker's bridge network with ARI published on a loopback
-// port, so no SIP port of the machine is taken.
+// It runs on an internal Docker network of its own, which has no route
+// outside; the test reaches ARI on the container's private address, so no
+// port of the machine is taken.
 
 package pbx
 
@@ -20,6 +23,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"os/exec"
@@ -32,7 +36,6 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/ari"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
-	"github.com/neodeskapp/neopbx/neopbx-server/internal/testports"
 )
 
 func docker(args ...string) (string, error) {
@@ -46,9 +49,10 @@ func docker(args ...string) (string, error) {
 
 // containerSource is the server's settings source with the folders as the
 // container sees them and Asterisk's HTTP server on the container's own
-// address, so the published port reaches it.
+// private address, where the test reaches it.
 type containerSource struct {
 	inner *SettingsSource
+	ip    netip.Addr
 }
 
 func (s containerSource) Model(ctx context.Context) (Model, error) {
@@ -60,7 +64,7 @@ func (s containerSource) Model(ctx context.Context) (Model, error) {
 	sys.Directories.Config = "/etc/asterisk"
 	sys.Directories.Spool = "/var/spool/asterisk"
 	sys.Directories.Run = "/run/asterisk"
-	sys.HTTP = astconf.HTTPServer{Address: "0.0.0.0", Port: 8088}
+	sys.HTTP = astconf.HTTPServer{Address: s.ip.String(), Port: 8088, AllowPrivateAddress: true}
 	return m, nil
 }
 
@@ -74,20 +78,24 @@ func TestRealAsterisk(t *testing.T) {
 	}
 	etc, run, data := t.TempDir(), t.TempDir(), t.TempDir()
 	ctl := filepath.Join(run, "asterisk.ctl")
-	ariPort := testports.Block(t, []int{0}, nil)
 	suffix := make([]byte, 4)
 	_, _ = rand.Read(suffix)
-	name := "neopbx-wiring-" + hex.EncodeToString(suffix)
+	prefix := os.Getenv("NEOPBX_TEST_DOCKER_PREFIX")
+	if prefix == "" {
+		prefix = "neopbx-wiring-"
+	}
+	name := prefix + hex.EncodeToString(suffix)
+	ip, nowhere := internalNetwork(t, name)
+	ariURL := "http://" + netip.AddrPortFrom(ip, 8088).String() + "/ari"
 
 	// Asterisk refuses to start on an empty configuration folder.
-	args := []string{"create", "--name", name,
+	args := []string{"create", "--name", name, "--network", name, "--ip", ip.String(),
 		"--user", fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()),
 		"-e", "TZ=UTC",
 		"-v", etc + ":/etc/asterisk:ro",
 		"-v", run + ":/run/asterisk",
 		"--tmpfs", "/var/log/asterisk:mode=1777", "--tmpfs", "/var/lib/asterisk:mode=1777",
 		"--tmpfs", "/var/spool/asterisk:mode=1777", "--tmpfs", "/var/cache/asterisk:mode=1777",
-		"-p", fmt.Sprintf("127.0.0.1:%d:8088", ariPort),
 		image}
 	if out, err := docker(args...); err != nil {
 		t.Fatalf("docker create: %v\n%s", err, out)
@@ -124,17 +132,17 @@ func TestRealAsterisk(t *testing.T) {
 		defer mu.Unlock()
 		return config.Load(func(k string) string { return env[k] }, saved)
 	}, password)
-	settings.Add(failsafePart{})
+	settings.Add(failsafePart{trunk: nowhere})
 	control := Control{Path: ctl}
 	link, err := ari.New(ari.Config{
-		URL: fmt.Sprintf("http://127.0.0.1:%d/ari", ariPort), Username: astconf.ARIUser, Password: password,
+		URL: ariURL, Username: astconf.ARIUser, Password: password,
 		MinBackoff: 100 * time.Millisecond, MaxBackoff: time.Second,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	svc, err := New(Options{
-		ConfigDir: etc, Source: containerSource{settings}, Link: link, Control: control,
+		ConfigDir: etc, Source: containerSource{settings, ip}, Link: link, Control: control,
 		Debounce: 50 * time.Millisecond,
 	})
 	if err != nil {
@@ -246,12 +254,12 @@ func TestRealAsterisk(t *testing.T) {
 	// points at a port where nothing answers. The test's own context in
 	// custom/ is the other end of the test call.
 	if err := os.WriteFile(filepath.Join(etc, astconf.CustomDir, "extensions_test.conf"),
-		[]byte("[neopbx-test]\nexten => s,1,Wait(10)\n same => n,Hangup()\n"), 0o644); err != nil {
+		[]byte("[test-answer]\nexten => s,1,Wait(10)\n same => n,Hangup()\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	cli("module reload pbx_config.so")
-	q := url.Values{"endpoint": {"Local/110@" + astconf.DeviceContext}, "context": {"neopbx-test"}, "extension": {"s"}, "priority": {"1"}}
-	req, _ := http.NewRequest("POST", fmt.Sprintf("http://127.0.0.1:%d/ari/channels?%s", ariPort, q.Encode()), nil)
+	q := url.Values{"endpoint": {"Local/110@" + astconf.DeviceContext}, "context": {"test-answer"}, "extension": {"s"}, "priority": {"1"}}
+	req, _ := http.NewRequest("POST", ariURL+"/channels?"+q.Encode(), nil)
 	req.SetBasicAuth(astconf.ARIUser, password)
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -268,22 +276,50 @@ func TestRealAsterisk(t *testing.T) {
 }
 
 // failsafePart adds a device and an address-based emergency trunk that
-// points at a loopback port where nothing answers, so every failsafe
-// context exists and no call leaves the container.
-type failsafePart struct{}
+// points at an address of the test's internal network where nothing
+// answers, so every failsafe context exists and no call leaves it.
+type failsafePart struct{ trunk netip.Addr }
 
-func (failsafePart) Fill(_ context.Context, m *Model) error {
+func (p failsafePart) Fill(_ context.Context, m *Model) error {
 	m.Asterisk.Devices = append(m.Asterisk.Devices, astconf.Device{
 		ID: "d1", Extension: "201", DisplayName: "Test Phone", Password: "test-only-device-password",
 		Transport: astconf.TransportUDP, Codecs: []string{"alaw"},
 	})
 	m.Asterisk.Trunks = append(m.Asterisk.Trunks, astconf.Trunk{
-		ID: "t1", Mode: astconf.TrunkAddress, Host: "127.0.0.1", Port: 5099, Transport: astconf.TransportUDP, Codecs: []string{"alaw"},
+		ID: "t1", Mode: astconf.TrunkAddress, Host: p.trunk.String(), Port: 5099, Transport: astconf.TransportUDP, Codecs: []string{"alaw"},
 	})
 	m.Asterisk.Emergency.TrunkID = "t1"
 	m.Asterisk.Emergency.CallerID = "+49305550100"
 	m.Asterisk.InboundFallback = astconf.InboundFallback{DeviceIDs: []string{"d1"}}
 	return nil
+}
+
+// internalNetwork creates a Docker network without a route outside, named
+// name, and returns an address for Asterisk on it and one where nothing
+// runs. The network goes when the test ends.
+func internalNetwork(t *testing.T, name string) (asterisk, nowhere netip.Addr) {
+	t.Helper()
+	if out, err := docker("network", "create", "--internal", name); err != nil {
+		t.Fatalf("network create: %v\n%s", err, out)
+	}
+	t.Cleanup(func() { _, _ = docker("network", "rm", name) })
+	out, err := docker("network", "inspect", "-f", "{{range .IPAM.Config}}{{.Subnet}};{{end}}", name)
+	if err != nil {
+		t.Fatalf("network inspect: %v\n%s", err, out)
+	}
+	for _, part := range strings.Split(strings.TrimSpace(out), ";") {
+		p, err := netip.ParsePrefix(strings.TrimSpace(part))
+		if err != nil || !p.Addr().Is4() {
+			continue
+		}
+		a := p.Masked().Addr()
+		for i := 0; i < 10; i++ {
+			a = a.Next()
+		}
+		return a, a.Next()
+	}
+	t.Fatalf("network %s has no IPv4 subnet: %q", name, out)
+	return
 }
 
 func waitFor(t *testing.T, what string, d time.Duration, cond func() bool) {

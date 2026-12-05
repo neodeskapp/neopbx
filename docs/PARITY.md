@@ -617,14 +617,14 @@ it names exist and pass.
 | API-12 | WebSocket events | planned | 9 |  |  |
 | API-13 | Click-to-call API | planned | 9 |  |  |
 | API-14 | DN properties | planned | 9 |  |  |
-| API-15 | MCP server in the API | planned | 9 |  |  |
+| API-15 | MCP server in the API | planned | 9 | `go:TestMCPModernRequestsWithoutAHandshake`<br>`go:TestMCPLegacyHandshake`<br>`go:TestMCPModernClientsAskThePerson` | neopbx mcp serves the command table over stdio; an MCP endpoint over HTTP in the server is still open. |
 | API-16 | APIs in every installation | planned | 9 |  | No edition gates. |
 
 ## Hosting and operations (HOST)
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| HOST-01 | Install on Debian | planned | 0 |  |  |
+| HOST-01 | Install on Debian | planned | 0 |  | Docker Compose install with install/install.sh (docs/install.md); the native install is #120. |
 | HOST-02 | Install on Windows | deferred by owner | none |  | Linux only; Docker Desktop on Windows is for trying it out. |
 | HOST-03 | Virtualisation | planned | 14 |  |  |
 | HOST-04 | Proxmox auto-deployment | planned | 14 |  |  |

@@ -6,7 +6,8 @@
 //	Variable                     Default             Meaning
 //	NEOPBX_ENV_FILE              (none)              File of KEY=value lines read first thing at the start. A variable
 //	                                                 that is set keeps its value. A start adds the settings of a newer
-//	                                                 release the file lacks, as commented-out lines.
+//	                                                 release the file lacks, as commented-out lines. A file that is
+//	                                                 named but cannot be read ends the start and every command.
 //	NEOPBX_HOST                  127.0.0.1           Address of the one listener for the console, the API and the web
 //	                                                 caller. The installers set 0.0.0.0.
 //	NEOPBX_PORT                  3376                Its port.

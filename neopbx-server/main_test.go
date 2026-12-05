@@ -2,11 +2,13 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,7 +16,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/productversion"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/testports"
 )
@@ -129,6 +134,43 @@ func TestEnvFileIsReadFirstAndGetsNewSettings(t *testing.T) {
 	out.Reset()
 	if code := run([]string{"env", "template"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "# NEOPBX_PORT=3376") {
 		t.Errorf("template: %d %q", code, out.String())
+	}
+}
+
+// An env file that is named but cannot be read stops the start and every
+// command: the server must not run on defaults in place of what the file
+// sets.
+func TestAnEnvFileThatCannotBeReadStopsEveryCommand(t *testing.T) {
+	isolate(t)
+	missing := filepath.Join(t.TempDir(), "missing.env")
+	unreadable := filepath.Join(t.TempDir(), "unreadable.env")
+	if err := os.WriteFile(unreadable, []byte("NEOPBX_PORT=4455\n"), 0o000); err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]string{missing: "no such file"}
+	if os.Geteuid() != 0 {
+		cases[unreadable] = "permission denied"
+	}
+	for path, why := range cases {
+		t.Setenv("NEOPBX_ENV_FILE", path)
+		for _, args := range [][]string{nil, {"config", "check"}, {"migrate"}, {"version"}} {
+			// A start that goes on would serve until stopped, so the call
+			// gets a time limit instead of hanging the package
+			var out, errOut bytes.Buffer
+			done := make(chan int, 1)
+			go func() { done <- run(args, &out, &errOut) }()
+			select {
+			case code := <-done:
+				if code != exitFailed {
+					t.Errorf("%s, %v: exit code %d, want %d", path, args, code, exitFailed)
+				}
+				if !strings.Contains(errOut.String(), path) || !strings.Contains(errOut.String(), why) {
+					t.Errorf("%s, %v: stderr %q does not name the file and why", path, args, errOut.String())
+				}
+			case <-time.After(10 * time.Second):
+				t.Fatalf("%s, %v: still running after 10 s", path, args)
+			}
+		}
 	}
 }
 
@@ -286,6 +328,133 @@ func TestSIGHUPReloadsTheLanguages(t *testing.T) {
 			t.Fatal("the new language is not listed after SIGHUP")
 		}
 		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+// The data folder holds the secret whatever the database is, so the start
+// makes it also when the database is not a SQLite file in it.
+func TestTheStartMakesTheDataFolderWhateverTheDatabase(t *testing.T) {
+	t.Run("a SQLite file in another folder", func(t *testing.T) {
+		isolate(t)
+		root := t.TempDir()
+		data := filepath.Join(root, "data")
+		t.Setenv("NEOPBX_DATA_DIR", data)
+		t.Setenv("NEOPBX_DATABASE_URL", filepath.Join(root, "db", "neopbx.db"))
+		_, _, stop, exit := startServer(t)
+		close(stop)
+		waitExit(t, exit)
+		checkDataFolder(t, data, true)
+		if _, err := os.Stat(filepath.Join(root, "db", "neopbx.db")); err != nil {
+			t.Errorf("no database in its own folder: %v", err)
+		}
+	})
+	t.Run("a PostgreSQL server that does not answer", func(t *testing.T) {
+		isolate(t)
+		data := filepath.Join(t.TempDir(), "data")
+		t.Setenv("NEOPBX_DATA_DIR", data)
+		port := testports.Block(t, []int{0}, nil)
+		t.Setenv("NEOPBX_DATABASE_URL", fmt.Sprintf("postgres://neopbx:x@127.0.0.1:%d/neopbx?sslmode=disable&connect_timeout=2", port))
+		var out, errOut bytes.Buffer
+		if code := run([]string{"migrate"}, &out, &errOut); code != exitFailed {
+			t.Fatalf("migrate without a database: %d %q", code, errOut.String())
+		}
+		checkDataFolder(t, data, false)
+	})
+	t.Run("PostgreSQL", func(t *testing.T) {
+		isolate(t)
+		data := filepath.Join(t.TempDir(), "data")
+		t.Setenv("NEOPBX_DATA_DIR", data)
+		t.Setenv("NEOPBX_DATABASE_URL", postgresSchema(t))
+		_, _, stop, exit := startServer(t)
+		close(stop)
+		waitExit(t, exit)
+		checkDataFolder(t, data, true)
+	})
+}
+
+// checkDataFolder checks that the folder exists, closed to other accounts,
+// and, with secret, holds the secret.
+func checkDataFolder(t *testing.T, dir string, secret bool) {
+	t.Helper()
+	info, err := os.Stat(dir)
+	if err != nil {
+		t.Fatalf("no data folder: %v", err)
+	}
+	if mode := info.Mode().Perm(); mode&0o007 != 0 || !info.IsDir() {
+		t.Errorf("the data folder has mode %04o, want no access for others", mode)
+	}
+	if !secret {
+		return
+	}
+	if _, err := os.Stat(filepath.Join(dir, config.SecretFile)); err != nil {
+		t.Errorf("no secret in the data folder: %v", err)
+	}
+}
+
+// postgresSchema is the address of a fresh schema on the server
+// NEOPBX_TEST_POSTGRES_DSN names; the test skips without one.
+func postgresSchema(t *testing.T) string {
+	t.Helper()
+	dsn := os.Getenv(storetest.PostgresEnv)
+	if dsn == "" {
+		t.Skipf("%s is not set", storetest.PostgresEnv)
+	}
+	ctx := context.Background()
+	admin, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema := fmt.Sprintf("t_main_%d", time.Now().UnixNano())
+	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
+		admin.Close()
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = admin.Exec(context.Background(), "DROP SCHEMA "+schema+" CASCADE")
+		admin.Close()
+	})
+	u, err := url.Parse(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := u.Query()
+	q.Set("search_path", schema)
+	u.RawQuery = q.Encode()
+	return u.String()
+}
+
+// The start warns when other accounts can open the data folder or the
+// SQLite file, and says nothing when they cannot.
+func TestTheStartWarnsWhenOthersCanReadTheData(t *testing.T) {
+	isolate(t)
+	dir := t.TempDir()
+	cfg, err := config.Load(func(k string) string {
+		if k == "NEOPBX_DATA_DIR" {
+			return dir
+		}
+		return ""
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cfg.DatabasePath, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	chmod := func(p string, mode os.FileMode) {
+		if err := os.Chmod(p, mode); err != nil {
+			t.Fatal(err)
+		}
+	}
+	chmod(dir, 0o755)
+	chmod(cfg.DatabasePath, 0o644)
+	got := openToOthers(cfg)
+	if len(got) != 2 || !strings.Contains(got[0], dir) || !strings.Contains(got[0], "0755") || !strings.Contains(got[1], cfg.DatabasePath) || !strings.Contains(got[1], "0644") {
+		t.Errorf("warnings %q", got)
+	}
+	chmod(dir, 0o750)
+	chmod(cfg.DatabasePath, 0o640)
+	if got := openToOthers(cfg); len(got) != 0 {
+		t.Errorf("warnings for a closed folder and file: %q", got)
 	}
 }
 

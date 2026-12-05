@@ -64,6 +64,42 @@ type versionRule struct {
 var versionRules = []versionRule{
 	{path: "VERSION", extract: strings.TrimSpace, apply: wholeFile},
 	{path: "neopbx-server/internal/productversion/VERSION", extract: strings.TrimSpace, apply: wholeFile},
+	// The server image's version label
+	{path: "docker/Dockerfile", extract: firstGroup(reImageLabel), apply: replaceGroup(reImageLabel)},
+	// The image tag compose.yml runs when .env names none
+	{path: "install/compose.yml", extract: firstGroup(reServerTag), apply: replaceGroup(reServerTag)},
+	// The installer and the Docker manager say which version they are
+	{path: "install/install.sh", extract: firstGroup(reScriptVersion), apply: replaceGroup(reScriptVersion)},
+	{path: "install/neopbx-docker.sh", extract: firstGroup(reScriptVersion), apply: replaceGroup(reScriptVersion)},
+}
+
+var (
+	reImageLabel    = regexp.MustCompile(`org\.opencontainers\.image\.version="([^"\n]*)"`)
+	reServerTag     = regexp.MustCompile(`\$\{SERVER_TAG:-([^}\n]*)\}`)
+	reScriptVersion = regexp.MustCompile(`(?m)^VERSION="([^"\n]*)"$`)
+)
+
+// firstGroup reads the first match's group, "" without a match.
+func firstGroup(re *regexp.Regexp) func(string) string {
+	return func(content string) string {
+		if m := re.FindStringSubmatch(content); m != nil {
+			return m[1]
+		}
+		return ""
+	}
+}
+
+// replaceGroup writes the version into the first match's group and leaves
+// the rest of the file as it is. A file without a match stays unchanged,
+// which --verify then reports.
+func replaceGroup(re *regexp.Regexp) func(string, string) string {
+	return func(content, version string) string {
+		m := re.FindStringSubmatchIndex(content)
+		if m == nil {
+			return content
+		}
+		return content[:m[2]] + version + content[m[3]:]
+	}
 }
 
 const changelogPath = "CHANGELOG.md"

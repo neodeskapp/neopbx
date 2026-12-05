@@ -18,9 +18,14 @@
 //	        password changes, 3 per person (else address) per 5 minutes
 //
 // Set.AppLevel puts API, Read and Write in front of every route.
+//
+// "Per address" is per IPv4 address and per IPv6 /64 (AddressKey): an
+// IPv6 client usually holds a whole /64 and can send every request from
+// another address in it.
 package limits
 
 import (
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -61,7 +66,7 @@ func NewSet(o Options) *Set {
 	}
 	ip := func(r *http.Request) string {
 		if a := o.ClientIP(r); a != "" {
-			return a
+			return AddressKey(a)
 		}
 		return "unknown"
 	}
@@ -110,4 +115,19 @@ func (s *Set) AppLevel(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		}
 	})
+}
+
+// AddressKey is what the address limiters count a client address under:
+// an IPv4 address as it is (an IPv4-mapped IPv6 address as its IPv4
+// address), an IPv6 address as its /64, written "2001:db8:1:2::/64". Text
+// that is no address is its own key.
+func AddressKey(addr string) string {
+	ip := net.ParseIP(addr)
+	if ip == nil {
+		return addr
+	}
+	if v4 := ip.To4(); v4 != nil {
+		return v4.String()
+	}
+	return ip.Mask(net.CIDRMask(64, 128)).String() + "/64"
 }

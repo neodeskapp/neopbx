@@ -118,9 +118,10 @@ LABEL org.opencontainers.image.title="neopbx-asterisk" \
 
 USER asterisk
 WORKDIR /var/lib/asterisk
-# SIP over UDP and TCP, SIP over TLS, Asterisk's HTTP server (ARI and SIP over
-# WebSocket), RTP. NeoPBX writes the real ports into the configuration.
-EXPOSE 5060/udp 5060/tcp 5061/tcp 8088/tcp 10000-10999/udp
+# SIP over UDP and TCP, SIP over TLS, RTP. NeoPBX writes the real ports into
+# the configuration. Asterisk's HTTP server (ARI and SIP over WebSocket) is
+# not exposed: it has no TLS and listens on the loopback address only.
+EXPOSE 5060/udp 5060/tcp 5061/tcp 10000-10999/udp
 HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=3 \
 	CMD ["/usr/local/bin/neopbx-asterisk-health"]
 ENTRYPOINT ["/usr/local/bin/neopbx-asterisk"]

@@ -1,0 +1,38 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"user_id": "2",
+				"username": "jonas",
+				"display_name": "Jonas Becker",
+				"role": "user",
+				"created_at": "2026-12-05T02:47:30.556Z"
+			},
+			{
+				"user_id": "5",
+				"username": "mia",
+				"display_name": "Mia Wagner",
+				"role": "user",
+				"created_at": "2026-12-05T02:47:28.050Z"
+			},
+			{
+				"user_id": "6",
+				"username": "paul",
+				"display_name": "Paul Richter",
+				"role": "receptionist",
+				"created_at": "2026-12-05T02:47:28.715Z"
+			},
+			{
+				"user_id": "4",
+				"username": "tim",
+				"display_name": "Tim Schulz",
+				"role": "group_admin",
+				"created_at": "2026-12-05T02:47:27.369Z"
+			}
+		],
+		"total": 4,
+		"limit": 50,
+		"offset": 0
+	}
+}

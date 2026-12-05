@@ -1,0 +1,835 @@
+#!/bin/bash
+#
+# NeoPBX Docker manager: installs, updates, starts, stops and removes NeoPBX
+# on Docker Compose. Two containers, the server and Asterisk, both on the
+# host's network, with compose.yml, the settings file .env and the data
+# folders in one folder (/opt/neopbx). docs/install.md describes it.
+#
+#   sudo bash neopbx-docker.sh install --images-from DIR
+#   sudo bash neopbx-docker.sh help
+#
+# The first install normally runs through install.sh, which checks the
+# system and installs Docker first.
+
+if [ -z "${BASH_VERSION:-}" ]; then
+	echo "Run this script with bash: sudo bash $0" >&2
+	exit 1
+fi
+
+set -Eeuo pipefail
+
+VERSION="0.0.24"
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
+
+# Asterisk's user and group in its image, and the server's user in its
+# image (docker/Dockerfile, docker/asterisk/Dockerfile)
+ASTERISK_ID=5060
+SERVER_ID=5061
+SERVER_CONTAINER=neopbx-server
+ASTERISK_CONTAINER=neopbx-asterisk
+FIRST_PASSWORD_FILE=first-owner-password
+
+DIR=/opt/neopbx
+COMMAND=""
+TARGET=""
+ASSUME_YES=false
+FORCE=false
+PURGE=false
+IMAGES_FROM=""
+PULL=false
+SETUP=true
+OWNER=owner
+FOLLOW=false
+TAIL=200
+HEALTH_TIMEOUT=240
+
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then
+	RED=$'\033[0;31m' GREEN=$'\033[0;32m' YELLOW=$'\033[0;33m' BOLD=$'\033[1m' NC=$'\033[0m'
+else
+	RED="" GREEN="" YELLOW="" BOLD="" NC=""
+fi
+
+say() { printf '%s\n' "$*"; }
+step() { printf '%s==>%s %s\n' "$BOLD" "$NC" "$*"; }
+ok() { printf '%sOK%s  %s\n' "$GREEN" "$NC" "$*"; }
+warn() { printf '%sWARNING:%s %s\n' "$YELLOW" "$NC" "$*" >&2; }
+# die MESSAGE [WHAT TO DO...]: the error, then one line for each hint
+die() {
+	printf '%sERROR:%s %s\n' "$RED" "$NC" "$1" >&2
+	shift
+	local line
+	for line in "$@"; do
+		printf '  %s\n' "$line" >&2
+	done
+	exit 1
+}
+
+usage() {
+	cat <<EOF
+NeoPBX Docker manager $VERSION
+
+Usage: neopbx-docker.sh COMMAND [options]
+
+Commands:
+  install                 Write $DIR, get the images, start NeoPBX, make the owner account
+  update                  Get the images again; recreate the server, and Asterisk when its
+                          image changed and no call is up
+  status                  Containers, health, calls, where the console is
+  logs [server|asterisk]  The containers' logs (--follow, --tail N)
+  stop [server|asterisk]  Stop both, or one; Asterisk keeps running when only the server stops
+  start [server|asterisk] Start both, or one
+  uninstall               Remove the containers; the data stays unless --purge
+  owner-password          Print the first owner password the install made
+  version                 Print this script's version
+
+Options:
+  --dir DIR               Install folder (default /opt/neopbx)
+  --images-from DIR       Load the images from tarballs made by docker save (*.tar, *.tar.gz)
+  --pull                  Pull the images from the registry (the default for install and update)
+  --no-setup              Leave the owner account to the console's first-run page
+  --owner NAME            User name of the owner account the install makes (default owner)
+  --force                 update: recreate Asterisk even while calls are up
+  --purge                 uninstall: also delete the data, the settings and the images
+  --yes, -y               Answer yes to every question
+  --follow, -f            logs: keep following
+  --tail N                logs: lines to show (default 200)
+  --timeout SECONDS       How long to wait for the containers to be healthy (default 240)
+EOF
+}
+
+parse_args() {
+	while [ $# -gt 0 ]; do
+		case "$1" in
+		install | update | status | logs | stop | start | uninstall | owner-password | version | help)
+			[ -z "$COMMAND" ] || die "Name one command, not \"$COMMAND\" and \"$1\"."
+			COMMAND=$1
+			;;
+		server | asterisk)
+			TARGET=$1
+			;;
+		--dir) DIR=${2:?--dir needs a folder}; shift ;;
+		--images-from) IMAGES_FROM=${2:?--images-from needs a folder}; shift ;;
+		--pull) PULL=true ;;
+		--no-setup) SETUP=false ;;
+		--owner) OWNER=${2:?--owner needs a name}; shift ;;
+		--force) FORCE=true ;;
+		--purge) PURGE=true ;;
+		--yes | -y) ASSUME_YES=true ;;
+		--follow | -f) FOLLOW=true ;;
+		--tail) TAIL=${2:?--tail needs a number}; shift ;;
+		--timeout) HEALTH_TIMEOUT=${2:?--timeout needs seconds}; shift ;;
+		--help | -h) COMMAND=help ;;
+		*) die "Unknown argument: $1" "neopbx-docker.sh help lists the commands and options." ;;
+		esac
+		shift
+	done
+	[ -n "$COMMAND" ] || COMMAND=help
+	if [ -n "$IMAGES_FROM" ] && [ "$PULL" = true ]; then
+		die "Use --images-from or --pull, not both."
+	fi
+	if [ -n "$TARGET" ]; then
+		case "$COMMAND" in
+		logs | stop | start) ;;
+		*) die "\"$TARGET\" goes with logs, stop and start only." ;;
+		esac
+	fi
+	case "$TAIL" in '' | *[!0-9]*) die "--tail takes a number." ;; esac
+	case "$HEALTH_TIMEOUT" in '' | *[!0-9]*) die "--timeout takes seconds." ;; esac
+	DIR=${DIR%/}
+	[ -n "$DIR" ] || die "--dir cannot be /."
+	case "$DIR" in /*) ;; *) DIR=$PWD/$DIR ;; esac
+	# The server's rule for user names; the name also goes into JSON as it is
+	[[ "$OWNER" =~ ^[a-z0-9][a-z0-9._@-]{0,63}$ ]] ||
+		die "--owner takes 1 to 64 lower-case letters, digits, dots, dashes, underscores and @, starting with a letter or digit."
+}
+
+need_root() {
+	[ "$(id -u)" = 0 ] || die "Run this as root: sudo bash $0 $COMMAND"
+}
+
+# ask QUESTION: yes with --yes; on a terminal the answer; without one no
+ask() {
+	[ "$ASSUME_YES" = true ] && return 0
+	if ! (: </dev/tty) 2>/dev/null; then
+		warn "$1 There is no terminal to answer on; pass --yes to agree."
+		return 1
+	fi
+	local answer
+	printf '%s [y/N] ' "$1" >/dev/tty
+	read -r answer </dev/tty || answer=""
+	case "$answer" in y | Y | yes | Yes | YES) return 0 ;; esac
+	return 1
+}
+
+compose() {
+	docker compose --project-directory "$DIR" -f "$DIR/compose.yml" --env-file "$DIR/.env" "$@"
+}
+
+need_docker() {
+	command -v docker >/dev/null 2>&1 || die "Docker is not installed." "install.sh installs it from Docker's repository."
+	docker info >/dev/null 2>&1 || die "Docker does not answer." "Start it: systemctl start docker"
+	docker compose version >/dev/null 2>&1 || die "The Docker Compose plugin is missing." \
+		"install.sh installs Docker with it from Docker's repository."
+	local v
+	# The health checks' start_interval needs Engine 25
+	v=$(docker version --format '{{.Server.Version}}' 2>/dev/null || echo 0)
+	if ! version_at_least "$v" 25.0.0; then
+		die "Docker Engine $v is too old; NeoPBX needs 25 or newer." \
+			"Install it from Docker's repository: install.sh does that, or https://docs.docker.com/engine/install/"
+	fi
+	v=$(docker compose version --short 2>/dev/null || echo 0)
+	v=${v#v}
+	if ! version_at_least "$v" 2.24.0; then
+		die "Docker Compose $v is too old; NeoPBX needs 2.24 or newer." \
+			"Update it from Docker's repository: apt-get install docker-compose-plugin"
+	fi
+}
+
+# version_at_least A B: true when version A is B or newer (numbers only)
+version_at_least() {
+	local IFS=.
+	# shellcheck disable=SC2206
+	local a=($1) b=($2) i
+	for i in 0 1 2; do
+		local x=${a[i]:-0} y=${b[i]:-0}
+		x=${x%%[!0-9]*} y=${y%%[!0-9]*}
+		x=${x:-0} y=${y:-0}
+		if ((10#$x != 10#$y)); then
+			((10#$x > 10#$y))
+			return
+		fi
+	done
+	return 0
+}
+
+# ---- The settings file ----
+
+# env_template prints the settings file a new install starts with. Every
+# key here is added to an existing file that lacks it.
+env_template() {
+	cat <<'EOF'
+# NeoPBX on Docker: settings for compose.yml and the server.
+#
+# neopbx-docker.sh wrote this file and never overwrites it; an update adds
+# the settings it lacks at the end. After a change: neopbx-docker.sh update
+# (or docker compose up -d in this folder). A value saved in the console wins
+# over the variable here. docs/install.md lists every setting.
+
+# The images. compose.yml names the versions it was made with; set these to
+# run others, for example SERVER_TAG=dev for the newest build of main.
+# SERVER_IMAGE=ghcr.io/neodeskapp/neopbx
+# SERVER_TAG=dev
+# ASTERISK_IMAGE=ghcr.io/neodeskapp/neopbx-asterisk
+# ASTERISK_TAG=
+
+# Where the data folders are, relative to this folder or absolute.
+# DATA_ROOT=./data
+
+# The console, the API and the web caller: plain HTTP on this port. Put a
+# reverse proxy with HTTPS in front of it (docs/install.md).
+NEOPBX_PORT=3376
+
+# SIP over UDP and TCP, SIP over TLS, and the UDP ports for audio and video.
+NEOPBX_SIP_PORT=5060
+NEOPBX_SIP_TLS_PORT=5061
+NEOPBX_RTP_PORT_START=10000
+NEOPBX_RTP_PORT_END=10999
+
+# The public IP address or host name phones outside the local networks
+# reach this server on, and the networks (CIDR, comma separated) whose
+# phones reach it without NAT.
+# NEOPBX_EXTERNAL_ADDRESS=
+# NEOPBX_LOCAL_NETWORKS=
+
+# Which proxies in front of the server may name the client: off, on (one
+# hop), loopback, or addresses and ranges.
+# NEOPBX_TRUST_PROXY=off
+
+# The server's time zone, an IANA name such as Europe/Berlin. Asterisk always
+# runs in UTC.
+# NEOPBX_TIMEZONE=UTC
+
+# error, warn, info or debug
+# NEOPBX_LOG_LEVEL=info
+EOF
+}
+
+# env_keys prints the keys of the template, set or commented out
+env_keys() {
+	env_template | sed -n 's/^#\{0,1\} \{0,1\}\([A-Z][A-Z0-9_]*\)=.*/\1/p'
+}
+
+# env_has FILE KEY: the file names the key, set or commented out
+env_has() {
+	grep -Eq "^[[:space:]]*#?[[:space:]]*$2=" "$1"
+}
+
+# env_get KEY [DEFAULT]: the key's value in the settings file (the last
+# line that sets it), without quotes, or the default
+env_get() {
+	local file="$DIR/.env" value=""
+	if [ -f "$file" ]; then
+		value=$(sed -n "s/^[[:space:]]*$1=//p" "$file" | tail -n 1)
+		value=${value%$'\r'}
+		case "$value" in
+		\"*\") value=${value#\"} value=${value%\"} ;;
+		\'*\') value=${value#\'} value=${value%\'} ;;
+		esac
+	fi
+	printf '%s\n' "${value:-${2:-}}"
+}
+
+# write_env: a new settings file, or the keys an existing one lacks
+write_env() {
+	local file="$DIR/.env"
+	if [ ! -f "$file" ]; then
+		env_template >"$file"
+		chmod 0640 "$file"
+		ok "Wrote $file"
+		return
+	fi
+	local key missing=()
+	while read -r key; do
+		env_has "$file" "$key" || missing+=("$key")
+	done < <(env_keys)
+	if [ ${#missing[@]} -eq 0 ]; then
+		ok "Kept $file"
+		return
+	fi
+	{
+		printf '\n# Added by neopbx-docker.sh %s on %s\n' "$VERSION" "$(date -u +%Y-%m-%d)"
+		for key in "${missing[@]}"; do
+			env_template | grep -E "^#? ?$key=" | head -n 1
+		done
+	} >>"$file"
+	ok "Kept $file and added ${missing[*]}"
+}
+
+# ---- Files and folders ----
+
+data_root() {
+	local root
+	root=$(env_get DATA_ROOT ./data)
+	case "$root" in
+	/*) printf '%s\n' "$root" ;;
+	*) printf '%s\n' "$DIR/${root#./}" ;;
+	esac
+}
+
+# make_folders gives the data folders the owner and mode both containers
+# need. The server's entrypoint checks the same at every start.
+make_folders() {
+	local root
+	root=$(data_root)
+	mkdir -p "$root/neopbx" "$root/asterisk/etc" "$root/asterisk/spool" "$root/asterisk/lib"
+	chmod 0700 "$root"
+	chmod 0755 "$root/asterisk"
+	chown "$SERVER_ID:$SERVER_ID" "$root/neopbx"
+	chmod 0700 "$root/neopbx"
+	chown "$SERVER_ID:$ASTERISK_ID" "$root/asterisk/etc"
+	chmod 2750 "$root/asterisk/etc"
+	chown "$ASTERISK_ID:$ASTERISK_ID" "$root/asterisk/spool" "$root/asterisk/lib"
+	chmod 0750 "$root/asterisk/spool" "$root/asterisk/lib"
+}
+
+# copy_files puts compose.yml and this script into the install folder when
+# they come from another folder (a checkout or an unpacked bundle). The
+# previous compose.yml stays as compose.yml.prev.
+copy_files() {
+	mkdir -p "$DIR"
+	chmod 0755 "$DIR"
+	if [ "$SCRIPT_DIR" = "$DIR" ]; then
+		[ -f "$DIR/compose.yml" ] || die "$DIR/compose.yml is missing."
+		return
+	fi
+	[ -f "$SCRIPT_DIR/compose.yml" ] || die "compose.yml is not next to this script in $SCRIPT_DIR."
+	if [ -f "$DIR/compose.yml" ] && ! cmp -s "$SCRIPT_DIR/compose.yml" "$DIR/compose.yml"; then
+		cp "$DIR/compose.yml" "$DIR/compose.yml.prev"
+	fi
+	install -m 0644 "$SCRIPT_DIR/compose.yml" "$DIR/compose.yml"
+	install -m 0755 "$SCRIPT_PATH" "$DIR/neopbx-docker.sh"
+	ok "Wrote $DIR/compose.yml and $DIR/neopbx-docker.sh"
+}
+
+# ---- Images ----
+
+# image_of SERVICE: the image compose runs for the service
+image_of() {
+	compose config 2>/dev/null | awk -v s="  $1:" '$0 == s { found = 1; next } found && /^  [^ ]/ { exit } found && $1 == "image:" { print $2; exit }'
+}
+
+get_images() {
+	local server asterisk
+	server=$(image_of server)
+	asterisk=$(image_of asterisk)
+	[ -n "$server" ] && [ -n "$asterisk" ] || die "compose.yml names no images; docker compose config fails." \
+		"Check it: cd $DIR && docker compose config"
+	if [ -n "$IMAGES_FROM" ]; then
+		[ -d "$IMAGES_FROM" ] || die "$IMAGES_FROM is not a folder."
+		local f loaded=0
+		for f in "$IMAGES_FROM"/*.tar "$IMAGES_FROM"/*.tar.gz; do
+			[ -f "$f" ] || continue
+			step "Loading $(basename "$f")"
+			docker load -q -i "$f" >/dev/null || die "docker load could not read $f."
+			loaded=$((loaded + 1))
+		done
+		[ "$loaded" -gt 0 ] || die "$IMAGES_FROM has no image tarballs (*.tar or *.tar.gz from docker save)."
+	else
+		step "Pulling $server and $asterisk"
+		if ! compose pull --quiet; then
+			die "The images could not be pulled." \
+				"NeoPBX has no release yet, and its packages on ghcr.io are private." \
+				"Sign in with a token that may read them (docker login ghcr.io), or load" \
+				"images with --images-from DIR (tarballs made by docker save)."
+		fi
+	fi
+	local image
+	for image in "$server" "$asterisk"; do
+		docker image inspect "$image" >/dev/null 2>&1 || die "The image $image is not there." \
+			"Load it with --images-from, or name another tag in $DIR/.env (SERVER_TAG, ASTERISK_TAG)."
+	done
+	ok "Images: $server, $asterisk"
+}
+
+# ---- Containers ----
+
+health_of() {
+	docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$1" 2>/dev/null || echo missing
+}
+
+# wait_healthy CONTAINER...: until each is healthy, or the timeout
+wait_healthy() {
+	local deadline=$((SECONDS + HEALTH_TIMEOUT)) c state
+	for c in "$@"; do
+		while :; do
+			state=$(health_of "$c")
+			[ "$state" = healthy ] && break
+			if [ "$SECONDS" -ge "$deadline" ]; then
+				docker logs --tail 40 "$c" 2>&1 | sed 's/^/  | /' >&2 || true
+				die "$c is not healthy after $HEALTH_TIMEOUT seconds (state: $state)." \
+					"Its log: neopbx-docker.sh logs ${c#neopbx-}"
+			fi
+			sleep 2
+		done
+		ok "$c is healthy"
+	done
+}
+
+# active_calls: the calls Asterisk has up. It fails when Asterisk runs but
+# does not say: callers must then assume calls are up, never none.
+active_calls() {
+	local out n
+	out=$(docker exec "$ASTERISK_CONTAINER" asterisk -rx 'core show calls' 2>/dev/null) || return 1
+	n=$(sed -n 's/^\([0-9][0-9]*\) active call.*/\1/p' <<<"$out" | head -n 1)
+	[ -n "$n" ] || return 1
+	echo "$n"
+}
+
+running() {
+	[ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null || echo false)" = true ]
+}
+
+server_port() {
+	env_get NEOPBX_PORT 3376
+}
+
+# api PATH: GET from the server on the host's loopback
+api() {
+	curl -fsS --max-time 5 "http://127.0.0.1:$(server_port)$1"
+}
+
+# console_url: the address people open, from the external address or the
+# host's first address
+console_url() {
+	local host
+	host=$(env_get NEOPBX_EXTERNAL_ADDRESS)
+	if [ -z "$host" ]; then
+		host=$(hostname -I 2>/dev/null | awk '{print $1}')
+	fi
+	if [ -z "$host" ]; then
+		# The address of the route out; a lookup only, nothing is sent
+		host=$(ip -o route get 192.0.2.1 2>/dev/null | sed -n 's/.* src \([^ ]*\).*/\1/p')
+	fi
+	case "$host" in *:*) host="[$host]" ;; esac
+	printf 'http://%s:%s/\n' "${host:-<this server>}" "$(server_port)"
+}
+
+# ---- Checks before an install ----
+
+installed() {
+	[ -f "$DIR/compose.yml" ] || docker inspect "$SERVER_CONTAINER" >/dev/null 2>&1 ||
+		docker inspect "$ASTERISK_CONTAINER" >/dev/null 2>&1
+}
+
+# check_ports refuses ports another program listens on
+check_ports() {
+	if ! command -v ss >/dev/null 2>&1; then
+		warn "ss is missing (package iproute2), so the ports are not checked."
+		return
+	fi
+	local port sip tls ari rtp_start rtp_end busy=()
+	port=$(env_get NEOPBX_PORT 3376)
+	sip=$(env_get NEOPBX_SIP_PORT 5060)
+	tls=$(env_get NEOPBX_SIP_TLS_PORT 5061)
+	ari=$(env_get NEOPBX_ASTERISK_ARI_URL http://127.0.0.1:8088)
+	ari=${ari##*:}
+	ari=${ari%%/*}
+	rtp_start=$(env_get NEOPBX_RTP_PORT_START 10000)
+	rtp_end=$(env_get NEOPBX_RTP_PORT_END 10999)
+	local tcp udp p
+	tcp=$(ss -Hltn 2>/dev/null | awk '{n = split($4, a, ":"); print a[n]}' | sort -u)
+	udp=$(ss -Hlun 2>/dev/null | awk '{n = split($4, a, ":"); print a[n]}' | sort -u)
+	for p in "$port" "$sip" "$tls" "$ari"; do
+		grep -qx "$p" <<<"$tcp" && busy+=("TCP $p")
+	done
+	grep -qx "$sip" <<<"$udp" && busy+=("UDP $sip")
+	while read -r p; do
+		[ -n "$p" ] || continue
+		if [ "$p" -ge "$rtp_start" ] && [ "$p" -le "$rtp_end" ]; then
+			busy+=("UDP $p")
+		fi
+	done <<<"$udp"
+	if [ ${#busy[@]} -gt 0 ]; then
+		die "Another program uses ports NeoPBX needs: ${busy[*]}." \
+			"See which: ss -ltnup" \
+			"Or give NeoPBX other ports in $DIR/.env and run the install again."
+	fi
+	ok "Ports free: TCP $port, $sip, $tls, $ari (loopback); UDP $sip, $rtp_start-$rtp_end"
+}
+
+# ---- The owner account ----
+
+# make_owner makes the owner account through the server's first-run setup
+# route on the loopback address, with a random password that goes into a
+# file in the server's data folder (mode 0600) and nowhere else: not on the
+# terminal, not into a log. Nobody can take the server over through the
+# setup page between the start and the first sign-in.
+make_owner() {
+	command -v curl >/dev/null 2>&1 || {
+		warn "curl is missing, so the owner account is left to the console's first-run page."
+		return
+	}
+	local tmp base state csrf password file
+	tmp=$(mktemp -d)
+	base="http://127.0.0.1:$(server_port)"
+	state=$(curl -fsS --max-time 10 -c "$tmp/jar" -b "$tmp/jar" "$base/api/auth/state") || {
+		rm -rf "$tmp"
+		die "The server does not answer GET /api/auth/state."
+	}
+	if ! grep -q '"setup_needed":true' <<<"$state"; then
+		rm -rf "$tmp"
+		ok "The owner account exists already"
+		return
+	fi
+	csrf=$(sed -n 's/.*"csrf_token":"\([^"]*\)".*/\1/p' <<<"$state")
+	password=$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')
+	[ ${#password} -eq 24 ] || die "Could not make a random password."
+	if ! printf '{"username":"%s","password":"%s"}' "$OWNER" "$password" |
+		curl -fsS --max-time 30 -o "$tmp/answer" -c "$tmp/jar" -b "$tmp/jar" \
+			-H 'Content-Type: application/json' -H "X-CSRF-Token: $csrf" \
+			--data-binary @- "$base/api/setup"; then
+		rm -rf "$tmp"
+		die "The server refused to make the owner account $OWNER." \
+			"Make it on the console's first-run page: $(console_url)"
+	fi
+	rm -rf "$tmp"
+	file="$(data_root)/neopbx/$FIRST_PASSWORD_FILE"
+	# The mode is set before the password goes in: a default ACL on the
+	# folder would otherwise win over the umask
+	rm -f "$file"
+	(umask 077 && : >"$file")
+	chmod 0600 "$file"
+	chown "$SERVER_ID:$SERVER_ID" "$file"
+	printf '%s\n' \
+		"NeoPBX's first owner account, made by neopbx-docker.sh on $(date -u +%Y-%m-%dT%H:%M:%SZ)." \
+		"Sign in, change the password, then delete this file." \
+		"" \
+		"User name: $OWNER" \
+		"Password:  $password" >"$file"
+	ok "Made the owner account $OWNER; its password is in $file"
+}
+
+# warn_setup_open: the server still has no account, so whoever reaches its
+# port first can make the owner
+warn_setup_open() {
+	grep -q '"setup_needed":true' <<<"$(api /api/auth/state 2>/dev/null)" || return 0
+	warn "The server has no owner account yet, and whoever reaches port $(server_port) first can make it. Make it now on the console's first-run page: $(console_url)"
+}
+
+# ---- Commands ----
+
+cmd_install() {
+	need_root
+	need_docker
+	if installed; then
+		die "NeoPBX is installed already in $DIR." "Update it: neopbx-docker.sh update"
+	fi
+	mkdir -p "$DIR"
+	write_env
+	check_ports
+	# From here on a failed install leaves files and maybe containers; a
+	# second install refuses them, and update would not make the owner
+	trap 'install_failed $?' EXIT
+	copy_files
+	make_folders
+	get_images
+	step "Starting NeoPBX"
+	compose up -d
+	wait_healthy "$SERVER_CONTAINER" "$ASTERISK_CONTAINER"
+	wait_link
+	if [ "$SETUP" = true ]; then
+		make_owner
+	fi
+	trap - EXIT
+	say ""
+	say "${BOLD}NeoPBX is running.${NC}"
+	say "  Console:  $(console_url)"
+	if [ "$SETUP" = true ] && [ -f "$(data_root)/neopbx/$FIRST_PASSWORD_FILE" ]; then
+		say "  Sign in:  as $OWNER, with the password in $(data_root)/neopbx/$FIRST_PASSWORD_FILE"
+		say "            (sudo bash $DIR/neopbx-docker.sh owner-password prints it)"
+	elif [ "$SETUP" = false ]; then
+		say "  Sign in:  open the console now and make the owner account on its first-run page."
+		say "            Until then, whoever reaches port $(server_port) first can make it."
+	fi
+	say "  Settings: $DIR/.env"
+	say "  Manage:   sudo bash $DIR/neopbx-docker.sh status | update | logs | stop | start"
+	say ""
+	say "The console speaks plain HTTP. Put a reverse proxy with HTTPS in front of it before"
+	say "people sign in from other machines; the web caller needs HTTPS (docs/install.md)."
+}
+
+# install_failed STATUS: after an install that stopped half way, how to
+# start it again (the data and .env stay)
+install_failed() {
+	[ "$1" = 0 ] && return
+	printf '  %s\n' "The install did not finish. Fix the cause above, then start it again:" \
+		"sudo bash $DIR/neopbx-docker.sh uninstall --yes --dir $DIR" \
+		"and run the install again; the data and .env stay." >&2
+}
+
+# wait_link waits a little for the server's link to Asterisk and says how it is
+wait_link() {
+	local i health=""
+	for i in $(seq 1 30); do
+		health=$(api /api/health 2>/dev/null || true)
+		grep -q '"asterisk":"connected"' <<<"$health" && {
+			ok "The server is connected to Asterisk"
+			return
+		}
+		sleep 1
+	done
+	warn "The server is not connected to Asterisk yet: ${health:-no answer}"
+}
+
+# asterisk_plan WANT HAVE RUNNING CALLS FORCE: what an update does with
+# Asterisk, from the image compose names (WANT), the one the container runs
+# (HAVE), whether it runs, the calls it has up and --force: start (it does
+# not run), keep (same image), recreate (a new image and no call up, or
+# --force), wait (a new image but calls are up). A recreated Asterisk ends
+# every call; the server's update ends none.
+asterisk_plan() {
+	if [ "$3" != true ]; then
+		echo start
+	elif [ "$5" = true ]; then
+		echo recreate
+	elif [ "$1" = "$2" ]; then
+		echo keep
+	elif [ "$4" -gt 0 ]; then
+		echo wait
+	else
+		echo recreate
+	fi
+}
+
+cmd_update() {
+	need_root
+	need_docker
+	[ -f "$DIR/compose.yml" ] || [ -f "$SCRIPT_DIR/compose.yml" ] || die "NeoPBX is not installed in $DIR."
+	[ -f "$DIR/.env" ] || die "NeoPBX is not installed in $DIR: .env is missing." "Install it: neopbx-docker.sh install"
+	copy_files
+	write_env
+	make_folders
+	get_images
+
+	step "Updating the server"
+	compose up -d --no-deps server
+	wait_healthy "$SERVER_CONTAINER"
+
+	local want have is_running=false calls=0 shown
+	want=$(docker image inspect -f '{{.Id}}' "$(image_of asterisk)")
+	have=$(docker inspect -f '{{.Image}}' "$ASTERISK_CONTAINER" 2>/dev/null || true)
+	if running "$ASTERISK_CONTAINER"; then
+		is_running=true
+		# Unknown counts as calls up: an update never ends calls it could not see
+		calls=$(active_calls) || calls=unknown
+	fi
+	shown=$calls
+	[ "$calls" = unknown ] && calls=1
+	case "$(asterisk_plan "$want" "$have" "$is_running" "$calls" "$FORCE")" in
+	start)
+		step "Starting Asterisk"
+		compose up -d --no-deps asterisk
+		;;
+	recreate)
+		[ "$calls" -gt 0 ] && [ "$want" != "$have" ] && warn "Ending $shown call(s): Asterisk is recreated (--force)."
+		step "Updating Asterisk"
+		compose up -d --no-deps asterisk
+		;;
+	wait)
+		if [ "$shown" = unknown ]; then
+			warn "Asterisk has a new image, but it does not say how many calls are up, so it keeps running the old one."
+		else
+			warn "Asterisk has a new image, but $calls call(s) are up, so it keeps running the old one."
+		fi
+		say "  Update it once the calls are over, or end them now: neopbx-docker.sh update --force"
+		;;
+	keep)
+		ok "Asterisk's image is unchanged; it keeps running"
+		;;
+	esac
+	wait_healthy "$ASTERISK_CONTAINER"
+	wait_link
+	warn_setup_open
+	ok "Updated. Console: $(console_url)"
+}
+
+cmd_status() {
+	need_root
+	need_docker
+	[ -f "$DIR/compose.yml" ] || die "NeoPBX is not installed in $DIR."
+	say "NeoPBX Docker manager $VERSION in $DIR"
+	compose ps
+	say ""
+	say "Server:   $(health_of "$SERVER_CONTAINER")  $(image_of server)"
+	say "Asterisk: $(health_of "$ASTERISK_CONTAINER")  $(image_of asterisk)"
+	say "Health:   $(api /api/health 2>/dev/null || echo 'no answer')"
+	if running "$ASTERISK_CONTAINER"; then
+		say "Calls:    $(active_calls || echo unknown) up"
+	fi
+	say "Console:  $(console_url)"
+	warn_setup_open
+	if [ -f "$(data_root)/neopbx/$FIRST_PASSWORD_FILE" ]; then
+		warn "$(data_root)/neopbx/$FIRST_PASSWORD_FILE still holds the first owner password. Change it in the console, then delete the file."
+	fi
+}
+
+cmd_logs() {
+	need_root
+	[ -f "$DIR/compose.yml" ] || die "NeoPBX is not installed in $DIR."
+	local args=(logs --tail "$TAIL")
+	[ "$FOLLOW" = true ] && args+=(--follow)
+	[ -n "$TARGET" ] && args+=("$TARGET")
+	compose "${args[@]}"
+}
+
+cmd_stop() {
+	need_root
+	need_docker
+	[ -f "$DIR/compose.yml" ] || die "NeoPBX is not installed in $DIR."
+	if [ "$TARGET" != server ] && running "$ASTERISK_CONTAINER"; then
+		local calls
+		calls=$(active_calls) || calls=unknown
+		if [ "$calls" != 0 ] && [ "$FORCE" != true ]; then
+			ask "$calls call(s) are up and end when Asterisk stops. Stop it?" || die "Nothing stopped."
+		fi
+	fi
+	if [ -n "$TARGET" ]; then
+		compose stop "$TARGET"
+	else
+		compose stop
+	fi
+	case "$TARGET" in
+	server) ok "The server stopped. Asterisk keeps running: emergency calls and inbound calls take the failsafe." ;;
+	asterisk) ok "Asterisk stopped. No calls until it starts again." ;;
+	*) ok "NeoPBX stopped." ;;
+	esac
+}
+
+cmd_start() {
+	need_root
+	need_docker
+	[ -f "$DIR/compose.yml" ] || die "NeoPBX is not installed in $DIR."
+	case "$TARGET" in
+	server)
+		compose up -d --no-recreate --no-deps server
+		wait_healthy "$SERVER_CONTAINER"
+		;;
+	asterisk)
+		compose up -d --no-recreate --no-deps asterisk
+		wait_healthy "$ASTERISK_CONTAINER"
+		;;
+	*)
+		compose up -d --no-recreate
+		wait_healthy "$SERVER_CONTAINER" "$ASTERISK_CONTAINER"
+		;;
+	esac
+	wait_link
+	warn_setup_open
+}
+
+cmd_uninstall() {
+	need_root
+	need_docker
+	installed || die "NeoPBX is not installed in $DIR."
+	local root
+	root=$(data_root)
+	if [ "$PURGE" = true ]; then
+		ask "Remove NeoPBX and DELETE its data in $root, its settings and its images?" || die "Nothing removed."
+	else
+		ask "Remove NeoPBX's containers? The data in $root and the settings in $DIR/.env stay." || die "Nothing removed."
+	fi
+	local server="" asterisk=""
+	if [ -f "$DIR/compose.yml" ]; then
+		server=$(image_of server)
+		asterisk=$(image_of asterisk)
+		compose down --volumes --remove-orphans
+	else
+		docker rm -f "$SERVER_CONTAINER" "$ASTERISK_CONTAINER" >/dev/null 2>&1 || true
+	fi
+	rm -f "$DIR/compose.yml" "$DIR/compose.yml.prev" "$DIR/neopbx-docker.sh"
+	if [ "$PURGE" = true ]; then
+		# Only the folders the install made: DATA_ROOT may name a folder that
+		# holds other things too
+		rm -rf "$root/neopbx" "$root/asterisk" "$DIR/.env"
+		rmdir "$root" "$DIR" 2>/dev/null || true
+		local image
+		for image in "$server" "$asterisk"; do
+			[ -n "$image" ] && docker image rm "$image" >/dev/null 2>&1 || true
+		done
+		ok "NeoPBX and its data are removed."
+	else
+		ok "NeoPBX is removed. Kept: $root and $DIR/.env; an install into $DIR uses them again."
+	fi
+}
+
+cmd_owner_password() {
+	need_root
+	local file
+	file="$(data_root)/neopbx/$FIRST_PASSWORD_FILE"
+	[ -f "$file" ] || die "There is no first owner password in $file." \
+		"It was deleted, or the install left the owner account to the console's first-run page." \
+		"A new password for an account: docker exec -it -u neopbx $SERVER_CONTAINER neopbx-server reset-password USERNAME"
+	cat "$file"
+}
+
+main() {
+	parse_args "$@"
+	case "$COMMAND" in
+	install) cmd_install ;;
+	update) cmd_update ;;
+	status) cmd_status ;;
+	logs) cmd_logs ;;
+	stop) cmd_stop ;;
+	start) cmd_start ;;
+	uninstall) cmd_uninstall ;;
+	owner-password) cmd_owner_password ;;
+	version) say "$VERSION" ;;
+	help) usage ;;
+	esac
+}
+
+# Sourced by the tests: functions only
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+	main "$@"
+fi

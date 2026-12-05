@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+# Seeded NeoPBX servers for the browser tests and for screenshots, the
+# same on a developer's machine and in CI. It builds nothing: <bin dir>
+# holds neopbx-server (built with the web app embedded) and devseed. See
+# docs/test-stack.md.
+#
+#   up.sh start <name> <bin dir> [NEOPBX_SETTING=value ...]
+#                          start a server seeded with Fernhill IT on a free
+#                          port of 127.0.0.1 and print its address
+#   up.sh stop <name>      stop it and remove its folder and database
+#   up.sh url <name>       print its address
+#   up.sh secrets <name>   print its secrets folder
+#   up.sh logs <name>      print the end of its log, without lines that
+#                          could carry a secret
+#
+# Environment of start:
+#   STACK_DB=postgres      PostgreSQL in a container named neopbx-<name>-pg
+#                          instead of SQLite
+#   STACK_SEED=0           no seed: a new server for the first-run setup
+#   STACK_SESSION_LIMIT=off
+#                          1000 sessions per account instead of 10, for
+#                          suites that sign the same account in many times
+#
+# The folder is ${RUNNER_TEMP:-$TMPDIR}/neopbx-stack-<name>: data/ (the
+# database and the server's secret), secrets/ (e2e_password and the second
+# factor of e2e_second_factor, mode 0700), logs/server.log, env (the
+# server's settings) and url.
+set -euo pipefail
+
+cmd="${1:-}"
+name="${2:-}"
+if [ -z "$cmd" ] || [ -z "$name" ]; then
+    sed -n '2,29p' "$0"
+    exit 2
+fi
+if ! [[ "$name" =~ ^[a-z0-9][a-z0-9-]{0,40}$ ]]; then
+    echo "up.sh: a name is lower-case letters, digits and dashes" >&2
+    exit 2
+fi
+base="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+dir="$base/neopbx-stack-$name"
+pg="neopbx-$name-pg"
+
+running() {
+    [ -f "$dir/pid" ] && kill -0 "$(cat "$dir/pid")" 2>/dev/null
+}
+
+free_port() {
+    python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()'
+}
+
+rand() {
+    head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n'
+}
+
+stop() {
+    if running; then
+        pid="$(cat "$dir/pid")"
+        kill -TERM "$pid" 2>/dev/null || true
+        for _ in $(seq 1 30); do
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 0.5
+        done
+        kill -KILL "$pid" 2>/dev/null || true
+    fi
+    docker rm -f "$pg" >/dev/null 2>&1 || true
+    rm -rf "$dir"
+}
+
+case "$cmd" in
+    start)
+        bin="${3:?up.sh start <name> <bin dir>}"
+        shift 3
+        for f in neopbx-server devseed; do
+            if [ ! -x "$bin/$f" ]; then
+                echo "up.sh: $bin/$f is missing or not executable" >&2
+                exit 2
+            fi
+        done
+        bin="$(cd "$bin" && pwd)"
+        if running; then
+            echo "up.sh: $name is running already; stop it first" >&2
+            exit 1
+        fi
+        stop
+        mkdir -p "$dir/data" "$dir/secrets" "$dir/logs"
+        chmod 700 "$dir" "$dir/secrets"
+        port="$(free_port)"
+        {
+            echo "NEOPBX_HOST=127.0.0.1"
+            echo "NEOPBX_PORT=$port"
+            echo "NEOPBX_DATA_DIR=$dir/data"
+            echo "NEOPBX_TIMESYNC=off"
+            # The suites send everything from one address
+            echo "NEOPBX_RATE_LIMIT_API=1000000"
+            echo "NEOPBX_RATE_LIMIT_READ=1000000"
+            echo "NEOPBX_RATE_LIMIT_WRITE=1000000"
+            echo "NEOPBX_RATE_LIMIT_LOGIN=1000000"
+            echo "NEOPBX_ADDRESS_MAX_FAILURES=100000"
+            if [ "${STACK_SESSION_LIMIT:-}" = "off" ]; then
+                echo "NEOPBX_SESSIONS_PER_ACCOUNT=1000"
+            fi
+            # No Asterisk next to a test server, once the server knows the setting
+            if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_ASTERISK='; then
+                echo "NEOPBX_ASTERISK=off"
+            fi
+        } >"$dir/env"
+        for setting in "$@"; do
+            if ! [[ "$setting" =~ ^NEOPBX_[A-Z0-9_]+=.*$ ]]; then
+                echo "up.sh: $setting is no NEOPBX_NAME=value" >&2
+                exit 2
+            fi
+            echo "$setting" >>"$dir/env"
+        done
+        if [ "${STACK_DB:-sqlite}" = "postgres" ]; then
+            password="$(rand)"
+            pgport="$(free_port)"
+            docker run -d --name "$pg" -e POSTGRES_PASSWORD="$password" -p "127.0.0.1:$pgport:5432" \
+                postgres:17-alpine >/dev/null
+            for _ in $(seq 1 60); do
+                docker exec "$pg" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1 && break
+                sleep 1
+            done
+            if ! docker exec "$pg" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; then
+                echo "up.sh: PostgreSQL did not start" >&2
+                exit 1
+            fi
+            echo "NEOPBX_DATABASE_URL=postgres://postgres:$password@127.0.0.1:$pgport/postgres?sslmode=disable" >>"$dir/env"
+        fi
+        chmod 600 "$dir/env"
+        (
+            set -a
+            # shellcheck disable=SC1091
+            . "$dir/env"
+            set +a
+            if [ "${STACK_SEED:-1}" != "0" ]; then
+                "$bin/devseed" mark >>"$dir/logs/seed.log" 2>&1
+                "$bin/devseed" seed "$dir/secrets" >>"$dir/logs/seed.log" 2>&1
+            fi
+            cd "$dir"
+            nohup setsid "$bin/neopbx-server" >>"$dir/logs/server.log" 2>&1 </dev/null &
+            echo $! >"$dir/pid"
+        ) || {
+            echo "up.sh: the seed failed:" >&2
+            tail -n 20 "$dir/logs/seed.log" >&2 || true
+            exit 1
+        }
+        url="http://127.0.0.1:$port"
+        for _ in $(seq 1 120); do
+            if curl -sf -o /dev/null "$url/api/health"; then
+                echo "$url" >"$dir/url"
+                echo "$url"
+                exit 0
+            fi
+            if ! running; then
+                break
+            fi
+            sleep 0.5
+        done
+        echo "up.sh: the server did not start:" >&2
+        tail -n 30 "$dir/logs/server.log" >&2 || true
+        exit 1
+        ;;
+    stop)
+        stop
+        ;;
+    url)
+        cat "$dir/url"
+        ;;
+    secrets)
+        echo "$dir/secrets"
+        ;;
+    logs)
+        for f in "$dir"/logs/*.log; do
+            [ -f "$f" ] || continue
+            echo "== $(basename "$f")"
+            tail -n 200 "$f" | grep -v -i -E 'password|secret|token' || true
+        done
+        ;;
+    *)
+        sed -n '2,29p' "$0"
+        exit 2
+        ;;
+esac

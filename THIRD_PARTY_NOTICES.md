@@ -22,7 +22,7 @@ with its licence, and [NOTICE.md](NOTICE.md#asterisk) says where their source bu
 | modernc.org/sqlite, modernc.org/libc, modernc.org/mathutil, modernc.org/memory | BSD-3-Clause | SQLite without cgo |
 | github.com/dustin/go-humanize, github.com/mattn/go-isatty, github.com/ncruces/go-strftime | MIT | Parts of modernc.org/sqlite |
 | github.com/google/uuid, github.com/remyoudompheng/bigfft | BSD-3-Clause | Parts of modernc.org/sqlite |
-| golang.org/x/sync, golang.org/x/sys, golang.org/x/text | BSD-3-Clause | Go's extended packages |
+| golang.org/x/sync, golang.org/x/sys, golang.org/x/term, golang.org/x/text | BSD-3-Clause | Go's extended packages; x/term reads a token from the terminal without showing it |
 
 ## Go modules of the phone farm
 

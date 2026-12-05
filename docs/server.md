@@ -37,7 +37,10 @@ migration, a setting or an environment variable.
 | `console/session`, `console/admintoken`, `console/auditlog` | Browser sessions, API tokens, the audit log |
 | `console/lifecycle`, `console/passwordlinks`, `console/allowfrom` | Disable and delete, password links, the network allow list |
 | `openapi` | The hand-written OpenAPI 3.1 file and its reader |
+| `pbxcli`, `cmd/clidocs` | The command line `neopbx`, its command table and its reference ([cli.md](cli.md)) |
+| `calls`, `calls/sandbox`, `calls/docker`, `carriersim` | Test tools: calls through a real Asterisk, the carrier simulator ([call-tests.md](call-tests.md)) |
 | `cmd/repotool` | Repository checks: `bump-version`, `check-js`, `i18n-check` |
+| `cmd/devseed` | Fills a marked test database with the sample company Fernhill IT ([test-stack.md](test-stack.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
 
@@ -45,14 +48,16 @@ Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit 
 
 `serve.go` runs these steps in order; a failing step ends the start with exit status 1.
 
-1. The env file `NEOPBX_ENV_FILE` fills the environment (set variables keep their value).
+1. The env file `NEOPBX_ENV_FILE` fills the environment (set variables keep their value). A file
+   that is named but cannot be read ends the start, and every command, with status 1.
 2. Flags set their variables (a flag wins). The log starts as text.
 3. The env file gets the settings of this release it lacks, as commented-out lines.
 4. The configuration is read from the environment; every value that does not read is named.
 5. The port check: the listener must not take a TCP port Asterisk uses: `NEOPBX_SIP_PORT`,
    `NEOPBX_SIP_TLS_PORT` and the port of `NEOPBX_ASTERISK_ARI_URL` (none with `NEOPBX_ASTERISK`
    off).
-6. The data folder is made, the store opened and migrated.
+6. The data folder is made (0750) whatever the database is, the store opened and migrated. A
+   warning names the data folder or the SQLite file when other accounts can open it.
 7. The configuration is read again with the saved settings, which win over the environment.
 8. The secret, the language files, the web app, the metrics, the event bus, the jobs, the clock check.
 9. The link to Asterisk starts in the background (package `pbx`, [pbx-link.md](pbx-link.md)): the
@@ -66,7 +71,9 @@ The stop waits up to 15 seconds for requests, sockets and jobs, disconnects from
 telling it anything (calls go on, new calls take the failsafe), then closes the store.
 
 Commands: `neopbx-server version`, `help`, `migrate [--status]`, `config check`,
-`env template`, `env add-missing FILE`, `reset-password USERNAME`, `console-allow-from show|clear`.
+`env template`, `env add-missing FILE`, `reset-password USERNAME`, `console-allow-from show|clear`,
+and `cli ...`, the command line, which also runs when the binary is started as `neopbx`
+([cli.md](cli.md)).
 
 ## The link to Asterisk
 
@@ -78,9 +85,15 @@ names the link's state.
 
 ## The request pipeline
 
-`console/pipeline.go`: security headers, CORS, bodies, sign-in (seam), CSRF token, access (seam),
-rate limits, request language, no-store, CSRF gate, JSON rule, routes, web app, 404. Websocket
-upgrades to a registered path skip it.
+`console/pipeline.go`: body deadline, security headers, CORS, sign-in (seam), CSRF token, access
+(seam), rate limits, request language, no-store, CSRF gate, JSON rule, bodies, routes, web app,
+404. Websocket upgrades to a registered path skip it.
+
+A request body has 30 seconds to arrive, then the read fails and the connection closes; net/http
+lifts the deadline once the body is read, so a route may run longer. A route that takes large
+uploads sets a later deadline with `http.NewResponseController(w).SetReadDeadline`. A JSON body is
+read only after the rate limits, the CSRF gate and the JSON rule, and only when a route takes the
+request.
 
 The seams in `console.Seams` are where the sign-in part plugs in: `Identify` sets `kit.Who`,
 `Access` checks the account, `CookieAuth` tells the CSRF gate a session cookie came,
@@ -108,6 +121,9 @@ with `kit.PageParams`.
    the file and the routes agree.
 3. Put every text a person reads into the language files and use `kit.T`.
 4. Test it through the whole pipeline like `console/server_test.go` does.
+5. Give it a command of the command line, or an exclusion with the reason, in
+   `pbxcli/commands.json`, and run `go run ./cmd/clidocs -out ../docs/cli-reference`
+   ([cli.md](cli.md) says how).
 
 ## How to add a migration
 
@@ -155,3 +171,5 @@ CGO_ENABLED=0 go build -trimpath -ldflags "-X main.Commit=$(git rev-parse --shor
 
 Without the embed step the binary has no console and says so on `/`; set `NEOPBX_WEB_UI_DIR` to
 a build folder to serve one from disk.
+
+`docker/Dockerfile` runs the same steps for the container image ([install.md](install.md)).
