@@ -12,7 +12,7 @@ import (
 // the dialled number arrives.
 func TestGenericTrunkTakesAProxyAndTheInboundNumbersPlace(t *testing.T) {
 	base := Trunk{ID: 7, Name: "Carrier", TemplateID: GenericTemplate, Transport: "udp", Settings: GenericSettings{
-		Mode: "register", Host: "sip.example.net", Username: "0301234567", AuthUsername: "0301234567",
+		Mode: "register", Host: "sip.example.net", Username: "03023125000", AuthUsername: "03023125000",
 		FromDomain: "sip.example.net", OutboundProxy: "proxy01.example.net", OutboundProxyPort: 5060,
 		CallerIDMode: providers.HeaderPAI, NumberFormat: "national",
 		InboundSource: "header", InboundHeader: "P-Called-Party-ID",

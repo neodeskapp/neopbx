@@ -38,7 +38,7 @@ func TestSecretsComeFromAFileDescriptor(t *testing.T) {
 	const password = "test-only-fd-password"
 	for _, args := range [][]string{
 		{"trunks", "create", "--name", "Carrier", "--template", "generic", "--settings", `{"mode":"register","host":"sip.example.net"}`},
-		{"trunks", "create", "--name", "Plusnet", "--template", "plusnet-ipfonie-extended", "--inputs", `{"login":"0301234567"}`},
+		{"trunks", "create", "--name", "Plusnet", "--template", "plusnet-ipfonie-extended", "--inputs", `{"login":"03023125000"}`},
 		{"trunks", "update", "7"},
 	} {
 		f := newFake(t)

@@ -23,11 +23,11 @@ func TestMaskKeepsTheLastThreeDigits(t *testing.T) {
 
 func TestTheScrubberHidesLoginsHostsAndNumbers(t *testing.T) {
 	var s Scrubber
-	s.Add("proxy07.sip.carrier.example", "sip.carrier.example", "0301234567", "npt_abcdefghijkm_"+strings.Repeat("Q", 40), "", "ab")
-	text := "registered at proxy07.sip.carrier.example for sip.carrier.example as 0301234567 with npt_abcdefghijkm_" + strings.Repeat("Q", 40) +
+	s.Add("proxy07.sip.carrier.example", "sip.carrier.example", "03023125000", "npt_abcdefghijkm_"+strings.Repeat("Q", 40), "", "ab")
+	text := "registered at proxy07.sip.carrier.example for sip.carrier.example as 03023125000 with npt_abcdefghijkm_" + strings.Repeat("Q", 40) +
 		"; called +493023125010 (030 23125011), HTTP 404, 2 of 4, 0049-30-23125012, 1234"
 	got := s.Clean(text)
-	for _, leak := range []string{"proxy07", "carrier.example", "0301234567", "npt_", "23125010", "23125011", "23125012"} {
+	for _, leak := range []string{"proxy07", "carrier.example", "03023125000", "npt_", "23125010", "23125011", "23125012"} {
 		if strings.Contains(got, leak) {
 			t.Errorf("%q is still in %q", leak, got)
 		}

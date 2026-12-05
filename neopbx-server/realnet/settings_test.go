@@ -27,7 +27,7 @@ func writeSettings(t *testing.T, dir string, s map[string]any, mode os.FileMode)
 func goodSettings() map[string]any {
 	return map[string]any{
 		"url": "http://127.0.0.1:3376", "token_file": "/var/lib/neopbx/realnet/token", "trunk_id": "3",
-		"own_numbers": []string{"+493023125010", "+493023125011"}, "allowed_numbers": []string{"+4917123125099"},
+		"own_numbers": []string{"+493023125010", "+493023125011"}, "allowed_numbers": []string{"+493023125020"},
 	}
 }
 
@@ -55,7 +55,7 @@ func TestSettingsFillDefaultsAndRefuseWhatARunMayNotUse(t *testing.T) {
 		"a national number":        func(m map[string]any) { m["own_numbers"] = []string{"03023125010"} },
 		"a premium number":         func(m map[string]any) { m["allowed_numbers"] = []string{"+4990012345678"} },
 		"a foreign number":         func(m map[string]any) { m["allowed_numbers"] = []string{"+4412345678901"} },
-		"a call number not owned":  func(m map[string]any) { m["call_number"] = "+4917123125099" },
+		"a call number not owned":  func(m map[string]any) { m["call_number"] = "+493023125020" },
 		"a presented number other": func(m map[string]any) { m["present_number"] = "+493023125099" },
 		"a cap over the limit":     func(m map[string]any) { m["daily_call_cap"] = MaxDailyCap + 1 },
 		"a negative cap":           func(m map[string]any) { m["daily_call_cap"] = -1 },

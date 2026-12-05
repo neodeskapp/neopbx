@@ -20,11 +20,11 @@ func germany(t *testing.T) *numbering.Plan {
 // nothing else: not another way of writing them, not with something before
 // or after them, and never an emergency or a feature code.
 func TestTheGuardRefusesEverythingThatIsNotExactlyListed(t *testing.T) {
-	g, err := NewGuard(germany(t), []string{"+493023125010", "+493023125011"}, []string{"+4917123125099"})
+	g, err := NewGuard(germany(t), []string{"+493023125010", "+493023125011"}, []string{"+493023125020"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, ok := range []string{"+493023125010", "+493023125011", "+4917123125099"} {
+	for _, ok := range []string{"+493023125010", "+493023125011", "+493023125020"} {
 		if err := g.Check(ok); err != nil {
 			t.Errorf("%s: %v", ok, err)
 		}
@@ -53,7 +53,7 @@ func TestTheGuardRefusesEverythingThatIsNotExactlyListed(t *testing.T) {
 			t.Errorf("%q passed the guard: %v", hostile, err)
 		}
 	}
-	if !g.Own("+493023125010") || g.Own("+4917123125099") {
+	if !g.Own("+493023125010") || g.Own("+493023125020") {
 		t.Error("Own mixes up own and allowed numbers")
 	}
 	var none *Guard

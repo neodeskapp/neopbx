@@ -336,7 +336,7 @@ func (s *realnetServer) settings(dir, trunkID string, cap int) string {
 	}
 	raw, _ := json.Marshal(map[string]any{
 		"url": s.url, "token_file": tok, "trunk_id": trunkID,
-		"own_numbers": []string{realnetMain, realnetOther}, "allowed_numbers": []string{"+4917123125099"},
+		"own_numbers": []string{realnetMain, realnetOther}, "allowed_numbers": []string{"+493023125020"},
 		"call_number": realnetMain, "present_number": realnetOther, "daily_call_cap": cap,
 		"sip_address": net.JoinHostPort(s.pbx.Asterisk.IP, "5060"), "phone_ip": s.pbx.Sandbox.IP,
 	})
