@@ -15141,7 +15141,7 @@
             "type": "string"
           }
         },
-        "description": "The values an admin types for a template's fields, without the password."
+        "description": "The values an admin types for a template's fields, without the password. An account without trunk.edit from a system role gets them empty: the provider login is half of the credentials."
       },
       "GenericSettings": {
         "type": "object",

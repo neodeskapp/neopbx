@@ -108,7 +108,12 @@ dests.Register("queue", engine.ResolverFunc(func(c *engine.Call, ref engine.Ref)
 - Trunks belong to the server, not to a department. `trunk_departments` says which departments
   may use a trunk and with how many calls at once. In single-company mode a trunk without any
   assignment is open to every department; in multi-company mode only the listed departments may
-  use it.
+  use it. This one rule (`calling.TrunkOpenTo`) decides everywhere: the engine's routing, the
+  trunks a department role lists and reads, and the trunks a department's DIDs, outbound rules
+  and emergency route may name.
+- The provider login (a template's inputs, the user names of generic settings) is answered only to
+  accounts with `trunk.edit` from a system role. A department role reads the trunk with those
+  fields empty.
 - A trunk is made from a provider template (`template_id`, `variant`, `transport`, the inputs the
   template's fields name) or by hand as `generic` (`settings`). Its password is sealed like a
   device's and never answered (`has_password`).

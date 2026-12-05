@@ -102,9 +102,28 @@ func TestCallingRoutesKeepDepartmentsApart(t *testing.T) {
 		if a := gina.do("POST", "/api/trunks", map[string]any{"name": "Own", "settings": map[string]any{"mode": "address", "host": "192.0.2.11"}}); a.status != 403 {
 			t.Errorf("a department role made a trunk: %d", a.status)
 		}
-		if a := gina.do("GET", "/api/trunks/"+trunk, nil); a.status != 404 {
-			t.Errorf("a trunk the department may not use: %d", a.status)
+		// In single-company mode a trunk assigned to no department is open
+		// to every department, so Sales sees the trunk its calls go out on
+		// (#241), but not the provider account (#244).
+		login := owner.do("POST", "/api/trunks", map[string]any{"name": "Registered", "template_id": "generic", "transport": "udp",
+			"password": "test-only-trunk-password", "settings": map[string]any{"mode": "register", "host": "192.0.2.13",
+				"username": "acct-30231250", "from_user": "acct-30231250", "caller_id_mode": "pai"}}).want(t, 201, "registered trunk").data()
+		if got := login["settings"].(map[string]any); got["username"] != "acct-30231250" {
+			t.Errorf("the owner does not see the login: %v", got)
 		}
+		seen := gina.do("GET", "/api/trunks/"+login["id"].(string), nil).want(t, 200, "unassigned trunk").data()
+		if got := seen["settings"].(map[string]any); got["username"] != "" || got["from_user"] != "" || got["host"] != "192.0.2.13" {
+			t.Errorf("the group admin sees the trunk's settings as %v", got)
+		}
+		for _, item := range gina.do("GET", "/api/trunks", nil).want(t, 200, "trunks").items() {
+			if got := item.(map[string]any)["settings"].(map[string]any); got["username"] != "" {
+				t.Errorf("the list shows the group admin a login: %v", got)
+			}
+		}
+		if got := owner.do("GET", "/api/trunks/"+login["id"].(string), nil).want(t, 200, "owner reads").data()["settings"].(map[string]any); got["username"] != "acct-30231250" {
+			t.Errorf("the owner reads the trunk without its login: %v", got)
+		}
+		owner.do("DELETE", "/api/trunks/"+login["id"].(string), nil).want(t, 200, "delete the registered trunk")
 		if a := gina.do("POST", "/api/outbound-rules", map[string]any{"name": "Everyone", "trunk_ids": []string{trunk}}); a.status != 403 {
 			t.Errorf("a department role made a rule for the server: %d %s", a.status, a.raw)
 		}
@@ -120,6 +139,9 @@ func TestCallingRoutesKeepDepartmentsApart(t *testing.T) {
 			"settings": map[string]any{"mode": "address", "host": "192.0.2.12"}}).want(t, 201, "second trunk").data()["id"].(string)
 		owner.do("PUT", "/api/trunks/"+office+"/departments", map[string]any{"departments": []any{map[string]any{"department_id": main}}}).
 			want(t, 200, "assign to the head office")
+		if a := gina.do("GET", "/api/trunks/"+office, nil); a.status != 404 {
+			t.Errorf("a trunk the department may not use: %d", a.status)
+		}
 		if a := gina.do("POST", "/api/dids", map[string]any{"number": "+493023125300", "trunk_id": office, "department_id": sales}); a.code() != "trunk_not_assigned" {
 			t.Errorf("a DID on another department's trunk: %d %s", a.status, a.raw)
 		}
