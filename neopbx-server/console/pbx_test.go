@@ -18,7 +18,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
-	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	intclock "github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 )
 
@@ -100,7 +100,7 @@ func newPBXHarness(t *testing.T, seams Seams) *pbxHarness {
 	control := &pbxControl{}
 	svc, err := pbx.New(pbx.Options{
 		ConfigDir: dir, Source: src, Control: control,
-		Link: &pbxLink{Fake: fake.New(clock.Real(), fake.Options{}), out: make(chan asterisk.Event, 16)},
+		Link: &pbxLink{Fake: fake.New(intclock.Real(), fake.Options{}), out: make(chan asterisk.Event, 16)},
 	})
 	if err != nil {
 		t.Fatal(err)

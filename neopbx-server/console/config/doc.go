@@ -79,6 +79,20 @@
 //	                                                 nat.external_address.
 //	NEOPBX_LOCAL_NETWORKS        (none)              Networks in CIDR form, comma separated, whose phones reach the
 //	                                                 server without NAT. Saved: nat.local_networks.
+//	NEOPBX_SESSION_IDLE_SECONDS  1800                Saved session.idle_seconds. A session without activity ends after
+//	                                                 this many seconds (not a remember-me session); 0 never.
+//	NEOPBX_SESSION_MAX_SECONDS   43200               Saved session.max_age_seconds. A session ends this long after
+//	                                                 sign-in; 0 never.
+//	NEOPBX_REMEMBER_ME_SECONDS   2592000             Saved session.remember_seconds. A remember-me session ends this
+//	                                                 long after sign-in.
+//	NEOPBX_SESSIONS_PER_ACCOUNT  10                  Saved session.max_per_account. Sessions an account may hold; a new
+//	                                                 one ends the oldest.
+//	NEOPBX_LOGIN_MAX_FAILURES    10                  Saved login.max_failures. Failed sign-ins of one account from one
+//	                                                 address that lock the account for that address.
+//	NEOPBX_LOGIN_LOCKOUT_SECONDS 900                 Saved login.lockout_seconds. How long a lockout lasts, and the
+//	                                                 window failures count in.
+//	NEOPBX_ADDRESS_MAX_FAILURES  30                  Saved login.address_max_failures. Failed sign-ins from one address
+//	                                                 within the window that block it for every account.
 //
 // A setting marked "Saved" can be saved in the console: the saved value
 // (a row of server_config under that key) wins over the variable. The

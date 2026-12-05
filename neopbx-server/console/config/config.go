@@ -82,6 +82,13 @@ var Settings = []Setting{
 	{Env: "NEOPBX_RTP_PORT_END", Default: "10999", About: "Last UDP port for audio and video.", Saved: "rtp.port_end"},
 	{Env: "NEOPBX_EXTERNAL_ADDRESS", About: "Public IP address or host name for phones outside the local networks.", Saved: "nat.external_address"},
 	{Env: "NEOPBX_LOCAL_NETWORKS", About: "Networks (CIDR, comma separated) whose phones reach the server without NAT.", Saved: "nat.local_networks"},
+	{Env: "NEOPBX_SESSION_IDLE_SECONDS", Default: "1800", About: "A session without activity ends after this; 0 never.", Saved: "session.idle_seconds"},
+	{Env: "NEOPBX_SESSION_MAX_SECONDS", Default: "43200", About: "A session ends this long after sign-in; 0 never.", Saved: "session.max_age_seconds"},
+	{Env: "NEOPBX_REMEMBER_ME_SECONDS", Default: "2592000", About: "A remember-me session ends this long after sign-in.", Saved: "session.remember_seconds"},
+	{Env: "NEOPBX_SESSIONS_PER_ACCOUNT", Default: "10", About: "Sessions an account may hold; a new one ends the oldest.", Saved: "session.max_per_account"},
+	{Env: "NEOPBX_LOGIN_MAX_FAILURES", Default: "10", About: "Failed sign-ins that lock an account for one address.", Saved: "login.max_failures"},
+	{Env: "NEOPBX_LOGIN_LOCKOUT_SECONDS", Default: "900", About: "How long a lockout lasts, and the window failures count in.", Saved: "login.lockout_seconds"},
+	{Env: "NEOPBX_ADDRESS_MAX_FAILURES", Default: "30", About: "Failed sign-ins that block an address for every account.", Saved: "login.address_max_failures"},
 }
 
 // Config is the server's configuration for one start.
@@ -153,6 +160,15 @@ type Config struct {
 	RTPPortEnd      int
 	ExternalAddress string
 	LocalNetworks   []string
+	// Sign-in and sessions (console/authn reads the saved values again
+	// at use, so a change in the console applies at once).
+	SessionIdleSeconds      int64
+	SessionMaxAgeSeconds    int64
+	SessionRememberSeconds  int64
+	SessionMaxPerAccount    int64
+	LoginMaxFailures        int64
+	LoginLockoutSeconds     int64
+	LoginAddressMaxFailures int64
 }
 
 // reader reads settings: a saved value first, where the setting can be
@@ -320,6 +336,14 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		RTPPortEnd:        int(r.number("NEOPBX_RTP_PORT_END", 1024, 65535)),
 		ExternalAddress:   r.text("NEOPBX_EXTERNAL_ADDRESS"),
 		LocalNetworks:     r.networks("NEOPBX_LOCAL_NETWORKS"),
+
+		SessionIdleSeconds:      r.number("NEOPBX_SESSION_IDLE_SECONDS", 0, 366*86400),
+		SessionMaxAgeSeconds:    r.number("NEOPBX_SESSION_MAX_SECONDS", 0, 366*86400),
+		SessionRememberSeconds:  r.number("NEOPBX_REMEMBER_ME_SECONDS", 60, 366*86400),
+		SessionMaxPerAccount:    r.number("NEOPBX_SESSIONS_PER_ACCOUNT", 1, 1000),
+		LoginMaxFailures:        r.number("NEOPBX_LOGIN_MAX_FAILURES", 1, 1000),
+		LoginLockoutSeconds:     r.number("NEOPBX_LOGIN_LOCKOUT_SECONDS", 1, 86400),
+		LoginAddressMaxFailures: r.number("NEOPBX_ADDRESS_MAX_FAILURES", 1, 100000),
 	}
 	c.AsteriskARIURL, c.ARIHost, c.ARIPort = r.ariURL("NEOPBX_ASTERISK_ARI_URL")
 	if c.RTPPortStart >= c.RTPPortEnd {

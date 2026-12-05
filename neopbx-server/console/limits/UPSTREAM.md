@@ -8,3 +8,5 @@ limiter.go is copied from neodeskapp/neodesk `neodesk-server/console/limits/limi
 - A limiter without a message answers with the answer envelope and the code rate_limited.
 - parseIntOr (Node's parseInt) is gone; the maximums come from package config.
 - set.go is written new: four limiters (API per address, Read and Write per person, Login per address) instead of NeoDesk's ten, whose path lists named NeoDesk routes. WAN (the RustDesk client API port) and the vectors from the Node console are gone.
+- The sign-in part added SecondFactor (codes and step-ups, 10 per address per 5 minutes) and
+  PasswordChange (3 per person per 5 minutes), after NeoDesk's TOTPVerify and PasswordChange.

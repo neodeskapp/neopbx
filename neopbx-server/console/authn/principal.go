@@ -1,0 +1,366 @@
+package authn
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/admintoken"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/allowfrom"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/session"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+)
+
+// Principal is who a request speaks for.
+type Principal struct {
+	// Account is the account the request acts as: during "sign in as" the
+	// account being viewed.
+	Account Account
+	// Session is the browser session, nil for an API token.
+	Session *session.Session
+	// Token is the API token, nil for a session.
+	Token *admintoken.Token
+	// Impersonator is the admin behind "sign in as", nil otherwise.
+	Impersonator *Account
+	// Grants are what the account may do, loaded by Access.
+	Grants *access.Grants
+}
+
+type principalKey struct{}
+
+// From is the request's principal, nil for nobody.
+func From(r *http.Request) *Principal {
+	p, _ := r.Context().Value(principalKey{}).(*Principal)
+	return p
+}
+
+// WithPrincipal puts a principal into a context, for tests of handlers.
+func WithPrincipal(ctx context.Context, p *Principal) context.Context {
+	return context.WithValue(ctx, principalKey{}, p)
+}
+
+// Grants are the request's grants, nil for nobody.
+func Grants(r *http.Request) *access.Grants {
+	if p := From(r); p != nil {
+		return p.Grants
+	}
+	return nil
+}
+
+// Actor is the request's principal as the audit log records it.
+func Actor(r *http.Request) auditlog.Actor {
+	a := auditlog.Actor{IP: kit.ClientIP(r), Via: auditlog.ViaSession}
+	p := From(r)
+	if p == nil {
+		a.Via = auditlog.ViaSystem
+		return a
+	}
+	a.ID, a.Name = p.Account.ID, p.Account.Username
+	if p.Token != nil {
+		a.Via = auditlog.ViaToken
+	}
+	if p.Impersonator != nil {
+		a.ImpersonatorID, a.ImpersonatorName = p.Impersonator.ID, p.Impersonator.Username
+	}
+	return a
+}
+
+// Header names the console sends (web-ui/API-NEEDS.md).
+const (
+	HeaderBackground = "X-NeoPBX-Background"
+	HeaderViewingAs  = "X-NeoPBX-Viewing-As"
+)
+
+// bearer is the request's bearer token, "" for none.
+func bearer(r *http.Request) string {
+	scheme, token, ok := strings.Cut(r.Header.Get("Authorization"), " ")
+	if !ok || !strings.EqualFold(scheme, "bearer") {
+		return ""
+	}
+	return strings.TrimSpace(token)
+}
+
+// Identify is the pipeline's sign-in step: an npt_ bearer token or the
+// session cookie make the principal. A token that does not work is
+// answered 401 at once; a cookie whose session ended is cleared, and the
+// guards answer with why it ended. Activity counts for the idle end
+// unless the request says it is a background read.
+func (s *Service) Identify(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+		if tok := bearer(r); tok != "" && admintoken.LooksLikeToken(tok) {
+			t, err := s.tokens.Verify(ctx, tok, kit.ClientIP(r))
+			if err != nil {
+				if !errors.Is(err, admintoken.ErrInvalid) && !errors.Is(err, admintoken.ErrBadAccount) {
+					logging.Logf("authn", "ERROR: check a token: %v", err)
+					kit.FailCode(w, r, http.StatusServiceUnavailable, kit.T(r, "api_errors.internal", nil), "internal")
+					return
+				}
+				w.Header().Set("WWW-Authenticate", `Bearer realm="NeoPBX", error="invalid_token"`)
+				kit.FailCode(w, r, http.StatusUnauthorized, kit.T(r, "api_errors.token_invalid", nil), "token_invalid")
+				return
+			}
+			a, found, err := GetAccount(ctx, s.db, t.UserID)
+			if err != nil || !found {
+				kit.FailCode(w, r, http.StatusUnauthorized, kit.T(r, "api_errors.token_invalid", nil), "token_invalid")
+				return
+			}
+			p := &Principal{Account: a, Token: &t}
+			s.identify(r, p)
+			next.ServeHTTP(w, r.WithContext(WithPrincipal(ctx, p)))
+			return
+		}
+		cookie := session.FromRequest(r)
+		if cookie == "" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		set, err := s.Settings(ctx)
+		if err != nil {
+			logging.Logf("authn", "ERROR: read the sign-in settings: %v", err)
+			next.ServeHTTP(w, r)
+			return
+		}
+		sess, state, err := s.sessions.Lookup(ctx, cookie, set.Session)
+		if err != nil {
+			logging.Logf("authn", "ERROR: %v", err)
+			next.ServeHTTP(w, r)
+			return
+		}
+		switch state {
+		case session.Idle:
+			kit.SetSessionEnded(r, "session_idle")
+		case session.Expired:
+			kit.SetSessionEnded(r, "session_expired")
+		case session.None:
+			kit.SetSessionEnded(r, "session_signed_out")
+		}
+		if state != session.Active {
+			session.ClearCookie(w, kit.Secure(r))
+			next.ServeHTTP(w, r)
+			return
+		}
+		own, found, err := GetAccount(ctx, s.db, sess.AccountID)
+		if err != nil || !found || own.Status != "active" {
+			kit.SetSessionEnded(r, "session_signed_out")
+			session.ClearCookie(w, kit.Secure(r))
+			_ = s.sessions.Delete(ctx, sess.ID)
+			next.ServeHTTP(w, r)
+			return
+		}
+		p := &Principal{Account: own, Session: &sess}
+		if sess.Impersonating != 0 {
+			target, found, err := GetAccount(ctx, s.db, sess.Impersonating)
+			switch {
+			case err == nil && found && target.Status == "active" && s.now().Before(sess.ImpersonateEnd):
+				admin := own
+				p.Account, p.Impersonator = target, &admin
+			default:
+				_ = s.sessions.StopImpersonation(ctx, sess.ID)
+				sess.Impersonating = 0
+			}
+		}
+		if r.Header.Get(HeaderBackground) != "1" {
+			if err := s.sessions.Touch(ctx, sess); err != nil {
+				logging.Logf("authn", "WARN: record activity: %v", err)
+			}
+		}
+		s.identify(r, p)
+		next.ServeHTTP(w, r.WithContext(WithPrincipal(ctx, p)))
+	})
+}
+
+// identify sets the kit identity of a principal.
+func (s *Service) identify(r *http.Request, p *Principal) {
+	role := p.Account.SystemRole
+	kit.SetIdentity(r, &kit.Identity{
+		UserID: p.Account.ID, Username: p.Account.Username, Role: role,
+		Language: p.Account.Language, Token: p.Token != nil,
+	})
+}
+
+// openPaths stay open whatever the allow list says.
+var openPaths = map[string]bool{"/api/health": true, "/api/openapi.json": true, "/metrics": true}
+
+// enrolPaths are what a session that must enrol a second factor may use.
+var enrolPaths = []string{
+	"/api/console/", "/api/auth/", "/api/me/second-factor", "/api/accessibility", "/console-boot.js",
+}
+
+// Access is the pipeline's step after the CSRF token: the allow list, the
+// grants, and what a principal may not do at all.
+func (s *Service) Access(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+		set, err := s.Settings(ctx)
+		if err != nil {
+			kit.FailCode(w, r, http.StatusServiceUnavailable, kit.T(r, "api_errors.internal", nil), "internal")
+			return
+		}
+		if !openPaths[r.URL.Path] && !allowfrom.Allowed(set.AllowFrom, kit.ClientIP(r)) {
+			kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.address_not_allowed", nil), "address_not_allowed")
+			return
+		}
+		p := From(r)
+		if p == nil {
+			if r.Header.Get(HeaderViewingAs) == "1" && strings.HasPrefix(r.URL.Path, "/api/") {
+				kit.FailCode(w, r, http.StatusUnauthorized, kit.T(r, "api_errors.impersonation_ended", nil), "impersonation_ended")
+				return
+			}
+			next.ServeHTTP(w, r)
+			return
+		}
+		g, err := access.Load(ctx, s.db, p.Account.ID)
+		if err != nil {
+			logging.Logf("authn", "ERROR: load the grants of account %d: %v", p.Account.ID, err)
+			kit.FailCode(w, r, http.StatusServiceUnavailable, kit.T(r, "api_errors.permission_service_unavailable", nil), "permission_service_unavailable")
+			return
+		}
+		if t := p.Token; t != nil {
+			var limit []string
+			if !t.Full {
+				limit = t.Permissions
+			}
+			g.Restrict(limit, t.ReadOnly)
+			if t.ReadOnly && r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
+				kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.token_read_only", nil), "token_read_only")
+				return
+			}
+		}
+		p.Grants = g
+		if r.Header.Get(HeaderViewingAs) == "1" && p.Impersonator == nil && strings.HasPrefix(r.URL.Path, "/api/") {
+			kit.FailCode(w, r, http.StatusConflict, kit.T(r, "api_errors.impersonation_ended", nil), "impersonation_ended")
+			return
+		}
+		if p.Session != nil && p.Session.MustEnrol && p.Impersonator == nil && p.Account.SecondFactor == "" && strings.HasPrefix(r.URL.Path, "/api/") {
+			allowed := false
+			for _, prefix := range enrolPaths {
+				if strings.HasPrefix(r.URL.Path, prefix) {
+					allowed = true
+				}
+			}
+			if !allowed {
+				kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.second_factor_enrolment_required", nil), "second_factor_enrolment_required")
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// Permitted answers the permission guards: the principal holds the
+// permission somewhere, under its token and panel access.
+func (s *Service) Permitted(r *http.Request, permission string) (bool, error) {
+	p := From(r)
+	if p == nil || p.Grants == nil {
+		return false, nil
+	}
+	return p.Grants.Has(permission), nil
+}
+
+// CookieAuth reports whether the session cookie made the request's
+// principal, for the CSRF gate.
+func (s *Service) CookieAuth(r *http.Request) bool {
+	p := From(r)
+	return p != nil && p.Session != nil
+}
+
+// CSRFBinding is the value the CSRF token of the request is bound to: one
+// only the request's session has, "" without a session.
+func (s *Service) CSRFBinding(r *http.Request) string {
+	if p := From(r); p != nil && p.Session != nil {
+		return p.Session.Binding
+	}
+	return ""
+}
+
+// SocketSubject names who opens a socket: socket upgrades skip the
+// pipeline, so it reads the session itself.
+func (s *Service) SocketSubject(r *http.Request) string {
+	cookie := session.FromRequest(r)
+	if cookie == "" {
+		return ""
+	}
+	set, err := s.Settings(r.Context())
+	if err != nil {
+		return ""
+	}
+	sess, state, err := s.sessions.Lookup(r.Context(), cookie, set.Session)
+	if err != nil || state != session.Active {
+		return ""
+	}
+	id := sess.AccountID
+	if sess.Impersonating != 0 && s.now().Before(sess.ImpersonateEnd) {
+		id = sess.Impersonating
+	}
+	return "account:" + itoa(id)
+}
+
+// SessionOnly is a guard for routes that change the signed-in person's own
+// sign-in: no API token, and not while signed in as someone else.
+func (s *Service) SessionOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := From(r)
+		if p == nil {
+			kit.SignInRequired(w, r)
+			return
+		}
+		if p.Token != nil {
+			kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.token_not_allowed", nil), "token_not_allowed")
+			return
+		}
+		if p.Impersonator != nil {
+			kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.not_while_impersonating", nil), "not_while_impersonating")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// StepUpWindow is how long a step-up counts.
+const StepUpWindow = 5 * time.Minute
+
+// RequireStepUp is a guard for sensitive routes: the person proved the
+// password (and second factor) again within StepUpWindow. It includes
+// SessionOnly.
+func (s *Service) RequireStepUp(next http.Handler) http.Handler {
+	return s.SessionOnly(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sess := From(r).Session
+		if sess.StepUpAt.IsZero() || s.now().Sub(sess.StepUpAt) > StepUpWindow {
+			kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.step_up_required", nil), "step_up_required")
+			return
+		}
+		next.ServeHTTP(w, r)
+	}))
+}
+
+// StartSession starts a session for the account and sets its cookie.
+func (s *Service) StartSession(w http.ResponseWriter, r *http.Request, a Account, remember, mustEnrol bool) (session.Session, error) {
+	set, err := s.Settings(r.Context())
+	if err != nil {
+		return session.Session{}, err
+	}
+	token, sess, err := s.sessions.Create(r.Context(), a.ID, remember, mustEnrol, kit.ClientIP(r), r.UserAgent(), set.Session)
+	if err != nil {
+		return session.Session{}, err
+	}
+	session.SetCookie(w, token, sess, kit.Secure(r))
+	now := s.now()
+	_, _ = s.db.Exec(r.Context(), `UPDATE accounts SET last_sign_in_at = ?, last_sign_in_ip = ? WHERE id = ?`,
+		storeTime(now), kit.ClientIP(r), a.ID)
+	return sess, nil
+}
+
+func itoa(n int64) string { return strconvFormat(n) }
+
+// CookieSession reports whether a session cookie made the request's
+// principal.
+func CookieSession(r *http.Request) bool {
+	p := From(r)
+	return p != nil && p.Session != nil
+}
