@@ -102,6 +102,10 @@ case "$cmd" in
         mkdir -p "$dir/data" "$dir/secrets" "$dir/logs" "$dir/mail"
         chmod 700 "$dir" "$dir/secrets" "$dir/mail"
         port="$(free_port)"
+        # Read once: grep -q stops reading early, and with pipefail the
+        # writer's broken pipe would make the test fail at random
+        template="$("$bin/neopbx-server" env template 2>/dev/null || true)"
+        knows() { grep -q "^#\\? *$1=" <<<"$template"; }
         {
             echo "NEOPBX_HOST=127.0.0.1"
             echo "NEOPBX_PORT=$port"
@@ -117,15 +121,15 @@ case "$cmd" in
                 echo "NEOPBX_SESSIONS_PER_ACCOUNT=1000"
             fi
             # No Asterisk next to a test server, once the server knows the setting
-            if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_ASTERISK='; then
+            if knows NEOPBX_ASTERISK; then
                 echo "NEOPBX_ASTERISK=off"
             fi
             # Mails go into a folder the tests read, never to a mail server
-            if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_MAIL_SINK_DIR='; then
+            if knows NEOPBX_MAIL_SINK_DIR; then
                 echo "NEOPBX_MAIL_SINK_DIR=$dir/mail"
             fi
             # Reset links are built only from the console address
-            if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_PUBLIC_URL='; then
+            if knows NEOPBX_PUBLIC_URL; then
                 echo "NEOPBX_PUBLIC_URL=http://127.0.0.1:$port"
             fi
         } >"$dir/env"
