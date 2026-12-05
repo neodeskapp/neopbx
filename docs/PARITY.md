@@ -177,10 +177,10 @@ it names exist and pass.
 | TRK-22 | VoIP gateways | planned | 5 |  |  |
 | TRK-23 | Bridges between two servers | planned | 1 |  |  |
 | TRK-24 | Presence over bridges | planned | 1 |  |  |
-| TRK-25 | Inbound DID routing | planned | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices`<br>`go:TestDIDCallFromTheSimulatorRingsTheExtension` | DIDs to typed destinations in the engine; console page to come. |
+| TRK-25 | Inbound DID routing | planned | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices`<br>`go:TestDIDCallFromTheSimulatorRingsTheExtension`<br>`go:TestATrunkCannotReachTheDIDOfAnotherTrunk` | DIDs to typed destinations in the engine, only through their own trunk; console page to come. |
 | TRK-26 | Inbound rules with hours | planned | 3 |  |  |
 | TRK-27 | Caller ID rules | planned | 1 | `go:TestInboundRulesPickByTheCallersNumber` | Inbound rules by caller pattern per DID; office hours in phase 3. |
-| TRK-28 | Outbound rules | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments`<br>`go:TestDryRunShowsTheRuleTrunkAndCallerID` | Ordered rules on prefix, length, extensions and department, with a dry run. |
+| TRK-28 | Outbound rules | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments`<br>`go:TestDryRunShowsTheRuleTrunkAndCallerID`<br>`go:TestARuleWithoutUsableTrunksPassesToTheNext`<br>`go:TestAnE164NumberMatchesRulesWrittenAsDialled` | Ordered rules on prefix, length, extensions and department, with a dry run; a rule without a usable trunk passes to the next. |
 | TRK-29 | Five routes per rule | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments` | Up to five trunks per rule, strip and prepend. |
 | TRK-30 | Route failover logic | planned | 1 | `go:TestOutboundFailsOverOn503ButNotOn486`<br>`go:TestOutboundFailsOverOn503AndNotOn486` | Failover on 5xx, 408 and no answer, not on busy or refused; skips unregistered trunks. |
 | TRK-31 | Caller ID reformatting | planned | 1 |  |  |
@@ -189,7 +189,7 @@ it names exist and pass.
 | TRK-34 | Hide caller ID per call | planned | 1 | `go:TestAnonymousCallHidesTheCallerID`<br>`go:TestAnonymousCallHidesTheNumberAtTheSimulator` | #31# from the country data, or anonymous per call through the API. |
 | TRK-35 | Number blacklist | planned | 1 | `go:TestBlockedCallerNeverRings`<br>`go:TestBlockedNumberNeverReachesATrunk` | Blocked numbers and patterns, inbound, outbound or both, per server or department. |
 | TRK-36 | Allowed country codes | planned | 1 | `go:TestBlockedRefusedAndBarredNumbersNeverReachATrunk` | Refused ranges (premium rate by default) and national-only barring per extension. |
-| TRK-37 | Emergency numbers | planned | 1 | `go:TestEmergencyCallFromABarredExtensionTakesTheEmergencyRoute`<br>`go:TestEmergencyCallFromABarredDeviceThroughTheEngine` | Emergency calls skip every rule and limit, per-department trunk and caller ID, failsafe from the same data. |
+| TRK-37 | Emergency numbers | planned | 1 | `go:TestEmergencyCallFromABarredExtensionTakesTheEmergencyRoute`<br>`go:TestEmergencyCallFromABarredDeviceThroughTheEngine`<br>`go:TestFailsafeFromTheStorePlacesEmergencyCalls`<br>`go:TestPartRoutesEmergencyCallsWithoutAServerTrunk`<br>`go:TestAnEmergencyCallGoesOutWhileTheStoreHangs`<br>`go:TestACallWithoutDirectoryGoesToTheFailsafe` | Emergency calls skip every rule and limit, per-department trunk and caller ID; the failsafe tries every trunk in the engine's order, also without a server trunk. |
 | TRK-38 | Emergency notifications | planned | 8 |  |  |
 | TRK-39 | E911 geolocation | planned | 1 |  |  |
 | TRK-40 | Outbound calls out of hours | planned | 3 |  |  |
@@ -346,7 +346,7 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| CLI-01 | Web caller | planned | 2 |  |  |
+| CLI-01 | Web caller | planned | 2 | `go:TestWebCredentialsExpireAndAreRenewed` | Store side of the short-lived web device credentials is built; the web caller itself comes with its own part. |
 | CLI-02 | Install the web caller as an app | planned | 2 |  |  |
 | CLI-03 | Login | planned | 2 |  |  |
 | CLI-04 | Team view | planned | 2 |  |  |
