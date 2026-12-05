@@ -91,6 +91,7 @@ var navigation = []navSection{
 		{page: "home", href: "/", icon: "home", core: true, bottom: true},
 		{page: "extensions", href: "/extensions", icon: "person", core: true, bottom: true, permission: "extension.view", panel: "extensions"},
 		{page: "ring-groups", href: "/ring-groups", icon: "group", core: true, permission: "ringgroup.view", panel: "ring_groups"},
+		{page: "paging-groups", href: "/paging-groups", icon: "cell_tower", permission: "ringgroup.view", panel: "ring_groups"},
 		{page: "queues", href: "/queues", icon: "support_agent", core: true, permission: "queue.view", panel: "queues"},
 		{page: "receptionists", href: "/receptionists", icon: "dialpad", group: "routing", permission: "ivr.view", panel: "receptionists"},
 		{page: "call-flows", href: "/call-flows", icon: "account_tree", group: "routing", permission: "callflow.view", panel: "call_flows"},
