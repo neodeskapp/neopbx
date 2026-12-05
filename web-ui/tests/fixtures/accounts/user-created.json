@@ -14,6 +14,8 @@
 			"clock": "",
 			"status": "active",
 			"identity_source": "local",
+			"identity_provider_id": "",
+			"identity_provider_name": "",
 			"system_role": "",
 			"system_role_label": "",
 			"second_factor": "",

@@ -57,6 +57,10 @@
     {
       "name": "pbx",
       "description": "The server's link to Asterisk: its state, applying Asterisk's configuration and restarting Asterisk."
+    },
+    {
+      "name": "identity",
+      "description": "Sign-in through OpenID Connect providers and an LDAP directory, and their settings."
     }
   ],
   "paths": {
@@ -439,7 +443,7 @@
         "operationId": "signOut",
         "tags": ["auth"],
         "summary": "End this session",
-        "description": "Always answers success and clears the cookie.",
+        "description": "Always answers success and clears the cookie. A session that came through a provider that signs out there too names the provider's sign-out address, where the browser goes next.",
         "security": [],
         "responses": {
           "200": {
@@ -448,10 +452,11 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["success"],
+                  "required": ["success", "data"],
                   "additionalProperties": false,
                   "properties": {
-                    "success": { "const": true }
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/SignedOut" }
                   }
                 }
               }
@@ -3480,7 +3485,10 @@
         "summary": "The state of the link to Asterisk",
         "description": "Whether the ARI connection is up and since when, Asterisk's version and start, the applied configuration's revision and whether the files on disk still match it, whether Asterisk needs a restart and why, the last failed apply, and counts of registered devices and active calls. With `NEOPBX_ASTERISK` off only `enabled` is false and the rest is empty. Needs the permission `server.config`.",
         "x-permission": "server.config",
-        "security": [{ "session": [] }, { "apiToken": [] }],
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
         "responses": {
           "200": {
             "description": "The link's state.",
@@ -3507,7 +3515,10 @@
         "summary": "Write Asterisk's configuration now",
         "description": "Builds Asterisk's configuration from the server's data, writes the files that differ from the ones on disk (files changed by hand included; `custom/` is never touched) and reloads the modules that read them. The server does this by itself after every change; this route does it at once, after an apply that runs. Files that Asterisk reads only at its start are written and named in `restart_files`. Needs the permission `server.config`.",
         "x-permission": "server.config",
-        "security": [{ "session": [] }, { "apiToken": [] }],
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
         "responses": {
           "200": {
             "description": "What changed and what reloaded.",
@@ -3554,7 +3565,10 @@
         "summary": "Restart Asterisk",
         "description": "Asks Asterisk over its control socket to restart in place. `idle` restarts once no call is up (Asterisk keeps taking calls until then); `now` restarts at once and ends every call. Changes to the transports, `asterisk.conf` and `modules.conf` take effect only after a restart; the server never restarts Asterisk by itself. Needs the permission `server.config`.",
         "x-permission": "server.config",
-        "security": [{ "session": [] }, { "apiToken": [] }],
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -3602,6 +3616,801 @@
             "description": "No Asterisk listens on the control socket (`asterisk_not_running`).",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
           }
+        }
+      }
+    },
+    "/api/auth/sign-in-options": {
+      "get": {
+        "operationId": "getSignInOptions",
+        "tags": ["identity"],
+        "summary": "What the sign-in page offers besides the password",
+        "description": "The enabled OpenID Connect providers and whether the directory signs people in. No sign-in needed.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/SignInOptions" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/oidc/{id}/start": {
+      "get": {
+        "operationId": "startProviderSignIn",
+        "tags": ["identity"],
+        "summary": "Start a sign-in through a provider",
+        "description": "Sends the browser to the provider with state, nonce and, by default, a PKCE challenge, and keeps the state in an HttpOnly cookie. A provider that is off or cannot be reached sends the browser to /login?error=provider_unavailable.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The provider's id."
+          },
+          {
+            "name": "return_to",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "A path of this server to open after the sign-in."
+          },
+          {
+            "name": "remember",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "1 for a remembered session."
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "A redirect: to the provider, or back to the console.",
+            "headers": {
+              "Location": {
+                "schema": { "type": "string" },
+                "description": "Where the browser goes next."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/oidc/callback": {
+      "get": {
+        "operationId": "finishProviderSignIn",
+        "tags": ["identity"],
+        "summary": "The provider's answer",
+        "description": "Works once, and only in the browser whose cookie holds the state. Checks the ID token (signature by the provider's keys, issuer, audience, expiry, nonce) and the userinfo answer, finds, links or makes the account and starts a session. A refusal sends the browser to /login?error=<code>: sign_in_ended, provider_unavailable, provider_refused, no_account, account_disabled, account_signs_in_otherwise or external_name_invalid. A step-up comes back to its path with step_up=done or step_up=failed.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "A redirect: to the provider, or back to the console.",
+            "headers": {
+              "Location": {
+                "schema": { "type": "string" },
+                "description": "Where the browser goes next."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/oidc/step-up": {
+      "get": {
+        "operationId": "startProviderStepUp",
+        "tags": ["identity"],
+        "summary": "Prove the sign-in again through the provider",
+        "description": "For an account that signs in through a provider: sends the browser to the provider with prompt=login and max_age=0. The callback sets the session's step-up when the same person signed in within the last five minutes.",
+        "security": [
+          { "session": [] }
+        ],
+        "parameters": [
+          {
+            "name": "return_to",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "A path of this server to come back to."
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "A redirect: to the provider, or back to the console.",
+            "headers": {
+              "Location": {
+                "schema": { "type": "string" },
+                "description": "Where the browser goes next."
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "503": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/settings/oidc/providers": {
+      "get": {
+        "operationId": "listOIDCProviders",
+        "tags": ["identity"],
+        "summary": "The OpenID Connect providers",
+        "description": "In sign-in button order. Client secrets are never answered.",
+        "x-permission": "integration.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/OIDCProviderPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "post": {
+        "operationId": "createOIDCProvider",
+        "tags": ["identity"],
+        "summary": "Add an OpenID Connect provider",
+        "description": "A browser session needs a step-up; an API token with the permission does not. name, issuer_url and client_id are required. Rules that give a system role need the owner (403 `only_owner_assigns`).",
+        "x-permission": "integration.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "issuer_url", "client_id"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string", "description": "The text of the sign-in button, 1 to 80 characters." },
+                  "enabled": { "type": "boolean" },
+                  "position": { "type": "integer", "description": "Order of the sign-in buttons, lowest first." },
+                  "issuer_url": {
+                    "type": "string",
+                    "description": "The issuer; discovery reads <issuer>/.well-known/openid-configuration. https, or http when private networks are allowed."
+                  },
+                  "client_id": { "type": "string" },
+                  "scopes": { "type": "string", "description": "Separated by spaces; openid is always sent." },
+                  "use_pkce": { "type": "boolean", "description": "PKCE with S256. On by default." },
+                  "authorization_url": {
+                    "type": "string",
+                    "description": "Typed endpoints win over discovery; \"\" to use discovery."
+                  },
+                  "token_url": { "type": "string" },
+                  "userinfo_url": { "type": "string" },
+                  "jwks_url": { "type": "string" },
+                  "end_session_url": { "type": "string" },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Private addresses and networks the server may reach the provider in. Empty: public addresses only."
+                  },
+                  "claim_username": { "type": "string" },
+                  "claim_email": { "type": "string" },
+                  "claim_name": { "type": "string" },
+                  "claim_groups": { "type": "string" },
+                  "auto_provision": {
+                    "type": "boolean",
+                    "description": "Make an account at the first sign-in of a person without one."
+                  },
+                  "link_by_email": {
+                    "type": "boolean",
+                    "description": "Link the one local account (without a system role) whose e-mail address is the person's verified one."
+                  },
+                  "default_department_id": { "type": "string" },
+                  "default_role": {
+                    "type": "string",
+                    "description": "A department role, for people no group map rule matches."
+                  },
+                  "group_map": {
+                    "type": "array",
+                    "items": { "$ref": "#/components/schemas/GroupRule" }
+                  },
+                  "sign_out_at_provider": {
+                    "type": "boolean",
+                    "description": "After the console's sign-out, the browser goes to the provider's sign-out."
+                  },
+                  "client_secret": {
+                    "type": "string",
+                    "description": "Write-only. Left out keeps the stored secret, \"\" removes it."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/OIDCProvider" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/settings/oidc/discover": {
+      "post": {
+        "operationId": "discoverOIDCProvider",
+        "tags": ["identity"],
+        "summary": "Test a provider's discovery",
+        "description": "Reads the discovery document and the key set of an issuer, saved or not, through the same guard as a sign-in. Nothing is saved. 502 `target_not_allowed`, `target_tls_failed` or `discovery_failed`, 504 `target_timeout`.",
+        "x-permission": "integration.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["issuer_url"],
+                "additionalProperties": false,
+                "properties": {
+                  "issuer_url": {
+                    "type": "string",
+                    "description": "The issuer; discovery reads <issuer>/.well-known/openid-configuration. https, or http when private networks are allowed."
+                  },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Private addresses and networks the server may reach the provider in. Empty: public addresses only."
+                  },
+                  "authorization_url": {
+                    "type": "string",
+                    "description": "Typed endpoints win over discovery; \"\" to use discovery."
+                  },
+                  "token_url": { "type": "string" },
+                  "userinfo_url": { "type": "string" },
+                  "jwks_url": { "type": "string" },
+                  "end_session_url": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/OIDCDiscovery" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "502": { "$ref": "#/components/responses/Error" },
+          "504": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/settings/oidc/providers/{id}": {
+      "get": {
+        "operationId": "getOIDCProvider",
+        "tags": ["identity"],
+        "summary": "One OpenID Connect provider",
+        "description": "",
+        "x-permission": "integration.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The provider's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/OIDCProvider" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "patch": {
+        "operationId": "updateOIDCProvider",
+        "tags": ["identity"],
+        "summary": "Change an OpenID Connect provider",
+        "description": "A browser session needs a step-up; an API token with the permission does not. Only the members sent change. Rules that give a system role change only with the owner (403 `only_owner_assigns`).",
+        "x-permission": "integration.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The provider's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string", "description": "The text of the sign-in button, 1 to 80 characters." },
+                  "enabled": { "type": "boolean" },
+                  "position": { "type": "integer", "description": "Order of the sign-in buttons, lowest first." },
+                  "issuer_url": {
+                    "type": "string",
+                    "description": "The issuer; discovery reads <issuer>/.well-known/openid-configuration. https, or http when private networks are allowed."
+                  },
+                  "client_id": { "type": "string" },
+                  "scopes": { "type": "string", "description": "Separated by spaces; openid is always sent." },
+                  "use_pkce": { "type": "boolean", "description": "PKCE with S256. On by default." },
+                  "authorization_url": {
+                    "type": "string",
+                    "description": "Typed endpoints win over discovery; \"\" to use discovery."
+                  },
+                  "token_url": { "type": "string" },
+                  "userinfo_url": { "type": "string" },
+                  "jwks_url": { "type": "string" },
+                  "end_session_url": { "type": "string" },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Private addresses and networks the server may reach the provider in. Empty: public addresses only."
+                  },
+                  "claim_username": { "type": "string" },
+                  "claim_email": { "type": "string" },
+                  "claim_name": { "type": "string" },
+                  "claim_groups": { "type": "string" },
+                  "auto_provision": {
+                    "type": "boolean",
+                    "description": "Make an account at the first sign-in of a person without one."
+                  },
+                  "link_by_email": {
+                    "type": "boolean",
+                    "description": "Link the one local account (without a system role) whose e-mail address is the person's verified one."
+                  },
+                  "default_department_id": { "type": "string" },
+                  "default_role": {
+                    "type": "string",
+                    "description": "A department role, for people no group map rule matches."
+                  },
+                  "group_map": {
+                    "type": "array",
+                    "items": { "$ref": "#/components/schemas/GroupRule" }
+                  },
+                  "sign_out_at_provider": {
+                    "type": "boolean",
+                    "description": "After the console's sign-out, the browser goes to the provider's sign-out."
+                  },
+                  "client_secret": {
+                    "type": "string",
+                    "description": "Write-only. Left out keeps the stored secret, \"\" removes it."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/OIDCProvider" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteOIDCProvider",
+        "tags": ["identity"],
+        "summary": "Remove an OpenID Connect provider",
+        "description": "A browser session needs a step-up; an API token with the permission does not. A provider accounts sign in through is refused (409 `provider_in_use`).",
+        "x-permission": "integration.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The provider's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/settings/ldap": {
+      "get": {
+        "operationId": "getLDAPSettings",
+        "tags": ["identity"],
+        "summary": "The directory's settings",
+        "description": "The bind password is never answered.",
+        "x-permission": "integration.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/LDAPSettings" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "patch": {
+        "operationId": "saveLDAPSettings",
+        "tags": ["identity"],
+        "summary": "Change the directory's settings",
+        "description": "A browser session needs a step-up; an API token with the permission does not. Only the members sent change. An enabled directory needs a host and a base DN or a direct bind DN. Rules that give a system role change only with the owner.",
+        "x-permission": "integration.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": { "type": "boolean" },
+                  "host": { "type": "string", "description": "Host name or address of the directory." },
+                  "port": {
+                    "type": "integer",
+                    "description": "389 for none and StartTLS, 636 for LDAPS by default."
+                  },
+                  "security": {
+                    "enum": ["none", "starttls", "ldaps"],
+                    "description": "StartTLS by default. none sends passwords unencrypted."
+                  },
+                  "skip_verify": { "type": "boolean", "description": "Turns certificate verification off. Off by default." },
+                  "ca_certificate": {
+                    "type": "string",
+                    "description": "PEM certificate of an authority the directory's certificate may chain to, besides the system's."
+                  },
+                  "bind_dn": { "type": "string", "description": "The service account; \"\" for an anonymous search." },
+                  "base_dn": { "type": "string" },
+                  "user_filter": {
+                    "type": "string",
+                    "description": "Finds a person; {username} stands for the typed name."
+                  },
+                  "direct_bind_dn": {
+                    "type": "string",
+                    "description": "When set, bound directly with {username} in it, without a search."
+                  },
+                  "attr_username": { "type": "string" },
+                  "attr_email": { "type": "string" },
+                  "attr_name": { "type": "string" },
+                  "group_base_dn": { "type": "string" },
+                  "group_filter": {
+                    "type": "string",
+                    "description": "Finds a person's groups when the entry has no memberOf; {dn} and {username} stand for the person."
+                  },
+                  "attr_group_name": { "type": "string" },
+                  "timeout_seconds": { "type": "integer", "description": "1 to 60." },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Private addresses and networks the server may reach the directory in. Empty: public addresses only."
+                  },
+                  "auto_create": {
+                    "type": "boolean",
+                    "description": "Make an account at the first sign-in of a person the directory knows."
+                  },
+                  "default_department_id": { "type": "string" },
+                  "default_role": { "type": "string" },
+                  "group_map": {
+                    "type": "array",
+                    "items": { "$ref": "#/components/schemas/GroupRule" }
+                  },
+                  "bind_password": {
+                    "type": "string",
+                    "description": "Write-only. Left out keeps the stored password, \"\" removes it."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/LDAPSettings" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/settings/ldap/test": {
+      "post": {
+        "operationId": "testLDAPSettings",
+        "tags": ["identity"],
+        "summary": "Test the directory",
+        "description": "Connects with the settings sent over the saved ones, binds the service account and, with a username, finds that person and their groups. Nothing is saved. 502 `target_not_allowed`, `target_tls_failed`, `directory_bind_failed` or `directory_unreachable`, 504 `target_timeout`.",
+        "x-permission": "integration.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": { "type": "boolean" },
+                  "host": { "type": "string", "description": "Host name or address of the directory." },
+                  "port": {
+                    "type": "integer",
+                    "description": "389 for none and StartTLS, 636 for LDAPS by default."
+                  },
+                  "security": {
+                    "enum": ["none", "starttls", "ldaps"],
+                    "description": "StartTLS by default. none sends passwords unencrypted."
+                  },
+                  "skip_verify": { "type": "boolean", "description": "Turns certificate verification off. Off by default." },
+                  "ca_certificate": {
+                    "type": "string",
+                    "description": "PEM certificate of an authority the directory's certificate may chain to, besides the system's."
+                  },
+                  "bind_dn": { "type": "string", "description": "The service account; \"\" for an anonymous search." },
+                  "base_dn": { "type": "string" },
+                  "user_filter": {
+                    "type": "string",
+                    "description": "Finds a person; {username} stands for the typed name."
+                  },
+                  "direct_bind_dn": {
+                    "type": "string",
+                    "description": "When set, bound directly with {username} in it, without a search."
+                  },
+                  "attr_username": { "type": "string" },
+                  "attr_email": { "type": "string" },
+                  "attr_name": { "type": "string" },
+                  "group_base_dn": { "type": "string" },
+                  "group_filter": {
+                    "type": "string",
+                    "description": "Finds a person's groups when the entry has no memberOf; {dn} and {username} stand for the person."
+                  },
+                  "attr_group_name": { "type": "string" },
+                  "timeout_seconds": { "type": "integer", "description": "1 to 60." },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Private addresses and networks the server may reach the directory in. Empty: public addresses only."
+                  },
+                  "auto_create": {
+                    "type": "boolean",
+                    "description": "Make an account at the first sign-in of a person the directory knows."
+                  },
+                  "default_department_id": { "type": "string" },
+                  "default_role": { "type": "string" },
+                  "group_map": {
+                    "type": "array",
+                    "items": { "$ref": "#/components/schemas/GroupRule" }
+                  },
+                  "bind_password": {
+                    "type": "string",
+                    "description": "Write-only. Left out keeps the stored password, \"\" removes it."
+                  },
+                  "username": {
+                    "type": "string",
+                    "description": "A person to look for, without a password. Empty: connect and bind only."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/LDAPTest" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "502": { "$ref": "#/components/responses/Error" },
+          "504": { "$ref": "#/components/responses/Error" }
         }
       }
     }
@@ -3731,6 +4540,8 @@
           "clock",
           "status",
           "identity_source",
+          "identity_provider_id",
+          "identity_provider_name",
           "system_role",
           "system_role_label",
           "second_factor",
@@ -3755,7 +4566,9 @@
           "formats": { "type": "string" },
           "clock": { "enum": ["", "12h", "24h"] },
           "status": { "enum": ["active", "disabled"] },
-          "identity_source": { "type": "string" },
+          "identity_source": { "enum": ["local", "ldap", "oidc"], "description": "local signs in with a password here, ldap with the directory's password, oidc through a provider." },
+          "identity_provider_id": { "type": "string", "description": "The provider of an oidc account, \"\" otherwise." },
+          "identity_provider_name": { "type": "string", "description": "That provider's name, \"\" otherwise." },
           "system_role": { "type": "string" },
           "system_role_label": { "type": "string" },
           "second_factor": { "enum": ["", "totp"] },
@@ -4991,6 +5804,224 @@
         "additionalProperties": false,
         "required": ["when", "requested_at"],
         "properties": { "when": { "enum": ["idle", "now"] }, "requested_at": { "type": "string", "format": "date-time" } }
+      },
+      "GroupRule": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["group", "role", "department_id"],
+        "properties": {
+          "group": {
+            "type": "string",
+            "description": "The group as the provider or the directory names it: a name, or for a directory a DN or CN."
+          },
+          "role": { "type": "string", "description": "A role key. A system role needs the owner and no department." },
+          "department_id": { "type": "string", "description": "The department of a department role, \"\" for a system role." }
+        }
+      },
+      "SignInOptions": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["providers", "directory"],
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "name"],
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" }
+              }
+            },
+            "description": "Enabled providers in button order."
+          },
+          "directory": { "type": "boolean", "description": "Whether people sign in with their directory password." }
+        }
+      },
+      "SignedOut": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["provider_sign_out_url"],
+        "properties": {
+          "provider_sign_out_url": {
+            "type": "string",
+            "description": "The provider's sign-out address for a session that came through a provider that signs out there too, else \"\"."
+          }
+        }
+      },
+      "OIDCProvider": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "enabled", "position", "issuer_url", "client_id", "scopes", "use_pkce", "authorization_url", "token_url", "userinfo_url", "jwks_url", "end_session_url", "allowed_networks", "claim_username", "claim_email", "claim_name", "claim_groups", "auto_provision", "link_by_email", "default_department_id", "default_role", "group_map", "sign_out_at_provider", "client_secret_set", "linked_accounts", "redirect_url", "created_at", "updated_at"],
+        "properties": {
+          "id": { "type": "string", "description": "An id: digits as text." },
+          "name": { "type": "string", "description": "The text of the sign-in button, 1 to 80 characters." },
+          "enabled": { "type": "boolean" },
+          "position": { "type": "integer", "description": "Order of the sign-in buttons, lowest first." },
+          "issuer_url": {
+            "type": "string",
+            "description": "The issuer; discovery reads <issuer>/.well-known/openid-configuration. https, or http when private networks are allowed."
+          },
+          "client_id": { "type": "string" },
+          "scopes": { "type": "string", "description": "Separated by spaces; openid is always sent." },
+          "use_pkce": { "type": "boolean", "description": "PKCE with S256. On by default." },
+          "authorization_url": { "type": "string", "description": "Typed endpoints win over discovery; \"\" to use discovery." },
+          "token_url": { "type": "string" },
+          "userinfo_url": { "type": "string" },
+          "jwks_url": { "type": "string" },
+          "end_session_url": { "type": "string" },
+          "allowed_networks": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Private addresses and networks the server may reach the provider in. Empty: public addresses only."
+          },
+          "claim_username": { "type": "string" },
+          "claim_email": { "type": "string" },
+          "claim_name": { "type": "string" },
+          "claim_groups": { "type": "string" },
+          "auto_provision": {
+            "type": "boolean",
+            "description": "Make an account at the first sign-in of a person without one."
+          },
+          "link_by_email": {
+            "type": "boolean",
+            "description": "Link the one local account (without a system role) whose e-mail address is the person's verified one."
+          },
+          "default_department_id": { "type": "string" },
+          "default_role": { "type": "string", "description": "A department role, for people no group map rule matches." },
+          "group_map": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/GroupRule" }
+          },
+          "sign_out_at_provider": {
+            "type": "boolean",
+            "description": "After the console's sign-out, the browser goes to the provider's sign-out."
+          },
+          "client_secret_set": {
+            "type": "boolean",
+            "description": "Whether a client secret is stored. The secret itself is never answered."
+          },
+          "linked_accounts": { "type": "integer", "description": "Accounts that sign in through the provider." },
+          "redirect_url": {
+            "type": "string",
+            "description": "The callback to register at the provider, on the host of this request."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "OIDCProviderPage": {
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/OIDCProvider" }
+          },
+          "total": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "offset": { "type": "integer" }
+        }
+      },
+      "OIDCDiscovery": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["issuer", "authorization_endpoint", "token_endpoint", "userinfo_endpoint", "jwks_uri", "end_session_endpoint", "signing_keys"],
+        "properties": {
+          "issuer": { "type": "string" },
+          "authorization_endpoint": { "type": "string" },
+          "token_endpoint": { "type": "string" },
+          "userinfo_endpoint": { "type": "string" },
+          "jwks_uri": { "type": "string" },
+          "end_session_endpoint": { "type": "string" },
+          "signing_keys": { "type": "integer", "description": "Public signing keys in the provider's key set." }
+        }
+      },
+      "LDAPSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["enabled", "host", "port", "security", "skip_verify", "ca_certificate", "bind_dn", "base_dn", "user_filter", "direct_bind_dn", "attr_username", "attr_email", "attr_name", "group_base_dn", "group_filter", "attr_group_name", "timeout_seconds", "allowed_networks", "auto_create", "default_department_id", "default_role", "group_map", "bind_password_set", "linked_accounts"],
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "host": { "type": "string", "description": "Host name or address of the directory." },
+          "port": { "type": "integer", "description": "389 for none and StartTLS, 636 for LDAPS by default." },
+          "security": {
+            "enum": ["none", "starttls", "ldaps"],
+            "description": "StartTLS by default. none sends passwords unencrypted."
+          },
+          "skip_verify": { "type": "boolean", "description": "Turns certificate verification off. Off by default." },
+          "ca_certificate": {
+            "type": "string",
+            "description": "PEM certificate of an authority the directory's certificate may chain to, besides the system's."
+          },
+          "bind_dn": { "type": "string", "description": "The service account; \"\" for an anonymous search." },
+          "base_dn": { "type": "string" },
+          "user_filter": { "type": "string", "description": "Finds a person; {username} stands for the typed name." },
+          "direct_bind_dn": {
+            "type": "string",
+            "description": "When set, bound directly with {username} in it, without a search."
+          },
+          "attr_username": { "type": "string" },
+          "attr_email": { "type": "string" },
+          "attr_name": { "type": "string" },
+          "group_base_dn": { "type": "string" },
+          "group_filter": {
+            "type": "string",
+            "description": "Finds a person's groups when the entry has no memberOf; {dn} and {username} stand for the person."
+          },
+          "attr_group_name": { "type": "string" },
+          "timeout_seconds": { "type": "integer", "description": "1 to 60." },
+          "allowed_networks": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Private addresses and networks the server may reach the directory in. Empty: public addresses only."
+          },
+          "auto_create": {
+            "type": "boolean",
+            "description": "Make an account at the first sign-in of a person the directory knows."
+          },
+          "default_department_id": { "type": "string" },
+          "default_role": { "type": "string" },
+          "group_map": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/GroupRule" }
+          },
+          "bind_password_set": {
+            "type": "boolean",
+            "description": "Whether a bind password is stored. The password itself is never answered."
+          },
+          "linked_accounts": { "type": "integer", "description": "Accounts that sign in through the directory." }
+        }
+      },
+      "LDAPTest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["found", "username", "display_name", "email", "dn", "groups"],
+        "properties": {
+          "found": {
+            "type": "boolean",
+            "description": "Whether the person asked for was found; false when none was asked for."
+          },
+          "username": { "type": "string" },
+          "display_name": { "type": "string" },
+          "email": { "type": "string" },
+          "dn": { "type": "string" },
+          "groups": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The person's groups: names from the group search, else DNs."
+          }
+        }
       }
     }
   }

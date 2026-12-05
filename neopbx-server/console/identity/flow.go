@@ -1,0 +1,308 @@
+package identity
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/auth/oidc"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/ssrfguard"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// The purposes of a sign-in through a provider.
+const (
+	PurposeSignIn = "sign_in"
+	PurposeStepUp = "step_up"
+)
+
+// SignInLifetime is how long a sign-in waits for the provider's answer.
+const SignInLifetime = 10 * time.Minute
+
+// StepUpMaxAge is how recent the provider's sign-in must be for a
+// step-up.
+const StepUpMaxAge = 5 * time.Minute
+
+// The refusals of a sign-in through a provider. Each is a code of the
+// sign-in page (/login?error=<code>).
+var (
+	ErrProviderOff  = errors.New("provider_unavailable")
+	ErrSignInEnded  = errors.New("sign_in_ended")
+	ErrRefused      = errors.New("provider_refused")
+	ErrUnusableName = errors.New("external_name_invalid")
+	ErrNotYours     = errors.New("step_up_other_account")
+)
+
+// HTTPClient is the client for a provider: through ssrfguard with its
+// allowed networks.
+func HTTPClient(networks []string) *http.Client {
+	nets, _ := ssrfguard.ParseNetworks(networks)
+	return ssrfguard.Policy{Allowed: nets}.HTTPClient(10 * time.Second)
+}
+
+// OIDCConfig is the client's configuration of a provider, with the
+// secret opened.
+func (s *Service) OIDCConfig(p Provider) (oidc.Config, error) {
+	secret := ""
+	if p.SealedSecret != "" {
+		var err error
+		if secret, err = s.sealer.Open(p.SealedSecret); err != nil {
+			return oidc.Config{}, err
+		}
+	}
+	return oidc.Config{
+		Issuer: p.IssuerURL, ClientID: p.ClientID, ClientSecret: secret, Scopes: strings.Fields(p.Scopes),
+		AuthorizationURL: p.AuthorizationURL, TokenURL: p.TokenURL, UserinfoURL: p.UserinfoURL,
+		JWKSURL: p.JWKSURL, EndSessionURL: p.EndSessionURL,
+	}, nil
+}
+
+// Client is the provider's client, from discovery kept for clientLife.
+func (s *Service) Client(ctx context.Context, p Provider) (*oidc.Client, error) {
+	updated := p.UpdatedAt.Format(time.RFC3339Nano)
+	s.mu.Lock()
+	c, ok := s.clients[p.ID]
+	s.mu.Unlock()
+	if ok && c.updated == updated && s.now().Sub(c.at) < clientLife {
+		return c.client, nil
+	}
+	cfg, err := s.OIDCConfig(p)
+	if err != nil {
+		return nil, err
+	}
+	client, err := oidc.New(ctx, cfg, HTTPClient(p.AllowedNetworks), s.now)
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	s.clients[p.ID] = cachedClient{updated: updated, client: client, at: s.now()}
+	s.mu.Unlock()
+	return client, nil
+}
+
+// StartRequest is the start of a sign-in.
+type StartRequest struct {
+	ProviderID int64
+	Purpose    string
+	// SessionID is the session a step-up is for.
+	SessionID   int64
+	ReturnTo    string
+	RedirectURL string
+	Remember    bool
+}
+
+// Start stores a sign-in and answers where the browser goes and the
+// state its cookie keeps.
+func (s *Service) Start(ctx context.Context, r StartRequest) (authURL, state string, err error) {
+	p, found, err := GetProvider(ctx, s.db, r.ProviderID)
+	if err != nil {
+		return "", "", err
+	}
+	if !found || !p.Enabled {
+		return "", "", ErrProviderOff
+	}
+	client, err := s.Client(ctx, p)
+	if err != nil {
+		s.log("provider %d: %v", p.ID, err)
+		return "", "", ErrProviderOff
+	}
+	state, nonce := oidc.RandomText(32), oidc.RandomText(32)
+	verifier := ""
+	if p.UsePKCE {
+		verifier = oidc.RandomText(48)
+	}
+	now := s.now()
+	var session any
+	if r.SessionID > 0 {
+		session = r.SessionID
+	}
+	sealedVerifier := ""
+	if verifier != "" {
+		if sealedVerifier, err = s.sealer.Seal(verifier); err != nil {
+			return "", "", err
+		}
+	}
+	if _, err := s.db.Exec(ctx, `INSERT INTO oidc_sign_ins (state_hash, provider_id, nonce, verifier, purpose, session_id, return_to,
+		redirect_uri, remember, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		auth.HashToken(state), p.ID, nonce, sealedVerifier, r.Purpose, session, r.ReturnTo, r.RedirectURL, flag(r.Remember),
+		store.TimeValue(now), store.TimeValue(now.Add(SignInLifetime))); err != nil {
+		return "", "", err
+	}
+	req := oidc.AuthRequest{RedirectURL: r.RedirectURL, State: state, Nonce: nonce, Verifier: verifier}
+	if r.Purpose == PurposeStepUp {
+		req.MaxAge, req.Prompt = time.Nanosecond, "login"
+	}
+	return client.AuthURL(req), state, nil
+}
+
+// Finished is a sign-in the provider sent back.
+type Finished struct {
+	Purpose   string
+	SessionID int64
+	ReturnTo  string
+	Remember  bool
+	Provider  Provider
+	Account   authn.Account
+	Outcome   Outcome
+}
+
+// pending is a stored sign-in.
+type pending struct {
+	providerID                                   int64
+	nonce, verifier, purpose, returnTo, redirect string
+	sessionID                                    sql.NullInt64
+	remember                                     int
+	expires                                      httpx.Time
+}
+
+// take reads and removes the sign-in of a state: of two callbacks with
+// one state, one gets it.
+func (s *Service) take(ctx context.Context, state string) (pending, error) {
+	var p pending
+	hash := auth.HashToken(state)
+	err := s.db.QueryRow(ctx, `SELECT provider_id, nonce, verifier, purpose, session_id, return_to, redirect_uri, remember, expires_at
+		FROM oidc_sign_ins WHERE state_hash = ?`, hash).Scan(&p.providerID, &p.nonce, &p.verifier, &p.purpose, &p.sessionID,
+		&p.returnTo, &p.redirect, &p.remember, &p.expires)
+	if errors.Is(err, sql.ErrNoRows) {
+		return p, ErrSignInEnded
+	}
+	if err != nil {
+		return p, err
+	}
+	res, err := s.db.Exec(ctx, `DELETE FROM oidc_sign_ins WHERE state_hash = ?`, hash)
+	if err != nil {
+		return p, err
+	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		return p, ErrSignInEnded
+	}
+	if !s.now().Before(p.expires.Time) {
+		return p, ErrSignInEnded
+	}
+	if p.verifier != "" {
+		if p.verifier, err = s.sealer.Open(p.verifier); err != nil {
+			return p, err
+		}
+	}
+	return p, nil
+}
+
+// Drop removes the sign-in of a state, after the provider said no.
+func (s *Service) Drop(ctx context.Context, state string) {
+	_, _ = s.db.Exec(ctx, `DELETE FROM oidc_sign_ins WHERE state_hash = ?`, auth.HashToken(state))
+}
+
+// Finish takes the provider's answer of a sign-in: the state the browser
+// came back with, and the code. For a sign-in it finds, links or makes the
+// account; for a step-up it checks the person is the session's account.
+func (s *Service) Finish(ctx context.Context, state, code, ip string) (Finished, error) {
+	st, err := s.take(ctx, state)
+	if err != nil {
+		return Finished{}, err
+	}
+	f := Finished{Purpose: st.purpose, SessionID: st.sessionID.Int64, ReturnTo: st.returnTo, Remember: st.remember == 1}
+	p, found, err := GetProvider(ctx, s.db, st.providerID)
+	if err != nil {
+		return f, err
+	}
+	if !found || !p.Enabled {
+		return f, ErrProviderOff
+	}
+	f.Provider = p
+	client, err := s.Client(ctx, p)
+	if err != nil {
+		s.log("provider %d: %v", p.ID, err)
+		return f, ErrProviderOff
+	}
+	x := oidc.ExchangeRequest{Code: code, Verifier: st.verifier, Nonce: st.nonce, RedirectURL: st.redirect}
+	if st.purpose == PurposeStepUp {
+		x.MaxAge = StepUpMaxAge
+	}
+	id, err := client.Exchange(ctx, x)
+	if err != nil {
+		s.log("provider %d: %v", p.ID, err)
+		if errors.Is(err, oidc.ErrToken) {
+			return f, fmt.Errorf("%w: %w", ErrRefused, err)
+		}
+		return f, ErrProviderOff
+	}
+	person, err := personOf(p, id)
+	if err != nil {
+		return f, err
+	}
+	if st.purpose == PurposeStepUp {
+		a, ok, err := findExternal(ctx, s.db, person)
+		if err != nil {
+			return f, err
+		}
+		var owner int64
+		if err := s.db.QueryRow(ctx, `SELECT account_id FROM sessions WHERE id = ?`, f.SessionID).Scan(&owner); err != nil || !ok || owner != a.ID {
+			return f, ErrNotYours
+		}
+		f.Account = a
+		return f, nil
+	}
+	err = s.db.InTx(ctx, func(tx *store.Tx) error {
+		var err error
+		f.Account, f.Outcome, err = Account(ctx, tx, person,
+			Rules{Create: p.AutoProvision, LinkByEmail: p.LinkByEmail, Mapping: p.Mapping},
+			auditlog.Actor{Via: auditlog.ViaSession, IP: ip}, s.now())
+		return err
+	})
+	return f, err
+}
+
+// personOf reads a person from the provider's claims.
+func personOf(p Provider, id oidc.Identity) (Person, error) {
+	c := id.Claims
+	email := oidc.Text(c, p.ClaimEmail)
+	verified := oidc.EmailVerified(c)
+	name := strings.ToLower(strings.TrimSpace(oidc.Text(c, p.ClaimUsername)))
+	if name == "" && verified {
+		if at := strings.Index(email, "@"); at > 0 {
+			name = strings.ToLower(email[:at])
+		}
+	}
+	if name == "" {
+		name = strings.ToLower(id.Subject)
+	}
+	if len(name) > 64 || name == "" {
+		return Person{}, ErrUnusableName
+	}
+	groups := oidc.Texts(c, p.ClaimGroups)
+	return Person{
+		Source: authn.SourceOIDC, ProviderID: p.ID, ExternalID: id.Subject, Username: name,
+		Email: email, EmailVerified: verified, DisplayName: oidc.Text(c, p.ClaimName),
+		Matches: func(group string) bool {
+			for _, g := range groups {
+				if strings.EqualFold(strings.TrimSpace(g), strings.TrimSpace(group)) {
+					return true
+				}
+			}
+			return false
+		},
+	}, nil
+}
+
+// SignOutURL is the provider's sign-out address for a session that was
+// signed in through it, "" when there is none or the provider does not
+// sign out there.
+func (s *Service) SignOutURL(ctx context.Context, providerID int64, returnTo string) string {
+	p, found, err := GetProvider(ctx, s.db, providerID)
+	if err != nil || !found || !p.Enabled || !p.SignOutAtProvider {
+		return ""
+	}
+	client, err := s.Client(ctx, p)
+	if err != nil {
+		return ""
+	}
+	return client.EndSessionURL(returnTo)
+}

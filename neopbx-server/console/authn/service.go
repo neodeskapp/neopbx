@@ -27,6 +27,7 @@ package authn
 
 import (
 	"context"
+	"net/http"
 	"net/netip"
 	"strconv"
 	"sync"
@@ -61,6 +62,12 @@ type Service struct {
 	tokens   *admintoken.Store
 	sealer   *auth.Sealer
 	factors  map[string]Factor
+	// directory checks the passwords of directory accounts, nil when no
+	// directory is plugged in
+	directory Directory
+	// providerSignOut names a provider's sign-out address, nil without
+	// providers
+	providerSignOut func(r *http.Request, sessionID int64) string
 
 	mu       sync.Mutex
 	cached   Settings

@@ -17,8 +17,16 @@
       "summary": "Departments and their members, with each member's role."
     },
     {
+      "name": "ldap",
+      "summary": "Sign-in with the password of an LDAP directory or Active Directory: its settings and a connection test."
+    },
+    {
       "name": "notifications",
       "summary": "The notifications of the account the token acts as."
+    },
+    {
+      "name": "oidc",
+      "summary": "Sign-in through OpenID Connect identity providers: the providers and their settings."
     },
     {
       "name": "panel-access",
@@ -1038,6 +1046,822 @@
         }
       ],
       "examples": ["neopbx users avatar 15 --output anna.webp"]
+    },
+    {
+      "name": "oidc options",
+      "summary": "Show what the sign-in page offers: the enabled providers and whether the directory signs in.",
+      "route": "GET /api/auth/sign-in-options",
+      "public": true,
+      "examples": ["neopbx oidc options"]
+    },
+    {
+      "name": "oidc list",
+      "summary": "List the OpenID Connect providers in sign-in button order.",
+      "description": "Client secrets are never shown, only whether one is set.",
+      "route": "GET /api/settings/oidc/providers",
+      "permission": "integration.view",
+      "list": true,
+      "columns": ["id", "name", "enabled", "issuer_url", "client_id", "linked_accounts"],
+      "examples": ["neopbx oidc list", "neopbx oidc list --value redirect_url"]
+    },
+    {
+      "name": "oidc get",
+      "summary": "Show one OpenID Connect provider with the callback address to register at the provider.",
+      "route": "GET /api/settings/oidc/providers/{id}",
+      "permission": "integration.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the provider's id, from neopbx oidc list"
+        }
+      ],
+      "examples": ["neopbx oidc get 1", "neopbx oidc get 1 --value redirect_url"]
+    },
+    {
+      "name": "oidc add",
+      "summary": "Add an OpenID Connect provider.",
+      "description": "PKCE is on unless --use-pkce false is given. Rules that give a system role need the owner's token.",
+      "route": "POST /api/settings/oidc/providers",
+      "permission": "integration.edit",
+      "changes_access": true,
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the text of the sign-in button",
+          "required": true
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "whether the sign-in page offers the provider"
+        },
+        {
+          "name": "position",
+          "in": "body",
+          "type": "int",
+          "help": "order of the sign-in buttons, lowest first"
+        },
+        {
+          "name": "issuer-url",
+          "in": "body",
+          "type": "string",
+          "help": "the provider's issuer; https, or http when private networks are allowed",
+          "field": "issuer_url",
+          "required": true
+        },
+        {
+          "name": "client-id",
+          "in": "body",
+          "type": "string",
+          "help": "the client ID the provider gave",
+          "field": "client_id",
+          "required": true
+        },
+        {
+          "name": "client-secret",
+          "in": "body",
+          "type": "string",
+          "help": "the client secret the provider gave; \"\" removes it",
+          "field": "client_secret",
+          "secret": true
+        },
+        {
+          "name": "scopes",
+          "in": "body",
+          "type": "string",
+          "help": "scopes separated by spaces; openid is always sent"
+        },
+        {
+          "name": "use-pkce",
+          "in": "body",
+          "type": "bool",
+          "help": "PKCE with S256 (on by default)",
+          "field": "use_pkce"
+        },
+        {
+          "name": "authorization-url",
+          "in": "body",
+          "type": "string",
+          "help": "an authorization endpoint that wins over discovery",
+          "field": "authorization_url"
+        },
+        {
+          "name": "token-url",
+          "in": "body",
+          "type": "string",
+          "help": "a token endpoint that wins over discovery",
+          "field": "token_url"
+        },
+        {
+          "name": "userinfo-url",
+          "in": "body",
+          "type": "string",
+          "help": "a userinfo endpoint that wins over discovery",
+          "field": "userinfo_url"
+        },
+        {
+          "name": "jwks-url",
+          "in": "body",
+          "type": "string",
+          "help": "a key set address that wins over discovery",
+          "field": "jwks_url"
+        },
+        {
+          "name": "end-session-url",
+          "in": "body",
+          "type": "string",
+          "help": "a sign-out endpoint that wins over discovery",
+          "field": "end_session_url"
+        },
+        {
+          "name": "allowed-networks",
+          "in": "body",
+          "type": "list",
+          "help": "private addresses and networks the server may reach the provider in",
+          "field": "allowed_networks"
+        },
+        {
+          "name": "claim-username",
+          "in": "body",
+          "type": "string",
+          "help": "the claim of the username",
+          "field": "claim_username"
+        },
+        {
+          "name": "claim-email",
+          "in": "body",
+          "type": "string",
+          "help": "the claim of the e-mail address",
+          "field": "claim_email"
+        },
+        {
+          "name": "claim-name",
+          "in": "body",
+          "type": "string",
+          "help": "the claim of the display name",
+          "field": "claim_name"
+        },
+        {
+          "name": "claim-groups",
+          "in": "body",
+          "type": "string",
+          "help": "the claim of the groups",
+          "field": "claim_groups"
+        },
+        {
+          "name": "auto-provision",
+          "in": "body",
+          "type": "bool",
+          "help": "make an account at the first sign-in",
+          "field": "auto_provision"
+        },
+        {
+          "name": "link-by-email",
+          "in": "body",
+          "type": "bool",
+          "help": "link the local account with the person's verified e-mail address",
+          "field": "link_by_email"
+        },
+        {
+          "name": "default-department",
+          "in": "body",
+          "type": "string",
+          "help": "the department id of people no rule matches",
+          "field": "default_department_id"
+        },
+        {
+          "name": "default-role",
+          "in": "body",
+          "type": "string",
+          "help": "the department role of people no rule matches",
+          "field": "default_role"
+        },
+        {
+          "name": "group-map",
+          "in": "body",
+          "type": "json",
+          "help": "rules as JSON: [{\"group\":\"...\",\"role\":\"...\",\"department_id\":\"...\"}]",
+          "field": "group_map"
+        },
+        {
+          "name": "sign-out-at-provider",
+          "in": "body",
+          "type": "bool",
+          "help": "send the browser to the provider's sign-out after the console's",
+          "field": "sign_out_at_provider"
+        }
+      ],
+      "examples": ["printf '%s' \"$SECRET\" | neopbx oidc add --name 'Fernhill Login' --issuer-url https://login.example.com/realms/fernhill --client-id neopbx --client-secret-stdin --enabled true"]
+    },
+    {
+      "name": "oidc change",
+      "summary": "Change an OpenID Connect provider; only the flags given change.",
+      "route": "PATCH /api/settings/oidc/providers/{id}",
+      "permission": "integration.edit",
+      "changes_access": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the provider's id, from neopbx oidc list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the text of the sign-in button"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "whether the sign-in page offers the provider"
+        },
+        {
+          "name": "position",
+          "in": "body",
+          "type": "int",
+          "help": "order of the sign-in buttons, lowest first"
+        },
+        {
+          "name": "issuer-url",
+          "in": "body",
+          "type": "string",
+          "help": "the provider's issuer; https, or http when private networks are allowed",
+          "field": "issuer_url"
+        },
+        {
+          "name": "client-id",
+          "in": "body",
+          "type": "string",
+          "help": "the client ID the provider gave",
+          "field": "client_id"
+        },
+        {
+          "name": "client-secret",
+          "in": "body",
+          "type": "string",
+          "help": "the client secret the provider gave; \"\" removes it",
+          "field": "client_secret",
+          "secret": true
+        },
+        {
+          "name": "scopes",
+          "in": "body",
+          "type": "string",
+          "help": "scopes separated by spaces; openid is always sent"
+        },
+        {
+          "name": "use-pkce",
+          "in": "body",
+          "type": "bool",
+          "help": "PKCE with S256 (on by default)",
+          "field": "use_pkce"
+        },
+        {
+          "name": "authorization-url",
+          "in": "body",
+          "type": "string",
+          "help": "an authorization endpoint that wins over discovery",
+          "field": "authorization_url"
+        },
+        {
+          "name": "token-url",
+          "in": "body",
+          "type": "string",
+          "help": "a token endpoint that wins over discovery",
+          "field": "token_url"
+        },
+        {
+          "name": "userinfo-url",
+          "in": "body",
+          "type": "string",
+          "help": "a userinfo endpoint that wins over discovery",
+          "field": "userinfo_url"
+        },
+        {
+          "name": "jwks-url",
+          "in": "body",
+          "type": "string",
+          "help": "a key set address that wins over discovery",
+          "field": "jwks_url"
+        },
+        {
+          "name": "end-session-url",
+          "in": "body",
+          "type": "string",
+          "help": "a sign-out endpoint that wins over discovery",
+          "field": "end_session_url"
+        },
+        {
+          "name": "allowed-networks",
+          "in": "body",
+          "type": "list",
+          "help": "private addresses and networks the server may reach the provider in",
+          "field": "allowed_networks"
+        },
+        {
+          "name": "claim-username",
+          "in": "body",
+          "type": "string",
+          "help": "the claim of the username",
+          "field": "claim_username"
+        },
+        {
+          "name": "claim-email",
+          "in": "body",
+          "type": "string",
+          "help": "the claim of the e-mail address",
+          "field": "claim_email"
+        },
+        {
+          "name": "claim-name",
+          "in": "body",
+          "type": "string",
+          "help": "the claim of the display name",
+          "field": "claim_name"
+        },
+        {
+          "name": "claim-groups",
+          "in": "body",
+          "type": "string",
+          "help": "the claim of the groups",
+          "field": "claim_groups"
+        },
+        {
+          "name": "auto-provision",
+          "in": "body",
+          "type": "bool",
+          "help": "make an account at the first sign-in",
+          "field": "auto_provision"
+        },
+        {
+          "name": "link-by-email",
+          "in": "body",
+          "type": "bool",
+          "help": "link the local account with the person's verified e-mail address",
+          "field": "link_by_email"
+        },
+        {
+          "name": "default-department",
+          "in": "body",
+          "type": "string",
+          "help": "the department id of people no rule matches",
+          "field": "default_department_id"
+        },
+        {
+          "name": "default-role",
+          "in": "body",
+          "type": "string",
+          "help": "the department role of people no rule matches",
+          "field": "default_role"
+        },
+        {
+          "name": "group-map",
+          "in": "body",
+          "type": "json",
+          "help": "rules as JSON: [{\"group\":\"...\",\"role\":\"...\",\"department_id\":\"...\"}]",
+          "field": "group_map"
+        },
+        {
+          "name": "sign-out-at-provider",
+          "in": "body",
+          "type": "bool",
+          "help": "send the browser to the provider's sign-out after the console's",
+          "field": "sign_out_at_provider"
+        }
+      ],
+      "examples": ["neopbx oidc change 1 --enabled false", "neopbx oidc change 1 --group-map '[{\"group\":\"phone-admins\",\"role\":\"manager\",\"department_id\":\"1\"}]'"]
+    },
+    {
+      "name": "oidc remove",
+      "summary": "Remove an OpenID Connect provider no account signs in through.",
+      "route": "DELETE /api/settings/oidc/providers/{id}",
+      "permission": "integration.edit",
+      "changes_access": true,
+      "destructive": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the provider's id, from neopbx oidc list"
+        }
+      ],
+      "examples": ["neopbx oidc remove 2 --yes"]
+    },
+    {
+      "name": "oidc discover",
+      "summary": "Read a provider's discovery document and keys without saving anything.",
+      "route": "POST /api/settings/oidc/discover",
+      "permission": "integration.edit",
+      "flags": [
+        {
+          "name": "issuer-url",
+          "in": "body",
+          "type": "string",
+          "help": "the provider's issuer; https, or http when private networks are allowed",
+          "field": "issuer_url",
+          "required": true
+        },
+        {
+          "name": "authorization-url",
+          "in": "body",
+          "type": "string",
+          "help": "an authorization endpoint that wins over discovery",
+          "field": "authorization_url"
+        },
+        {
+          "name": "token-url",
+          "in": "body",
+          "type": "string",
+          "help": "a token endpoint that wins over discovery",
+          "field": "token_url"
+        },
+        {
+          "name": "userinfo-url",
+          "in": "body",
+          "type": "string",
+          "help": "a userinfo endpoint that wins over discovery",
+          "field": "userinfo_url"
+        },
+        {
+          "name": "jwks-url",
+          "in": "body",
+          "type": "string",
+          "help": "a key set address that wins over discovery",
+          "field": "jwks_url"
+        },
+        {
+          "name": "end-session-url",
+          "in": "body",
+          "type": "string",
+          "help": "a sign-out endpoint that wins over discovery",
+          "field": "end_session_url"
+        },
+        {
+          "name": "allowed-networks",
+          "in": "body",
+          "type": "list",
+          "help": "private addresses and networks the server may reach the provider in",
+          "field": "allowed_networks"
+        }
+      ],
+      "examples": ["neopbx oidc discover --issuer-url https://login.example.com/realms/fernhill"]
+    },
+    {
+      "name": "ldap show",
+      "summary": "Show the directory's settings; the bind password is never shown.",
+      "route": "GET /api/settings/ldap",
+      "permission": "integration.view",
+      "examples": ["neopbx ldap show", "neopbx ldap show --value enabled"]
+    },
+    {
+      "name": "ldap change",
+      "summary": "Change the directory's settings; only the flags given change.",
+      "description": "Certificates are verified unless --skip-verify true is given. Rules that give a system role need the owner's token.",
+      "route": "PATCH /api/settings/ldap",
+      "permission": "integration.edit",
+      "changes_access": true,
+      "flags": [
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "whether people sign in with their directory password"
+        },
+        {
+          "name": "host",
+          "in": "body",
+          "type": "string",
+          "help": "host name or address of the directory"
+        },
+        {
+          "name": "port",
+          "in": "body",
+          "type": "int",
+          "help": "389 for none and StartTLS, 636 for LDAPS by default"
+        },
+        {
+          "name": "security",
+          "in": "body",
+          "type": "string",
+          "help": "how the connection is secured",
+          "enum": ["none", "starttls", "ldaps"]
+        },
+        {
+          "name": "skip-verify",
+          "in": "body",
+          "type": "bool",
+          "help": "turn certificate verification off (not recommended)",
+          "field": "skip_verify"
+        },
+        {
+          "name": "ca-certificate",
+          "in": "body",
+          "type": "string",
+          "help": "PEM certificate of an authority the directory's certificate chains to",
+          "field": "ca_certificate"
+        },
+        {
+          "name": "bind-dn",
+          "in": "body",
+          "type": "string",
+          "help": "the service account's DN",
+          "field": "bind_dn"
+        },
+        {
+          "name": "bind-password",
+          "in": "body",
+          "type": "string",
+          "help": "the service account's password; \"\" removes it",
+          "field": "bind_password",
+          "secret": true
+        },
+        {
+          "name": "base-dn",
+          "in": "body",
+          "type": "string",
+          "help": "where people are searched",
+          "field": "base_dn"
+        },
+        {
+          "name": "user-filter",
+          "in": "body",
+          "type": "string",
+          "help": "finds a person; {username} stands for the typed name",
+          "field": "user_filter"
+        },
+        {
+          "name": "direct-bind-dn",
+          "in": "body",
+          "type": "string",
+          "help": "a DN with {username} bound directly, without a search",
+          "field": "direct_bind_dn"
+        },
+        {
+          "name": "attr-username",
+          "in": "body",
+          "type": "string",
+          "help": "the attribute of the username",
+          "field": "attr_username"
+        },
+        {
+          "name": "attr-email",
+          "in": "body",
+          "type": "string",
+          "help": "the attribute of the e-mail address",
+          "field": "attr_email"
+        },
+        {
+          "name": "attr-name",
+          "in": "body",
+          "type": "string",
+          "help": "the attribute of the display name",
+          "field": "attr_name"
+        },
+        {
+          "name": "group-base-dn",
+          "in": "body",
+          "type": "string",
+          "help": "where groups are searched",
+          "field": "group_base_dn"
+        },
+        {
+          "name": "group-filter",
+          "in": "body",
+          "type": "string",
+          "help": "finds a person's groups; {dn} and {username} stand for the person",
+          "field": "group_filter"
+        },
+        {
+          "name": "attr-group-name",
+          "in": "body",
+          "type": "string",
+          "help": "the attribute of a group's name",
+          "field": "attr_group_name"
+        },
+        {
+          "name": "timeout-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "connect and request timeout, 1 to 60",
+          "field": "timeout_seconds"
+        },
+        {
+          "name": "allowed-networks",
+          "in": "body",
+          "type": "list",
+          "help": "private addresses and networks the server may reach the directory in",
+          "field": "allowed_networks"
+        },
+        {
+          "name": "auto-create",
+          "in": "body",
+          "type": "bool",
+          "help": "make an account at the first sign-in",
+          "field": "auto_create"
+        },
+        {
+          "name": "default-department",
+          "in": "body",
+          "type": "string",
+          "help": "the department id of people no rule matches",
+          "field": "default_department_id"
+        },
+        {
+          "name": "default-role",
+          "in": "body",
+          "type": "string",
+          "help": "the department role of people no rule matches",
+          "field": "default_role"
+        },
+        {
+          "name": "group-map",
+          "in": "body",
+          "type": "json",
+          "help": "rules as JSON: [{\"group\":\"...\",\"role\":\"...\",\"department_id\":\"...\"}]",
+          "field": "group_map"
+        }
+      ],
+      "examples": ["printf '%s' \"$BIND\" | neopbx ldap change --host dc1.fernhill.example --base-dn 'ou=people,dc=fernhill,dc=example' --bind-dn 'cn=neopbx,ou=service,dc=fernhill,dc=example' --bind-password-stdin --enabled true"]
+    },
+    {
+      "name": "ldap test",
+      "summary": "Connect to the directory, bind the service account and look a person up, without saving anything.",
+      "description": "The flags given are tried over the saved settings, so a change can be tested before it is saved.",
+      "route": "POST /api/settings/ldap/test",
+      "permission": "integration.edit",
+      "flags": [
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "whether people sign in with their directory password"
+        },
+        {
+          "name": "host",
+          "in": "body",
+          "type": "string",
+          "help": "host name or address of the directory"
+        },
+        {
+          "name": "port",
+          "in": "body",
+          "type": "int",
+          "help": "389 for none and StartTLS, 636 for LDAPS by default"
+        },
+        {
+          "name": "security",
+          "in": "body",
+          "type": "string",
+          "help": "how the connection is secured",
+          "enum": ["none", "starttls", "ldaps"]
+        },
+        {
+          "name": "skip-verify",
+          "in": "body",
+          "type": "bool",
+          "help": "turn certificate verification off (not recommended)",
+          "field": "skip_verify"
+        },
+        {
+          "name": "ca-certificate",
+          "in": "body",
+          "type": "string",
+          "help": "PEM certificate of an authority the directory's certificate chains to",
+          "field": "ca_certificate"
+        },
+        {
+          "name": "bind-dn",
+          "in": "body",
+          "type": "string",
+          "help": "the service account's DN",
+          "field": "bind_dn"
+        },
+        {
+          "name": "bind-password",
+          "in": "body",
+          "type": "string",
+          "help": "the service account's password; \"\" removes it",
+          "field": "bind_password",
+          "secret": true
+        },
+        {
+          "name": "base-dn",
+          "in": "body",
+          "type": "string",
+          "help": "where people are searched",
+          "field": "base_dn"
+        },
+        {
+          "name": "user-filter",
+          "in": "body",
+          "type": "string",
+          "help": "finds a person; {username} stands for the typed name",
+          "field": "user_filter"
+        },
+        {
+          "name": "direct-bind-dn",
+          "in": "body",
+          "type": "string",
+          "help": "a DN with {username} bound directly, without a search",
+          "field": "direct_bind_dn"
+        },
+        {
+          "name": "attr-username",
+          "in": "body",
+          "type": "string",
+          "help": "the attribute of the username",
+          "field": "attr_username"
+        },
+        {
+          "name": "attr-email",
+          "in": "body",
+          "type": "string",
+          "help": "the attribute of the e-mail address",
+          "field": "attr_email"
+        },
+        {
+          "name": "attr-name",
+          "in": "body",
+          "type": "string",
+          "help": "the attribute of the display name",
+          "field": "attr_name"
+        },
+        {
+          "name": "group-base-dn",
+          "in": "body",
+          "type": "string",
+          "help": "where groups are searched",
+          "field": "group_base_dn"
+        },
+        {
+          "name": "group-filter",
+          "in": "body",
+          "type": "string",
+          "help": "finds a person's groups; {dn} and {username} stand for the person",
+          "field": "group_filter"
+        },
+        {
+          "name": "attr-group-name",
+          "in": "body",
+          "type": "string",
+          "help": "the attribute of a group's name",
+          "field": "attr_group_name"
+        },
+        {
+          "name": "timeout-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "connect and request timeout, 1 to 60",
+          "field": "timeout_seconds"
+        },
+        {
+          "name": "allowed-networks",
+          "in": "body",
+          "type": "list",
+          "help": "private addresses and networks the server may reach the directory in",
+          "field": "allowed_networks"
+        },
+        {
+          "name": "auto-create",
+          "in": "body",
+          "type": "bool",
+          "help": "make an account at the first sign-in",
+          "field": "auto_create"
+        },
+        {
+          "name": "default-department",
+          "in": "body",
+          "type": "string",
+          "help": "the department id of people no rule matches",
+          "field": "default_department_id"
+        },
+        {
+          "name": "default-role",
+          "in": "body",
+          "type": "string",
+          "help": "the department role of people no rule matches",
+          "field": "default_role"
+        },
+        {
+          "name": "group-map",
+          "in": "body",
+          "type": "json",
+          "help": "rules as JSON: [{\"group\":\"...\",\"role\":\"...\",\"department_id\":\"...\"}]",
+          "field": "group_map"
+        },
+        {
+          "name": "username",
+          "in": "body",
+          "type": "string",
+          "help": "a person to look up, without a password"
+        }
+      ],
+      "examples": ["neopbx ldap test --username lea"]
     }
   ],
   "excluded": [
@@ -1172,6 +1996,18 @@
     {
       "route": "PATCH /api/settings/accounts",
       "reason": "Changing the sign-in settings needs a step-up in the browser; API tokens cannot use it. neopbx settings accounts shows them; on the server, neopbx local console-allow-from clear empties the allow list."
+    },
+    {
+      "route": "GET /api/auth/oidc/{id}/start",
+      "reason": "Starts a sign-in through a provider in the browser; neopbx oidc options lists the providers."
+    },
+    {
+      "route": "GET /api/auth/oidc/callback",
+      "reason": "The identity provider calls it during a browser sign-in; nobody calls it by hand."
+    },
+    {
+      "route": "GET /api/auth/oidc/step-up",
+      "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
     }
   ]
 }
