@@ -27,13 +27,16 @@ CI builds once this way for both runs. Leave it out for screenshots of a product
 .github/test-stack/up.sh start main /tmp/neopbx-bin       # prints http://127.0.0.1:<port>
 .github/test-stack/up.sh url main
 .github/test-stack/up.sh secrets main                     # the secrets folder
+.github/test-stack/up.sh mail main                        # the folder its mails go to
 .github/test-stack/up.sh logs main                        # the end of the logs, without secrets
 .github/test-stack/up.sh stop main                        # stops it and removes its data
 ```
 
 Each instance has a name (lower-case letters, digits and dashes) and a folder
-`${RUNNER_TEMP:-$TMPDIR}/neopbx-stack-<name>` with `data/`, `secrets/` (mode 0700), `logs/`, `env`
-(the server's settings) and `url`. Settings after the binary folder go to the server:
+`${RUNNER_TEMP:-$TMPDIR}/neopbx-stack-<name>` with `data/`, `secrets/` (mode 0700), `mail/` (mode
+0700), `logs/`, `env` (the server's settings) and `url`. Every instance runs with
+`NEOPBX_MAIL_SINK_DIR` set to its `mail/` folder: each mail the server sends is a JSON file there,
+and nothing goes to a mail server. Settings after the binary folder go to the server:
 
 ```sh
 .github/test-stack/up.sh start idle /tmp/neopbx-bin NEOPBX_SESSION_IDLE_SECONDS=10
@@ -69,7 +72,9 @@ database without accounts; `devseed seed DIR` then runs every step once and writ
 | `e2e_second_factor` (Ada Kim)    | user, signs in with TOTP         | Support     |
 | `e2e_lockout` (Pia Krause)       | user, locked by the lockout test | Accounting  |
 
-All of them share one password. Seven colleagues without a password (one of them disabled) fill
+All of them share one password and have an address at `fernhill.example`. The seed also saves
+mail settings for the made-up mail server `smtp.fernhill.example`, so the server writes every mail
+into the folder. Seven colleagues without a password (one of them disabled) fill
 the lists, and `m.hoffmann` has an expired password link. The departments are Fernhill IT (the
 default), Support, Sales and Accounting. The people are invented.
 
@@ -105,7 +110,8 @@ npx playwright test --project chromium
   `e2e/.auth/<role>.json`; a test picks one with `test.use({ role: 'manager' })`, or
   `role: 'anonymous'` for a page without a session.
 - `e2e/stack.ts` has what tests need besides the browser: an API session, accounts and password
-  links made as the owner, TOTP codes (a code works once, so `freshTotp` waits for the next one).
+  links made as the owner, TOTP codes (a code works once, so `freshTotp` waits for the next one),
+  and `readMails()`, the mails of the instance from the folder next to `E2E_SECRETS_DIR`.
 - `expectNoAxeViolations(page)` from `e2e/fixtures.ts` runs axe with the WCAG 2.2 AA rules; every
   page a test opens is checked with it. Every test also fails on a console error, a failed request
   or an HTTP error, unless it allows the pattern (`test.use({ allowProblems: /.../ })`).

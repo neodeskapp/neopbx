@@ -5,6 +5,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/departments"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/languages"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/mailsettings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/me"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/roles"
@@ -33,4 +34,5 @@ func registerRoutes(d *kit.Deps, a *authn.Service) {
 	roles.Register(d, a)
 	tokens.Register(d, a)
 	me.Register(d, a)
+	mailsettings.Register(d, a)
 }

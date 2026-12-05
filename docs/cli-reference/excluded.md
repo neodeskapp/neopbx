@@ -2,9 +2,17 @@
 
 Every route of the server has a command, or is here with the reason. `neopbx api` still sends any request.
 
+"Forgot password" on the sign-in page, for a person who cannot sign in; the command line signs in with a token. neopbx users password-link --send-mail sends a link for someone else.
+
+- `POST /api/auth/password-reset`
+
 A script of the web console: open the console in a browser.
 
 - `GET /console-boot.js`
+
+Changing the mail settings needs a step-up in the browser, because they hold a password; API tokens cannot use it. neopbx settings mail shows them.
+
+- `PUT /api/settings/mail`
 
 Changing the sign-in settings needs a step-up in the browser; API tokens cannot use it. neopbx settings accounts shows them; on the server, neopbx local console-allow-from clear empties the allow list.
 

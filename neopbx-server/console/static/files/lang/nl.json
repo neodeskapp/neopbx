@@ -154,6 +154,18 @@
     "language_not_found": "The server has no texts in this language.",
     "last_owner": "The server needs at least one active owner.",
     "link_invalid": "Deze link is onbekend, gebruikt of verlopen.",
+    "login_required": "Voer je gebruikersnaam of e-mailadres in.",
+    "mail_from_invalid": "Het afzenderadres is geen e-mailadres.",
+    "mail_from_name_invalid": "De afzendernaam mag hoogstens 100 tekens op één regel hebben.",
+    "mail_host_invalid": "De mailserver is geen hostnaam en geen adres.",
+    "mail_login_needs_tls": "Een gebruikersnaam en wachtwoord vereisen STARTTLS of TLS.",
+    "mail_not_configured": "Deze server kan nog geen mail versturen. Een beheerder stelt dat in onder Instellingen, Mail.",
+    "mail_notice_invalid": "Een van de meldingen bestaat niet.",
+    "mail_port_invalid": "De poort moet een getal van 1 tot 65535 zijn.",
+    "mail_security_invalid": "De verbinding moet STARTTLS, TLS of geen zijn.",
+    "mail_test_failed": "De testmail is niet verstuurd: {reason}",
+    "mail_to_invalid": "Voer een e-mailadres in voor de testmail.",
+    "mail_username_invalid": "De gebruikersnaam mag hoogstens 200 tekens op één regel hebben.",
     "many_memberships": "Some accounts belong to more than one department. Give each one department first.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
@@ -692,6 +704,63 @@
     "title": "Zoeken"
   },
   "server": {
+    "mail": {
+      "fact_address": "Adres",
+      "fact_browser": "Browser",
+      "fact_time": "Wanneer",
+      "footer_auto": "Deze mail is automatisch verstuurd. Antwoorden worden niet gelezen.",
+      "footer_sent": "Verstuurd door NeoPBX op {url}.",
+      "greeting": "Hallo {name},",
+      "link_expires": "De link werkt één keer, tot {time}.",
+      "link_hint": "Werkt de knop niet? Open dan dit adres:",
+      "new_sign_in": {
+        "lead": "Iemand heeft zich bij {username} aangemeld vanuit een browser die nog niet met dit account is gebruikt.",
+        "subject": "Nieuwe aanmelding bij je account"
+      },
+      "not_you": "Was jij dit niet? Wijzig dan nu je wachtwoord en laat het je beheerder weten.",
+      "open_console": "NeoPBX openen",
+      "password_changed": {
+        "lead_link": "Het wachtwoord van {username} is ingesteld met een wachtwoordlink.",
+        "lead_self": "Het wachtwoord van {username} is gewijzigd.",
+        "subject": "Je wachtwoord is gewijzigd"
+      },
+      "password_link": {
+        "action": "Nieuw wachtwoord kiezen",
+        "lead": "Een beheerder heeft je een link gestuurd om een nieuw wachtwoord voor {username} te kiezen.",
+        "subject": "Kies een nieuw wachtwoord"
+      },
+      "password_reset": {
+        "action": "Nieuw wachtwoord kiezen",
+        "ignore": "Was jij het niet? Negeer deze mail dan. Je wachtwoord blijft zoals het is.",
+        "lead": "Iemand heeft gevraagd het wachtwoord van {username} opnieuw in te stellen. Was jij dat, kies dan met deze link een nieuw wachtwoord.",
+        "subject": "Stel je wachtwoord opnieuw in"
+      },
+      "second_factor_added": {
+        "lead_passkey": "De passkey {name} is aan {username} toegevoegd.",
+        "lead_totp": "Een authenticator-app bevestigt nu aanmeldingen bij {username}.",
+        "subject": "Er is een tweede factor aan je account toegevoegd"
+      },
+      "second_factor_removed": {
+        "lead_admin": "Een beheerder heeft de authenticator-app en de passkeys van {username} verwijderd.",
+        "lead_passkey": "De passkey {name} is van {username} verwijderd.",
+        "lead_totp": "De authenticator-app bevestigt geen aanmeldingen bij {username} meer.",
+        "subject": "Er is een tweede factor van je account verwijderd"
+      },
+      "test": {
+        "lead": "De mailinstellingen werken. {username} heeft deze testmail verstuurd.",
+        "subject": "Testmail van NeoPBX"
+      },
+      "token_created": {
+        "lead": "Het API-token {name} is voor {username} gemaakt. Het kan de API gebruiken met de rechten van dit account.",
+        "not_you": "Heb jij het niet gemaakt? Trek het dan in op de pagina API-tokens en laat het je beheerder weten.",
+        "subject": "Een nieuw API-token voor je account"
+      },
+      "welcome": {
+        "action": "Je wachtwoord kiezen",
+        "lead": "Er is een account voor je aangemaakt. Je gebruikersnaam is {username}. Kies een wachtwoord om je aan te melden.",
+        "subject": "Je NeoPBX-account"
+      }
+    },
     "nav": {
       "audit": "Auditlog",
       "backup": "Back-up",

@@ -1,0 +1,232 @@
+// Package mailsettings holds the routes of the mail settings: the SMTP
+// connection and sender, the notices that can be switched off, a test
+// mail, and the outbox of the mail queue. All of them need server.config;
+// a save also needs a step-up, because the settings hold a password.
+package mailsettings
+
+import (
+	"errors"
+	"net/http"
+	"net/mail"
+	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	pbxmail "github.com/neodeskapp/neopbx/neopbx-server/console/mail"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/securitymail"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+type handlers struct {
+	d *kit.Deps
+	a *authn.Service
+}
+
+// Register adds the group's routes.
+func Register(d *kit.Deps, a *authn.Service) {
+	if d.Mail == nil {
+		return
+	}
+	h := &handlers{d: d, a: a}
+	d.Router.Get("/api/settings/mail", h.get, d.RequirePermission("server.config"))
+	d.Router.Put("/api/settings/mail", h.save, d.RequirePermission("server.config"), a.RequireStepUp)
+	d.Router.Post("/api/settings/mail/test", h.test, d.RequirePermission("server.config"), d.Limits.PasswordChange.Middleware)
+	d.Router.Get("/api/settings/mail/outbox", h.outbox, d.RequirePermission("server.config"))
+}
+
+// view is the mail settings as the API answers them. The password never
+// leaves the server; password_set says whether one is stored.
+type view struct {
+	Configured  bool            `json:"configured"`
+	Host        string          `json:"host"`
+	Port        int             `json:"port"`
+	Security    string          `json:"security"`
+	Username    string          `json:"username"`
+	PasswordSet bool            `json:"password_set"`
+	FromAddress string          `json:"from_address"`
+	FromName    string          `json:"from_name"`
+	Notices     map[string]bool `json:"notices"`
+	// Sink says the server writes mails into a test folder
+	// (NEOPBX_MAIL_SINK_DIR) instead of sending them.
+	Sink bool `json:"sink"`
+}
+
+func (h *handlers) view(set pbxmail.Settings) view {
+	notices := map[string]bool{}
+	for _, n := range pbxmail.Notices {
+		notices[n] = set.NoticeOn(n)
+	}
+	port := set.Port
+	if port == 0 {
+		port = pbxmail.DefaultPort(set.Security)
+	}
+	security := set.Security
+	if security == "" {
+		security = pbxmail.SecurityStartTLS
+	}
+	return view{Configured: set.Configured(), Host: set.Host, Port: port, Security: security, Username: set.Username,
+		PasswordSet: set.Password != "", FromAddress: set.FromAddress, FromName: set.FromName, Notices: notices, Sink: h.d.Mail.SinkMode()}
+}
+
+func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
+	set, err := h.d.Mail.Settings(r.Context())
+	if err != nil {
+		routeutil.Internal(w, r, "mail settings", err)
+		return
+	}
+	kit.OK(w, r, h.view(set))
+}
+
+// checkError answers a refusal of pbxmail.Check; false for other errors.
+func checkError(w http.ResponseWriter, r *http.Request, err error) bool {
+	m := map[error][2]string{
+		pbxmail.ErrHost:     {"api_errors.mail_host_invalid", "mail_host_invalid"},
+		pbxmail.ErrPort:     {"api_errors.mail_port_invalid", "mail_port_invalid"},
+		pbxmail.ErrSecurity: {"api_errors.mail_security_invalid", "mail_security_invalid"},
+		pbxmail.ErrPlainPW:  {"api_errors.mail_login_needs_tls", "mail_login_needs_tls"},
+		pbxmail.ErrFrom:     {"api_errors.mail_from_invalid", "mail_from_invalid"},
+		pbxmail.ErrFromName: {"api_errors.mail_from_name_invalid", "mail_from_name_invalid"},
+		pbxmail.ErrUsername: {"api_errors.mail_username_invalid", "mail_username_invalid"},
+		pbxmail.ErrNotice:   {"api_errors.mail_notice_invalid", "mail_notice_invalid"},
+	}
+	for e, v := range m {
+		if errors.Is(err, e) {
+			routeutil.Fail(w, r, http.StatusBadRequest, v[0], v[1])
+			return true
+		}
+	}
+	return false
+}
+
+// save replaces the settings. A password that is left out keeps the
+// stored one; "" removes it. An empty host turns mail off.
+func (h *handlers) save(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Host        string          `json:"host"`
+		Port        int             `json:"port"`
+		Security    string          `json:"security"`
+		Username    string          `json:"username"`
+		Password    *string         `json:"password"`
+		FromAddress string          `json:"from_address"`
+		FromName    string          `json:"from_name"`
+		Notices     map[string]bool `json:"notices"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	old, err := h.d.Mail.Settings(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "mail settings", err)
+		return
+	}
+	set := pbxmail.Settings{Host: in.Host, Port: in.Port, Security: in.Security, Username: in.Username, Password: old.Password,
+		FromAddress: in.FromAddress, FromName: in.FromName, Off: []string{}}
+	if in.Password != nil {
+		set.Password = *in.Password
+	}
+	for name, on := range in.Notices {
+		if !on {
+			set.Off = append(set.Off, name)
+		}
+	}
+	set, err = pbxmail.Check(set)
+	if err != nil {
+		if checkError(w, r, err) {
+			return
+		}
+		routeutil.Internal(w, r, "check", err)
+		return
+	}
+	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if err := h.d.Mail.Save(ctx, tx, set); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "settings.mail_changed", TargetType: "settings", TargetID: "mail",
+			Details: map[string]any{"host": set.Host, "port": set.Port, "security": set.Security, "from_address": set.FromAddress,
+				"login": set.Username != "", "password_changed": in.Password != nil, "notices_off": set.Off}})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "save", err)
+		return
+	}
+	h.d.Mail.Wake()
+	kit.OK(w, r, h.view(set))
+}
+
+// test sends the test mail at once, outside the queue, to the address in
+// the body or the admin's own, and answers the mail server's refusal.
+func (h *handlers) test(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		To string `json:"to"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	p := authn.From(r)
+	to := strings.TrimSpace(in.To)
+	if to == "" {
+		to = strings.TrimSpace(p.Account.Email)
+	}
+	if a, err := mail.ParseAddress(to); err != nil || a.Address != to {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.mail_to_invalid", "mail_to_invalid")
+		return
+	}
+	set, err := h.d.Mail.Settings(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "mail settings", err)
+		return
+	}
+	if !set.Configured() {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.mail_not_configured", "mail_not_configured")
+		return
+	}
+	sender := securitymail.New(h.d)
+	acct := p.Account
+	acct.Email = to
+	set2, err := h.a.Settings(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
+	m, err := sender.Render(securitymail.Notice{Kind: securitymail.KindTest, Account: acct, By: p.Account.Username,
+		BaseURL: routeutil.BaseURL(r, set2.PublicURL)})
+	if err != nil {
+		routeutil.Internal(w, r, "render", err)
+		return
+	}
+	sendErr := h.d.Mail.SendNow(ctx, set, m)
+	_ = auditlog.Write(ctx, h.d.Store, authn.Actor(r), auditlog.Entry{Action: "settings.mail_test_sent", TargetType: "settings", TargetID: "mail",
+		Details: map[string]any{"to": to, "ok": sendErr == nil}})
+	if sendErr != nil {
+		kit.FailCode(w, r, http.StatusBadGateway, kit.T(r, "api_errors.mail_test_failed", kit.Vars{"reason": oneLine(sendErr.Error())}), "mail_test_failed")
+		return
+	}
+	kit.OK(w, r, struct {
+		To string `json:"to"`
+	}{to})
+}
+
+func oneLine(s string) string {
+	s = strings.Join(strings.Fields(s), " ")
+	if len([]rune(s)) > 300 {
+		s = string([]rune(s)[:300])
+	}
+	return s
+}
+
+func (h *handlers) outbox(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 200)
+	if !ok {
+		return
+	}
+	list, total, err := h.d.Mail.Outbox(r.Context(), limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "outbox", err)
+		return
+	}
+	kit.OK(w, r, kit.Page[pbxmail.OutboxEntry]{Items: list, Total: total, Limit: limit, Offset: offset})
+}

@@ -121,6 +121,12 @@ type Settings struct {
 	RequireSecondFactor bool
 	// AllowFrom is the console's network allow list (console.allow_from).
 	AllowFrom []netip.Prefix
+	// PublicURL is the console's address as people reach it
+	// (server.public_url over NEOPBX_PUBLIC_URL); "" is each request's.
+	PublicURL string
+	// PasskeySignIn lets a passkey sign in without a password
+	// (auth.passkey_sign_in, on unless saved as "0").
+	PasskeySignIn bool
 }
 
 // The saved settings' keys.
@@ -133,6 +139,8 @@ const (
 	KeyLoginLockout       = "login.lockout_seconds"
 	KeyAddressMaxFailures = "login.address_max_failures"
 	KeyRequireSecond      = "auth.require_second_factor"
+	KeyPublicURL          = "server.public_url"
+	KeyPasskeySignIn      = "auth.passkey_sign_in"
 )
 
 // settingsTTL is how long the settings are read from memory.
@@ -171,6 +179,13 @@ func (s *Service) Settings(ctx context.Context) (Settings, error) {
 		Lockout:             time.Duration(num(KeyLoginLockout, c.LoginLockoutSeconds)) * time.Second,
 		AddressMaxFailures:  int(num(KeyAddressMaxFailures, c.LoginAddressMaxFailures)),
 		RequireSecondFactor: saved[KeyRequireSecond] == "1",
+		PublicURL:           c.PublicURL,
+		PasskeySignIn:       saved[KeyPasskeySignIn] != "0",
+	}
+	if v, ok := saved[KeyPublicURL]; ok {
+		if u, err := config.ParsePublicURL(v); err == nil {
+			out.PublicURL = u
+		}
 	}
 	if list, err := allowfrom.Parse(saved[allowfrom.Key]); err == nil {
 		out.AllowFrom = list

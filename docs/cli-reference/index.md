@@ -24,7 +24,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [roles](roles.md) | Built-in and custom roles with their permissions. | 7 |
 | [server](server.md) | The server itself: whether it runs, its version, its API description, its languages and its metrics. | 4 |
 | [sessions](sessions.md) | Console sign-ins: the browsers an account is signed in on. | 3 |
-| [settings](settings.md) | Server settings: sign-in, sessions and the lockout. | 1 |
+| [settings](settings.md) | Server settings: sign-in, sessions and the lockout. | 4 |
 | [users](users.md) | Accounts: create, change, disable, delete, and their system role. | 11 |
 
 ## Commands of the command line itself

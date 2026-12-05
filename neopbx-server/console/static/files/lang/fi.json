@@ -154,6 +154,18 @@
     "language_not_found": "The server has no texts in this language.",
     "last_owner": "The server needs at least one active owner.",
     "link_invalid": "Tämä linkki on tuntematon, käytetty tai vanhentunut.",
+    "login_required": "Anna käyttäjänimesi tai sähköpostiosoitteesi.",
+    "mail_from_invalid": "Lähettäjän osoite ei ole sähköpostiosoite.",
+    "mail_from_name_invalid": "Lähettäjän nimessä saa olla enintään 100 merkkiä yhdellä rivillä.",
+    "mail_host_invalid": "Sähköpostipalvelin ei ole isäntänimi eikä osoite.",
+    "mail_login_needs_tls": "Käyttäjänimi ja salasana vaativat STARTTLS:n tai TLS:n.",
+    "mail_not_configured": "Tämä palvelin ei voi vielä lähettää sähköpostia. Ylläpitäjä ottaa sen käyttöön kohdassa Asetukset, Sähköposti.",
+    "mail_notice_invalid": "Yhtä ilmoituksista ei ole olemassa.",
+    "mail_port_invalid": "Portin on oltava luku 1–65535.",
+    "mail_security_invalid": "Yhteyden on oltava STARTTLS, TLS tai ei mitään.",
+    "mail_test_failed": "Testiviesti ei lähtenyt: {reason}",
+    "mail_to_invalid": "Anna sähköpostiosoite testiviestille.",
+    "mail_username_invalid": "Käyttäjänimessä saa olla enintään 200 merkkiä yhdellä rivillä.",
     "many_memberships": "Some accounts belong to more than one department. Give each one department first.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
@@ -692,6 +704,63 @@
     "title": "Haku"
   },
   "server": {
+    "mail": {
+      "fact_address": "Osoite",
+      "fact_browser": "Selain",
+      "fact_time": "Milloin",
+      "footer_auto": "Tämä viesti lähetettiin automaattisesti. Vastauksia ei lueta.",
+      "footer_sent": "Lähettäjä: NeoPBX osoitteessa {url}.",
+      "greeting": "Hei {name},",
+      "link_expires": "Linkki toimii kerran, {time} asti.",
+      "link_hint": "Jos painike ei toimi, avaa tämä osoite:",
+      "new_sign_in": {
+        "lead": "Joku kirjautui tilille {username} selaimella, jota ei ole aiemmin käytetty tämän tilin kanssa.",
+        "subject": "Uusi kirjautuminen tilillesi"
+      },
+      "not_you": "Jos tämä et ollut sinä, vaihda salasanasi nyt ja kerro siitä ylläpitäjälle.",
+      "open_console": "Avaa NeoPBX",
+      "password_changed": {
+        "lead_link": "Tilin {username} salasana asetettiin salasanalinkillä.",
+        "lead_self": "Tilin {username} salasana vaihdettiin.",
+        "subject": "Salasanasi on vaihdettu"
+      },
+      "password_link": {
+        "action": "Valitse uusi salasana",
+        "lead": "Ylläpitäjä lähetti sinulle linkin, jolla voit valita uuden salasanan tilille {username}.",
+        "subject": "Valitse uusi salasana"
+      },
+      "password_reset": {
+        "action": "Valitse uusi salasana",
+        "ignore": "Jos se et ollut sinä, voit jättää tämän viestin huomiotta. Salasanasi pysyy ennallaan.",
+        "lead": "Joku pyysi tilin {username} salasanan nollausta. Jos se olit sinä, valitse uusi salasana tällä linkillä.",
+        "subject": "Nollaa salasanasi"
+      },
+      "second_factor_added": {
+        "lead_passkey": "Pääsyavain {name} lisättiin tilille {username}.",
+        "lead_totp": "Todennussovellus vahvistaa nyt kirjautumiset tilille {username}.",
+        "subject": "Tilillesi lisättiin toinen tunnistustapa"
+      },
+      "second_factor_removed": {
+        "lead_admin": "Ylläpitäjä poisti tilin {username} todennussovelluksen ja pääsyavaimet.",
+        "lead_passkey": "Pääsyavain {name} poistettiin tililtä {username}.",
+        "lead_totp": "Todennussovellus ei enää vahvista kirjautumisia tilille {username}.",
+        "subject": "Tililtäsi poistettiin toinen tunnistustapa"
+      },
+      "test": {
+        "lead": "Sähköpostiasetukset toimivat. {username} lähetti tämän testiviestin.",
+        "subject": "NeoPBX:n testiviesti"
+      },
+      "token_created": {
+        "lead": "API-tunnus {name} luotiin tilille {username}. Se voi käyttää APIa tämän tilin oikeuksilla.",
+        "not_you": "Jos et luonut sitä, mitätöi se API-tunnukset-sivulla ja kerro siitä ylläpitäjälle.",
+        "subject": "Uusi API-tunnus tilillesi"
+      },
+      "welcome": {
+        "action": "Valitse salasana",
+        "lead": "Sinulle on luotu tili. Käyttäjänimesi on {username}. Valitse salasana kirjautuaksesi.",
+        "subject": "NeoPBX-tilisi"
+      }
+    },
     "nav": {
       "audit": "Tarkastusloki",
       "backup": "Varmuuskopio",

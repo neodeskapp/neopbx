@@ -154,6 +154,18 @@
     "language_not_found": "The server has no texts in this language.",
     "last_owner": "The server needs at least one active owner.",
     "link_invalid": "هذا الرابط غير معروف أو مستخدم أو منتهي الصلاحية.",
+    "login_required": "أدخل اسم المستخدم أو عنوان بريدك الإلكتروني.",
+    "mail_from_invalid": "عنوان المرسل ليس عنوان بريد إلكتروني.",
+    "mail_from_name_invalid": "يمكن أن يحتوي اسم المرسل على 100 حرف على الأكثر في سطر واحد.",
+    "mail_host_invalid": "خادم البريد ليس اسم مضيف ولا عنوانًا.",
+    "mail_login_needs_tls": "يحتاج اسم المستخدم وكلمة المرور إلى STARTTLS أو TLS.",
+    "mail_not_configured": "لا يستطيع هذا الخادم إرسال البريد بعد. يُعدّه أحد المسؤولين من الإعدادات، البريد.",
+    "mail_notice_invalid": "أحد الإشعارات غير موجود.",
+    "mail_port_invalid": "يجب أن يكون المنفذ رقمًا من 1 إلى 65535.",
+    "mail_security_invalid": "يجب أن يكون الاتصال STARTTLS أو TLS أو بلا تشفير.",
+    "mail_test_failed": "لم تُرسل رسالة الاختبار: {reason}",
+    "mail_to_invalid": "أدخل عنوان بريد إلكتروني لرسالة الاختبار.",
+    "mail_username_invalid": "يمكن أن يحتوي اسم المستخدم على 200 حرف على الأكثر في سطر واحد.",
     "many_memberships": "Some accounts belong to more than one department. Give each one department first.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
@@ -695,6 +707,63 @@
     "title": "بحث"
   },
   "server": {
+    "mail": {
+      "fact_address": "العنوان",
+      "fact_browser": "المتصفح",
+      "fact_time": "متى",
+      "footer_auto": "أُرسلت هذه الرسالة تلقائيًا. لا تُقرأ الردود.",
+      "footer_sent": "أرسله NeoPBX من {url}.",
+      "greeting": "مرحبًا {name}،",
+      "link_expires": "يعمل الرابط مرة واحدة، حتى {time}.",
+      "link_hint": "إذا لم يعمل الزر، فافتح هذا العنوان:",
+      "new_sign_in": {
+        "lead": "سجّل شخص ما الدخول إلى {username} من متصفح لم يُستخدم مع هذا الحساب من قبل.",
+        "subject": "تسجيل دخول جديد إلى حسابك"
+      },
+      "not_you": "إذا لم تكن أنت، فغيّر كلمة المرور الآن وأبلغ المسؤول.",
+      "open_console": "فتح NeoPBX",
+      "password_changed": {
+        "lead_link": "تم تعيين كلمة مرور {username} عبر رابط كلمة المرور.",
+        "lead_self": "تم تغيير كلمة مرور {username}.",
+        "subject": "تم تغيير كلمة المرور"
+      },
+      "password_link": {
+        "action": "اختيار كلمة مرور جديدة",
+        "lead": "أرسل إليك أحد المسؤولين رابطًا لاختيار كلمة مرور جديدة للحساب {username}.",
+        "subject": "اختر كلمة مرور جديدة"
+      },
+      "password_reset": {
+        "action": "اختيار كلمة مرور جديدة",
+        "ignore": "إذا لم تكن أنت، فتجاهل هذه الرسالة. تبقى كلمة المرور كما هي.",
+        "lead": "طلب شخص ما إعادة تعيين كلمة مرور {username}. إذا كنت أنت، فاختر كلمة مرور جديدة بهذا الرابط.",
+        "subject": "إعادة تعيين كلمة المرور"
+      },
+      "second_factor_added": {
+        "lead_passkey": "أُضيف مفتاح المرور {name} إلى {username}.",
+        "lead_totp": "يؤكد تطبيق مصادقة الآن عمليات تسجيل الدخول إلى {username}.",
+        "subject": "أُضيف عامل ثانٍ إلى حسابك"
+      },
+      "second_factor_removed": {
+        "lead_admin": "أزال أحد المسؤولين تطبيق المصادقة ومفاتيح المرور الخاصة بـ {username}.",
+        "lead_passkey": "أُزيل مفتاح المرور {name} من {username}.",
+        "lead_totp": "لم يعد تطبيق المصادقة يؤكد عمليات تسجيل الدخول إلى {username}.",
+        "subject": "أُزيل عامل ثانٍ من حسابك"
+      },
+      "test": {
+        "lead": "إعدادات البريد تعمل. أرسل {username} رسالة الاختبار هذه.",
+        "subject": "رسالة اختبار من NeoPBX"
+      },
+      "token_created": {
+        "lead": "أُنشئ رمز API {name} للحساب {username}. يمكنه استخدام الواجهة البرمجية بصلاحيات هذا الحساب.",
+        "not_you": "إذا لم تنشئه أنت، فألغه من صفحة رموز API وأبلغ المسؤول.",
+        "subject": "رمز API جديد لحسابك"
+      },
+      "welcome": {
+        "action": "اختيار كلمة المرور",
+        "lead": "أُنشئ حساب لك. اسم المستخدم الخاص بك هو {username}. اختر كلمة مرور لتسجيل الدخول.",
+        "subject": "حسابك في NeoPBX"
+      }
+    },
     "nav": {
       "audit": "سجل التدقيق",
       "backup": "النسخ الاحتياطي",

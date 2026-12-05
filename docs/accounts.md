@@ -260,8 +260,11 @@ extendable once by 15. The bootstrap carries the banner data; audit entries name
 impersonator. Session-only routes refuse while it lasts.
 
 **Password links**: an account made without a password gets a one-time link
-(`/set-password#<token>`, 72 hours); `POST /api/users/{id}/password-link` makes a new one. Until
-the mail part exists the admin passes the link on.
+(`/set-password#<token>`, 72 hours); `POST /api/users/{id}/password-link` makes a new one. When the
+server can send mail and the account has an address, the link of a new account goes there by mail
+(`send_mail`, on by default), and a new link does with `send_mail`; the answer still carries the
+link and says in `mail_queued` whether it was mailed. "Forgot password" on the sign-in page sends a
+link that works for an hour ([mail.md](mail.md)).
 
 **Disable**: a disabled account cannot sign in, its sessions end at once and its tokens are refused.
 

@@ -154,6 +154,18 @@
     "language_not_found": "The server has no texts in this language.",
     "last_owner": "The server needs at least one active owner.",
     "link_invalid": "Bu bağlantı bilinmiyor, kullanılmış ya da süresi dolmuş.",
+    "login_required": "Kullanıcı adınızı veya e-posta adresinizi girin.",
+    "mail_from_invalid": "Gönderen adresi bir e-posta adresi değil.",
+    "mail_from_name_invalid": "Gönderen adı tek satırda en fazla 100 karakter olabilir.",
+    "mail_host_invalid": "E-posta sunucusu bir ana bilgisayar adı veya adres değil.",
+    "mail_login_needs_tls": "Kullanıcı adı ve parola için STARTTLS veya TLS gerekir.",
+    "mail_not_configured": "Bu sunucu henüz e-posta gönderemiyor. Bir yönetici bunu Ayarlar, E-posta altında kurar.",
+    "mail_notice_invalid": "Bildirimlerden biri mevcut değil.",
+    "mail_port_invalid": "Bağlantı noktası 1 ile 65535 arasında bir sayı olmalı.",
+    "mail_security_invalid": "Bağlantı STARTTLS, TLS veya hiçbiri olmalı.",
+    "mail_test_failed": "Test e-postası gönderilmedi: {reason}",
+    "mail_to_invalid": "Test e-postası için bir e-posta adresi girin.",
+    "mail_username_invalid": "Kullanıcı adı tek satırda en fazla 200 karakter olabilir.",
     "many_memberships": "Some accounts belong to more than one department. Give each one department first.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
@@ -692,6 +704,63 @@
     "title": "Ara"
   },
   "server": {
+    "mail": {
+      "fact_address": "Adres",
+      "fact_browser": "Tarayıcı",
+      "fact_time": "Ne zaman",
+      "footer_auto": "Bu e-posta otomatik olarak gönderildi. Yanıtlar okunmaz.",
+      "footer_sent": "{url} adresindeki NeoPBX tarafından gönderildi.",
+      "greeting": "Merhaba {name},",
+      "link_expires": "Bağlantı bir kez çalışır, {time} tarihine kadar.",
+      "link_hint": "Düğme çalışmazsa bu adresi açın:",
+      "new_sign_in": {
+        "lead": "Birisi {username} hesabında, bu hesapla daha önce kullanılmamış bir tarayıcıdan oturum açtı.",
+        "subject": "Hesabınızda yeni oturum açma"
+      },
+      "not_you": "Bu siz değilseniz parolanızı hemen değiştirin ve yöneticinize haber verin.",
+      "open_console": "NeoPBX'i aç",
+      "password_changed": {
+        "lead_link": "{username} hesabının parolası bir parola bağlantısıyla belirlendi.",
+        "lead_self": "{username} hesabının parolası değiştirildi.",
+        "subject": "Parolanız değiştirildi"
+      },
+      "password_link": {
+        "action": "Yeni parola seçin",
+        "lead": "Bir yönetici, {username} için yeni bir parola seçmeniz için size bir bağlantı gönderdi.",
+        "subject": "Yeni bir parola seçin"
+      },
+      "password_reset": {
+        "action": "Yeni parola seçin",
+        "ignore": "Bu siz değilseniz bu e-postayı yok sayın. Parolanız olduğu gibi kalır.",
+        "lead": "Birisi {username} hesabının parolasını sıfırlamak istedi. Bu sizseniz bu bağlantıyla yeni bir parola seçin.",
+        "subject": "Parolanızı sıfırlayın"
+      },
+      "second_factor_added": {
+        "lead_passkey": "{name} geçiş anahtarı {username} hesabına eklendi.",
+        "lead_totp": "Artık bir kimlik doğrulama uygulaması {username} hesabındaki oturum açmaları onaylıyor.",
+        "subject": "Hesabınıza ikinci bir faktör eklendi"
+      },
+      "second_factor_removed": {
+        "lead_admin": "Bir yönetici {username} hesabının kimlik doğrulama uygulamasını ve geçiş anahtarlarını kaldırdı.",
+        "lead_passkey": "{name} geçiş anahtarı {username} hesabından kaldırıldı.",
+        "lead_totp": "Kimlik doğrulama uygulaması artık {username} hesabındaki oturum açmaları onaylamıyor.",
+        "subject": "Hesabınızdan ikinci bir faktör kaldırıldı"
+      },
+      "test": {
+        "lead": "E-posta ayarları çalışıyor. Bu test e-postasını {username} gönderdi.",
+        "subject": "NeoPBX'ten test e-postası"
+      },
+      "token_created": {
+        "lead": "{name} API belirteci {username} için oluşturuldu. API'yi bu hesabın haklarıyla kullanabilir.",
+        "not_you": "Bunu siz oluşturmadıysanız API belirteçleri sayfasında iptal edin ve yöneticinize haber verin.",
+        "subject": "Hesabınız için yeni bir API belirteci"
+      },
+      "welcome": {
+        "action": "Parolanızı seçin",
+        "lead": "Sizin için bir hesap oluşturuldu. Kullanıcı adınız {username}. Oturum açmak için bir parola seçin.",
+        "subject": "NeoPBX hesabınız"
+      }
+    },
     "nav": {
       "audit": "Denetim kaydı",
       "backup": "Yedekleme",

@@ -154,6 +154,18 @@
     "language_not_found": "The server has no texts in this language.",
     "last_owner": "The server needs at least one active owner.",
     "link_invalid": "Dette link er ukendt, brugt eller udløbet.",
+    "login_required": "Indtast dit brugernavn eller din mailadresse.",
+    "mail_from_invalid": "Afsenderadressen er ikke en mailadresse.",
+    "mail_from_name_invalid": "Afsendernavnet må højst have 100 tegn på én linje.",
+    "mail_host_invalid": "Mailserveren er hverken et værtsnavn eller en adresse.",
+    "mail_login_needs_tls": "Et brugernavn og en adgangskode kræver STARTTLS eller TLS.",
+    "mail_not_configured": "Denne server kan ikke sende mail endnu. En administrator sætter det op under Indstillinger, Mail.",
+    "mail_notice_invalid": "En af meddelelserne findes ikke.",
+    "mail_port_invalid": "Porten skal være et tal fra 1 til 65535.",
+    "mail_security_invalid": "Forbindelsen skal være STARTTLS, TLS eller ingen.",
+    "mail_test_failed": "Testmailen blev ikke sendt: {reason}",
+    "mail_to_invalid": "Indtast en mailadresse til testmailen.",
+    "mail_username_invalid": "Brugernavnet må højst have 200 tegn på én linje.",
     "many_memberships": "Some accounts belong to more than one department. Give each one department first.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
@@ -692,6 +704,63 @@
     "title": "Søg"
   },
   "server": {
+    "mail": {
+      "fact_address": "Adresse",
+      "fact_browser": "Browser",
+      "fact_time": "Hvornår",
+      "footer_auto": "Denne mail blev sendt automatisk. Svar bliver ikke læst.",
+      "footer_sent": "Sendt af NeoPBX på {url}.",
+      "greeting": "Hej {name},",
+      "link_expires": "Linket virker én gang, indtil {time}.",
+      "link_hint": "Hvis knappen ikke virker, så åbn denne adresse:",
+      "new_sign_in": {
+        "lead": "Nogen loggede ind på {username} fra en browser, der ikke er brugt med denne konto før.",
+        "subject": "Nyt login på din konto"
+      },
+      "not_you": "Hvis det ikke var dig, så skift din adgangskode nu og giv din administrator besked.",
+      "open_console": "Åbn NeoPBX",
+      "password_changed": {
+        "lead_link": "Adgangskoden til {username} blev sat med et adgangskodelink.",
+        "lead_self": "Adgangskoden til {username} er ændret.",
+        "subject": "Din adgangskode er ændret"
+      },
+      "password_link": {
+        "action": "Vælg en ny adgangskode",
+        "lead": "En administrator har sendt dig et link til at vælge en ny adgangskode til {username}.",
+        "subject": "Vælg en ny adgangskode"
+      },
+      "password_reset": {
+        "action": "Vælg en ny adgangskode",
+        "ignore": "Hvis det ikke var dig, så ignorer denne mail. Din adgangskode forbliver som den er.",
+        "lead": "Nogen har bedt om at nulstille adgangskoden til {username}. Hvis det var dig, så vælg en ny adgangskode med dette link.",
+        "subject": "Nulstil din adgangskode"
+      },
+      "second_factor_added": {
+        "lead_passkey": "Adgangsnøglen {name} er tilføjet til {username}.",
+        "lead_totp": "En godkendelsesapp bekræfter nu login på {username}.",
+        "subject": "Der er tilføjet en anden faktor til din konto"
+      },
+      "second_factor_removed": {
+        "lead_admin": "En administrator har fjernet godkendelsesappen og adgangsnøglerne fra {username}.",
+        "lead_passkey": "Adgangsnøglen {name} er fjernet fra {username}.",
+        "lead_totp": "Godkendelsesappen bekræfter ikke længere login på {username}.",
+        "subject": "Der er fjernet en anden faktor fra din konto"
+      },
+      "test": {
+        "lead": "Mailindstillingerne virker. {username} sendte denne testmail.",
+        "subject": "Testmail fra NeoPBX"
+      },
+      "token_created": {
+        "lead": "API-tokenet {name} er oprettet til {username}. Det kan bruge API'et med denne kontos rettigheder.",
+        "not_you": "Hvis du ikke har oprettet det, så tilbagekald det på siden API-tokens og giv din administrator besked.",
+        "subject": "Et nyt API-token til din konto"
+      },
+      "welcome": {
+        "action": "Vælg din adgangskode",
+        "lead": "Der er oprettet en konto til dig. Dit brugernavn er {username}. Vælg en adgangskode for at logge ind.",
+        "subject": "Din NeoPBX-konto"
+      }
+    },
     "nav": {
       "audit": "Revisionslog",
       "backup": "Sikkerhedskopi",

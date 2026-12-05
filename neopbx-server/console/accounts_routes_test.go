@@ -32,6 +32,7 @@ var publicRoutes = map[string]bool{
 	"POST /api/auth/logout":                 true,
 	"GET /api/auth/password-links/{token}":  true,
 	"POST /api/auth/password-links/{token}": true,
+	"POST /api/auth/password-reset":         true,
 }
 
 // Every route that needs a sign-in answers 401 signed out, every route

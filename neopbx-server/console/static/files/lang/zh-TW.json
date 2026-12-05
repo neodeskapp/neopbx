@@ -154,6 +154,18 @@
     "language_not_found": "The server has no texts in this language.",
     "last_owner": "The server needs at least one active owner.",
     "link_invalid": "此連結不明、已使用或已過期。",
+    "login_required": "請輸入您的使用者名稱或電子郵件地址。",
+    "mail_from_invalid": "寄件者位址不是電子郵件地址。",
+    "mail_from_name_invalid": "寄件者名稱最多 100 個字元且只能一行。",
+    "mail_host_invalid": "郵件伺服器不是主機名稱或位址。",
+    "mail_login_needs_tls": "使用者名稱和密碼需要 STARTTLS 或 TLS。",
+    "mail_not_configured": "此伺服器還不能寄送郵件。管理員可在「設定」的「郵件」中設定。",
+    "mail_notice_invalid": "其中一個通知不存在。",
+    "mail_port_invalid": "連接埠必須是 1 到 65535 之間的數字。",
+    "mail_security_invalid": "連線必須是 STARTTLS、TLS 或無。",
+    "mail_test_failed": "測試郵件未寄出：{reason}",
+    "mail_to_invalid": "請輸入測試郵件的電子郵件地址。",
+    "mail_username_invalid": "使用者名稱最多 200 個字元且只能一行。",
     "many_memberships": "Some accounts belong to more than one department. Give each one department first.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
@@ -692,6 +704,63 @@
     "title": "搜尋"
   },
   "server": {
+    "mail": {
+      "fact_address": "位址",
+      "fact_browser": "瀏覽器",
+      "fact_time": "時間",
+      "footer_auto": "此郵件為自動寄出，回覆不會被閱讀。",
+      "footer_sent": "由位於 {url} 的 NeoPBX 寄出。",
+      "greeting": "{name}，您好：",
+      "link_expires": "此連結只能使用一次，有效期限至 {time}。",
+      "link_hint": "如果按鈕無法使用，請開啟此網址：",
+      "new_sign_in": {
+        "lead": "有人使用先前未曾在此帳戶上用過的瀏覽器登入了 {username}。",
+        "subject": "您的帳戶有新的登入"
+      },
+      "not_you": "如果這不是您本人，請立即變更密碼並通知管理員。",
+      "open_console": "開啟 NeoPBX",
+      "password_changed": {
+        "lead_link": "{username} 的密碼已透過密碼連結設定。",
+        "lead_self": "{username} 的密碼已變更。",
+        "subject": "您的密碼已變更"
+      },
+      "password_link": {
+        "action": "設定新密碼",
+        "lead": "管理員寄給您一個連結，用來為 {username} 設定新密碼。",
+        "subject": "設定新密碼"
+      },
+      "password_reset": {
+        "action": "設定新密碼",
+        "ignore": "如果不是您本人，請忽略此郵件。您的密碼維持不變。",
+        "lead": "有人要求重設 {username} 的密碼。如果是您本人，請用此連結設定新密碼。",
+        "subject": "重設密碼"
+      },
+      "second_factor_added": {
+        "lead_passkey": "通行金鑰 {name} 已新增至 {username}。",
+        "lead_totp": "現在由驗證器應用程式確認 {username} 的登入。",
+        "subject": "您的帳戶已新增第二因素"
+      },
+      "second_factor_removed": {
+        "lead_admin": "管理員已移除 {username} 的驗證器應用程式和通行金鑰。",
+        "lead_passkey": "通行金鑰 {name} 已從 {username} 移除。",
+        "lead_totp": "驗證器應用程式不再確認 {username} 的登入。",
+        "subject": "您的帳戶已移除一個第二因素"
+      },
+      "test": {
+        "lead": "郵件設定正常。此測試郵件由 {username} 寄出。",
+        "subject": "來自 NeoPBX 的測試郵件"
+      },
+      "token_created": {
+        "lead": "已為 {username} 建立 API 權杖 {name}。它可以用此帳戶的權限使用 API。",
+        "not_you": "如果不是您建立的，請在 API 權杖頁面撤銷它並通知管理員。",
+        "subject": "您的帳戶有新的 API 權杖"
+      },
+      "welcome": {
+        "action": "設定密碼",
+        "lead": "已為您建立帳戶。您的使用者名稱是 {username}。請設定密碼以登入。",
+        "subject": "您的 NeoPBX 帳戶"
+      }
+    },
     "nav": {
       "audit": "稽核紀錄",
       "backup": "備份",

@@ -154,6 +154,18 @@
     "language_not_found": "The server has no texts in this language.",
     "last_owner": "The server needs at least one active owner.",
     "link_invalid": "Ez a hivatkozás ismeretlen, már felhasznált vagy lejárt.",
+    "login_required": "Add meg a felhasználóneved vagy az e-mail-címed.",
+    "mail_from_invalid": "A feladó címe nem e-mail-cím.",
+    "mail_from_name_invalid": "A feladó neve legfeljebb 100 karakter lehet egy sorban.",
+    "mail_host_invalid": "A levelezőszerver nem gépnév és nem cím.",
+    "mail_login_needs_tls": "Felhasználónévhez és jelszóhoz STARTTLS vagy TLS kell.",
+    "mail_not_configured": "Ez a szerver még nem tud levelet küldeni. Egy rendszergazda beállítja a Beállítások, Levelezés alatt.",
+    "mail_notice_invalid": "Az egyik értesítés nem létezik.",
+    "mail_port_invalid": "A port 1 és 65535 közötti szám legyen.",
+    "mail_security_invalid": "A kapcsolat STARTTLS, TLS vagy semmi lehet.",
+    "mail_test_failed": "A tesztlevél nem ment ki: {reason}",
+    "mail_to_invalid": "Adj meg egy e-mail-címet a tesztlevélhez.",
+    "mail_username_invalid": "A felhasználónév legfeljebb 200 karakter lehet egy sorban.",
     "many_memberships": "Some accounts belong to more than one department. Give each one department first.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
@@ -692,6 +704,63 @@
     "title": "Keresés"
   },
   "server": {
+    "mail": {
+      "fact_address": "Cím",
+      "fact_browser": "Böngésző",
+      "fact_time": "Mikor",
+      "footer_auto": "Ezt a levelet automatikusan küldtük. A válaszokat nem olvassuk el.",
+      "footer_sent": "Küldte: NeoPBX, {url}.",
+      "greeting": "Kedves {name}!",
+      "link_expires": "A link egyszer működik, eddig: {time}.",
+      "link_hint": "Ha a gomb nem működik, nyisd meg ezt a címet:",
+      "new_sign_in": {
+        "lead": "Valaki bejelentkezett ebbe: {username}, egy olyan böngészőből, amelyet ezzel a fiókkal még nem használtak.",
+        "subject": "Új bejelentkezés a fiókodba"
+      },
+      "not_you": "Ha nem te voltál, most változtasd meg a jelszavad, és szólj a rendszergazdának.",
+      "open_console": "NeoPBX megnyitása",
+      "password_changed": {
+        "lead_link": "A(z) {username} jelszavát jelszólinkkel állították be.",
+        "lead_self": "A(z) {username} jelszava megváltozott.",
+        "subject": "A jelszavad megváltozott"
+      },
+      "password_link": {
+        "action": "Új jelszó választása",
+        "lead": "Egy rendszergazda linket küldött neked, amellyel új jelszót választhatsz ehhez: {username}.",
+        "subject": "Válassz új jelszót"
+      },
+      "password_reset": {
+        "action": "Új jelszó választása",
+        "ignore": "Ha nem te voltál, hagyd figyelmen kívül ezt a levelet. A jelszavad nem változik.",
+        "lead": "Valaki kérte a(z) {username} jelszavának visszaállítását. Ha te voltál, válassz új jelszót ezzel a linkkel.",
+        "subject": "Jelszó visszaállítása"
+      },
+      "second_factor_added": {
+        "lead_passkey": "A(z) {name} jelkulcsot hozzáadták ehhez: {username}.",
+        "lead_totp": "Mostantól egy hitelesítő alkalmazás erősíti meg a bejelentkezéseket ebbe: {username}.",
+        "subject": "Második tényezőt adtak a fiókodhoz"
+      },
+      "second_factor_removed": {
+        "lead_admin": "Egy rendszergazda eltávolította a(z) {username} hitelesítő alkalmazását és jelkulcsait.",
+        "lead_passkey": "A(z) {name} jelkulcsot eltávolították innen: {username}.",
+        "lead_totp": "A hitelesítő alkalmazás már nem erősíti meg a bejelentkezéseket ebbe: {username}.",
+        "subject": "Második tényezőt távolítottak el a fiókodból"
+      },
+      "test": {
+        "lead": "A levelezési beállítások működnek. Ezt a tesztlevelet {username} küldte.",
+        "subject": "Tesztlevél a NeoPBX-től"
+      },
+      "token_created": {
+        "lead": "A(z) {name} API-tokent létrehozták ehhez: {username}. A fiók jogaival használhatja az API-t.",
+        "not_you": "Ha nem te hoztad létre, vond vissza az API-tokenek oldalon, és szólj a rendszergazdának.",
+        "subject": "Új API-token a fiókodhoz"
+      },
+      "welcome": {
+        "action": "Jelszó választása",
+        "lead": "Létrehoztunk neked egy fiókot. A felhasználóneved: {username}. Válassz jelszót a bejelentkezéshez.",
+        "subject": "NeoPBX-fiókod"
+      }
+    },
     "nav": {
       "audit": "Auditnapló",
       "backup": "Biztonsági mentés",

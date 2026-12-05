@@ -154,6 +154,18 @@
     "language_not_found": "The server has no texts in this language.",
     "last_owner": "The server needs at least one active owner.",
     "link_invalid": "Acest link este necunoscut, folosit sau expirat.",
+    "login_required": "Introdu numele de utilizator sau adresa de e-mail.",
+    "mail_from_invalid": "Adresa expeditorului nu este o adresă de e-mail.",
+    "mail_from_name_invalid": "Numele expeditorului poate avea cel mult 100 de caractere pe un rând.",
+    "mail_host_invalid": "Serverul de e-mail nu este un nume de gazdă sau o adresă.",
+    "mail_login_needs_tls": "Un nume de utilizator și o parolă necesită STARTTLS sau TLS.",
+    "mail_not_configured": "Acest server nu poate trimite încă e-mailuri. Un administrator îl configurează în Setări, E-mail.",
+    "mail_notice_invalid": "Una dintre notificări nu există.",
+    "mail_port_invalid": "Portul trebuie să fie un număr de la 1 la 65535.",
+    "mail_security_invalid": "Conexiunea trebuie să fie STARTTLS, TLS sau niciuna.",
+    "mail_test_failed": "E-mailul de test nu a plecat: {reason}",
+    "mail_to_invalid": "Introdu o adresă de e-mail pentru e-mailul de test.",
+    "mail_username_invalid": "Numele de utilizator poate avea cel mult 200 de caractere pe un rând.",
     "many_memberships": "Some accounts belong to more than one department. Give each one department first.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
@@ -693,6 +705,63 @@
     "title": "Căutare"
   },
   "server": {
+    "mail": {
+      "fact_address": "Adresă",
+      "fact_browser": "Browser",
+      "fact_time": "Când",
+      "footer_auto": "Acest e-mail a fost trimis automat. Răspunsurile nu sunt citite.",
+      "footer_sent": "Trimis de NeoPBX de la {url}.",
+      "greeting": "Bună, {name},",
+      "link_expires": "Linkul funcționează o singură dată, până la {time}.",
+      "link_hint": "Dacă butonul nu funcționează, deschide această adresă:",
+      "new_sign_in": {
+        "lead": "Cineva s-a conectat la {username} dintr-un browser care nu a mai fost folosit cu acest cont.",
+        "subject": "Conectare nouă la contul tău"
+      },
+      "not_you": "Dacă nu ai fost tu, schimbă-ți parola acum și anunță-ți administratorul.",
+      "open_console": "Deschide NeoPBX",
+      "password_changed": {
+        "lead_link": "Parola pentru {username} a fost setată cu un link de parolă.",
+        "lead_self": "Parola pentru {username} a fost schimbată.",
+        "subject": "Parola ta a fost schimbată"
+      },
+      "password_link": {
+        "action": "Alege o parolă nouă",
+        "lead": "Un administrator ți-a trimis un link ca să alegi o parolă nouă pentru {username}.",
+        "subject": "Alege o parolă nouă"
+      },
+      "password_reset": {
+        "action": "Alege o parolă nouă",
+        "ignore": "Dacă nu ai fost tu, ignoră acest e-mail. Parola rămâne neschimbată.",
+        "lead": "Cineva a cerut resetarea parolei pentru {username}. Dacă ai fost tu, alege o parolă nouă cu acest link.",
+        "subject": "Resetează-ți parola"
+      },
+      "second_factor_added": {
+        "lead_passkey": "Cheia de acces {name} a fost adăugată la {username}.",
+        "lead_totp": "O aplicație de autentificare confirmă acum conectările la {username}.",
+        "subject": "Contului tău i s-a adăugat un al doilea factor"
+      },
+      "second_factor_removed": {
+        "lead_admin": "Un administrator a eliminat aplicația de autentificare și cheile de acces pentru {username}.",
+        "lead_passkey": "Cheia de acces {name} a fost eliminată din {username}.",
+        "lead_totp": "Aplicația de autentificare nu mai confirmă conectările la {username}.",
+        "subject": "Un al doilea factor a fost eliminat din contul tău"
+      },
+      "test": {
+        "lead": "Setările de e-mail funcționează. {username} a trimis acest e-mail de test.",
+        "subject": "E-mail de test de la NeoPBX"
+      },
+      "token_created": {
+        "lead": "Tokenul API {name} a fost creat pentru {username}. Poate folosi API-ul cu drepturile acestui cont.",
+        "not_you": "Dacă nu l-ai creat tu, revocă-l pe pagina Tokenuri API și anunță-ți administratorul.",
+        "subject": "Un token API nou pentru contul tău"
+      },
+      "welcome": {
+        "action": "Alege parola",
+        "lead": "A fost creat un cont pentru tine. Numele tău de utilizator este {username}. Alege o parolă ca să te conectezi.",
+        "subject": "Contul tău NeoPBX"
+      }
+    },
     "nav": {
       "audit": "Jurnal de audit",
       "backup": "Copie de rezervă",

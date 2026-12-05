@@ -154,6 +154,18 @@
     "language_not_found": "The server has no texts in this language.",
     "last_owner": "The server needs at least one active owner.",
     "link_invalid": "ลิงก์นี้ไม่รู้จัก ถูกใช้แล้ว หรือหมดอายุ",
+    "login_required": "ป้อนชื่อผู้ใช้หรือที่อยู่อีเมลของคุณ",
+    "mail_from_invalid": "ที่อยู่ผู้ส่งไม่ใช่ที่อยู่อีเมล",
+    "mail_from_name_invalid": "ชื่อผู้ส่งมีได้ไม่เกิน 100 อักขระในบรรทัดเดียว",
+    "mail_host_invalid": "เซิร์ฟเวอร์อีเมลไม่ใช่ชื่อโฮสต์หรือที่อยู่",
+    "mail_login_needs_tls": "ชื่อผู้ใช้และรหัสผ่านต้องใช้ STARTTLS หรือ TLS",
+    "mail_not_configured": "เซิร์ฟเวอร์นี้ยังส่งอีเมลไม่ได้ ผู้ดูแลระบบตั้งค่าได้ที่ การตั้งค่า, อีเมล",
+    "mail_notice_invalid": "การแจ้งเตือนรายการหนึ่งไม่มีอยู่",
+    "mail_port_invalid": "พอร์ตต้องเป็นตัวเลขตั้งแต่ 1 ถึง 65535",
+    "mail_security_invalid": "การเชื่อมต่อต้องเป็น STARTTLS, TLS หรือไม่มีการเข้ารหัส",
+    "mail_test_failed": "อีเมลทดสอบไม่ได้ส่งออกไป: {reason}",
+    "mail_to_invalid": "ป้อนที่อยู่อีเมลสำหรับอีเมลทดสอบ",
+    "mail_username_invalid": "ชื่อผู้ใช้มีได้ไม่เกิน 200 อักขระในบรรทัดเดียว",
     "many_memberships": "Some accounts belong to more than one department. Give each one department first.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
@@ -692,6 +704,63 @@
     "title": "ค้นหา"
   },
   "server": {
+    "mail": {
+      "fact_address": "ที่อยู่",
+      "fact_browser": "เบราว์เซอร์",
+      "fact_time": "เมื่อ",
+      "footer_auto": "อีเมลนี้ส่งโดยอัตโนมัติ จะไม่มีการอ่านข้อความตอบกลับ",
+      "footer_sent": "ส่งโดย NeoPBX ที่ {url}",
+      "greeting": "สวัสดี {name}",
+      "link_expires": "ลิงก์ใช้ได้ครั้งเดียว จนถึง {time}",
+      "link_hint": "หากปุ่มใช้ไม่ได้ ให้เปิดที่อยู่นี้:",
+      "new_sign_in": {
+        "lead": "มีคนลงชื่อเข้าใช้ {username} จากเบราว์เซอร์ที่ไม่เคยใช้กับบัญชีนี้มาก่อน",
+        "subject": "มีการลงชื่อเข้าใช้บัญชีของคุณใหม่"
+      },
+      "not_you": "หากไม่ใช่คุณ ให้เปลี่ยนรหัสผ่านทันทีและแจ้งผู้ดูแลระบบ",
+      "open_console": "เปิด NeoPBX",
+      "password_changed": {
+        "lead_link": "รหัสผ่านของ {username} ถูกตั้งด้วยลิงก์รหัสผ่าน",
+        "lead_self": "รหัสผ่านของ {username} ถูกเปลี่ยนแล้ว",
+        "subject": "รหัสผ่านของคุณถูกเปลี่ยนแล้ว"
+      },
+      "password_link": {
+        "action": "เลือกรหัสผ่านใหม่",
+        "lead": "ผู้ดูแลระบบส่งลิงก์ให้คุณเพื่อเลือกรหัสผ่านใหม่สำหรับ {username}",
+        "subject": "เลือกรหัสผ่านใหม่"
+      },
+      "password_reset": {
+        "action": "เลือกรหัสผ่านใหม่",
+        "ignore": "หากไม่ใช่คุณ ให้เพิกเฉยต่ออีเมลนี้ รหัสผ่านของคุณยังคงเดิม",
+        "lead": "มีคนขอรีเซ็ตรหัสผ่านของ {username} หากเป็นคุณ ให้เลือกรหัสผ่านใหม่ด้วยลิงก์นี้",
+        "subject": "รีเซ็ตรหัสผ่าน"
+      },
+      "second_factor_added": {
+        "lead_passkey": "เพิ่มพาสคีย์ {name} ให้ {username} แล้ว",
+        "lead_totp": "ตอนนี้แอปยืนยันตัวตนจะยืนยันการลงชื่อเข้าใช้ {username}",
+        "subject": "มีการเพิ่มปัจจัยที่สองในบัญชีของคุณ"
+      },
+      "second_factor_removed": {
+        "lead_admin": "ผู้ดูแลระบบนำแอปยืนยันตัวตนและพาสคีย์ของ {username} ออกแล้ว",
+        "lead_passkey": "นำพาสคีย์ {name} ออกจาก {username} แล้ว",
+        "lead_totp": "แอปยืนยันตัวตนไม่ยืนยันการลงชื่อเข้าใช้ {username} อีกต่อไป",
+        "subject": "มีการนำปัจจัยที่สองออกจากบัญชีของคุณ"
+      },
+      "test": {
+        "lead": "การตั้งค่าอีเมลใช้งานได้ {username} ส่งอีเมลทดสอบนี้",
+        "subject": "อีเมลทดสอบจาก NeoPBX"
+      },
+      "token_created": {
+        "lead": "สร้างโทเค็น API {name} สำหรับ {username} แล้ว โทเค็นนี้ใช้ API ได้ด้วยสิทธิ์ของบัญชีนี้",
+        "not_you": "หากคุณไม่ได้สร้าง ให้เพิกถอนที่หน้าโทเค็น API และแจ้งผู้ดูแลระบบ",
+        "subject": "โทเค็น API ใหม่สำหรับบัญชีของคุณ"
+      },
+      "welcome": {
+        "action": "เลือกรหัสผ่าน",
+        "lead": "มีการสร้างบัญชีให้คุณแล้ว ชื่อผู้ใช้ของคุณคือ {username} เลือกรหัสผ่านเพื่อลงชื่อเข้าใช้",
+        "subject": "บัญชี NeoPBX ของคุณ"
+      }
+    },
     "nav": {
       "audit": "บันทึกการตรวจสอบ",
       "backup": "การสำรองข้อมูล",

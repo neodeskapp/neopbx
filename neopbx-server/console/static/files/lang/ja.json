@@ -154,6 +154,18 @@
     "language_not_found": "The server has no texts in this language.",
     "last_owner": "The server needs at least one active owner.",
     "link_invalid": "このリンクは不明、使用済み、または期限切れです。",
+    "login_required": "ユーザー名またはメールアドレスを入力してください。",
+    "mail_from_invalid": "送信者アドレスがメールアドレスではありません。",
+    "mail_from_name_invalid": "送信者名は 1 行で 100 文字までです。",
+    "mail_host_invalid": "メールサーバーがホスト名でもアドレスでもありません。",
+    "mail_login_needs_tls": "ユーザー名とパスワードには STARTTLS か TLS が必要です。",
+    "mail_not_configured": "このサーバーはまだメールを送信できません。管理者が「設定」の「メール」で設定します。",
+    "mail_notice_invalid": "存在しない通知が含まれています。",
+    "mail_port_invalid": "ポートは 1 から 65535 の数値にしてください。",
+    "mail_security_invalid": "接続は STARTTLS、TLS、なしのいずれかにしてください。",
+    "mail_test_failed": "テストメールは送信されませんでした: {reason}",
+    "mail_to_invalid": "テストメールの送信先メールアドレスを入力してください。",
+    "mail_username_invalid": "ユーザー名は 1 行で 200 文字までです。",
     "many_memberships": "Some accounts belong to more than one department. Give each one department first.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
@@ -692,6 +704,63 @@
     "title": "検索"
   },
   "server": {
+    "mail": {
+      "fact_address": "アドレス",
+      "fact_browser": "ブラウザー",
+      "fact_time": "日時",
+      "footer_auto": "このメールは自動送信です。返信は読まれません。",
+      "footer_sent": "{url} の NeoPBX から送信されました。",
+      "greeting": "{name} 様",
+      "link_expires": "このリンクは {time} まで 1 回だけ使えます。",
+      "link_hint": "ボタンが動かない場合は、次のアドレスを開いてください:",
+      "new_sign_in": {
+        "lead": "このアカウントでこれまで使われていないブラウザーから {username} にサインインがありました。",
+        "subject": "アカウントへの新しいサインイン"
+      },
+      "not_you": "心当たりがない場合は、すぐにパスワードを変更し、管理者に知らせてください。",
+      "open_console": "NeoPBX を開く",
+      "password_changed": {
+        "lead_link": "{username} のパスワードがパスワードリンクで設定されました。",
+        "lead_self": "{username} のパスワードが変更されました。",
+        "subject": "パスワードが変更されました"
+      },
+      "password_link": {
+        "action": "新しいパスワードを決める",
+        "lead": "管理者から、{username} の新しいパスワードを決めるためのリンクが届きました。",
+        "subject": "新しいパスワードを決めてください"
+      },
+      "password_reset": {
+        "action": "新しいパスワードを決める",
+        "ignore": "心当たりがない場合は、このメールを無視してください。パスワードは変わりません。",
+        "lead": "{username} のパスワードのリセットが依頼されました。ご自身の依頼であれば、このリンクで新しいパスワードを決めてください。",
+        "subject": "パスワードのリセット"
+      },
+      "second_factor_added": {
+        "lead_passkey": "パスキー {name} が {username} に追加されました。",
+        "lead_totp": "今後は認証アプリが {username} へのサインインを確認します。",
+        "subject": "アカウントに 2 つ目の要素が追加されました"
+      },
+      "second_factor_removed": {
+        "lead_admin": "管理者が {username} の認証アプリとパスキーを削除しました。",
+        "lead_passkey": "パスキー {name} が {username} から削除されました。",
+        "lead_totp": "認証アプリは {username} へのサインインを確認しなくなりました。",
+        "subject": "アカウントから 2 つ目の要素が削除されました"
+      },
+      "test": {
+        "lead": "メール設定は正しく動作しています。このテストメールは {username} が送信しました。",
+        "subject": "NeoPBX からのテストメール"
+      },
+      "token_created": {
+        "lead": "{username} 用に API トークン {name} が作成されました。このアカウントの権限で API を使えます。",
+        "not_you": "作成した覚えがない場合は、API トークンのページで取り消し、管理者に知らせてください。",
+        "subject": "アカウントの新しい API トークン"
+      },
+      "welcome": {
+        "action": "パスワードを決める",
+        "lead": "あなたのアカウントが作成されました。ユーザー名は {username} です。サインインするにはパスワードを決めてください。",
+        "subject": "NeoPBX アカウント"
+      }
+    },
     "nav": {
       "audit": "監査ログ",
       "backup": "バックアップ",

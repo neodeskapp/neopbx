@@ -57,7 +57,8 @@
     {
       "name": "pbx",
       "description": "The server's link to Asterisk: its state, applying Asterisk's configuration and restarting Asterisk."
-    }
+    },
+    { "name": "mail", "description": "The mail settings, the test mail and the outbox of the mail queue." }
   ],
   "paths": {
     "/api/health": {
@@ -2699,7 +2700,11 @@
                   "first_name": { "type": "string" },
                   "last_name": { "type": "string" },
                   "language": { "type": "string" },
-                  "time_zone": { "type": "string" }
+                  "time_zone": { "type": "string" },
+                  "send_mail": {
+                    "type": "boolean",
+                    "description": "Mails the password link of an account made without a password to its address, when the server can send mail. On unless false."
+                  }
                 }
               }
             }
@@ -3142,7 +3147,7 @@
         "operationId": "createPasswordLink",
         "tags": ["users"],
         "summary": "Make a one-time password link",
-        "description": "Older links of the account end.",
+        "description": "Older links of the account end. With send_mail the link also goes to the account's address; mail_queued in the answer says whether it did.",
         "x-permission": "account.edit",
         "security": [
           { "session": [] },
@@ -3174,10 +3179,26 @@
               }
             }
           },
+          "400": { "$ref": "#/components/responses/Error" },
           "401": { "$ref": "#/components/responses/Error" },
           "403": { "$ref": "#/components/responses/Error" },
           "404": { "$ref": "#/components/responses/Error" },
           "409": { "$ref": "#/components/responses/Error" }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "send_mail": { "type": "boolean" }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -3604,6 +3625,259 @@
           }
         }
       }
+    },
+    "/api/settings/mail": {
+      "get": {
+        "operationId": "getMailSettings",
+        "tags": ["mail"],
+        "summary": "Read the mail settings",
+        "description": "The password is never answered; password_set says whether one is stored.",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/MailSettings" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      },
+      "put": {
+        "operationId": "saveMailSettings",
+        "tags": ["mail"],
+        "summary": "Change the mail settings",
+        "description": "Needs a step-up. A password left out keeps the stored one, an empty one removes it. An empty host turns mail off. The connection is STARTTLS or TLS with the certificate checked; \"none\" refuses a user name.",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "host": { "type": "string" },
+                  "port": {
+                    "type": "integer",
+                    "description": "0 or left out is the security's default: 587, 465 or 25."
+                  },
+                  "security": {
+                    "type": "string",
+                    "enum": ["starttls", "tls", "none"]
+                  },
+                  "username": { "type": "string" },
+                  "password": { "type": "string", "description": "Write-only." },
+                  "from_address": { "type": "string" },
+                  "from_name": { "type": "string" },
+                  "notices": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "new_sign_in": { "type": "boolean" },
+                      "password_changed": { "type": "boolean" },
+                      "second_factor_changed": { "type": "boolean" },
+                      "token_created": { "type": "boolean" }
+                    },
+                    "description": "Which security notices go out. A notice left out is on."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/MailSettings" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/settings/mail/test": {
+      "post": {
+        "operationId": "sendTestMail",
+        "tags": ["mail"],
+        "summary": "Send a test mail now",
+        "description": "Sends at once, outside the queue, to `to` or the caller's own address, and answers the mail server's refusal (502 `mail_test_failed`).",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "to": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/MailTestSent" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" },
+          "502": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/settings/mail/outbox": {
+      "get": {
+        "operationId": "listOutbox",
+        "tags": ["mail"],
+        "summary": "List the mail queue",
+        "description": "Newest first. Rows stay 30 days.",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/OutboxPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/auth/password-reset": {
+      "post": {
+        "operationId": "requestPasswordReset",
+        "tags": ["auth"],
+        "summary": "Ask for a password link by mail",
+        "description": "Needs no sign-in. Every active local account the username or email address fits gets a link by mail that works for an hour, at most one per account in five minutes. The answer is the same whether an account fits or not. 409 `mail_not_configured` when the server cannot send mail.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["login"],
+                "additionalProperties": false,
+                "properties": {
+                  "login": { "type": "string", "description": "A username or an email address." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/Error" }
+        }
+      }
     }
   },
   "components": {
@@ -3795,7 +4069,7 @@
       },
       "PasswordLink": {
         "type": "object",
-        "required": ["url", "expires_at"],
+        "required": ["url", "expires_at", "mail_queued"],
         "additionalProperties": false,
         "properties": {
           "url": {
@@ -3806,6 +4080,10 @@
             "type": "string",
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "mail_queued": {
+            "type": "boolean",
+            "description": "The link also went into the mail queue, to the account's address."
           }
         }
       },
@@ -4243,7 +4521,7 @@
       },
       "AuthState": {
         "type": "object",
-        "required": ["setup_needed", "signed_in", "must_enrol", "csrf_token"],
+        "required": ["setup_needed", "signed_in", "must_enrol", "csrf_token", "password_reset"],
         "additionalProperties": false,
         "properties": {
           "setup_needed": { "type": "boolean" },
@@ -4252,7 +4530,11 @@
             "type": "boolean",
             "description": "The session must set up a second factor before anything else (the server requires one and the account has none)."
           },
-          "csrf_token": { "type": "string" }
+          "csrf_token": { "type": "string" },
+          "password_reset": {
+            "type": "boolean",
+            "description": "The server can send mail, so the sign-in page offers \"Forgot password\"."
+          }
         }
       },
       "LoginResult": {
@@ -4335,11 +4617,16 @@
       },
       "LinkInfo": {
         "type": "object",
-        "required": ["username", "display_name"],
+        "required": ["username", "display_name", "expires_at"],
         "additionalProperties": false,
         "properties": {
           "username": { "type": "string" },
-          "display_name": { "type": "string" }
+          "display_name": { "type": "string" },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
         }
       },
       "Impersonation": {
@@ -4991,6 +5278,135 @@
         "additionalProperties": false,
         "required": ["when", "requested_at"],
         "properties": { "when": { "enum": ["idle", "now"] }, "requested_at": { "type": "string", "format": "date-time" } }
+      },
+      "MailSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "configured",
+          "host",
+          "port",
+          "security",
+          "username",
+          "password_set",
+          "from_address",
+          "from_name",
+          "notices",
+          "sink"
+        ],
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "description": "A host and a sender are set: the server sends mail."
+          },
+          "host": { "type": "string" },
+          "port": { "type": "integer" },
+          "security": {
+            "type": "string",
+            "enum": ["starttls", "tls", "none"]
+          },
+          "username": { "type": "string" },
+          "password_set": {
+            "type": "boolean",
+            "description": "A password is stored. The password itself is never answered."
+          },
+          "from_address": { "type": "string" },
+          "from_name": { "type": "string" },
+          "notices": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["new_sign_in", "password_changed", "second_factor_changed", "token_created"],
+            "properties": {
+              "new_sign_in": { "type": "boolean" },
+              "password_changed": { "type": "boolean" },
+              "second_factor_changed": { "type": "boolean" },
+              "token_created": { "type": "boolean" }
+            },
+            "description": "Which security notices go out; each is on unless switched off."
+          },
+          "sink": {
+            "type": "boolean",
+            "description": "NEOPBX_MAIL_SINK_DIR is set: mails go into a test folder and nothing is sent."
+          }
+        }
+      },
+      "MailTestSent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["to"],
+        "properties": {
+          "to": { "type": "string" }
+        }
+      },
+      "OutboxEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "recipient",
+          "subject",
+          "status",
+          "attempts",
+          "last_error",
+          "created_at",
+          "next_attempt_at",
+          "sent_at"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": {
+            "type": "string",
+            "description": "welcome, password_link, password_reset, new_sign_in, password_changed, second_factor_added, second_factor_removed or token_created."
+          },
+          "recipient": { "type": "string" },
+          "subject": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "sent", "failed"]
+          },
+          "attempts": { "type": "integer" },
+          "last_error": { "type": "string", "description": "The mail server's last refusal, one line." },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "next_attempt_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "RFC 3339 in UTC with milliseconds."
+              },
+              { "type": "null" }
+            ]
+          },
+          "sent_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "RFC 3339 in UTC with milliseconds."
+              },
+              { "type": "null" }
+            ]
+          }
+        }
+      },
+      "OutboxPage": {
+        "type": "object",
+        "required": ["items", "total", "limit", "offset"],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/OutboxEntry" }
+          },
+          "total": { "type": "integer" },
+          "limit": { "type": "integer" },
+          "offset": { "type": "integer" }
+        }
       }
     }
   }

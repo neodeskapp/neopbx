@@ -154,6 +154,18 @@
     "language_not_found": "The server has no texts in this language.",
     "last_owner": "The server needs at least one active owner.",
     "link_invalid": "Liên kết này không xác định, đã dùng hoặc đã hết hạn.",
+    "login_required": "Nhập tên người dùng hoặc địa chỉ email của bạn.",
+    "mail_from_invalid": "Địa chỉ người gửi không phải là địa chỉ email.",
+    "mail_from_name_invalid": "Tên người gửi có tối đa 100 ký tự trên một dòng.",
+    "mail_host_invalid": "Máy chủ thư không phải là tên máy chủ hay địa chỉ.",
+    "mail_login_needs_tls": "Tên người dùng và mật khẩu cần STARTTLS hoặc TLS.",
+    "mail_not_configured": "Máy chủ này chưa gửi được thư. Quản trị viên thiết lập trong Cài đặt, Thư.",
+    "mail_notice_invalid": "Một trong các thông báo không tồn tại.",
+    "mail_port_invalid": "Cổng phải là số từ 1 đến 65535.",
+    "mail_security_invalid": "Kết nối phải là STARTTLS, TLS hoặc không mã hóa.",
+    "mail_test_failed": "Thư thử không được gửi: {reason}",
+    "mail_to_invalid": "Nhập địa chỉ email cho thư thử.",
+    "mail_username_invalid": "Tên người dùng có tối đa 200 ký tự trên một dòng.",
     "many_memberships": "Some accounts belong to more than one department. Give each one department first.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
@@ -692,6 +704,63 @@
     "title": "Tìm kiếm"
   },
   "server": {
+    "mail": {
+      "fact_address": "Địa chỉ",
+      "fact_browser": "Trình duyệt",
+      "fact_time": "Thời gian",
+      "footer_auto": "Thư này được gửi tự động. Thư trả lời sẽ không được đọc.",
+      "footer_sent": "Được gửi bởi NeoPBX tại {url}.",
+      "greeting": "Xin chào {name},",
+      "link_expires": "Liên kết dùng được một lần, đến {time}.",
+      "link_hint": "Nếu nút không hoạt động, hãy mở địa chỉ này:",
+      "new_sign_in": {
+        "lead": "Có người đã đăng nhập vào {username} từ một trình duyệt chưa từng dùng với tài khoản này.",
+        "subject": "Đăng nhập mới vào tài khoản của bạn"
+      },
+      "not_you": "Nếu không phải bạn, hãy đổi mật khẩu ngay và báo cho quản trị viên.",
+      "open_console": "Mở NeoPBX",
+      "password_changed": {
+        "lead_link": "Mật khẩu của {username} đã được đặt bằng liên kết mật khẩu.",
+        "lead_self": "Mật khẩu của {username} đã được đổi.",
+        "subject": "Mật khẩu của bạn đã được đổi"
+      },
+      "password_link": {
+        "action": "Chọn mật khẩu mới",
+        "lead": "Một quản trị viên đã gửi cho bạn liên kết để chọn mật khẩu mới cho {username}.",
+        "subject": "Chọn mật khẩu mới"
+      },
+      "password_reset": {
+        "action": "Chọn mật khẩu mới",
+        "ignore": "Nếu không phải bạn, hãy bỏ qua thư này. Mật khẩu của bạn vẫn giữ nguyên.",
+        "lead": "Có người yêu cầu đặt lại mật khẩu của {username}. Nếu đó là bạn, hãy chọn mật khẩu mới bằng liên kết này.",
+        "subject": "Đặt lại mật khẩu"
+      },
+      "second_factor_added": {
+        "lead_passkey": "Đã thêm khóa truy cập {name} vào {username}.",
+        "lead_totp": "Giờ đây một ứng dụng xác thực sẽ xác nhận các lần đăng nhập vào {username}.",
+        "subject": "Đã thêm yếu tố thứ hai vào tài khoản của bạn"
+      },
+      "second_factor_removed": {
+        "lead_admin": "Một quản trị viên đã gỡ ứng dụng xác thực và các khóa truy cập của {username}.",
+        "lead_passkey": "Đã gỡ khóa truy cập {name} khỏi {username}.",
+        "lead_totp": "Ứng dụng xác thực không còn xác nhận các lần đăng nhập vào {username}.",
+        "subject": "Đã gỡ một yếu tố thứ hai khỏi tài khoản của bạn"
+      },
+      "test": {
+        "lead": "Cài đặt thư hoạt động. {username} đã gửi thư thử này.",
+        "subject": "Thư thử từ NeoPBX"
+      },
+      "token_created": {
+        "lead": "Token API {name} đã được tạo cho {username}. Token này có thể dùng API với quyền của tài khoản này.",
+        "not_you": "Nếu bạn không tạo nó, hãy thu hồi trên trang Token API và báo cho quản trị viên.",
+        "subject": "Token API mới cho tài khoản của bạn"
+      },
+      "welcome": {
+        "action": "Chọn mật khẩu",
+        "lead": "Một tài khoản đã được tạo cho bạn. Tên người dùng của bạn là {username}. Hãy chọn mật khẩu để đăng nhập.",
+        "subject": "Tài khoản NeoPBX của bạn"
+      }
+    },
     "nav": {
       "audit": "Nhật ký kiểm tra",
       "backup": "Sao lưu",

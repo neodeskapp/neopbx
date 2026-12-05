@@ -13,6 +13,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/passwordlinks"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
@@ -49,6 +50,7 @@ var steps = []step{
 	{"second-factor", "an e2e account with TOTP and recovery codes", seedSecondFactor},
 	{"colleagues", "people of Fernhill IT who have not set a password yet, and one disabled", seedColleagues},
 	{"password-links", "an expired password link of a colleague", seedPasswordLinks},
+	{"mail", "mail settings for a made-up mail server of Fernhill IT (the test stack writes mails into a folder)", seedMail},
 }
 
 // seeder is what the steps share.
@@ -316,4 +318,24 @@ func seedPasswordLinks(ctx context.Context, s *seeder, tx *store.Tx) (string, er
 		return "", err
 	}
 	return fmt.Sprintf("an expired link of %s in %s", a.Username, ExpiredLinkFile), nil
+}
+
+// SeedMailHost is the mail server the mail step names. It does not exist:
+// the test stack sets NEOPBX_MAIL_SINK_DIR, so mails go into a folder.
+const SeedMailHost = "smtp.fernhill.example"
+
+func seedMail(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
+	set, err := mail.Check(mail.Settings{Host: SeedMailHost, Security: mail.SecurityStartTLS,
+		FromAddress: "telefonanlage@fernhill.example", FromName: "Fernhill IT"})
+	if err != nil {
+		return "", err
+	}
+	if err := mail.Store(ctx, tx, s.sealer, set, s.now); err != nil {
+		return "", err
+	}
+	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "devseed.mail_seeded", TargetType: "settings", TargetID: "mail",
+		Details: map[string]any{"host": set.Host}}); err != nil {
+		return "", err
+	}
+	return "mail settings for " + SeedMailHost, nil
 }

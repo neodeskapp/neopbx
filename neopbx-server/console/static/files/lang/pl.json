@@ -154,6 +154,18 @@
     "language_not_found": "The server has no texts in this language.",
     "last_owner": "The server needs at least one active owner.",
     "link_invalid": "Ten link jest nieznany, użyty lub wygasł.",
+    "login_required": "Wpisz nazwę użytkownika lub adres e-mail.",
+    "mail_from_invalid": "Adres nadawcy nie jest adresem e-mail.",
+    "mail_from_name_invalid": "Nazwa nadawcy może mieć najwyżej 100 znaków w jednym wierszu.",
+    "mail_host_invalid": "Serwer poczty nie jest nazwą hosta ani adresem.",
+    "mail_login_needs_tls": "Nazwa użytkownika i hasło wymagają STARTTLS lub TLS.",
+    "mail_not_configured": "Ten serwer nie może jeszcze wysyłać poczty. Administrator konfiguruje to w Ustawienia, Poczta.",
+    "mail_notice_invalid": "Jedno z powiadomień nie istnieje.",
+    "mail_port_invalid": "Port musi być liczbą od 1 do 65535.",
+    "mail_security_invalid": "Połączenie musi być STARTTLS, TLS lub żadne.",
+    "mail_test_failed": "Wiadomość testowa nie została wysłana: {reason}",
+    "mail_to_invalid": "Wpisz adres e-mail dla wiadomości testowej.",
+    "mail_username_invalid": "Nazwa użytkownika może mieć najwyżej 200 znaków w jednym wierszu.",
     "many_memberships": "Some accounts belong to more than one department. Give each one department first.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
@@ -694,6 +706,63 @@
     "title": "Szukaj"
   },
   "server": {
+    "mail": {
+      "fact_address": "Adres",
+      "fact_browser": "Przeglądarka",
+      "fact_time": "Kiedy",
+      "footer_auto": "Ta wiadomość została wysłana automatycznie. Odpowiedzi nie są czytane.",
+      "footer_sent": "Wysłane przez NeoPBX pod adresem {url}.",
+      "greeting": "Witaj {name},",
+      "link_expires": "Link działa jeden raz, do {time}.",
+      "link_hint": "Jeśli przycisk nie działa, otwórz ten adres:",
+      "new_sign_in": {
+        "lead": "Ktoś zalogował się na {username} z przeglądarki, której wcześniej nie używano z tym kontem.",
+        "subject": "Nowe logowanie na Twoje konto"
+      },
+      "not_you": "Jeśli to nie Ty, zmień teraz hasło i powiadom administratora.",
+      "open_console": "Otwórz NeoPBX",
+      "password_changed": {
+        "lead_link": "Hasło dla {username} zostało ustawione za pomocą linku do hasła.",
+        "lead_self": "Hasło dla {username} zostało zmienione.",
+        "subject": "Twoje hasło zostało zmienione"
+      },
+      "password_link": {
+        "action": "Wybierz nowe hasło",
+        "lead": "Administrator wysłał Ci link do wybrania nowego hasła dla {username}.",
+        "subject": "Wybierz nowe hasło"
+      },
+      "password_reset": {
+        "action": "Wybierz nowe hasło",
+        "ignore": "Jeśli to nie Ty, zignoruj tę wiadomość. Twoje hasło pozostaje bez zmian.",
+        "lead": "Ktoś poprosił o zresetowanie hasła dla {username}. Jeśli to Ty, wybierz nowe hasło za pomocą tego linku.",
+        "subject": "Zresetuj hasło"
+      },
+      "second_factor_added": {
+        "lead_passkey": "Klucz dostępu {name} został dodany do {username}.",
+        "lead_totp": "Aplikacja uwierzytelniająca potwierdza teraz logowania na {username}.",
+        "subject": "Do Twojego konta dodano drugi składnik"
+      },
+      "second_factor_removed": {
+        "lead_admin": "Administrator usunął aplikację uwierzytelniającą i klucze dostępu dla {username}.",
+        "lead_passkey": "Klucz dostępu {name} został usunięty z {username}.",
+        "lead_totp": "Aplikacja uwierzytelniająca nie potwierdza już logowań na {username}.",
+        "subject": "Z Twojego konta usunięto drugi składnik"
+      },
+      "test": {
+        "lead": "Ustawienia poczty działają. {username} wysłał tę wiadomość testową.",
+        "subject": "Wiadomość testowa z NeoPBX"
+      },
+      "token_created": {
+        "lead": "Token API {name} został utworzony dla {username}. Może korzystać z API z uprawnieniami tego konta.",
+        "not_you": "Jeśli to nie Ty go utworzyłeś, unieważnij go na stronie Tokeny API i powiadom administratora.",
+        "subject": "Nowy token API dla Twojego konta"
+      },
+      "welcome": {
+        "action": "Wybierz hasło",
+        "lead": "Utworzono dla Ciebie konto. Twoja nazwa użytkownika to {username}. Wybierz hasło, aby się zalogować.",
+        "subject": "Twoje konto NeoPBX"
+      }
+    },
     "nav": {
       "audit": "Dziennik audytu",
       "backup": "Kopia zapasowa",

@@ -20,6 +20,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/passwordlinks"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/securitymail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/session"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
@@ -189,15 +190,22 @@ type createAnswer struct {
 type linkAnswer struct {
 	URL       string     `json:"url"`
 	ExpiresAt httpx.Time `json:"expires_at"`
+	// MailQueued says the link also went to the account's address.
+	MailQueued bool `json:"mail_queued"`
+}
+
+// baseURL is the console's address for links.
+func (h *handlers) baseURL(r *http.Request) string {
+	set, err := h.a.Settings(r.Context())
+	if err != nil {
+		return routeutil.BaseURL(r, "")
+	}
+	return routeutil.BaseURL(r, set.PublicURL)
 }
 
 // linkURL is the address of a password link on this server.
-func linkURL(r *http.Request, token string) string {
-	scheme := "http"
-	if kit.Secure(r) {
-		scheme = "https"
-	}
-	return scheme + "://" + kit.Host(r) + passwordlinks.Path + "#" + token
+func (h *handlers) linkURL(r *http.Request, token string) string {
+	return h.baseURL(r) + passwordlinks.Path + "#" + token
 }
 
 // create adds an account to a department with a department role. Without
@@ -213,6 +221,9 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 		DepartmentID string `json:"department_id"`
 		Role         string `json:"role"`
 		Password     string `json:"password"`
+		// SendMail mails the password link to the new account; on unless
+		// false.
+		SendMail *bool `json:"send_mail"`
 	}
 	if !kit.Bind(w, r, &in) {
 		return
@@ -269,6 +280,7 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 	now := h.a.Now()
 	var id int64
 	var link *linkAnswer
+	sender := securitymail.New(h.d)
 	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		var err error
 		id, err = authn.CreateAccount(ctx, tx, authn.NewAccount{Username: in.Username, PasswordHash: hash, Profile: authn.Profile{
@@ -285,7 +297,17 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				return err
 			}
-			link = &linkAnswer{URL: linkURL(r, token), ExpiresAt: httpx.TimeOf(end)}
+			link = &linkAnswer{URL: h.linkURL(r, token), ExpiresAt: httpx.TimeOf(end)}
+			if in.SendMail == nil || *in.SendMail {
+				created, _, err := authn.GetAccount(ctx, tx, id)
+				if err != nil {
+					return err
+				}
+				if link.MailQueued, err = sender.Queue(ctx, tx, securitymail.Notice{Kind: securitymail.KindWelcome, Account: created,
+					BaseURL: h.baseURL(r), Link: link.URL, LinkExpires: end}); err != nil {
+					return err
+				}
+			}
 		}
 		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.created", TargetType: "account",
 			TargetID: routeutil.IDText(id), DepartmentID: dept, Details: map[string]any{"username": authn.NormalizeUsername(in.Username), "role": role}})
@@ -297,6 +319,7 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "create", err)
 		return
 	}
+	sender.Wake()
 	a, _, err := authn.GetAccount(ctx, h.d.Store, id)
 	if err != nil {
 		routeutil.Internal(w, r, "read", err)
@@ -498,7 +521,15 @@ func (h *handlers) systemRole(w http.ResponseWriter, r *http.Request) {
 	h.answer(w, r, a.ID)
 }
 
+// passwordLink makes a new password link. With send_mail it also goes to
+// the account's address; the answer says whether it was queued.
 func (h *handlers) passwordLink(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		SendMail bool `json:"send_mail"`
+	}
+	if !kit.BindOptional(w, r, &in) {
+		return
+	}
 	a, ok := h.manageable(w, r, "account.edit")
 	if !ok {
 		return
@@ -509,18 +540,27 @@ func (h *handlers) passwordLink(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	var out linkAnswer
+	sender := securitymail.New(h.d)
 	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		token, end, err := passwordlinks.Create(ctx, tx, a.ID, authn.Grants(r).AccountID, h.a.Now())
 		if err != nil {
 			return err
 		}
-		out = linkAnswer{URL: linkURL(r, token), ExpiresAt: httpx.TimeOf(end)}
-		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.password_link_created", TargetType: "account", TargetID: routeutil.IDText(a.ID)})
+		out = linkAnswer{URL: h.linkURL(r, token), ExpiresAt: httpx.TimeOf(end)}
+		if in.SendMail {
+			if out.MailQueued, err = sender.Queue(ctx, tx, securitymail.Notice{Kind: securitymail.KindPasswordLink, Account: a,
+				BaseURL: h.baseURL(r), Link: out.URL, LinkExpires: end}); err != nil {
+				return err
+			}
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.password_link_created", TargetType: "account",
+			TargetID: routeutil.IDText(a.ID), Details: map[string]any{"mailed": out.MailQueued}})
 	})
 	if err != nil {
 		routeutil.Internal(w, r, "link", err)
 		return
 	}
+	sender.Wake()
 	kit.Created(w, r, out)
 }
 
@@ -530,10 +570,17 @@ func (h *handlers) removeFactor(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
+	sender := securitymail.New(h.d)
 	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		if _, err := tx.Exec(ctx, `UPDATE accounts SET second_factor = '', totp_secret = '', totp_pending_secret = '', recovery_codes = '', updated_at = ? WHERE id = ?`,
 			store.TimeValue(h.a.Now()), a.ID); err != nil {
 			return err
+		}
+		if a.SecondFactor != "" {
+			if _, err := sender.Queue(ctx, tx, securitymail.Notice{Kind: securitymail.KindFactorRemoved, Account: a, Method: securitymail.MethodAdmin,
+				BaseURL: h.baseURL(r), At: h.a.Now()}); err != nil {
+				return err
+			}
 		}
 		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.second_factor_removed", TargetType: "account", TargetID: routeutil.IDText(a.ID)})
 	})
@@ -541,6 +588,7 @@ func (h *handlers) removeFactor(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "second factor", err)
 		return
 	}
+	sender.Wake()
 	h.answer(w, r, a.ID)
 }
 

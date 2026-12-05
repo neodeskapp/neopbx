@@ -154,6 +154,18 @@
     "language_not_found": "The server has no texts in this language.",
     "last_owner": "The server needs at least one active owner.",
     "link_invalid": "Tento odkaz je neznámý, použitý nebo jeho platnost vypršela.",
+    "login_required": "Zadejte uživatelské jméno nebo e-mailovou adresu.",
+    "mail_from_invalid": "Adresa odesílatele není e-mailová adresa.",
+    "mail_from_name_invalid": "Jméno odesílatele smí mít nejvýš 100 znaků na jednom řádku.",
+    "mail_host_invalid": "Poštovní server není název hostitele ani adresa.",
+    "mail_login_needs_tls": "Uživatelské jméno a heslo vyžadují STARTTLS nebo TLS.",
+    "mail_not_configured": "Tento server zatím neumí posílat e-maily. Správce to nastaví v Nastavení, E-mail.",
+    "mail_notice_invalid": "Jedno z oznámení neexistuje.",
+    "mail_port_invalid": "Port musí být číslo od 1 do 65535.",
+    "mail_security_invalid": "Spojení musí být STARTTLS, TLS nebo žádné.",
+    "mail_test_failed": "Zkušební e-mail nebyl odeslán: {reason}",
+    "mail_to_invalid": "Zadejte e-mailovou adresu pro zkušební e-mail.",
+    "mail_username_invalid": "Uživatelské jméno smí mít nejvýš 200 znaků na jednom řádku.",
     "many_memberships": "Some accounts belong to more than one department. Give each one department first.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
@@ -693,6 +705,63 @@
     "title": "Hledat"
   },
   "server": {
+    "mail": {
+      "fact_address": "Adresa",
+      "fact_browser": "Prohlížeč",
+      "fact_time": "Kdy",
+      "footer_auto": "Tento e-mail byl odeslán automaticky. Odpovědi se nečtou.",
+      "footer_sent": "Odesláno z NeoPBX na adrese {url}.",
+      "greeting": "Dobrý den, {name},",
+      "link_expires": "Odkaz funguje jednou, do {time}.",
+      "link_hint": "Pokud tlačítko nefunguje, otevřete tuto adresu:",
+      "new_sign_in": {
+        "lead": "Někdo se přihlásil k {username} z prohlížeče, který s tímto účtem dosud nebyl použit.",
+        "subject": "Nové přihlášení k vašemu účtu"
+      },
+      "not_you": "Pokud jste to nebyli vy, hned si změňte heslo a dejte vědět správci.",
+      "open_console": "Otevřít NeoPBX",
+      "password_changed": {
+        "lead_link": "Heslo pro {username} bylo nastaveno odkazem pro heslo.",
+        "lead_self": "Heslo pro {username} bylo změněno.",
+        "subject": "Vaše heslo bylo změněno"
+      },
+      "password_link": {
+        "action": "Zvolit nové heslo",
+        "lead": "Správce vám poslal odkaz, kterým zvolíte nové heslo pro {username}.",
+        "subject": "Zvolte nové heslo"
+      },
+      "password_reset": {
+        "action": "Zvolit nové heslo",
+        "ignore": "Pokud jste to nebyli vy, tento e-mail ignorujte. Vaše heslo zůstává, jak je.",
+        "lead": "Někdo požádal o obnovení hesla pro {username}. Pokud jste to byli vy, zvolte tímto odkazem nové heslo.",
+        "subject": "Obnovte heslo"
+      },
+      "second_factor_added": {
+        "lead_passkey": "Přístupový klíč {name} byl přidán k {username}.",
+        "lead_totp": "Ověřovací aplikace nyní potvrzuje přihlášení k {username}.",
+        "subject": "K vašemu účtu byl přidán druhý faktor"
+      },
+      "second_factor_removed": {
+        "lead_admin": "Správce odebral ověřovací aplikaci a přístupové klíče účtu {username}.",
+        "lead_passkey": "Přístupový klíč {name} byl odebrán z {username}.",
+        "lead_totp": "Ověřovací aplikace už nepotvrzuje přihlášení k {username}.",
+        "subject": "Z vašeho účtu byl odebrán druhý faktor"
+      },
+      "test": {
+        "lead": "Nastavení e-mailu funguje. {username} poslal tento zkušební e-mail.",
+        "subject": "Zkušební e-mail z NeoPBX"
+      },
+      "token_created": {
+        "lead": "Token API {name} byl vytvořen pro {username}. Může používat API s oprávněními tohoto účtu.",
+        "not_you": "Pokud jste ho nevytvořili vy, zrušte ho na stránce API tokeny a dejte vědět správci.",
+        "subject": "Nový token API pro váš účet"
+      },
+      "welcome": {
+        "action": "Zvolit heslo",
+        "lead": "Byl pro vás vytvořen účet. Vaše uživatelské jméno je {username}. Zvolte heslo, abyste se mohli přihlásit.",
+        "subject": "Váš účet NeoPBX"
+      }
+    },
     "nav": {
       "audit": "Auditní záznam",
       "backup": "Záloha",

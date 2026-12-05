@@ -154,6 +154,18 @@
     "language_not_found": "The server has no texts in this language.",
     "last_owner": "The server needs at least one active owner.",
     "link_invalid": "Це посилання невідоме, використане або прострочене.",
+    "login_required": "Введіть ім'я користувача або адресу електронної пошти.",
+    "mail_from_invalid": "Адреса відправника не є адресою електронної пошти.",
+    "mail_from_name_invalid": "Ім'я відправника може мати щонайбільше 100 символів в одному рядку.",
+    "mail_host_invalid": "Поштовий сервер не є ім'ям хоста чи адресою.",
+    "mail_login_needs_tls": "Ім'я користувача й пароль потребують STARTTLS або TLS.",
+    "mail_not_configured": "Цей сервер ще не вміє надсилати пошту. Адміністратор налаштовує це в Налаштування, Пошта.",
+    "mail_notice_invalid": "Одного зі сповіщень не існує.",
+    "mail_port_invalid": "Порт має бути числом від 1 до 65535.",
+    "mail_security_invalid": "З'єднання має бути STARTTLS, TLS або без шифрування.",
+    "mail_test_failed": "Тестовий лист не надіслано: {reason}",
+    "mail_to_invalid": "Введіть адресу електронної пошти для тестового листа.",
+    "mail_username_invalid": "Ім'я користувача може мати щонайбільше 200 символів в одному рядку.",
     "many_memberships": "Some accounts belong to more than one department. Give each one department first.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
@@ -695,6 +707,63 @@
     "title": "Пошук"
   },
   "server": {
+    "mail": {
+      "fact_address": "Адреса",
+      "fact_browser": "Браузер",
+      "fact_time": "Коли",
+      "footer_auto": "Цей лист надіслано автоматично. Відповіді не читаються.",
+      "footer_sent": "Надіслано NeoPBX з адреси {url}.",
+      "greeting": "Привіт, {name}!",
+      "link_expires": "Посилання діє один раз, до {time}.",
+      "link_hint": "Якщо кнопка не працює, відкрийте цю адресу:",
+      "new_sign_in": {
+        "lead": "Хтось увійшов до {username} з браузера, який раніше не використовувався з цим обліковим записом.",
+        "subject": "Новий вхід до вашого облікового запису"
+      },
+      "not_you": "Якщо це були не ви, негайно змініть пароль і повідомте адміністратора.",
+      "open_console": "Відкрити NeoPBX",
+      "password_changed": {
+        "lead_link": "Пароль для {username} встановлено за посиланням для пароля.",
+        "lead_self": "Пароль для {username} змінено.",
+        "subject": "Ваш пароль змінено"
+      },
+      "password_link": {
+        "action": "Вибрати новий пароль",
+        "lead": "Адміністратор надіслав вам посилання, щоб вибрати новий пароль для {username}.",
+        "subject": "Виберіть новий пароль"
+      },
+      "password_reset": {
+        "action": "Вибрати новий пароль",
+        "ignore": "Якщо це були не ви, просто ігноруйте цей лист. Пароль залишиться без змін.",
+        "lead": "Хтось попросив скинути пароль для {username}. Якщо це були ви, виберіть новий пароль за цим посиланням.",
+        "subject": "Скиньте пароль"
+      },
+      "second_factor_added": {
+        "lead_passkey": "Ключ доступу {name} додано до {username}.",
+        "lead_totp": "Тепер застосунок автентифікації підтверджує входи до {username}.",
+        "subject": "До вашого облікового запису додано другий фактор"
+      },
+      "second_factor_removed": {
+        "lead_admin": "Адміністратор вилучив застосунок автентифікації та ключі доступу {username}.",
+        "lead_passkey": "Ключ доступу {name} вилучено з {username}.",
+        "lead_totp": "Застосунок автентифікації більше не підтверджує входи до {username}.",
+        "subject": "З вашого облікового запису вилучено другий фактор"
+      },
+      "test": {
+        "lead": "Налаштування пошти працюють. Цей тестовий лист надіслав {username}.",
+        "subject": "Тестовий лист від NeoPBX"
+      },
+      "token_created": {
+        "lead": "API-токен {name} створено для {username}. Він може використовувати API з правами цього облікового запису.",
+        "not_you": "Якщо ви його не створювали, відкличте його на сторінці API-токени і повідомте адміністратора.",
+        "subject": "Новий API-токен для вашого облікового запису"
+      },
+      "welcome": {
+        "action": "Вибрати пароль",
+        "lead": "Для вас створено обліковий запис. Ваше ім'я користувача — {username}. Виберіть пароль, щоб увійти.",
+        "subject": "Ваш обліковий запис NeoPBX"
+      }
+    },
     "nav": {
       "audit": "Журнал аудиту",
       "backup": "Резервна копія",

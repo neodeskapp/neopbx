@@ -154,6 +154,18 @@
     "language_not_found": "The server has no texts in this language.",
     "last_owner": "The server needs at least one active owner.",
     "link_invalid": "This link is unknown, used or expired.",
+    "login_required": "Enter your username or email address.",
+    "mail_from_invalid": "The sender address is not an email address.",
+    "mail_from_name_invalid": "The sender name may have at most 100 characters on one line.",
+    "mail_host_invalid": "The mail server is not a host name or address.",
+    "mail_login_needs_tls": "A user name and password need STARTTLS or TLS.",
+    "mail_not_configured": "This server cannot send mail yet. An administrator sets it up under Settings, Mail.",
+    "mail_notice_invalid": "One of the notices does not exist.",
+    "mail_port_invalid": "The port must be a number from 1 to 65535.",
+    "mail_security_invalid": "The connection must be STARTTLS, TLS or none.",
+    "mail_test_failed": "The test mail did not go out: {reason}",
+    "mail_to_invalid": "Enter an email address for the test mail.",
+    "mail_username_invalid": "The user name may have at most 200 characters on one line.",
     "many_memberships": "Some accounts belong to more than one department. Give each one department first.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
@@ -692,6 +704,63 @@
     "title": "Search"
   },
   "server": {
+    "mail": {
+      "fact_address": "Address",
+      "fact_browser": "Browser",
+      "fact_time": "When",
+      "footer_auto": "This mail was sent automatically. Replies are not read.",
+      "footer_sent": "Sent by NeoPBX at {url}.",
+      "greeting": "Hello {name},",
+      "link_expires": "The link works once, until {time}.",
+      "link_hint": "If the button does not work, open this address:",
+      "new_sign_in": {
+        "lead": "Someone signed in to {username} from a browser that was not used with this account before.",
+        "subject": "New sign-in to your account"
+      },
+      "not_you": "If this was not you, change your password now and tell your administrator.",
+      "open_console": "Open NeoPBX",
+      "password_changed": {
+        "lead_link": "The password of {username} was set with a password link.",
+        "lead_self": "The password of {username} was changed.",
+        "subject": "Your password was changed"
+      },
+      "password_link": {
+        "action": "Choose a new password",
+        "lead": "An administrator sent you a link to choose a new password for {username}.",
+        "subject": "Choose a new password"
+      },
+      "password_reset": {
+        "action": "Choose a new password",
+        "ignore": "If it was not you, ignore this mail. Your password stays as it is.",
+        "lead": "Someone asked to reset the password of {username}. If it was you, choose a new password with this link.",
+        "subject": "Reset your password"
+      },
+      "second_factor_added": {
+        "lead_passkey": "The passkey {name} was added to {username}.",
+        "lead_totp": "An authenticator app now confirms sign-ins to {username}.",
+        "subject": "A second factor was added to your account"
+      },
+      "second_factor_removed": {
+        "lead_admin": "An administrator removed the authenticator app and the passkeys of {username}.",
+        "lead_passkey": "The passkey {name} was removed from {username}.",
+        "lead_totp": "The authenticator app no longer confirms sign-ins to {username}.",
+        "subject": "A second factor was removed from your account"
+      },
+      "test": {
+        "lead": "The mail settings work. {username} sent this test mail.",
+        "subject": "Test mail from NeoPBX"
+      },
+      "token_created": {
+        "lead": "The API token {name} was made for {username}. It can use the API with the rights of this account.",
+        "not_you": "If you did not make it, revoke it on the API tokens page and tell your administrator.",
+        "subject": "A new API token for your account"
+      },
+      "welcome": {
+        "action": "Choose your password",
+        "lead": "An account was made for you. Your username is {username}. Choose a password to sign in.",
+        "subject": "Your NeoPBX account"
+      }
+    },
     "nav": {
       "audit": "Audit log",
       "backup": "Backup",

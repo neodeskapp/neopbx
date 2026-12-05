@@ -154,6 +154,18 @@
     "language_not_found": "The server has no texts in this language.",
     "last_owner": "The server needs at least one active owner.",
     "link_invalid": "Den här länken är okänd, använd eller har gått ut.",
+    "login_required": "Ange ditt användarnamn eller din e-postadress.",
+    "mail_from_invalid": "Avsändaradressen är ingen e-postadress.",
+    "mail_from_name_invalid": "Avsändarnamnet får ha högst 100 tecken på en rad.",
+    "mail_host_invalid": "E-postservern är varken ett värdnamn eller en adress.",
+    "mail_login_needs_tls": "Ett användarnamn och lösenord kräver STARTTLS eller TLS.",
+    "mail_not_configured": "Den här servern kan inte skicka mejl än. En administratör ställer in det under Inställningar, E-post.",
+    "mail_notice_invalid": "En av aviseringarna finns inte.",
+    "mail_port_invalid": "Porten måste vara ett tal från 1 till 65535.",
+    "mail_security_invalid": "Anslutningen måste vara STARTTLS, TLS eller ingen.",
+    "mail_test_failed": "Testmejlet skickades inte: {reason}",
+    "mail_to_invalid": "Ange en e-postadress för testmejlet.",
+    "mail_username_invalid": "Användarnamnet får ha högst 200 tecken på en rad.",
     "many_memberships": "Some accounts belong to more than one department. Give each one department first.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
@@ -692,6 +704,63 @@
     "title": "Sök"
   },
   "server": {
+    "mail": {
+      "fact_address": "Adress",
+      "fact_browser": "Webbläsare",
+      "fact_time": "När",
+      "footer_auto": "Det här mejlet skickades automatiskt. Svar läses inte.",
+      "footer_sent": "Skickat av NeoPBX på {url}.",
+      "greeting": "Hej {name},",
+      "link_expires": "Länken fungerar en gång, till {time}.",
+      "link_hint": "Om knappen inte fungerar, öppna den här adressen:",
+      "new_sign_in": {
+        "lead": "Någon loggade in på {username} från en webbläsare som inte har använts med det här kontot förut.",
+        "subject": "Ny inloggning på ditt konto"
+      },
+      "not_you": "Om det inte var du, byt ditt lösenord nu och meddela din administratör.",
+      "open_console": "Öppna NeoPBX",
+      "password_changed": {
+        "lead_link": "Lösenordet för {username} sattes med en lösenordslänk.",
+        "lead_self": "Lösenordet för {username} har ändrats.",
+        "subject": "Ditt lösenord har ändrats"
+      },
+      "password_link": {
+        "action": "Välj ett nytt lösenord",
+        "lead": "En administratör har skickat en länk till dig så att du kan välja ett nytt lösenord för {username}.",
+        "subject": "Välj ett nytt lösenord"
+      },
+      "password_reset": {
+        "action": "Välj ett nytt lösenord",
+        "ignore": "Om det inte var du kan du strunta i det här mejlet. Ditt lösenord förblir som det är.",
+        "lead": "Någon har bett om att återställa lösenordet för {username}. Om det var du, välj ett nytt lösenord med den här länken.",
+        "subject": "Återställ ditt lösenord"
+      },
+      "second_factor_added": {
+        "lead_passkey": "Nyckeln {name} har lagts till på {username}.",
+        "lead_totp": "En autentiseringsapp bekräftar nu inloggningar på {username}.",
+        "subject": "En andra faktor har lagts till på ditt konto"
+      },
+      "second_factor_removed": {
+        "lead_admin": "En administratör har tagit bort autentiseringsappen och nycklarna för {username}.",
+        "lead_passkey": "Nyckeln {name} har tagits bort från {username}.",
+        "lead_totp": "Autentiseringsappen bekräftar inte längre inloggningar på {username}.",
+        "subject": "En andra faktor har tagits bort från ditt konto"
+      },
+      "test": {
+        "lead": "Mejlinställningarna fungerar. {username} skickade det här testmejlet.",
+        "subject": "Testmejl från NeoPBX"
+      },
+      "token_created": {
+        "lead": "API-token {name} har skapats för {username}. Den kan använda API:t med det här kontots behörigheter.",
+        "not_you": "Om du inte skapade den, återkalla den på sidan API-token och meddela din administratör.",
+        "subject": "En ny API-token för ditt konto"
+      },
+      "welcome": {
+        "action": "Välj ditt lösenord",
+        "lead": "Ett konto har skapats åt dig. Ditt användarnamn är {username}. Välj ett lösenord för att logga in.",
+        "subject": "Ditt NeoPBX-konto"
+      }
+    },
     "nav": {
       "audit": "Granskningslogg",
       "backup": "Säkerhetskopia",

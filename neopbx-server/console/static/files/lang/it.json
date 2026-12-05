@@ -154,6 +154,18 @@
     "language_not_found": "The server has no texts in this language.",
     "last_owner": "The server needs at least one active owner.",
     "link_invalid": "Questo link è sconosciuto, già usato o scaduto.",
+    "login_required": "Inserisci il tuo nome utente o indirizzo email.",
+    "mail_from_invalid": "L'indirizzo del mittente non è un indirizzo email.",
+    "mail_from_name_invalid": "Il nome del mittente può avere al massimo 100 caratteri su una riga.",
+    "mail_host_invalid": "Il server di posta non è un nome host né un indirizzo.",
+    "mail_login_needs_tls": "Nome utente e password richiedono STARTTLS o TLS.",
+    "mail_not_configured": "Questo server non può ancora inviare mail. Un amministratore lo configura in Impostazioni, Mail.",
+    "mail_notice_invalid": "Una delle notifiche non esiste.",
+    "mail_port_invalid": "La porta deve essere un numero da 1 a 65535.",
+    "mail_security_invalid": "La connessione deve essere STARTTLS, TLS o nessuna.",
+    "mail_test_failed": "La mail di prova non è partita: {reason}",
+    "mail_to_invalid": "Inserisci un indirizzo email per la mail di prova.",
+    "mail_username_invalid": "Il nome utente può avere al massimo 200 caratteri su una riga.",
     "many_memberships": "Some accounts belong to more than one department. Give each one department first.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
@@ -692,6 +704,63 @@
     "title": "Cerca"
   },
   "server": {
+    "mail": {
+      "fact_address": "Indirizzo",
+      "fact_browser": "Browser",
+      "fact_time": "Quando",
+      "footer_auto": "Questa mail è stata inviata automaticamente. Le risposte non vengono lette.",
+      "footer_sent": "Inviato da NeoPBX all'indirizzo {url}.",
+      "greeting": "Ciao {name},",
+      "link_expires": "Il link funziona una sola volta, fino al {time}.",
+      "link_hint": "Se il pulsante non funziona, apri questo indirizzo:",
+      "new_sign_in": {
+        "lead": "Qualcuno ha effettuato l'accesso a {username} da un browser mai usato prima con questo account.",
+        "subject": "Nuovo accesso al tuo account"
+      },
+      "not_you": "Se non sei stato tu, cambia subito la password e avvisa il tuo amministratore.",
+      "open_console": "Apri NeoPBX",
+      "password_changed": {
+        "lead_link": "La password di {username} è stata impostata con un link per la password.",
+        "lead_self": "La password di {username} è stata cambiata.",
+        "subject": "La tua password è stata cambiata"
+      },
+      "password_link": {
+        "action": "Scegli una nuova password",
+        "lead": "Un amministratore ti ha inviato un link per scegliere una nuova password per {username}.",
+        "subject": "Scegli una nuova password"
+      },
+      "password_reset": {
+        "action": "Scegli una nuova password",
+        "ignore": "Se non sei stato tu, ignora questa mail. La password resta com'è.",
+        "lead": "Qualcuno ha chiesto di reimpostare la password di {username}. Se sei stato tu, scegli una nuova password con questo link.",
+        "subject": "Reimposta la password"
+      },
+      "second_factor_added": {
+        "lead_passkey": "La passkey {name} è stata aggiunta a {username}.",
+        "lead_totp": "Ora un'app di autenticazione conferma gli accessi a {username}.",
+        "subject": "È stato aggiunto un secondo fattore al tuo account"
+      },
+      "second_factor_removed": {
+        "lead_admin": "Un amministratore ha rimosso l'app di autenticazione e le passkey di {username}.",
+        "lead_passkey": "La passkey {name} è stata rimossa da {username}.",
+        "lead_totp": "L'app di autenticazione non conferma più gli accessi a {username}.",
+        "subject": "È stato rimosso un secondo fattore dal tuo account"
+      },
+      "test": {
+        "lead": "Le impostazioni mail funzionano. {username} ha inviato questa mail di prova.",
+        "subject": "Mail di prova da NeoPBX"
+      },
+      "token_created": {
+        "lead": "Il token API {name} è stato creato per {username}. Può usare l'API con i diritti di questo account.",
+        "not_you": "Se non l'hai creato tu, revocalo nella pagina Token API e avvisa il tuo amministratore.",
+        "subject": "Un nuovo token API per il tuo account"
+      },
+      "welcome": {
+        "action": "Scegli la password",
+        "lead": "È stato creato un account per te. Il tuo nome utente è {username}. Scegli una password per accedere.",
+        "subject": "Il tuo account NeoPBX"
+      }
+    },
     "nav": {
       "audit": "Registro di audit",
       "backup": "Backup",

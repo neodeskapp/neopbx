@@ -67,3 +67,17 @@ func Pointer(t httpx.Time) *httpx.Time {
 	}
 	return &t
 }
+
+// BaseURL is the console's address for links in mails: the public URL
+// when one is set (NEOPBX_PUBLIC_URL or the saved setting), else the
+// request's scheme and host as the trusted proxy rules read them.
+func BaseURL(r *http.Request, publicURL string) string {
+	if publicURL != "" {
+		return publicURL
+	}
+	scheme := "http"
+	if kit.Secure(r) {
+		scheme = "https"
+	}
+	return scheme + "://" + kit.Host(r)
+}
