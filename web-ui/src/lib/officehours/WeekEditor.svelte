@@ -192,6 +192,9 @@
 
 <style>
 	.week-wrap {
+		/* Positioned, so the hidden headings stay inside the scroll area
+		   instead of widening the page on a phone. */
+		position: relative;
 		overflow-x: auto;
 	}
 	.week {

@@ -48,6 +48,14 @@ test.describe('Office hours as the owner', () => {
 		await expectNoAxeViolations(page);
 	});
 
+	test('on a phone the week grid scrolls on its own and the page does not', async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await openSeeded(page);
+		await expect(page.getByLabel('Monday, open from')).toHaveValue('08:00');
+		const width = await page.evaluate(() => document.documentElement.scrollWidth);
+		expect(width).toBeLessThanOrEqual(390);
+	});
+
 	test('the week grid takes a break on Saturday and saves it with the holidays', async ({ page }) => {
 		await openSeeded(page);
 		await page.getByRole('button', { name: 'Add hours on Saturday' }).click();
