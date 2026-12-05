@@ -13,6 +13,22 @@ import { AccountSettings } from '../../src/lib/api/accountSettings.ts';
 import { AuditEntry, AuditPage } from '../../src/lib/api/audit.ts';
 import { Bootstrap, NavPage, NavSection, PanelAccess } from '../../src/lib/api/console.ts';
 import { Department, DepartmentPage, Member, MemberPage, MemberSet } from '../../src/lib/api/departments.ts';
+import {
+	DID,
+	DIDPage,
+	Device,
+	DevicePage,
+	DeviceRegistrations,
+	DeviceSecret,
+	Extension,
+	ExtensionBulkCheck,
+	ExtensionList,
+	ExtensionPage,
+	FreeNumbers,
+	NumberEntry,
+	NumberPage,
+	NumberSpace
+} from '../../src/lib/api/extensions.ts';
 import { ImpersonationStatus } from '../../src/lib/api/impersonation.ts';
 import { Me, PasswordChanged, RecoveryCodes, StepUp, TotpStart } from '../../src/lib/api/me.ts';
 import { CatalogSection, PermissionCatalog, Role, RolePage } from '../../src/lib/api/roles.ts';
@@ -67,10 +83,13 @@ function openNullable(schema: Schema): { schema: Schema; nullable: boolean } {
 	const s = resolved(schema);
 	const types = Array.isArray(s.type) ? (s.type as string[]) : s.type ? [s.type as string] : [];
 	if (types.includes('null')) return { schema: s, nullable: true };
-	if (Array.isArray(s.oneOf)) {
-		const rest = (s.oneOf as Schema[]).filter((x) => resolved(x).type !== 'null');
-		if (rest.length < s.oneOf.length)
-			return { schema: rest.length === 1 ? rest[0]! : { oneOf: rest }, nullable: true };
+	// oneOf or anyOf with a null branch ({"anyOf": [{"$ref": ...}, {"type": "null"}]})
+	for (const key of ['oneOf', 'anyOf'] as const) {
+		const alts = s[key];
+		if (!Array.isArray(alts)) continue;
+		const rest = (alts as Schema[]).filter((x) => resolved(x).type !== 'null');
+		if (rest.length < alts.length)
+			return { schema: rest.length === 1 ? resolved(rest[0]!) : { [key]: rest }, nullable: true };
 	}
 	return { schema: s, nullable: false };
 }
@@ -159,7 +178,21 @@ const PAIRS: [string, unknown, string][] = [
 	['UserCreated', UserCreated, 'UserCreated'],
 	['UserPage', UserPage, 'UserPage'],
 	['Languages', Languages, 'Languages'],
-	['SignInTotpStart', SignInTotpStart, 'TOTPStart']
+	['SignInTotpStart', SignInTotpStart, 'TOTPStart'],
+	['Extension', Extension, 'Extension'],
+	['ExtensionPage', ExtensionPage, 'ExtensionPage'],
+	['ExtensionList', ExtensionList, 'ExtensionList'],
+	['ExtensionBulkCheck', ExtensionBulkCheck, 'ExtensionBulkCheck'],
+	['Device', Device, 'Device'],
+	['DevicePage', DevicePage, 'DevicePage'],
+	['DeviceSecret', DeviceSecret, 'DeviceSecret'],
+	['DeviceRegistrations', DeviceRegistrations, 'DeviceRegistrations'],
+	['NumberEntry', NumberEntry, 'NumberEntry'],
+	['NumberPage', NumberPage, 'NumberPage'],
+	['FreeNumbers', FreeNumbers, 'FreeNumbers'],
+	['NumberSpace', NumberSpace, 'NumberSpace'],
+	['DID', DID, 'DID'],
+	['DIDPage', DIDPage, 'DIDPage']
 ];
 
 describe('the console schemas against openapi.json', () => {
