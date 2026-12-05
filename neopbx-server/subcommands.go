@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
 	"sort"
@@ -91,18 +92,51 @@ func usage(w io.Writer) {
 	fs.PrintDefaults()
 }
 
-// openStore opens the database the environment names, with its folder.
+// openStore makes the data folder, opens the database the environment
+// names and warns when other accounts can open the folder or the SQLite
+// file. The data folder is made whatever the database is, since the
+// secret lives in it; a SQLite file in another folder gets that folder
+// too.
 func openStore(ctx context.Context, cfg *config.Config) (*store.DB, error) {
-	if !cfg.Database.Postgres {
-		dir := cfg.DataDir
-		if cfg.Database.DSN != "" {
-			dir = filepath.Dir(cfg.Database.DSN)
-		}
-		if err := os.MkdirAll(dir, 0o750); err != nil {
-			return nil, fmt.Errorf("make the data folder: %w", err)
+	if err := os.MkdirAll(cfg.DataDir, 0o750); err != nil {
+		return nil, fmt.Errorf("make the data folder: %w", err)
+	}
+	if !cfg.Database.Postgres && cfg.Database.DSN != "" {
+		if err := os.MkdirAll(filepath.Dir(cfg.Database.DSN), 0o750); err != nil {
+			return nil, fmt.Errorf("make the database's folder: %w", err)
 		}
 	}
-	return store.Open(ctx, cfg.Database, cfg.DatabasePath)
+	db, err := store.Open(ctx, cfg.Database, cfg.DatabasePath)
+	if err != nil {
+		return nil, err
+	}
+	for _, w := range openToOthers(cfg) {
+		log.Printf("WARN: %s", w)
+	}
+	return db, nil
+}
+
+// openToOthers names the data folder and the SQLite file when accounts
+// other than the server's and its group can open them. The database holds
+// SIP passwords and token hashes.
+func openToOthers(cfg *config.Config) []string {
+	paths := []string{cfg.DataDir}
+	if !cfg.Database.Postgres {
+		file := cfg.DatabasePath
+		if cfg.Database.DSN != "" {
+			file = cfg.Database.DSN
+		}
+		paths = append(paths, file)
+	}
+	var out []string
+	for _, p := range paths {
+		info, err := os.Stat(p)
+		if err != nil || info.Mode().Perm()&0o007 == 0 {
+			continue
+		}
+		out = append(out, fmt.Sprintf("other accounts on this machine can open %s (mode %04o): run chmod o-rwx on it", p, info.Mode().Perm()))
+	}
+	return out
 }
 
 // runMigrate is "migrate": apply the migrations this binary has, or with

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/emiago/sipgo/sip"
 )
@@ -125,7 +126,20 @@ type logHandler struct {
 	attrs []slog.Attr
 }
 
-func (h logHandler) Enabled(_ context.Context, l slog.Level) bool { return l >= slog.LevelWarn }
+// debugLogHook, when set, runs whenever sipgo asks a phone's logger whether
+// it wants a record below warning level. sipgo asks right before some of
+// its steps, such as opening a socket, so tests use it to hold a sipgo
+// goroutine at a known point.
+var debugLogHook atomic.Pointer[func(p *Phone)]
+
+func (h logHandler) Enabled(_ context.Context, l slog.Level) bool {
+	if l < slog.LevelWarn {
+		if f := debugLogHook.Load(); f != nil {
+			(*f)(h.p)
+		}
+	}
+	return l >= slog.LevelWarn
+}
 
 func (h logHandler) Handle(_ context.Context, r slog.Record) error {
 	var b strings.Builder
