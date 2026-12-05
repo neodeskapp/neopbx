@@ -1,0 +1,523 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { ENDED_KEEP_MS, Softphone, endReason } from '#lib/softphone/softphone.ts';
+import { SoftphoneError } from '#lib/softphone/types.ts';
+import { CREDS, rig, type Rig } from './fakes.ts';
+
+/** Lets the softphone's promises run. */
+async function settle() {
+	for (let i = 0; i < 20; i++) await Promise.resolve();
+}
+
+let r: Rig;
+let phone: Softphone;
+
+async function started() {
+	phone = new Softphone(r.deps);
+	phone.start();
+	await settle();
+}
+
+async function registered() {
+	await started();
+	r.ua().up();
+	await settle();
+}
+
+beforeEach(() => {
+	r = rig();
+});
+
+afterEach(() => {
+	vi.useRealTimers();
+});
+
+describe('registration', () => {
+	test('fetches credentials, opens the socket of its device and registers', async () => {
+		const states: string[] = [];
+		phone = new Softphone(r.deps);
+		phone.subscribe((s) => {
+			if (states[states.length - 1] !== s.registration) states.push(s.registration);
+		});
+		phone.start();
+		await settle();
+		const ua = r.ua();
+		expect(ua.config).toMatchObject({
+			socketUrl: 'wss://pbx.example.com/ws/sip?device=web1',
+			uri: 'sip:dev-web1@pbx.example.com',
+			username: 'dev-web1',
+			password: 'pw-1',
+			displayName: 'Ada Lang'
+		});
+		expect(ua.started).toBe(true);
+		ua.emit('connected');
+		ua.emit('registered');
+		expect(states).toEqual(['off', 'fetching_credentials', 'connecting', 'registering', 'registered']);
+		expect(phone.snapshot()).toMatchObject({ extension: '201', display_name: 'Ada Lang', error: null });
+	});
+
+	test.each([
+		[{ status: 409, code: 'no_extension' }, 'no_extension'],
+		[{ status: 409, code: 'device_disabled' }, 'device_disabled'],
+		[{ status: 401, code: 'session_required' }, 'signed_out']
+	])('a refused credentials request %o stops with %s', async (failure, code) => {
+		r.credentials = [failure];
+		await started();
+		expect(phone.snapshot()).toMatchObject({ registration: 'failed', error: code });
+		expect(r.uas).toHaveLength(0);
+	});
+
+	test('a server that cannot be reached is tried again', async () => {
+		vi.useFakeTimers();
+		r.credentials = [{ status: 0, code: null }, CREDS];
+		await started();
+		expect(phone.snapshot()).toMatchObject({ registration: 'reconnecting', error: 'network' });
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(r.uas).toHaveLength(1);
+		expect(phone.snapshot().registration).toBe('connecting');
+	});
+
+	test.each([
+		[4401, 'signed_out'],
+		[4403, 'device_disabled'],
+		[4000, 'replaced'],
+		[1008, 'server']
+	])('the socket closed with %i stops with %s', async (code, error) => {
+		await registered();
+		r.ua().emit('disconnected', code);
+		expect(phone.snapshot()).toMatchObject({ registration: 'failed', error });
+		expect(r.ua().stopped).toBe(true);
+	});
+
+	test('a broken socket reconnects, and asks for credentials again when it keeps failing', async () => {
+		await registered();
+		const ua = r.ua();
+		ua.emit('disconnected', 1006);
+		expect(phone.snapshot()).toMatchObject({ registration: 'reconnecting', error: 'network' });
+		expect(ua.stopped).toBe(false);
+		expect(r.credentialCalls).toBe(1);
+		ua.emit('disconnected', 1006);
+		await settle();
+		expect(r.credentialCalls).toBe(2);
+		ua.up();
+		expect(phone.snapshot().registration).toBe('registered');
+	});
+
+	test('a session that ended while the socket was down stops the softphone', async () => {
+		await registered();
+		r.credentials = [{ status: 401, code: 'session_required' }];
+		r.ua().emit('disconnected', 1006);
+		r.ua().emit('disconnected', 1006);
+		await settle();
+		expect(phone.snapshot()).toMatchObject({ registration: 'failed', error: 'signed_out' });
+	});
+
+	test('a refused registration takes a new password once', async () => {
+		await registered();
+		r.credentials = [{ ...CREDS, password: 'pw-2' }];
+		r.ua().emit('registrationFailed', 401);
+		await settle();
+		expect(r.ua().passwords).toEqual(['pw-2']);
+		expect(r.ua().registers).toBe(1);
+	});
+
+	test('a refused registration with the same password stops', async () => {
+		await registered();
+		r.ua().emit('registrationFailed', 403);
+		await settle();
+		expect(phone.snapshot()).toMatchObject({ registration: 'failed', error: 'registration_refused' });
+	});
+
+	test('credentials are renewed before they expire', async () => {
+		vi.useFakeTimers({ now: Date.parse('2026-12-05T09:00:00.000Z') });
+		await registered();
+		r.credentials = [{ ...CREDS, password: 'pw-3', expires_at: '2026-12-06T09:00:00.000Z' }];
+		// 12 hours left: the softphone asks again after 60 % of them
+		await vi.advanceTimersByTimeAsync(0.6 * 12 * 3600_000 - 1000);
+		expect(r.credentialCalls).toBe(1);
+		await vi.advanceTimersByTimeAsync(2000);
+		expect(r.credentialCalls).toBe(2);
+		expect(r.ua().passwords).toEqual(['pw-3']);
+		expect(r.ua().registers).toBe(1);
+	});
+
+	test('a browser without WebRTC says so', async () => {
+		r.deps.supported = () => false;
+		await started();
+		expect(phone.snapshot()).toMatchObject({ registration: 'failed', error: 'unsupported_browser' });
+	});
+
+	test('stop unregisters, ends calls and lets another tab have it', async () => {
+		await registered();
+		const s = r.ua().ring();
+		phone.stop();
+		expect(s.did).toContain('hangup');
+		expect(r.ua().stopped).toBe(true);
+		expect(r.owner.state).toBe('none');
+		expect(phone.snapshot().registration).toBe('off');
+	});
+});
+
+describe('one owner across tabs', () => {
+	test('waits while another tab owns the web caller and starts when it gets it', async () => {
+		r.owner.held = true;
+		await started();
+		expect(phone.snapshot().registration).toBe('other_tab');
+		expect(r.uas).toHaveLength(0);
+		r.owner.grant();
+		await settle();
+		expect(r.uas).toHaveLength(1);
+	});
+
+	test('lets another tab take over only without calls', async () => {
+		await registered();
+		const s = r.ua().ring();
+		expect(r.owner.onTakeOverRequest?.()).toBe(false);
+		phone.hangup(s.id);
+		expect(r.owner.onTakeOverRequest?.()).toBe(true);
+		expect(r.ua().stopped).toBe(true);
+	});
+
+	test('stops when another tab took over', async () => {
+		await registered();
+		r.owner.lose();
+		expect(phone.snapshot().registration).toBe('other_tab');
+		expect(r.ua().stopped).toBe(true);
+	});
+});
+
+describe('calls', () => {
+	test('places a call: ringback while it rings, then active with the far audio playing', async () => {
+		await registered();
+		const id = await phone.call('202');
+		const s = r.ua().sessions[0]!;
+		expect(phone.snapshot().calls[0]).toMatchObject({ id, state: 'dialing', direction: 'outgoing' });
+		s.emit('progress', false);
+		expect(phone.snapshot().calls[0]!.state).toBe('ringing_out');
+		expect(r.media.playing('ringback')).toBe(1);
+		s.emit('accepted');
+		s.emit('confirmed');
+		expect(r.media.playing('ringback')).toBe(0);
+		expect(phone.snapshot()).toMatchObject({ current: id, microphone: 'granted' });
+		expect(phone.snapshot().calls[0]!.state).toBe('active');
+		const far = {} as MediaStream;
+		s.emit('track', far);
+		expect(r.media.outputs[0]!.played).toEqual([far]);
+	});
+
+	test('early media plays instead of the local ringback', async () => {
+		await registered();
+		await phone.call('202');
+		r.ua().sessions[0]!.emit('progress', true);
+		expect(r.media.playing('ringback')).toBe(0);
+	});
+
+	test('refuses what is not a number', async () => {
+		await registered();
+		await expect(phone.call('sip:evil@example.com')).rejects.toThrow();
+		await expect(phone.call('2 0-2')).resolves.toBeTruthy();
+		expect(r.ua().sessions[0]!.remote.number).toBe('202');
+	});
+
+	test('cannot call before it is registered', async () => {
+		await started();
+		await expect(phone.call('202')).rejects.toBeInstanceOf(SoftphoneError);
+	});
+
+	test('a denied microphone ends a call before it starts, with a typed error', async () => {
+		await registered();
+		r.media.next = 'NotAllowedError';
+		const err = await phone.call('202').catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(SoftphoneError);
+		expect((err as SoftphoneError).code).toBe('microphone_denied');
+		expect(phone.snapshot().microphone).toBe('denied');
+		expect(r.ua().sessions).toHaveLength(0);
+	});
+
+	test('a missing microphone is unavailable', async () => {
+		await registered();
+		r.media.next = 'NotFoundError';
+		expect(await phone.requestMicrophone()).toBe('unavailable');
+	});
+
+	test('asking for the microphone ahead keeps it closed until a call', async () => {
+		await registered();
+		expect(await phone.requestMicrophone()).toBe('granted');
+		expect(r.media.opened[0]!.stream.tracks[0]!.readyState).toBe('ended');
+	});
+
+	test('an incoming call rings on the ringer, is answered and ends', async () => {
+		vi.useFakeTimers();
+		await registered();
+		phone.selectRinger('spk-2');
+		const s = r.ua().ring('202', 'Ben Kohl');
+		expect(phone.snapshot().calls[0]).toMatchObject({
+			state: 'ringing_in',
+			direction: 'incoming',
+			remote: { number: '202', name: 'Ben Kohl' }
+		});
+		expect(r.media.tones[0]).toMatchObject({ kind: 'ring', deviceId: 'spk-2', stopped: false });
+		await phone.answer(s.id);
+		expect(r.media.playing('ring')).toBe(0);
+		expect(s.did).toContain('answer');
+		s.emit('confirmed');
+		expect(phone.snapshot().calls[0]!.state).toBe('active');
+		s.emit('ended', { by: 'remote', status: 0, cause: 'terminated' });
+		expect(phone.snapshot().calls[0]).toMatchObject({ state: 'ended', end: 'remote' });
+		// The microphone closes with the last call; the ended call stays a moment
+		expect(r.media.opened[0]!.stream.tracks[0]!.readyState).toBe('ended');
+		await vi.advanceTimersByTimeAsync(ENDED_KEEP_MS);
+		expect(phone.snapshot().calls).toHaveLength(0);
+	});
+
+	test('declining a ringing call hangs it up', async () => {
+		await registered();
+		const s = r.ua().ring();
+		phone.hangup(s.id);
+		expect(s.did).toEqual(['hangup']);
+		expect(phone.snapshot().calls[0]).toMatchObject({ state: 'ended', end: 'local' });
+	});
+
+	test('a second call holds the first; switching holds the other again', async () => {
+		await registered();
+		const a = await phone.call('202');
+		const sa = r.ua().sessions[0]!;
+		sa.emit('confirmed');
+		const sb = r.ua().ring('203', 'Cleo');
+		await phone.answer(sb.id);
+		sb.emit('confirmed');
+		expect(sa.did).toEqual(['hold']);
+		expect(phone.snapshot().current).toBe(sb.id);
+		expect(phone.snapshot().calls.map((c) => c.state)).toEqual(['held', 'active']);
+		phone.switchTo(a);
+		expect(sa.did).toEqual(['hold', 'unhold']);
+		expect(sb.did).toContain('hold');
+		expect(phone.snapshot().current).toBe(a);
+		expect(phone.snapshot().calls.map((c) => c.state)).toEqual(['active', 'held']);
+	});
+
+	test('the far end holding shows, and our hold wins over it', async () => {
+		await registered();
+		const id = await phone.call('202');
+		const s = r.ua().sessions[0]!;
+		s.emit('confirmed');
+		s.emit('remoteHold', true);
+		expect(phone.snapshot().calls[0]).toMatchObject({ state: 'remote_held', remote_hold: true });
+		phone.hold(id);
+		expect(phone.snapshot().calls[0]!.state).toBe('held');
+		s.emit('remoteHold', false);
+		expect(phone.snapshot().calls[0]!.state).toBe('held');
+		phone.resume(id);
+		expect(phone.snapshot().calls[0]!.state).toBe('active');
+	});
+
+	test('mute disables the microphone track for every call', async () => {
+		await registered();
+		await phone.call('202');
+		const track = r.media.opened[0]!.stream.tracks[0]!;
+		phone.setMuted(true);
+		expect(track.enabled).toBe(false);
+		expect(phone.snapshot().muted).toBe(true);
+		phone.setMuted(false);
+		expect(track.enabled).toBe(true);
+	});
+
+	test('a microphone opened while muted stays muted', async () => {
+		await registered();
+		phone.setMuted(true);
+		await phone.call('202');
+		expect(r.media.opened[0]!.stream.tracks[0]!.enabled).toBe(false);
+	});
+
+	test('keys go out as RFC 4733 events, only while talking and only real keys', async () => {
+		await registered();
+		const id = await phone.call('202');
+		const s = r.ua().sessions[0]!;
+		phone.sendDTMF(id, '1');
+		expect(s.dtmf).toEqual([]);
+		s.emit('confirmed');
+		phone.sendDTMF(id, '12#a');
+		expect(s.dtmf).toEqual(['12#A']);
+		expect(() => phone.sendDTMF(id, '1;2')).toThrow();
+	});
+
+	test('a blind transfer refers the call and ends it as transferred', async () => {
+		await registered();
+		const id = await phone.call('202');
+		const s = r.ua().sessions[0]!;
+		s.emit('confirmed');
+		phone.blindTransfer(id, '203');
+		expect(s.referred).toEqual({ target: '203', replaces: undefined });
+		expect(phone.snapshot().calls[0]!.transferring).toBe(true);
+		s.emit('transferResult', true);
+		expect(s.did).toContain('hangup');
+		expect(phone.snapshot().calls[0]).toMatchObject({
+			state: 'ended',
+			end: 'transferred',
+			transferring: false
+		});
+	});
+
+	test('a failed transfer keeps the call', async () => {
+		await registered();
+		const id = await phone.call('202');
+		const s = r.ua().sessions[0]!;
+		s.emit('confirmed');
+		phone.blindTransfer(id, '203');
+		s.emit('transferResult', false);
+		expect(phone.snapshot().calls[0]).toMatchObject({ state: 'active', transferring: false });
+	});
+
+	test('an attended transfer refers with Replaces and ends both calls', async () => {
+		await registered();
+		const first = await phone.call('202');
+		const s1 = r.ua().sessions[0]!;
+		s1.emit('confirmed');
+		const consult = await phone.call('203');
+		const s2 = r.ua().sessions[1]!;
+		s2.emit('confirmed');
+		phone.attendedTransfer(first, consult);
+		expect(s1.referred).toEqual({ target: '203', replaces: s2 });
+		s1.emit('transferResult', true);
+		expect(phone.snapshot().calls.map((c) => [c.state, c.end])).toEqual([
+			['ended', 'transferred'],
+			['ended', 'transferred']
+		]);
+	});
+
+	test('another microphone replaces the track of every call', async () => {
+		await registered();
+		await phone.call('202');
+		r.ua().sessions[0]!.emit('confirmed');
+		const old = r.media.opened[0]!.stream.tracks[0]!;
+		await phone.selectMicrophone('mic-2');
+		expect(r.media.opened[1]!.deviceId).toBe('mic-2');
+		expect(r.ua().sessions[0]!.tracks).toEqual([r.media.opened[1]!.stream.tracks[0]]);
+		expect(old.readyState).toBe('ended');
+	});
+
+	test('another speaker moves every call', async () => {
+		await registered();
+		await phone.call('202');
+		await phone.selectSpeaker('spk-2');
+		expect(r.media.outputs[0]!.sinks).toEqual(['spk-2']);
+		expect(phone.snapshot().speaker_id).toBe('spk-2');
+	});
+
+	test('quality numbers come from the call statistics', async () => {
+		vi.useFakeTimers();
+		await registered();
+		await phone.call('202');
+		const s = r.ua().sessions[0]!;
+		s.pc = {
+			getStats: async () =>
+				new Map<string, Record<string, unknown>>([
+					[
+						'in',
+						{
+							id: 'in',
+							type: 'inbound-rtp',
+							kind: 'audio',
+							jitter: 0.004,
+							packetsLost: 1,
+							packetsReceived: 99,
+							codecId: 'c'
+						}
+					],
+					['c', { id: 'c', type: 'codec', mimeType: 'audio/opus' }],
+					[
+						'p',
+						{
+							id: 'p',
+							type: 'candidate-pair',
+							nominated: true,
+							state: 'succeeded',
+							currentRoundTripTime: 0.021
+						}
+					]
+				])
+		};
+		s.emit('confirmed');
+		await vi.advanceTimersByTimeAsync(2000);
+		expect(phone.snapshot().calls[0]!.quality).toEqual({
+			rtt_ms: 21,
+			jitter_ms: 4,
+			packets_lost_percent: 1,
+			codec: 'opus'
+		});
+	});
+});
+
+describe('recovery after a lost socket', () => {
+	test('a call that was up recovers with a re-INVITE once registered again', async () => {
+		await registered();
+		await phone.call('202');
+		const s = r.ua().sessions[0]!;
+		s.emit('confirmed');
+		r.ua().emit('disconnected', 1006);
+		expect(phone.snapshot().calls[0]!.state).toBe('recovering');
+		r.ua().up();
+		expect(s.did).toContain('renegotiate');
+		s.emit('renegotiated', true);
+		expect(phone.snapshot().calls[0]!.state).toBe('active');
+	});
+
+	test('a call that cannot recover ends as lost', async () => {
+		await registered();
+		await phone.call('202');
+		const s = r.ua().sessions[0]!;
+		s.emit('confirmed');
+		r.ua().emit('disconnected', 1006);
+		r.ua().up();
+		s.emit('renegotiated', false);
+		expect(phone.snapshot().calls[0]).toMatchObject({ state: 'ended', end: 'network' });
+	});
+
+	test('a call whose socket stays away ends after the recovery time', async () => {
+		vi.useFakeTimers();
+		await registered();
+		await phone.call('202');
+		const s = r.ua().sessions[0]!;
+		s.emit('confirmed');
+		r.ua().emit('disconnected', 1006);
+		await vi.advanceTimersByTimeAsync(30_000);
+		expect(phone.snapshot().calls[0]).toMatchObject({ state: 'ended', end: 'network' });
+		expect(s.did).toContain('hangup');
+	});
+
+	test('a changed network starts a new socket during a call', async () => {
+		await registered();
+		await phone.call('202');
+		r.network.forEach((fn) => fn());
+		expect(r.ua().reconnects).toBe(1);
+	});
+
+	test('a changed network without calls leaves a working registration alone', async () => {
+		await registered();
+		r.network.forEach((fn) => fn());
+		expect(r.ua().reconnects).toBe(0);
+	});
+});
+
+describe('how a call ended', () => {
+	test.each([
+		[{ by: 'local', status: 0, cause: 'terminated' }, 'local'],
+		[{ by: 'remote', status: 0, cause: 'terminated' }, 'remote'],
+		[{ by: 'remote', status: 486, cause: 'busy' }, 'busy'],
+		[{ by: 'remote', status: 603, cause: 'rejected' }, 'declined'],
+		[{ by: 'remote', status: 404, cause: 'not_found' }, 'not_found'],
+		[{ by: 'remote', status: 480, cause: 'unavailable' }, 'unavailable'],
+		[{ by: 'remote', status: 487, cause: 'canceled' }, 'no_answer'],
+		[{ by: 'remote', status: 0, cause: 'answered_elsewhere' }, 'answered_elsewhere'],
+		[{ by: 'system', status: 0, cause: 'connection_error' }, 'network'],
+		[{ by: 'local', status: 0, cause: 'user_denied_media_access' }, 'microphone'],
+		[{ by: 'remote', status: 500, cause: 'sip_failure_code' }, 'failed']
+	] as const)('%o is %s', (e, reason) => {
+		expect(endReason(e, { transferredOk: false })).toBe(reason);
+	});
+
+	test('a transfer wins over how the leg ended', () => {
+		expect(endReason({ by: 'remote', status: 0, cause: 'terminated' }, { transferredOk: true })).toBe(
+			'transferred'
+		);
+	});
+});

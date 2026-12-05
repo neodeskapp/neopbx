@@ -52,6 +52,11 @@ are under the MIT License; each package ships its license, and the resolved vers
 - clsx (used by Svelte), copyright Luke Edwards
 - Valibot, copyright Fabian Hiller
 - qrcode-generator, copyright Kazuhiko Arase
+- JsSIP (the web caller's SIP), copyright José Luis Millán, Versatica
+- sdp-transform (used by JsSIP), copyright Eirik Albrigtsen
+- events (used by JsSIP), copyright Joyent, Inc. and other Node contributors
+- debug (used by JsSIP), copyright TJ Holowaychuk and Josh Junon
+- ms (used by debug), copyright Vercel, Inc.
 
 Each build writes the full license text of every bundled package to `licenses.txt` next to the
 code, and the build fails when a bundled package is under a license other than MIT, ISC, 0BSD,

@@ -1,0 +1,157 @@
+/**
+ * The port between the softphone and the browser's media: the microphone,
+ * the list of audio devices, the speaker that plays a call, and the tones
+ * the softphone plays itself (ring tone, ringback). `browserMedia()` is
+ * the real one; the unit tests use a fake.
+ */
+
+import type { AudioDevice, MicrophoneState } from './types.ts';
+
+export interface AudioOutput {
+	/** Plays a call's audio from the far end. */
+	play(stream: MediaStream): void;
+	/** Moves the output to another speaker ('' for the default). */
+	setSink(deviceId: string): Promise<void>;
+	stop(): void;
+}
+
+export type ToneKind = 'ring' | 'ringback';
+
+export interface Media {
+	/** What the browser says about the microphone before anyone asks. */
+	permission(): Promise<MicrophoneState>;
+	/**
+	 * Opens the microphone. Rejects with a DOMException: NotAllowedError
+	 * (denied), NotFoundError or NotReadableError (unavailable).
+	 */
+	microphone(deviceId: string): Promise<MediaStream>;
+	devices(): Promise<{ microphones: AudioDevice[]; speakers: AudioDevice[] }>;
+	/** Calls fn when devices come or go. Returns the unsubscribe. */
+	onDeviceChange(fn: () => void): () => void;
+	/** Whether audio elements take setSinkId here. */
+	canChooseSpeaker(): boolean;
+	output(): AudioOutput;
+	/** Plays a tone on a speaker until stop() is called. */
+	tone(kind: ToneKind, deviceId: string): { stop(): void };
+}
+
+/** A microphone error as the softphone's state. */
+export function microphoneState(err: unknown): MicrophoneState {
+	const name = (err as { name?: string } | null)?.name ?? '';
+	if (name === 'NotAllowedError' || name === 'SecurityError') return 'denied';
+	return 'unavailable';
+}
+
+/**
+ * The tones, as on-off cadences of one or two frequencies. Ringback is the
+ * German one (425 Hz, 1 s on, 4 s off); the ring tone is two short bursts
+ * of a two-tone chord, clearly not a phone's own ringback.
+ */
+export const TONES: Record<ToneKind, { hz: number[]; cadence_ms: number[] }> = {
+	ringback: { hz: [425], cadence_ms: [1000, 4000] },
+	ring: { hz: [784, 1047], cadence_ms: [400, 200, 400, 2000] }
+};
+
+type SinkElement = HTMLAudioElement & { setSinkId?(id: string): Promise<void> };
+
+/** The browser's media. */
+export function browserMedia(): Media {
+	let context: AudioContext | null = null;
+	const audioContext = () => (context ??= new AudioContext());
+
+	return {
+		async permission() {
+			try {
+				const status = await navigator.permissions?.query({ name: 'microphone' as PermissionName });
+				if (status?.state === 'granted') return 'granted';
+				if (status?.state === 'denied') return 'denied';
+			} catch {
+				// Firefox and Safari do not know "microphone" in every version
+			}
+			return 'unknown';
+		},
+		microphone(deviceId) {
+			return navigator.mediaDevices.getUserMedia({
+				audio: {
+					...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+					echoCancellation: true,
+					noiseSuppression: true,
+					autoGainControl: true
+				},
+				video: false
+			});
+		},
+		async devices() {
+			const all = await navigator.mediaDevices.enumerateDevices();
+			const pick = (kind: MediaDeviceKind) =>
+				all
+					.filter((d) => d.kind === kind && d.deviceId !== 'default' && d.deviceId !== 'communications')
+					.map((d) => ({ id: d.deviceId, label: d.label }));
+			return { microphones: pick('audioinput'), speakers: pick('audiooutput') };
+		},
+		onDeviceChange(fn) {
+			navigator.mediaDevices?.addEventListener('devicechange', fn);
+			return () => navigator.mediaDevices?.removeEventListener('devicechange', fn);
+		},
+		canChooseSpeaker() {
+			return typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype;
+		},
+		output() {
+			const el = new Audio() as SinkElement;
+			el.autoplay = true;
+			return {
+				play(stream) {
+					el.srcObject = stream;
+					void el.play().catch(() => undefined);
+				},
+				async setSink(id) {
+					if (el.setSinkId) await el.setSinkId(id);
+				},
+				stop() {
+					el.pause();
+					el.srcObject = null;
+				}
+			};
+		},
+		tone(kind, deviceId) {
+			const ctx = audioContext();
+			void ctx.resume().catch(() => undefined);
+			const spec = TONES[kind];
+			const gain = ctx.createGain();
+			gain.gain.value = 0;
+			const dest = ctx.createMediaStreamDestination();
+			gain.connect(dest);
+			const oscillators = spec.hz.map((hz) => {
+				const o = ctx.createOscillator();
+				o.frequency.value = hz;
+				o.connect(gain);
+				o.start();
+				return o;
+			});
+			const el = new Audio() as SinkElement;
+			el.srcObject = dest.stream;
+			if (deviceId && el.setSinkId) void el.setSinkId(deviceId).catch(() => undefined);
+			void el.play().catch(() => undefined);
+			const level = 0.2 / spec.hz.length;
+			let step = 0;
+			let timer: ReturnType<typeof setTimeout> | null = null;
+			const next = () => {
+				const on = step % 2 === 0;
+				gain.gain.setValueAtTime(on ? level : 0, ctx.currentTime);
+				const ms = spec.cadence_ms[step % spec.cadence_ms.length];
+				step++;
+				timer = setTimeout(next, ms);
+			};
+			next();
+			return {
+				stop() {
+					if (timer) clearTimeout(timer);
+					oscillators.forEach((o) => o.stop());
+					gain.disconnect();
+					el.pause();
+					el.srcObject = null;
+				}
+			};
+		}
+	};
+}

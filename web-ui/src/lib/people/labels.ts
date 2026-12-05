@@ -168,7 +168,8 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	session: 'audit.area_session',
 	settings: 'audit.area_settings',
 	setup: 'audit.area_setup',
-	token: 'audit.area_token'
+	token: 'audit.area_token',
+	webcaller: 'audit.area_webcaller'
 };
 
 /** How an audit entry came in */
@@ -263,6 +264,7 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	account: 'audit.target_account',
 	asterisk: 'audit.target_asterisk',
 	department: 'audit.target_department',
+	device: 'audit.target_device',
 	role: 'audit.target_role',
 	session: 'audit.target_session',
 	settings: 'audit.target_settings',
