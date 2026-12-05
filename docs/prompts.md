@@ -178,7 +178,9 @@ build (`docker/Dockerfile`, stage `sounds`) fetches every pack the lock names by
 `docker/fetch-sounds.sh` and checks it; an install without Docker can run the same script. Packs
 are never in git. A pull request that changes the catalogue builds the packs to check them, and
 keeps them with the samples as workflow artifacts; the image of main gets the new version after
-the workflow has pinned it.
+the workflow has pinned it. The job that builds runs the branch's code with a token that can only
+read; publishing and pinning are a second job that runs on main only, from the first job's
+artifact.
 
 ### Music on hold
 
