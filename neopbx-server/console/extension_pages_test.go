@@ -201,6 +201,34 @@ func TestDIDsListByDestination(t *testing.T) {
 	})
 }
 
+func TestDIDsAndRegistrationsKeepToTheDepartment(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		sales := s.department(owner, "Sales")
+		trunk := owner.do("POST", "/api/trunks", map[string]any{"name": "Carrier", "template_id": "generic", "transport": "udp",
+			"settings": map[string]any{"mode": "address", "host": "192.0.2.10"}}).want(t, 201, "trunk").data()["id"].(string)
+		head := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Anna"}).want(t, 201, "head").data()["id"].(string)
+		own := owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Sales desk", "department_id": sales}).
+			want(t, 201, "sales").data()["id"].(string)
+		owner.do("POST", "/api/devices", map[string]any{"extension_id": head, "name": "Desk"}).want(t, 201, "head desk")
+		salesDesk := owner.do("POST", "/api/devices", map[string]any{"extension_id": own, "name": "Desk"}).want(t, 201, "sales desk").data()["id"].(string)
+		owner.do("POST", "/api/dids", map[string]any{"number": "+493023125001", "trunk_id": trunk,
+			"destination": map[string]any{"kind": "extension", "id": head}}).want(t, 201, "did")
+
+		s.addUser(owner, "gina", sales, "group_admin")
+		gina := s.login("gina", "gina-password", "192.0.2.173")
+		if a := gina.do("GET", "/api/dids?destination_kind=extension&destination_id="+head, nil).want(t, 200, "dids"); len(a.items()) != 0 {
+			t.Errorf("a group admin of Sales sees the head office's DIDs: %s", a.raw)
+		}
+		reg := gina.do("GET", "/api/devices/registrations", nil).want(t, 200, "registrations").data()
+		items := reg["items"].([]any)
+		if len(items) != 1 || items[0].(map[string]any)["device_id"] != salesDesk {
+			t.Errorf("a group admin of Sales sees the registrations of %v", items)
+		}
+	})
+}
+
 func TestNewDeviceSaysWhereToRegister(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s := newServer(t, db, map[string]string{"NEOPBX_SIP_PORT": "5070", "NEOPBX_SIP_TLS_PORT": "5071"})
