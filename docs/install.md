@@ -146,8 +146,19 @@ For a certificate browsers and phones trust:
    neopbx certificates use --source acme
    ```
 
+   Or in `/opt/neopbx/.env`, then `neopbx-docker.sh update` (a value saved in the console wins):
+
+   ```sh
+   NEOPBX_PUBLIC_HOST=pbx.example.com
+   NEOPBX_CERT_SOURCE=acme
+   NEOPBX_ACME_DIRECTORY=letsencrypt-staging   # first; then letsencrypt
+   ```
+
 3. The order takes a few seconds. The server renews the certificate by itself 30 days before its
-   end and hands it to Asterisk.
+   end and hands it to Asterisk. A change of the directory, from `letsencrypt-staging` to
+   `letsencrypt`, orders a new certificate at once.
+4. Once the trusted certificate is in use, turn on `NEOPBX_HSTS=on` if the name is only ever
+   served over HTTPS.
 
 You can also upload a certificate and key, or name files another tool renews.
 [certificates.md](certificates.md) describes the sources, the checks and the renewal.
@@ -195,6 +206,7 @@ change touches.
 | `NEOPBX_HTTPS` | `on` | HTTPS with the server's certificate; `off` behind your own proxy. |
 | `NEOPBX_HTTPS_PORT`, `NEOPBX_HTTP_PORT` | `443`, `80` | The HTTPS port and the port for Let's Encrypt and the redirect (`0`: none). |
 | `NEOPBX_PUBLIC_HOST` | none | The host name of the certificate. The console can save it too. |
+| `NEOPBX_CERT_SOURCE`, `NEOPBX_ACME_DIRECTORY`, `NEOPBX_ACME_EMAIL` | `self_signed`, `letsencrypt`, none | Where the certificate comes from, which ACME directory, and the account's mail address ([certificates.md](certificates.md)). |
 | `NEOPBX_HOST` | `0.0.0.0` (the image's) | The server's address; `127.0.0.1` behind a local proxy. |
 | `NEOPBX_SIP_PORT`, `NEOPBX_SIP_TLS_PORT` | `5060`, `5061` | SIP ports. |
 | `NEOPBX_SIP_IPV6` | `off` | SIP and audio over IPv6 next to IPv4: `on`, `off`, or `auto`, which is on when the machine has a public IPv6 address. |
