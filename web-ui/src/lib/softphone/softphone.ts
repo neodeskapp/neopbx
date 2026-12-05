@@ -514,7 +514,16 @@ export class Softphone {
 		if (!this.micStream) return;
 		const old = this.micStream;
 		this.micStream = null;
-		const stream = await this.openMicrophone();
+		let stream: MediaStream;
+		try {
+			stream = await this.openMicrophone();
+		} catch (err) {
+			// The calls still send the old microphone: keep it, so mute reaches it.
+			this.micStream = old;
+			this.microphone = 'granted';
+			this.emit();
+			throw err;
+		}
 		const track = stream.getAudioTracks()[0];
 		if (track) {
 			await Promise.all(this.liveCalls().map((c) => c.session.replaceTrack(track)));

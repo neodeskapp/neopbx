@@ -395,6 +395,18 @@ describe('calls', () => {
 		expect(old.readyState).toBe('ended');
 	});
 
+	test('a microphone that fails to open keeps the old one, and mute still reaches it', async () => {
+		await registered();
+		await phone.call('202');
+		r.ua().sessions[0]!.emit('confirmed');
+		const old = r.media.opened[0]!.stream.tracks[0]!;
+		r.media.next = 'NotFoundError';
+		await expect(phone.selectMicrophone('mic-2')).rejects.toBeInstanceOf(SoftphoneError);
+		expect(old.readyState).toBe('live');
+		phone.setMuted(true);
+		expect(old.enabled).toBe(false);
+	});
+
 	test('another speaker moves every call', async () => {
 		await registered();
 		await phone.call('202');
