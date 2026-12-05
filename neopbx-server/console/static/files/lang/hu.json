@@ -462,7 +462,9 @@
     "trunk_not_found": "Ez a trönk nem létezik.",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "A felhasználónév 1–64 kisbetűből, számjegyből, pontból, kötőjelből, aláhúzásjelből és @-ből áll.",
-    "username_taken": "Egy másik fióknak már ez a felhasználóneve."
+    "username_taken": "Egy másik fióknak már ez a felhasználóneve.",
+    "webcaller_device_disabled": "A webes telefonod ki van kapcsolva. Kérd meg egy rendszergazdát, hogy kapcsolja be.",
+    "webcaller_no_extension": "A fiókodhoz nem tartozik mellék, ezért még nem tudsz a böngészőből telefonálni. Kérj egyet egy rendszergazdától."
   },
   "audit": {
     "address": "Cím",
@@ -497,6 +499,7 @@
     "area_setup": "Telepítés",
     "area_token": "API-tokenek",
     "area_trunk": "Trönkök",
+    "area_webcaller": "Webes telefon",
     "as_by": "{admin} végezte, ebbe a fiókba bejelentkezve",
     "col_action": "Művelet",
     "col_target": "Cél",
@@ -2273,6 +2276,62 @@
     "skip_to_content": "Ugrás a fő tartalomhoz",
     "start_failed": "A konzol nem tudott elindulni."
   },
+  "softphone": {
+    "call": {
+      "active": "Hívásban",
+      "connecting": "Kapcsolódás",
+      "dialing": "Hívás",
+      "ended": "Befejezve",
+      "held": "Tartásban",
+      "recovering": "Újrakapcsolódás",
+      "remote_held": "A másik fél tartásba tette",
+      "ringing_in": "Bejövő hívás",
+      "ringing_out": "Kicseng"
+    },
+    "end": {
+      "answered_elsewhere": "Egy másik eszközön fogadták.",
+      "busy": "A vonal foglalt volt.",
+      "declined": "A hívást elutasították.",
+      "failed": "A hívás sikertelen.",
+      "local": "Befejezted a hívást.",
+      "microphone": "A híváshoz mikrofon kell.",
+      "network": "A kapcsolat megszakadt.",
+      "no_answer": "Senki sem vette fel.",
+      "not_found": "Ez a szám nem létezik.",
+      "remote": "A másik fél letette.",
+      "transferred": "A hívást átadták.",
+      "unavailable": "Senkit sem lehetett elérni."
+    },
+    "error": {
+      "device_disabled": "A webes telefonod ki van kapcsolva. Kérd meg egy rendszergazdát, hogy kapcsolja be.",
+      "microphone_denied": "A böngésző letiltja a mikrofont. Engedélyezd a webhely beállításaiban.",
+      "microphone_unavailable": "Nem található mikrofon, vagy egy másik program használja.",
+      "network": "A szerver nem érhető el.",
+      "no_extension": "A fiókodhoz még nem tartozik mellék. Kérj egyet egy rendszergazdától.",
+      "registration_refused": "A telefonközpont elutasította a bejelentkezést.",
+      "replaced": "A webes telefont egy másik böngészőben vagy lapon nyitották meg.",
+      "server": "A szerver váratlan választ küldött.",
+      "signed_out": "Kijelentkeztettünk. Jelentkezz be újra a hívások fogadásához.",
+      "unsupported_browser": "Ezzel a böngészővel nem lehet telefonálni."
+    },
+    "microphone": {
+      "asking": "A válaszodra vár",
+      "denied": "Letiltva",
+      "granted": "Engedélyezve",
+      "unavailable": "Nem elérhető",
+      "unknown": "Még nem kérdezte"
+    },
+    "registration": {
+      "connecting": "Kapcsolódás",
+      "failed": "Leállítva",
+      "fetching_credentials": "Belépési adatok lekérése",
+      "off": "Nincs kapcsolat",
+      "other_tab": "Egy másik lapon használatban",
+      "reconnecting": "A kapcsolat megszakadt, újrapróbálás",
+      "registered": "Hívásra kész",
+      "registering": "Bejelentkezés a telefonközpontba"
+    }
+  },
   "stepup": {
     "code": "Kód az alkalmazásodból",
     "code_hint": "Vagy az egyik helyreállító kódod.",
@@ -2517,5 +2576,44 @@
     "breadcrumb": "Morzsamenü",
     "open_menu": "Menü megnyitása",
     "resize_sidebar": "Oldalsáv átméretezése"
+  },
+  "web_caller_dev": {
+    "action_failed": "Ez nem sikerült. Próbáld újra.",
+    "allow_microphone": "Mikrofon engedélyezése",
+    "answer": "Fogadás",
+    "audio_title": "Hang",
+    "call": "Hívás",
+    "call_title": "Hívás indítása",
+    "calls_title": "Hívások",
+    "connect": "Kapcsolódás",
+    "connect_calls": "Összekapcsolás ezzel: {number}",
+    "connection_title": "Kapcsolat",
+    "decline": "Elutasítás",
+    "default_device": "A böngésző alapértelmezése",
+    "description": "Fejlesztőknek: megmutatja a webes telefon állapotát, és lehet vele telefonálni. Az éles buildekben ez az oldal nincs benne.",
+    "device_unnamed": "{n}. eszköz",
+    "disconnect": "Bontás",
+    "extension": "Mellék: {extension}, {name}",
+    "hang_up": "Letevés",
+    "hold": "Tartásba tesz",
+    "keys": "Gombok",
+    "keys_invalid": "Számjegyeket, *-ot és #-et használj.",
+    "microphone": "Mikrofon",
+    "mute": "Mikrofon némítása",
+    "no_calls": "Nincsenek hívások.",
+    "number": "Szám",
+    "number_hint": "Mellék vagy külső szám.",
+    "number_invalid": "Számjegyeket, *-ot és #-et használj, nemzetközi számnál + jellel az elején.",
+    "quality": "Körbefutási idő {rtt}, jitter {jitter}, elveszett {loss}, kodek {codec}",
+    "quality_unknown": "Még nincsenek minőségi adatok.",
+    "resume": "Folytatás",
+    "ringer": "Csengetés itt",
+    "send_keys": "Gombok küldése",
+    "speaker": "Hangszóró",
+    "take_over": "Használat ezen a lapon",
+    "title": "A webes telefon tesztoldala",
+    "transfer": "Átadás",
+    "transfer_to": "Átadás ide",
+    "unknown_caller": "Ismeretlen hívó"
   }
 }

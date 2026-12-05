@@ -462,7 +462,9 @@
     "trunk_not_found": "Tätä runkolinjaa ei ole.",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "Käyttäjätunnus on 1–64 pientä kirjainta, numeroa, pistettä, yhdysmerkkiä, alaviivaa ja @.",
-    "username_taken": "Toisella tilillä on tämä käyttäjätunnus."
+    "username_taken": "Toisella tilillä on tämä käyttäjätunnus.",
+    "webcaller_device_disabled": "Selainpuhelimesi on pois käytöstä. Pyydä ylläpitäjää ottamaan se käyttöön.",
+    "webcaller_no_extension": "Tililläsi ei ole alanumeroa, joten et voi vielä soittaa selaimesta. Pyydä ylläpitäjää antamaan sinulle sellainen."
   },
   "audit": {
     "address": "Osoite",
@@ -497,6 +499,7 @@
     "area_setup": "Käyttöönotto",
     "area_token": "API-tunnukset",
     "area_trunk": "Runkolinjat",
+    "area_webcaller": "Selainpuhelin",
     "as_by": "Tehnyt {admin} kirjautuneena tällä tilillä",
     "col_action": "Toiminto",
     "col_target": "Kohde",
@@ -2273,6 +2276,62 @@
     "skip_to_content": "Siirry pääsisältöön",
     "start_failed": "Konsolia ei voitu käynnistää."
   },
+  "softphone": {
+    "call": {
+      "active": "Puhelu käynnissä",
+      "connecting": "Yhdistetään",
+      "dialing": "Soitetaan",
+      "ended": "Päättynyt",
+      "held": "Pidossa",
+      "recovering": "Palautetaan yhteyttä",
+      "remote_held": "Toinen osapuoli asetti pitoon",
+      "ringing_in": "Saapuva puhelu",
+      "ringing_out": "Hälyttää"
+    },
+    "end": {
+      "answered_elsewhere": "Vastattu toisella laitteella.",
+      "busy": "Linja oli varattu.",
+      "declined": "Puhelu hylättiin.",
+      "failed": "Puhelu epäonnistui.",
+      "local": "Lopetit puhelun.",
+      "microphone": "Puheluun tarvitaan mikrofoni.",
+      "network": "Yhteys katkesi.",
+      "no_answer": "Kukaan ei vastannut.",
+      "not_found": "Tätä numeroa ei ole.",
+      "remote": "Toinen osapuoli katkaisi puhelun.",
+      "transferred": "Puhelu siirrettiin.",
+      "unavailable": "Ketään ei tavoitettu."
+    },
+    "error": {
+      "device_disabled": "Selainpuhelimesi on pois päältä. Pyydä ylläpitäjää kytkemään se päälle.",
+      "microphone_denied": "Selain estää mikrofonin. Salli se sivuston asetuksista.",
+      "microphone_unavailable": "Mikrofonia ei löytynyt, tai toinen ohjelma käyttää sitä.",
+      "network": "Palvelimeen ei saada yhteyttä.",
+      "no_extension": "Tililläsi ei ole vielä alanumeroa. Pyydä sellainen ylläpitäjältä.",
+      "registration_refused": "Puhelinvaihde hylkäsi kirjautumisen.",
+      "replaced": "Selainpuhelin avattiin toisessa selaimessa tai välilehdessä.",
+      "server": "Palvelin lähetti odottamattoman vastauksen.",
+      "signed_out": "Sinut kirjattiin ulos. Kirjaudu uudelleen vastaanottaaksesi puheluita.",
+      "unsupported_browser": "Tällä selaimella ei voi soittaa."
+    },
+    "microphone": {
+      "asking": "Odottaa vastaustasi",
+      "denied": "Estetty",
+      "granted": "Sallittu",
+      "unavailable": "Ei käytettävissä",
+      "unknown": "Ei vielä kysytty"
+    },
+    "registration": {
+      "connecting": "Yhdistetään",
+      "failed": "Pysäytetty",
+      "fetching_credentials": "Haetaan kirjautumistietoja",
+      "off": "Ei yhteyttä",
+      "other_tab": "Käytössä toisessa välilehdessä",
+      "reconnecting": "Yhteys katkesi, yritetään uudelleen",
+      "registered": "Valmis puheluihin",
+      "registering": "Kirjaudutaan puhelinvaihteeseen"
+    }
+  },
   "stepup": {
     "code": "Sovelluksesi koodi",
     "code_hint": "Tai yksi palautuskoodeistasi.",
@@ -2517,5 +2576,44 @@
     "breadcrumb": "Murupolku",
     "open_menu": "Avaa valikko",
     "resize_sidebar": "Muuta sivupalkin leveyttä"
+  },
+  "web_caller_dev": {
+    "action_failed": "Se ei onnistunut. Yritä uudelleen.",
+    "allow_microphone": "Salli mikrofoni",
+    "answer": "Vastaa",
+    "audio_title": "Ääni",
+    "call": "Soita",
+    "call_title": "Soita puhelu",
+    "calls_title": "Puhelut",
+    "connect": "Yhdistä",
+    "connect_calls": "Yhdistä numeroon {number}",
+    "connection_title": "Yhteys",
+    "decline": "Hylkää",
+    "default_device": "Selaimen oletus",
+    "description": "Kehittäjille: näyttää selainpuhelimen tilan ja antaa soittaa sillä. Tuotantoversioissa tätä sivua ei ole.",
+    "device_unnamed": "Laite {n}",
+    "disconnect": "Katkaise yhteys",
+    "extension": "Alanumero {extension}, {name}",
+    "hang_up": "Lopeta puhelu",
+    "hold": "Aseta pitoon",
+    "keys": "Näppäimet",
+    "keys_invalid": "Käytä numeroita, * ja #.",
+    "microphone": "Mikrofoni",
+    "mute": "Mykistä mikrofoni",
+    "no_calls": "Ei puheluita.",
+    "number": "Numero",
+    "number_hint": "Alanumero tai ulkoinen numero.",
+    "number_invalid": "Käytä numeroita, * ja #, ja kansainvälisessä numerossa + alussa.",
+    "quality": "Kiertoaika {rtt}, värinä {jitter}, kadonnut {loss}, koodekki {codec}",
+    "quality_unknown": "Ei vielä laatutietoja.",
+    "resume": "Jatka",
+    "ringer": "Hälytys laitteessa",
+    "send_keys": "Lähetä näppäimet",
+    "speaker": "Kaiutin",
+    "take_over": "Käytä tässä välilehdessä",
+    "title": "Selainpuhelimen testisivu",
+    "transfer": "Siirrä",
+    "transfer_to": "Siirrä numeroon",
+    "unknown_caller": "Tuntematon soittaja"
   }
 }

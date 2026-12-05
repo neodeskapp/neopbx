@@ -462,7 +462,9 @@
     "trunk_not_found": "このトランクはありません。",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "ユーザー名は英小文字、数字、ピリオド、ハイフン、アンダースコア、@ の1〜64文字です。",
-    "username_taken": "このユーザー名は別のアカウントが使っています。"
+    "username_taken": "このユーザー名は別のアカウントが使っています。",
+    "webcaller_device_disabled": "Web 電話がオフになっています。管理者にオンにしてもらってください。",
+    "webcaller_no_extension": "アカウントに内線番号がないため、まだブラウザーから発信できません。管理者に内線番号を割り当ててもらってください。"
   },
   "audit": {
     "address": "アドレス",
@@ -497,6 +499,7 @@
     "area_setup": "セットアップ",
     "area_token": "API トークン",
     "area_trunk": "トランク",
+    "area_webcaller": "Web 電話",
     "as_by": "{admin} がこのアカウントとしてサインインして実行",
     "col_action": "操作",
     "col_target": "対象",
@@ -2273,6 +2276,62 @@
     "skip_to_content": "メインコンテンツへ移動",
     "start_failed": "コンソールを起動できませんでした。"
   },
+  "softphone": {
+    "call": {
+      "active": "通話中",
+      "connecting": "接続中",
+      "dialing": "発信中",
+      "ended": "終了",
+      "held": "保留中",
+      "recovering": "再接続中",
+      "remote_held": "相手が保留中",
+      "ringing_in": "着信",
+      "ringing_out": "呼び出し中"
+    },
+    "end": {
+      "answered_elsewhere": "別のデバイスで応答されました。",
+      "busy": "話し中でした。",
+      "declined": "通話が拒否されました。",
+      "failed": "通話に失敗しました。",
+      "local": "通話を終了しました。",
+      "microphone": "通話にはマイクが必要です。",
+      "network": "接続が切れました。",
+      "no_answer": "誰も応答しませんでした。",
+      "not_found": "この番号は存在しません。",
+      "remote": "相手が電話を切りました。",
+      "transferred": "通話は転送されました。",
+      "unavailable": "誰にもつながりませんでした。"
+    },
+    "error": {
+      "device_disabled": "Web 電話がオフになっています。管理者にオンにしてもらってください。",
+      "microphone_denied": "ブラウザーがマイクをブロックしています。サイトの設定で許可してください。",
+      "microphone_unavailable": "マイクが見つからないか、別のプログラムが使用しています。",
+      "network": "サーバーに接続できません。",
+      "no_extension": "アカウントにまだ内線番号がありません。管理者に依頼してください。",
+      "registration_refused": "電話システムがサインインを拒否しました。",
+      "replaced": "Web 電話が別のブラウザーまたはタブで開かれました。",
+      "server": "サーバーから想定外の応答がありました。",
+      "signed_out": "サインアウトされました。着信を受けるには再度サインインしてください。",
+      "unsupported_browser": "このブラウザーでは通話できません。"
+    },
+    "microphone": {
+      "asking": "あなたの回答を待っています",
+      "denied": "ブロック中",
+      "granted": "許可済み",
+      "unavailable": "利用できません",
+      "unknown": "まだ確認していません"
+    },
+    "registration": {
+      "connecting": "接続中",
+      "failed": "停止中",
+      "fetching_credentials": "ログイン情報を取得中",
+      "off": "未接続",
+      "other_tab": "別のタブで使用中",
+      "reconnecting": "接続が切れました。再試行中",
+      "registered": "通話できます",
+      "registering": "電話システムにサインイン中"
+    }
+  },
   "stepup": {
     "code": "アプリのコード",
     "code_hint": "またはリカバリーコードのいずれか。",
@@ -2517,5 +2576,44 @@
     "breadcrumb": "パンくずリスト",
     "open_menu": "メニューを開く",
     "resize_sidebar": "サイドバーの幅を変更"
+  },
+  "web_caller_dev": {
+    "action_failed": "うまくいきませんでした。もう一度お試しください。",
+    "allow_microphone": "マイクを許可",
+    "answer": "応答",
+    "audio_title": "オーディオ",
+    "call": "発信",
+    "call_title": "発信",
+    "calls_title": "通話",
+    "connect": "接続",
+    "connect_calls": "{number} とつなぐ",
+    "connection_title": "接続",
+    "decline": "拒否",
+    "default_device": "ブラウザーの既定",
+    "description": "開発者向け: Web 電話の状態を表示し、Web 電話で通話できます。本番ビルドにはこのページは含まれません。",
+    "device_unnamed": "デバイス {n}",
+    "disconnect": "切断",
+    "extension": "内線 {extension}、{name}",
+    "hang_up": "切る",
+    "hold": "保留",
+    "keys": "キー",
+    "keys_invalid": "数字、*、# を使ってください。",
+    "microphone": "マイク",
+    "mute": "マイクをミュート",
+    "no_calls": "通話はありません。",
+    "number": "番号",
+    "number_hint": "内線番号または外線番号。",
+    "number_invalid": "数字、*、# を使ってください。国際番号は先頭に + を付けます。",
+    "quality": "往復時間 {rtt}、ジッター {jitter}、損失 {loss}、コーデック {codec}",
+    "quality_unknown": "品質の数値はまだありません。",
+    "resume": "再開",
+    "ringer": "着信音の出力先",
+    "send_keys": "キーを送信",
+    "speaker": "スピーカー",
+    "take_over": "このタブで使う",
+    "title": "Web 電話のテストページ",
+    "transfer": "転送",
+    "transfer_to": "転送先",
+    "unknown_caller": "不明な発信者"
   }
 }
