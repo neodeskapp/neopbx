@@ -129,7 +129,7 @@ type liveCall struct {
 }
 
 func partyOf(p engine.Party) liveParty {
-	return liveParty{ExtensionID: p.UserID, Extension: p.Extension, Name: p.Name, DeviceID: p.DeviceID, Number: p.Number, TrunkID: p.TrunkID}
+	return liveParty{ExtensionID: p.ExtensionID, Extension: p.Extension, Name: p.Name, DeviceID: p.DeviceID, Number: p.Number, TrunkID: p.TrunkID}
 }
 
 // liveCalls answers the calls up now, from the engine's state.

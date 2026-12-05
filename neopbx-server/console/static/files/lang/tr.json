@@ -229,6 +229,7 @@
     "department_name_taken": "Bu ad başka bir departmanda var.",
     "department_not_empty": "Departmanın hâlâ üyeleri var.",
     "department_not_found": "Bu departman mevcut değil.",
+    "destination_in_use": "Başka ayarlar hâlâ aramaları buraya gönderiyor. Önce onları değiştir.",
     "destination_invalid": "Hedef yok veya başka bir şirkete ait.",
     "device_fixed": "Bir cihaz dahili hattını ve türünü korur. Bunun yerine yeni bir cihaz ekle.",
     "device_kind_invalid": "Cihaz türü desk_phone, web, app, adapter veya sip olmalı.",

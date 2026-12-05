@@ -59,12 +59,12 @@ func (h *handlers) visibleCall(w http.ResponseWriter, r *http.Request, id string
 
 // callExtensions lists the extensions that take part in a live call.
 func callExtensions(c engine.CallSnapshot) []string {
-	out := []string{c.From.UserID, c.To.UserID}
+	out := []string{c.From.ExtensionID, c.To.ExtensionID}
 	if c.AnsweredBy != nil {
-		out = append(out, c.AnsweredBy.UserID)
+		out = append(out, c.AnsweredBy.ExtensionID)
 	}
 	for _, p := range c.Parties {
-		out = append(out, p.UserID)
+		out = append(out, p.ExtensionID)
 	}
 	return out
 }

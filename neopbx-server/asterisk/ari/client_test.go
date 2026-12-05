@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -327,6 +328,44 @@ func TestEventsThatArriveTwiceAreDeliveredOnce(t *testing.T) {
 	}
 }
 
+// Under load other messages come between the two copies of an event: the
+// second copy is still dropped when hundreds of messages lie between them
+// (#139).
+func TestCopiesFarApartAreDeliveredOnce(t *testing.T) {
+	s := newARIServer(t)
+	c := s.client(t)
+	run(t, c)
+	conn := accept(t, s)
+	next(t, c) // ConnectionRestored
+	dial := sample(t, "Dial")
+	state := string(sample(t, "ChannelStateChange"))
+	const between = 1000
+	msgs := [][]byte{dial}
+	for i := range between {
+		// Distinct events: each has its own timestamp.
+		msgs = append(msgs, []byte(strings.Replace(state, "2026-12-05T10:00:00.400+0000", fmt.Sprintf("2026-12-05T10:%02d:%02d.%03d+0000", i/60000, i/1000%60, i%1000), 1)))
+	}
+	msgs = append(msgs, dial, sample(t, "StasisEnd"))
+	go func() {
+		for _, m := range msgs {
+			if conn.Write(context.Background(), websocket.MessageText, m) != nil {
+				return
+			}
+		}
+	}()
+	if ev := next(t, c); ev.Kind() != "Dial" {
+		t.Fatalf("got %s, want Dial", ev.Kind())
+	}
+	for i := range between {
+		if ev := next(t, c); ev.Kind() != "ChannelStateChange" {
+			t.Fatalf("event %d is %s, want ChannelStateChange", i, ev.Kind())
+		}
+	}
+	if ev := next(t, c); ev.Kind() != "StasisEnd" {
+		t.Fatalf("got %s after the distinct events, want StasisEnd: the second Dial came through", ev.Kind())
+	}
+}
+
 // Asterisk 24 refuses endpoint:PJSIP with 422 while no PJSIP endpoint
 // exists (the call tests saw it on a server without devices). The client
 // keeps trying while it is connected.
@@ -396,6 +435,67 @@ func TestRunReconnectsAndResubscribesAfterTheConnectionDrops(t *testing.T) {
 	conn2.Write(t.Context(), websocket.MessageText, sample(t, "StasisEnd"))
 	if _, ok := next(t, c).(asterisk.StasisEnd); !ok {
 		t.Fatal("events do not flow after the reconnect")
+	}
+}
+
+// ApplicationReplaced means Asterisk sends this connection nothing more:
+// the client passes the event on, drops the connection and connects again
+// after MaxBackoff (#31).
+func TestRunReconnectsAfterAnotherClientTookTheApplication(t *testing.T) {
+	s := newARIServer(t)
+	c := s.client(t)
+	run(t, c)
+	conn := accept(t, s)
+	next(t, c) // ConnectionRestored
+	conn.Write(t.Context(), websocket.MessageText, sample(t, "ApplicationReplaced"))
+	if _, ok := next(t, c).(asterisk.ApplicationReplaced); !ok {
+		t.Fatal("ApplicationReplaced was not passed on")
+	}
+	lost, ok := next(t, c).(asterisk.ConnectionLost)
+	if !ok || !errors.Is(lost.Err, ErrReplaced) {
+		t.Fatalf("got %#v, want ConnectionLost with ErrReplaced", lost)
+	}
+	began := time.Now()
+	conn2 := accept(t, s)
+	if waited := time.Since(began); waited < 15*time.Millisecond {
+		t.Errorf("connected again after %v, want a pause of MaxBackoff (20 ms)", waited)
+	}
+	if _, ok := next(t, c).(asterisk.ConnectionRestored); !ok {
+		t.Fatal("no ConnectionRestored after the takeover")
+	}
+	conn2.Write(t.Context(), websocket.MessageText, sample(t, "StasisEnd"))
+	if _, ok := next(t, c).(asterisk.StasisEnd); !ok {
+		t.Fatal("events do not flow after the reconnect")
+	}
+}
+
+// A connection that drops right after it was made does not reset the
+// pause: the pauses keep growing (#31).
+func TestQuickDropsKeepThePauseGrowing(t *testing.T) {
+	s := newARIServer(t)
+	c, err := New(Config{
+		URL: s.srv.URL + "/ari", Username: "neopbx", Password: "example-secret",
+		Logger:     slog.New(slog.NewTextHandler(io.Discard, nil)),
+		MinBackoff: 5 * time.Millisecond, MaxBackoff: 80 * time.Millisecond, PingInterval: time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run(t, c)
+	var gaps []time.Duration
+	last := time.Time{}
+	for range 4 {
+		conn := accept(t, s)
+		if !last.IsZero() {
+			gaps = append(gaps, time.Since(last))
+		}
+		next(t, c) // ConnectionRestored
+		conn.Close(websocket.StatusGoingAway, "restart")
+		next(t, c) // ConnectionLost
+		last = time.Now()
+	}
+	if gaps[2] < 18*time.Millisecond {
+		t.Errorf("pauses %v; the third should be at least 20 ms", gaps)
 	}
 }
 
@@ -491,6 +591,33 @@ func TestOriginateDialsAgainUntilTheChannelIsInTheApplication(t *testing.T) {
 	}
 	if d := time.Since(start); d < time.Second || d > 3*time.Second {
 		t.Errorf("gave up after %v, want about a second", d)
+	}
+}
+
+// Asterisk 24 answers 500 to a stop that comes right after
+// PlaybackStarted, before the playback can be controlled; the client tries
+// again (#162).
+func TestStopPlaybackTriesAgainWhileThePlaybackCannotBeStoppedYet(t *testing.T) {
+	s := newARIServer(t)
+	c := s.client(t)
+	s.answerFirst("DELETE", "/playbacks/c1-p2", http.StatusInternalServerError, `{"message":"Could not stop playback"}`)
+	s.answerFirst("DELETE", "/playbacks/c1-p2", http.StatusInternalServerError, `{"message":"Could not stop playback"}`)
+	if err := c.StopPlayback(t.Context(), "c1-p2"); err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, r := range s.recorded() {
+		if r.Method == "DELETE" && r.Path == "/playbacks/c1-p2" {
+			n++
+		}
+	}
+	if n != 3 {
+		t.Errorf("%d stop requests, want 3", n)
+	}
+	// A playback that is gone is not tried again.
+	s.answer("DELETE", "/playbacks/c1-p3", http.StatusNotFound, `{"message":"Playback not found"}`)
+	if err := c.StopPlayback(t.Context(), "c1-p3"); !errors.Is(err, asterisk.ErrNotFound) {
+		t.Errorf("stop of a finished playback: %v", err)
 	}
 }
 

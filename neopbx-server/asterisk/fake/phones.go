@@ -18,6 +18,10 @@ type Behaviour struct {
 	AnswerAfter time.Duration
 	// Busy makes the phone refuse every call as busy (SIP 486).
 	Busy bool
+	// BusyInBand makes the far end signal busy in-band, as the dialplan
+	// application Busy() does: a final Dial event with BUSY, and the
+	// channel stays until someone hangs it up.
+	BusyInBand bool
 	// Unreachable makes the phone never respond: no ringing, and after
 	// UnreachableAfter (32 seconds by default, SIP timer B) the dial
 	// fails as unavailable.
@@ -28,6 +32,10 @@ type Behaviour struct {
 	// DTMF is sent DTMFAfter after the call is up.
 	DTMF      string
 	DTMFAfter time.Duration
+	// Unqualified keeps the phone's endpoint offline while the phone is
+	// registered and can be dialled, as Asterisk reports a new
+	// registration until the first OPTIONS to it is answered.
+	Unqualified bool
 	// FailCause makes the far end refuse every call with this hangup
 	// cause after RespondAfter, the way a provider answers with an error
 	// (34 for SIP 503, 38 for 500, 18 for 408, 17 for 486).
@@ -154,7 +162,7 @@ func (p *Phone) endpoint() string { return "PJSIP/" + p.resource }
 
 func (p *Phone) endpointLocked() asterisk.Endpoint {
 	e := asterisk.Endpoint{Tech: "PJSIP", Resource: p.resource, State: asterisk.EndpointOffline}
-	if p.online {
+	if p.online && !p.behaviour.Unqualified {
 		e.State = asterisk.EndpointOnline
 	}
 	e.Channels = append(e.Channels, p.channels...)

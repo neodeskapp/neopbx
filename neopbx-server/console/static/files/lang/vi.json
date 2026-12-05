@@ -229,6 +229,7 @@
     "department_name_taken": "Một phòng ban khác đã dùng tên này.",
     "department_not_empty": "Phòng ban này vẫn còn thành viên.",
     "department_not_found": "Phòng ban này không tồn tại.",
+    "destination_in_use": "Các cài đặt khác vẫn chuyển cuộc gọi đến đây. Hãy thay đổi chúng trước.",
     "destination_invalid": "Đích đến không tồn tại hoặc thuộc công ty khác.",
     "device_fixed": "Thiết bị giữ máy nhánh và loại của nó. Hãy thêm thiết bị mới thay vào đó.",
     "device_kind_invalid": "Loại thiết bị là desk_phone, web, app, adapter hoặc sip.",

@@ -229,6 +229,7 @@
     "department_name_taken": "แผนกอื่นใช้ชื่อนี้แล้ว",
     "department_not_empty": "แผนกนี้ยังมีสมาชิกอยู่",
     "department_not_found": "ไม่มีแผนกนี้",
+    "destination_in_use": "การตั้งค่าอื่นยังส่งสายมาที่นี่ แก้ไขการตั้งค่าเหล่านั้นก่อน",
     "destination_invalid": "ไม่มีปลายทางนี้หรือเป็นของบริษัทอื่น",
     "device_fixed": "อุปกรณ์คงหมายเลขต่อและชนิดไว้ ให้เพิ่มอุปกรณ์ใหม่แทน",
     "device_kind_invalid": "ชนิดอุปกรณ์คือ desk_phone, web, app, adapter หรือ sip",

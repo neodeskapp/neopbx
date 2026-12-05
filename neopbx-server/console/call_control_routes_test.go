@@ -24,7 +24,7 @@ import (
 type controlSource struct {
 	dir     string
 	mu      sync.Mutex
-	users   []engine.User
+	users   []engine.Extension
 	devices []engine.Device
 }
 
@@ -38,7 +38,7 @@ func (s *controlSource) Model(context.Context) (pbx.Model, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return pbx.Model{Asterisk: pbx.SystemConfig(cfg, "test-only-ari-password-0123456789", pbx.Modules()),
-		Users: append([]engine.User(nil), s.users...), Devices: append([]engine.Device(nil), s.devices...)}, nil
+		Extensions: append([]engine.Extension(nil), s.users...), Devices: append([]engine.Device(nil), s.devices...)}, nil
 }
 
 // controlLink is the fake Asterisk as the link, with its own event stream
@@ -102,12 +102,12 @@ func TestCallControlRoutes(t *testing.T) {
 		}
 		x201, x202, x203 := ext("201", "Uma Example", uma), ext("202", "Bob Example", ""), ext("203", "Carol Example", "")
 		src.mu.Lock()
-		for _, u := range []engine.User{{ID: x201, Extension: "201", Name: "Uma Example"}, {ID: x202, Extension: "202", Name: "Bob Example"},
-			{ID: x203, Extension: "203", Name: "Carol Example"}} {
+		for _, u := range []engine.Extension{{ID: x201, Number: "201", Name: "Uma Example"}, {ID: x202, Number: "202", Name: "Bob Example"},
+			{ID: x203, Number: "203", Name: "Carol Example"}} {
 			u.DepartmentID = main
 			src.users = append(src.users, u)
 		}
-		src.devices = []engine.Device{{ID: "a1", UserID: x201}, {ID: "b1", UserID: x202}, {ID: "c1", UserID: x203}}
+		src.devices = []engine.Device{{ID: "a1", ExtensionID: x201}, {ID: "b1", ExtensionID: x202}, {ID: "c1", ExtensionID: x203}}
 		src.mu.Unlock()
 		if _, err := svc.Apply(context.Background()); err != nil {
 			t.Fatal(err)

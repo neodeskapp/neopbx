@@ -15,7 +15,7 @@ import (
 // fake, with the features given.
 type threeUsers struct {
 	*harness
-	alice, bob, carol User
+	alice, bob, carol Extension
 	a1, b1, c1        *fake.Phone
 }
 
@@ -45,7 +45,7 @@ func (s *threeUsers) talking() {
 func segmentKinds(rec CallRecord) []string {
 	var out []string
 	for _, s := range rec.Segments {
-		out = append(out, s.Kind+":"+s.UserID+":"+s.Result)
+		out = append(out, s.Kind+":"+s.ExtensionID+":"+s.Result)
 	}
 	return out
 }
@@ -79,7 +79,7 @@ func TestPhoneHoldIsJournalledAsSegments(t *testing.T) {
 	s.b1.Hold()
 	s.settle()
 	live := s.liveCalls()
-	if len(live) != 1 || !live[0].Held || live[0].HeldBy == nil || live[0].HeldBy.UserID != "bob" {
+	if len(live) != 1 || !live[0].Held || live[0].HeldBy == nil || live[0].HeldBy.ExtensionID != "bob" {
 		t.Fatalf("live call while bob holds: %+v", live)
 	}
 	if s.a1.Hears() != "moh" {
@@ -215,7 +215,7 @@ func TestBlindTransferByThePhone(t *testing.T) {
 		t.Errorf("carol's phone shows %q", got)
 	}
 	live := s.liveCalls()
-	if len(live) != 1 || len(live[0].Parties) != 2 || live[0].Parties[0].UserID != "alice" || live[0].Parties[1].UserID != "carol" {
+	if len(live) != 1 || len(live[0].Parties) != 2 || live[0].Parties[0].ExtensionID != "alice" || live[0].Parties[1].ExtensionID != "carol" {
 		t.Fatalf("live call after the transfer %+v", live)
 	}
 	s.advance(20 * time.Second)
@@ -223,14 +223,14 @@ func TestBlindTransferByThePhone(t *testing.T) {
 	s.settle()
 	rec := s.call("c1")
 	wantSegments(t, rec, "ring:bob:answered", "talk:bob:transferred", "ring:carol:answered", "talk:carol:answered")
-	if rec.Outcome != OutcomeAnswered || rec.EndedBy != EndedByCallee || rec.AnsweredBy.UserID != "bob" ||
+	if rec.Outcome != OutcomeAnswered || rec.EndedBy != EndedByCallee || rec.AnsweredBy.ExtensionID != "bob" ||
 		!rec.AnsweredAt.Equal(start.Add(time.Second)) || rec.TalkDuration() != 33*time.Second {
 		t.Errorf("record %+v", rec)
 	}
 	if l := legOf(t, rec, "c1-1"); l.Result != LegTransferred {
 		t.Errorf("bob's leg %+v", l)
 	}
-	if l := legOf(t, rec, "c1-2"); l.UserID != "carol" || l.Result != LegAnswered {
+	if l := legOf(t, rec, "c1-2"); l.ExtensionID != "carol" || l.Result != LegAnswered {
 		t.Errorf("carol's leg %+v", l)
 	}
 	if len(s.journal.All()) != 1 {
@@ -354,13 +354,13 @@ func TestBlindTransferFollowsTheTransferrersRights(t *testing.T) {
 	h.b1.SetBehaviour(fake.Behaviour{AnswerAfter: time.Second})
 	barred := h.bob
 	barred.OutboundCalls = OutboundInternal
-	h.dir.AddUser(barred)
+	h.dir.AddExtension(barred)
 	h.a1.Dial("202")
 	h.advance(time.Second)
 	if err := h.eng.Transfer(context.Background(), "c1", "bob", "03023125099"); !errors.Is(err, ErrTransferRefused) {
 		t.Fatalf("barred extension: %v", err)
 	}
-	h.dir.AddUser(h.bob)
+	h.dir.AddExtension(h.bob)
 	if err := h.eng.Transfer(context.Background(), "c1", "bob", "03023125099"); err != nil {
 		t.Fatal(err)
 	}
@@ -426,7 +426,7 @@ func TestAttendedTransferByThePhone(t *testing.T) {
 	s.settle()
 	first := s.call("c1")
 	wantSegments(t, first, "ring:bob:answered", "talk:bob:held", "hold:bob:transferred", "talk:carol:answered")
-	if l := legOf(t, first, "c2-1"); l.Role != RoleTransfer || l.UserID != "carol" || l.Result != LegHungUp {
+	if l := legOf(t, first, "c2-1"); l.Role != RoleTransfer || l.ExtensionID != "carol" || l.Result != LegHungUp {
 		t.Errorf("carol's leg in the first call %+v", l)
 	}
 	if l := legOf(t, first, "c1-1"); l.Result != LegTransferred {

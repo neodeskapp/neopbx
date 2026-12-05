@@ -229,6 +229,7 @@
     "department_name_taken": "其他部門已使用此名稱。",
     "department_not_empty": "此部門仍有成員。",
     "department_not_found": "此部門不存在。",
+    "destination_in_use": "其他設定仍把來電送到這裡。請先修改它們。",
     "destination_invalid": "目的地不存在，或屬於另一家公司。",
     "device_fixed": "裝置保留其分機和類型。請改為新增裝置。",
     "device_kind_invalid": "裝置類型為 desk_phone、web、app、adapter 或 sip。",

@@ -137,13 +137,13 @@ func (c *Call) blindTransfer(x *Leg, number string, phone bool) error {
 	if r == nil {
 		return ErrNotTwoParties
 	}
-	if x.Device.UserID == "" {
+	if x.Device.ExtensionID == "" {
 		// Only an extension transfers; a provider's REFER is refused.
 		return ErrNotParty
 	}
 	ctx, cancel := c.e.command()
 	defer cancel()
-	u, err := c.Directory().User(ctx, x.Device.UserID)
+	u, err := c.Directory().Extension(ctx, x.Device.ExtensionID)
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrTransferRefused, err)
 	}
@@ -159,11 +159,11 @@ func (c *Call) blindTransfer(x *Leg, number string, phone bool) error {
 	var app Application
 	switch d.Kind {
 	case DecideInternal:
-		if d.Destination.Kind == DestinationExtension && d.Destination.User.ID == u.ID {
+		if d.Destination.Kind == DestinationExtension && d.Destination.Extension.ID == u.ID {
 			return ErrTransferRefused
 		}
 		app = c.e.cfg.Route(c, d.Destination)
-		if rg, ok := app.(*RingUser); ok && f.TransferRingTimeout > 0 {
+		if rg, ok := app.(*RingExtension); ok && f.TransferRingTimeout > 0 {
 			rg.Timeout = f.TransferRingTimeout
 		}
 	case DecideOutbound:
@@ -207,7 +207,7 @@ func (c *Call) blindTransfer(x *Leg, number string, phone bool) error {
 
 // ringBack rings the transferring extension again after the target of
 // its blind transfer did not take the call.
-func (c *Call) ringBack(u User, r *Leg) Application {
+func (c *Call) ringBack(u Extension, r *Leg) Application {
 	if r.Gone || c.ended {
 		return nil
 	}
@@ -215,10 +215,10 @@ func (c *Call) ringBack(u User, r *Leg) Application {
 	if t <= 0 {
 		t = c.e.cfg.RingTimeout
 	}
-	c.dest = Destination{Kind: DestinationExtension, ID: u.ID, Number: u.Extension, User: u}
+	c.dest = Destination{Kind: DestinationExtension, ID: u.ID, Number: u.Number, Extension: u}
 	c.state = CallRouting
-	c.Logger().Info("ringing the transferrer again", "extension", u.Extension)
-	return NewRingUser(u, t)
+	c.Logger().Info("ringing the transferrer again", "extension", u.Number)
+	return NewRingExtension(u, t)
 }
 
 // letGo takes x out of the call's parties and hangs it up with result.
@@ -250,7 +250,7 @@ func (e *Engine) join(x, y *Leg, phone, merge bool) error {
 	if c1 == c2 {
 		return ErrAlreadyConnected
 	}
-	if x.Device.UserID == "" || x.Device.UserID != y.Device.UserID {
+	if x.Device.ExtensionID == "" || x.Device.ExtensionID != y.Device.ExtensionID {
 		return ErrNotJoinable
 	}
 	if err := c1.mayControl(x); err != nil {

@@ -14,15 +14,15 @@ import (
 )
 
 // alice (201, a1), bob (202, b1) and carol (203, c1).
-func aliceBobCarol() []calls.User {
-	return append(aliceAndBob(), calls.User{ID: "carol", Extension: "203", Name: "Carol Example", Devices: []calls.Device{{ID: "c1"}}})
+func aliceBobCarol() []calls.Extension {
+	return append(aliceAndBob(), calls.Extension{ID: "carol", Number: "203", Name: "Carol Example", Devices: []calls.Device{{ID: "c1"}}})
 }
 
 // segments lists a record's segments as kind:user:result.
 func segments(rec engine.CallRecord) []string {
 	var out []string
 	for _, s := range rec.Segments {
-		out = append(out, s.Kind+":"+s.UserID+":"+s.Result)
+		out = append(out, s.Kind+":"+s.ExtensionID+":"+s.Result)
 	}
 	return out
 }
@@ -48,7 +48,7 @@ func wantSegments(t *testing.T, rec engine.CallRecord, want ...string) {
 // hear each other and both phones show who they talk to.
 func TestBlindTransferByAPhone(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceBobCarol()})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceBobCarol()})
 	ctx := pbx.Context()
 	out, in := answered(t, pbx)
 	a1, c1 := pbx.Phone("a1"), pbx.Phone("c1")
@@ -94,7 +94,7 @@ func TestBlindTransferRingsTheTransferrerBack(t *testing.T) {
 	t.Parallel()
 	f := engine.DefaultFeatures()
 	f.TransferRingTimeout = 3 * time.Second
-	pbx := calls.Start(t, calls.Setup{Users: aliceBobCarol(), Features: &f})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceBobCarol(), Features: &f})
 	ctx := pbx.Context()
 	out, in := answered(t, pbx)
 	b1 := pbx.Phone("b1")
@@ -126,7 +126,7 @@ func TestBlindTransferRingsTheTransferrerBack(t *testing.T) {
 // other, alice's phone ends both calls.
 func TestAttendedTransferByAPhone(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceBobCarol()})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceBobCarol()})
 	ctx := pbx.Context()
 	first, in := answered(t, pbx)
 	a1, b1, c1 := pbx.Phone("a1"), pbx.Phone("b1"), pbx.Phone("c1")
@@ -169,7 +169,7 @@ func TestAttendedTransferByAPhone(t *testing.T) {
 // switches back.
 func TestCallWaitingAndSwitchingBetweenCalls(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceBobCarol()})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceBobCarol()})
 	ctx := pbx.Context()
 	out, first := answered(t, pbx)
 	a1, b1, c1 := pbx.Phone("a1"), pbx.Phone("b1"), pbx.Phone("c1")
@@ -208,7 +208,7 @@ func TestCallWaitingAndSwitchingBetweenCalls(t *testing.T) {
 // hear each other again after resume.
 func TestHoldThroughTheAPI(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceAndBob()})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceAndBob()})
 	ctx := pbx.Context()
 	out, in := answered(t, pbx)
 	a1, b1 := pbx.Phone("a1"), pbx.Phone("b1")
@@ -235,7 +235,7 @@ func TestHoldThroughTheAPI(t *testing.T) {
 // three hears the other two, and when alice leaves bob and carol go on.
 func TestMergeMakesAConferenceOfThree(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceBobCarol()})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceBobCarol()})
 	ctx := pbx.Context()
 	out, first := answered(t, pbx)
 	a1, b1, c1 := pbx.Phone("a1"), pbx.Phone("b1"), pbx.Phone("c1")

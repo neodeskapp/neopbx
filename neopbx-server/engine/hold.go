@@ -51,7 +51,7 @@ func (c *Call) holdChanged() {
 	switch {
 	case h != nil && !open:
 		c.closeSegment("held")
-		c.openSegment("hold", h.Device.UserID, h.Device.ID)
+		c.openSegment("hold", h.Device.ExtensionID, h.Device.ID)
 		c.rec.Segments[c.segment].TrunkID = h.Trunk
 		c.publish(LiveCallHeld)
 	case h == nil && open:
@@ -154,14 +154,14 @@ func (c *Call) partyOf(l *Leg) Party {
 	if l.who != nil {
 		return *l.who
 	}
-	p := Party{UserID: l.Device.UserID, DeviceID: l.Device.ID, TrunkID: l.Trunk, Number: l.Number}
+	p := Party{ExtensionID: l.Device.ExtensionID, DeviceID: l.Device.ID, TrunkID: l.Trunk, Number: l.Number}
 	switch {
-	case l.Device.UserID != "":
+	case l.Device.ExtensionID != "":
 		ctx, cancel := c.e.command()
-		u, err := c.Directory().User(ctx, l.Device.UserID)
+		u, err := c.Directory().Extension(ctx, l.Device.ExtensionID)
 		cancel()
 		if err == nil {
-			p.Extension, p.Name, p.Number = u.Extension, u.Name, u.Extension
+			p.Extension, p.Name, p.Number = u.Number, u.Name, u.Number
 		}
 	case l.Trunk != "" && l.Role == RoleCaller && c.rec.Direction == DirectionInbound:
 		// The outside caller: the form devices show and can dial back.

@@ -60,6 +60,10 @@ department's range, else 100 to 999), `GET /api/numbers/{number}` says who owns 
   decision P26). Lists, logs and audit details never hold it.
 - `devices.credential_expires_at` is the seam for the short-lived credentials of web and app
   devices (phase 2). Nothing sets it yet.
+- In the engine an extension is `engine.Extension` (its id, `Number`, name, department, caller
+  IDs, barring, ring time); a device is `engine.Device` with its `ExtensionID`. The journal's
+  parties, legs and segments name the extension with `ExtensionID` (`extension_id` in the store
+  and the API).
 - `outbound_calls` bars outside calls: `all`, `national` (only numbers of the server's country) or
   `internal`. Emergency calls are never barred.
 
@@ -69,6 +73,21 @@ Where a call goes is a typed reference `{kind, id}`: `calling.Destination` in th
 API, `engine.Ref` in the engine. Phase 1 has the kind `extension`. DIDs, inbound rules and a
 trunk's default destination point at destinations; forwarding, ring groups, queues and every
 later feature do the same.
+
+The store knows each kind through `calling.RegisterDestinationKind`: its name and a function that
+returns the department of a record of that kind, or `ErrDestinationInvalid` when there is none.
+Every check of a destination (it exists, and in multi-company mode it lies in the department of
+what points at it) goes through it.
+
+Every table that holds a destination registers its two columns with
+`calling.RegisterDestinationColumns` and says what happens when the destination goes:
+`ReleaseClear` empties the reference (DIDs, a trunk's default destination), `ReleaseDelete` deletes
+the row (inbound rules), `ReleaseRefuse` refuses the delete with `destination_in_use`. A setting
+that holds a record's id (the inbound fallback extension) registers with
+`calling.RegisterDestinationSetting`. The delete of any destination calls
+`calling.ReleaseDestination` in its transaction, which does all of that and counts what it changed
+for the audit entry. `TestEveryDestinationColumnIsRegistered` fails for a column pair named
+`*destination_kind` and `*destination_id` that nobody registered.
 
 The engine resolves a reference through one registry, `engine.Destinations`, with a `Resolver`
 per kind:
@@ -268,10 +287,13 @@ control API is phase 9.
 
 ## How a later feature plugs in
 
-- **A destination kind** (ring group, queue, IVR menu, voicemail, external number): add the kind to
-  `calling.Kinds` and to `checkDestination` (the store checks that the id exists), register a
-  `Resolver` in `engine.Destinations` where the server builds the engine, and give the console the
-  kind's name. DIDs, inbound rules and a trunk's default destination take it at once.
+- **A destination kind** (ring group, queue, IVR menu, voicemail, external number): register it
+  with `calling.RegisterDestinationKind` in an `init` of the package that owns its table, call
+  `calling.ReleaseDestination` in the transaction that deletes one, register a `Resolver` in
+  `engine.Destinations` where the server builds the engine, and give the console the kind's name.
+  DIDs, inbound rules and a trunk's default destination take it at once.
+- **A table that points at destinations** (forwarding rules, IVR options): register its columns
+  with `calling.RegisterDestinationColumns` and the release that fits.
 - **An internal number**: reserve it with `calling.Reserve(ctx, tx, number, kind, ownerID,
   departmentID, now)` in the transaction that makes the owner, `calling.Move` when it changes,
   `calling.Release` when the owner goes. Teach `Directory.ResolveNumber` the kind.

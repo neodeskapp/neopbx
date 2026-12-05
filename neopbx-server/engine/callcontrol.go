@@ -57,11 +57,11 @@ func (e *Engine) partyLeg(callID, extensionID string) (*Leg, error) {
 		return nil, ErrCallNotFound
 	}
 	for _, l := range c.parties {
-		if !l.Gone && extensionID != "" && l.Device.UserID == extensionID {
+		if !l.Gone && extensionID != "" && l.Device.ExtensionID == extensionID {
 			return l, nil
 		}
 	}
-	if c.state != CallTalking && c.caller != nil && !c.caller.Gone && extensionID != "" && c.caller.Device.UserID == extensionID {
+	if c.state != CallTalking && c.caller != nil && !c.caller.Gone && extensionID != "" && c.caller.Device.ExtensionID == extensionID {
 		return c.caller, nil
 	}
 	if c.state != CallTalking {

@@ -18,15 +18,15 @@ import (
 func seedTransfers(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	at := s.now.Add(-5 * time.Hour).Truncate(time.Second)
 	id := func(n string) string { return fmt.Sprint(s.extensions[n]) }
-	party := func(n, name string) engine.Party { return engine.Party{UserID: id(n), Extension: n, Name: name} }
+	party := func(n, name string) engine.Party { return engine.Party{ExtensionID: id(n), Extension: n, Name: name} }
 	fernhill, support := fmt.Sprint(s.departments["Fernhill IT"]), fmt.Sprint(s.departments["Support"])
 	plusnet := fmt.Sprint(s.trunks["plusnet"])
 	sec := func(n int) time.Duration { return time.Duration(n) * time.Second }
 	seg := func(kind, user string, from, to time.Duration, result string, base time.Time) engine.Segment {
-		return engine.Segment{Kind: kind, UserID: user, StartedAt: base.Add(from), EndedAt: base.Add(to), Result: result}
+		return engine.Segment{Kind: kind, ExtensionID: user, StartedAt: base.Add(from), EndedAt: base.Add(to), Result: result}
 	}
 	leg := func(ch, role, user, number string, from, answered, to time.Duration, result engine.LegResult, base time.Time) engine.LegRecord {
-		l := engine.LegRecord{Channel: asterisk.ChannelID(ch), Role: engine.LegRole(role), UserID: user, Number: number,
+		l := engine.LegRecord{Channel: asterisk.ChannelID(ch), Role: engine.LegRole(role), ExtensionID: user, Number: number,
 			StartedAt: base.Add(from), EndedAt: base.Add(to), Result: result, Cause: asterisk.CauseNormal}
 		if answered >= 0 {
 			l.AnsweredAt = base.Add(answered)
@@ -44,8 +44,8 @@ func seedTransfers(ctx context.Context, s *seeder, tx *store.Tx) (string, error)
 		DID: "+493023125000", CallerIDReceived: "03023125992", StartedAt: t1, AnsweredAt: t1.Add(sec(5)), EndedAt: t1.Add(sec(260)),
 		Outcome: engine.OutcomeAnswered, EndedBy: engine.EndedByCallee, Cause: asterisk.CauseNormal,
 		From:       engine.Party{Number: "+493023125992", Name: "Caller from Berlin", TrunkID: plusnet},
-		To:         engine.Party{UserID: id("202"), Extension: "202", Name: "Lea Brandt", Number: "+493023125000"},
-		AnsweredBy: &engine.Party{UserID: id("202"), Extension: "202", Name: "Lea Brandt"},
+		To:         engine.Party{ExtensionID: id("202"), Extension: "202", Name: "Lea Brandt", Number: "+493023125000"},
+		AnsweredBy: &engine.Party{ExtensionID: id("202"), Extension: "202", Name: "Lea Brandt"},
 		Legs: []engine.LegRecord{
 			leg("seed0005-0", "caller", "", "+493023125992", 0, 0, sec(260), engine.LegHungUp, t1),
 			leg("seed0005-1", "callee", id("202"), "", 0, sec(5), sec(95), engine.LegTransferred, t1),
@@ -66,8 +66,8 @@ func seedTransfers(ctx context.Context, s *seeder, tx *store.Tx) (string, error)
 	first := engine.CallRecord{ID: "seed0006", Direction: engine.DirectionInternal, DepartmentID: support,
 		StartedAt: t2, AnsweredAt: t2.Add(sec(3)), EndedAt: t2.Add(sec(400)), Outcome: engine.OutcomeAnswered,
 		EndedBy: engine.EndedByCaller, Cause: asterisk.CauseNormal,
-		From: party("301", "Ben Schulz"), To: engine.Party{UserID: id("300"), Extension: "300", Name: "Mira Novak", Number: "300"},
-		AnsweredBy: &engine.Party{UserID: id("300"), Extension: "300", Name: "Mira Novak"},
+		From: party("301", "Ben Schulz"), To: engine.Party{ExtensionID: id("300"), Extension: "300", Name: "Mira Novak", Number: "300"},
+		AnsweredBy: &engine.Party{ExtensionID: id("300"), Extension: "300", Name: "Mira Novak"},
 		Legs: []engine.LegRecord{
 			leg("seed0006-0", "caller", id("301"), "", 0, 0, sec(400), engine.LegHungUp, t2),
 			leg("seed0006-1", "callee", id("300"), "", 0, sec(3), sec(120), engine.LegTransferred, t2),
@@ -82,8 +82,8 @@ func seedTransfers(ctx context.Context, s *seeder, tx *store.Tx) (string, error)
 	consult := engine.CallRecord{ID: "seed0007", Direction: engine.DirectionInternal, DepartmentID: fernhill,
 		StartedAt: t2.Add(sec(50)), AnsweredAt: t2.Add(sec(58)), EndedAt: t2.Add(sec(120)), Outcome: engine.OutcomeAnswered,
 		EndedBy: engine.EndedByCaller, Cause: asterisk.CauseNormal,
-		From: party("300", "Mira Novak"), To: engine.Party{UserID: id("200"), Extension: "200", Name: "Clara Fernhill", Number: "200"},
-		AnsweredBy: &engine.Party{UserID: id("200"), Extension: "200", Name: "Clara Fernhill"},
+		From: party("300", "Mira Novak"), To: engine.Party{ExtensionID: id("200"), Extension: "200", Name: "Clara Fernhill", Number: "200"},
+		AnsweredBy: &engine.Party{ExtensionID: id("200"), Extension: "200", Name: "Clara Fernhill"},
 		Legs: []engine.LegRecord{
 			leg("seed0007-0", "caller", id("300"), "", sec(50), sec(50), sec(120), engine.LegTransferred, t2),
 			leg("seed0007-1", "callee", id("200"), "", sec(50), sec(58), sec(120), engine.LegTransferred, t2),
@@ -99,8 +99,8 @@ func seedTransfers(ctx context.Context, s *seeder, tx *store.Tx) (string, error)
 	conference := engine.CallRecord{ID: "seed0008", Direction: engine.DirectionInternal, DepartmentID: fernhill,
 		StartedAt: t3, AnsweredAt: t3.Add(sec(4)), EndedAt: t3.Add(sec(600)), Outcome: engine.OutcomeAnswered,
 		EndedBy: engine.EndedByCallee, Cause: asterisk.CauseNormal,
-		From: party("201", "Jonas Weber"), To: engine.Party{UserID: id("202"), Extension: "202", Name: "Lea Brandt", Number: "202"},
-		AnsweredBy: &engine.Party{UserID: id("202"), Extension: "202", Name: "Lea Brandt"},
+		From: party("201", "Jonas Weber"), To: engine.Party{ExtensionID: id("202"), Extension: "202", Name: "Lea Brandt", Number: "202"},
+		AnsweredBy: &engine.Party{ExtensionID: id("202"), Extension: "202", Name: "Lea Brandt"},
 		Legs: []engine.LegRecord{
 			leg("seed0008-0", "caller", id("201"), "", 0, 0, sec(480), engine.LegHungUp, t3),
 			leg("seed0008-1", "callee", id("202"), "", 0, sec(4), sec(600), engine.LegAnswered, t3),
@@ -116,8 +116,8 @@ func seedTransfers(ctx context.Context, s *seeder, tx *store.Tx) (string, error)
 	second := engine.CallRecord{ID: "seed0009", Direction: engine.DirectionInternal, DepartmentID: fernhill,
 		StartedAt: t3.Add(sec(40)), AnsweredAt: t3.Add(sec(46)), EndedAt: t3.Add(sec(90)), Outcome: engine.OutcomeAnswered,
 		EndedBy: engine.EndedByCaller, Cause: asterisk.CauseNormal,
-		From: party("201", "Jonas Weber"), To: engine.Party{UserID: id("200"), Extension: "200", Name: "Clara Fernhill", Number: "200"},
-		AnsweredBy: &engine.Party{UserID: id("200"), Extension: "200", Name: "Clara Fernhill"},
+		From: party("201", "Jonas Weber"), To: engine.Party{ExtensionID: id("200"), Extension: "200", Name: "Clara Fernhill", Number: "200"},
+		AnsweredBy: &engine.Party{ExtensionID: id("200"), Extension: "200", Name: "Clara Fernhill"},
 		Legs: []engine.LegRecord{
 			leg("seed0009-0", "caller", id("201"), "", sec(40), sec(40), sec(90), engine.LegMerged, t3),
 			leg("seed0009-1", "callee", id("200"), "", sec(40), sec(46), sec(90), engine.LegMerged, t3),
