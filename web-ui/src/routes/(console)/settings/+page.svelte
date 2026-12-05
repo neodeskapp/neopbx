@@ -6,6 +6,8 @@
     General   multi-company mode
     Sign-in   sessions, lockout, the mandatory second factor, the network
               allow list
+    Certificates  the certificate of HTTPS and SIP over TLS, its source
+              and host name
 
   The frame (SettingsPageFrame) checks the permission, follows #<id> to a
   setting, and asks before a tab with unsaved changes is left. Later parts
@@ -22,8 +24,13 @@
 	import Tabs from '#lib/ui/Tabs.svelte';
 	import GeneralTab from '#lib/settings/tabs/GeneralTab.svelte';
 	import SignInTab from '#lib/settings/tabs/SignInTab.svelte';
+	import CertificatesTab from '#lib/settings/tabs/CertificatesTab.svelte';
 
-	const PARTS: Record<TabId, Component> = { general: GeneralTab, signin: SignInTab };
+	const PARTS: Record<TabId, Component> = {
+		general: GeneralTab,
+		signin: SignInTab,
+		certificates: CertificatesTab
+	};
 
 	const tab = $derived(parseTab(page.url.searchParams.get('tab')));
 	const Part = $derived(PARTS[tab]);

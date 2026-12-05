@@ -1,0 +1,91 @@
+{
+	"success": true,
+	"data": {
+		"source": "uploaded",
+		"active_source": "uploaded",
+		"active": {
+			"names": ["pbx.fernhill.example"],
+			"subject": "CN=pbx.fernhill.example",
+			"issuer": "CN=Fernhill IT Test CA,O=Fernhill IT",
+			"not_before": "2026-12-05T12:51:19.000Z",
+			"not_after": "2028-01-06T12:51:19.000Z",
+			"days_left": 396,
+			"serial": "41ace0b8e0a4cb8255dbccc5f78786cecaba2081",
+			"fingerprint_sha256": "37983378c834af938d357e691e40323aee8c3f5430e6d02cd5340b8cb49b7770",
+			"key_type": "ECDSA P-256",
+			"self_signed": false,
+			"trusted": false,
+			"chain_length": 2
+		},
+		"public_host": "pbx.fernhill.example",
+		"warning": "untrusted",
+		"warning_text": "The certificate does not lead to an authority this server trusts. Browsers and phones may warn about it.",
+		"warn_days": 21,
+		"sources": [
+			{ "source": "acme", "certificate": null, "error_code": null, "error": null, "detail": null },
+			{
+				"source": "uploaded",
+				"certificate": {
+					"names": ["pbx.fernhill.example"],
+					"subject": "CN=pbx.fernhill.example",
+					"issuer": "CN=Fernhill IT Test CA,O=Fernhill IT",
+					"not_before": "2026-12-05T12:51:19.000Z",
+					"not_after": "2028-01-06T12:51:19.000Z",
+					"days_left": 396,
+					"serial": "41ace0b8e0a4cb8255dbccc5f78786cecaba2081",
+					"fingerprint_sha256": "37983378c834af938d357e691e40323aee8c3f5430e6d02cd5340b8cb49b7770",
+					"key_type": "ECDSA P-256",
+					"self_signed": false,
+					"trusted": false,
+					"chain_length": 2
+				},
+				"error_code": null,
+				"error": null,
+				"detail": null
+			},
+			{ "source": "files", "certificate": null, "error_code": null, "error": null, "detail": null },
+			{
+				"source": "self_signed",
+				"certificate": {
+					"names": ["pbx.fernhill.example", "localhost", "127.0.0.1"],
+					"subject": "CN=pbx.fernhill.example,O=NeoPBX",
+					"issuer": "CN=pbx.fernhill.example,O=NeoPBX",
+					"not_before": "2026-12-05T11:51:26.000Z",
+					"not_after": "2027-12-05T12:51:26.000Z",
+					"days_left": 364,
+					"serial": "3f239be39db9204dc321910872f17616",
+					"fingerprint_sha256": "564d1596571d8ad529e2d60be5e1bcbd01f5ed28fbf2e7c8e4517063732cf09b",
+					"key_type": "ECDSA P-256",
+					"self_signed": true,
+					"trusted": false,
+					"chain_length": 1
+				},
+				"error_code": null,
+				"error": null,
+				"detail": null
+			}
+		],
+		"cert_file": null,
+		"key_file": null,
+		"acme": {
+			"directory": "https://acme-v02.api.letsencrypt.org/directory",
+			"directory_name": "letsencrypt",
+			"email": "it@fernhill.example",
+			"challenge": "auto",
+			"http_challenges": false,
+			"tls_alpn_challenges": false,
+			"ordering": false,
+			"last_attempt_at": null,
+			"last_success_at": null,
+			"last_error_code": null,
+			"last_error": null,
+			"last_error_detail": null,
+			"failures": 0,
+			"rate_limited": false,
+			"next_attempt_at": null,
+			"renew_at": null
+		},
+		"https": { "enabled": false, "port": 443, "http_port": 80 },
+		"sip_tls": { "enabled": true, "port": 5061, "asterisk": false, "asterisk_file": null, "error": null }
+	}
+}

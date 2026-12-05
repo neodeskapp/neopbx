@@ -92,11 +92,78 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'settings.network_title',
 		['settings.network_desc'],
 		'server.config'
-	]
+	],
+	[
+		'certificates',
+		'cert-public-host',
+		'certs.public_host',
+		'certs.host_title',
+		['certs.public_host_help'],
+		'server.config'
+	],
+	[
+		'certificates',
+		'cert-warn-days',
+		'certs.warn_days',
+		'certs.host_title',
+		['certs.warn_days_help'],
+		'server.config'
+	],
+	[
+		'certificates',
+		'cert-source',
+		'certs.source',
+		'certs.source_title',
+		['certs.source_help', 'certs.source_acme'],
+		'server.config'
+	],
+	[
+		'certificates',
+		'cert-acme-email',
+		'certs.acme_email',
+		'certs.source_title',
+		['certs.acme_email_help'],
+		'server.config'
+	],
+	[
+		'certificates',
+		'cert-acme-directory',
+		'certs.acme_directory',
+		'certs.source_title',
+		['certs.acme_directory_help', 'certs.directory_staging'],
+		'server.config'
+	],
+	[
+		'certificates',
+		'cert-acme-challenge',
+		'certs.acme_challenge',
+		'certs.source_title',
+		['certs.acme_challenge_help'],
+		'server.config'
+	],
+	[
+		'certificates',
+		'cert-cert-file',
+		'certs.cert_file',
+		'certs.source_title',
+		['certs.cert_file_help'],
+		'server.config'
+	],
+	[
+		'certificates',
+		'cert-key-file',
+		'certs.key_file',
+		'certs.source_title',
+		['certs.key_file_help'],
+		'server.config'
+	],
+	['certificates', 'cert-sip-tls', 'certs.sip_tls', 'certs.use_title', ['certs.use_desc'], 'server.config']
 ];
 
 /**
  * Element ids of a place that are no settings of their own (forms, section
  * headings), by place, space separated: links to them find the place too.
  */
-export const TAB_IDS: Readonly<Record<string, string>> = {};
+export const TAB_IDS: Readonly<Record<string, string>> = {
+	certificates: 'certificate-in-use certificate-host certificate-source certificate-use cert-acme-order'
+};
