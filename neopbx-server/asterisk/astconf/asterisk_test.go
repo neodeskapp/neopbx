@@ -171,8 +171,8 @@ func TestRealAsterisk(t *testing.T) {
 	cfg.Trunks[1].Host, cfg.Trunks[1].Port = "127.0.0.1", 5099
 	cfg.Emergency.TrunkID = "t2"
 	cfg.InboundFallback.TrunkID = "t2"
-	// ARI is published to the test on a loopback port of the host, so
-	// Asterisk's HTTP server listens on the container's own address.
+	// The test reaches ARI over the container's network, so Asterisk's
+	// HTTP server listens on the container's own address.
 	cfg.System.HTTP.Address = "0.0.0.0"
 	files, err := Render(cfg)
 	if err != nil {
@@ -220,6 +220,13 @@ func TestRealAsterisk(t *testing.T) {
 	suffix := make([]byte, 4)
 	_, _ = rand.Read(suffix)
 	c := &container{t: t, name: "neopbx-astconf-test-" + hex.EncodeToString(suffix), bin: prefix + "/sbin/asterisk"}
+	// The container's only network is internal: it has no route out, so
+	// nothing it sends can leave the host. The test reaches ARI at the
+	// container's address on it.
+	if out, err := docker("network", "create", "--internal", c.name); err != nil {
+		t.Fatalf("docker network create: %v\n%s", err, out)
+	}
+	t.Cleanup(func() { _, _ = docker("network", "rm", c.name) })
 	args := []string{"run", "-d", "--name", c.name, "--user", "0:0",
 		"-e", "TZ=UTC",
 		"-v", etc + ":/etc/asterisk",
@@ -227,7 +234,7 @@ func TestRealAsterisk(t *testing.T) {
 		"-v", moh + ":/var/lib/neopbx/moh:ro",
 		"--tmpfs", "/var/log/asterisk", "--tmpfs", "/var/lib/asterisk", "--tmpfs", "/var/spool/asterisk",
 		"--tmpfs", "/run/asterisk", "--tmpfs", "/var/cache/asterisk",
-		"-p", "127.0.0.1::8088",
+		"--network", c.name,
 		"--entrypoint", c.bin, image, "-f"}
 	if out, err := docker(args...); err != nil {
 		t.Fatalf("docker run: %v\n%s", err, out)
@@ -235,6 +242,9 @@ func TestRealAsterisk(t *testing.T) {
 	t.Cleanup(func() {
 		if t.Failed() {
 			logs, _ := docker("logs", "--tail", "200", c.name)
+			if p := problems(logs); len(p) > 0 {
+				t.Logf("warnings and errors in the container log:\n%s", strings.Join(p, "\n"))
+			}
 			t.Logf("container log:\n%s", logs)
 		}
 		_, _ = docker("rm", "-f", c.name)
@@ -252,11 +262,11 @@ func TestRealAsterisk(t *testing.T) {
 	if !booted {
 		t.Fatal("Asterisk did not boot")
 	}
-	out, err = docker("port", c.name, "8088/tcp")
+	out, err = docker("inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", c.name)
 	if err != nil {
-		t.Fatalf("docker port: %v\n%s", err, out)
+		t.Fatalf("docker inspect: %v\n%s", err, out)
 	}
-	ari := "http://" + strings.TrimSpace(strings.Split(out, "\n")[0]) + "/ari"
+	ari := "http://" + strings.TrimSpace(out) + ":8088/ari"
 
 	// Loading: no warnings and no errors.
 	if p := problems(c.file("/var/log/asterisk/messages.log")); len(p) > 0 {
@@ -264,9 +274,15 @@ func TestRealAsterisk(t *testing.T) {
 	}
 
 	// Every module of the list runs.
+	running := map[string]bool{}
+	for _, l := range strings.Split(c.cli("module show"), "\n") {
+		if f := strings.Fields(l); len(f) > 0 && strings.HasSuffix(f[0], ".so") && strings.Contains(l, " Running ") {
+			running[strings.TrimSuffix(f[0], ".so")] = true
+		}
+	}
 	for _, m := range modules {
-		if out := c.cli("module show like " + m + ".so"); !strings.Contains(out, "Running") {
-			t.Errorf("module %s is not running:\n%s", m, out)
+		if !running[m] {
+			t.Errorf("module %s is not running", m)
 		}
 	}
 

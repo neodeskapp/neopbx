@@ -169,6 +169,9 @@ go test ./asterisk/astconf/ -run TestRenderMatchesGolden -update   # after a del
 go test -tags asterisk -run TestRealAsterisk ./asterisk/astconf/   # needs Docker and neopbx-asterisk:dev
 ```
 
+CI runs the test behind the tag in the job "calls through Asterisk" ([call-tests.md](call-tests.md)).
+The container's only network is an internal Docker network, so nothing it sends can leave the host.
+
 The golden files in `astconf/testdata/golden` are rendered from a sample with every kind of device
 and trunk, and were reviewed line by line against Asterisk 24's documentation. The test behind the
 `asterisk` tag loads the files into the real Asterisk image and checks that:
