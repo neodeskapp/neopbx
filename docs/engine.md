@@ -268,6 +268,11 @@ type Application interface {
 - The application acts only through the `*Call`: `c.Dial`, `c.Hangup`, `c.Answer`, `c.Connect`,
   `c.Play`, `c.StartRecording`, `c.After`, `c.Cancel`, and `c.Do` for any other port operation with
   the command timeout.
+- An application that rings or pages many devices of many extensions (ring groups, paging,
+  intercom) has more in `engine/groups.go`: `c.DialWith` (a dial with channel variables such as
+  SIP headers), `c.DeviceInCall`, `c.ExtensionInEmergencyCall`, `c.Join` (a leg into the call's
+  bridge, listen-only or not, with the application staying in charge), `c.MarkAnswered`,
+  `c.AddSegment`, `c.CloseSegment`, `c.NameCallee` and `c.From` ([ring-groups.md](ring-groups.md)).
 - It ends in one of three ways: `c.Enter(next)` hands the call to another application, `c.GiveUp`
   says it could not place the call (the engine asks `Config.Next`, then ends the call), and `c.End`
   ends it.

@@ -212,9 +212,9 @@ it names exist and pass.
 | CALL-10 | Parking MOH per department | planned | 3 |  |  |
 | CALL-11 | Max parked calls | planned | 3 |  |  |
 | CALL-12 | Directed and group pickup | planned | 3 |  |  |
-| CALL-13 | Intercom | planned | 3 |  |  |
-| CALL-14 | Paging group | planned | 3 |  |  |
-| CALL-15 | Multicast paging | planned | 3 |  |  |
+| CALL-13 | Intercom | planned | 3 | `go:TestIntercomCodeCallsTheExtensionWithAutoAnswerAndTalksBothWays`<br>`go:TestIntercomFollowsTheScope`<br>`go:TestIntercomToAnExtensionInAnEmergencyCallIsBusy`<br>`go:TestIntercomAsksThePhoneToAnswerAndTalksBothWays`<br>`e2e:changes the intercom code and who may call whom, then back` | Intercom code (*9 by default) and an extension, auto-answer headers per vendor from ringgroups/autoanswer.json, scope off, department or everyone; never reaches an emergency call. |
+| CALL-14 | Paging group | planned | 3 | `go:TestPagePutsEveryDeviceIntoOneBridgeListenOnly`<br>`go:TestPageNeverReachesAMemberInAnEmergencyCall`<br>`go:TestPageRefusesCallersWhoMayNotPage`<br>`go:TestPageCarriesTheCallersVoiceOneWayToEveryPhone`<br>`e2e:adds a paging group that only listed people may page` | Paging groups: one-way audio to every member device through one bridge, senders everyone, department or listed, busy devices left out unless set, never an emergency call. |
+| CALL-15 | Multicast paging | planned | 3 |  | Multicast paging is configured on the phones by provisioning (PHN-33); the server side pages over SIP (CALL-14). |
 | CALL-16 | Ad hoc conference in call | planned | 2 |  |  |
 | CALL-17 | Conference shortcut | planned | 3 |  |  |
 | CALL-18 | Scheduled audio conference | planned | 3 |  |  |
@@ -237,8 +237,8 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| QUE-01 | Ring group | planned | 3 |  |  |
-| QUE-02 | Ring group strategies | planned | 3 |  |  |
+| QUE-01 | Ring group | planned | 3 | `go:TestRingGroupsInTheStore`<br>`go:TestUnansweredRingGroupCallGoesToTheNoAnswerDestination`<br>`go:TestRingGroupRoutes`<br>`go:TestRingAllGroupTheFirstMemberToAnswerTakesTheCall`<br>`e2e:adds a ring group: members ordered with the keyboard, a no-answer destination` | Ring groups with number, department, members, ring time and no-answer destination: API, CLI, console, engine (docs/ring-groups.md); office hours, out-of-office, break and holiday destinations come with office hours. |
+| QUE-02 | Ring group strategies | planned | 3 | `go:TestRingAllRingsEveryMemberAndTheFirstAnswerWins`<br>`go:TestPrioritisedHuntRingsMembersInTheirOrder`<br>`go:TestHuntStartsAtAMemberPickedAtRandomAndWrapsAround`<br>`go:TestRingGroupHuntRingsTheNextMemberWithAudio` | Ring all, hunt (random start) and prioritised hunt as ring group strategies; paging is its own kind of group (paging groups); multicast paging is provisioning's. |
 | QUE-03 | Queue basics | planned | 3 |  |  |
 | QUE-04 | Polling strategies | planned | 3 |  |  |
 | QUE-05 | Skill-based routing | planned | 3 |  |  |

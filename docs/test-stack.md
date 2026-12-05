@@ -92,6 +92,11 @@ IT, Support and Accounting, and "Telekom sales line" for Sales, each with ten DI
 Support, Sales has an outbound rule and an emergency caller ID of its own, one range is blocked,
 the refused ranges of Germany are in, and the journal has four calls.
 
+Ring groups (ring-groups.md): 600 "Support line" rings 300 to 302 at once and sends unanswered
+calls to 202; 601 "Front desk" hunts 202, 203 and 200 in that order and then goes to the support
+line; the paging group 650 "Workshop speakers" reaches 200, 201 and 203, and only 202 may page it.
+The DID +49 30 23125 005 rings the support line.
+
 The secrets folder holds:
 
 | File                           | What                                                                                       |
