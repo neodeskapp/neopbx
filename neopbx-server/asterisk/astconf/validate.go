@@ -176,6 +176,9 @@ func Validate(cfg Config) error {
 		if t.AuthUsername != "" && t.Password == "" {
 			c.add(f+".auth_username", "needs a password")
 		}
+		if t.Mode == TrunkAddress && t.Password != "" && t.Username == "" && t.AuthUsername == "" {
+			c.add(f+".username", "a password needs a username or an auth username")
+		}
 		if t.FromUser != "" && !reURIUser.MatchString(t.FromUser) {
 			c.add(f+".from_user", "must be 1 to 64 of A-Z a-z 0-9 . _ ~ + -")
 		}
@@ -229,6 +232,9 @@ func Validate(cfg Config) error {
 		}
 		if e.CallerID == "" {
 			c.add("emergency.caller_id", "is needed when there is an emergency trunk")
+		}
+		if len(emergencyNumberSet(e)) == 0 {
+			c.add("emergency.countries", "an emergency trunk needs at least one country or number")
 		}
 	}
 	if e.CallerID != "" && !reNumber.MatchString(e.CallerID) {

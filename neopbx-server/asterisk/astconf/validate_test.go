@@ -43,6 +43,8 @@ func TestValidateRefuses(t *testing.T) {
 		{"address trunk with a registration interval", "trunks[0].registration_seconds", func(c *Config) { c.Trunks[0].RegistrationSeconds = 600 }},
 		{"trunk port out of range", "trunks[0].port", func(c *Config) { c.Trunks[0].Port = 70000 }},
 		{"auth user without password", "trunks[0].auth_username", func(c *Config) { c.Trunks[0].AuthUsername = "user" }},
+		{"address trunk password without user", "trunks[0].username", func(c *Config) { c.Trunks[0].Password = "test-only-secret" }},
+		{"emergency trunk without numbers", "emergency.countries", func(c *Config) { c.Emergency.Countries = nil }},
 		{"DID twice", "trunks[1].dids[1]", func(c *Config) { c.Trunks[1].DIDs[1] = c.Trunks[1].DIDs[0] }},
 		{"unknown emergency trunk", "emergency.trunk_id", func(c *Config) { c.Emergency.TrunkID = "nope" }},
 		{"emergency trunk without caller ID", "emergency.caller_id", func(c *Config) { c.Emergency.CallerID = "" }},
