@@ -192,8 +192,20 @@ tool's behaviour; NeoPBX's own behaviour is never dialplan.
 | Registration | registers as `neopbx-reg` with a password the simulator makes | the user `neopbx-reg` in From |
 | Address-based | sends to the simulator's address, port 5060, no login | any address of the sandbox network that is not known by its user, from the start; `ConnectPBX` sets where the simulator sends its calls |
 
+| Provider (`Options.Provider`) | registers as the provider's login at its SIP domain (`ProviderDomain`, `sip.provider.invalid`), which resolves nowhere, with the simulator's address as the outbound proxy | the login in From, or the login it answers a challenge with; the address of record is `<login>@<domain>`, so a REGISTER for any other domain is refused |
+
 NeoPBX's Asterisk registers one to ten seconds after it started; a test that needs the
 registration waits for it with `sim.WaitRegistered`.
+
+The provider trunk plays a provider that has no template, like the variant of Plusnet's that
+registers at `sip.plusnet.de` through a `proxyNN` host. It takes the caller's number from one
+header only (`CallerIDHeader`: `pai`, `ppi` or `from`) and only as one of its own numbers
+(`Numbers`) in one form (`CallerIDFormat`); any other caller ID is replaced with its main number,
+the first of `Numbers`, and the record says `CallerID: "replaced"`. A call to one of its numbers
+goes back to NeoPBX through it, with the caller's number in the national form, and with
+`CalledHeader` the dialled number only in that header (the Request-URI and To then name
+NeoPBX's registered contact). With the provider trunk the address-based trunk no longer takes
+requests from every address of the network.
 
 ### Its number plan
 
