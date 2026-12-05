@@ -1,0 +1,178 @@
+# The server and Asterisk
+
+`neopbx-server` and Asterisk are two processes. Asterisk carries SIP and audio; the server writes
+Asterisk's configuration, drives every call through ARI and serves the console. The part of the
+server that owns the link is the package `neopbx-server/pbx`. This page describes how the two live
+together, what each setting does, what happens when either one stops, and how a later part plugs
+its data in.
+
+## Two processes
+
+The server never starts Asterisk. In Docker they are two containers; natively two systemd units.
+Asterisk keeps running when the server stops or restarts, because its failsafe dialplan only helps
+then: emergency calls from devices still go out through the emergency trunk, and inbound calls ring
+the fallback destination.
+
+They share these folders, and both must see each one under the same path:
+
+| Folder | Setting | Who writes | What is in it |
+|---|---|---|---|
+| `/etc/asterisk` | `NEOPBX_ASTERISK_CONFIG_DIR` | the server | Asterisk's configuration; `custom/` for local additions, never touched by the server |
+| `/var/spool/asterisk` | `NEOPBX_ASTERISK_SPOOL_DIR` | Asterisk | recordings and faxes |
+| `/var/lib/asterisk` | | Asterisk | Asterisk's own database, music on hold |
+| `/run/asterisk` | `NEOPBX_ASTERISK_CONTROL` | Asterisk | the control socket `asterisk.ctl` |
+
+The configuration files have mode 0640 and the control socket mode 0660, so the server must be a
+member of Asterisk's group (uid and gid 5060 in the image). In Docker, Asterisk runs on the host's
+network and the server shares that network namespace, so ARI on `127.0.0.1:8088` reaches it.
+
+## Settings
+
+| Setting | Default | What it does |
+|---|---|---|
+| `NEOPBX_ASTERISK` | `on` | `off` runs the server without Asterisk: nothing is written, no link is made, `GET /api/pbx/status` says `"enabled": false`. For work on the console and for tests. |
+| `NEOPBX_ASTERISK_CONFIG_DIR` | `/etc/asterisk` | Asterisk's configuration folder. Written into `asterisk.conf` as `astetcdir`. |
+| `NEOPBX_ASTERISK_ARI_URL` | `http://127.0.0.1:8088` | Asterisk's HTTP server, `http://<IP address>:<port>`. The server connects to ARI there and writes the same address into `http.conf`, so Asterisk listens on it. Keep it on a loopback address. |
+| `NEOPBX_ASTERISK_SPOOL_DIR` | `/var/spool/asterisk` | Written into `asterisk.conf` as `astspooldir`. |
+| `NEOPBX_ASTERISK_CONTROL` | `/run/asterisk/asterisk.ctl` | The control socket. Its folder becomes `astrundir` and its name `astctl`. |
+| `NEOPBX_SIP_PORT` | `5060` | SIP over UDP and TCP. Saved: `sip.port`. |
+| `NEOPBX_SIP_TLS_PORT` | `5061` | SIP over TLS, once the certificate part turns TLS on. Saved: `sip.tls_port`. |
+| `NEOPBX_RTP_PORT_START`, `NEOPBX_RTP_PORT_END` | `10000`, `10999` | The UDP ports for audio and video. Saved: `rtp.port_start`, `rtp.port_end`. |
+| `NEOPBX_EXTERNAL_ADDRESS` | | The public IP address or host name for phones outside the local networks. Saved: `nat.external_address`. |
+| `NEOPBX_LOCAL_NETWORKS` | | Networks in CIDR form, comma separated, that reach the server without NAT. Saved: `nat.local_networks`. |
+| `NEOPBX_METRICS_ASTERISK` | `on` | The `neopbx_asterisk_*` metrics. |
+
+A value saved in the console (a row of `server_config` under the key after "Saved") wins over the
+variable. The ARI password is not a setting: the server makes it on the first start (64 hex
+characters) and keeps it in `DATA_DIR/ari-password` with mode 0600. It goes into `ari.conf` and
+nowhere else; no log, answer or error names it. Remove the file to get a new one.
+
+The port check at the start refuses a `NEOPBX_PORT` that is also the SIP, SIP over TLS or ARI port.
+
+## What the server does
+
+At the start, in the background, while the console already serves:
+
+1. It builds the model: `astconf.Config` from the settings, plus the data of every part (see
+   below). It renders the files, writes those that differ from the ones on disk and reloads the
+   modules that read them (`docs/asterisk-config.md`).
+2. It connects to ARI and keeps trying with a growing pause (0.5 s to 30 s) while Asterisk is not
+   there.
+3. It runs the call engine on the connection, with a directory made from the same model.
+
+After that it follows changes. A part calls `Service.Changed`, and a change of the saved settings
+on the event bus counts as one too. The service waits 500 ms for more changes, at most 5 s under a
+stream of them, and applies them together. One apply runs at a time.
+
+- **Reloads** go over ARI while the connection is up, else through the control socket. When
+  Asterisk does not run at all, the modules are noted as pending and reload at the next connect,
+  unless Asterisk started after the files were written and read them then.
+- **A refused model** (it fails `astconf.Validate`) writes nothing. The old files stay, and the
+  status names the fields. **A failed write** leaves the old files too. **A failed reload** keeps
+  the new files and reports the module.
+- **Files changed by hand** show in the status as drift: which files differ from the applied
+  revision, or are missing. The next apply writes them back and logs that it did. Local additions
+  belong in `custom/`.
+
+### Restarts
+
+Some files take effect only when Asterisk starts: `asterisk.conf`, `modules.conf`, the transports
+in `pjsip_transports.conf` and the static files. The server compares their times with Asterisk's
+start time (ARI `GET /asterisk/info`) after every connect and every apply. A file newer than
+Asterisk's start means a restart is needed; the status names the files.
+
+The server never restarts Asterisk by itself, because a restart drops calls. `POST
+/api/pbx/restart` does it on request:
+
+| `when` | Console command | What happens |
+|---|---|---|
+| `idle` | `core restart when convenient` | Asterisk keeps taking calls and restarts once none is up. |
+| `now` | `core restart now` | Asterisk restarts at once and ends every call. |
+
+The command goes over Asterisk's control socket, the way `asterisk -rx` sends it: Asterisk greets
+with `host/pid/version`, the server sends `cli quit after <command>` and a NUL. Asterisk restarts in
+place, in its own process, so this works the same in a container and under systemd, and neither
+needs the other's process manager. Unloading and loading modules over ARI was tried against the
+image and cannot do it: `res_pjsip` refuses to unload while it is in use (ARI answers 409), and
+`modules.conf` and `asterisk.conf` are read only when the process starts. A restart takes about
+ten seconds: Asterisk waits that long for the ARI application's task processor on the way down.
+
+## When one of them stops
+
+| What stops | What happens |
+|---|---|
+| Asterisk | The link drops; the status says since when and why. The console keeps working. The server keeps applying changes to the files (reloads are pending) and reconnects when Asterisk is back; the engine then checks its calls against Asterisk. |
+| The server | It closes the ARI socket with a close frame and sends Asterisk nothing else. Calls that are up stay up. New calls cannot enter Stasis and take the failsafe dialplan. When a server connects again, the engine clears what the old one left behind. |
+| Both | Asterisk refuses to start without `asterisk.conf` (exit status 78 in the image). On a fresh install it starts once the server wrote the files; a restart policy or systemd's `Restart=` brings it back. |
+
+## Status, health and metrics
+
+`GET /api/pbx/status` answers the link's state: `link` (connected, since, reconnects, error),
+`asterisk` (version, start, uptime), `config` (folder, revision, applied at, `matches_disk`,
+`drift`, `last_error`, `reload_pending`), `restart` (needed, files, since, scheduled),
+`registered_devices` and `active_calls`. `POST /api/pbx/apply` applies at once and answers what
+changed. The OpenAPI file describes every member.
+
+All three routes ask for the permission `server.config`. Until the sign-in part sets the permission
+seam, the build has no account system; the routes then also answer requests from the server's own
+machine: a loopback peer without `Forwarded`, `X-Forwarded-For` or `X-Real-IP`. This path closes by
+itself once the seam is set. Changes are written to the server's log under `[audit]` with the
+actions `pbx.config_applied`, `pbx.config_apply_failed` and `pbx.restart_requested` until the audit
+log's table exists.
+
+`GET /api/health` gains `"asterisk"`: `connected`, `disconnected` or `off`. It does not change the
+health status: the server serves without Asterisk.
+
+The metrics: `neopbx_asterisk_connected`, `neopbx_asterisk_reconnects_total`,
+`neopbx_asterisk_config_applies_total`, `neopbx_asterisk_config_apply_failures_total` and
+`neopbx_asterisk_restarts_total`.
+
+## Plugging data in
+
+The model is `pbx.Model`: the `astconf.Config` and the users and devices the call engine knows.
+The server's source is a `pbx.SettingsSource`; a part adds itself with `Add` and calls
+`Service.Changed` after its data changed:
+
+```go
+type extensions struct{ db *store.DB }
+
+func (p extensions) Fill(ctx context.Context, m *pbx.Model) error {
+	rows, err := p.load(ctx) // users with their extension and devices
+	if err != nil {
+		return err // the apply fails with source_failed; the old files stay
+	}
+	for _, u := range rows {
+		m.Users = append(m.Users, engine.User{ID: u.ID, Extension: u.Extension, Name: u.Name})
+		for _, d := range u.Devices {
+			m.Devices = append(m.Devices, engine.Device{ID: d.ID, UserID: u.ID, Name: d.Name})
+			m.Asterisk.Devices = append(m.Asterisk.Devices, astconf.Device{ID: d.ID, Extension: u.Extension /* ... */})
+		}
+	}
+	return nil
+}
+
+source.Add(extensions{db})
+// after a change in a route:
+svc.Changed()
+```
+
+Parts run in the order they were added and see what the earlier ones filled in, so the trunks part
+can set `m.Asterisk.Emergency.TrunkID` after the extensions part added the devices. A part must
+answer from the store's current state, quickly, and must not keep the model.
+
+The call journal is in memory for now and keeps the newest 1000 calls;
+`pbx.Options.Journal` takes the store's journal when it exists. `pbx.Options.Sink` takes the live
+events for the push service.
+
+## Tests
+
+```sh
+cd neopbx-server
+go test ./pbx/                                        # the service against the fake Asterisk
+go test -tags asterisk -run TestRealAsterisk ./pbx/   # against neopbx-asterisk:dev in Docker
+```
+
+The tag test starts the image on an empty folder (it refuses to start), starts the service, starts
+Asterisk on the files, and checks that the link connects, a settings change is applied by a reload,
+a transport change is brought in by a restart over the control socket, and that after the
+service's stop Asterisk still runs and sends 110 from a device out through the failsafe.
