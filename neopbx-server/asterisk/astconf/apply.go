@@ -55,6 +55,68 @@ func init() {
 	}
 }
 
+// startOnly lists options in files that reload which Asterisk still reads
+// only when it starts, by file and section. A change of one owes a restart
+// for its file, besides the reload (#126): Asterisk sorts its endpoint
+// identifiers when their modules load, not when res_pjsip reloads.
+var startOnly = map[string]map[string][]string{
+	FilePJSIP: {"global": {"endpoint_identifier_order"}},
+}
+
+// startOnlyChanged reports whether an option of startOnly differs between
+// the old and the new content of a file. A file that did not exist counts
+// as having no options.
+func startOnlyChanged(name string, old, data []byte) bool {
+	sections, ok := startOnly[name]
+	if !ok {
+		return false
+	}
+	for section, keys := range sections {
+		for _, key := range keys {
+			if fmt.Sprint(confValues(old, section, key)) != fmt.Sprint(confValues(data, section, key)) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// confValues returns the values of key in section of a file in Asterisk's
+// configuration format, in order.
+func confValues(data []byte, section, key string) []string {
+	var out []string
+	in := false
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSpace(line)
+		if i := strings.IndexByte(line, ';'); i >= 0 {
+			line = strings.TrimSpace(line[:i])
+		}
+		if strings.HasPrefix(line, "[") {
+			name, _, _ := strings.Cut(strings.TrimPrefix(line, "["), "]")
+			in = name == section
+			continue
+		}
+		if !in {
+			continue
+		}
+		k, v, ok := strings.Cut(line, "=")
+		if ok && strings.TrimSpace(strings.TrimSuffix(k, ">")) == key {
+			out = append(out, strings.TrimSpace(strings.TrimPrefix(v, ">")))
+		}
+	}
+	return out
+}
+
+// canOweRestart reports whether a file can be in Pending.RestartFiles: a
+// file read only at start, or one with options that are.
+func canOweRestart(file string) bool {
+	if NeedsRestart(file) {
+		return true
+	}
+	_, ok := startOnly[file]
+	return ok
+}
+
 // NeedsRestart reports whether Asterisk reads the file only when it
 // starts, so that a change to it takes effect only after a restart.
 func NeedsRestart(file string) bool {
@@ -288,6 +350,11 @@ func applyWith(ctx context.Context, fsys fileSystem, dir string, files Files, r 
 			restart[c.File] = true
 		} else {
 			modules[o.module] = true
+		}
+	}
+	for _, p := range todo {
+		if startOnlyChanged(p.name, p.old, p.data) {
+			restart[p.name] = true
 		}
 	}
 	for _, m := range reloadOrder {

@@ -241,3 +241,45 @@ func TestNilReloaderOwesNothing(t *testing.T) {
 		t.Errorf("owed after an apply without Asterisk: %+v, %v", p, err)
 	}
 }
+
+// A change of an option Asterisk reads only at start owes a restart,
+// although its file reloads (#126). Other changes of the file only reload.
+func TestAStartOnlyOptionOwesARestart(t *testing.T) {
+	dir := freshFolder(t)
+	files := renderSample(t, nil)
+	const order = "endpoint_identifier_order = username,ip"
+	if !strings.Contains(string(files[FilePJSIP]), order) {
+		t.Fatalf("pjsip.conf has no %q", order)
+	}
+	older := Files{}
+	for n, b := range files {
+		older[n] = b
+	}
+	older[FilePJSIP] = []byte(strings.Replace(string(files[FilePJSIP]), order, "endpoint_identifier_order = ip,username", 1))
+	ctx := context.Background()
+	if _, err := Apply(ctx, dir, older, &recordingReloader{}, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := AsteriskStarted(dir, time.Now().Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	res, err := Apply(ctx, dir, files, &recordingReloader{}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.RestartNeeded || !reflect.DeepEqual(res.RestartFiles, []string{FilePJSIP}) || !reflect.DeepEqual(res.Reloaded, []string{"res_pjsip.so"}) {
+		t.Fatalf("result %+v, want a reload of res_pjsip.so and a restart for pjsip.conf", res)
+	}
+	p, err := ReadPending(dir)
+	if err != nil || !reflect.DeepEqual(p.RestartFiles, []string{FilePJSIP}) {
+		t.Fatalf("pending %+v, %v", p, err)
+	}
+	if _, err := AsteriskStarted(dir, time.Now().Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	other := renderSample(t, func(c *Config) { c.System.UserAgent = "NeoPBX test" })
+	res, err = Apply(ctx, dir, other, &recordingReloader{}, Options{})
+	if err != nil || res.RestartNeeded || !reflect.DeepEqual(res.Reloaded, []string{"res_pjsip.so"}) {
+		t.Fatalf("another pjsip.conf change: %+v, %v", res, err)
+	}
+}

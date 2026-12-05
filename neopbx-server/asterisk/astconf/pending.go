@@ -55,7 +55,7 @@ func readPending(fsys fileSystem, dir string) (Pending, error) {
 		}
 	}
 	for _, f := range p.RestartFiles {
-		if o, ok := fileOwners[f]; !ok || !o.restart {
+		if !canOweRestart(f) {
 			return Pending{}, errCorruptPending
 		}
 	}
@@ -65,8 +65,8 @@ func readPending(fsys fileSystem, dir string) (Pending, error) {
 // owedForCorrupt is what a state file that does not read stands for.
 func owedForCorrupt() Pending {
 	p := Pending{Reload: append([]string(nil), reloadOrder...)}
-	for name, o := range fileOwners {
-		if o.restart {
+	for name := range fileOwners {
+		if canOweRestart(name) {
 			p.RestartFiles = append(p.RestartFiles, name)
 		}
 	}

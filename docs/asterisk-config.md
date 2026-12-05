@@ -141,7 +141,8 @@ The names the call engine relies on (decision P8):
 - The From user is looked at before the address (`endpoint_identifier_order = username,ip` in
   `pjsip.conf`). A request that names a device gets that device's challenge, also when it comes
   from a trunk's address. Asterisk sorts its identifiers when their modules load, so this order
-  takes effect at start.
+  takes effect at start: Apply reloads `res_pjsip.so` for any change of `pjsip.conf`, and owes a
+  restart for `pjsip.conf` too when this option changed (or the file is new).
 
 ## The dialplan
 
