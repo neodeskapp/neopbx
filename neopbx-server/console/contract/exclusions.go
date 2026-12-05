@@ -11,6 +11,7 @@ package contract
 var matrixSkips = []Exclusion{
 	{"POST /api/auth/logout", "ends the role's session; cases/auth covers it"},
 	{"POST /api/auth/logout-everywhere", "ends every session of the role's account; cases/auth covers it"},
+	{"POST /api/backups", "starts a backup in the background, which the next role's request would race (409 or 202); cases/backups covers its checks"},
 }
 
 // caseExclusions are the routes no case covers, each with its reason. The
@@ -46,6 +47,14 @@ var matrixVolatile = map[string][]string{
 	"GET /api/settings/ldap":           {"data.port"},
 	// Each server makes its own self-signed certificate at the first start
 	"GET /api/certificates": certificateVolatile,
+	// The backup folder of the instance, its free space and the sizes of
+	// what a backup would hold
+	"GET /api/backups/status": {"data.folder", "data.free_bytes", "data.contents"},
+	// The seeded target writes into the instance's folder
+	"GET /api/backup-targets": {"data.items[*].path"},
+	// The sizes of the seeded backups differ with the database's pages,
+	// their database's kind with the stack's
+	"GET /api/backups": {"data.items[*].size_bytes", "data.items[*].files_bytes", "data.items[*].files_count", "data.items[*].database"},
 }
 
 // certificateVolatile are the parts of a certificate status that differ

@@ -396,7 +396,13 @@
 				"name": "backup.run",
 				"section": "backup",
 				"system": true,
-				"about": "Make, restore and schedule backups."
+				"about": "Make backups, download them without keys, and manage the schedule and targets."
+			},
+			{
+				"name": "backup.restore",
+				"section": "backup",
+				"system": true,
+				"about": "Download backups with keys, upload backups and restore them."
 			},
 			{
 				"name": "server.config",

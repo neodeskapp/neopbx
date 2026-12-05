@@ -15,6 +15,7 @@
     Directory       LDAP and Active Directory sign-in (integration.view)
     Mail            the mail server, the sender, the security notices, a
                     test mail and the outbox
+    Backups         backups, their schedule and targets (backup.view)
 
   Each tab needs its permission (TAB_NEED); the page shows the tabs the
   person may open.
@@ -51,6 +52,7 @@
 	import SsoTab from '#lib/settings/tabs/SsoTab.svelte';
 	import DirectoryTab from '#lib/settings/tabs/DirectoryTab.svelte';
 	import CertificatesTab from '#lib/settings/tabs/CertificatesTab.svelte';
+	import BackupsTab from '#lib/settings/tabs/BackupsTab.svelte';
 
 	const PARTS: Record<TabId, Component> = {
 		general: GeneralTab,
@@ -60,7 +62,8 @@
 		signin: SignInTab,
 		sso: SsoTab,
 		directory: DirectoryTab,
-		mail: MailTab
+		mail: MailTab,
+		backups: BackupsTab
 	};
 
 	const tab = $derived(allowedTab(parseTab(page.url.searchParams.get('tab')), can));

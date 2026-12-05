@@ -2,7 +2,8 @@
 #
 # The Docker install from start to end, on this machine: install with the
 # images in IMAGES (tarballs made by docker save), sign in, update, stop the
-# server alone, start, uninstall, install again over the kept data, purge.
+# server alone, start, uninstall, install again over the kept data, a backup
+# restored on a fresh install, purge.
 # It takes the host's ports 80, 443, 3376, 5060, 5061, 8088 and 10000-10999: run it on
 # a CI runner or inside a container with its own network (docker-in-docker),
 # never on a machine where other stacks use those ports.
@@ -70,14 +71,16 @@ connected() { grep -q '"asterisk":"connected"' <<<"$(curl -fsS "$BASE/api/health
 # owner_password: the password the install wrote
 owner_password() { sed -n 's/^Password: *//p' "$DIR/data/neopbx/first-owner-password"; }
 
-# sign_in: a session in $work/jar for the owner
+# sign_in [PASSWORD]: a session in $work/jar for the owner, with the
+# password the install wrote or the one given
 sign_in() {
-	local state csrf
+	local state csrf password=${1:-}
 	rm -f "$work/jar"
 	state=$(curl -fsS -c "$work/jar" -b "$work/jar" "$BASE/api/auth/state")
 	grep -q '"setup_needed":false' <<<"$state" || fail "the setup is still open after the install: $state"
 	csrf=$(sed -n 's/.*"csrf_token":"\([^"]*\)".*/\1/p' <<<"$state")
-	printf '{"username":"owner","password":"%s"}' "$(owner_password)" |
+	[ -n "$password" ] || password=$(owner_password)
+	printf '{"username":"owner","password":"%s"}' "$password" |
 		curl -fsS -c "$work/jar" -b "$work/jar" -H 'Content-Type: application/json' -H "X-CSRF-Token: $csrf" \
 			--data-binary @- "$BASE/api/auth/login" >"$work/login" || fail "sign-in as owner failed"
 	grep -q '"username":"owner"' "$work/login" || fail "sign-in answered $(cat "$work/login")"
@@ -240,6 +243,41 @@ grep -q 'The owner account exists already' "$work/install2.out" || fail "the sec
 wait_for "the link after the second install" 60 connected
 sign_in
 pass "the second install uses the kept data: the owner signs in with the first password"
+
+step "a backup restored on another install"
+printf 'Fernhill passphrase\n' >"$work/passphrase"
+old_password=$(owner_password)
+bash "$manager" backup --passphrase-file "$work/passphrase" --name "e2e" >"$work/backup.out" 2>&1 || {
+	cat "$work/backup.out"
+	fail "the backup failed"
+}
+backup_file=$(find "$DIR/data/neopbx/backups" -name 'neopbx-*-manual-*.tar' | head -n 1)
+[ -n "$backup_file" ] || fail "no backup file in $DIR/data/neopbx/backups"
+cp "$backup_file" "$work/backup.tar"
+grep -qx 'payload.tar.gz.age' <<<"$(tar -tf "$work/backup.tar")" || fail "the backup is not encrypted: $(tar -tf "$work/backup.tar")"
+grep -q '"settings_file"' <(tar -xOf "$work/backup.tar" manifest.json) || fail "the backup lacks the settings file"
+pass "the backup holds the settings file and is encrypted"
+keep_logs
+bash "$manager" uninstall --purge --yes
+bash "$repo/install/install.sh" --images-from "$images" --yes "$@" >"$work/install3.out" 2>&1 || {
+	cat "$work/install3.out"
+	fail "the fresh install failed"
+}
+wait_for "the link of the fresh install" 60 connected
+[ "$(owner_password)" != "$old_password" ] || fail "the fresh install has the old owner password"
+asterisk_before=$(cid $ASTERISK)
+bash "$manager" restore "$work/backup.tar" --passphrase-file "$work/passphrase" --yes >"$work/restore.out" 2>&1 || {
+	cat "$work/restore.out"
+	fail "the restore failed"
+}
+wait_for "the link after the restore" 60 connected
+[ "$(cid $ASTERISK)" = "$asterisk_before" ] || fail "the restore recreated Asterisk"
+sign_in "$old_password"
+pass "after the restore the owner signs in with the password of the first install"
+[ -f "$DIR/data/neopbx/restored-settings.env" ] || fail "the backup's settings file was not put beside"
+safety=("$DIR"/data/neopbx/backups/neopbx-*-safety-*.tar)
+[ -f "${safety[0]}" ] || fail "no safety backup of the fresh install"
+pass "the backup's settings file and a safety backup are there"
 
 step "the logs"
 keep_logs

@@ -111,6 +111,9 @@ var Settings = []Setting{
 	{Env: "NEOPBX_ADDRESS_MAX_FAILURES", Default: "30", About: "Failed sign-ins that block an address for every account.", Saved: "login.address_max_failures"},
 	{Env: "NEOPBX_PUBLIC_URL", About: "The console's address as people reach it (https://pbx.example.com), for links in mails and passkeys behind a proxy.", Saved: "server.public_url"},
 	{Env: "NEOPBX_MAIL_SINK_DIR", About: "For tests: mails are written as files into this folder instead of going to the mail server."},
+	{Env: "NEOPBX_BACKUP_DIR", About: "Folder of the server's backups (default DATA_DIR/backups)."},
+	{Env: "NEOPBX_POSTGRES_BIN_DIR", About: "Folder with pg_dump and psql for backups of a PostgreSQL database (default: PATH)."},
+	{Env: "NEOPBX_BACKUP_UPLOAD_MAX_BYTES", Default: "21474836480", About: "Largest backup file the console takes as an upload."},
 }
 
 // Config is the server's configuration for one start.
@@ -229,6 +232,15 @@ type Config struct {
 	// MailSinkDir, when set, makes the mail service write each mail into
 	// this folder instead of sending it, for the test stack.
 	MailSinkDir string
+
+	// EnvFile is NEOPBX_ENV_FILE, "" for none. A backup with a passphrase
+	// holds it.
+	EnvFile string
+	// BackupDir holds the server's backups; PostgresBinDir has pg_dump
+	// and psql, "" to find them on PATH.
+	BackupDir            string
+	PostgresBinDir       string
+	BackupUploadMaxBytes int64
 
 	// getenv is the environment Load read, for Reload.
 	getenv func(string) string
@@ -521,6 +533,9 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		LoginLockoutSeconds:     r.number("NEOPBX_LOGIN_LOCKOUT_SECONDS", 1, 86400),
 		LoginAddressMaxFailures: r.number("NEOPBX_ADDRESS_MAX_FAILURES", 1, 100000),
 		MailSinkDir:             r.text("NEOPBX_MAIL_SINK_DIR"),
+
+		EnvFile:              r.text("NEOPBX_ENV_FILE"),
+		BackupUploadMaxBytes: r.number("NEOPBX_BACKUP_UPLOAD_MAX_BYTES", 1<<20, 1<<42),
 	}
 	c.AsteriskARIURL, c.ARIHost, c.ARIPort = r.ariURL("NEOPBX_ASTERISK_ARI_URL")
 	r.certSettings(c)
@@ -539,6 +554,13 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 	} else if !filepath.IsAbs(c.MediaDir) {
 		r.fail("NEOPBX_MEDIA_DIR", "%q is not an absolute path", c.MediaDir)
 		c.MediaDir = filepath.Join(c.DataDir, "media")
+	}
+	c.BackupDir = filepath.Join(c.DataDir, "backups")
+	if r.text("NEOPBX_BACKUP_DIR") != "" {
+		c.BackupDir = r.absPath("NEOPBX_BACKUP_DIR")
+	}
+	if r.text("NEOPBX_POSTGRES_BIN_DIR") != "" {
+		c.PostgresBinDir = r.absPath("NEOPBX_POSTGRES_BIN_DIR")
 	}
 	if c.LogFormat != "text" && c.LogFormat != "json" {
 		r.fail("NEOPBX_LOG_FORMAT", "%q is neither text nor json", c.LogFormat)
