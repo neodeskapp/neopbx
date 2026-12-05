@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/settings/oidc/providers/{id}",
+ "id": "HEAD /api/phones/{id}/fetches",
  "request": {
   "method": "HEAD",
-  "path": "/api/settings/oidc/providers/999999999"
+  "path": "/api/phones/999999999/fetches"
  },
  "answers": [
   {
@@ -33,9 +33,7 @@
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -60,6 +58,8 @@
   },
   {
    "roles": [
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],
