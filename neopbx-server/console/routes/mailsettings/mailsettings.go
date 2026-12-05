@@ -101,7 +101,10 @@ func checkError(w http.ResponseWriter, r *http.Request, err error) bool {
 }
 
 // save replaces the settings. A password that is left out keeps the
-// stored one; "" removes it. An empty host turns mail off.
+// stored one; "" removes it. An empty host turns mail off. A save that
+// keeps the stored password while it changes the host, the port or the
+// user name is refused: the password goes only to the server it was typed
+// for, so whoever changes the server has to know it.
 func (h *handlers) save(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Host        string          `json:"host"`
@@ -140,6 +143,10 @@ func (h *handlers) save(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "check", err)
 		return
 	}
+	if in.Password == nil && set.Password != "" && !sameServer(old, set) {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.mail_password_required", "mail_password_required")
+		return
+	}
 	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		if err := h.d.Mail.Save(ctx, tx, set); err != nil {
 			return err
@@ -154,6 +161,16 @@ func (h *handlers) save(w http.ResponseWriter, r *http.Request) {
 	}
 	h.d.Mail.Wake()
 	kit.OK(w, r, h.view(set))
+}
+
+// sameServer reports whether the stored settings name the same host,
+// port and user name as a save.
+func sameServer(old, set pbxmail.Settings) bool {
+	port := old.Port
+	if port == 0 {
+		port = pbxmail.DefaultPort(old.Security)
+	}
+	return old.Host == set.Host && port == set.Port && old.Username == set.Username
 }
 
 // test sends the test mail at once, outside the queue, to the address in
