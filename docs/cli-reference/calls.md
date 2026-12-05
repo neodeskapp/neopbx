@@ -145,6 +145,48 @@ Needs a signed-in account; changes something, so the token needs read and write 
 neopbx calls merge 3f2a9c1e0b7d4a55 --call 9b1d0e7c2a4f6e81
 ```
 
+### neopbx calls record
+
+Start, pause, resume or stop the recording of a live call.
+
+A party may do it as its rules allow; anyone else needs call.control in the call's department.
+
+```sh
+neopbx calls record <id> --action start|pause|resume|stop [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the call's id, from neopbx calls live |
+
+| Flag | What it is |
+|---|---|
+| `--action start\|pause\|resume\|stop` | what to do (required) |
+
+Needs a signed-in account; changes something, so the token needs read and write access; runs something on the server or a phone. Calls `POST /api/calls/{id}/recording`.
+
+```sh
+neopbx calls record 3f2a9c1e0b7d4a55 --action pause
+```
+
+### neopbx calls recording
+
+Show how a live call is recorded.
+
+```sh
+neopbx calls recording <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the call's id, from neopbx calls live |
+
+Needs a signed-in account; only reads. Calls `GET /api/calls/{id}/recording`.
+
+```sh
+neopbx calls recording 3f2a9c1e0b7d4a55
+```
+
 ### neopbx calls resume
 
 Take a call off the hold neopbx calls hold put it on.

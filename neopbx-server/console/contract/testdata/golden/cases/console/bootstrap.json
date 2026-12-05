@@ -269,6 +269,10 @@
          "section": "recordings"
         },
         {
+         "prefix": "/recording-rules",
+         "section": "recordings"
+        },
+        {
          "prefix": "/reports",
          "section": "reports"
         },
@@ -1010,6 +1014,10 @@
         },
         {
          "prefix": "/recordings",
+         "section": "recordings"
+        },
+        {
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -1838,6 +1846,10 @@
         },
         {
          "prefix": "/recordings",
+         "section": "recordings"
+        },
+        {
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -2835,6 +2847,10 @@
          "section": "recordings"
         },
         {
+         "prefix": "/recording-rules",
+         "section": "recordings"
+        },
+        {
          "prefix": "/reports",
          "section": "reports"
         },
@@ -3386,6 +3402,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/recording-rules",
+          "icon": "rule",
+          "keywords": "",
+          "page": "recording-rules",
+          "text": "Recording rules"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -3590,6 +3617,7 @@
        "queue.edit",
        "queue.view",
        "recording.delete",
+       "recording.edit",
        "recording.view",
        "report.schedule",
        "report.view",
@@ -3858,6 +3886,10 @@
         },
         {
          "prefix": "/recordings",
+         "section": "recordings"
+        },
+        {
+         "prefix": "/recording-rules",
          "section": "recordings"
         },
         {
@@ -4658,6 +4690,7 @@
        "queue.agents",
        "queue.edit",
        "queue.view",
+       "recording.edit",
        "ringgroup.edit",
        "ringgroup.view",
        "role.assign",
@@ -5203,6 +5236,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/recording-rules",
+          "icon": "rule",
+          "keywords": "",
+          "page": "recording-rules",
+          "text": "Recording rules"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -5474,6 +5518,7 @@
        "queue.edit",
        "queue.view",
        "recording.delete",
+       "recording.edit",
        "recording.view",
        "report.schedule",
        "report.view",

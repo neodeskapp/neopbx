@@ -1,0 +1,141 @@
+{
+ "id": "recordings/read",
+ "request": {
+  "method": "GET",
+  "path": "/api/recordings/5eed000000000001"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "system_admin"
+   ],
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "recording_not_found",
+     "error": "This recording does not exist.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "archived_at": null,
+      "call_id": "<id>",
+      "channels": 2,
+      "department_id": "<id>",
+      "direction": "inbound",
+      "duration_ms": 32000,
+      "emergency": false,
+      "encrypted": false,
+      "ended_at": "<time>",
+      "error": "",
+      "extension_ids": [
+       "<id>"
+      ],
+      "from": {
+       "extension_id": "",
+       "name": "Caller from Berlin",
+       "number": "+493023125992"
+      },
+      "id": "<id>",
+      "keep_until": "<time>",
+      "location": "local",
+      "paused_ms": 0,
+      "pauses": [],
+      "reason": "rule",
+      "rule_id": "<id>",
+      "sha256": "3b84be86c9bd0f13fb0998cf00514b1d87c5f57663bf4ea3ac0c04d769fd28b7",
+      "size_bytes": 1024044,
+      "started_at": "<time>",
+      "started_by_extension_id": "",
+      "state": "ready",
+      "stereo": true,
+      "to": {
+       "extension_id": "<id>",
+       "name": "Mira Novak",
+       "number": "+493023125003"
+      },
+      "transcript_state": "none",
+      "trunk_id": "<id>"
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

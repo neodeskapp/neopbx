@@ -122,6 +122,7 @@
         "ended_at": "<time>",
         "extension_id": "<id>",
         "kind": "ring",
+        "recording_id": "",
         "result": "answered",
         "started_at": "<time>",
         "trunk_id": ""
@@ -132,6 +133,7 @@
         "ended_at": "<time>",
         "extension_id": "<id>",
         "kind": "talk",
+        "recording_id": "",
         "result": "answered",
         "started_at": "<time>",
         "trunk_id": ""
@@ -203,6 +205,7 @@
         "ended_at": "<time>",
         "extension_id": "{outbound}",
         "kind": "ring",
+        "recording_id": "",
         "result": "answered",
         "started_at": "<time>",
         "trunk_id": ""
@@ -213,6 +216,7 @@
         "ended_at": "<time>",
         "extension_id": "{outbound}",
         "kind": "talk",
+        "recording_id": "",
         "result": "answered",
         "started_at": "<time>",
         "trunk_id": ""
@@ -284,6 +288,7 @@
         "ended_at": "<time>",
         "extension_id": "{blocked}",
         "kind": "ring",
+        "recording_id": "",
         "result": "answered",
         "started_at": "<time>",
         "trunk_id": ""
@@ -294,6 +299,7 @@
         "ended_at": "<time>",
         "extension_id": "{blocked}",
         "kind": "talk",
+        "recording_id": "",
         "result": "answered",
         "started_at": "<time>",
         "trunk_id": ""

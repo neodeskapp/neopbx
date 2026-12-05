@@ -455,8 +455,10 @@ func scanRow(sc interface{ Scan(...any) error }) (Row, error) {
 	}
 	r.Emergency, r.Stereo, r.Encrypted = emergency == 1, stereo == 1, encrypted == 1
 	r.EndedAt, r.ArchivedAt, r.KeepUntil = optTime(ended), optTime(archived), optTime(keep)
-	r.Pauses = []Pause{}
 	_ = json.Unmarshal([]byte(pauses), &r.Pauses)
+	if r.Pauses == nil {
+		r.Pauses = []Pause{}
+	}
 	_ = json.Unmarshal([]byte(tracks), &r.Tracks)
 	r.ExtensionIDs = []string{}
 	return r, nil

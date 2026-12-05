@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/settings/appearance",
+ "id": "recordings/read-own",
  "request": {
-  "method": "HEAD",
-  "path": "/api/settings/appearance"
+  "method": "GET",
+  "path": "/api/recordings/5eed000000000003"
  },
  "answers": [
   {
@@ -27,46 +27,23 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "manager"
-   ],
-   "status": 403,
-   "headers": {
-    "cache-control": "no-store",
-    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "application/json; charset=utf-8",
-    "cross-origin-opener-policy": "same-origin",
-    "cross-origin-resource-policy": "same-origin",
-    "etag": "<present>",
-    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
-    "ratelimit-remaining": "<n>",
-    "ratelimit-reset": "<n>",
-    "referrer-policy": "strict-origin-when-cross-origin",
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY"
-   },
-   "body": {
-    "kind": "empty"
-   }
-  },
-  {
-   "roles": [
-    "system_admin",
+    "manager",
     "owner"
    ],
    "status": 200,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -78,12 +55,87 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "archived_at": null,
+      "call_id": "<id>",
+      "channels": 1,
+      "department_id": "<id>",
+      "direction": "internal",
+      "duration_ms": 18000,
+      "emergency": false,
+      "encrypted": false,
+      "ended_at": "<time>",
+      "error": "",
+      "extension_ids": [
+       "<id>",
+       "<id>"
+      ],
+      "from": {
+       "extension_id": "<id>",
+       "name": "Ben Schulz",
+       "number": "301"
+      },
+      "id": "<id>",
+      "keep_until": "<time>",
+      "location": "local",
+      "paused_ms": 0,
+      "pauses": [],
+      "reason": "on_demand",
+      "rule_id": "",
+      "sha256": "4019a063d267690c39369c0811b4176abc863613cb8a5563f6127386f4b88d54",
+      "size_bytes": 288044,
+      "started_at": "<time>",
+      "started_by_extension_id": "<id>",
+      "state": "ready",
+      "stereo": false,
+      "to": {
+       "extension_id": "<id>",
+       "name": "Mira Novak",
+       "number": "300"
+      },
+      "transcript_state": "none",
+      "trunk_id": ""
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist",
+    "group_admin",
+    "system_admin"
+   ],
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "recording_not_found",
+     "error": "This recording does not exist.",
+     "success": false
+    }
    }
   }
  ]

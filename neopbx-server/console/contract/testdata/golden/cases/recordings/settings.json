@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/trunks/{id}/status",
+ "id": "recordings/settings",
  "request": {
-  "method": "HEAD",
-  "path": "/api/trunks/999999999/status"
+  "method": "GET",
+  "path": "/api/recordings/settings"
  },
  "answers": [
   {
@@ -26,14 +26,24 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.storage.free_bytes"
+   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -52,18 +62,24 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.storage.free_bytes"
+   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -80,8 +96,35 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.storage.free_bytes"
+   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "archive_after_days": 0,
+      "archive_mode": "copy",
+      "archive_target_id": "",
+      "encrypt": false,
+      "min_free_bytes": 524288000,
+      "pause_code": "*2",
+      "quota_bytes": 0,
+      "retention_days": 90,
+      "stereo": true,
+      "storage": {
+       "count": 4,
+       "free_bytes": 0,
+       "full": false,
+       "min_free_bytes": 524288000,
+       "quota_bytes": 0,
+       "reason": "",
+       "used_bytes": 3456412
+      },
+      "toggle_code": "*1"
+     },
+     "success": true
+    }
    }
   }
  ]

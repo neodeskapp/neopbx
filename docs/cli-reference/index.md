@@ -40,8 +40,10 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [dids](dids.md) | DIDs: the providers' numbers that reach the server, and where their calls go. | 5 |
 | [call-rules](call-rules.md) | Inbound and outbound rules, blocked numbers and refused ranges, with the dry run of a number. | 17 |
 | [emergency](emergency.md) | The emergency route and the calling settings: country, area code, journal retention. | 6 |
-| [calls](calls.md) | The call journal, the calls up now, and making, holding, transferring, merging and ending calls. | 11 |
+| [calls](calls.md) | The call journal, the calls up now, and making, holding, transferring, merging and ending calls. | 13 |
 | [presence](presence.md) | BLF and presence: what extensions are doing right now. | 2 |
+| [recordings](recordings.md) | Call recordings: list, play, download and delete them, and the recording settings. | 7 |
+| [recording-rules](recording-rules.md) | Recording rules: which calls are recorded, with announcement, control and retention. | 5 |
 
 ## Commands of the command line itself
 
