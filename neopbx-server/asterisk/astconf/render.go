@@ -328,7 +328,13 @@ func renderDevices(cfg Config) *confWriter {
 		// SIP MESSAGE would otherwise run the call dialplan of "context".
 		w.set("message_context", MessageContext)
 		w.set("subscribe_context", HintContext)
-		w.set("transport", TransportName(d.Transport))
+		if !d.WebRTC {
+			// A web caller's connection is the WebSocket it registered
+			// over; Asterisk finds it from the contact. Forcing the ws
+			// transport object instead makes every request Asterisk
+			// starts (a call, a qualify OPTIONS) fail.
+			w.set("transport", TransportName(d.Transport))
+		}
 		w.set("aors", name)
 		w.set("auth", name)
 		w.set("identify_by", "username")
