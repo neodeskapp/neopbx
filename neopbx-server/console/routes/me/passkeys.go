@@ -28,7 +28,7 @@ func (h *handlers) registerPasskeys(d *kit.Deps, a *authn.Service) {
 	own := []kit.Middleware{d.RequireAuth, a.SessionOnly}
 	d.Router.Get("/api/me/passkeys", h.listPasskeys, own...)
 	d.Router.Post("/api/me/passkeys/options", h.passkeyOptions, d.RequireAuth, a.RequireStepUp)
-	d.Router.Post("/api/me/passkeys", h.addPasskey, d.RequireAuth, a.SessionOnly, d.Limits.SecondFactor.Middleware)
+	d.Router.Post("/api/me/passkeys", h.addPasskey, own...)
 	d.Router.Patch("/api/me/passkeys/{id}", h.renamePasskey, own...)
 	d.Router.Delete("/api/me/passkeys/{id}", h.removePasskey, d.RequireAuth, a.RequireStepUp)
 }

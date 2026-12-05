@@ -202,6 +202,10 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 		if set, err := mail.Load(ctx, db, sealer); err != nil || !set.Configured() || set.Host != SeedMailHost {
 			t.Errorf("mail settings %+v %v", set, err)
 		}
+		var outbox int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM mail_queue WHERE body = ''`).Scan(&outbox); err != nil || outbox != 3 {
+			t.Errorf("%d mails in the outbox, want 3 without a body (%v)", outbox, err)
+		}
 
 		if err := seed(ctx, db, testSecret, dir, &bytes.Buffer{}); !errors.Is(err, ErrSeeded) {
 			t.Errorf("a second seed: %v", err)

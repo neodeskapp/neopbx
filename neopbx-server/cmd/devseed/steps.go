@@ -50,7 +50,7 @@ var steps = []step{
 	{"second-factor", "an e2e account with TOTP and recovery codes", seedSecondFactor},
 	{"colleagues", "people of Fernhill IT who have not set a password yet, and one disabled", seedColleagues},
 	{"password-links", "an expired password link of a colleague", seedPasswordLinks},
-	{"mail", "mail settings for a made-up mail server of Fernhill IT (the test stack writes mails into a folder)", seedMail},
+	{"mail", "mail settings for a made-up mail server of Fernhill IT (the test stack writes mails into a folder) and an outbox", seedMail},
 }
 
 // seeder is what the steps share.
@@ -333,9 +333,31 @@ func seedMail(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	if err := mail.Store(ctx, tx, s.sealer, set, s.now); err != nil {
 		return "", err
 	}
+	// The outbox the mail settings page lists: mails sent before the start
+	outbox := []struct {
+		kind, to, subject, status, lastError string
+		ago                                  time.Duration
+		attempts                             int
+	}{
+		{"welcome", "lukas.meyer@fernhill.example", "Your NeoPBX account", mail.StatusSent, "", 26 * time.Hour, 1},
+		{"password_link", "katrin.berger@fernhill.example", "Choose a new password", mail.StatusSent, "", 5 * time.Hour, 1},
+		{"test", "it-alt@fernhill.example", "Test mail from NeoPBX", mail.StatusFailed, "550 5.1.1 <it-alt@fernhill.example>: Recipient address rejected", 3 * time.Hour, mail.MaxAttempts},
+	}
+	for _, o := range outbox {
+		at := s.now.Add(-o.ago)
+		var sent any
+		if o.status == mail.StatusSent {
+			sent = store.TimeValue(at.Add(time.Second))
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO mail_queue (kind, recipient, language, subject, body, status, attempts, next_attempt_at, last_error,
+			created_at, sent_at, updated_at) VALUES (?, ?, 'en', ?, '', ?, ?, ?, ?, ?, ?, ?)`, o.kind, o.to, o.subject, o.status, o.attempts,
+			store.TimeValue(at), o.lastError, store.TimeValue(at), sent, store.TimeValue(at)); err != nil {
+			return "", err
+		}
+	}
 	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "devseed.mail_seeded", TargetType: "settings", TargetID: "mail",
-		Details: map[string]any{"host": set.Host}}); err != nil {
+		Details: map[string]any{"host": set.Host, "outbox": len(outbox)}}); err != nil {
 		return "", err
 	}
-	return "mail settings for " + SeedMailHost, nil
+	return fmt.Sprintf("mail settings for %s, %d mails in the outbox", SeedMailHost, len(outbox)), nil
 }

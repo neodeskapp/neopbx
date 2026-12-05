@@ -80,9 +80,6 @@ type Passkey struct {
 	record       webauthn.Credential
 }
 
-// RowID is the passkey's id in the store.
-func (p Passkey) RowID() int64 { return p.id }
-
 // Store reads and writes passkeys.
 type Store struct {
 	db  *store.DB
