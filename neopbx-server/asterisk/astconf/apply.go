@@ -416,13 +416,25 @@ func applyWith(ctx context.Context, fsys fileSystem, dir string, files Files, r 
 
 	// Record what this Apply owes before any file is in place, so a stop
 	// anywhere from here on leaves it on disk. Without a Reloader Asterisk
-	// does not run, and its start reads every file.
+	// does not run, and its start reads every file. The times of what this
+	// Apply writes are unfinished until every file is in place (#127); a
+	// restart owed for files written earlier keeps its own time.
 	owe := Pending{Reload: append([]string(nil), res.Reloaded...), RestartFiles: append([]string(nil), res.RestartFiles...),
-		WrittenAt: owed.WrittenAt}
+		WrittenAt: owed.WrittenAt, RestartWrittenAt: owed.restartAt()}
+	writesRestart := false
+	for _, p := range todo {
+		writesRestart = writesRestart || fileOwners[p.name].restart || startOnlyChanged(p.name, p.old, p.data)
+	}
+	// A corrupt list does not say when its files were written: only a
+	// start from now on proves Asterisk read them.
 	if len(todo) > 0 || corrupt || owe.WrittenAt.IsZero() {
-		// A corrupt list does not say when its files were written: only
-		// a start from now on proves Asterisk read them.
-		owe.WrittenAt = time.Now()
+		owe.WrittenAt = unfinished
+	}
+	if writesRestart || corrupt || owe.RestartWrittenAt.IsZero() {
+		owe.RestartWrittenAt = unfinished
+	}
+	if len(owe.RestartFiles) == 0 {
+		owe.RestartWrittenAt = time.Time{}
 	}
 	if r == nil {
 		owe = Pending{}
@@ -481,6 +493,20 @@ func applyWith(ctx context.Context, fsys fileSystem, dir string, files Files, r 
 	if r == nil {
 		return res, nil
 	}
+	// Every file is in place: a start of Asterisk from now on reads them.
+	if owe.WrittenAt.Equal(unfinished) || owe.RestartWrittenAt.Equal(unfinished) {
+		now := time.Now()
+		if owe.WrittenAt.Equal(unfinished) {
+			owe.WrittenAt = now
+		}
+		if owe.RestartWrittenAt.Equal(unfinished) {
+			owe.RestartWrittenAt = now
+		}
+		if err := writePending(fsys, dir, owe); err != nil {
+			res.Pending = nonNil(owe.Reload)
+			return res, err
+		}
+	}
 
 	// Reload. Every module gets its reload even when one fails, so as much
 	// as possible of the new set is live. What fails stays owed.
@@ -519,7 +545,7 @@ func applyWith(ctx context.Context, fsys fileSystem, dir string, files Files, r 
 func samePending(a, b Pending) bool {
 	return strings.Join(a.Reload, ",") == strings.Join(b.Reload, ",") &&
 		strings.Join(a.RestartFiles, ",") == strings.Join(b.RestartFiles, ",") &&
-		(a.Empty() || a.WrittenAt.Equal(b.WrittenAt))
+		(a.Empty() || (a.WrittenAt.Equal(b.WrittenAt) && a.restartAt().Equal(b.restartAt())))
 }
 
 // restorePending puts the state file back as it was before an Apply that

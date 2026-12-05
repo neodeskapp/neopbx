@@ -25,13 +25,32 @@ type Pending struct {
 	// RestartFiles lists the files read only at start that changed since
 	// Asterisk last started. A restart is owed while it is not empty.
 	RestartFiles []string `json:"restart_files"`
-	// WrittenAt is when Apply last put files in place while something was
-	// owed, RFC 3339 UTC. Asterisk read all of them if it started after it.
+	// WrittenAt is when Apply last finished putting files in place while
+	// something was owed, RFC 3339 UTC. Asterisk read all of them if it
+	// started after it, so the owed reloads are done then.
 	WrittenAt time.Time `json:"written_at"`
+	// RestartWrittenAt is when Apply last finished putting a file in place
+	// that needs a restart. A start after it ends the owed restart. A file
+	// written before this field existed has none; WrittenAt counts then.
+	RestartWrittenAt time.Time `json:"restart_written_at"`
 }
 
 // Empty reports whether nothing is owed.
 func (p Pending) Empty() bool { return len(p.Reload) == 0 && len(p.RestartFiles) == 0 }
+
+// unfinished is the time the state file names while Apply puts files in
+// place. No start of Asterisk is after it, so a start in that moment,
+// which may have read some old files, ends nothing that is owed (#127).
+// Apply writes the real time once every file is in place.
+var unfinished = time.Date(9999, 12, 31, 23, 59, 59, 999e6, time.UTC)
+
+// restartAt returns the time after which a start ends the owed restart.
+func (p Pending) restartAt() time.Time {
+	if p.RestartWrittenAt.IsZero() {
+		return p.WrittenAt
+	}
+	return p.RestartWrittenAt
+}
 
 // errCorruptPending marks a state file that does not read. Apply then owes
 // every reload and a restart, because it cannot tell what was missed.
@@ -94,11 +113,16 @@ func writePending(fsys fileSystem, dir string, p Pending) error {
 		return nil
 	}
 	p.WrittenAt = p.WrittenAt.UTC().Truncate(time.Millisecond)
+	restartAt := ""
+	if len(p.RestartFiles) > 0 {
+		restartAt = p.restartAt().UTC().Truncate(time.Millisecond).Format("2006-01-02T15:04:05.000Z")
+	}
 	b, err := json.Marshal(struct {
-		Reload       []string `json:"reload"`
-		RestartFiles []string `json:"restart_files"`
-		WrittenAt    string   `json:"written_at"`
-	}{nonNil(p.Reload), nonNil(p.RestartFiles), p.WrittenAt.Format("2006-01-02T15:04:05.000Z")})
+		Reload           []string `json:"reload"`
+		RestartFiles     []string `json:"restart_files"`
+		WrittenAt        string   `json:"written_at"`
+		RestartWrittenAt string   `json:"restart_written_at,omitempty"`
+	}{nonNil(p.Reload), nonNil(p.RestartFiles), p.WrittenAt.Format("2006-01-02T15:04:05.000Z"), restartAt})
 	if err != nil {
 		return err
 	}
@@ -156,11 +180,27 @@ func asteriskStarted(fsys fileSystem, dir string, startedAt time.Time) (Pending,
 		p.WrittenAt = time.Now()
 		return p, writePending(fsys, dir, p)
 	}
-	if p.Empty() || !startedAt.After(p.WrittenAt) {
+	if p.Empty() {
 		return p, nil
 	}
-	if err := writePending(fsys, dir, Pending{}); err != nil {
+	// The reloads and the restart each end with a start after the files
+	// they are owed for were in place.
+	left := p
+	if startedAt.After(p.WrittenAt) {
+		left.Reload = nil
+	}
+	if startedAt.After(p.restartAt()) {
+		left.RestartFiles = nil
+		left.RestartWrittenAt = time.Time{}
+	}
+	if samePending(left, p) {
+		return p, nil
+	}
+	if left.Empty() {
+		left = Pending{}
+	}
+	if err := writePending(fsys, dir, left); err != nil {
 		return p, err
 	}
-	return Pending{}, nil
+	return left, nil
 }
