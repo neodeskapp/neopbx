@@ -388,7 +388,9 @@ func (m *Manager) obtain(ctx context.Context, s Settings) (*Bundle, error) {
 	if err != nil {
 		return nil, err
 	}
-	ders, _, err := c.CreateOrderCert(ctx, order.FinalizeURL, csr, true)
+	// With the order, not only its finalize URL: a directory that answers the
+	// finalization without a Location (Pebble) is then still waited for.
+	ders, _, err := c.CreateCertFromOrder(ctx, order, csr, true)
 	if err != nil {
 		return nil, err
 	}

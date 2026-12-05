@@ -1,8 +1,9 @@
 #!/bin/bash
 # Runs every test that needs a real Asterisk: the call tests, the carrier
 # simulator, the phone farm through Asterisk (tag "calls"), the ARI
-# integration tests, the config writer's test and the server's link to
-# Asterisk (tag "asterisk").
+# integration tests, the config writer's test, the server's link to
+# Asterisk and the certificates against Pebble and Asterisk (tag
+# "asterisk").
 # docs/call-tests.md describes them.
 #
 # Usage: run.sh [go test flags...]     for example: run.sh -count=20 -failfast
@@ -21,6 +22,11 @@ go=${GO:-go}
 # its self-tests.
 "$go" test -race -count=1 -tags calls -run '^TestAsterisk' "$@" ./phonefarm/
 "$go" test -race -count=1 -tags asterisk "$@" ./asterisk/...
+# ACME against Pebble, Let's Encrypt's test directory, and SIP over TLS
+# with the server's certificate (package certs/certtest)
+pebble=$(sed -n 's/^const PebbleImage = "\(.*\)"$/\1/p' certs/certtest/doc.go)
+docker image inspect "$pebble" >/dev/null 2>&1 || docker pull --quiet "$pebble"
+"$go" test -race -count=1 -tags asterisk "$@" ./certs/certtest/
 # Only the link's test through Asterisk: CI's job "go vet and test" runs
 # the rest of the package.
 "$go" test -race -count=1 -tags asterisk -run '^TestRealAsterisk$' "$@" ./pbx/
