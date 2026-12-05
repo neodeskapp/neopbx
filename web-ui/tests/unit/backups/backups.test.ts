@@ -136,9 +136,20 @@ describe('a target', () => {
 		});
 		const sftp = { ...targetValues(null), name: 'SFTP', kind: 'sftp' as const, host: 'h', user: 'u' };
 		expect(targetProblems(sftp, null)).toEqual({ password: 'backups.password_or_key' });
-		const stored = { ...nas, kind: 'sftp' as const, password_set: true };
+		const stored = { ...nas, kind: 'sftp' as const, host: 'h', port: 22, user: 'u', password_set: true };
 		expect(targetProblems(sftp, stored)).toEqual({});
-		expect(targetProblems({ ...sftp, port: '70000' }, stored)).toEqual({ port: 'backups.port_invalid' });
+		expect(targetProblems({ ...sftp, folder: 'other' }, stored)).toEqual({});
+		// The stored password goes to no other server
+		expect(targetProblems({ ...sftp, host: 'elsewhere' }, stored)).toEqual({
+			password: 'backups.password_or_key'
+		});
+		expect(targetProblems({ ...sftp, user: 'other' }, stored)).toEqual({
+			password: 'backups.password_or_key'
+		});
+		expect(targetProblems({ ...sftp, port: '70000' }, stored)).toEqual({
+			port: 'backups.port_invalid',
+			password: 'backups.password_or_key'
+		});
 		const s3 = {
 			...targetValues(null),
 			name: 'S3',

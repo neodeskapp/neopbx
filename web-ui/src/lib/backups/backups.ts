@@ -229,10 +229,33 @@ export function targetBody(v: TargetValues): TargetBody {
 }
 
 /** The target sheet's refused fields with the key of the reason; `stored` is the target being changed */
+/**
+ * Whether the stored secrets stay with the target: the server keeps them
+ * only while they would go to the same place (SFTP: host, port and user;
+ * S3: endpoint and access key).
+ */
+export function secretsStay(v: TargetValues, stored: BackupTarget | null): stored is BackupTarget {
+	if (!stored || stored.kind !== v.kind) return false;
+	switch (v.kind) {
+		case 'sftp':
+			return (
+				v.host.trim().toLowerCase() === stored.host.toLowerCase() &&
+				Number(v.port) === stored.port &&
+				v.user.trim() === stored.user
+			);
+		case 's3':
+			return (
+				v.endpoint.trim().replace(/\/$/, '') === stored.endpoint.replace(/\/$/, '') &&
+				v.access_key_id.trim() === stored.access_key_id
+			);
+	}
+	return true;
+}
+
 export function targetProblems(v: TargetValues, stored: BackupTarget | null): Record<string, string> {
 	const out: Record<string, string> = {};
 	if (!v.name.trim()) out.name = 'backups.target_name_required';
-	const same = stored?.kind === v.kind;
+	const same = secretsStay(v, stored);
 	switch (v.kind) {
 		case 'folder':
 			if (!v.path.trim().startsWith('/')) out.path = 'backups.path_absolute';

@@ -29,7 +29,14 @@
 	import Textarea from '#lib/ui/Textarea.svelte';
 	import ListEditor from '#lib/ui/settings/ListEditor.svelte';
 	import { FormError, createForm } from '#lib/ui/form.svelte.ts';
-	import { TARGET_KIND_KEY, fieldOfTargetCode, targetBody, targetProblems, targetValues } from './backups.ts';
+	import {
+		TARGET_KIND_KEY,
+		fieldOfTargetCode,
+		secretsStay,
+		targetBody,
+		targetProblems,
+		targetValues
+	} from './backups.ts';
 
 	interface Props {
 		/** The target to change; null adds one */
@@ -65,7 +72,7 @@
 	const kinds = $derived(
 		(['folder', 'sftp', 's3'] as const).map((k: TargetKind) => ({ value: k, label: t(TARGET_KIND_KEY[k]) }))
 	);
-	const same = $derived(editing?.kind === form.values.kind);
+	const same = $derived(secretsStay(form.values, editing));
 </script>
 
 <Sheet
