@@ -92,6 +92,103 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'settings.network_title',
 		['settings.network_desc'],
 		'server.config'
+	],
+	[
+		'general',
+		'public-url',
+		'settings.public_url',
+		'settings.address_title',
+		['settings.public_url_help'],
+		'server.config'
+	],
+	[
+		'signin',
+		'passkey-sign-in',
+		'settings.passkey_sign_in',
+		'settings.factor_title',
+		['settings.passkey_sign_in_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-host',
+		'settings.mail.host',
+		'settings.mail.server_title',
+		['settings.mail.host_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-security',
+		'settings.mail.security',
+		'settings.mail.server_title',
+		['settings.mail.security_help'],
+		'server.config'
+	],
+	['mail', 'mail-port', 'settings.mail.port', 'settings.mail.server_title', [], 'server.config'],
+	[
+		'mail',
+		'mail-username',
+		'settings.mail.username',
+		'settings.mail.server_title',
+		['settings.mail.username_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-password',
+		'settings.mail.password',
+		'settings.mail.server_title',
+		['settings.mail.password_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-from-address',
+		'settings.mail.from_address',
+		'settings.mail.sender_title',
+		['settings.mail.from_address_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-from-name',
+		'settings.mail.from_name',
+		'settings.mail.sender_title',
+		['settings.mail.from_name_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-notice-new_sign_in',
+		'settings.mail.notice_new_sign_in',
+		'settings.mail.notices_title',
+		['settings.mail.notice_new_sign_in_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-notice-password_changed',
+		'settings.mail.notice_password_changed',
+		'settings.mail.notices_title',
+		['settings.mail.notice_password_changed_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-notice-second_factor_changed',
+		'settings.mail.notice_second_factor_changed',
+		'settings.mail.notices_title',
+		['settings.mail.notice_second_factor_changed_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-notice-token_created',
+		'settings.mail.notice_token_created',
+		'settings.mail.notices_title',
+		['settings.mail.notice_token_created_help'],
+		'server.config'
 	]
 ];
 
@@ -99,4 +196,7 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
  * Element ids of a place that are no settings of their own (forms, section
  * headings), by place, space separated: links to them find the place too.
  */
-export const TAB_IDS: Readonly<Record<string, string>> = {};
+export const TAB_IDS: Readonly<Record<string, string>> = {
+	mail: 'mail-test mail-outbox mail-server-group mail-sender-group mail-notices-group',
+	general: 'address-group'
+};

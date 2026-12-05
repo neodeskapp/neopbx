@@ -5,16 +5,20 @@
   server requires and the session still lacks), and everyone else gets
   the form.
 
-  Steps: the password; for an account with a second factor the code from
-  the authenticator app or a recovery code; where the server requires a
+  Steps: the password, or a passkey alone where the server allows it and
+  the browser can; for an account with a second factor the code from the
+  authenticator app, a passkey or a recovery code; where the server requires a
   second factor and the account has none, its set-up (QR code, manual key,
   first code) and the recovery codes, before the sign-in ends. Afterwards
   the browser goes to ?return= when it is a page of this console
   (returnUrl.ts), else to the start page.
 
-  Started from NeoDesk's LoginView (see lib/public/UPSTREAM.md): passkeys,
-  single sign-on, the promo panel, the desktop mode, the password change
-  an admin asks for and the attestation badge are not part of NeoPBX.
+  "Forgot your password?" leads to /set-password, which asks for a link by
+  mail, when the server can send mail.
+
+  Started from NeoDesk's LoginView (see lib/public/UPSTREAM.md): single
+  sign-on, the promo panel, the desktop mode, the password change an admin
+  asks for and the attestation badge are not part of NeoPBX.
 
   Screen readers: a new step moves focus to its first field; the sentence
   of a refusal is an alert, the notice why a session ended a status.
@@ -28,11 +32,14 @@
 		endSignIn,
 		getAuthState,
 		signIn,
+		signInWithPasskey,
 		startTotp,
 		type LoginResult,
 		type TotpStart
 	} from '#lib/api/signin.ts';
+	import { PasskeyCancelled, passkeysSupported } from '#lib/api/passkeys.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { link } from '#lib/nav.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -65,7 +72,17 @@
 	let remember = $state(false);
 	let code = $state('');
 	let recovery = $state('');
-	let useRecovery = $state(false);
+	/** What the second step asks for */
+	let mode = $state<'code' | 'recovery' | 'passkey'>('code');
+	const useRecovery = $derived(mode === 'recovery');
+	/** The second step's methods (LoginResult.methods) */
+	let methods = $state<string[]>([]);
+	/** The server allows a sign-in with a passkey alone, and this browser can run one */
+	let passkeySignIn = $state(false);
+	/** The server can send mail: "Forgot your password?" */
+	let passwordReset = $state(false);
+	const passkeyHere = passkeysSupported();
+	const passkeySecond = $derived(passkeyHere && methods.includes('passkey'));
 	let challenge = '';
 	let enrolment = $state<TotpStart | null>(null);
 	let recoveryCodes = $state<string[]>([]);
@@ -98,6 +115,8 @@
 		try {
 			const state = await getAuthState();
 			setCsrfToken(state.csrf_token);
+			passkeySignIn = state.passkey_sign_in && passkeyHere;
+			passwordReset = state.password_reset;
 			if (state.setup_needed) {
 				go('/setup', true);
 				return;
@@ -150,7 +169,7 @@
 		busy = false;
 		if (res.second_factor_required) {
 			challenge = res.challenge;
-			await showSecond(!res.methods.includes('totp'));
+			await showSecond(res.methods);
 		} else if (res.must_enrol) {
 			await showEnrol();
 		} else {
@@ -158,15 +177,46 @@
 		}
 	}
 
-	async function showSecond(recoveryOnly: boolean) {
+	async function showSecond(list: string[]) {
 		step = 'second';
-		useRecovery = recoveryOnly;
+		methods = list;
+		mode = list.includes('totp') ? 'code' : passkeyHere && list.includes('passkey') ? 'passkey' : 'recovery';
 		code = '';
 		recovery = '';
 		error = '';
 		missing = null;
 		await tick();
-		(useRecovery ? recoveryInput : codeInput)?.focus();
+		if (mode === 'recovery') recoveryInput?.focus();
+		else if (mode === 'code') codeInput?.focus();
+	}
+
+	/**
+	 * A passkey: alone from the password step, or as the second step.
+	 * Closing the browser's dialog says so and changes nothing else.
+	 */
+	async function usePasskey() {
+		if (busy) return;
+		error = '';
+		missing = null;
+		busy = true;
+		try {
+			const res = await signInWithPasskey(step === 'second' ? { challenge, remember } : { remember });
+			busy = false;
+			if (res.must_enrol) await showEnrol();
+			else done();
+		} catch (err) {
+			busy = false;
+			if (err instanceof PasskeyCancelled) {
+				error = t('auth.passkey_cancelled');
+				return;
+			}
+			const message = refusalText(err, 'auth.passkey_failed');
+			if (err instanceof ApiError && err.code === 'challenge_ended') {
+				await backToPassword(message);
+				return;
+			}
+			error = message;
+		}
 	}
 
 	async function backToPassword(message = '') {
@@ -182,16 +232,18 @@
 	}
 
 	async function toggleRecovery() {
-		useRecovery = !useRecovery;
+		mode = mode !== 'recovery' ? 'recovery' : methods.includes('totp') ? 'code' : 'passkey';
 		error = '';
 		missing = null;
 		await tick();
-		(useRecovery ? recoveryInput : codeInput)?.focus();
+		if (mode === 'recovery') recoveryInput?.focus();
+		else if (mode === 'code') codeInput?.focus();
 	}
 
 	async function submitSecond(e?: SubmitEvent) {
 		e?.preventDefault();
 		if (busy) return;
+		if (mode === 'passkey') return usePasskey();
 		error = '';
 		const value = useRecovery ? recovery.trim() : codeDigits(code);
 		if (useRecovery ? !value : value.length !== 6) {
@@ -352,12 +404,24 @@
 				/>
 				<Checkbox inline label={t('auth.remember_me')} name="remember" bind:checked={remember} />
 				<Button type="submit" variant="primary" block {busy}>{t('auth.sign_in')}</Button>
+				{#if passkeySignIn}
+					<Button class="passkey-sign-in" icon="key" block {busy} onclick={() => void usePasskey()}
+						>{t('auth.passkey_sign_in')}</Button
+					>
+				{/if}
+				{#if passwordReset}
+					<p class="public-links">
+						<a class="forgot" href={link('/set-password')}>{t('auth.forgot_password')}</a>
+					</p>
+				{/if}
 			</form>
 		{:else if step === 'second'}
 			<form class="public-form" novalidate onsubmit={submitSecond}>
 				<p class="public-intro" id="{uid}-second-intro">
 					{#if useRecovery}
 						{t('auth.recovery_intro')}
+					{:else if mode === 'passkey'}
+						{t('auth.passkey_intro')}
 					{:else}
 						{t('auth.second_intro')} {t('auth.sixth_digit')}
 					{/if}
@@ -380,7 +444,7 @@
 							/>
 						{/snippet}
 					</Field>
-				{:else}
+				{:else if mode === 'code'}
 					<Field label={t('auth.code')} id="totp-code">
 						{#snippet children(f)}
 							<Input
@@ -397,11 +461,28 @@
 						{/snippet}
 					</Field>
 				{/if}
-				<Button type="submit" variant="primary" block {busy}>{t('auth.verify')}</Button>
-				<p class="public-links">
-					<Button variant="link" onclick={() => void toggleRecovery()}
-						>{useRecovery ? t('auth.use_code') : t('auth.use_recovery')}</Button
+				{#if mode === 'passkey'}
+					<Button class="passkey-second" type="submit" variant="primary" icon="key" block {busy}
+						>{t('auth.use_passkey')}</Button
 					>
+				{:else}
+					<Button type="submit" variant="primary" block {busy}>{t('auth.verify')}</Button>
+				{/if}
+				{#if mode === 'code' && passkeySecond}
+					<Button class="passkey-second" icon="key" block {busy} onclick={() => void usePasskey()}
+						>{t('auth.use_passkey')}</Button
+					>
+				{/if}
+				<p class="public-links">
+					{#if !useRecovery || methods.includes('totp') || passkeySecond}
+						<Button variant="link" onclick={() => void toggleRecovery()}
+							>{useRecovery
+								? methods.includes('totp')
+									? t('auth.use_code')
+									: t('auth.use_passkey')
+								: t('auth.use_recovery')}</Button
+						>
+					{/if}
 					<Button variant="link" onclick={() => void backToPassword()}>{t('auth.back_to_sign_in')}</Button>
 				</p>
 			</form>
@@ -503,8 +584,13 @@
 	}
 	/* Text links that are buttons: a 44 px target on touch screens */
 	@media (pointer: coarse) {
-		.public-links > :global(.btn) {
+		.public-links > :global(.btn),
+		.public-links > .forgot {
 			min-height: 44px;
+		}
+		.public-links > .forgot {
+			display: inline-flex;
+			align-items: center;
 		}
 	}
 </style>

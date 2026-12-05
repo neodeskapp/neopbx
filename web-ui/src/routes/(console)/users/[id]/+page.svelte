@@ -183,7 +183,8 @@
 		if (!user) return;
 		busy = 'link';
 		try {
-			passwordLink = await createPasswordLink(user.id);
+			// An account with an address gets the link by mail too, when the server can send mail
+			passwordLink = await createPasswordLink(user.id, !!user.email);
 		} catch (err) {
 			failed(err, t('users.action_failed'));
 		} finally {
@@ -596,7 +597,7 @@
 			title={t('users.password_link_title')}
 			onclose={() => (passwordLink = null)}
 		>
-			<PasswordLinkView link={passwordLink} name={user.display_name} />
+			<PasswordLinkView link={passwordLink} name={user.display_name} email={user.email} />
 			{#snippet footer()}
 				<Button variant="primary" onclick={() => (passwordLink = null)}>{t('users.done')}</Button>
 			{/snippet}

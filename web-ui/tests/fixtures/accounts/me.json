@@ -31,6 +31,9 @@
 		"created_at": "2026-12-05T02:47:25.635Z",
 		"updated_at": "2026-12-05T02:47:55.427Z",
 		"recovery_codes_left": 0,
-		"must_enrol": false
+		"must_enrol": false,
+		"second_factor_methods": [],
+		"passkeys_available": false,
+		"passkey_rp_id": ""
 	}
 }

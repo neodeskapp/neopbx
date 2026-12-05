@@ -4387,20 +4387,36 @@
           "language": { "type": "string" },
           "time_zone": { "type": "string" },
           "formats": { "type": "string" },
-          "clock": { "enum": ["", "12h", "24h"] },
-          "status": { "enum": ["active", "disabled"] },
+          "clock": {
+            "enum": ["", "12h", "24h"]
+          },
+          "status": {
+            "enum": ["active", "disabled"]
+          },
           "identity_source": { "type": "string" },
           "system_role": { "type": "string" },
           "system_role_label": { "type": "string" },
-          "second_factor": { "enum": ["", "totp"] },
+          "second_factor": {
+            "enum": ["", "totp", "passkey"],
+            "description": "totp while the authenticator app is on, else passkey while the account has one, else empty."
+          },
           "has_password": { "type": "boolean" },
           "memberships": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/Membership" }
           },
-          "last_sign_in_at": { "type": ["string", "null"], "format": "date-time" },
-          "password_changed_at": { "type": ["string", "null"], "format": "date-time" },
-          "disabled_at": { "type": ["string", "null"], "format": "date-time" },
+          "last_sign_in_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "password_changed_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
+          "disabled_at": {
+            "type": ["string", "null"],
+            "format": "date-time"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",

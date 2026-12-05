@@ -15,7 +15,9 @@ import { wrapped } from '../../../src/lib/api/client.ts';
 import { AccountSettings } from '../../../src/lib/api/accountSettings.ts';
 import { AuditPage } from '../../../src/lib/api/audit.ts';
 import { Department, DepartmentPage, MemberPage, MemberSet } from '../../../src/lib/api/departments.ts';
+import { MailSettings, OutboxPage } from '../../../src/lib/api/mail.ts';
 import { Me, StepUp, TotpStart } from '../../../src/lib/api/me.ts';
+import { PasskeyAdded, PasskeyPage } from '../../../src/lib/api/passkeys.ts';
 import { PermissionCatalog, Role, RolePage } from '../../../src/lib/api/roles.ts';
 import { TokenCreated, TokenPage } from '../../../src/lib/api/tokens.ts';
 import {
@@ -35,8 +37,14 @@ const root = path.resolve(__dirname, '../../..');
 const openapi = JSON.parse(
 	fs.readFileSync(path.join(root, '../neopbx-server/openapi/openapi.json'), 'utf8')
 ) as Schema;
+/** A fixture of tests/fixtures/accounts, or of another folder when the name has one ("mail/outbox") */
 const fixture = (name: string): Json =>
-	JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/accounts', `${name}.json`), 'utf8')) as Json;
+	JSON.parse(
+		fs.readFileSync(
+			path.join(root, 'tests/fixtures', name.includes('/') ? `${name}.json` : `accounts/${name}.json`),
+			'utf8'
+		)
+	) as Json;
 
 function resolveRef(ref: string): Schema {
 	let node: Json = openapi;
@@ -126,7 +134,11 @@ const CASES: [string, string, string, v.GenericSchema][] = [
 	['me-sessions', 'get', '/api/me/sessions', SessionPage],
 	['totp-start', 'post', '/api/me/second-factor/totp', TotpStart],
 	['step-up', 'post', '/api/auth/step-up', StepUp],
-	['account-settings', 'get', '/api/settings/accounts', AccountSettings]
+	['account-settings', 'get', '/api/settings/accounts', AccountSettings],
+	['passkeys', 'get', '/api/me/passkeys', PasskeyPage],
+	['passkey-added', 'post', '/api/me/passkeys', PasskeyAdded],
+	['mail/mail-settings', 'get', '/api/settings/mail', MailSettings],
+	['mail/outbox', 'get', '/api/settings/mail/outbox', OutboxPage]
 ];
 
 describe('the fixtures of the people pages', () => {
@@ -144,7 +156,11 @@ describe('the fixtures of the people pages', () => {
 			.readdirSync(path.join(root, 'tests/fixtures/accounts'))
 			.map((f) => f.replace(/\.json$/, ''))
 			.sort();
-		expect(files).toEqual([...new Set(CASES.map((c) => c[0]))].sort());
+		expect(files).toEqual([...new Set(CASES.map((c) => c[0]).filter((n) => !n.includes('/')))].sort());
+		const mail = fs
+			.readdirSync(path.join(root, 'tests/fixtures/mail'))
+			.map((f) => `mail/${f.replace(/\.json$/, '')}`);
+		expect(mail.every((n) => CASES.some((c) => c[0] === n))).toBe(true);
 	});
 });
 
