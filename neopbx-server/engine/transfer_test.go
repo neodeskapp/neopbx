@@ -323,6 +323,31 @@ func TestBlindTransferOfACallTheOtherPartyHoldsIsRefused(t *testing.T) {
 	s.assertClean()
 }
 
+// Joining a ringing consultation call with a call the other party holds
+// through the API is refused before the consultation call ends.
+func TestJoinWithARingingCallTheOtherPartyHoldsKeepsIt(t *testing.T) {
+	s := newThreeUsers(t, defaults(), noAnswer())
+	s.talking()
+	ctx := context.Background()
+	if err := s.eng.Hold(ctx, "c1", "alice"); err != nil {
+		t.Fatal(err)
+	}
+	s.b1.Dial("203")
+	s.settle()
+	if err := s.eng.JoinCalls(ctx, "c1", "c2", "bob"); !errors.Is(err, ErrHeldByOther) {
+		t.Errorf("join while alice holds: %v", err)
+	}
+	s.settle()
+	if !s.c1.Ringing() {
+		t.Fatal("the consultation call ended")
+	}
+	s.b1.HangUp()
+	s.settle()
+	s.a1.HangUp()
+	s.settle()
+	s.assertClean()
+}
+
 // When the target does not answer, the transferrer rings again and shows
 // the waiting party; when it answers, the two talk again.
 func TestBlindTransferRingsTheTransferrerBack(t *testing.T) {

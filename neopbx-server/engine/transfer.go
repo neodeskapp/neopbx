@@ -274,6 +274,10 @@ func (e *Engine) join(x, y *Leg, phone, merge bool) error {
 		if merge || y != c2.caller || c2.rec.To.Number == "" {
 			return ErrNotAnswered
 		}
+		if c1.holder != nil && c1.holder != x {
+			// Checked before the ringing call ends, so it stays.
+			return ErrHeldByOther
+		}
 		number := c2.rec.To.Number
 		y.Result = LegTransferred
 		c2.syncLeg(y)
