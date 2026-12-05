@@ -152,6 +152,7 @@ export const PERMISSION_KEY: Readonly<Record<string, string>> = {
 	'log.view': 'perm.log_view',
 	'backup.view': 'perm.backup_view',
 	'backup.run': 'perm.backup_run',
+	'backup.restore': 'perm.backup_restore',
 	'server.config': 'perm.server_config',
 	'metrics.view': 'perm.metrics_view'
 };
@@ -164,6 +165,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	call: 'audit.area_call',
 	calling: 'audit.area_calling',
 	certificate: 'audit.area_certificate',
+	backup: 'audit.area_backup',
 	department: 'audit.area_department',
 	device: 'audit.area_device',
 	did: 'audit.area_did',
@@ -273,6 +275,7 @@ export const PERMISSION_SECTION: Readonly<Record<string, string>> = {
 	'log.view': 'logs',
 	'backup.view': 'backup',
 	'backup.run': 'backup',
+	'backup.restore': 'backup',
 	'server.config': 'settings',
 	'metrics.view': ''
 };
@@ -285,6 +288,8 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	blocked_number: 'audit.target_blocked_number',
 	call: 'audit.target_call',
 	certificate: 'audit.target_certificate',
+	backup: 'audit.target_backup',
+	backup_target: 'audit.target_backup_target',
 	department: 'audit.target_department',
 	device: 'audit.target_device',
 	did: 'audit.target_did',

@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/extensions",
+ "id": "HEAD /api/provisioning/fetches",
  "request": {
   "method": "HEAD",
-  "path": "/api/extensions"
+  "path": "/api/provisioning/fetches"
  },
  "answers": [
   {

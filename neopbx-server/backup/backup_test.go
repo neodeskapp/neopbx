@@ -1,0 +1,792 @@
+package backup
+
+import (
+	"archive/tar"
+	"compress/gzip"
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"io"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+)
+
+func init() { scryptWorkFactor = 10 }
+
+const testPassphrase = "correct horse battery"
+
+// install is a server's data on disk for a test: its folders, settings
+// and open store.
+type install struct {
+	t   *testing.T
+	env Env
+	dir string
+}
+
+func (in *install) cfg() *config.Config { return in.env.Config }
+
+// newInstall makes an install with its own folders, a secret, an ARI
+// password and a migrated database: SQLite, or a fresh schema of the test
+// PostgreSQL server.
+func newInstall(t *testing.T, dialect string) *install {
+	t.Helper()
+	dir := t.TempDir()
+	vars := map[string]string{
+		"NEOPBX_DATA_DIR":            filepath.Join(dir, "data"),
+		"NEOPBX_ASTERISK_CONFIG_DIR": filepath.Join(dir, "etc"),
+		"NEOPBX_POSTGRES_BIN_DIR":    os.Getenv("NEOPBX_TEST_POSTGRES_BIN_DIR"),
+	}
+	if dialect == "postgres" {
+		vars["NEOPBX_DATABASE_URL"] = freshSchemaDSN(t)
+	}
+	cfg, err := config.Load(func(k string) string { return vars[k] }, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range []string{cfg.DataDir, filepath.Join(cfg.AsteriskConfigDir, "custom")} {
+		if err := os.MkdirAll(d, 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := cfg.LoadSecret(); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(cfg.DataDir, "ari-password"), randomHex(t))
+	in := &install{t: t, dir: dir, env: Env{Config: cfg, Version: "1.2.3"}}
+	in.open()
+	return in
+}
+
+func (in *install) open() {
+	in.t.Helper()
+	db, err := store.Open(context.Background(), in.cfg().Database, in.cfg().DatabasePath)
+	if err != nil {
+		in.t.Fatal(err)
+	}
+	if _, err := db.Migrate(context.Background()); err != nil {
+		in.t.Fatal(err)
+	}
+	in.env.Store = db
+	in.t.Cleanup(func() { _ = db.Close() })
+}
+
+func (in *install) close() {
+	_ = in.env.Store.Close()
+	in.env.Store = nil
+}
+
+func (in *install) setConfig(key, value string) {
+	in.t.Helper()
+	if err := in.env.Store.SetConfig(context.Background(), key, value); err != nil {
+		in.t.Fatal(err)
+	}
+}
+
+func (in *install) config(key string) string {
+	in.t.Helper()
+	v, _, err := in.env.Store.GetConfig(context.Background(), key)
+	if err != nil {
+		in.t.Fatal(err)
+	}
+	return v
+}
+
+func (in *install) read(rel string) string {
+	b, err := os.ReadFile(filepath.Join(in.dir, rel))
+	if err != nil {
+		return "<missing>"
+	}
+	return string(b)
+}
+
+// freshSchemaDSN makes a schema on the test server and returns an address
+// whose connections use it, for pgx and the client tools alike.
+func freshSchemaDSN(t *testing.T) string {
+	t.Helper()
+	dsn := os.Getenv(storetest.PostgresEnv)
+	if dsn == "" {
+		t.Skipf("%s is not set", storetest.PostgresEnv)
+	}
+	schema := "t_" + randomHex(t)[:12]
+	ctx := context.Background()
+	admin, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = admin.Exec(context.Background(), "DROP SCHEMA IF EXISTS "+schema+" CASCADE")
+		admin.Close()
+	})
+	u, err := url.Parse(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := u.Query()
+	q.Set("options", "-c search_path="+schema)
+	u.RawQuery = strings.ReplaceAll(q.Encode(), "+", "%20") // libpq reads %20, not +
+	return u.String()
+}
+
+func randomHex(t *testing.T) string {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		t.Fatal(err)
+	}
+	return hex.EncodeToString(b)
+}
+
+func writeFile(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// eachDialect runs fn on SQLite and, with a test server, PostgreSQL.
+func eachDialect(t *testing.T, fn func(t *testing.T, dialect string)) {
+	for _, d := range []string{"sqlite", "postgres"} {
+		t.Run(d, func(t *testing.T) { fn(t, d) })
+	}
+}
+
+// restore runs a whole restore into in: stage, prepare, the store
+// closed, apply, the store opened again.
+func (in *install) restore(path string, o StageOptions) (*Result, error) {
+	in.t.Helper()
+	ctx := context.Background()
+	s, err := Stage(ctx, in.env, path, o)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := Prepare(ctx, in.env, s, ""); err != nil {
+		return nil, err
+	}
+	in.close()
+	res, err := Apply(ctx, in.env)
+	in.open()
+	return res, err
+}
+
+func TestARestoreBringsBackTheDatabaseKeysAndFiles(t *testing.T) {
+	eachDialect(t, func(t *testing.T, dialect string) {
+		ctx := context.Background()
+		a := newInstall(t, dialect)
+		a.setConfig("timezone", "Europe/Berlin")
+		writeFile(t, filepath.Join(a.dir, "etc/custom/extra.conf"), "; local addition\n")
+		writeFile(t, filepath.Join(a.dir, "data/certs/acme/key.pem"), "a key")
+		info, err := Create(ctx, a.env, CreateOptions{Name: "Before the move", Passphrase: testPassphrase})
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := info.Manifest
+		if !m.Encrypted || m.Payload.File != payloadEncrypted || m.Name != "Before the move" || m.Kind != KindManual {
+			t.Fatalf("manifest %+v", m)
+		}
+		for _, g := range []string{ContentDatabase, ContentKeys, "asterisk_custom"} {
+			if !m.Has(g) {
+				t.Errorf("the backup lacks %s: %v", g, m.Contents)
+			}
+		}
+
+		b := newInstall(t, dialect)
+		b.setConfig("timezone", "UTC")
+		writeFile(t, filepath.Join(b.dir, "etc/custom/other.conf"), "; b's own\n")
+		bARI := b.read("data/ari-password")
+		res, err := b.restore(info.Path, StageOptions{Passphrase: testPassphrase})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.Backup.ID != m.ID {
+			t.Errorf("result %+v", res)
+		}
+		if got := b.config("timezone"); got != "Europe/Berlin" {
+			t.Errorf("timezone after the restore = %q, want the backup's", got)
+		}
+		if got, want := b.read("data/secret"), a.read("data/secret"); got != want {
+			t.Errorf("the secret was not restored")
+		}
+		if got := b.read("data/ari-password"); got != bARI {
+			t.Errorf("the install's ARI password was replaced")
+		}
+		if got := b.read("data/certs/acme/key.pem"); got != "a key" {
+			t.Errorf("certificate key = %q", got)
+		}
+		if got := b.read("etc/custom/extra.conf"); got != "; local addition\n" {
+			t.Errorf("custom/extra.conf = %q", got)
+		}
+		if got := b.read("etc/custom/other.conf"); got != "<missing>" {
+			t.Errorf("custom/ still has the install's own file: %q", got)
+		}
+		if _, err := os.Stat(filepath.Join(b.dir, "data", restoreDirName, planFile)); !os.IsNotExist(err) {
+			t.Errorf("the plan is still there: %v", err)
+		}
+		leftovers, _ := filepath.Glob(filepath.Join(b.dir, "*", "*"+oldSuffix))
+		more, _ := filepath.Glob(filepath.Join(b.dir, "*", "*", "*"+stagedSuffix))
+		if len(leftovers)+len(more) > 0 {
+			t.Errorf("copies left behind: %v %v", leftovers, more)
+		}
+		if a := LastResult(b.cfg().DataDir); a == nil || a.Backup.ID != m.ID {
+			t.Errorf("the last result is %+v", a)
+		}
+	})
+}
+
+func TestABackupWithoutPassphraseHoldsNoKeys(t *testing.T) {
+	ctx := context.Background()
+	a := newInstall(t, "sqlite")
+	writeFile(t, filepath.Join(a.dir, "data/certs/acme/key.pem"), "a key")
+	info, err := Create(ctx, a.env, CreateOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := info.Manifest
+	if m.Encrypted || m.Has(ContentKeys) {
+		t.Fatalf("contents %v, encrypted %v", m.Contents, m.Encrypted)
+	}
+	found := false
+	for _, l := range m.LeftOut {
+		if l.Group == ContentKeys && l.Reason == "passphrase" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("left out %+v does not name the keys", m.LeftOut)
+	}
+	names := payloadNames(t, info.Path)
+	for _, n := range names {
+		if strings.HasPrefix(n, "keys/") {
+			t.Errorf("the payload holds %s", n)
+		}
+	}
+
+	// On the same server it restores; on another one it needs the old
+	// secret.
+	if _, err := a.restore(info.Path, StageOptions{}); err != nil {
+		t.Fatalf("restore on the same server: %v", err)
+	}
+	b := newInstall(t, "sqlite")
+	if _, err := Stage(ctx, b.env, info.Path, StageOptions{}); !errors.Is(err, ErrSecret) {
+		t.Fatalf("restore on another server: %v, want ErrSecret", err)
+	}
+	if _, err := b.restore(info.Path, StageOptions{Secret: a.read("data/secret")}); err != nil {
+		t.Fatalf("restore with the old secret: %v", err)
+	}
+	if b.read("data/secret") != a.read("data/secret") {
+		t.Errorf("the given secret was not written")
+	}
+}
+
+// payloadNames lists the entries of an unencrypted backup's payload.
+func payloadNames(t *testing.T, path string) []string {
+	t.Helper()
+	dir := t.TempDir()
+	_, list, err := extract(path, "", dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, e := range list {
+		out = append(out, e.Path)
+	}
+	return out
+}
+
+func TestRestoreRefusesAWrongPassphraseADamagedFileAndANewerVersion(t *testing.T) {
+	ctx := context.Background()
+	a := newInstall(t, "sqlite")
+	info, err := Create(ctx, a.env, CreateOptions{Passphrase: testPassphrase})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := newInstall(t, "sqlite")
+	b.setConfig("timezone", "UTC")
+
+	if _, err := Stage(ctx, b.env, info.Path, StageOptions{Passphrase: "another passphrase"}); !errors.Is(err, ErrPassphrase) {
+		t.Errorf("wrong passphrase: %v", err)
+	}
+	if _, err := Stage(ctx, b.env, info.Path, StageOptions{}); !errors.Is(err, ErrPassphrase) {
+		t.Errorf("no passphrase: %v", err)
+	}
+
+	damaged := filepath.Join(t.TempDir(), "damaged.tar")
+	raw, _ := os.ReadFile(info.Path)
+	raw[len(raw)-2048] ^= 0x40 // inside the payload
+	writeFile(t, damaged, string(raw))
+	if _, err := Stage(ctx, b.env, damaged, StageOptions{Passphrase: testPassphrase}); !errors.Is(err, ErrCorrupt) {
+		t.Errorf("damaged file: %v", err)
+	}
+	cut := filepath.Join(t.TempDir(), "cut.tar")
+	writeFile(t, cut, string(raw[:len(raw)/2]))
+	if _, err := Stage(ctx, b.env, cut, StageOptions{Passphrase: testPassphrase}); !errors.Is(err, ErrCorrupt) {
+		t.Errorf("cut file: %v", err)
+	}
+	notBackup := filepath.Join(t.TempDir(), "notes.tar")
+	writeFile(t, notBackup, "hello")
+	if _, err := Stage(ctx, b.env, notBackup, StageOptions{}); !errors.Is(err, ErrNotBackup) {
+		t.Errorf("not a backup: %v", err)
+	}
+
+	newer := rewriteManifest(t, info.Path, func(m *Manifest) { m.SchemaVersion += 50 })
+	if _, err := Stage(ctx, b.env, newer, StageOptions{Passphrase: testPassphrase}); !errors.Is(err, ErrNewer) {
+		t.Errorf("newer schema: %v", err)
+	}
+	newerProduct := rewriteManifest(t, info.Path, func(m *Manifest) { m.ProductVersion = "1.3.0" })
+	if _, err := Stage(ctx, b.env, newerProduct, StageOptions{Passphrase: testPassphrase}); !errors.Is(err, ErrNewer) {
+		t.Errorf("newer product: %v", err)
+	}
+	pg := rewriteManifest(t, info.Path, func(m *Manifest) { m.Database.Dialect = "postgres"; m.Database.File = postgresFile })
+	if _, err := Stage(ctx, b.env, pg, StageOptions{Passphrase: testPassphrase}); !errors.Is(err, ErrDialect) {
+		t.Errorf("other database kind: %v", err)
+	}
+	if got := b.config("timezone"); got != "UTC" {
+		t.Errorf("a refused restore changed the install: timezone %q", got)
+	}
+	if entries, _ := os.ReadDir(filepath.Join(b.cfg().DataDir, restoreDirName, stagedDirName)); len(entries) > 0 {
+		t.Errorf("a refused restore left files: %v", entries)
+	}
+}
+
+// rewriteManifest copies a backup with a changed manifest.
+func rewriteManifest(t *testing.T, path string, change func(m *Manifest)) string {
+	t.Helper()
+	m, err := ReadManifest(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	change(m)
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	tr := tar.NewReader(f)
+	if _, err := tr.Next(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tr.Next(); err != nil {
+		t.Fatal(err)
+	}
+	payload := filepath.Join(t.TempDir(), "payload")
+	out, _ := os.Create(payload)
+	if _, err := io.Copy(out, tr); err != nil {
+		t.Fatal(err)
+	}
+	out.Close()
+	dst := filepath.Join(t.TempDir(), FileName(m.ID))
+	if err := writeArchive(dst, m, payload); err != nil {
+		t.Fatal(err)
+	}
+	return dst
+}
+
+func TestAnInterruptedRestoreLeavesTheInstallAsItWas(t *testing.T) {
+	eachDialect(t, func(t *testing.T, dialect string) {
+		ctx := context.Background()
+		a := newInstall(t, dialect)
+		a.setConfig("timezone", "Europe/Berlin")
+		writeFile(t, filepath.Join(a.dir, "etc/custom/extra.conf"), "from a\n")
+		info, err := Create(ctx, a.env, CreateOptions{Passphrase: testPassphrase})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		b := newInstall(t, dialect)
+		b.setConfig("timezone", "UTC")
+		writeFile(t, filepath.Join(b.dir, "etc/custom/extra.conf"), "from b\n")
+		secretB := b.read("data/secret")
+
+		// A crash in the middle of the swap: the secret is swapped, the
+		// custom folder is not.
+		s, err := Stage(ctx, b.env, info.Path, StageOptions{Passphrase: testPassphrase})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Prepare(ctx, b.env, s, ""); err != nil {
+			t.Fatal(err)
+		}
+		b.close()
+		failpoint = func(step string) error {
+			if step == "swap asterisk_custom" {
+				panic("crash")
+			}
+			return nil
+		}
+		func() {
+			defer func() { _ = recover() }()
+			_, _ = Apply(ctx, b.env)
+		}()
+		failpoint = nil
+		if b.read("data/secret") == secretB {
+			t.Fatal("the test did not stop after the secret was swapped")
+		}
+		// The next start rolls it back
+		if _, err := Apply(ctx, b.env); !errors.Is(err, ErrInterrupted) {
+			t.Fatalf("apply after the crash: %v", err)
+		}
+		b.open()
+		if b.read("data/secret") != secretB || b.read("etc/custom/extra.conf") != "from b\n" || b.config("timezone") != "UTC" {
+			t.Errorf("after the rollback: secret %v, custom %q, timezone %q",
+				b.read("data/secret") == secretB, b.read("etc/custom/extra.conf"), b.config("timezone"))
+		}
+		if p, _ := Pending(b.cfg().DataDir); p != nil {
+			t.Errorf("a plan is left: %+v", p)
+		}
+
+		// An error in the middle rolls back at once.
+		s, err = Stage(ctx, b.env, info.Path, StageOptions{Passphrase: testPassphrase})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Prepare(ctx, b.env, s, ""); err != nil {
+			t.Fatal(err)
+		}
+		b.close()
+		boom := errors.New("disk full")
+		failpoint = func(step string) error {
+			if step == "swap asterisk_custom" || step == "before database" {
+				return boom
+			}
+			return nil
+		}
+		_, err = Apply(ctx, b.env)
+		failpoint = nil
+		if !errors.Is(err, boom) {
+			t.Fatalf("apply = %v", err)
+		}
+		b.open()
+		if b.read("data/secret") != secretB || b.read("etc/custom/extra.conf") != "from b\n" || b.config("timezone") != "UTC" {
+			t.Errorf("after the failed swap the install changed")
+		}
+	})
+}
+
+func TestARestoreInterruptedAfterThePostgresCommitIsFinished(t *testing.T) {
+	ctx := context.Background()
+	a := newInstall(t, "postgres")
+	a.setConfig("timezone", "Europe/Berlin")
+	writeFile(t, filepath.Join(a.dir, "etc/custom/extra.conf"), "from a\n")
+	info, err := Create(ctx, a.env, CreateOptions{Passphrase: testPassphrase})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := newInstall(t, "postgres")
+	s, err := Stage(ctx, b.env, info.Path, StageOptions{Passphrase: testPassphrase})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Prepare(ctx, b.env, s, ""); err != nil {
+		t.Fatal(err)
+	}
+	b.close()
+	failpoint = func(step string) error {
+		if step == "after database" {
+			panic("crash")
+		}
+		return nil
+	}
+	func() {
+		defer func() { _ = recover() }()
+		_, _ = Apply(ctx, b.env)
+	}()
+	failpoint = nil
+	res, err := Apply(ctx, b.env)
+	if err != nil || res == nil {
+		t.Fatalf("apply after the crash: %v %v", res, err)
+	}
+	b.open()
+	if b.config("timezone") != "Europe/Berlin" || b.read("etc/custom/extra.conf") != "from a\n" || b.read("data/secret") != a.read("data/secret") {
+		t.Errorf("the restore was not finished")
+	}
+}
+
+// A PostgreSQL dump is SQL that psql runs, and a backup file may come
+// from anywhere: a backslash command in it (\! runs a shell) is refused
+// and the install stays as it was.
+func TestAPsqlCommandInADumpIsRefused(t *testing.T) {
+	ctx := context.Background()
+	a := newInstall(t, "postgres")
+	a.setConfig("timezone", "Europe/Berlin")
+	info, err := Create(ctx, a.env, CreateOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if key, err := dumpKeyOf(t, info.Path); err != nil || key == "" {
+		t.Logf("the dump has no \\restrict line (pg_dump before 17.6): %v", err)
+	}
+	b := newInstall(t, "postgres")
+	b.setConfig("timezone", "UTC")
+	for name, cmd := range map[string]string{
+		"a line":        "\\! true\n",
+		"inside a line": "SELECT 1 \\! true\n",
+	} {
+		evil := rewritePayload(t, info.Path, func(dir string) {
+			dump := filepath.Join(dir, filepath.FromSlash(postgresFile))
+			raw, err := os.ReadFile(dump)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(dump, append(raw, []byte(cmd)...), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		})
+		res, err := b.restore(evil, StageOptions{Secret: a.read("data/secret")})
+		if err == nil || res != nil {
+			t.Errorf("%s: a dump with a psql command was restored", name)
+		}
+		if got := b.config("timezone"); got != "UTC" {
+			t.Errorf("%s: the refused restore changed the install: timezone %q", name, got)
+		}
+	}
+	// The same dump without the command restores
+	if _, err := b.restore(info.Path, StageOptions{Secret: a.read("data/secret")}); err != nil {
+		t.Fatalf("the clean dump: %v", err)
+	}
+	if got := b.config("timezone"); got != "Europe/Berlin" {
+		t.Errorf("timezone after the restore %q", got)
+	}
+}
+
+func dumpKeyOf(t *testing.T, path string) (string, error) {
+	t.Helper()
+	dir := t.TempDir()
+	if _, _, err := extract(path, "", dir); err != nil {
+		return "", err
+	}
+	return dumpRestrictKey(filepath.Join(dir, filepath.FromSlash(postgresFile)))
+}
+
+// rewritePayload copies an unencrypted backup with its payload changed by
+// change, the checksums made to fit, as someone who crafts a file would.
+func rewritePayload(t *testing.T, path string, change func(dir string)) string {
+	t.Helper()
+	m, err := ReadManifest(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if _, _, err := extract(path, "", dir); err != nil {
+		t.Fatal(err)
+	}
+	change(dir)
+	payload := filepath.Join(t.TempDir(), payloadPlain)
+	pw, err := newPayloadWriter(payload, "", m.CreatedAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := pw.addTree("database", filepath.Join(dir, "database")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "files")); err == nil {
+		if err := pw.addTree("files", filepath.Join(dir, "files")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	blob, err := pw.close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	blob.File = payloadPlain
+	m.Payload = blob
+	dst := filepath.Join(t.TempDir(), FileName(m.ID))
+	if err := writeArchive(dst, m, payload); err != nil {
+		t.Fatal(err)
+	}
+	return dst
+}
+
+// A crafted payload whose entries point outside the restore folder, or
+// are links, is refused before anything lands outside it.
+func TestAPayloadThatLeavesItsFolderIsRefused(t *testing.T) {
+	cases := map[string]tar.Header{
+		"a parent path":    {Name: "files/../../escaped", Typeflag: tar.TypeReg, Size: 2, Mode: 0o600},
+		"an absolute path": {Name: "/tmp/escaped", Typeflag: tar.TypeReg, Size: 2, Mode: 0o600},
+		"another folder":   {Name: "elsewhere/escaped", Typeflag: tar.TypeReg, Size: 2, Mode: 0o600},
+		"a link":           {Name: "files/asterisk_custom/link", Typeflag: tar.TypeSymlink, Linkname: "/etc/passwd", Mode: 0o777},
+	}
+	for name, hdr := range cases {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			payload := filepath.Join(root, payloadPlain)
+			f, err := os.Create(payload)
+			if err != nil {
+				t.Fatal(err)
+			}
+			sum := sha256.New()
+			gz := gzip.NewWriter(io.MultiWriter(f, sum))
+			tw := tar.NewWriter(gz)
+			h := hdr
+			if err := tw.WriteHeader(&h); err != nil {
+				t.Fatal(err)
+			}
+			if h.Typeflag == tar.TypeReg {
+				_, _ = tw.Write([]byte("x\n"))
+			}
+			list := []byte(`[{"path":"` + h.Name + `","size_bytes":2,"sha256":"","mode":384}]`)
+			_ = tw.WriteHeader(&tar.Header{Name: filesFile, Typeflag: tar.TypeReg, Size: int64(len(list)), Mode: 0o600})
+			_, _ = tw.Write(list)
+			_ = tw.Close()
+			_ = gz.Close()
+			info, _ := f.Stat()
+			f.Close()
+			m := &Manifest{Format: Format, FormatVersion: FormatVersion, ID: "neopbx-20261205-120000-manual-abcdef", Kind: KindManual,
+				CreatedAt: time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC), SchemaVersion: 1,
+				Database: Database{Dialect: "sqlite", File: sqliteFile},
+				Payload:  Blob{File: payloadPlain, SizeBytes: info.Size(), SHA256: hex.EncodeToString(sum.Sum(nil))}}
+			archive := filepath.Join(root, FileName(m.ID))
+			if err := writeArchive(archive, m, payload); err != nil {
+				t.Fatal(err)
+			}
+			dir := filepath.Join(root, "a", "b", "staged")
+			if err := os.MkdirAll(dir, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if _, _, err := extract(archive, "", dir); !errors.Is(err, ErrCorrupt) {
+				t.Errorf("extract = %v, want ErrCorrupt", err)
+			}
+			for _, p := range []string{filepath.Join(root, "a", "b", "escaped"), filepath.Join(dir, "elsewhere"), filepath.Join(dir, "files", "asterisk_custom", "link")} {
+				if _, err := os.Lstat(p); err == nil {
+					t.Errorf("%s was written", p)
+				}
+			}
+		})
+	}
+}
+
+func TestPsqlRestrictsFromTheAugust2025Releases(t *testing.T) {
+	for line, want := range map[string]bool{
+		"psql (PostgreSQL) 18.1":    true,
+		"psql (PostgreSQL) 17.6":    true,
+		"psql (PostgreSQL) 17.5":    false,
+		"psql (PostgreSQL) 16.10":   true,
+		"psql (PostgreSQL) 16.9":    false,
+		"psql (PostgreSQL) 15.14":   true,
+		"psql (PostgreSQL) 12.22":   false,
+		"psql (PostgreSQL) 19devel": true,
+		"something else":            false,
+	} {
+		if got := psqlRestricts(line); got != want {
+			t.Errorf("%q: %v, want %v", line, got, want)
+		}
+	}
+}
+
+func TestBackupsAreListedNewestFirstAndRetentionPicksTheOldOnes(t *testing.T) {
+	ctx := context.Background()
+	a := newInstall(t, "sqlite")
+	at := time.Date(2026, 12, 1, 2, 0, 0, 0, time.UTC)
+	a.env.Now = func() time.Time { return at }
+	var ids []string
+	for i := range 4 {
+		at = at.Add(24 * time.Hour)
+		kind := KindScheduled
+		if i == 1 {
+			kind = KindManual
+		}
+		info, err := Create(ctx, a.env, CreateOptions{Kind: kind})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, info.Manifest.ID)
+	}
+	list, err := List(a.cfg().BackupDir)
+	if err != nil || len(list) != 4 {
+		t.Fatalf("list: %d %v", len(list), err)
+	}
+	if list[0].Manifest.ID != ids[3] || list[3].Manifest.ID != ids[0] {
+		t.Errorf("order %v", []string{list[0].Manifest.ID, list[3].Manifest.ID})
+	}
+	gone := Expired(list, KindScheduled, 2, 0, at)
+	if len(gone) != 1 || gone[0].Manifest.ID != ids[0] {
+		t.Errorf("keep 2: %v", gone)
+	}
+	gone = Expired(list, KindScheduled, 0, 36*time.Hour, at)
+	if len(gone) != 1 || gone[0].Manifest.ID != ids[0] {
+		t.Errorf("keep 36 hours: %d", len(gone))
+	}
+	if err := Delete(a.cfg().BackupDir, ids[1]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Get(a.cfg().BackupDir, ids[1]); !errors.Is(err, ErrNotFound) {
+		t.Errorf("deleted backup: %v", err)
+	}
+	if _, err := Get(a.cfg().BackupDir, "../secret"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("a path as id: %v", err)
+	}
+}
+
+func TestAnUploadIsCheckedAndKeptUnderItsID(t *testing.T) {
+	ctx := context.Background()
+	a := newInstall(t, "sqlite")
+	info, err := Create(ctx, a.env, CreateOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := newInstall(t, "sqlite")
+	f, _ := os.Open(info.Path)
+	got, err := Import(b.cfg().BackupDir, f, 1<<30)
+	f.Close()
+	if err != nil || got.Manifest.ID != info.Manifest.ID {
+		t.Fatalf("import: %v %v", got, err)
+	}
+	f, _ = os.Open(info.Path)
+	if _, err := Import(b.cfg().BackupDir, f, 100); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("over the limit: %v", err)
+	}
+	f.Close()
+	if _, err := Import(b.cfg().BackupDir, strings.NewReader("not a backup"), 1<<20); !errors.Is(err, ErrNotBackup) {
+		t.Errorf("not a backup: %v", err)
+	}
+	entries, _ := os.ReadDir(b.cfg().BackupDir)
+	if len(entries) != 1 {
+		t.Errorf("the folder holds %d files", len(entries))
+	}
+}
+
+func TestLeavingOutAGroupOnlyWorksForOptionalOnes(t *testing.T) {
+	ctx := context.Background()
+	a := newInstall(t, "sqlite")
+	Register(Item{Name: "recordings_test", Group: "recordings", Dir: true, Optional: true,
+		Path: func(cfg *config.Config) string { return filepath.Join(cfg.DataDir, "recordings") }})
+	t.Cleanup(func() { unregister("recordings_test") })
+	writeFile(t, filepath.Join(a.dir, "data/recordings/call-1.wav"), strings.Repeat("x", 5000))
+
+	if _, err := Create(ctx, a.env, CreateOptions{LeaveOut: []string{ContentDatabase}}); !errors.Is(err, ErrLeaveOut) {
+		t.Errorf("leave out the database: %v", err)
+	}
+	with, err := Create(ctx, a.env, CreateOptions{})
+	if err != nil || !with.Manifest.Has("recordings") {
+		t.Fatalf("with recordings: %v %v", with.Manifest.Contents, err)
+	}
+	without, err := Create(ctx, a.env, CreateOptions{LeaveOut: []string{"recordings"}})
+	if err != nil || without.Manifest.Has("recordings") {
+		t.Fatalf("without recordings: %v %v", without.Manifest.Contents, err)
+	}
+	if without.Manifest.FilesBytes >= with.Manifest.FilesBytes {
+		t.Errorf("leaving the recordings out saved nothing: %d and %d", without.Manifest.FilesBytes, with.Manifest.FilesBytes)
+	}
+	var sizes = map[string]GroupSize{}
+	for _, g := range Sizes(a.cfg()) {
+		sizes[g.Group] = g
+	}
+	if g := sizes["recordings"]; !g.Optional || g.SizeBytes != 5000 {
+		t.Errorf("recordings size %+v", g)
+	}
+}

@@ -64,6 +64,7 @@ var steps = []step{
 	{"calls", "some calls in the call journal", seedCalls},
 	{"office-hours", "office hours of the company and the support hotline, with Berlin's public holidays", seedOfficeHours},
 	{"ivr", "IVR menus 800, 801 and 802, the main number to the main menu, the sales line by office hours", seedIVR},
+	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 }
 
 // seeder is what the steps share.
@@ -75,6 +76,9 @@ type seeder struct {
 	password, hash string
 	// departments by name, as the departments step made them.
 	departments map[string]int64
+	// offsite is the folder of the seeded backup target, next to the
+	// secrets folder.
+	offsite string
 	// calling is the store of core calling; extensions by number and
 	// schedules by a short name, as the office hours step made them.
 	schedules map[string]int64
@@ -119,7 +123,8 @@ func seed(ctx context.Context, db *store.DB, serverSecret, secrets string, out i
 	if err != nil {
 		return err
 	}
-	s := &seeder{secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{}, calling: calls}
+	s := &seeder{secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{}, calling: calls,
+		offsite: filepath.Join(filepath.Dir(filepath.Clean(secrets)), "offsite")}
 	for _, st := range steps {
 		var said string
 		err := db.InTx(ctx, func(tx *store.Tx) error {

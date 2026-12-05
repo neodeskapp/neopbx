@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/users/{id}/panel-access",
+ "id": "GET /api/backup-targets/{id}",
  "request": {
-  "method": "HEAD",
-  "path": "/api/users/999999999/panel-access"
+  "method": "GET",
+  "path": "/api/backup-targets/999999999"
  },
  "answers": [
   {
@@ -27,13 +27,20 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -53,13 +60,16 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission backup.view.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
@@ -81,7 +91,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "backup_target_not_found",
+     "error": "There is no such backup target.",
+     "success": false
+    }
    }
   }
  ]

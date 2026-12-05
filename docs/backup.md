@@ -1,0 +1,216 @@
+# Backup and restore
+
+A NeoPBX backup is one file that holds everything needed to bring a server back: the database, the
+keys of the data folder, the settings file and Asterisk's `custom/` folder. Backups are made in the
+console (Settings › Backups), by a schedule, through the API and the command line, and on the
+server itself. A restore puts the whole install back, on the same server or on a new one.
+
+## What a backup holds
+
+| Group | What | When |
+|---|---|---|
+| `database` | SQLite: a copy made with `VACUUM INTO`, consistent while the server writes. PostgreSQL: `pg_dump` of the server's schema, plain SQL without owners and grants. | Always |
+| `asterisk_custom` | `NEOPBX_ASTERISK_CONFIG_DIR/custom/`, the files people add to Asterisk's configuration | Always, when Asterisk is on |
+| `prompts` | `NEOPBX_MEDIA_DIR/custom/`, the recordings admins uploaded for prompt sets; the sound packs come back from the packs at the next start | Always |
+| `keys` | The server secret (`DATA_DIR/secret`, or `NEOPBX_SECRET`), the ARI password, the certificates in `DATA_DIR/certs` | Only with a passphrase |
+| `settings_file` | The env file `NEOPBX_ENV_FILE` names; in the Docker install `.env`, handed in by `neopbx-docker.sh backup` | Only with a passphrase |
+| later groups | Folders that features register (`backup.Register`): recordings, voicemail. Groups marked optional can be left out. | As registered |
+
+The server secret seals the second factors and the stored passwords in the database (SMTP,
+directory, identity providers, backup targets). A backup without the keys therefore restores on the
+same server, or on another server only together with the old server's secret.
+
+### The file
+
+A backup is a tar file that `tar -tf` lists:
+
+```
+manifest.json         version, time, contents, sizes, the payload's SHA-256; never encrypted
+payload.tar.gz        the contents, or payload.tar.gz.age: encrypted with age (scrypt)
+```
+
+The payload ends with `files.json`, every file's size and SHA-256, which the restore checks. The
+file is named after its id, `neopbx-YYYYMMDD-HHMMSS-<kind>-<6 hex>.tar`; the kinds are `manual`,
+`scheduled` and `safety` (made by a restore of the install it replaces). Backups live in
+`NEOPBX_BACKUP_DIR` (default `DATA_DIR/backups`).
+
+A passphrase has at least 12 characters. Nobody can open an encrypted backup without it: keep it
+apart from the backup.
+
+## Restore
+
+A restore never leaves a half-restored install. It runs in three steps:
+
+1. **Check.** The manifest is read, the version compared, the payload's checksum checked, the
+   payload decrypted and unpacked into `DATA_DIR/restore/staged`, every file's checksum and the
+   SQLite database's integrity checked. Nothing of the install changes.
+2. **Prepare.** Each part is copied next to its place on disk (`<path>.neopbx-restore`) and the plan
+   is written to `DATA_DIR/restore/plan.json`.
+3. **Swap.** With no server running, each part is swapped in with two renames (the old one becomes
+   `<path>.neopbx-before-restore`), and PostgreSQL in one `psql --single-transaction`: the current
+   schema is renamed aside, the dump loaded, the schema renamed into place and marked with the
+   restore's id. The plan records each step. A failure rolls the renames back. After a crash the
+   next start rolls back, or finishes when the PostgreSQL transaction committed.
+
+The server swaps a prepared restore in at its start, before it opens the database. Then it brings
+the database to this release (a backup of an older release is migrated), ends every session, writes
+`backup.restored` into the audit log, writes Asterisk's configuration again and asks Asterisk to
+reload all of it, `custom/` included.
+
+The rules:
+
+- A backup of a newer NeoPBX (product version or database schema) is refused. Update first.
+- The database kind must match: a SQLite backup restores into SQLite, a PostgreSQL backup into
+  PostgreSQL.
+- A server that has accounts gets a safety backup first, made with the restore's passphrase, so it
+  holds the keys the restore replaces.
+- Every session ends. The accounts, passwords and second factors are the backup's; API tokens stay
+  as the backup has them.
+- The ARI password is restored only into an install that has none: it binds the server to the
+  Asterisk next to it.
+- The settings file is never swapped in, since it holds this machine's addresses and paths. It is
+  put into `DATA_DIR/restored-settings.env` to compare with.
+- A backup without keys from another server needs that server's secret (the content of its
+  `DATA_DIR/secret`). With `NEOPBX_SECRET` set to another secret the restore is refused.
+
+## In the console
+
+Settings › Backups (permission `backup.view`; changes need `backup.run`, which only system roles
+hold; downloading a backup with keys, uploading and restoring need `backup.restore`, which only the
+owner holds by default, because a backup with keys holds the server secret and a restore replaces
+every account, the owner's too):
+
+- **Backups**: the list, what runs now, the last restore. Back up now opens a sheet with a name, the
+  passphrase, the optional groups and the targets to copy to. A row's menu downloads, restores or
+  deletes. Upload backup takes a file made elsewhere. Download, upload and restore ask for the
+  password again (step-up).
+- **Schedule**: on or off, hourly, daily or weekly at a time in the server's time zone, how many
+  scheduled backups and for how many days they are kept, the passphrase (write-only), the targets.
+- **Targets**: a folder on the server (a mounted network drive), an SFTP server or S3-compatible
+  storage.
+
+A restore from the console checks the backup, makes the safety backup, prepares the swap and
+restarts the server (exit status 3, which Docker and systemd answer with a start). Everyone signs in
+again.
+
+## Schedule and retention
+
+The schedule runs in the server: at the set time it makes a `scheduled` backup with the saved
+passphrase, copies it to its targets, then removes the scheduled backups the rules no longer keep,
+here and on each target: all but the newest `keep_count` (0: any number), and those older than
+`keep_days` (0: any age). At least one of the two is set. Backups made by hand and safety backups
+are never removed by the schedule. A run that falls into a time the server was down is skipped, not
+made up.
+
+A failed backup, a skipped run (another backup or restore ran) and a copy that did not reach a
+target write `backup.failed` or `backup.upload_failed` into the audit log, an ERROR line into the
+server's log, the event `backup_failed` on the event bus, and a mail to every active owner and
+system admin with a mail address, when the server sends mail (Settings › Mail).
+
+## Targets
+
+| Kind | Settings | Notes |
+|---|---|---|
+| `folder` | `path` | An absolute path the server may write to. Not the backup folder itself. |
+| `sftp` | `host`, `port`, `user`, `password` or `private_key`, `folder`, `host_key` | The host key must be trusted: Test shows the key the server presents with its SHA256 fingerprint, and Trust saves it. |
+| `s3` | `endpoint`, `region`, `bucket`, `prefix`, `path_style`, `access_key_id`, `secret_access_key` | AWS Signature Version 4 with the payload's SHA-256. One upload is one PUT, so a backup on S3 is at most 5 GB. |
+
+Secrets are sealed with the server secret and never answered. A change that leaves a secret empty
+keeps the stored one only while it would go to the same place: for SFTP the same host, port and
+user, for S3 the same endpoint and access key; otherwise the secret has to be given again. The SFTP and S3 targets connect only
+to public addresses, and to private ones inside the target's `allowed_networks`; cloud metadata
+addresses are always refused (package `ssrfguard`). An S3 endpoint over plain `http` is taken only
+with allowed networks. A copy goes to a temporary name first (folder, SFTP) and appears under its
+own name once it is complete.
+
+## On the server
+
+```sh
+neopbx-server backup --passphrase-file /root/neopbx-passphrase --name "Before the update"
+neopbx-server backup list
+neopbx-server restore /var/lib/neopbx/backups/neopbx-20261205-023000-scheduled-1a2b3c.tar --passphrase-file /root/neopbx-passphrase --yes
+```
+
+`backup` runs while the server runs. `restore` refuses while the server runs, since it swaps the
+data folder; stop the server first, or add `--at-next-start`, which checks and prepares the restore
+and leaves the swap to the server's next start. A server that has accounts needs `--yes`. A backup
+without keys made on another server needs `--secret-file` with that server's `secret`.
+`--passphrase-file -` reads the passphrase from standard input.
+
+The server holds a lock on `DATA_DIR/.lock` while it runs; `restore` takes it, so the two never
+touch the data folder at once.
+
+### Docker
+
+```sh
+sudo bash /opt/neopbx/neopbx-docker.sh backup --passphrase-file /root/neopbx-passphrase
+sudo bash /opt/neopbx/neopbx-docker.sh restore /root/neopbx-20261205-023000-manual-1a2b3c.tar --passphrase-file /root/neopbx-passphrase
+```
+
+`backup` hands `.env` to the running server for the backup, which keeps it only with a passphrase.
+Backups made in the console of a Docker install hold no settings file, since the server cannot read
+`.env`. `restore` stops the server (Asterisk keeps running with the failsafe), restores with a
+one-off container of the server's image and starts the server again.
+
+### PostgreSQL
+
+A PostgreSQL database is backed up with `pg_dump` and restored with `psql`, whose major version
+must be at least the database server's; the server checks and says what to install. The server's
+image has `postgresql18-client`. A native install takes the PostgreSQL client package, and
+`NEOPBX_POSTGRES_BIN_DIR` names its folder when it is not on `PATH`
+(`/usr/lib/postgresql/18/bin`). The address in `NEOPBX_DATABASE_URL` goes to the tools without its
+password, which they get in `PGPASSWORD`.
+
+A backup file can come from anywhere, so the restore runs its dump in psql's restricted mode
+(`\restrict`), in which psql refuses every backslash command (`\!` would run a shell). That needs
+psql 18, or 17.6, 16.10, 15.14, 14.19, 13.22 or a later point release of these; an older psql is
+refused with that sentence.
+
+## API and command line
+
+| Route | Command | Permission |
+|---|---|---|
+| `GET /api/backups` | `neopbx backups list` | backup.view |
+| `POST /api/backups` | `neopbx backups create` | backup.run |
+| `GET /api/backups/status` | `neopbx backups status` | backup.view |
+| `GET /api/backups/{id}` | `neopbx backups get` | backup.view |
+| `DELETE /api/backups/{id}` | `neopbx backups delete` | backup.run |
+| `GET /api/backups/{id}/download` | `neopbx backups download -o FILE` | backup.run, and backup.restore for a backup with keys; step-up |
+| `POST /api/backups/upload` | (the raw file; `curl --data-binary`) | backup.restore, step-up |
+| `POST /api/backups/{id}/restore` | `neopbx backups restore` | backup.restore, step-up |
+| `GET`, `PUT /api/backups/schedule` | `neopbx backups schedule`, `schedule-set` | backup.view, backup.run |
+| `/api/backup-targets`, `/{id}`, `/{id}/test` | `neopbx backups target-list`, `target-add`, ... | backup.view, backup.run |
+
+Making a backup and restoring run in the background: the answer is the operation (202), and `GET
+/api/backups/status` says what runs and how the last one ended. One backup or restore runs at a
+time. The step-up applies to browser sessions; an API token with the permission needs none (decision
+P26). Every change writes an audit entry (`backup.*`).
+
+## Settings
+
+| Variable | Default | What it does |
+|---|---|---|
+| `NEOPBX_BACKUP_DIR` | `DATA_DIR/backups` | The folder of the server's backups |
+| `NEOPBX_POSTGRES_BIN_DIR` | (PATH) | The folder with `pg_dump` and `psql` |
+| `NEOPBX_BACKUP_UPLOAD_MAX_BYTES` | 20 GiB | The largest upload the console takes |
+
+## Tests
+
+```sh
+cd neopbx-server
+go test ./backup/... ./cmd/devseed/
+go test -run 'Backup|LocalCommands' .
+NEOPBX_TEST_POSTGRES_DSN=postgres://... NEOPBX_TEST_POSTGRES_BIN_DIR=/path/to/pg/bin go test ./backup/ .
+```
+
+The PostgreSQL tests need `pg_dump` and `psql` of the server's version in
+`NEOPBX_TEST_POSTGRES_BIN_DIR`; CI makes wrappers that run them from the `postgres:17-alpine`
+image. `install/test/e2e.sh` makes a backup of one install and restores it on a fresh one.
+
+## Not there yet
+
+- Restoring a backup that is only on a target: download it from there and upload it.
+- Restoring a SQLite backup into PostgreSQL or the other way round.
+- FTP and SMB targets; S3 uploads over 5 GB (multipart).
+- Restic: the targets give off-site copies; restic's own repository format is not carried over
+  from NeoDesk.
