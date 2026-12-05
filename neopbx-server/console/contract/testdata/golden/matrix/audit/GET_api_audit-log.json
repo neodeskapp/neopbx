@@ -182,6 +182,25 @@
         "via": "session"
        },
        {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_manager",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 14,
+         "rows": 14
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
+        "via": "session"
+       },
+       {
         "action": "auth.provider_sign_in_failed",
         "actor_id": null,
         "actor_name": "",
@@ -251,6 +270,25 @@
         "via": "session"
        },
        {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_group_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 6,
+         "rows": 6
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
+        "via": "session"
+       },
+       {
         "action": "auth.provider_sign_in_failed",
         "actor_id": null,
         "actor_name": "",
@@ -320,6 +358,25 @@
         "via": "session"
        },
        {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_receptionist",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 25,
+         "rows": 25
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
+        "via": "session"
+       },
+       {
         "action": "auth.provider_sign_in_failed",
         "actor_id": null,
         "actor_name": "",
@@ -386,6 +443,25 @@
         "ip": "<client-ip>",
         "target_id": "",
         "target_type": "account",
+        "via": "session"
+       },
+       {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_user",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 7,
+         "rows": 7
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
         "via": "session"
        },
        {
@@ -479,6 +555,23 @@
         "target_id": "",
         "target_type": "certificate",
         "via": "system"
+       },
+       {
+        "action": "devseed.call_log_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "calls": 45
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "call",
+        "via": "local"
        },
        {
         "action": "devseed.calls_seeded",
@@ -685,7 +778,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 32
+      "total": 37
      },
      "success": true
     }
@@ -827,6 +920,25 @@
         "via": "session"
        },
        {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 49,
+         "rows": 49
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
+        "via": "session"
+       },
+       {
         "action": "auth.provider_sign_in_failed",
         "actor_id": null,
         "actor_name": "",
@@ -896,6 +1008,25 @@
         "via": "session"
        },
        {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_manager",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 14,
+         "rows": 14
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
+        "via": "session"
+       },
+       {
         "action": "auth.provider_sign_in_failed",
         "actor_id": null,
         "actor_name": "",
@@ -965,6 +1096,25 @@
         "via": "session"
        },
        {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_group_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 6,
+         "rows": 6
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
+        "via": "session"
+       },
+       {
         "action": "auth.provider_sign_in_failed",
         "actor_id": null,
         "actor_name": "",
@@ -1034,6 +1184,25 @@
         "via": "session"
        },
        {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_receptionist",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 25,
+         "rows": 25
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
+        "via": "session"
+       },
+       {
         "action": "auth.provider_sign_in_failed",
         "actor_id": null,
         "actor_name": "",
@@ -1100,6 +1269,25 @@
         "ip": "<client-ip>",
         "target_id": "",
         "target_type": "account",
+        "via": "session"
+       },
+       {
+        "action": "call.exported",
+        "actor_id": "<id>",
+        "actor_name": "e2e_user",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "filters": {},
+         "matching": 7,
+         "rows": 7
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "call",
         "via": "session"
        },
        {
@@ -1193,6 +1381,23 @@
         "target_id": "",
         "target_type": "certificate",
         "via": "system"
+       },
+       {
+        "action": "devseed.call_log_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "calls": 45
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "call",
+        "via": "local"
        },
        {
         "action": "devseed.calls_seeded",
@@ -1399,7 +1604,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 39
+      "total": 45
      },
      "success": true
     }

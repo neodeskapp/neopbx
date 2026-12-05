@@ -34,6 +34,8 @@ var matrixVolatile = map[string][]string{
 	"GET /api/console/strings/{lang}": {"$"},
 	// The metrics change with every request; cases/system/metrics reads them
 	"GET /metrics": {"$"},
+	// The CSV holds the seed's times, which move with the day of the seed
+	"GET /api/calls/export": {"$"},
 	// The seed points the provider and the directory at the fake ones of
 	// the test stack, on ports that change from run to run
 	"GET /api/settings/oidc/providers": {"data.items[*].issuer_url"},
@@ -49,4 +51,7 @@ var certificateVolatile = []string{"data.active", "data.sources"}
 
 // matrixVolatileHeaders are headers of a matrix route that only have to
 // be present.
-var matrixVolatileHeaders = map[string][]string{}
+var matrixVolatileHeaders = map[string][]string{
+	// The export's file name holds the day it was made
+	"GET /api/calls/export": {"Content-Disposition"},
+}

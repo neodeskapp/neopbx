@@ -16,7 +16,7 @@ import (
 // The call log's sample week: calls of every kind on the five days
 // before the seed, each with its legs and segments, so the call log, its
 // filters, the detail's timeline and the export have something to show.
-// Outside numbers come from +49 30 23125 900 to 999 (decision P24); the
+// Outside numbers come from +49 30 23125 000 to 999 (decision P24); the
 // emergency call is a record only, nothing was dialled.
 
 // people are the extensions the sample calls use, with their names.

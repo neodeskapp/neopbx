@@ -16657,6 +16657,8 @@
         "required": [
           "asterisk",
           "calls_now",
+          "devices_registered",
+          "devices_on",
           "devices",
           "trunks"
         ],
@@ -16674,16 +16676,27 @@
             "type": "integer",
             "description": "The calls up now the person may see."
           },
+          "devices_registered": {
+            "type": "integer",
+            "description": "Devices that are on and registered, of those the person may see."
+          },
+          "devices_on": {
+            "type": "integer",
+            "description": "Devices that are on, of those the person may see."
+          },
           "devices": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/OverviewDevices"
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OverviewDevice"
+                }
               },
               {
                 "type": "null"
               }
             ],
-            "description": "null when the person may see no device."
+            "description": "Every device the person may see, at most 500; null when the person may see no device."
           },
           "trunks": {
             "oneOf": [
@@ -16738,31 +16751,6 @@
           },
           "registered": {
             "type": "boolean"
-          }
-        }
-      },
-      "OverviewDevices": {
-        "type": "object",
-        "required": [
-          "registered",
-          "total",
-          "items"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "registered": {
-            "type": "integer",
-            "description": "Devices that are on and registered."
-          },
-          "total": {
-            "type": "integer",
-            "description": "Devices that are on."
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OverviewDevice"
-            }
           }
         }
       },

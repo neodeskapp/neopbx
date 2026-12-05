@@ -52,14 +52,6 @@ type device struct {
 	Registered    bool   `json:"registered"`
 }
 
-type devices struct {
-	// Registered and Total count the devices that are on; Items lists
-	// every device, at most MaxDevices of them.
-	Registered int      `json:"registered"`
-	Total      int      `json:"total"`
-	Items      []device `json:"items"`
-}
-
 type trunk struct {
 	ID           string `json:"id"`
 	Name         string `json:"name"`
@@ -73,8 +65,13 @@ type answer struct {
 	Asterisk string `json:"asterisk"`
 	// CallsNow counts the calls up now that the person may see.
 	CallsNow int `json:"calls_now"`
-	// Devices is null when the person may see no device.
-	Devices *devices `json:"devices"`
+	// DevicesRegistered and DevicesOn count the devices that are on and
+	// registered, and those that are on.
+	DevicesRegistered int `json:"devices_registered"`
+	DevicesOn         int `json:"devices_on"`
+	// Devices lists every device, at most MaxDevices; null when the
+	// person may see no device.
+	Devices *[]device `json:"devices"`
 	// Trunks is null without trunk.view.
 	Trunks *[]trunk `json:"trunks"`
 }
@@ -139,7 +136,7 @@ func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
 			list = append(mine, list...)
 		}
 		exts := map[int64]calling.Extension{}
-		ds := &devices{Items: []device{}}
+		ds := []device{}
 		for _, d := range list {
 			x, ok := exts[d.ExtensionID]
 			if !ok {
@@ -149,15 +146,15 @@ func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
 			}
 			reg := registered[engine.EndpointPrefix+idText(d.ID)]
 			if d.Enabled {
-				ds.Total++
+				out.DevicesOn++
 				if reg {
-					ds.Registered++
+					out.DevicesRegistered++
 				}
 			}
-			ds.Items = append(ds.Items, device{ID: idText(d.ID), Name: d.Name, Kind: d.Kind, Enabled: d.Enabled,
+			ds = append(ds, device{ID: idText(d.ID), Name: d.Name, Kind: d.Kind, Enabled: d.Enabled,
 				ExtensionID: idText(d.ExtensionID), Extension: x.Number, ExtensionName: x.Name, Registered: reg && d.Enabled})
 		}
-		out.Devices = ds
+		out.Devices = &ds
 	}
 
 	if g.Has("trunk.view") {

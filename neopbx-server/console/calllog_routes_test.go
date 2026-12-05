@@ -167,9 +167,8 @@ func TestTheOverviewFollowsThePermissionsOfEachPart(t *testing.T) {
 		if ov["asterisk"] != "off" || ov["calls_now"] != float64(0) {
 			t.Errorf("owner: %v", ov)
 		}
-		devs := ov["devices"].(map[string]any)
-		if devs["total"] != float64(2) || devs["registered"] != float64(0) {
-			t.Errorf("owner's devices: %v", devs)
+		if ov["devices_on"] != float64(2) || ov["devices_registered"] != float64(0) || len(ov["devices"].([]any)) != 2 {
+			t.Errorf("owner's devices: %v", ov)
 		}
 		trunks := ov["trunks"].([]any)
 		if len(trunks) != 1 || trunks[0].(map[string]any)["state"] != "unknown" {
@@ -178,7 +177,7 @@ func TestTheOverviewFollowsThePermissionsOfEachPart(t *testing.T) {
 
 		// The manager: Sales' devices, the trunks Sales may use (none here).
 		mov := w.mira.do("GET", "/api/overview", nil).want(t, 200, "manager").data()
-		if items := mov["devices"].(map[string]any)["items"].([]any); len(items) != 1 || items[0].(map[string]any)["name"] != "Desk phone" {
+		if items := mov["devices"].([]any); len(items) != 1 || items[0].(map[string]any)["name"] != "Desk phone" {
 			t.Errorf("manager's devices: %v", items)
 		}
 
@@ -192,7 +191,7 @@ func TestTheOverviewFollowsThePermissionsOfEachPart(t *testing.T) {
 		if bov["trunks"] != nil {
 			t.Errorf("the user sees trunks: %v", bov["trunks"])
 		}
-		if items := bov["devices"].(map[string]any)["items"].([]any); len(items) != 1 || items[0].(map[string]any)["name"] != "Ben's app" {
+		if items := bov["devices"].([]any); len(items) != 1 || items[0].(map[string]any)["name"] != "Ben's app" {
 			t.Errorf("the user's devices: %v", items)
 		}
 		// Without an extension and device.view: no devices at all.
