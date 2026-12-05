@@ -30,7 +30,8 @@ type step struct {
 //	no-store           /api answers are not cached unless the route says so
 //	CSRF gate          writes need the token, unless a bearer token signs them
 //	JSON bodies        writes to /api with a body must be JSON, but the
-//	                   file of a route that takes uploads (kit.TakesUpload)
+//	                   file of a route that takes uploads (kit.TakesUpload,
+//	                   kit.Upload for multipart/form-data)
 //	bodies             a JSON body is read once, up to its limit, when a
 //	                   route takes the request; never before the limits
 //	routes             the route table

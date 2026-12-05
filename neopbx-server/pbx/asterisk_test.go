@@ -119,7 +119,8 @@ func TestRealAsterisk(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	env := map[string]string{"NEOPBX_DATA_DIR": data, "NEOPBX_ASTERISK_CONFIG_DIR": etc, "NEOPBX_ASTERISK_CONTROL": ctl}
+	// The container network has no IPv6.
+	env := map[string]string{"NEOPBX_DATA_DIR": data, "NEOPBX_ASTERISK_CONFIG_DIR": etc, "NEOPBX_ASTERISK_CONTROL": ctl, "NEOPBX_SIP_IPV6": "off"}
 	var mu sync.Mutex
 	saved := map[string]string{}
 	save := func(key, value string) {

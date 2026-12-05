@@ -4450,6 +4450,3660 @@
           "examples": []
         }
       ]
+    },
+    {
+      "name": "phones",
+      "summary": "Desk phones: provisioning, keys, resync and reboot, the fetch log, models and vendors.",
+      "commands": [
+        {
+          "name": "phones config",
+          "action": "config",
+          "summary": "Show the files the phone gets next, with its passwords replaced.",
+          "usage": "neopbx phones config \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/phones/{id}/config",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx phones config 7 --json"
+          ]
+        },
+        {
+          "name": "phones create",
+          "action": "create",
+          "summary": "Add a desk phone: its MAC address, its model and the device it uses.",
+          "description": "The server makes the phone's admin password and opens its provisioning window. neopbx phones provisioning shows the URL to give the phone.",
+          "usage": "neopbx phones create --mac MAC --model MODEL [flags]",
+          "method": "POST",
+          "path": "/api/phones",
+          "args": [],
+          "flags": [
+            {
+              "name": "mac",
+              "in": "body",
+              "type": "string",
+              "help": "the phone's MAC address, 12 hex digits with or without separators",
+              "required": true
+            },
+            {
+              "name": "model",
+              "in": "body",
+              "type": "string",
+              "help": "a model id from neopbx phones models, such as yealink-t54w",
+              "required": true
+            },
+            {
+              "name": "device-id",
+              "in": "body",
+              "type": "string",
+              "help": "the device whose SIP identity the phone uses",
+              "field": "device_id"
+            },
+            {
+              "name": "keys",
+              "in": "body",
+              "type": "json",
+              "help": "the programmable keys as a JSON list of {index, kind, value, label, line}"
+            },
+            {
+              "name": "settings",
+              "in": "body",
+              "type": "json",
+              "help": "the phone's own settings as a JSON object (language, time_zone, codecs, firmware, syslog, ...)"
+            }
+          ],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx phones create --mac 00:15:65:aa:bb:01 --model yealink-t54w --device-id 17",
+            "neopbx phones create --mac 000413aabb01 --model snom-d385 --device-id 18 --keys '[{\"index\":3,\"kind\":\"blf\",\"value\":\"202\"}]'"
+          ]
+        },
+        {
+          "name": "phones delete",
+          "action": "delete",
+          "summary": "Remove a desk phone; its URL stops working at once.",
+          "usage": "neopbx phones delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/phones/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "phones discovered",
+          "action": "discovered",
+          "summary": "List the phones that asked for their address over SIP PnP.",
+          "description": "Only for a system role. A phone NeoPBX has shows its id; add the others with neopbx phones create.",
+          "usage": "neopbx phones discovered [flags]",
+          "method": "GET",
+          "path": "/api/provisioning/discovered",
+          "args": [],
+          "flags": [],
+          "permission": "device.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "phones fetch-log",
+          "action": "fetch-log",
+          "summary": "Show the fetch log of every phone, newest first.",
+          "usage": "neopbx phones fetch-log [flags]",
+          "method": "GET",
+          "path": "/api/provisioning/fetches",
+          "args": [],
+          "flags": [
+            {
+              "name": "since",
+              "in": "query",
+              "type": "string",
+              "help": "only lines from this time on, RFC 3339"
+            }
+          ],
+          "permission": "device.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "phones fetches",
+          "action": "fetches",
+          "summary": "Show the fetch log of one phone, newest first.",
+          "usage": "neopbx phones fetches \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/phones/{id}/fetches",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "phones get",
+          "action": "get",
+          "summary": "Show one desk phone.",
+          "usage": "neopbx phones get \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/phones/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "phones list",
+          "action": "list",
+          "summary": "List the desk phones.",
+          "usage": "neopbx phones list [flags]",
+          "method": "GET",
+          "path": "/api/phones",
+          "args": [],
+          "flags": [
+            {
+              "name": "vendor",
+              "in": "query",
+              "type": "string",
+              "help": "only this vendor's phones"
+            },
+            {
+              "name": "model",
+              "in": "query",
+              "type": "string",
+              "help": "only this model"
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only MAC addresses that hold this"
+            }
+          ],
+          "permission": "device.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx phones list",
+            "neopbx phones list --vendor snom --all --value mac"
+          ]
+        },
+        {
+          "name": "phones model",
+          "action": "model",
+          "summary": "Show one phone model with what it can do.",
+          "usage": "neopbx phones model \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/provisioning/models/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the model's id, such as yealink-t54w"
+            }
+          ],
+          "flags": [],
+          "permission": "device.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "phones models",
+          "action": "models",
+          "summary": "List the phone models with what they can do.",
+          "usage": "neopbx phones models [flags]",
+          "method": "GET",
+          "path": "/api/provisioning/models",
+          "args": [],
+          "flags": [
+            {
+              "name": "vendor",
+              "in": "query",
+              "type": "string",
+              "help": "only this vendor's models"
+            }
+          ],
+          "permission": "device.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx phones models --vendor yealink"
+          ]
+        },
+        {
+          "name": "phones open-window",
+          "action": "open-window",
+          "summary": "Open the phone's provisioning window, so it gets its files from a new address.",
+          "usage": "neopbx phones open-window \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/phones/{id}/provisioning/window",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "phones provisioning",
+          "action": "provisioning",
+          "summary": "Show how the phone finds its files: its URL, the DHCP option 66 address and its admin login.",
+          "description": "The URL opens the phone's files and the answer holds the phone's passwords. Reading it is written to the audit log.",
+          "usage": "neopbx phones provisioning \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/phones/{id}/provisioning",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx phones provisioning 7 --value url"
+          ]
+        },
+        {
+          "name": "phones qr",
+          "action": "qr",
+          "summary": "Write the phone's URL as a QR code in SVG.",
+          "usage": "neopbx phones qr \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/phones/{id}/provisioning/qr",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx phones qr 7 -o phone-7.svg"
+          ]
+        },
+        {
+          "name": "phones reboot",
+          "action": "reboot",
+          "summary": "Reboot the phone through a SIP NOTIFY; a call on it ends.",
+          "usage": "neopbx phones reboot \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/phones/{id}/reboot",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "phones redirect",
+          "action": "redirect",
+          "summary": "Point the phone here through its vendor's redirect service.",
+          "description": "Needs the service's account in the provisioning settings. Yealink RPS works; Snom SRAPS waits for its client.",
+          "usage": "neopbx phones redirect \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/phones/{id}/redirect",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "phones resync",
+          "action": "resync",
+          "summary": "Make the phone fetch its files now, through a SIP NOTIFY.",
+          "usage": "neopbx phones resync \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/phones/{id}/resync",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "phones rotate-url",
+          "action": "rotate-url",
+          "summary": "Give the phone a new URL; the old one stops working at once.",
+          "usage": "neopbx phones rotate-url \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/phones/{id}/provisioning/rotate",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "phones settings",
+          "action": "settings",
+          "summary": "Show the provisioning settings.",
+          "usage": "neopbx phones settings [flags]",
+          "method": "GET",
+          "path": "/api/provisioning/settings",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "phones settings-set",
+          "action": "settings-set",
+          "summary": "Change the provisioning settings. Give only what changes.",
+          "description": "base_url is the server's address as phones reach it; phones get no URL until it is set.",
+          "usage": "neopbx phones settings-set [flags]",
+          "method": "PATCH",
+          "path": "/api/provisioning/settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "base-url",
+              "in": "body",
+              "type": "string",
+              "help": "the server's address as phones reach it, such as https://pbx.example.com",
+              "field": "base_url"
+            },
+            {
+              "name": "sip-host",
+              "in": "body",
+              "type": "string",
+              "help": "the name phones register to; empty takes the base URL's host",
+              "field": "sip_host"
+            },
+            {
+              "name": "transport",
+              "in": "body",
+              "type": "string",
+              "help": "the phones' SIP transport",
+              "enum": [
+                "udp",
+                "tcp",
+                "tls"
+              ]
+            },
+            {
+              "name": "srtp",
+              "in": "body",
+              "type": "string",
+              "help": "audio encryption, needs TLS",
+              "enum": [
+                "off",
+                "optional",
+                "required"
+              ]
+            },
+            {
+              "name": "tls-min-version",
+              "in": "body",
+              "type": "string",
+              "help": "the lowest TLS version",
+              "enum": [
+                "1.2",
+                "1.3"
+              ],
+              "field": "tls_min_version"
+            },
+            {
+              "name": "register-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "the registration's expiry",
+              "field": "register_seconds"
+            },
+            {
+              "name": "country",
+              "in": "body",
+              "type": "string",
+              "help": "the country of the call progress tones, such as DE"
+            },
+            {
+              "name": "codecs",
+              "in": "body",
+              "type": "list",
+              "help": "codecs in order: opus, g722, pcma, pcmu, g729"
+            },
+            {
+              "name": "first-contact",
+              "in": "body",
+              "type": "string",
+              "help": "who gets a phone's files after its window",
+              "enum": [
+                "window",
+                "open"
+              ],
+              "field": "first_contact"
+            },
+            {
+              "name": "window-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long a provisioning window stays open",
+              "field": "window_seconds"
+            },
+            {
+              "name": "client-certificates",
+              "in": "body",
+              "type": "string",
+              "help": "require a valid device certificate where the vendor's authority is known",
+              "enum": [
+                "verify",
+                "require"
+              ],
+              "field": "client_certificates"
+            },
+            {
+              "name": "resync-minutes",
+              "in": "body",
+              "type": "int",
+              "help": "make phones fetch their files at this interval, 0 for never",
+              "field": "resync_minutes"
+            },
+            {
+              "name": "pnp",
+              "in": "body",
+              "type": "bool",
+              "help": "answer SIP PnP, so starting phones find the MAC path"
+            },
+            {
+              "name": "pnp-interface",
+              "in": "body",
+              "type": "string",
+              "help": "the network interface for SIP PnP; empty for the system's choice",
+              "field": "pnp_interface"
+            },
+            {
+              "name": "yealink-rps",
+              "in": "body",
+              "type": "json",
+              "help": "the Yealink RPS account: {\"access_key_id\":...,\"access_key_secret\":...}",
+              "field": "yealink_rps"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": [
+            "neopbx phones settings-set --base-url https://pbx.example.com --transport tls --srtp optional"
+          ]
+        },
+        {
+          "name": "phones unredirect",
+          "action": "unredirect",
+          "summary": "Take the phone off its vendor's redirect service.",
+          "usage": "neopbx phones unredirect \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/phones/{id}/redirect",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "phones update",
+          "action": "update",
+          "summary": "Change a desk phone. Give only what changes.",
+          "description": "Moving the phone to another device gives it a new URL.",
+          "usage": "neopbx phones update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/phones/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "mac",
+              "in": "body",
+              "type": "string",
+              "help": "the phone's MAC address, 12 hex digits with or without separators"
+            },
+            {
+              "name": "model",
+              "in": "body",
+              "type": "string",
+              "help": "a model id from neopbx phones models, such as yealink-t54w"
+            },
+            {
+              "name": "device-id",
+              "in": "body",
+              "type": "string",
+              "help": "the device whose SIP identity the phone uses",
+              "field": "device_id"
+            },
+            {
+              "name": "keys",
+              "in": "body",
+              "type": "json",
+              "help": "the programmable keys as a JSON list of {index, kind, value, label, line}"
+            },
+            {
+              "name": "settings",
+              "in": "body",
+              "type": "json",
+              "help": "the phone's own settings as a JSON object (language, time_zone, codecs, firmware, syslog, ...)"
+            }
+          ],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx phones update 7 --model yealink-t46u"
+          ]
+        },
+        {
+          "name": "phones vendors",
+          "action": "vendors",
+          "summary": "List the phone vendors NeoPBX provisions.",
+          "usage": "neopbx phones vendors [flags]",
+          "method": "GET",
+          "path": "/api/provisioning/vendors",
+          "args": [],
+          "flags": [],
+          "permission": "device.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        }
+      ]
+    },
+    {
+      "name": "prompt-sets",
+      "summary": "Prompt sets: recordings admins upload that take the place of the sound packs' prompts.",
+      "commands": [
+        {
+          "name": "prompt-sets create",
+          "action": "create",
+          "summary": "Add a prompt set.",
+          "usage": "neopbx prompt-sets create --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/prompts/sets",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the set's name, unique in its department",
+              "required": true
+            },
+            {
+              "name": "department-id",
+              "in": "body",
+              "type": "string",
+              "help": "its department; default the default department",
+              "field": "department_id"
+            }
+          ],
+          "permission": "prompt.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompt-sets create --name \"Christmas\""
+          ]
+        },
+        {
+          "name": "prompt-sets delete",
+          "action": "delete",
+          "summary": "Delete a prompt set and its recordings.",
+          "description": "The default set stays.",
+          "usage": "neopbx prompt-sets delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/prompts/sets/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            }
+          ],
+          "flags": [],
+          "permission": "prompt.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx prompt-sets delete 2 --yes"
+          ]
+        },
+        {
+          "name": "prompt-sets list",
+          "action": "list",
+          "summary": "List the prompt sets, the default set first.",
+          "usage": "neopbx prompt-sets list [flags]",
+          "method": "GET",
+          "path": "/api/prompts/sets",
+          "args": [],
+          "flags": [],
+          "permission": "prompt.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompt-sets list"
+          ]
+        },
+        {
+          "name": "prompt-sets rename",
+          "action": "rename",
+          "summary": "Rename a prompt set.",
+          "usage": "neopbx prompt-sets rename \u003cid\u003e --name NAME [flags]",
+          "method": "PATCH",
+          "path": "/api/prompts/sets/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the new name",
+              "required": true
+            }
+          ],
+          "permission": "prompt.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompt-sets rename 2 --name \"Christmas 2026\""
+          ]
+        },
+        {
+          "name": "prompt-sets show",
+          "action": "show",
+          "summary": "Show one prompt set.",
+          "usage": "neopbx prompt-sets show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/prompts/sets/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            }
+          ],
+          "flags": [],
+          "permission": "prompt.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompt-sets show 1"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "prompts",
+      "summary": "What the phone system says: the prompt catalogue, the sound packs and the recordings of each prompt set.",
+      "commands": [
+        {
+          "name": "prompts groups",
+          "action": "groups",
+          "summary": "List the groups of the prompt catalogue.",
+          "usage": "neopbx prompts groups [flags]",
+          "method": "GET",
+          "path": "/api/prompts/groups",
+          "args": [],
+          "flags": [],
+          "permission": "prompt.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts groups"
+          ]
+        },
+        {
+          "name": "prompts languages",
+          "action": "languages",
+          "summary": "List the prompt languages with their sound packs.",
+          "description": "missing_sounds counts the sounds of the catalogue the language's pack lacks.",
+          "usage": "neopbx prompts languages [flags]",
+          "method": "GET",
+          "path": "/api/prompts/languages",
+          "args": [],
+          "flags": [],
+          "permission": "prompt.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts languages",
+            "neopbx prompts languages --json"
+          ]
+        },
+        {
+          "name": "prompts list",
+          "action": "list",
+          "summary": "List the prompts of a language with their texts and where each sound plays from.",
+          "description": "A sound plays from the set's recording (custom), the language's pack (pack), or is missing.",
+          "usage": "neopbx prompts list [flags]",
+          "method": "GET",
+          "path": "/api/prompts",
+          "args": [],
+          "flags": [
+            {
+              "name": "language",
+              "in": "query",
+              "type": "string",
+              "help": "the prompts' language (en, de); default the server's"
+            },
+            {
+              "name": "set-id",
+              "in": "query",
+              "type": "string",
+              "help": "a prompt set whose recordings win over the packs",
+              "field": "set_id"
+            },
+            {
+              "name": "group",
+              "in": "query",
+              "type": "string",
+              "help": "only this group, from neopbx prompts groups"
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only prompts whose key or text holds this"
+            },
+            {
+              "name": "source",
+              "in": "query",
+              "type": "string",
+              "help": "only prompts with a sound from this source",
+              "enum": [
+                "custom",
+                "pack",
+                "missing"
+              ]
+            }
+          ],
+          "permission": "prompt.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts list --language de --group queue",
+            "neopbx prompts list --set-id 1 --source custom --all"
+          ]
+        },
+        {
+          "name": "prompts listen",
+          "action": "listen",
+          "summary": "Save a sound as a WAV file to listen to.",
+          "description": "The set's recording when it has one, else the pack's. Write it to a file with -o.",
+          "usage": "neopbx prompts listen \u003csound\u003e [flags]",
+          "method": "GET",
+          "path": "/api/prompts/sounds/{sound}/audio",
+          "args": [
+            {
+              "name": "sound",
+              "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+            }
+          ],
+          "flags": [
+            {
+              "name": "language",
+              "in": "query",
+              "type": "string",
+              "help": "the prompts' language (en, de); default the server's"
+            },
+            {
+              "name": "set-id",
+              "in": "query",
+              "type": "string",
+              "help": "a prompt set whose recordings win over the packs",
+              "field": "set_id"
+            }
+          ],
+          "permission": "prompt.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts listen queue.welcome --language de -o queue-welcome.wav"
+          ]
+        },
+        {
+          "name": "prompts original",
+          "action": "original",
+          "summary": "Download the file a recording was made from, as it was uploaded.",
+          "usage": "neopbx prompts original \u003cid\u003e \u003csound\u003e [flags]",
+          "method": "GET",
+          "path": "/api/prompts/sets/{id}/sounds/{sound}/original",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            },
+            {
+              "name": "sound",
+              "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+            }
+          ],
+          "flags": [
+            {
+              "name": "language",
+              "in": "query",
+              "type": "string",
+              "help": "the prompts' language (en, de); default the server's"
+            }
+          ],
+          "permission": "prompt.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts original 1 queue.welcome --language de -o original.wav"
+          ]
+        },
+        {
+          "name": "prompts packs",
+          "action": "packs",
+          "summary": "List the installed sound packs with their voices and licences.",
+          "usage": "neopbx prompts packs [flags]",
+          "method": "GET",
+          "path": "/api/prompts/packs",
+          "args": [],
+          "flags": [],
+          "permission": "prompt.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts packs"
+          ]
+        },
+        {
+          "name": "prompts revert",
+          "action": "revert",
+          "summary": "Remove a prompt set's recording of a sound, so the pack's plays again.",
+          "usage": "neopbx prompts revert \u003cid\u003e \u003csound\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/prompts/sets/{id}/sounds/{sound}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            },
+            {
+              "name": "sound",
+              "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+            }
+          ],
+          "flags": [
+            {
+              "name": "language",
+              "in": "query",
+              "type": "string",
+              "help": "the prompts' language (en, de); default the server's"
+            }
+          ],
+          "permission": "prompt.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx prompts revert 1 queue.welcome --language de --yes"
+          ]
+        },
+        {
+          "name": "prompts upload",
+          "action": "upload",
+          "summary": "Upload a WAV or MP3 recording of a sound into a prompt set.",
+          "description": "The server trims the silence at both ends, levels it to the prompts' loudness and keeps the original. It replaces an earlier recording of the sound.",
+          "usage": "neopbx prompts upload \u003cid\u003e \u003csound\u003e --file PATH [flags]",
+          "method": "PUT",
+          "path": "/api/prompts/sets/{id}/sounds/{sound}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            },
+            {
+              "name": "sound",
+              "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+            }
+          ],
+          "flags": [
+            {
+              "name": "language",
+              "in": "query",
+              "type": "string",
+              "help": "the prompts' language (en, de); default the server's"
+            }
+          ],
+          "permission": "prompt.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "upload": "file",
+          "examples": [
+            "neopbx prompts upload 1 queue.welcome --language de --file welcome.wav"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "extensions",
+      "summary": "Extensions: the internal numbers of people, with their departments and accounts.",
+      "commands": [
+        {
+          "name": "extensions create",
+          "action": "create",
+          "summary": "Add an extension.",
+          "usage": "neopbx extensions create --number NUMBER --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/extensions",
+          "args": [],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the internal number, 2 to 8 digits",
+              "required": true
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the name callers see",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default one when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "account",
+              "in": "body",
+              "type": "string",
+              "help": "the id of the account it belongs to; empty removes the link",
+              "field": "account_id"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "false keeps the extension but lets nobody call from it or to it"
+            },
+            {
+              "name": "outbound-caller-id",
+              "in": "body",
+              "type": "string",
+              "help": "the number (E.164) outside calls present",
+              "field": "outbound_caller_id"
+            },
+            {
+              "name": "emergency-caller-id",
+              "in": "body",
+              "type": "string",
+              "help": "the number (E.164) emergency calls carry",
+              "field": "emergency_caller_id"
+            },
+            {
+              "name": "outbound-calls",
+              "in": "body",
+              "type": "string",
+              "help": "which outside numbers it may call",
+              "enum": [
+                "all",
+                "national",
+                "internal"
+              ],
+              "field": "outbound_calls"
+            },
+            {
+              "name": "ring-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long its devices ring; 0 for the server's default",
+              "field": "ring_seconds"
+            }
+          ],
+          "permission": "extension.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx extensions create --number 210 --name Reception",
+            "neopbx extensions create --number 211 --name \"Anna Wolf\" --account 12"
+          ]
+        },
+        {
+          "name": "extensions create-many",
+          "action": "create-many",
+          "summary": "Add many extensions at once from a JSON list.",
+          "description": "All or nothing: when one item is refused, none is made and the error names the item.",
+          "usage": "neopbx extensions create-many --items JSON [flags]",
+          "method": "POST",
+          "path": "/api/extensions/bulk",
+          "args": [],
+          "flags": [
+            {
+              "name": "items",
+              "in": "body",
+              "type": "json",
+              "help": "the extensions as a JSON list of objects with number, name and the other fields",
+              "required": true
+            }
+          ],
+          "permission": "extension.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx extensions create-many --items '[{\"number\":\"301\",\"name\":\"Desk 1\"},{\"number\":\"302\",\"name\":\"Desk 2\"}]'"
+          ]
+        },
+        {
+          "name": "extensions delete",
+          "action": "delete",
+          "summary": "Delete an extension with its devices.",
+          "usage": "neopbx extensions delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/extensions/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list"
+            }
+          ],
+          "flags": [],
+          "permission": "extension.delete",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx extensions delete 5 --yes"
+          ]
+        },
+        {
+          "name": "extensions list",
+          "action": "list",
+          "summary": "List the extensions.",
+          "usage": "neopbx extensions list [flags]",
+          "method": "GET",
+          "path": "/api/extensions",
+          "args": [],
+          "flags": [
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only extensions whose number or name holds this",
+              "field": "q"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department's",
+              "field": "department_id"
+            }
+          ],
+          "permission": "extension.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx extensions list",
+            "neopbx extensions list --search 20 --value number"
+          ]
+        },
+        {
+          "name": "extensions show",
+          "action": "show",
+          "summary": "Show one extension.",
+          "usage": "neopbx extensions show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/extensions/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list"
+            }
+          ],
+          "flags": [],
+          "permission": "extension.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx extensions show 5"
+          ]
+        },
+        {
+          "name": "extensions update",
+          "action": "update",
+          "summary": "Change an extension. Give only what changes.",
+          "usage": "neopbx extensions update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/extensions/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the extension's id, from neopbx extensions list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the internal number, 2 to 8 digits"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the name callers see"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default one when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "account",
+              "in": "body",
+              "type": "string",
+              "help": "the id of the account it belongs to; empty removes the link",
+              "field": "account_id"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "false keeps the extension but lets nobody call from it or to it"
+            },
+            {
+              "name": "outbound-caller-id",
+              "in": "body",
+              "type": "string",
+              "help": "the number (E.164) outside calls present",
+              "field": "outbound_caller_id"
+            },
+            {
+              "name": "emergency-caller-id",
+              "in": "body",
+              "type": "string",
+              "help": "the number (E.164) emergency calls carry",
+              "field": "emergency_caller_id"
+            },
+            {
+              "name": "outbound-calls",
+              "in": "body",
+              "type": "string",
+              "help": "which outside numbers it may call",
+              "enum": [
+                "all",
+                "national",
+                "internal"
+              ],
+              "field": "outbound_calls"
+            },
+            {
+              "name": "ring-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long its devices ring; 0 for the server's default",
+              "field": "ring_seconds"
+            }
+          ],
+          "permission": "extension.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx extensions update 5 --outbound-calls national"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "devices",
+      "summary": "Devices of extensions: phones, web callers and apps, each with its own SIP login.",
+      "commands": [
+        {
+          "name": "devices create",
+          "action": "create",
+          "summary": "Add a device; its SIP password is shown this once.",
+          "usage": "neopbx devices create --extension EXTENSION --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/devices",
+          "args": [],
+          "flags": [
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension's id",
+              "required": true,
+              "field": "extension_id"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name for the device",
+              "required": true
+            },
+            {
+              "name": "kind",
+              "in": "body",
+              "type": "string",
+              "help": "what the device is",
+              "enum": [
+                "desk_phone",
+                "web",
+                "app",
+                "adapter",
+                "sip"
+              ]
+            },
+            {
+              "name": "transport",
+              "in": "body",
+              "type": "string",
+              "help": "how it connects; ws only for web and app devices",
+              "enum": [
+                "udp",
+                "tcp",
+                "tls",
+                "ws"
+              ]
+            },
+            {
+              "name": "emergency-caller-id",
+              "in": "body",
+              "type": "string",
+              "help": "the number (E.164) its emergency calls carry",
+              "field": "emergency_caller_id"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "false removes its SIP login until it is turned on again"
+            }
+          ],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx devices create --extension 5 --name \"Desk phone\" --kind desk_phone"
+          ]
+        },
+        {
+          "name": "devices delete",
+          "action": "delete",
+          "summary": "Delete a device.",
+          "usage": "neopbx devices delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/devices/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the device's id, from neopbx devices list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx devices delete 9 --yes"
+          ]
+        },
+        {
+          "name": "devices list",
+          "action": "list",
+          "summary": "List devices, without their passwords.",
+          "usage": "neopbx devices list [flags]",
+          "method": "GET",
+          "path": "/api/devices",
+          "args": [],
+          "flags": [
+            {
+              "name": "extension",
+              "in": "query",
+              "type": "string",
+              "help": "only this extension's",
+              "field": "extension_id"
+            }
+          ],
+          "permission": "device.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx devices list --extension 5"
+          ]
+        },
+        {
+          "name": "devices new-password",
+          "action": "new-password",
+          "summary": "Give a device a new SIP password and show it.",
+          "usage": "neopbx devices new-password \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/devices/{id}/password",
+          "args": [
+            {
+              "name": "id",
+              "help": "the device's id, from neopbx devices list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx devices new-password 9 --yes --value sip_password"
+          ]
+        },
+        {
+          "name": "devices password",
+          "action": "password",
+          "summary": "Show a device's SIP password.",
+          "usage": "neopbx devices password \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/devices/{id}/password/reveal",
+          "args": [
+            {
+              "name": "id",
+              "help": "the device's id, from neopbx devices list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx devices password 9 --value sip_password"
+          ]
+        },
+        {
+          "name": "devices show",
+          "action": "show",
+          "summary": "Show one device.",
+          "usage": "neopbx devices show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/devices/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the device's id, from neopbx devices list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx devices show 9"
+          ]
+        },
+        {
+          "name": "devices update",
+          "action": "update",
+          "summary": "Change a device. Give only what changes.",
+          "usage": "neopbx devices update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/devices/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the device's id, from neopbx devices list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name for the device"
+            },
+            {
+              "name": "transport",
+              "in": "body",
+              "type": "string",
+              "help": "how it connects; ws only for web and app devices",
+              "enum": [
+                "udp",
+                "tcp",
+                "tls",
+                "ws"
+              ]
+            },
+            {
+              "name": "emergency-caller-id",
+              "in": "body",
+              "type": "string",
+              "help": "the number (E.164) its emergency calls carry",
+              "field": "emergency_caller_id"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "false removes its SIP login until it is turned on again"
+            }
+          ],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx devices update 9 --transport tls"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "numbers",
+      "summary": "The number space: which internal numbers are taken and which are free.",
+      "commands": [
+        {
+          "name": "numbers free",
+          "action": "free",
+          "summary": "Suggest free internal numbers.",
+          "usage": "neopbx numbers free [flags]",
+          "method": "GET",
+          "path": "/api/numbers/free",
+          "args": [],
+          "flags": [
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "the department; the default one when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "count",
+              "in": "query",
+              "type": "int",
+              "help": "how many, 1 to 100"
+            }
+          ],
+          "permission": "extension.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx numbers free --count 3"
+          ]
+        },
+        {
+          "name": "numbers list",
+          "action": "list",
+          "summary": "List the taken internal numbers and what owns them.",
+          "usage": "neopbx numbers list [flags]",
+          "method": "GET",
+          "path": "/api/numbers",
+          "args": [],
+          "flags": [],
+          "permission": "extension.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx numbers list --all"
+          ]
+        },
+        {
+          "name": "numbers show",
+          "action": "show",
+          "summary": "Say whether an internal number is free and what owns it.",
+          "usage": "neopbx numbers show \u003cnumber\u003e [flags]",
+          "method": "GET",
+          "path": "/api/numbers/{number}",
+          "args": [
+            {
+              "name": "number",
+              "help": "the internal number"
+            }
+          ],
+          "flags": [],
+          "permission": "extension.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx numbers show 210"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "trunks",
+      "summary": "Trunks to providers, the provider templates they are made from, and the departments that may use them.",
+      "commands": [
+        {
+          "name": "trunks create",
+          "action": "create",
+          "summary": "Add a trunk from a provider template or by hand.",
+          "usage": "neopbx trunks create --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/trunks",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the trunk's name",
+              "required": true
+            },
+            {
+              "name": "template",
+              "in": "body",
+              "type": "string",
+              "help": "a provider template's id, or generic",
+              "field": "template_id"
+            },
+            {
+              "name": "numbers",
+              "in": "body",
+              "type": "list",
+              "help": "its numbers in E.164, which become DIDs"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department of those DIDs",
+              "field": "department_id"
+            },
+            {
+              "name": "variant",
+              "in": "body",
+              "type": "string",
+              "help": "the template's variant; the first when left out"
+            },
+            {
+              "name": "transport",
+              "in": "body",
+              "type": "string",
+              "help": "udp, tcp or tls; the template's recommendation when left out"
+            },
+            {
+              "name": "inputs",
+              "in": "body",
+              "type": "json",
+              "help": "the template's fields as JSON: login, auth_login, domain, host, proxy"
+            },
+            {
+              "name": "password",
+              "in": "body",
+              "type": "string",
+              "help": "the SIP password",
+              "secret": true
+            },
+            {
+              "name": "settings",
+              "in": "body",
+              "type": "json",
+              "help": "a generic trunk's fields as JSON: mode, host, port, username, caller_id_mode and more"
+            },
+            {
+              "name": "main-number",
+              "in": "body",
+              "type": "string",
+              "help": "the number (E.164) presented when an extension's own may not be",
+              "field": "main_number"
+            },
+            {
+              "name": "call-limit",
+              "in": "body",
+              "type": "int",
+              "help": "calls at once; 0 for no limit",
+              "field": "call_limit"
+            },
+            {
+              "name": "inbound",
+              "in": "body",
+              "type": "bool",
+              "help": "false refuses calls from the provider"
+            },
+            {
+              "name": "outbound",
+              "in": "body",
+              "type": "bool",
+              "help": "false sends no calls to the provider"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "false takes the trunk out of Asterisk"
+            },
+            {
+              "name": "default-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls to an unknown number go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}",
+              "field": "default_destination"
+            }
+          ],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx trunks create --name Plusnet --template plusnet-ipfonie-extended --inputs '{\"login\":\"3023125\"}' --password-stdin --numbers +493023125000"
+          ]
+        },
+        {
+          "name": "trunks delete",
+          "action": "delete",
+          "summary": "Delete a trunk without DIDs.",
+          "usage": "neopbx trunks delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/trunks/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the trunk's id, from neopbx trunks list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx trunks delete 2 --yes"
+          ]
+        },
+        {
+          "name": "trunks departments",
+          "action": "departments",
+          "summary": "Set which departments may use a trunk.",
+          "usage": "neopbx trunks departments \u003cid\u003e --departments JSON [flags]",
+          "method": "PUT",
+          "path": "/api/trunks/{id}/departments",
+          "args": [
+            {
+              "name": "id",
+              "help": "the trunk's id, from neopbx trunks list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "departments",
+              "in": "body",
+              "type": "json",
+              "help": "a JSON list: [{\"department_id\":\"3\",\"call_limit\":4}]",
+              "required": true
+            }
+          ],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx trunks departments 2 --departments '[{\"department_id\":\"1\"}]'"
+          ]
+        },
+        {
+          "name": "trunks list",
+          "action": "list",
+          "summary": "List the trunks.",
+          "usage": "neopbx trunks list [flags]",
+          "method": "GET",
+          "path": "/api/trunks",
+          "args": [],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx trunks list"
+          ]
+        },
+        {
+          "name": "trunks provider",
+          "action": "provider",
+          "summary": "Show a provider template with its variants and fields.",
+          "usage": "neopbx trunks provider \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/providers/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the template's id, from neopbx trunks providers"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx trunks provider plusnet-ipfonie-extended"
+          ]
+        },
+        {
+          "name": "trunks providers",
+          "action": "providers",
+          "summary": "List the provider templates.",
+          "usage": "neopbx trunks providers [flags]",
+          "method": "GET",
+          "path": "/api/providers",
+          "args": [],
+          "flags": [
+            {
+              "name": "country",
+              "in": "query",
+              "type": "string",
+              "help": "only this country's, DE"
+            }
+          ],
+          "permission": "trunk.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx trunks providers --country DE"
+          ]
+        },
+        {
+          "name": "trunks show",
+          "action": "show",
+          "summary": "Show one trunk, without its password.",
+          "usage": "neopbx trunks show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/trunks/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the trunk's id, from neopbx trunks list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx trunks show 2"
+          ]
+        },
+        {
+          "name": "trunks status",
+          "action": "status",
+          "summary": "Show whether a trunk is registered, reachable and how many calls it carries.",
+          "usage": "neopbx trunks status \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/trunks/{id}/status",
+          "args": [
+            {
+              "name": "id",
+              "help": "the trunk's id, from neopbx trunks list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx trunks status 2"
+          ]
+        },
+        {
+          "name": "trunks update",
+          "action": "update",
+          "summary": "Change a trunk. Give only what changes.",
+          "usage": "neopbx trunks update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/trunks/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the trunk's id, from neopbx trunks list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the trunk's name"
+            },
+            {
+              "name": "variant",
+              "in": "body",
+              "type": "string",
+              "help": "the template's variant; the first when left out"
+            },
+            {
+              "name": "transport",
+              "in": "body",
+              "type": "string",
+              "help": "udp, tcp or tls; the template's recommendation when left out"
+            },
+            {
+              "name": "inputs",
+              "in": "body",
+              "type": "json",
+              "help": "the template's fields as JSON: login, auth_login, domain, host, proxy"
+            },
+            {
+              "name": "password",
+              "in": "body",
+              "type": "string",
+              "help": "the SIP password",
+              "secret": true
+            },
+            {
+              "name": "settings",
+              "in": "body",
+              "type": "json",
+              "help": "a generic trunk's fields as JSON: mode, host, port, username, caller_id_mode and more"
+            },
+            {
+              "name": "main-number",
+              "in": "body",
+              "type": "string",
+              "help": "the number (E.164) presented when an extension's own may not be",
+              "field": "main_number"
+            },
+            {
+              "name": "call-limit",
+              "in": "body",
+              "type": "int",
+              "help": "calls at once; 0 for no limit",
+              "field": "call_limit"
+            },
+            {
+              "name": "inbound",
+              "in": "body",
+              "type": "bool",
+              "help": "false refuses calls from the provider"
+            },
+            {
+              "name": "outbound",
+              "in": "body",
+              "type": "bool",
+              "help": "false sends no calls to the provider"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "false takes the trunk out of Asterisk"
+            },
+            {
+              "name": "default-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls to an unknown number go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}",
+              "field": "default_destination"
+            }
+          ],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx trunks update 2 --call-limit 8"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dids",
+      "summary": "DIDs: the providers' numbers that reach the server, and where their calls go.",
+      "commands": [
+        {
+          "name": "dids create",
+          "action": "create",
+          "summary": "Add a DID.",
+          "usage": "neopbx dids create --number NUMBER --trunk TRUNK [flags]",
+          "method": "POST",
+          "path": "/api/dids",
+          "args": [],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the number in E.164",
+              "required": true
+            },
+            {
+              "name": "trunk",
+              "in": "body",
+              "type": "string",
+              "help": "the trunk's id",
+              "required": true,
+              "field": "trunk_id"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department that owns it",
+              "field": "department_id"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name for the number"
+            },
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where its calls go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}"
+            }
+          ],
+          "permission": "number.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx dids create --number +493023125010 --trunk 2 --destination '{\"kind\":\"extension\",\"id\":\"5\"}'"
+          ]
+        },
+        {
+          "name": "dids delete",
+          "action": "delete",
+          "summary": "Delete a DID with its inbound rules.",
+          "usage": "neopbx dids delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/dids/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the DID's id, from neopbx dids list"
+            }
+          ],
+          "flags": [],
+          "permission": "number.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx dids delete 4 --yes"
+          ]
+        },
+        {
+          "name": "dids list",
+          "action": "list",
+          "summary": "List the DIDs.",
+          "usage": "neopbx dids list [flags]",
+          "method": "GET",
+          "path": "/api/dids",
+          "args": [],
+          "flags": [
+            {
+              "name": "trunk",
+              "in": "query",
+              "type": "string",
+              "help": "only this trunk's",
+              "field": "trunk_id"
+            }
+          ],
+          "permission": "number.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx dids list --trunk 2"
+          ]
+        },
+        {
+          "name": "dids show",
+          "action": "show",
+          "summary": "Show one DID.",
+          "usage": "neopbx dids show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/dids/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the DID's id, from neopbx dids list"
+            }
+          ],
+          "flags": [],
+          "permission": "number.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx dids show 4"
+          ]
+        },
+        {
+          "name": "dids update",
+          "action": "update",
+          "summary": "Change a DID. Give only what changes.",
+          "usage": "neopbx dids update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/dids/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the DID's id, from neopbx dids list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the number in E.164"
+            },
+            {
+              "name": "trunk",
+              "in": "body",
+              "type": "string",
+              "help": "the trunk's id",
+              "field": "trunk_id"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department that owns it",
+              "field": "department_id"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "a name for the number"
+            },
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where its calls go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}"
+            }
+          ],
+          "permission": "number.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx dids update 4 --destination '{\"kind\":\"extension\",\"id\":\"6\"}'"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "call-rules",
+      "summary": "Inbound and outbound rules, blocked numbers and refused ranges, with the dry run of a number.",
+      "commands": [
+        {
+          "name": "call-rules allow-range",
+          "action": "allow-range",
+          "summary": "Remove a refused range.",
+          "usage": "neopbx call-rules allow-range \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/refused-ranges/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the range's id, from neopbx call-rules list-refused"
+            }
+          ],
+          "flags": [],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx call-rules allow-range 3 --yes"
+          ]
+        },
+        {
+          "name": "call-rules block",
+          "action": "block",
+          "summary": "Block a number or pattern.",
+          "usage": "neopbx call-rules block --pattern PATTERN [flags]",
+          "method": "POST",
+          "path": "/api/blocked-numbers",
+          "args": [],
+          "flags": [
+            {
+              "name": "pattern",
+              "in": "body",
+              "type": "string",
+              "help": "the number in E.164, anonymous, or with a * at the start or end",
+              "required": true
+            },
+            {
+              "name": "direction",
+              "in": "body",
+              "type": "string",
+              "help": "which calls",
+              "enum": [
+                "inbound",
+                "outbound",
+                "both"
+              ]
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "only for this department",
+              "field": "department_id"
+            },
+            {
+              "name": "note",
+              "in": "body",
+              "type": "string",
+              "help": "why"
+            }
+          ],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-rules block --pattern anonymous --direction inbound"
+          ]
+        },
+        {
+          "name": "call-rules create-inbound",
+          "action": "create-inbound",
+          "summary": "Add an inbound rule for a DID.",
+          "usage": "neopbx call-rules create-inbound --did DID --caller-pattern CALLER_PATTERN --destination JSON [flags]",
+          "method": "POST",
+          "path": "/api/inbound-rules",
+          "args": [],
+          "flags": [
+            {
+              "name": "did",
+              "in": "body",
+              "type": "string",
+              "help": "the DID's id",
+              "required": true,
+              "field": "did_id"
+            },
+            {
+              "name": "caller-pattern",
+              "in": "body",
+              "type": "string",
+              "help": "anonymous, * or digits with a * at the start or end",
+              "required": true,
+              "field": "caller_pattern"
+            },
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where matching calls go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}",
+              "required": true
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the rule's name"
+            },
+            {
+              "name": "position",
+              "in": "body",
+              "type": "int",
+              "help": "the rule's place; lower is tried first"
+            }
+          ],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-rules create-inbound --did 4 --caller-pattern '+4940*' --destination '{\"kind\":\"extension\",\"id\":\"6\"}'"
+          ]
+        },
+        {
+          "name": "call-rules create-outbound",
+          "action": "create-outbound",
+          "summary": "Add an outbound rule.",
+          "usage": "neopbx call-rules create-outbound --name NAME --trunks A,B [flags]",
+          "method": "POST",
+          "path": "/api/outbound-rules",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the rule's name",
+              "required": true
+            },
+            {
+              "name": "trunks",
+              "in": "body",
+              "type": "list",
+              "help": "the trunks' ids, tried in order",
+              "required": true,
+              "field": "trunk_ids"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "only calls from this department; empty for the whole server",
+              "field": "department_id"
+            },
+            {
+              "name": "position",
+              "in": "body",
+              "type": "int",
+              "help": "the rule's place; lower is tried first"
+            },
+            {
+              "name": "prefix",
+              "in": "body",
+              "type": "string",
+              "help": "only numbers dialled with this start"
+            },
+            {
+              "name": "min-length",
+              "in": "body",
+              "type": "int",
+              "help": "only numbers at least this long",
+              "field": "min_length"
+            },
+            {
+              "name": "max-length",
+              "in": "body",
+              "type": "int",
+              "help": "only numbers at most this long",
+              "field": "max_length"
+            },
+            {
+              "name": "extensions",
+              "in": "body",
+              "type": "string",
+              "help": "only calls from these extensions: 200-299,301"
+            },
+            {
+              "name": "strip-digits",
+              "in": "body",
+              "type": "int",
+              "help": "digits taken off the front",
+              "field": "strip_digits"
+            },
+            {
+              "name": "prepend",
+              "in": "body",
+              "type": "string",
+              "help": "digits put before the number"
+            }
+          ],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-rules create-outbound --name Mobile --prefix 01 --trunks 2,3"
+          ]
+        },
+        {
+          "name": "call-rules delete-inbound",
+          "action": "delete-inbound",
+          "summary": "Delete an inbound rule.",
+          "usage": "neopbx call-rules delete-inbound \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/inbound-rules/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the rule's id, from neopbx call-rules list-inbound or list-outbound"
+            }
+          ],
+          "flags": [],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx call-rules delete-inbound 3 --yes"
+          ]
+        },
+        {
+          "name": "call-rules delete-outbound",
+          "action": "delete-outbound",
+          "summary": "Delete an outbound rule.",
+          "usage": "neopbx call-rules delete-outbound \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/outbound-rules/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the rule's id, from neopbx call-rules list-inbound or list-outbound"
+            }
+          ],
+          "flags": [],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx call-rules delete-outbound 2 --yes"
+          ]
+        },
+        {
+          "name": "call-rules dry-run",
+          "action": "dry-run",
+          "summary": "Show which rule and trunk a number dialled by an extension would take.",
+          "description": "Nothing is dialled. It shows the number and caller ID each trunk would get.",
+          "usage": "neopbx call-rules dry-run --extension EXTENSION --number NUMBER [flags]",
+          "method": "POST",
+          "path": "/api/outbound-rules/dry-run",
+          "args": [],
+          "flags": [
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension that dials",
+              "required": true,
+              "field": "extension_id"
+            },
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the number as dialled",
+              "required": true
+            },
+            {
+              "name": "device",
+              "in": "body",
+              "type": "string",
+              "help": "the device that dials, for its emergency caller ID",
+              "field": "device_id"
+            },
+            {
+              "name": "anonymous",
+              "in": "body",
+              "type": "bool",
+              "help": "hide the caller's number"
+            }
+          ],
+          "permission": "route.view",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-rules dry-run --extension 5 --number 03023125999"
+          ]
+        },
+        {
+          "name": "call-rules list-blocked",
+          "action": "list-blocked",
+          "summary": "List the blocked numbers.",
+          "usage": "neopbx call-rules list-blocked [flags]",
+          "method": "GET",
+          "path": "/api/blocked-numbers",
+          "args": [],
+          "flags": [],
+          "permission": "route.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-rules list-blocked"
+          ]
+        },
+        {
+          "name": "call-rules list-inbound",
+          "action": "list-inbound",
+          "summary": "List the inbound rules.",
+          "usage": "neopbx call-rules list-inbound [flags]",
+          "method": "GET",
+          "path": "/api/inbound-rules",
+          "args": [],
+          "flags": [
+            {
+              "name": "did",
+              "in": "query",
+              "type": "string",
+              "help": "only this DID's",
+              "field": "did_id"
+            }
+          ],
+          "permission": "route.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-rules list-inbound --did 4"
+          ]
+        },
+        {
+          "name": "call-rules list-outbound",
+          "action": "list-outbound",
+          "summary": "List the outbound rules in the order they are tried.",
+          "usage": "neopbx call-rules list-outbound [flags]",
+          "method": "GET",
+          "path": "/api/outbound-rules",
+          "args": [],
+          "flags": [],
+          "permission": "route.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-rules list-outbound"
+          ]
+        },
+        {
+          "name": "call-rules list-refused",
+          "action": "list-refused",
+          "summary": "List the refused number ranges.",
+          "usage": "neopbx call-rules list-refused [flags]",
+          "method": "GET",
+          "path": "/api/refused-ranges",
+          "args": [],
+          "flags": [],
+          "permission": "route.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-rules list-refused"
+          ]
+        },
+        {
+          "name": "call-rules refuse",
+          "action": "refuse",
+          "summary": "Refuse outbound calls to a range.",
+          "usage": "neopbx call-rules refuse --prefix PREFIX [flags]",
+          "method": "POST",
+          "path": "/api/refused-ranges",
+          "args": [],
+          "flags": [
+            {
+              "name": "prefix",
+              "in": "body",
+              "type": "string",
+              "help": "the start of the numbers in E.164, +49900",
+              "required": true
+            },
+            {
+              "name": "note",
+              "in": "body",
+              "type": "string",
+              "help": "why"
+            }
+          ],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-rules refuse --prefix +49137 --note Televoting"
+          ]
+        },
+        {
+          "name": "call-rules show-inbound",
+          "action": "show-inbound",
+          "summary": "Show one inbound rule.",
+          "usage": "neopbx call-rules show-inbound \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/inbound-rules/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the rule's id, from neopbx call-rules list-inbound or list-outbound"
+            }
+          ],
+          "flags": [],
+          "permission": "route.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-rules show-inbound 3"
+          ]
+        },
+        {
+          "name": "call-rules show-outbound",
+          "action": "show-outbound",
+          "summary": "Show one outbound rule.",
+          "usage": "neopbx call-rules show-outbound \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/outbound-rules/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the rule's id, from neopbx call-rules list-inbound or list-outbound"
+            }
+          ],
+          "flags": [],
+          "permission": "route.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-rules show-outbound 2"
+          ]
+        },
+        {
+          "name": "call-rules unblock",
+          "action": "unblock",
+          "summary": "Remove a blocked number.",
+          "usage": "neopbx call-rules unblock \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/blocked-numbers/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the entry's id, from neopbx call-rules list-blocked"
+            }
+          ],
+          "flags": [],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx call-rules unblock 7 --yes"
+          ]
+        },
+        {
+          "name": "call-rules update-inbound",
+          "action": "update-inbound",
+          "summary": "Change an inbound rule.",
+          "usage": "neopbx call-rules update-inbound \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/inbound-rules/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the rule's id, from neopbx call-rules list-inbound or list-outbound"
+            }
+          ],
+          "flags": [
+            {
+              "name": "caller-pattern",
+              "in": "body",
+              "type": "string",
+              "help": "anonymous, * or digits with a * at the start or end",
+              "field": "caller_pattern"
+            },
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where matching calls go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the rule's name"
+            },
+            {
+              "name": "position",
+              "in": "body",
+              "type": "int",
+              "help": "the rule's place"
+            }
+          ],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-rules update-inbound 3 --position 1"
+          ]
+        },
+        {
+          "name": "call-rules update-outbound",
+          "action": "update-outbound",
+          "summary": "Change an outbound rule.",
+          "usage": "neopbx call-rules update-outbound \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/outbound-rules/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the rule's id, from neopbx call-rules list-inbound or list-outbound"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the rule's name"
+            },
+            {
+              "name": "trunks",
+              "in": "body",
+              "type": "list",
+              "help": "the trunks' ids, tried in order",
+              "field": "trunk_ids"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "only calls from this department; empty for the whole server",
+              "field": "department_id"
+            },
+            {
+              "name": "position",
+              "in": "body",
+              "type": "int",
+              "help": "the rule's place; lower is tried first"
+            },
+            {
+              "name": "prefix",
+              "in": "body",
+              "type": "string",
+              "help": "only numbers dialled with this start"
+            },
+            {
+              "name": "min-length",
+              "in": "body",
+              "type": "int",
+              "help": "only numbers at least this long",
+              "field": "min_length"
+            },
+            {
+              "name": "max-length",
+              "in": "body",
+              "type": "int",
+              "help": "only numbers at most this long",
+              "field": "max_length"
+            },
+            {
+              "name": "extensions",
+              "in": "body",
+              "type": "string",
+              "help": "only calls from these extensions: 200-299,301"
+            },
+            {
+              "name": "strip-digits",
+              "in": "body",
+              "type": "int",
+              "help": "digits taken off the front",
+              "field": "strip_digits"
+            },
+            {
+              "name": "prepend",
+              "in": "body",
+              "type": "string",
+              "help": "digits put before the number"
+            }
+          ],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx call-rules update-outbound 2 --trunks 3,2"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "emergency",
+      "summary": "The emergency route and the calling settings: country, area code, journal retention.",
+      "commands": [
+        {
+          "name": "emergency dry-run",
+          "action": "dry-run",
+          "summary": "Show where an emergency call from an extension would go.",
+          "description": "Nothing is dialled.",
+          "usage": "neopbx emergency dry-run --extension EXTENSION --number NUMBER [flags]",
+          "method": "POST",
+          "path": "/api/emergency/dry-run",
+          "args": [],
+          "flags": [
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension that dials",
+              "required": true,
+              "field": "extension_id"
+            },
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the number as dialled",
+              "required": true
+            },
+            {
+              "name": "device",
+              "in": "body",
+              "type": "string",
+              "help": "the device that dials, for its emergency caller ID",
+              "field": "device_id"
+            },
+            {
+              "name": "anonymous",
+              "in": "body",
+              "type": "bool",
+              "help": "hide the caller's number"
+            }
+          ],
+          "permission": "route.view",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx emergency dry-run --extension 5 --number 112"
+          ]
+        },
+        {
+          "name": "emergency set",
+          "action": "set",
+          "summary": "Set the server's emergency trunk and caller ID.",
+          "usage": "neopbx emergency set [flags]",
+          "method": "PUT",
+          "path": "/api/emergency",
+          "args": [],
+          "flags": [
+            {
+              "name": "trunk",
+              "in": "body",
+              "type": "string",
+              "help": "the emergency trunk's id",
+              "field": "trunk_id"
+            },
+            {
+              "name": "caller-id",
+              "in": "body",
+              "type": "string",
+              "help": "the number (E.164) emergency calls carry",
+              "field": "caller_id"
+            }
+          ],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx emergency set --trunk 2 --caller-id +493023125000"
+          ]
+        },
+        {
+          "name": "emergency set-department",
+          "action": "set-department",
+          "summary": "Set a department's own emergency trunk and caller ID.",
+          "usage": "neopbx emergency set-department \u003cid\u003e [flags]",
+          "method": "PUT",
+          "path": "/api/emergency/departments/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the department's id"
+            }
+          ],
+          "flags": [
+            {
+              "name": "trunk",
+              "in": "body",
+              "type": "string",
+              "help": "its emergency trunk's id; empty for the server's",
+              "field": "trunk_id"
+            },
+            {
+              "name": "caller-id",
+              "in": "body",
+              "type": "string",
+              "help": "its emergency caller ID; empty for the server's",
+              "field": "caller_id"
+            }
+          ],
+          "permission": "route.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx emergency set-department 3 --caller-id +493023125300"
+          ]
+        },
+        {
+          "name": "emergency settings",
+          "action": "settings",
+          "summary": "Show the calling settings: country, area code, journal retention, inbound fallback.",
+          "usage": "neopbx emergency settings [flags]",
+          "method": "GET",
+          "path": "/api/calling/settings",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx emergency settings"
+          ]
+        },
+        {
+          "name": "emergency show",
+          "action": "show",
+          "summary": "Show the emergency route of the server and the departments.",
+          "usage": "neopbx emergency show [flags]",
+          "method": "GET",
+          "path": "/api/emergency",
+          "args": [],
+          "flags": [],
+          "permission": "route.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx emergency show"
+          ]
+        },
+        {
+          "name": "emergency update-settings",
+          "action": "update-settings",
+          "summary": "Change the calling settings.",
+          "usage": "neopbx emergency update-settings [flags]",
+          "method": "PATCH",
+          "path": "/api/calling/settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "country",
+              "in": "body",
+              "type": "string",
+              "help": "the country whose number plan applies, DE"
+            },
+            {
+              "name": "area-code",
+              "in": "body",
+              "type": "string",
+              "help": "the area code for local numbers, 30",
+              "field": "area_code"
+            },
+            {
+              "name": "journal-retention-days",
+              "in": "body",
+              "type": "int",
+              "help": "how long calls stay in the journal; 0 keeps them",
+              "field": "journal_retention_days"
+            },
+            {
+              "name": "fallback-extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension the failsafe rings for inbound calls",
+              "field": "inbound_fallback_extension_id"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx emergency update-settings --area-code 30 --journal-retention-days 180"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "calls",
+      "summary": "The call journal, the calls up now, and making and ending calls.",
+      "commands": [
+        {
+          "name": "calls hangup",
+          "action": "hangup",
+          "summary": "End a live call.",
+          "usage": "neopbx calls hangup \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/calls/{id}/hangup",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx calls live"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx calls hangup 3f2a9c1e0b7d4a55 --yes"
+          ]
+        },
+        {
+          "name": "calls list",
+          "action": "list",
+          "summary": "List the call journal, newest first.",
+          "usage": "neopbx calls list [flags]",
+          "method": "GET",
+          "path": "/api/calls",
+          "args": [],
+          "flags": [
+            {
+              "name": "extension",
+              "in": "query",
+              "type": "string",
+              "help": "calls of this extension",
+              "field": "extension_id"
+            },
+            {
+              "name": "direction",
+              "in": "query",
+              "type": "string",
+              "help": "internal, inbound, outbound or emergency"
+            },
+            {
+              "name": "outcome",
+              "in": "query",
+              "type": "string",
+              "help": "answered, no_answer, busy"
+            },
+            {
+              "name": "trunk",
+              "in": "query",
+              "type": "string",
+              "help": "calls on this trunk",
+              "field": "trunk_id"
+            },
+            {
+              "name": "number",
+              "in": "query",
+              "type": "string",
+              "help": "part of a number"
+            },
+            {
+              "name": "from",
+              "in": "query",
+              "type": "string",
+              "help": "started at or after, RFC 3339"
+            },
+            {
+              "name": "to",
+              "in": "query",
+              "type": "string",
+              "help": "started before, RFC 3339"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx calls list --direction inbound --limit 20"
+          ]
+        },
+        {
+          "name": "calls live",
+          "action": "live",
+          "summary": "List the calls up now.",
+          "usage": "neopbx calls live [flags]",
+          "method": "GET",
+          "path": "/api/calls/live",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx calls live"
+          ]
+        },
+        {
+          "name": "calls make",
+          "action": "make",
+          "summary": "Make a call for an extension: its device rings, then the number is dialled.",
+          "usage": "neopbx calls make --number NUMBER [flags]",
+          "method": "POST",
+          "path": "/api/calls",
+          "args": [],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the number to call",
+              "required": true
+            },
+            {
+              "name": "extension",
+              "in": "body",
+              "type": "string",
+              "help": "the extension; your own when left out",
+              "field": "extension_id"
+            },
+            {
+              "name": "device",
+              "in": "body",
+              "type": "string",
+              "help": "only this device rings",
+              "field": "device_id"
+            },
+            {
+              "name": "anonymous",
+              "in": "body",
+              "type": "bool",
+              "help": "hide the caller's number"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx calls make --number 03023125999"
+          ]
+        },
+        {
+          "name": "calls show",
+          "action": "show",
+          "summary": "Show a call of the journal with its legs.",
+          "usage": "neopbx calls show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/calls/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx calls show 3f2a9c1e0b7d4a55"
+          ]
+        }
+      ]
     }
   ],
   "excluded": [
@@ -4648,11 +8302,19 @@
     {
       "route": "POST /api/backups/upload",
       "reason": "Takes a backup file as the raw body. On the server, neopbx-server restore FILE takes it directly; a script sends it with curl --data-binary @FILE -H 'Content-Type: application/x-tar'."
+    },
+    {
+      "route": "GET /provisioning/{id}/{token}/{file}",
+      "reason": "What desk phones fetch, with their own URL, user agent and certificate; neopbx phones config shows the files."
+    },
+    {
+      "route": "GET /provisioning/mac/{file}",
+      "reason": "What desk phones fetch through DHCP option 66 and SIP PnP; neopbx phones provisioning shows the address."
     }
   ],
   "counts": {
-    "commands": 94,
-    "excluded": 49,
-    "groups": 16
+    "commands": 187,
+    "excluded": 51,
+    "groups": 27
   }
 }

@@ -35,6 +35,10 @@ var matrixVolatile = map[string][]string{
 	"GET /api/console/strings/{lang}": {"$"},
 	// The metrics change with every request; cases/system/metrics reads them
 	"GET /metrics": {"$"},
+	// The address of the texts carries their revision, which changes with
+	// every change of a language file; the boot script holds that address
+	"GET /api/console/bootstrap": {"data.lang.strings_url"},
+	"GET /console-boot.js":       {"$"},
 	// The seed points the provider and the directory at the fake ones of
 	// the test stack, on ports that change from run to run
 	"GET /api/settings/oidc/providers": {"data.items[*].issuer_url"},

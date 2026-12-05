@@ -28,6 +28,8 @@ migration, a setting or an environment variable.
 | `certs` | The server's certificate: the store in the data folder, the sources (ACME, uploaded, files, self-signed), renewal, the HTTPS listener's TLS settings, the copy for Asterisk ([certificates.md](certificates.md)) |
 | `pbx` | The link to Asterisk: writes its configuration, keeps the ARI connection, runs the call engine, restarts Asterisk on request ([pbx-link.md](pbx-link.md)) |
 | `asterisk`, `asterisk/ari`, `asterisk/astconf`, `asterisk/fake`, `engine` | The port to Asterisk, the configuration writer and the call engine ([engine.md](engine.md), [asterisk-config.md](asterisk-config.md)) |
+| `prompts`, `prompts/say`, `prompts/pack`, `console/media`, `audio`, `cmd/soundpack` | The prompt catalogue, the rules for speaking numbers and dates, sound packs, the media folder Asterisk plays from, audio formats and loudness, the sound pack build ([prompts.md](prompts.md)) |
+| `provisioning` | Desk phones: the profile, the vendors' data, drivers and templates, the rules for phones' requests, resync, redirect services, SIP PnP ([provisioning.md](provisioning.md)) |
 | `events` | The in-process event bus |
 | `metrics` | Prometheus metrics, nil-safe recorders |
 | `logging`, `reload`, `timesync`, `serverzone`, `humanize`, `money`, `exportfile`, `gate` | Generic helpers |
@@ -46,6 +48,8 @@ migration, a setting or an environment variable.
 | `calls`, `calls/sandbox`, `calls/docker`, `carriersim` | Test tools: calls through a real Asterisk, the carrier simulator ([call-tests.md](call-tests.md)) |
 | `cmd/repotool` | Repository checks: `bump-version`, `check-js`, `i18n-check` |
 | `cmd/devseed` | Fills a marked test database with the sample company Fernhill IT ([test-stack.md](test-stack.md)) |
+| `calling`, `console/routes/calling` | Core calling: extensions, devices, the number space, trunks, DIDs, call rules, the emergency route, the call journal, the engine's directory and the `pbx.Part` ([calling.md](calling.md)) |
+| `numbering` | Number plans per country as data: E.164 conversions, emergency numbers, refused ranges ([calling.md](calling.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
 
@@ -66,7 +70,9 @@ Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit 
    and migrated, and after a restore every session ends. A warning names the data folder or the
    SQLite file when other accounts can open it.
 7. The configuration is read again with the saved settings, which win over the environment.
-8. The secret, the language files, the web app, the metrics, the event bus, the jobs, the clock check.
+8. The secret, the language files, the web app, the metrics, the event bus, the jobs, the clock check,
+   the prompt catalogue and the media folder: sound packs installed, recordings loaded, music on
+   hold set up ([prompts.md](prompts.md)). A media folder that cannot be made ends the start.
 9. The certificate is loaded (package `certs`): the chosen source's, else a self-signed one it
    makes, and a copy goes into Asterisk's folder. A data folder it cannot write stops the start.
 10. The link to Asterisk starts in the background (package `pbx`, [pbx-link.md](pbx-link.md)): the

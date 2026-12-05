@@ -25,7 +25,8 @@ type Route struct {
 	// their order.
 	Permissions []string
 	// Uploads are the media types of a body that is not JSON the route
-	// takes (TakesUpload); the pipeline lets them past its JSON rule.
+	// takes (TakesUpload, and multipart/form-data for Upload); the
+	// pipeline lets them past its JSON rule.
 	Uploads []string
 }
 
@@ -89,6 +90,8 @@ func (rt *Router) Handle(method, pattern string, h http.Handler, mw ...Middlewar
 			needs = append([]string{g.need}, needs...)
 		case *uploadMark:
 			uploads = append(uploads, g.types...)
+		case *uploadGuard:
+			uploads = append(uploads, "multipart/form-data")
 		}
 	}
 	full := method + " " + pattern

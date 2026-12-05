@@ -1,0 +1,221 @@
+{
+ "id": "calling/providers",
+ "request": {
+  "method": "GET",
+  "path": "/api/providers?country=DE&limit=2"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission trunk.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "1&1 Voice SIP",
+        "provider": "1&1 Versatel",
+        "sources": [
+         "https://fs.1und1.net/docs/produkt/1und1_voice_business/ex_beschreibungen/2195-lb_1und1_voice_sip.pdf",
+         "https://www.1und1.net/hilfe/sip"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_user_number",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "",
+          "transports": [
+           "udp",
+           "tcp",
+           "tls"
+          ]
+         }
+        ]
+       },
+       {
+        "country": "DE",
+        "id": "<id>",
+        "product": "SIP-Trunk",
+        "provider": "easybell",
+        "sources": [
+         "https://www.easybell.de/hilfe/telefon-konfiguration/allgemein/so-koennen-sie-telefonie-verschluesseln/",
+         "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/asterisk-telefonanlagen/",
+         "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/"
+        ],
+        "variants": [
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_login",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "udp",
+          "transports": [
+           "udp",
+           "tcp",
+           "tls"
+          ]
+         },
+         {
+          "fields": [
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_login",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.separate_sip_auth_user",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.sip_password",
+            "required": true
+           },
+           {
+            "id": "<id>",
+            "label_key": "providers.fields.numbers",
+            "required": true
+           }
+          ],
+          "id": "<id>",
+          "mode": "register",
+          "recommended_transport": "udp",
+          "transports": [
+           "udp",
+           "tcp",
+           "tls"
+          ]
+         }
+        ]
+       }
+      ],
+      "limit": 2,
+      "offset": 0,
+      "total": 16
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

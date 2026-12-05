@@ -1,0 +1,328 @@
+package provisioning
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"net"
+	"net/url"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+)
+
+// SIP plug and play: a phone that starts sends a SUBSCRIBE with the event
+// ua-profile to the multicast address 224.0.1.75, port 5060, and takes the
+// URL in the body of the NOTIFY that answers it as its provisioning
+// address (Snom Service Hub, "Overview SIP Plug & Play"; Yealink Auto
+// Provisioning Guide V1.3, "Plug and Play (PnP) Server"). NeoPBX answers
+// in the server, not in Asterisk: Asterisk has no handler for ua-profile,
+// and the URL comes from the server's settings.
+//
+// The URL is the MAC path. The phone gets its files from there only under
+// the first-contact rules, so a phone that answers PnP gets nothing until
+// an admin adds it and its window is open.
+
+// PnPGroup is the multicast address phones send their SUBSCRIBE to.
+var PnPGroup = &net.UDPAddr{IP: net.IPv4(224, 0, 1, 75), Port: 5060}
+
+// PnPPhone is a phone that asked over SIP PnP.
+type PnPPhone struct {
+	MAC      string
+	Vendor   string
+	Model    string
+	Firmware string
+	Address  string
+	At       time.Time
+}
+
+// PnP answers SIP PnP and remembers who asked.
+type PnP struct {
+	// URL is the URL to hand out, "" while there is none (the base URL is
+	// not set): then the SUBSCRIBE gets no NOTIFY.
+	URL func(ctx context.Context) string
+	Now func() time.Time
+
+	mu    sync.Mutex
+	seen  map[string]PnPPhone
+	limit int
+}
+
+// pnpMax is how many phones the list keeps; the oldest goes first.
+const pnpMax = 1000
+
+func (p *PnP) now() time.Time {
+	if p.Now != nil {
+		return p.Now()
+	}
+	return time.Now()
+}
+
+// Seen lists the phones that asked, newest first.
+func (p *PnP) Seen() []PnPPhone {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	out := make([]PnPPhone, 0, len(p.seen))
+	for _, ph := range p.seen {
+		out = append(out, ph)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if !out[i].At.Equal(out[j].At) {
+			return out[i].At.After(out[j].At)
+		}
+		return out[i].MAC < out[j].MAC
+	})
+	return out
+}
+
+func (p *PnP) remember(ph PnPPhone) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.seen == nil {
+		p.seen = map[string]PnPPhone{}
+	}
+	p.seen[ph.MAC] = ph
+	if len(p.seen) > pnpMax {
+		oldest := ""
+		for mac, x := range p.seen {
+			if oldest == "" || x.At.Before(p.seen[oldest].At) {
+				oldest = mac
+			}
+		}
+		delete(p.seen, oldest)
+	}
+}
+
+// sipMessage is a parsed SIP request: the request line and the headers by
+// their full lower-case names.
+type sipMessage struct {
+	method, uri string
+	headers     map[string][]string
+}
+
+// compact SIP header names (RFC 3261 section 7.3.3, RFC 6665 for o).
+var compactHeaders = map[string]string{"v": "via", "f": "from", "t": "to", "i": "call-id", "m": "contact", "l": "content-length", "o": "event", "c": "content-type"}
+
+func parseSIP(packet []byte) (sipMessage, error) {
+	sc := bufio.NewScanner(bytes.NewReader(packet))
+	sc.Buffer(make([]byte, 0, 4096), 65536)
+	if !sc.Scan() {
+		return sipMessage{}, errors.New("empty")
+	}
+	parts := strings.Fields(sc.Text())
+	if len(parts) != 3 || parts[2] != "SIP/2.0" {
+		return sipMessage{}, errors.New("not a SIP request")
+	}
+	m := sipMessage{method: parts[0], uri: parts[1], headers: map[string][]string{}}
+	for sc.Scan() {
+		line := strings.TrimRight(sc.Text(), "\r")
+		if line == "" {
+			break
+		}
+		name, value, ok := strings.Cut(line, ":")
+		if !ok {
+			continue
+		}
+		name = strings.ToLower(strings.TrimSpace(name))
+		if full, ok := compactHeaders[name]; ok {
+			name = full
+		}
+		m.headers[name] = append(m.headers[name], strings.TrimSpace(value))
+	}
+	return m, nil
+}
+
+func (m sipMessage) get(name string) string {
+	if v := m.headers[name]; len(v) > 0 {
+		return v[0]
+	}
+	return ""
+}
+
+// eventParam reads a parameter of the Event header: vendor="Snom".
+func eventParam(event, name string) string {
+	for _, p := range strings.Split(event, ";")[1:] {
+		k, v, ok := strings.Cut(strings.TrimSpace(p), "=")
+		if ok && strings.EqualFold(k, name) {
+			return strings.Trim(v, `"`)
+		}
+	}
+	return ""
+}
+
+// macOfPnP reads the MAC from the From user, MAC%3a00135E874B49.
+func macOfPnP(from string) string {
+	start := strings.Index(from, "sip:")
+	if start < 0 {
+		return ""
+	}
+	user, _, _ := strings.Cut(from[start+4:], "@")
+	if u, err := url.PathUnescape(user); err == nil {
+		user = u
+	}
+	user = strings.TrimPrefix(strings.TrimPrefix(user, "MAC:"), "mac:")
+	mac, _ := NormalizeMAC(user)
+	return mac
+}
+
+// Handle answers one packet: the 200 OK to the SUBSCRIBE, then a NOTIFY
+// with the URL to the phone's Contact. local is the address the answers
+// leave from; send writes a packet to an address.
+// Packets that are not a ua-profile SUBSCRIBE are dropped without answer.
+func (p *PnP) Handle(ctx context.Context, packet []byte, from, local *net.UDPAddr, send func([]byte, *net.UDPAddr) error) error {
+	m, err := parseSIP(packet)
+	if err != nil || m.method != "SUBSCRIBE" {
+		return nil
+	}
+	event := m.get("event")
+	if !strings.EqualFold(strings.TrimSpace(strings.SplitN(event, ";", 2)[0]), "ua-profile") {
+		return nil
+	}
+	mac := macOfPnP(m.get("from"))
+	if mac == "" {
+		return nil
+	}
+	p.remember(PnPPhone{MAC: mac, Vendor: eventParam(event, "vendor"), Model: eventParam(event, "model"),
+		Firmware: eventParam(event, "version"), Address: from.IP.String(), At: p.now().UTC()})
+	tag := randomToken(8)
+	var b strings.Builder
+	b.WriteString("SIP/2.0 200 OK\r\n")
+	for _, via := range m.headers["via"] {
+		b.WriteString("Via: " + withReceived(via, from) + "\r\n")
+	}
+	to := m.get("to")
+	if !strings.Contains(to, ";tag=") {
+		to += ";tag=" + tag
+	}
+	fmt.Fprintf(&b, "From: %s\r\nTo: %s\r\nCall-ID: %s\r\nCSeq: %s\r\nExpires: 0\r\nContent-Length: 0\r\n\r\n",
+		m.get("from"), to, m.get("call-id"), m.get("cseq"))
+	if err := send([]byte(b.String()), from); err != nil {
+		return err
+	}
+	target := pnpTarget(m.get("contact"), from)
+	u := ""
+	if p.URL != nil {
+		u = p.URL(ctx)
+	}
+	if u == "" || target == nil {
+		return nil
+	}
+	b.Reset()
+	fmt.Fprintf(&b, "NOTIFY sip:%s SIP/2.0\r\n", target.String())
+	fmt.Fprintf(&b, "Via: SIP/2.0/UDP %s;branch=z9hG4bK%s;rport\r\n", local.String(), randomToken(10))
+	fmt.Fprintf(&b, "Max-Forwards: 70\r\nTo: %s\r\nFrom: %s\r\nCall-ID: %s\r\nCSeq: 1 NOTIFY\r\n", m.get("from"), to, m.get("call-id"))
+	fmt.Fprintf(&b, "Event: %s\r\nSubscription-State: terminated;reason=timeout\r\nContent-Type: application/url\r\n", event)
+	fmt.Fprintf(&b, "Content-Length: %d\r\n\r\n%s", len(u), u)
+	return send([]byte(b.String()), target)
+}
+
+// withReceived adds received and fills rport on the top Via, as RFC 3261
+// and RFC 3581 ask, so the answer goes back the way the request came.
+func withReceived(via string, from *net.UDPAddr) string {
+	via = strings.Replace(via, ";rport;", ";rport="+strconv.Itoa(from.Port)+";", 1)
+	if strings.HasSuffix(via, ";rport") {
+		via += "=" + strconv.Itoa(from.Port)
+	}
+	return via + ";received=" + from.IP.String()
+}
+
+// pnpTarget is where the NOTIFY goes: the Contact's port on the sender's
+// address. A Contact that names another host is not followed, so a forged
+// SUBSCRIBE cannot make the server send packets to a third party; a phone
+// on the local network names its own address.
+func pnpTarget(contact string, from *net.UDPAddr) *net.UDPAddr {
+	if i := strings.Index(contact, "sip:"); i >= 0 {
+		hostport := contact[i+4:]
+		if j := strings.IndexAny(hostport, ">;"); j >= 0 {
+			hostport = hostport[:j]
+		}
+		if k := strings.LastIndex(hostport, "@"); k >= 0 {
+			hostport = hostport[k+1:]
+		}
+		host, port, err := net.SplitHostPort(hostport)
+		if err != nil {
+			host, port = hostport, "5060"
+		}
+		if ip := net.ParseIP(host); ip != nil && ip.Equal(from.IP) {
+			if n, err := strconv.Atoi(port); err == nil && n > 0 && n < 65536 {
+				return &net.UDPAddr{IP: ip, Port: n}
+			}
+		}
+	}
+	return from
+}
+
+func randomToken(n int) string {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+// Serve reads packets from conn until ctx ends and answers them. Answers
+// go out from out, a unicast socket, so the phone sees an address it can
+// answer.
+func (p *PnP) Serve(ctx context.Context, conn net.PacketConn, out *net.UDPConn) error {
+	go func() {
+		<-ctx.Done()
+		_ = conn.Close()
+	}()
+	buf := make([]byte, 65536)
+	for {
+		n, addr, err := conn.ReadFrom(buf)
+		if err != nil {
+			if ctx.Err() != nil {
+				return nil
+			}
+			return err
+		}
+		from, ok := addr.(*net.UDPAddr)
+		if !ok {
+			continue
+		}
+		local := &net.UDPAddr{IP: localIPFor(from.IP), Port: out.LocalAddr().(*net.UDPAddr).Port}
+		send := func(b []byte, to *net.UDPAddr) error { _, err := out.WriteToUDP(b, to); return err }
+		if err := p.Handle(ctx, append([]byte(nil), buf[:n]...), from, local, send); err != nil {
+			logging.Logf("provisioning", "WARN: SIP PnP answer to %s: %v", from, err)
+		}
+	}
+}
+
+// localIPFor is the address this host uses to reach ip.
+func localIPFor(ip net.IP) net.IP {
+	c, err := net.DialUDP("udp", nil, &net.UDPAddr{IP: ip, Port: 9})
+	if err != nil {
+		return net.IPv4zero
+	}
+	defer c.Close()
+	return c.LocalAddr().(*net.UDPAddr).IP
+}
+
+// ListenPnP joins the PnP group on an interface ("" for the system's
+// choice) and opens the unicast socket the answers leave from.
+func ListenPnP(iface string) (net.PacketConn, *net.UDPConn, error) {
+	var ifi *net.Interface
+	if iface != "" {
+		var err error
+		if ifi, err = net.InterfaceByName(iface); err != nil {
+			return nil, nil, err
+		}
+	}
+	in, err := net.ListenMulticastUDP("udp4", ifi, PnPGroup)
+	if err != nil {
+		return nil, nil, err
+	}
+	out, err := net.ListenUDP("udp4", &net.UDPAddr{})
+	if err != nil {
+		in.Close()
+		return nil, nil, err
+	}
+	return in, out, nil
+}

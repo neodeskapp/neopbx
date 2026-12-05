@@ -1,0 +1,243 @@
+package engine
+
+import (
+	"context"
+	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+)
+
+// Ref is a typed reference to where a call goes, {kind, id}: an
+// extension now; ring groups, queues, IVR menus, voicemail, external
+// numbers and other rules later. DIDs, inbound rules, a trunk's default
+// destination and every later feature point at a destination this way.
+type Ref struct {
+	Kind DestinationKind
+	ID   string
+}
+
+// IsZero reports an empty reference.
+func (r Ref) IsZero() bool { return r.Kind == "" && r.ID == "" }
+
+// TrunkEndpointPrefix starts the PJSIP endpoint name of every trunk
+// (decision P8).
+const TrunkEndpointPrefix = "trk-"
+
+// Trunk is a connection to a provider as the engine routes calls over it.
+type Trunk struct {
+	ID       string
+	Name     string
+	Enabled  bool
+	Inbound  bool
+	Outbound bool
+	// CallLimit is how many calls the trunk carries at once, inbound and
+	// outbound together; 0 for no limit.
+	CallLimit int
+	// Departments may use the trunk, each with its own limit (0 for none
+	// of its own). In single-company mode a trunk without any department
+	// is open to every department.
+	Departments map[string]int
+	// MainNumber (E.164) is presented when the extension's own number may
+	// not be.
+	MainNumber string
+	// Numbers are the DIDs (E.164) the trunk may present as caller ID.
+	Numbers []string
+	// Domain is the SIP domain of identity headers the engine writes.
+	Domain string
+	// NetworkHeader is the header that carries the caller's number for
+	// the network: "pai" (Asterisk's send_pai), "ppi" (the engine adds
+	// P-Preferred-Identity) or "" (From only).
+	NetworkHeader string
+	// CallerIDFormat, DialFormat and InboundFormat are how the provider
+	// writes the caller's number, dialled numbers and the numbers it
+	// sends.
+	CallerIDFormat numbering.Format
+	DialFormat     numbering.Format
+	InboundFormat  numbering.Format
+	// InboundSource is where the called number arrives: "request_uri",
+	// "to" or "header" (InboundHeader names it).
+	InboundSource string
+	InboundHeader string
+	// Default is where calls to a number of the trunk that no DID knows
+	// go; empty refuses them with RefuseCause (default 1, unallocated,
+	// which Asterisk sends as 404).
+	Default     Ref
+	RefuseCause asterisk.Cause
+}
+
+// Resource is the trunk's PJSIP endpoint name.
+func (t Trunk) Resource() string { return TrunkEndpointPrefix + t.ID }
+
+// DID is a provider's number, owned by a department, pointing at a
+// destination.
+type DID struct {
+	Number       string
+	TrunkID      string
+	DepartmentID string
+	Destination  Ref
+}
+
+// InboundRule sends calls to a DID whose caller matches Pattern
+// (numbering.Match) to Destination. Rules of one DID are tried in order.
+// Schedule is the office hours the rule follows (phase 3); "" always.
+type InboundRule struct {
+	ID          string
+	DID         string
+	Pattern     string
+	Schedule    string
+	Destination Ref
+}
+
+// OutboundRule picks the trunks for a dialled number. The first rule that
+// matches wins.
+type OutboundRule struct {
+	ID string
+	// DepartmentID limits the rule to calls from that department; ""
+	// applies to all.
+	DepartmentID string
+	// Prefix and the lengths match the number as dialled.
+	Prefix    string
+	MinLength int
+	MaxLength int
+	// Extensions limits the rule to these extension numbers: "200-299,301".
+	Extensions string
+	// StripDigits are taken off the front of the dialled number and
+	// Prepend put before it.
+	StripDigits int
+	Prepend     string
+	// TrunkIDs are tried in order.
+	TrunkIDs []string
+}
+
+// Block is a blocked number or pattern.
+type Block struct {
+	Pattern string
+	// Direction is "inbound", "outbound" or "both".
+	Direction string
+	// DepartmentID limits the block to one department; "" blocks for all.
+	DepartmentID string
+}
+
+// EmergencyRoute is where emergency calls go: a trunk and a caller ID
+// (E.164).
+type EmergencyRoute struct {
+	TrunkID  string
+	CallerID string
+}
+
+// Routing is the data the engine routes calls to and from the outside
+// world with. A RoutingSource gives the current one; the engine asks it
+// for every call, so it must answer from memory.
+type Routing struct {
+	Plan     *numbering.Plan
+	AreaCode string
+	// MultiCompany limits every trunk to the departments assigned to it.
+	MultiCompany bool
+	Trunks       map[string]Trunk
+	// DIDs by number (E.164).
+	DIDs     map[string]DID
+	Inbound  []InboundRule
+	Outbound []OutboundRule
+	Blocked  []Block
+	// Refused are E.164 prefixes no outbound call may reach.
+	Refused []string
+	// Emergency is the server's emergency route; DepartmentEmergency a
+	// department's own, whose empty fields take the server's.
+	Emergency           EmergencyRoute
+	DepartmentEmergency map[string]EmergencyRoute
+}
+
+// RoutingSource gives the current Routing.
+type RoutingSource interface {
+	Routing(ctx context.Context) (*Routing, error)
+}
+
+// StaticRouting is a RoutingSource that always gives the same Routing.
+type StaticRouting struct{ R *Routing }
+
+// Routing returns the routing.
+func (s StaticRouting) Routing(context.Context) (*Routing, error) { return s.R, nil }
+
+// blocked reports whether a number is blocked in a direction for a
+// department.
+func (r *Routing) blocked(number, direction, department string) bool {
+	for _, b := range r.Blocked {
+		if b.DepartmentID != "" && b.DepartmentID != department {
+			continue
+		}
+		if b.Direction != "both" && b.Direction != direction {
+			continue
+		}
+		if numbering.Match(b.Pattern, number) {
+			return true
+		}
+	}
+	return false
+}
+
+// refused reports whether an E.164 number lies in a refused range.
+func (r *Routing) refused(number string) bool {
+	for _, p := range r.Refused {
+		if strings.HasPrefix(number, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// usable reports whether a department may use a trunk.
+func (r *Routing) usable(t Trunk, department string) bool {
+	if _, ok := t.Departments[department]; ok {
+		return true
+	}
+	return !r.MultiCompany && len(t.Departments) == 0
+}
+
+// emergencyRoute is the emergency route of a department: its own trunk
+// and caller ID where set, else the server's.
+func (r *Routing) emergencyRoute(department string) EmergencyRoute {
+	e := r.Emergency
+	if d, ok := r.DepartmentEmergency[department]; ok {
+		if d.TrunkID != "" {
+			e.TrunkID = d.TrunkID
+		}
+		if d.CallerID != "" {
+			e.CallerID = d.CallerID
+		}
+	}
+	return e
+}
+
+// inExtensions reports whether an extension number lies in a list of
+// numbers and ranges such as "200-299,301".
+func inExtensions(list, number string) bool {
+	for _, part := range strings.Split(list, ",") {
+		lo, hi, isRange := strings.Cut(part, "-")
+		if !isRange {
+			hi = lo
+		}
+		if len(number) == len(lo) && len(number) == len(hi) && number >= lo && number <= hi {
+			return true
+		}
+	}
+	return false
+}
+
+// matches reports whether an outbound rule takes a dialled number from an
+// extension.
+func (o OutboundRule) matches(dialled string, u Extension) bool {
+	if o.DepartmentID != "" && o.DepartmentID != u.DepartmentID {
+		return false
+	}
+	if !strings.HasPrefix(dialled, o.Prefix) {
+		return false
+	}
+	if o.MinLength > 0 && len(dialled) < o.MinLength {
+		return false
+	}
+	if o.MaxLength > 0 && len(dialled) > o.MaxLength {
+		return false
+	}
+	return o.Extensions == "" || inExtensions(o.Extensions, u.Number)
+}

@@ -213,6 +213,42 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 	})
 }
 
+// The made-up office network is saved only while the server's settings
+// name none, because a saved network wins over them.
+func TestTheSettingsNetworkIsNotOverwritten(t *testing.T) {
+	for _, tc := range []struct {
+		env      string
+		external string
+	}{{"", "203.0.113.10"}, {"NEOPBX_EXTERNAL_ADDRESS", ""}, {"NEOPBX_LOCAL_NETWORKS", ""}} {
+		t.Run(tc.env, func(t *testing.T) {
+			if tc.env != "" {
+				t.Setenv(tc.env, "100.64.0.1")
+			}
+			db := storetest.Migrated(t)
+			ctx := context.Background()
+			if err := mark(ctx, db); err != nil {
+				t.Fatal(err)
+			}
+			if err := seed(ctx, db, testSecret, filepath.Join(t.TempDir(), "secrets"), &bytes.Buffer{}); err != nil {
+				t.Fatal(err)
+			}
+			nets := ""
+			if tc.external != "" {
+				nets = "192.168.10.0/24,10.20.0.0/16"
+			}
+			for key, want := range map[string]string{"nat.external_address": tc.external, "nat.local_networks": nets} {
+				got, _, err := db.GetConfig(ctx, key)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got != want {
+					t.Errorf("%s is %q, want %q", key, got, want)
+				}
+			}
+		})
+	}
+}
+
 func TestAnExistingPasswordFileIsKept(t *testing.T) {
 	db := storetest.Migrated(t)
 	ctx := context.Background()

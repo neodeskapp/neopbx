@@ -28,6 +28,7 @@ import (
 	"encoding/pem"
 	"fmt"
 	"math/big"
+	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -189,7 +190,8 @@ func TestRealAsterisk(t *testing.T) {
 	name := envOr("NEOPBX_TEST_DOCKER_PREFIX", "neopbx-astconf-test-") + hex.EncodeToString(suffix)
 	netA := newTestNetwork(t, name+"-a")
 	netB := newTestNetwork(t, name+"-b")
-	netC := newTestNetwork(t, name+"-c")
+	// Network c also has IPv6 (#154): Docker picks a private range.
+	netC := newTestNetwork(t, name+"-c", "--ipv6")
 	astA, astB, astC := netA.host(10), netB.host(10), netC.host(10)
 	provA, provA2, provB, phoneIP := netA.host(20), netA.host(21), netB.host(20), netC.host(20)
 
@@ -207,12 +209,23 @@ func TestRealAsterisk(t *testing.T) {
 			tr.ContactUser = "inbound-calls"
 		case "t2":
 			tr.Host, tr.Port, tr.Transport, tr.Match = provB.String(), 5099, TransportUDP, nil
+		case "t4":
+			// The options of a trunk like Telekom's, registering with
+			// provider B through an outbound proxy (provider B too), over
+			// UDP because the proxy has no certificate.
+			tr.Host, tr.Port, tr.Transport = provB.String(), 5099, TransportUDP
+			tr.OutboundProxy, tr.OutboundProxyPort = provB.String(), 5099
+			tr.ClientDomain, tr.ClientPort = "", 0
+			tr.SRTPOptional = false
 		}
 	}
 	// t3 is TLS to a server with a self-signed certificate for another
 	// name: someone posing as a provider. Asterisk must not talk to it.
+	// It is qualified only by hand below: Asterisk's own first qualify
+	// comes at a random moment after the load and would log the refused
+	// certificate while the test checks that loading was clean.
 	cfg.Trunks = append(cfg.Trunks, Trunk{ID: "t3", Mode: TrunkAddress, Host: provA2.String(), Port: 5061,
-		Transport: TransportTLS, Codecs: []string{"alaw"}})
+		Transport: TransportTLS, Codecs: []string{"alaw"}, QualifySeconds: -1})
 	cfg.Emergency.TrunkID = "t2"
 	cfg.InboundFallback.TrunkID = "t2"
 	cfg.System.TLSCAFile = "/etc/neopbx/tls/ca.pem"
@@ -220,6 +233,7 @@ func TestRealAsterisk(t *testing.T) {
 	// a, a private address the test has to allow.
 	cfg.System.HTTP.Address = astA.String()
 	cfg.System.HTTP.AllowPrivateAddress = true
+	cfg.System.IPv6Address = "::"
 	files, err := Render(cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -348,10 +362,30 @@ func TestRealAsterisk(t *testing.T) {
 
 	// The objects exist.
 	mustContain(t, "transports", c.cli("pjsip show transports"),
-		"transport-udp", "transport-tcp", "transport-tls", "transport-ws")
+		"transport-udp", "transport-tcp", "transport-tls", "transport-ws",
+		"transport-udp6", "transport-tcp6", "transport-tls6")
+
+	// SIP answers on both address families, on UDP and TCP (#154).
+	v6, err := docker("inspect", "-f", "{{(index .NetworkSettings.Networks \""+netC.name+"\").GlobalIPv6Address}}", c.name)
+	if err != nil || strings.TrimSpace(v6) == "" {
+		t.Fatalf("Asterisk has no IPv6 address on %s: %v %q", netC.name, err, v6)
+	}
+	for _, addr := range []string{netip.AddrPortFrom(astC, 5060).String(), net.JoinHostPort(strings.TrimSpace(v6), "5060")} {
+		for _, network := range []string{"udp", "tcp"} {
+			if err := sipOptions(network, addr); err != nil {
+				t.Errorf("OPTIONS over %s to %s: %v", network, addr, err)
+			}
+		}
+	}
 	mustContain(t, "endpoints", c.cli("pjsip show endpoints"),
-		"dev-d1a2", "dev-d2b3", "dev-w9c8", "trk-t1", "trk-t2", "trk-t3")
-	mustContain(t, "registrations", c.cli("pjsip show registrations"), "trk-t1")
+		"dev-d1a2", "dev-d2b3", "dev-w9c8", "trk-t1", "trk-t2", "trk-t3", "trk-t4")
+	mustContain(t, "registrations", c.cli("pjsip show registrations"), "trk-t1", "trk-t4")
+	proxy := "sip:" + provB.String() + ":5099;lr"
+	mustContain(t, "endpoint trk-t4", c.cli("pjsip show endpoint trk-t4"),
+		"t38_udptl", "redundancy", "timers_sess_expires", proxy, "dtmf_mode")
+	mustContain(t, "aor trk-t4", c.cli("pjsip show aor trk-t4"), proxy)
+	mustContain(t, "auth trk-t4", c.cli("pjsip show auth trk-t4"), "example.net")
+	mustContain(t, "endpoint dev-d2b3", c.cli("pjsip show endpoint dev-d2b3"), "NPBX_EMERGENCY_TRUNK", "trk-t4")
 	mustContain(t, "identifies", c.cli("pjsip show identifies"), "trk-t1", "trk-t2")
 	mustContain(t, "endpoint dev-w9c8", c.cli("pjsip show endpoint dev-w9c8"),
 		"webrtc", "media_encryption", "dtls", "neopbx-devices")
@@ -375,6 +409,32 @@ func TestRealAsterisk(t *testing.T) {
 	}
 	mustContain(t, "rtp", c.cli("rtp show settings"), "10000", "10999")
 	mustContain(t, "cdr", c.cli("cdr show status"), "Logging:", "Disabled")
+
+	// A malformed packet such as internet scanners send (a CSeq number
+	// out of range, #153) is dropped with a warning and logs no ERROR.
+	malformed := "OPTIONS sip:100@" + astC.String() + " SIP/2.0\r\n" +
+		"Via: SIP/2.0/UDP " + phoneIP.String() + ":5070;branch=z9hG4bKscan\r\n" +
+		"From: <sip:scan@" + phoneIP.String() + ">;tag=scan\r\nTo: <sip:100@" + astC.String() + ">\r\n" +
+		"Call-ID: scan-153\r\nCSeq: 3534813644 OPTIONS\r\nMax-Forwards: 70\r\nContent-Length: 0\r\n\r\n"
+	logBeforeScan := c.file("/var/log/asterisk/messages.log")
+	if conn, err := net.Dial("udp", netip.AddrPortFrom(astC, 5060).String()); err != nil {
+		t.Errorf("udp to Asterisk: %v", err)
+	} else {
+		_, _ = conn.Write([]byte(malformed))
+		conn.Close()
+	}
+	var scanLog string
+	if !waitFor(10*time.Second, func() bool {
+		scanLog = strings.TrimPrefix(c.file("/var/log/asterisk/messages.log"), logBeforeScan)
+		return strings.Contains(scanLog, "Dropping")
+	}) {
+		t.Errorf("Asterisk did not log the malformed packet:\n%s", scanLog)
+	}
+	for _, l := range strings.Split(scanLog, "\n") {
+		if strings.Contains(l, " ERROR[") {
+			t.Errorf("a malformed packet logged an error: %s", l)
+		}
+	}
 
 	// TLS (#58, #109): the listener speaks TLS 1.2 and 1.3 and refuses
 	// older versions.
@@ -413,7 +473,7 @@ func TestRealAsterisk(t *testing.T) {
 	// The failsafe: Stasis fails (no application is connected), so 110 from
 	// a device goes out through the emergency trunk with the emergency
 	// caller ID, and an inbound call rings the fallback.
-	for _, endpoint := range []string{"Local/110@neopbx-devices", "Local/4930555@neopbx-trunks", "Local/inbound-calls@neopbx-trunks"} {
+	for _, endpoint := range []string{"Local/110@neopbx-devices", "Local/0112@neopbx-devices", "Local/4930555@neopbx-trunks", "Local/inbound-calls@neopbx-trunks"} {
 		q := url.Values{"endpoint": {endpoint}, "context": {"test-answer"}, "extension": {"s"}, "priority": {"1"}}
 		if code := ariCall(t, "POST", ari+"/channels?"+q.Encode(), cfg.System.ARIPassword); code != 200 {
 			t.Fatalf("originate %s: HTTP %d", endpoint, code)
@@ -423,8 +483,11 @@ func TestRealAsterisk(t *testing.T) {
 	full := c.file("/var/log/asterisk/full.log")
 	for _, want := range []*regexp.Regexp{
 		regexp.MustCompile(`Executing \[110@neopbx-devices:1\] Stasis\(.*"neopbx,device"\)`),
-		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:3\] Set\(.*"CALLERID\(num\)=\+49305550100"\)`),
-		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:5\] Dial\(.*"PJSIP/110@trk-t2"\)`),
+		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:4\] Set\(.*"CALLERID\(num\)=\+49305550100"\)`),
+		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:6\] Dial\(.*"PJSIP/110@trk-t2"\)`),
+		// An outside-line 0 before 112 goes out as 112.
+		regexp.MustCompile(`Executing \[0112@neopbx-failsafe-devices:1\] Goto\(.*"neopbx-failsafe-emergency,112,1"\)`),
+		regexp.MustCompile(`Executing \[112@neopbx-failsafe-emergency:6\] Dial\(.*"PJSIP/112@trk-t2"\)`),
 		regexp.MustCompile(`Executing \[4930555@neopbx-trunks:1\] Stasis\(.*"neopbx,trunk"\)`),
 		regexp.MustCompile(`Executing \[inbound-calls@neopbx-trunks:1\] Stasis\(.*"neopbx,trunk"\)`),
 		regexp.MustCompile(`Executing \[inbound-calls@neopbx-trunks:2\] GotoIf\(.*\?neopbx-failsafe-inbound,s,1"\)`),
@@ -435,7 +498,7 @@ func TestRealAsterisk(t *testing.T) {
 		}
 	}
 	// Both calls reach the provider on the emergency trunk's address.
-	wantInvites := []string{"REQ INVITE sip:110@" + provB.String() + ":5099", "REQ INVITE sip:+491705550123@" + provB.String() + ":5099"}
+	wantInvites := []string{"REQ INVITE sip:110@" + provB.String() + ":5099", "REQ INVITE sip:112@" + provB.String() + ":5099", "REQ INVITE sip:+491705550123@" + provB.String() + ":5099"}
 	got := strings.Join(providerB.lines("REQ INVITE"), "\n")
 	for _, w := range wantInvites {
 		if !strings.Contains(got, w) {
@@ -611,4 +674,35 @@ func silenceWAV() []byte {
 	le(uint32(samples * 2))
 	b.Write(make([]byte, samples*2))
 	return b.Bytes()
+}
+
+// sipOptions sends an OPTIONS request to addr and waits for any SIP answer.
+func sipOptions(network, addr string) error {
+	conn, err := net.DialTimeout(network, addr, 3*time.Second)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	local := conn.LocalAddr().String()
+	tr := "UDP"
+	if network == "tcp" {
+		tr = "TCP"
+	}
+	req := "OPTIONS sip:" + addr + " SIP/2.0\r\n" +
+		"Via: SIP/2.0/" + tr + " " + local + ";branch=z9hG4bK" + fmt.Sprint(time.Now().UnixNano()) + ";rport\r\n" +
+		"From: <sip:probe@example.invalid>;tag=probe\r\nTo: <sip:" + addr + ">\r\n" +
+		"Call-ID: probe-" + fmt.Sprint(time.Now().UnixNano()) + "\r\nCSeq: 1 OPTIONS\r\nMax-Forwards: 70\r\nContent-Length: 0\r\n\r\n"
+	if _, err := conn.Write([]byte(req)); err != nil {
+		return err
+	}
+	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	buf := make([]byte, 4096)
+	n, err := conn.Read(buf)
+	if err != nil {
+		return err
+	}
+	if !strings.HasPrefix(string(buf[:n]), "SIP/2.0 ") {
+		return fmt.Errorf("not a SIP answer: %q", buf[:n])
+	}
+	return nil
 }

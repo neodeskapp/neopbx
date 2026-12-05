@@ -43,6 +43,10 @@ type Leg struct {
 	Role    LegRole
 	// Device is the device behind the leg, if it is one.
 	Device Device
+	// Trunk is the trunk behind the leg, for a leg to or from the outside
+	// world; Number is the outside number.
+	Trunk  string
+	Number string
 	State  LegState
 	// DialStatus is the last status of the dial, for legs the engine
 	// dialled.
@@ -68,6 +72,9 @@ type Leg struct {
 	// no ChannelDestroyed: it sends one after StasisEnd only for
 	// channels it still has a subscription for.
 	left bool
+	// hangupAsked is set when something other than the engine hung a
+	// callee leg up softly (see apply).
+	hangupAsked bool
 }
 
 // apply updates the leg from an event.
@@ -95,12 +102,23 @@ func (l *Leg) apply(ev asterisk.Event, now time.Time) {
 		if !ev.Soft && ev.Cause != 0 && l.Cause == 0 {
 			l.Cause = ev.Cause
 		}
+		if ev.Soft && l.Role == RoleCallee && !l.Gone {
+			// Not the engine's own hang-up (that marks the leg gone at
+			// once) but Asterisk's dial limit or the console. A leg the
+			// engine dialled always gets ChannelDestroyed with the real
+			// cause, and the leg's result depends on it (#30).
+			l.hangupAsked = true
+			break
+		}
 		l.gone(now)
 	case asterisk.StasisStart:
 		l.left = false
 	case asterisk.StasisEnd:
-		l.gone(now)
 		l.left = true
+		if l.hangupAsked {
+			break
+		}
+		l.gone(now)
 	case asterisk.ChannelDestroyed:
 		if ev.Cause != 0 {
 			l.Cause = ev.Cause
@@ -194,11 +212,25 @@ type Call struct {
 	segment     int // index of the open segment, or -1
 	dest        Destination
 	endCause    asterisk.Cause
+	// shownNumber is the caller's number as devices show it, for calls
+	// from the outside world (the national form of the country).
+	shownNumber string
+	// precall is set while a call the API made rings the extension's own
+	// devices; the caller leg is then the first of them.
+	precall bool
+	// trunks counts the call against the trunks and departments its
+	// legs use, for the call limits.
+	trunk     string
+	trunkDept string
 	// forget waits for the ChannelDestroyed events of legs that left the
 	// application (see Engine.maybeRemove); forgetDue is set when it
 	// fired.
 	forget    *timer
 	forgetDue bool
+	// retry runs the clean-up again when a hang-up or the bridge's removal
+	// failed (see Call.retryCleanup); retries counts the runs.
+	retry   *timer
+	retries int
 }
 
 // newCall starts a call for a channel that entered the application.
@@ -224,8 +256,9 @@ func (e *Engine) newCall(ev asterisk.StasisStart) {
 	switch kind {
 	case "device":
 		e.routeDeviceCall(c, ev.Channel)
+	case "trunk":
+		e.routeTrunkCall(c, ev.Channel)
 	default:
-		// Calls from trunks are routed in phase 1 (inbound rules).
 		e.log.Warn("no route for this kind of call", "call", c.ID, "kind", kind, "channel", ev.Channel.ID)
 		c.End(OutcomeNoRoute, EndedBySystem, asterisk.CauseNoRoute)
 	}
@@ -234,42 +267,95 @@ func (e *Engine) newCall(ev asterisk.StasisStart) {
 // routeDeviceCall works out where a call from a device goes.
 func (e *Engine) routeDeviceCall(c *Call, ch asterisk.Channel) {
 	ctx, cancel := e.command()
-	defer cancel()
 	dir := e.cfg.Directory
 	resource := strings.TrimPrefix(ch.Endpoint(), "PJSIP/")
 	dev, err := dir.DeviceByResource(ctx, resource)
 	if err != nil {
+		cancel()
 		e.log.Warn("call from an endpoint that is no known device", "call", c.ID, "endpoint", ch.Endpoint(), "err", err)
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseRejected)
 		return
 	}
+	from, ferr := dir.Extension(ctx, dev.ExtensionID)
+	cancel()
+	if ferr != nil {
+		from = Extension{ID: dev.ExtensionID}
+	}
+	c.setCaller(dev, from)
+	c.publish(LiveCallStarted)
+	e.routeNumber(c, dev, from, ch.Dialplan.Extension, false)
+}
+
+// setCaller fills the caller's side of the record from its device.
+func (c *Call) setCaller(dev Device, from Extension) {
 	c.caller.Device = dev
 	c.rec.From.DeviceID = dev.ID
-	c.rec.From.UserID = dev.UserID
-	c.rec.Legs[0].DeviceID = dev.ID
-	c.rec.Legs[0].UserID = dev.UserID
-	from, err := dir.User(ctx, dev.UserID)
-	if err == nil {
-		c.rec.From.Extension = from.Extension
+	c.rec.From.ExtensionID = dev.ExtensionID
+	c.rec.From.Extension = from.Number
+	if from.Name != "" {
 		c.rec.From.Name = from.Name
 	}
-	number := ch.Dialplan.Extension
+	c.rec.DepartmentID = from.DepartmentID
+	c.rec.Direction = DirectionInternal
+	c.syncLeg(c.caller)
+}
+
+// routeNumber places a call of a device to a dialled number: an internal
+// number, an emergency number or an outside number, as Decide says.
+func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string, anonymous bool) {
 	c.rec.To = Party{Number: number}
-	c.publish(LiveCallStarted)
-	dest, err := dir.ResolveNumber(ctx, number)
-	switch {
-	case errors.Is(err, ErrUnknown):
-		c.End(OutcomeUnknownNumber, EndedBySystem, asterisk.CauseUnallocated)
+	ctx, cancel := e.command()
+	routing, err := e.routing(ctx)
+	if err != nil {
+		cancel()
+		e.log.Error("routing data failed", "call", c.ID, "err", err)
+		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
 		return
-	case err != nil:
+	}
+	d, err := Decide(ctx, e.cfg.Directory, routing, from, dev, number, anonymous)
+	cancel()
+	if err != nil {
 		e.log.Error("directory failed", "call", c.ID, "number", number, "err", err)
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
 		return
 	}
+	c.rec.Anonymous = d.Anonymous
+	switch d.Kind {
+	case DecideInternal:
+	case DecideEmergency:
+		c.rec.Direction, c.rec.Emergency, c.rec.Anonymous = DirectionEmergency, true, false
+		c.rec.To = Party{Number: d.Number}
+		e.log.Warn("emergency call", "call", c.ID, "number", d.Number, "extension", from.Number, "device", dev.ID)
+		c.save()
+		c.Enter(newOutboundDial(d, true))
+		return
+	case DecideOutbound:
+		c.rec.Direction, c.rec.OutboundRuleID = DirectionOutbound, d.RuleID
+		c.rec.To = Party{Number: d.Number}
+		c.save()
+		c.Enter(newOutboundDial(d, false))
+		return
+	case DecideBlocked, DecideRefused:
+		c.rec.Direction, c.rec.To = DirectionOutbound, Party{Number: d.Number}
+		c.End(OutcomeBlocked, EndedBySystem, asterisk.CauseRejected)
+		return
+	case DecideBarred:
+		c.rec.Direction, c.rec.To = DirectionOutbound, Party{Number: d.Number}
+		c.End(OutcomeBarred, EndedBySystem, asterisk.CauseRejected)
+		return
+	case DecideNoRoute:
+		c.rec.Direction, c.rec.To, c.rec.OutboundRuleID = DirectionOutbound, Party{Number: d.Number}, d.RuleID
+		c.End(OutcomeNoRoute, EndedBySystem, asterisk.CauseNoRoute)
+		return
+	default:
+		c.End(OutcomeUnknownNumber, EndedBySystem, asterisk.CauseUnallocated)
+		return
+	}
+	dest := d.Destination
 	c.dest = dest
-	if dest.Kind == DestinationUser {
-		c.rec.To = Party{UserID: dest.User.ID, Extension: dest.User.Extension, Name: dest.User.Name, Number: number}
-		if dest.User.ID == dev.UserID {
+	if dest.Kind == DestinationExtension {
+		c.rec.To = Party{ExtensionID: dest.Extension.ID, Extension: dest.Extension.Number, Name: dest.Extension.Name, Number: d.Dialled}
+		if dest.Extension.ID == dev.ExtensionID {
 			c.End(OutcomeSelfCall, EndedBySystem, asterisk.CauseBusy)
 			return
 		}
@@ -281,6 +367,14 @@ func (e *Engine) routeDeviceCall(c *Call, ch asterisk.Channel) {
 	}
 	c.save()
 	c.Enter(app)
+}
+
+// routing returns the current routing data; nil without a RoutingSource.
+func (e *Engine) routing(ctx context.Context) (*Routing, error) {
+	if e.cfg.Routing == nil {
+		return nil, nil
+	}
+	return e.cfg.Routing.Routing(ctx)
 }
 
 func (c *Call) addLeg(l *Leg) {
@@ -296,7 +390,7 @@ func (c *Call) addLeg(l *Leg) {
 func (c *Call) syncLeg(l *Leg) {
 	r := &c.rec.Legs[l.index]
 	n := LegRecord{
-		Channel: l.Channel, Role: l.Role, UserID: l.Device.UserID, DeviceID: l.Device.ID,
+		Channel: l.Channel, Role: l.Role, ExtensionID: l.Device.ExtensionID, DeviceID: l.Device.ID, TrunkID: l.Trunk, Number: l.Number,
 		StartedAt: l.StartedAt, RingingAt: l.RingingAt, AnsweredAt: l.AnsweredAt, EndedAt: l.EndedAt,
 		Result: l.Result, Cause: l.Cause,
 	}
@@ -366,6 +460,12 @@ func (c *Call) Dial(dev Device, timeout time.Duration) (*Leg, error) {
 	c.addLeg(l)
 	from := c.rec.From
 	shown := asterisk.Party{Name: from.Name, Number: from.Extension}
+	if shown.Number == "" || (c.precall && from.ExtensionID == dev.ExtensionID) {
+		// A call from outside shows the caller's number; a call the API
+		// makes for an extension shows its own devices the number it is
+		// for.
+		shown.Number = c.shownNumber
+	}
 	if shown.Number == "" {
 		shown.Number = from.Number
 	}
@@ -373,11 +473,15 @@ func (c *Call) Dial(dev Device, timeout time.Duration) (*Leg, error) {
 	if timeout > 0 {
 		backstop = timeout + 5*time.Second
 	}
+	var caller asterisk.ChannelID
+	if c.caller != nil && c.caller != l {
+		caller = c.caller.Channel
+	}
 	err := c.Do("originate", func(ctx context.Context, p asterisk.Port) error {
 		_, err := p.Originate(ctx, asterisk.OriginateRequest{
 			ID:       l.Channel,
 			Endpoint: dev.Endpoint(),
-			Caller:   c.caller.Channel,
+			Caller:   caller,
 			CallerID: shown,
 			Timeout:  backstop,
 			AppArgs:  []string{"leg", c.ID},
@@ -392,6 +496,19 @@ func (c *Call) Dial(dev Device, timeout time.Duration) (*Leg, error) {
 		return l, err
 	}
 	return l, nil
+}
+
+// dropLeg removes a leg that Dial made and that never got a channel. It
+// must be the call's newest leg.
+func (c *Call) dropLeg(l *Leg) {
+	n := len(c.legs)
+	if n == 0 || c.legs[n-1] != l || !l.Destroyed {
+		return
+	}
+	c.legs = c.legs[:n-1]
+	c.rec.Legs = c.rec.Legs[:n-1]
+	delete(c.e.legs, l.Channel)
+	c.dirty = true
 }
 
 // Hangup hangs a leg up with a cause and records result as the leg's
@@ -546,6 +663,11 @@ func (c *Call) GiveUp(outcome Outcome, cause asterisk.Cause) {
 // Connect answers the caller and bridges them with leg: the call is
 // answered. The current application leaves first (the ring application
 // hangs up its other legs then), and the call enters Talk.
+//
+// The bridge is made and leg added before the caller is answered, so a
+// caller is never answered (and a trunk call never billed) while nobody
+// is connected to it, and a failure on the way ends a call that was never
+// answered.
 func (c *Call) Connect(leg *Leg) {
 	if c.ended {
 		return
@@ -560,34 +682,41 @@ func (c *Call) Connect(leg *Leg) {
 	leg.Result = LegAnswered
 	c.syncLeg(leg)
 	c.closeSegment("answered")
-	if err := c.Answer(); err != nil {
-		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
-		return
-	}
 	if err := c.ensureBridge(); err != nil {
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
 		return
 	}
-	for _, l := range []*Leg{c.caller, leg} {
-		id := l.Channel
-		if err := c.Do("add to bridge", func(ctx context.Context, p asterisk.Port) error {
-			return p.AddToBridge(ctx, c.bridge, id, asterisk.BridgeOptions{})
-		}); err != nil {
-			c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
-			return
-		}
+	add := func(l *Leg) error {
+		return c.Do("add to bridge", func(ctx context.Context, p asterisk.Port) error {
+			return p.AddToBridge(ctx, c.bridge, l.Channel, asterisk.BridgeOptions{})
+		})
+	}
+	if err := add(leg); err != nil {
+		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	if err := c.Answer(); err != nil {
+		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	if err := add(c.caller); err != nil {
+		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+		return
 	}
 	c.rec.AnsweredAt = now
-	c.rec.AnsweredBy = &Party{UserID: leg.Device.UserID, DeviceID: leg.Device.ID}
-	ctx, cancel := c.e.command()
-	u, err := c.Directory().User(ctx, leg.Device.UserID)
-	cancel()
-	if err == nil {
-		c.rec.AnsweredBy.Extension = u.Extension
-		c.rec.AnsweredBy.Name = u.Name
+	c.rec.AnsweredBy = &Party{ExtensionID: leg.Device.ExtensionID, DeviceID: leg.Device.ID, TrunkID: leg.Trunk, Number: leg.Number}
+	if leg.Device.ExtensionID != "" {
+		ctx, cancel := c.e.command()
+		u, err := c.Directory().Extension(ctx, leg.Device.ExtensionID)
+		cancel()
+		if err == nil {
+			c.rec.AnsweredBy.Extension = u.Number
+			c.rec.AnsweredBy.Name = u.Name
+		}
 	}
 	c.state = CallTalking
-	c.openSegment("talk", leg.Device.UserID, leg.Device.ID)
+	c.openSegment("talk", leg.Device.ExtensionID, leg.Device.ID)
+	c.rec.Segments[c.segment].TrunkID = leg.Trunk
 	c.dirty = true
 	c.publish(LiveCallAnswered)
 	c.app = &Talk{Callee: leg}
@@ -623,10 +752,10 @@ func (c *Call) bridgeGone() {
 
 // SetRinging marks the call as ringing and tells the sink which devices
 // ring.
-func (c *Call) SetRinging(userID string) {
+func (c *Call) SetRinging(extensionID string) {
 	if c.state != CallRinging {
 		c.state = CallRinging
-		c.openSegment("ring", userID, "")
+		c.openSegment("ring", extensionID, "")
 	}
 	c.publish(LiveCallRinging)
 }
@@ -661,6 +790,7 @@ func (c *Call) End(outcome Outcome, by EndedBy, cause asterisk.Cause) {
 	c.save()
 	c.publish(LiveCallEnded)
 	c.e.maybeRemove(c)
+	c.retryCleanup()
 }
 
 func callerResult(o Outcome) LegResult {
@@ -705,9 +835,60 @@ func (c *Call) cleanup() {
 	}
 }
 
-func (c *Call) openSegment(kind, userID, deviceID string) {
+// cleanupTries is how often the engine tries the clean-up of an ended
+// call again before it leaves what is left to the orphan check.
+const cleanupTries = 5
+
+// unclean reports whether a leg the engine had to hang up is still there,
+// or the bridge it had to destroy.
+func (c *Call) unclean() bool {
+	if c.bridgeAlive {
+		return true
+	}
+	for _, l := range c.legs {
+		if !l.Gone {
+			return true
+		}
+	}
+	return false
+}
+
+// retryCleanup runs the clean-up of an ended call again when a hang-up or
+// the bridge's removal failed, for example because the request hit the
+// command timeout. The pause doubles from one second. After cleanupTries
+// runs the engine forgets the call and leaves its channels and bridge to
+// the orphan check.
+func (c *Call) retryCleanup() {
+	if !c.ended || c.retry != nil || !c.unclean() {
+		return
+	}
+	if _, ok := c.e.calls[c.ID]; !ok {
+		return
+	}
+	c.retry = c.e.after(time.Second<<c.retries, func() {
+		c.retry = nil
+		if _, ok := c.e.calls[c.ID]; !ok {
+			return
+		}
+		c.retries++
+		c.cleanup()
+		c.e.maybeRemove(c)
+		if !c.unclean() {
+			return
+		}
+		if c.retries >= cleanupTries {
+			c.Logger().Warn("could not clean up an ended call; leaving it to the orphan check")
+			c.e.forgetCall(c)
+			c.e.findOrphans()
+			return
+		}
+		c.retryCleanup()
+	})
+}
+
+func (c *Call) openSegment(kind, extensionID, deviceID string) {
 	c.closeSegment("")
-	c.rec.Segments = append(c.rec.Segments, Segment{Kind: kind, UserID: userID, DeviceID: deviceID, StartedAt: c.e.now()})
+	c.rec.Segments = append(c.rec.Segments, Segment{Kind: kind, ExtensionID: extensionID, DeviceID: deviceID, StartedAt: c.e.now()})
 	c.segment = len(c.rec.Segments) - 1
 	c.dirty = true
 }
@@ -741,7 +922,8 @@ func (c *Call) publish(t LiveEventType) {
 
 func (c *Call) snapshot() CallSnapshot {
 	s := CallSnapshot{
-		ID: c.ID, State: c.state, From: c.rec.From, To: c.rec.To,
+		ID: c.ID, State: c.state, From: c.rec.From, To: c.rec.To, Direction: c.rec.Direction,
+		DepartmentID: c.rec.DepartmentID, TrunkID: c.rec.TrunkID, Emergency: c.rec.Emergency,
 		StartedAt: c.rec.StartedAt, AnsweredAt: c.rec.AnsweredAt, EndedAt: c.rec.EndedAt, Outcome: c.rec.Outcome,
 	}
 	if c.rec.AnsweredBy != nil {

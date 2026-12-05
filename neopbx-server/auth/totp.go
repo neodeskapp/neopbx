@@ -107,13 +107,21 @@ type Sealer struct {
 // sealPrefix starts a sealed value.
 const sealPrefix = "v1:"
 
-// NewSealer makes the sealer of the server's secret.
+// NewSealer makes the sealer of the server's secret for second-factor
+// secrets.
 func NewSealer(serverSecret string) (*Sealer, error) {
+	return NewSealerFor(serverSecret, "neopbx second factor secrets")
+}
+
+// NewSealerFor makes a sealer of the server's secret with a key of its
+// own for purpose, so values sealed for one purpose do not open for
+// another. Calling uses it for SIP passwords.
+func NewSealerFor(serverSecret, purpose string) (*Sealer, error) {
 	if len(serverSecret) < 16 {
 		return nil, errors.New("auth: the server secret is shorter than 16 characters")
 	}
 	mac := hmac.New(sha256.New, []byte(serverSecret))
-	mac.Write([]byte("neopbx second factor secrets"))
+	mac.Write([]byte(purpose))
 	block, err := aes.NewCipher(mac.Sum(nil))
 	if err != nil {
 		return nil, err

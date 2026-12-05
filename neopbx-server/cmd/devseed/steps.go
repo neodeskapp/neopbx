@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
@@ -57,6 +58,10 @@ var steps = []step{
 	{"settings", "the server's name, its time zone and formats, the office network, and a theme of Fernhill's own", seedSettings},
 	{"identity", "the OpenID Connect provider Fernhill Login and the directory, at devseed fake-idp when it runs", seedIdentity},
 	{"mail", "mail settings for a made-up mail server of Fernhill IT (the test stack writes mails into a folder) and an outbox", seedMail},
+	{"extensions", "extensions and devices for the seeded people", seedExtensions},
+	{"trunks", "two sample trunks from templates, both off, with DIDs from +49 30 23125", seedTrunks},
+	{"call-rules", "DID destinations, inbound and outbound rules, a blocked range, refused ranges, the emergency route", seedCallRules},
+	{"calls", "some calls in the call journal", seedCalls},
 	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 }
 
@@ -72,6 +77,11 @@ type seeder struct {
 	// offsite is the folder of the seeded backup target, next to the
 	// secrets folder.
 	offsite string
+	// calling is the store of core calling; extensions by number and
+	// trunks by a short name, as their steps made them.
+	calling    *calling.Store
+	extensions map[string]int64
+	trunks     map[string]int64
 }
 
 var actor = auditlog.Actor{Name: "devseed", Via: auditlog.ViaLocal}
@@ -105,7 +115,11 @@ func seed(ctx context.Context, db *store.DB, serverSecret, secrets string, out i
 	if err != nil {
 		return err
 	}
-	s := &seeder{secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{},
+	calls, err := calling.New(db, serverSecret)
+	if err != nil {
+		return err
+	}
+	s := &seeder{secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{}, calling: calls,
 		offsite: filepath.Join(filepath.Dir(filepath.Clean(secrets)), "offsite")}
 	for _, st := range steps {
 		var said string
@@ -335,14 +349,25 @@ func seedPasswordLinks(ctx context.Context, s *seeder, tx *store.Tx) (string, er
 // and its network for calls (addresses of the documentation ranges), and
 // makes a theme of Fernhill's own from the built-in colours with a green
 // accent, not in use.
+//
+// A saved network wins over the server's settings, so the made-up one is
+// left out when NEOPBX_EXTERNAL_ADDRESS or NEOPBX_LOCAL_NETWORKS is set:
+// an instance with a real Asterisk names its own address there, and
+// phones would otherwise be sent to 203.0.113.10.
 func seedSettings(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
-	for k, v := range map[string]string{
+	values := map[string]string{
 		serversettings.KeyServerName:     "Fernhill IT head office",
 		serversettings.KeyTimeZone:       "Europe/Berlin",
 		serversettings.KeyDefaultFormats: "de-DE",
-		"nat.external_address":           "203.0.113.10",
-		"nat.local_networks":             "192.168.10.0/24,10.20.0.0/16",
-	} {
+	}
+	network := "office network"
+	if os.Getenv("NEOPBX_EXTERNAL_ADDRESS") != "" || os.Getenv("NEOPBX_LOCAL_NETWORKS") != "" {
+		network = "the network of the settings"
+	} else {
+		values["nat.external_address"] = "203.0.113.10"
+		values["nat.local_networks"] = "192.168.10.0/24,10.20.0.0/16"
+	}
+	for k, v := range values {
 		if err := branding.SetConfig(ctx, tx, k, v, s.now); err != nil {
 			return "", err
 		}
@@ -369,7 +394,7 @@ func seedSettings(ctx context.Context, s *seeder, tx *store.Tx) (string, error) 
 		TargetID: fmt.Sprint(id)}); err != nil {
 		return "", err
 	}
-	return "server name, Europe/Berlin, de-DE, office network, theme Fernhill green", nil
+	return "server name, Europe/Berlin, de-DE, " + network + ", theme Fernhill green", nil
 }
 
 // SeedMailHost is the mail server the mail step names. It does not exist:
