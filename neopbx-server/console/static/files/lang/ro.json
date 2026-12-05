@@ -472,7 +472,9 @@
     "trunk_not_found": "Acest trunchi nu există.",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "Un nume de utilizator are între 1 și 64 de litere mici, cifre, puncte, cratime, liniuțe de subliniere și @.",
-    "username_taken": "Alt cont are deja acest nume de utilizator."
+    "username_taken": "Alt cont are deja acest nume de utilizator.",
+    "webcaller_device_disabled": "Telefonul tău web este oprit. Cere unui administrator să îl pornească.",
+    "webcaller_no_extension": "Contul tău nu are un interior, așa că nu poți încă suna din browser. Cere unui administrator să îți atribuie unul."
   },
   "audit": {
     "address": "Adresă",
@@ -507,6 +509,7 @@
     "area_setup": "Instalare",
     "area_token": "Tokenuri API",
     "area_trunk": "Trunchiuri",
+    "area_webcaller": "Telefon web",
     "as_by": "Făcut de {admin} conectat ca acest cont",
     "col_action": "Acțiune",
     "col_target": "Țintă",
@@ -2113,6 +2116,62 @@
     "skip_to_content": "Salt la conținutul principal",
     "start_failed": "Consola nu a putut porni."
   },
+  "softphone": {
+    "call": {
+      "active": "În apel",
+      "connecting": "Se conectează",
+      "dialing": "Se apelează",
+      "ended": "Încheiat",
+      "held": "În așteptare",
+      "recovering": "Se reconectează",
+      "remote_held": "Pus în așteptare de cealaltă parte",
+      "ringing_in": "Apel primit",
+      "ringing_out": "Sună"
+    },
+    "end": {
+      "answered_elsewhere": "Preluat pe alt dispozitiv.",
+      "busy": "Linia era ocupată.",
+      "declined": "Apelul a fost respins.",
+      "failed": "Apelul a eșuat.",
+      "local": "Ai încheiat apelul.",
+      "microphone": "Apelul are nevoie de un microfon.",
+      "network": "Conexiunea s-a pierdut.",
+      "no_answer": "Nu a răspuns nimeni.",
+      "not_found": "Acest număr nu există.",
+      "remote": "Cealaltă parte a închis.",
+      "transferred": "Apelul a fost transferat.",
+      "unavailable": "Nu a putut fi contactat nimeni."
+    },
+    "error": {
+      "device_disabled": "Telefonul tău web este oprit. Cere unui administrator să îl pornească.",
+      "microphone_denied": "Browserul blochează microfonul. Permite-l în setările site-ului.",
+      "microphone_unavailable": "Nu s-a găsit niciun microfon sau îl folosește alt program.",
+      "network": "Serverul nu poate fi contactat.",
+      "no_extension": "Contul tău nu are încă un interior. Cere unul unui administrator.",
+      "registration_refused": "Centrala telefonică a refuzat autentificarea.",
+      "replaced": "Telefonul web a fost deschis în alt browser sau altă filă.",
+      "server": "Serverul a trimis un răspuns neașteptat.",
+      "signed_out": "Ai fost deconectat. Autentifică-te din nou ca să primești apeluri.",
+      "unsupported_browser": "Acest browser nu poate efectua apeluri."
+    },
+    "microphone": {
+      "asking": "Se așteaptă răspunsul tău",
+      "denied": "Blocat",
+      "granted": "Permis",
+      "unavailable": "Indisponibil",
+      "unknown": "Încă nu s-a cerut"
+    },
+    "registration": {
+      "connecting": "Se conectează",
+      "failed": "Oprit",
+      "fetching_credentials": "Se obțin datele de autentificare",
+      "off": "Neconectat",
+      "other_tab": "Folosit în altă filă",
+      "reconnecting": "Conexiune pierdută, se reîncearcă",
+      "registered": "Gata pentru apeluri",
+      "registering": "Autentificare la centrala telefonică"
+    }
+  },
   "stepup": {
     "code": "Codul din aplicația ta",
     "code_hint": "Sau unul dintre codurile tale de recuperare.",
@@ -2358,5 +2417,44 @@
     "breadcrumb": "Fir de navigare",
     "open_menu": "Deschide meniul",
     "resize_sidebar": "Redimensionați bara laterală"
+  },
+  "web_caller_dev": {
+    "action_failed": "Nu a funcționat. Încearcă din nou.",
+    "allow_microphone": "Permite microfonul",
+    "answer": "Răspunde",
+    "audio_title": "Audio",
+    "call": "Sună",
+    "call_title": "Inițiază un apel",
+    "calls_title": "Apeluri",
+    "connect": "Conectează",
+    "connect_calls": "Conectează cu {number}",
+    "connection_title": "Conexiune",
+    "decline": "Respinge",
+    "default_device": "Implicit în browser",
+    "description": "Pentru dezvoltatori: arată starea telefonului web și îți permite să suni cu el. Versiunile de producție nu includ această pagină.",
+    "device_unnamed": "Dispozitivul {n}",
+    "disconnect": "Deconectează",
+    "extension": "Interior {extension}, {name}",
+    "hang_up": "Închide",
+    "hold": "Pune în așteptare",
+    "keys": "Taste",
+    "keys_invalid": "Folosește cifre, * și #.",
+    "microphone": "Microfon",
+    "mute": "Dezactivează microfonul",
+    "no_calls": "Niciun apel.",
+    "number": "Număr",
+    "number_hint": "Un interior sau un număr extern.",
+    "number_invalid": "Folosește cifre, * și #, cu + la început pentru un număr internațional.",
+    "quality": "Timp dus-întors {rtt}, jitter {jitter}, pierdut {loss}, codec {codec}",
+    "quality_unknown": "Încă nu există date despre calitate.",
+    "resume": "Reia",
+    "ringer": "Sună pe",
+    "send_keys": "Trimite tastele",
+    "speaker": "Difuzor",
+    "take_over": "Folosește-l în această filă",
+    "title": "Pagina de test a telefonului web",
+    "transfer": "Transferă",
+    "transfer_to": "Transferă către",
+    "unknown_caller": "Apelant necunoscut"
   }
 }

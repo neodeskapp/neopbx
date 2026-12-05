@@ -472,7 +472,9 @@
     "trunk_not_found": "This trunk does not exist.",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "A username is 1 to 64 lower-case letters, digits, dots, dashes, underscores and @.",
-    "username_taken": "Another account has this username."
+    "username_taken": "Another account has this username.",
+    "webcaller_device_disabled": "Your web caller is switched off. Ask an administrator to switch it on.",
+    "webcaller_no_extension": "Your account has no extension, so you cannot call from the browser yet. Ask an administrator to give you one."
   },
   "audit": {
     "address": "Address",
@@ -507,6 +509,7 @@
     "area_setup": "Setup",
     "area_token": "API tokens",
     "area_trunk": "Trunks",
+    "area_webcaller": "Web caller",
     "as_by": "Done by {admin} signed in as this account",
     "col_action": "Action",
     "col_target": "Target",
@@ -2111,6 +2114,62 @@
     "skip_to_content": "Skip to main content",
     "start_failed": "The console could not start."
   },
+  "softphone": {
+    "call": {
+      "active": "In a call",
+      "connecting": "Connecting",
+      "dialing": "Calling",
+      "ended": "Ended",
+      "held": "On hold",
+      "recovering": "Reconnecting",
+      "remote_held": "Held by the other side",
+      "ringing_in": "Incoming call",
+      "ringing_out": "Ringing"
+    },
+    "end": {
+      "answered_elsewhere": "Answered on another device.",
+      "busy": "The line was busy.",
+      "declined": "The call was declined.",
+      "failed": "The call failed.",
+      "local": "You ended the call.",
+      "microphone": "The call needs a microphone.",
+      "network": "The connection was lost.",
+      "no_answer": "Nobody answered.",
+      "not_found": "This number does not exist.",
+      "remote": "The other side hung up.",
+      "transferred": "The call was transferred.",
+      "unavailable": "Nobody could be reached."
+    },
+    "error": {
+      "device_disabled": "Your web caller is switched off. Ask an administrator to switch it on.",
+      "microphone_denied": "The browser blocks the microphone. Allow it in the site settings.",
+      "microphone_unavailable": "No microphone was found, or another program is using it.",
+      "network": "The server cannot be reached.",
+      "no_extension": "Your account has no extension yet. Ask an administrator for one.",
+      "registration_refused": "The phone system refused the sign-in.",
+      "replaced": "The web caller was opened in another browser or tab.",
+      "server": "The server sent an answer the web caller did not expect.",
+      "signed_out": "You were signed out. Sign in again to take calls.",
+      "unsupported_browser": "This browser cannot make calls."
+    },
+    "microphone": {
+      "asking": "Waiting for your answer",
+      "denied": "Blocked",
+      "granted": "Allowed",
+      "unavailable": "Not available",
+      "unknown": "Not asked yet"
+    },
+    "registration": {
+      "connecting": "Connecting",
+      "failed": "Stopped",
+      "fetching_credentials": "Getting the sign-in",
+      "off": "Not connected",
+      "other_tab": "In use in another tab",
+      "reconnecting": "Connection lost, trying again",
+      "registered": "Ready for calls",
+      "registering": "Signing in to the phone system"
+    }
+  },
   "stepup": {
     "code": "Code from your app",
     "code_hint": "Or one of your recovery codes.",
@@ -2355,5 +2414,44 @@
     "breadcrumb": "Breadcrumb",
     "open_menu": "Open menu",
     "resize_sidebar": "Resize sidebar"
+  },
+  "web_caller_dev": {
+    "action_failed": "That did not work. Try again.",
+    "allow_microphone": "Allow the microphone",
+    "answer": "Answer",
+    "audio_title": "Audio",
+    "call": "Call",
+    "call_title": "Place a call",
+    "calls_title": "Calls",
+    "connect": "Connect",
+    "connect_calls": "Connect with {number}",
+    "connection_title": "Connection",
+    "decline": "Decline",
+    "default_device": "Browser default",
+    "description": "For developers: shows the web caller's state and lets you place calls with it. Production builds leave this page out.",
+    "device_unnamed": "Device {n}",
+    "disconnect": "Disconnect",
+    "extension": "Extension {extension}, {name}",
+    "hang_up": "Hang up",
+    "hold": "Hold",
+    "keys": "Keys",
+    "keys_invalid": "Use digits, * and #.",
+    "microphone": "Microphone",
+    "mute": "Mute the microphone",
+    "no_calls": "No calls.",
+    "number": "Number",
+    "number_hint": "An extension or an outside number.",
+    "number_invalid": "Use digits, * and #, with a + at the start for an international number.",
+    "quality": "Round trip {rtt}, jitter {jitter}, {loss} lost, codec {codec}",
+    "quality_unknown": "No quality numbers yet.",
+    "resume": "Resume",
+    "ringer": "Ring on",
+    "send_keys": "Send keys",
+    "speaker": "Speaker",
+    "take_over": "Use it in this tab",
+    "title": "Web caller test page",
+    "transfer": "Transfer",
+    "transfer_to": "Transfer to",
+    "unknown_caller": "Unknown caller"
   }
 }
