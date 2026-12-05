@@ -11,9 +11,9 @@ const base = (process.env.NEOPBX_UI_BASE ?? '') as '' | `/${string}`;
 // and its own addresses in dev
 const backend = process.env.NEOPBX_BACKEND ?? 'http://localhost:3376';
 // What the server answers at the root: the API, sockets, its own addresses
-// (health, branding, uploaded files) and the boot script. The app's own
+// (branding, uploaded files) and the boot script. The app's own
 // fonts and images come from static/.
-const serverPaths = '^/(?:api|ws|health|css|branding|uploads|console-boot[.]js)(?=[/?]|$)';
+const serverPaths = '^/(?:api|ws|css|branding|uploads|console-boot[.]js)(?=[/?]|$)';
 // The proxy keeps its connections to the server open and reuses them.
 // Without an agent it opens a new connection for every request, and from a
 // container through host.docker.internal some of those connects stall for

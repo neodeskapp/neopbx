@@ -196,6 +196,8 @@ configuration, becomes healthy with the test configuration, runs as a user other
 in `test/etc` and a `modules.conf` that loads exactly the listed modules (`autoload = no`):
 
 - `core show version` names the pinned version.
+- The startup and remote console banners name every LGPL library in the tarball manifest and
+  point to the licence texts.
 - Every module of the list is running, and no other module is loaded.
 - The module loader reported no declined or failed module, and Asterisk logged no error.
 - SpanDSP registers T.38 and G.711 fax capabilities.
@@ -227,9 +229,9 @@ module loads without errors: `asterisk.conf`, `modules.conf`, `logger.conf`, `ht
 by hand (`gh workflow run asterisk-build.yml --ref <branch>`). For amd64 (`ubuntu-24.04`) and arm64
 (`ubuntu-24.04-arm`) it builds the source bundle and the tarball, checks the tarball against the
 bundle (`test/source-check.sh`), runs the distribution check, builds and smoke-tests the image and
-checks the image against the bundle. Every run uploads the tarballs and the source bundle as
-workflow artifacts, with the same retention. The publish job then checks that both tarballs name
-the bundle, this commit and the reference it publishes the bundle under.
+checks the image against the bundle. Each architecture uploads its source bundle before its
+tarball as workflow artifacts with the same retention. The publish job checks that both tarballs
+name the same bundle, this commit and the reference it publishes the bundle under.
 
 Runs on main also push the images by digest, then push the bundle as the OCI artifact
 `ghcr.io/neodeskapp/neopbx-asterisk:<ref>-source` and check that its blob digest is the one the
@@ -291,7 +293,7 @@ curl -fL -H "Authorization: Bearer $token" -o neopbx-asterisk-<ref>-source.tar \
 ```
 
 A tarball from a workflow run has the bundle next to it, as the artifact
-`neopbx-asterisk-<ref>-source` of the same run. To check that a tarball, a bundle and an image
+`neopbx-asterisk-<ref>-source-<arch>` of the same run. To check that a tarball, a bundle and an image
 belong together, and that every ELF file maps to a source in the bundle:
 
 ```sh
@@ -310,7 +312,7 @@ arm64 builds of one ref make the same file, which the publish job checks.
 
 | Folder | Content |
 |---|---|
-| `recipe/` | `docker/asterisk/` as the build saw it: Dockerfile, scripts, patch, pins, keys, module list, manifest and configs. It hashes to the ref. |
+| `recipe/` | `docker/asterisk/` as the build saw it: Dockerfile, scripts, patches, pins, keys, module list, manifest and configs. It hashes to the ref. |
 | `upstream/` | The Asterisk 24.0.0 release tarball and its signature, pjproject 2.17, libsrtp 2.8.1, the two files of the Opus module, unchanged. |
 | `ubuntu/` | The Ubuntu 22.04 source packages (`.dsc`, original and Debian tarballs) of every library in `lib/deps`, at the versions the build used, and Ubuntu's libtiff source the build patches and rebuilds. |
 | `debian/` | The Debian 13 source packages of every package in the image's Debian base, for amd64 and arm64, including the sources named in the packages' Built-Using and Static-Built-Using fields (the Rust crates and compiler behind `sqv`). |
@@ -342,7 +344,7 @@ It makes no written offer.
 | Licence | Parts | The option used |
 |---|---|---|
 | GPL-2.0 | Asterisk, pjproject (GPL-2.0-or-later), the Opus module; GPL-2.0 packages of the image's Debian base | Section 3, last paragraph: equivalent access to copy the source from the same place counts as distributing it. The source is the complete source of all modules, the interface definition files (the libraries' headers are in their source packages) and the scripts that control compilation and installation (`recipe/`). The bundle does not lean on the section's exception for operating system components: it holds the source of every library that ships with the executables, glibc in the image included. |
-| LGPL-2.1 | spandsp, libxcrypt; LGPL packages of the image's Debian base | Section 4 for the libraries themselves: equivalent access to the source from the same place. Section 6(d) for Asterisk, which links them: the materials of 6(a) (the libraries' complete source and Asterisk's complete source with the recipe, so a user can change a library and rebuild, or replace the shared library in `lib/deps`) from the same place. Section 6 also asks for a notice that the library is used and under the LGPL, and a copy of the licence: `share/neopbx/sources.txt` and the library's copyright file in `share/licenses/` give the notice, `share/licenses/common-licenses/LGPL-2.1` is the text. |
+| LGPL-2.1 | spandsp, libxcrypt; LGPL packages of the image's Debian base | Section 4 for the libraries themselves: equivalent access to the source from the same place. Section 6(d) for Asterisk, which links them: the materials of 6(a) (the libraries' complete source and Asterisk's complete source with the recipe, so a user can change a library and rebuild, or replace the shared library in `lib/deps`) from the same place. Section 6 also asks for a notice that the library is used and under the LGPL, and a copy of the licence: `share/neopbx/sources.txt` and the library's copyright file in `share/licenses/` give the notice, `share/licenses/common-licenses/LGPL-2.1` is the text. Asterisk also names spandsp and libxcrypt with their copyright notices and points to `share/licenses/` in its startup banner, remote console welcome and command-line help. |
 | GPL-3.0-or-later with the GCC Runtime Library Exception 3.1 | libgcc_s, libstdc++ (from Ubuntu's gcc-12); GPL-3.0 packages of the image's Debian base, such as bash and coreutils | The exception (section 1) lets Asterisk's code that GCC combined with these libraries be conveyed under Asterisk's terms. The two library files are object code of GPL-3.0 works themselves; section 6(d): the Corresponding Source (Ubuntu's gcc-12 source package) is offered through the same place at no further charge. Neither the tarball nor the image is a User Product, so section 6 asks for no Installation Information. |
 | LGPL-3.0 | Libraries of the image's Debian base, such as GMP and Nettle (both also under GPL-2.0-or-later) | LGPL-3.0 adds permissions to GPL-3.0, so the libraries' object code follows GPL-3.0 section 6(d) as above. The Debian programs that link them are Combined Works under section 4(d)(0): the Minimal Corresponding Source and the programs' source are in the bundle, offered the way GPL-3.0 section 6(d) describes. The image has both licence texts in `/usr/share/common-licenses`. |
 
