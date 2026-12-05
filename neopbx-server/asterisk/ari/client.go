@@ -69,8 +69,14 @@ type Config struct {
 	// endpoint.
 	Subscriptions []string
 	// HTTPClient sends the REST requests. The default has no timeout of
-	// its own; each operation's context limits it.
+	// its own; each operation's context limits it, and RequestTimeout
+	// limits a request whose context has no deadline.
 	HTTPClient *http.Client
+	// RequestTimeout limits every REST request whose context has no
+	// deadline of its own, and each clean-up request the client sends by
+	// itself (see Originate). No request waits for Asterisk without a
+	// deadline. The default is ten seconds.
+	RequestTimeout time.Duration
 	// Logger gets connection problems. Nil means slog.Default.
 	Logger *slog.Logger
 	// Clock times the pauses between reconnects. Nil means the real
@@ -120,6 +126,9 @@ func New(cfg Config) (*Client, error) {
 	}
 	if cfg.HTTPClient == nil {
 		cfg.HTTPClient = &http.Client{}
+	}
+	if cfg.RequestTimeout <= 0 {
+		cfg.RequestTimeout = 10 * time.Second
 	}
 	if cfg.Logger == nil {
 		cfg.Logger = slog.Default()
@@ -358,6 +367,11 @@ func seg(s string) string { return url.PathEscape(s) }
 // error kinds where an operation's statuses differ from the usual
 // meaning.
 func (c *Client) do(ctx context.Context, op, method, path string, q url.Values, body, out any, overrides map[int]error) error {
+	if _, ok := ctx.Deadline(); !ok {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, c.cfg.RequestTimeout)
+		defer cancel()
+	}
 	target := c.base.String() + "/" + path
 	if len(q) > 0 {
 		target += "?" + q.Encode()

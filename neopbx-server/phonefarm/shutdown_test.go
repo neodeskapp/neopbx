@@ -1,0 +1,122 @@
+package phonefarm
+
+import (
+	"net"
+	"runtime"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+// calledFrom tells whether a function whose name contains name is on the
+// calling goroutine's stack.
+func calledFrom(name string) bool {
+	pcs := make([]uintptr, 64)
+	frames := runtime.CallersFrames(pcs[:runtime.Callers(2, pcs)])
+	for {
+		f, more := frames.Next()
+		if strings.Contains(f.Function, name) {
+			return true
+		}
+		if !more {
+			return false
+		}
+	}
+}
+
+// TestLateRequestLeavesNoSocket plays the order behind #102. sipgo reads a
+// request on the phone's socket and handles it in a goroutine of its own.
+// When the phone stops, shutdown empties sipgo's socket pool first, so a
+// request read just before finds no socket for its reply and sipgo opens a
+// new one. Here that goroutine is held until the phone has closed
+// completely; the new socket must still be closed in the end.
+func TestLateRequestLeavesNoSocket(t *testing.T) {
+	p, err := NewPhone(Config{User: "late"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		p.Close()
+		_ = p.ua.Close() // tidy up after a failure
+	})
+	peer, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer peer.Close()
+	to, err := net.ResolveUDPAddr("udp", p.Addr())
+	if err != nil {
+		t.Fatal(err)
+	}
+	options := func(branch string) {
+		t.Helper()
+		msg := "OPTIONS sip:late@" + p.Addr() + " SIP/2.0\r\n" +
+			"Via: SIP/2.0/UDP " + peer.LocalAddr().String() + ";branch=z9hG4bK" + branch + ";rport\r\n" +
+			"From: <sip:peer@127.0.0.1>;tag=peer\r\nTo: <sip:late@127.0.0.1>\r\n" +
+			"Call-ID: late-" + branch + "\r\nCSeq: 1 OPTIONS\r\nMax-Forwards: 70\r\nContent-Length: 0\r\n\r\n"
+		if _, err := peer.WriteTo([]byte(msg), to); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// A first request: sipgo now knows the peer's address and does not
+	// add it to its pool again for the next request from there.
+	options("first")
+	buf := make([]byte, 65535)
+	if err := peer.SetReadDeadline(time.Now().Add(5 * time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := peer.ReadFrom(buf); err != nil {
+		t.Fatalf("no answer to OPTIONS: %v", err)
+	}
+
+	held := make(chan struct{})
+	release := make(chan struct{})
+	var once sync.Once
+	var lateG string // "goroutine N [" of the held goroutine
+	hook := func(q *Phone) {
+		if q == p && calledFrom("serverRequestConnection") {
+			once.Do(func() {
+				buf := make([]byte, 64)
+				lateG = strings.SplitN(string(buf[:runtime.Stack(buf, false)]), " ", 3)[1]
+				lateG = "goroutine " + lateG + " ["
+				close(held)
+			})
+			<-release
+		}
+	}
+	debugLogHook.Store(&hook)
+	defer debugLogHook.Store(nil)
+
+	// The state shutdown leaves while the socket still reads: an empty
+	// pool. The next request then finds no socket for its reply.
+	p.ua.TransportLayer().Pool("udp").Clear()
+	options("late")
+	select {
+	case <-held:
+	case <-time.After(5 * time.Second):
+		t.Fatal("sipgo did not look for a new socket")
+	}
+	if err := p.Close(); err != nil {
+		t.Fatal(err)
+	}
+	close(release)
+
+	// Wait until the held goroutine has handled the request, then look
+	// for sockets sipgo still holds.
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		buf := make([]byte, 1<<20)
+		if !strings.Contains(string(buf[:runtime.Stack(buf, true)]), lateG) {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("sipgo did not finish the request that came while the phone stopped")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if n := p.ua.TransportLayer().Pool("udp").Size(); n > 0 {
+		t.Fatalf("a socket sipgo opened for a request that came while the phone stopped is still open (%d pool entries)", n)
+	}
+}

@@ -133,14 +133,31 @@ func (f *Farm) ToneOwner(freq float64) string {
 	return ""
 }
 
+// cleanup closes the farm's phones in two rounds: all of them hang up
+// first, and only then do they stop. A phone's BYE, CANCEL or reject then
+// reaches a far side that still answers, so its calls end as they would
+// with a PBX. A phone that stops while its CANCEL waits for an answer
+// ends that transaction, which can crash sipgo (#133).
 func (f *Farm) cleanup() {
 	phones := f.Phones()
+	open := make([]bool, len(phones))
 	var wg sync.WaitGroup
-	for _, p := range phones {
+	for i, p := range phones {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_ = p.Close()
+			open[i] = p.hangUpAll()
+		}()
+	}
+	wg.Wait()
+	for i, p := range phones {
+		if !open[i] {
+			continue // the test closed it
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			p.shutdown()
 		}()
 	}
 	wg.Wait()

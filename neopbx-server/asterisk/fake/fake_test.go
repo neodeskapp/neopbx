@@ -353,6 +353,109 @@ func drainEvents(f *Fake) []asterisk.Event {
 	}
 }
 
+func TestStallHangsAnOperationUntilItsContextEnds(t *testing.T) {
+	f, _ := newFake()
+	f.AddPhone("dev-b1", asterisk.Party{}, Behaviour{})
+	f.Stall("originate", 1)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	began := time.Now()
+	_, err := f.Originate(ctx, asterisk.OriginateRequest{ID: "c1-1", Endpoint: "PJSIP/dev-b1"})
+	if !errors.Is(err, asterisk.ErrUnavailable) {
+		t.Fatalf("error %v, want unavailable", err)
+	}
+	if time.Since(began) < 20*time.Millisecond {
+		t.Error("the stalled operation returned before its context ended")
+	}
+	if left := f.Leftovers(); len(left) != 0 || len(drain(f)) != 0 {
+		t.Errorf("a stalled operation changed something: %v", left)
+	}
+	// Only the next one stalls.
+	if _, err := f.Originate(context.Background(), asterisk.OriginateRequest{ID: "c1-2", Endpoint: "PJSIP/dev-b1"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.Actions(); !reflect.DeepEqual(got, []string{"stalled originate", "originate c1-2 PJSIP/dev-b1"}) {
+		t.Errorf("actions %v", got)
+	}
+}
+
+// Checked against Asterisk 24.0.0 with the phone farm: a phone's channel
+// sends nothing after StasisEnd unless the application is subscribed to
+// endpoint:PJSIP; a channel made with Originate always sends
+// ChannelDestroyed.
+func TestEventsAfterStasisEndFollowTheSubscriptions(t *testing.T) {
+	for _, sub := range []bool{true, false} {
+		f := New(clockAt(), Options{NoEndpointSubscription: !sub})
+		a := f.AddPhone("dev-a", asterisk.Party{Number: "201"}, Behaviour{})
+		f.AddPhone("dev-b", asterisk.Party{}, Behaviour{AnswerAfter: time.Second})
+		a.Dial("202")
+		if _, err := f.Originate(ctx, asterisk.OriginateRequest{ID: "leg-1", Endpoint: "PJSIP/dev-b"}); err != nil {
+			t.Fatal(err)
+		}
+		drain(f)
+		a.HangUp()
+		f.Hangup(ctx, "leg-1", asterisk.CauseNormal)
+		want := []string{"ChannelHangupRequest", "StasisEnd", "ChannelDestroyed:normal", "ChannelHangupRequest", "StasisEnd", "ChannelDestroyed:normal"}
+		if !sub {
+			want = []string{"ChannelHangupRequest", "StasisEnd", "ChannelHangupRequest", "StasisEnd", "ChannelDestroyed:normal"}
+		}
+		expect(t, drain(f), want...)
+	}
+}
+
+func clockAt() *clock.Manual { return clock.NewManual(start) }
+
+// Checked against Asterisk 24.0.0 with the phone farm: the events of a
+// blind transfer by a phone whose call is in a bridge of the application.
+func TestBlindTransferPutsLocalChannelsIntoTheApplication(t *testing.T) {
+	f, _ := newFake()
+	a := f.AddPhone("dev-a", asterisk.Party{}, Behaviour{})
+	a.Dial("202")
+	if _, err := f.CreateBridge(ctx, asterisk.BridgeRequest{ID: "b"}); err != nil {
+		t.Fatal(err)
+	}
+	var caller asterisk.ChannelID
+	for ev := range f.Events() {
+		caller = ev.(asterisk.StasisStart).Channel.ID
+		break
+	}
+	f.AddToBridge(ctx, "b", caller, asterisk.BridgeOptions{})
+	drain(f)
+	if !a.Transfer("203") {
+		t.Fatal("no transfer")
+	}
+	var starts []asterisk.StasisStart
+	var kinds []string
+	for len(f.events) > 0 {
+		ev := <-f.Events()
+		kinds = append(kinds, ev.Kind())
+		if s, ok := ev.(asterisk.StasisStart); ok {
+			starts = append(starts, s)
+		}
+	}
+	if !reflect.DeepEqual(kinds, []string{"StasisStart", "StasisStart", "ChannelLeftBridge", "ChannelEnteredBridge"}) {
+		t.Fatalf("events %v", kinds)
+	}
+	two, one := starts[0], starts[1]
+	if !strings.HasPrefix(two.Channel.Name, "Local/203@neopbx-devices-") || !strings.HasSuffix(two.Channel.Name, ";2") ||
+		!reflect.DeepEqual(two.Args, []string{"device"}) || two.Replaced != nil {
+		t.Errorf("first StasisStart %+v", two)
+	}
+	if !strings.HasSuffix(one.Channel.Name, ";1") || len(one.Args) != 0 || one.Replaced == nil || one.Replaced.ID != caller {
+		t.Errorf("second StasisStart %+v", one)
+	}
+	if got := f.BridgeOf(one.Channel.ID); got != "b" {
+		t.Errorf("the Local channel is in %q", got)
+	}
+	// Hanging up one half ends both, and neither sends ChannelDestroyed.
+	// The phone's channel is still in the application; its events come
+	// through the endpoint subscription.
+	f.Hangup(ctx, two.Channel.ID, asterisk.CauseRejected)
+	expect(t, drain(f), "ChannelHangupRequest", "StasisEnd", "ChannelHangupRequest", "ChannelLeftBridge:b", "StasisEnd")
+	a.HangUp()
+	expect(t, drain(f), "ChannelHangupRequest", "StasisEnd", "ChannelDestroyed:normal")
+}
+
 // Modules reload by file name, and Asterisk's core parts by their own
 // name, as Asterisk 24 takes them over ARI; anything else is not found.
 func TestReloadModuleTakesWhatAsteriskTakes(t *testing.T) {
