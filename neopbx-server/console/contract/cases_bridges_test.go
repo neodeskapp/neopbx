@@ -19,8 +19,9 @@ func pairingCode() string {
 	return "npbx1-" + base64.RawURLEncoding.EncodeToString(b)
 }
 
-// Bridges: each role's turn lists the seeded bridges, adds one by address,
-// changes it and deletes it, and pairs one from a code. The pairing code
+// Bridges: each role's turn lists the seeded bridges, adds one the other
+// side registers at, changes it, shows its code, gives it a new password
+// and deletes it, and pairs one from a code. The pairing code
 // and a new password need a step-up for a browser session, so the system
 // admin shows the session's refusal and then asks with a token it makes
 // and revokes. A code holds the bridge's password and this server's
@@ -38,7 +39,7 @@ func init() {
 		contract.Case{
 			Name: "create", Method: "POST", Path: "/api/bridges", Volatile: code,
 			Body: map[string]any{
-				"name": "Leipzig office", "mode": "address", "host": "198.51.100.41", "prefix": "66",
+				"name": "Leipzig office", "mode": "accept", "prefix": "66",
 				"exposed": "200-209", "call_limit": 4,
 			},
 			Capture: map[string]string{"bridge": "data.id"},

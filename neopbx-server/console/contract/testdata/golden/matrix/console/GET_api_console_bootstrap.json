@@ -253,7 +253,15 @@
          "section": "prompts"
         },
         {
+         "prefix": "/music-on-hold",
+         "section": "prompts"
+        },
+        {
          "prefix": "/trunks",
+         "section": "trunks"
+        },
+        {
+         "prefix": "/bridges",
          "section": "trunks"
         },
         {
@@ -1034,7 +1042,15 @@
          "section": "prompts"
         },
         {
+         "prefix": "/music-on-hold",
+         "section": "prompts"
+        },
+        {
          "prefix": "/trunks",
+         "section": "trunks"
+        },
+        {
+         "prefix": "/bridges",
          "section": "trunks"
         },
         {
@@ -1899,7 +1915,15 @@
          "section": "prompts"
         },
         {
+         "prefix": "/music-on-hold",
+         "section": "prompts"
+        },
+        {
          "prefix": "/trunks",
+         "section": "trunks"
+        },
+        {
+         "prefix": "/bridges",
          "section": "trunks"
         },
         {
@@ -2384,6 +2408,17 @@
           "keywords": "",
           "page": "prompts",
           "text": "Prompts"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/music-on-hold",
+          "icon": "music_note",
+          "keywords": "",
+          "page": "music-on-hold",
+          "text": "Music on hold"
          }
         ],
         "text": "Phone system"
@@ -2402,6 +2437,17 @@
           "keywords": "",
           "page": "trunks",
           "text": "Trunks"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/bridges",
+          "icon": "swap_horiz",
+          "keywords": "",
+          "page": "bridges",
+          "text": "Bridges"
          },
          {
           "bottom": false,
@@ -2941,7 +2987,15 @@
          "section": "prompts"
         },
         {
+         "prefix": "/music-on-hold",
+         "section": "prompts"
+        },
+        {
          "prefix": "/trunks",
+         "section": "trunks"
+        },
+        {
+         "prefix": "/bridges",
          "section": "trunks"
         },
         {
@@ -3426,6 +3480,17 @@
           "keywords": "",
           "page": "prompts",
           "text": "Prompts"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/music-on-hold",
+          "icon": "music_note",
+          "keywords": "",
+          "page": "music-on-hold",
+          "text": "Music on hold"
          }
         ],
         "text": "Phone system"
@@ -3444,6 +3509,17 @@
           "keywords": "",
           "page": "trunks",
           "text": "Trunks"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/bridges",
+          "icon": "swap_horiz",
+          "keywords": "",
+          "page": "bridges",
+          "text": "Bridges"
          },
          {
           "bottom": false,
@@ -4015,7 +4091,15 @@
          "section": "prompts"
         },
         {
+         "prefix": "/music-on-hold",
+         "section": "prompts"
+        },
+        {
          "prefix": "/trunks",
+         "section": "trunks"
+        },
+        {
+         "prefix": "/bridges",
          "section": "trunks"
         },
         {
@@ -4500,6 +4584,17 @@
           "keywords": "",
           "page": "prompts",
           "text": "Prompts"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/music-on-hold",
+          "icon": "music_note",
+          "keywords": "",
+          "page": "music-on-hold",
+          "text": "Music on hold"
          }
         ],
         "text": "Phone system"
@@ -4518,6 +4613,17 @@
           "keywords": "",
           "page": "trunks",
           "text": "Trunks"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/bridges",
+          "icon": "swap_horiz",
+          "keywords": "",
+          "page": "bridges",
+          "text": "Bridges"
          },
          {
           "bottom": false,
@@ -5335,6 +5441,17 @@
           "keywords": "",
           "page": "prompts",
           "text": "Prompts"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Devices",
+          "href": "/music-on-hold",
+          "icon": "music_note",
+          "keywords": "",
+          "page": "music-on-hold",
+          "text": "Music on hold"
          }
         ],
         "text": "Phone system"
@@ -5353,6 +5470,17 @@
           "keywords": "",
           "page": "trunks",
           "text": "Trunks"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/bridges",
+          "icon": "swap_horiz",
+          "keywords": "",
+          "page": "bridges",
+          "text": "Bridges"
          },
          {
           "bottom": false,

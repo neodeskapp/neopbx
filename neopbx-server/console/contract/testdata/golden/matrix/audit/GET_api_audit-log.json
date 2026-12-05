@@ -549,6 +549,51 @@
         "via": "system"
        },
        {
+        "action": "devseed.music_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "music_class",
+        "via": "local"
+       },
+       {
+        "action": "devseed.media_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "settings",
+        "via": "local"
+       },
+       {
+        "action": "devseed.bridges_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "bridge",
+        "via": "local"
+       },
+       {
         "action": "devseed.backups_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -885,7 +930,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 44
+      "total": 47
      },
      "success": true
     }
@@ -1535,6 +1580,51 @@
         "via": "system"
        },
        {
+        "action": "devseed.music_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "music_class",
+        "via": "local"
+       },
+       {
+        "action": "devseed.media_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "settings",
+        "via": "local"
+       },
+       {
+        "action": "devseed.bridges_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "bridge",
+        "via": "local"
+       },
+       {
         "action": "devseed.backups_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1733,62 +1823,11 @@
         "target_id": "",
         "target_type": "extension",
         "via": "local"
-       },
-       {
-        "action": "devseed.mail_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "host": "smtp.fernhill.example",
-         "outbox": 3
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "settings",
-        "via": "local"
-       },
-       {
-        "action": "devseed.identity_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "fake_directory": true,
-         "fake_idp": true
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "oidc_provider",
-        "via": "local"
-       },
-       {
-        "action": "devseed.settings_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {},
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "theme",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 55
+      "total": 58
      },
      "success": true
     }

@@ -16,6 +16,13 @@ func init() {
 	admins := contract.Roles("signed-out", "manager", "system_admin", "owner")
 	admin := contract.Roles("system_admin")
 	bearer := map[string]string{"Authorization": "Bearer {secret:media_token}"}
+	// A kind's profile is replaced as a whole
+	web := func(codecs ...string) map[string]any {
+		return map[string]any{"codecs": codecs, "srtp": "required", "tls": "required", "dtmf": "rfc4733", "nat": "ice"}
+	}
+	sip := func(codecs []string, srtp, tls string) map[string]any {
+		return map[string]any{"codecs": codecs, "srtp": srtp, "tls": tls, "dtmf": "rfc4733", "nat": "auto"}
+	}
 	contract.Group("media",
 		contract.Case{Name: "settings", Path: "/api/media/settings", Roles: admins},
 		contract.Case{Name: "ice-servers", Path: "/api/media/ice-servers"},
@@ -39,22 +46,22 @@ func init() {
 			Name: "settings-save", Method: "PATCH", Path: "/api/media/settings", Roles: admin, Headers: bearer, NoCookies: true,
 			Body: map[string]any{
 				"stun_server": "stun.example.net:3479", "tone_zone": "at",
-				"kinds": map[string]any{"web": map[string]any{"codecs": []string{"opus", "alaw"}}},
+				"kinds": map[string]any{"web": web("opus", "alaw")},
 			},
 		},
 		contract.Case{
 			Name: "settings-srtp-without-tls", Method: "PATCH", Path: "/api/media/settings", Roles: admin, Headers: bearer, NoCookies: true,
-			Body: map[string]any{"kinds": map[string]any{"sip": map[string]any{"srtp": "required", "tls": "off"}}},
+			Body: map[string]any{"kinds": map[string]any{"sip": sip([]string{"g722", "alaw", "ulaw"}, "required", "off")}},
 		},
 		contract.Case{
 			Name: "settings-unknown-codec", Method: "PATCH", Path: "/api/media/settings", Roles: admin, Headers: bearer, NoCookies: true,
-			Body: map[string]any{"kinds": map[string]any{"sip": map[string]any{"codecs": []string{"speex"}}}},
+			Body: map[string]any{"kinds": map[string]any{"sip": sip([]string{"speex"}, "off", "optional")}},
 		},
 		contract.Case{
 			Name: "settings-back", Method: "PATCH", Path: "/api/media/settings", Roles: admin, Headers: bearer, NoCookies: true,
 			Body: map[string]any{
 				"stun_server": "stun.example.net:3478", "tone_zone": "",
-				"kinds": map[string]any{"web": map[string]any{"codecs": []string{"opus", "g722", "alaw", "ulaw"}}},
+				"kinds": map[string]any{"web": web("opus", "g722", "alaw", "ulaw")},
 			},
 		},
 		contract.Case{Name: "token-revoke", Method: "DELETE", Path: "/api/tokens/{media_token_id}", Roles: admin},

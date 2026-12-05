@@ -29699,8 +29699,7 @@
             "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
           }
         }
-      }
-    },
+      },
       "Bridge": {
         "type": "object",
         "required": [
@@ -29858,22 +29857,148 @@
         "unevaluatedProperties": false
       },
       "BridgeWithCode": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Bridge"
-          }
-        ],
         "type": "object",
+        "required": [
+          "id",
+          "name",
+          "mode",
+          "prefix",
+          "send_prepend",
+          "exposed",
+          "host",
+          "port",
+          "transport",
+          "username",
+          "has_password",
+          "peer_server_id",
+          "peer_name",
+          "codecs",
+          "srtp",
+          "call_limit",
+          "max_hops",
+          "department_id",
+          "enabled",
+          "inbound",
+          "outbound",
+          "created_at",
+          "updated_at",
+          "pairing_code"
+        ],
+        "additionalProperties": false,
         "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "register",
+              "address"
+            ],
+            "description": "accept: the other server registers here; register: this server registers there; address: both know each other by address."
+          },
+          "prefix": {
+            "type": "string",
+            "description": "What people here dial before a number of the other side; empty for a bridge nobody dials out on."
+          },
+          "send_prepend": {
+            "type": "string",
+            "description": "Digits put before the number that goes across."
+          },
+          "exposed": {
+            "type": "string",
+            "description": "The internal numbers calls from the other side may reach, as 200-299,301; empty for every one."
+          },
+          "host": {
+            "type": "string",
+            "description": "The other server's address; empty in accept mode."
+          },
+          "port": {
+            "type": "integer",
+            "description": "The other server's SIP port; 0 for the transport's default."
+          },
+          "transport": {
+            "type": "string",
+            "enum": [
+              "udp",
+              "tcp",
+              "tls"
+            ]
+          },
+          "username": {
+            "type": "string",
+            "description": "The user the other server registers with (accept), or this server registers with (register)."
+          },
+          "has_password": {
+            "type": "boolean"
+          },
+          "peer_server_id": {
+            "type": "string",
+            "description": "The other server's id, from its pairing code."
+          },
+          "peer_name": {
+            "type": "string",
+            "description": "The bridge's name on the other server, from its pairing code."
+          },
+          "codecs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Codecs in order."
+          },
+          "srtp": {
+            "type": "string",
+            "enum": [
+              "off",
+              "optional",
+              "required"
+            ]
+          },
+          "call_limit": {
+            "type": "integer",
+            "description": "Calls at once, both ways; 0 for no limit."
+          },
+          "max_hops": {
+            "type": "integer",
+            "description": "How many servers a call may have passed before it is refused; 0 for the default of 4."
+          },
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The department whose people may use the bridge and whose extensions it reaches; null for every department."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "inbound": {
+            "type": "boolean"
+          },
+          "outbound": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
           "pairing_code": {
             "type": "string",
             "description": "The code the other server's admin pastes; empty while this server has no public address. It carries the password."
           }
         },
-        "required": [
-          "pairing_code"
-        ],
-        "unevaluatedProperties": false,
         "description": "A bridge with its pairing code."
       },
       "BridgeStatus": {
@@ -30551,13 +30676,72 @@
         "description": "A file of an uploaded class."
       },
       "MusicClassWithFiles": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/MusicClass"
-          }
-        ],
         "type": "object",
+        "required": [
+          "name",
+          "source",
+          "sort",
+          "files",
+          "duration_ms",
+          "pack",
+          "in_use",
+          "created_at",
+          "updated_at",
+          "file_list"
+        ],
+        "additionalProperties": false,
         "properties": {
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "pack",
+              "upload"
+            ]
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "random",
+              "alpha"
+            ],
+            "description": "random: shuffled; alpha: in the order of the files."
+          },
+          "files": {
+            "type": "integer"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "pack": {
+            "type": "string",
+            "description": "The music pack of a pack's class; empty for an uploaded one."
+          },
+          "in_use": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What plays the class: default, department:<id>, and the places other parts register."
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null for a pack's class."
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null for a pack's class."
+          },
           "file_list": {
             "type": "array",
             "items": {
@@ -30565,10 +30749,6 @@
             }
           }
         },
-        "required": [
-          "file_list"
-        ],
-        "unevaluatedProperties": false,
         "description": "A class with its files."
       },
       "MusicDepartment": {
@@ -30610,5 +30790,6 @@
         },
         "unevaluatedProperties": false
       }
+    }
   }
 }
