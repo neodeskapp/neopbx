@@ -526,8 +526,16 @@ func (c *Call) Answer(ctx context.Context) error {
 	c.notifyLocked()
 	c.mu.Unlock()
 
+	// The 200 OK goes out from a goroutine so that Answer can give up when
+	// ctx ends; sipgo keeps sending it until the ACK comes. The phone waits
+	// for the goroutine when it closes (shutdown ends the transaction, so
+	// it returns at sipgo's next retransmission at the latest).
 	errc := make(chan error, 1)
-	go func() { errc <- c.ss.RespondSDP(answer.marshal()) }()
+	c.p.wg.Add(1)
+	go func() {
+		defer c.p.wg.Done()
+		errc <- c.ss.RespondSDP(answer.marshal())
+	}()
 	select {
 	case err = <-errc:
 	case <-ctx.Done():
@@ -618,7 +626,11 @@ func (c *Call) Reject(ctx context.Context, code int) error {
 	c.mu.Unlock()
 	reason := reasonPhrase(code)
 	errc := make(chan error, 1)
-	go func() { errc <- c.ss.Respond(code, reason, nil) }()
+	c.p.wg.Add(1)
+	go func() {
+		defer c.p.wg.Done()
+		errc <- c.ss.Respond(code, reason, nil)
+	}()
 	var err error
 	select {
 	case err = <-errc:

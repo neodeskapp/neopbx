@@ -1,8 +1,10 @@
 package phonefarm_test
 
 import (
+	"context"
 	"fmt"
 	"net"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -201,4 +203,77 @@ func phonePort(t *testing.T, p *phonefarm.Phone) int {
 		t.Fatal(err)
 	}
 	return n
+}
+
+// invite sends a new INVITE with an SDP offer from the front socket to the
+// phone at addr.
+func (p *natPeer) invite(addr string) {
+	p.t.Helper()
+	host, ps, err := net.SplitHostPort(addr)
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	n, _ := strconv.Atoi(ps)
+	req := sip.NewRequest(sip.INVITE, sip.Uri{Scheme: "sip", User: "callee", Host: host, Port: n})
+	req.AppendHeader(sip.NewHeader("Via", fmt.Sprintf("SIP/2.0/UDP 127.0.0.1:%d;branch=z9hG4bKpeerinvite;rport", port(p.front))))
+	from := &sip.FromHeader{Address: sip.Uri{Scheme: "sip", User: "peer", Host: "127.0.0.1"}, Params: sip.NewParams()}
+	from.Params.Add("tag", "peer")
+	req.AppendHeader(from)
+	req.AppendHeader(&sip.ToHeader{Address: sip.Uri{Scheme: "sip", User: "callee", Host: host}})
+	callID := sip.CallIDHeader("peer-call")
+	req.AppendHeader(&callID)
+	req.AppendHeader(&sip.CSeqHeader{SeqNo: 1, MethodName: sip.INVITE})
+	req.AppendHeader(p.contact())
+	req.AppendHeader(sip.NewHeader("Content-Type", "application/sdp"))
+	req.SetBody([]byte(p.sdp("sendrecv")))
+	p.send(p.front, req, addr)
+}
+
+// TestAnswerWithoutAckLeavesNothing checks that a phone whose answer was
+// never confirmed stops sending it when it closes: Answer gives up when its
+// context ends, but sipgo keeps repeating the 200 OK until the ACK comes,
+// and that must not outlive the phone.
+func TestAnswerWithoutAckLeavesNothing(t *testing.T) {
+	bob, err := phonefarm.NewPhone(phonefarm.Config{User: "bob"})
+	must(t, err)
+	t.Cleanup(func() { bob.Close() })
+	peer := newNATPeer(t)
+	peer.invite(bob.Addr())
+	in, err := bob.WaitCall(t.Context())
+	must(t, err)
+
+	// The context outlasts sipgo's first repetition of the 200 OK, so the
+	// next one is seconds away when the phone closes.
+	ctx, cancel := context.WithTimeout(t.Context(), 700*time.Millisecond)
+	defer cancel()
+	if err := in.Answer(ctx); err == nil {
+		t.Fatal("an answer without ACK succeeded")
+	}
+	must(t, bob.Close())
+
+	// Close waits for the goroutine that sends the answer. It may still be
+	// on its way out for a moment after it told Close it was done; without
+	// the wait it stays for the seconds until sipgo's next repetition.
+	deadline := time.Now().Add(time.Second)
+	for {
+		g := answerGoroutine()
+		if g == "" {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the answer still runs after the phone closed:\n%s", g)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func answerGoroutine() string {
+	buf := make([]byte, 1<<20)
+	stacks := string(buf[:runtime.Stack(buf, true)])
+	for _, g := range strings.Split(stacks, "\n\n") {
+		if strings.Contains(g, "phonefarm.(*Call).Answer") {
+			return g
+		}
+	}
+	return ""
 }
