@@ -2,7 +2,6 @@ package astconf
 
 import (
 	"fmt"
-	"regexp"
 	"strings"
 	"testing"
 )
@@ -299,17 +298,44 @@ func TestFallbackNumberIsNotAnOwnNumber(t *testing.T) {
 	}
 }
 
-// TestContactUserMatchesTheTrunkEntry checks #34: calls to a registered
-// contact carry its user as the extension, so it must be one the trunks'
-// entry matches.
-func TestContactUserMatchesTheTrunkEntry(t *testing.T) {
-	re := regexp.MustCompile(`^[0-9*#+]`) // what anyNumber matches first
-	for _, u := range []string{"5550100", "+495550100", "1234567e0", "abc", "s", "h", "_X.", "Line1", ".1", "-1", "~1"} {
+// TestContactUserReachesTheEngine checks #34: calls to a registered
+// contact carry its user as the extension, so a contact user the number
+// pattern does not match gets an entry of its own in the trunks' context.
+func TestContactUserReachesTheEngine(t *testing.T) {
+	for _, tc := range []struct {
+		user  string
+		entry bool // an entry of its own; false: the pattern matches it
+	}{
+		{"5550100", false}, {"+495550100", false}, {"1234567e0", false},
+		{"inbound-calls", true}, {"Line1", true}, {".1", true},
+	} {
+		files := renderSample(t, func(c *Config) { c.Trunks[1].ContactUser = tc.user })
+		ext := string(files[FileExtensions])
+		has := strings.Contains(ext, "exten => "+tc.user+",1,Stasis(neopbx,trunk)")
+		if has != tc.entry {
+			t.Errorf("contact user %q: entry %v, want %v", tc.user, has, tc.entry)
+		}
+	}
+	// "s" is the entry for calls without a number already.
+	files := renderSample(t, func(c *Config) { c.Trunks[1].ContactUser = "s" })
+	if n := strings.Count(string(files[FileExtensions]), "exten => s,1,Stasis(neopbx,trunk)"); n != 1 {
+		t.Errorf("contact user s: %d entries", n)
+	}
+	// Two trunks whose users differ only in dashes share one entry, which
+	// Asterisk would otherwise refuse as a duplicate.
+	files = renderSample(t, func(c *Config) {
+		c.Trunks[1].ContactUser = "inbound-calls"
+		c.Trunks = append(c.Trunks, Trunk{ID: "t3", Mode: TrunkRegister, Host: "198.51.100.9", Transport: TransportUDP,
+			Username: "u", Password: "test-only-secret", ContactUser: "inboundcalls", Codecs: []string{"alaw"}})
+	})
+	if n := strings.Count(string(files[FileExtensions]), ",1,Stasis(neopbx,trunk)"); n != 3 {
+		t.Errorf("%d trunk entries, want 3 (pattern, s, inbound-calls)", n)
+	}
+	for _, u := range []string{"_X.", "h", "t", "T", "i", "---"} {
 		cfg := sampleConfig()
 		cfg.Trunks[1].ContactUser = u
-		_, refused := fieldErrors(t, cfg)["trunks[1].contact_user"]
-		if refused == re.MatchString(u) {
-			t.Errorf("contact user %q: refused %v", u, refused)
+		if _, ok := fieldErrors(t, cfg)["trunks[1].contact_user"]; !ok {
+			t.Errorf("contact user %q was accepted", u)
 		}
 	}
 }

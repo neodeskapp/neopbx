@@ -39,7 +39,7 @@ func renderExtensions(cfg Config) *confWriter {
 		}
 	}
 	entry(DeviceContext, "device", FailsafeDeviceContext, "${EXTEN}", anyNumber)
-	entry(TrunkContext, "trunk", FailsafeInboundContext, "s", anyNumber, "s")
+	entry(TrunkContext, "trunk", FailsafeInboundContext, "s", append([]string{anyNumber, "s"}, contactExtensions(cfg)...)...)
 
 	// SIP MESSAGE requests of every endpoint land here. The context has no
 	// extensions, so Asterisk answers them with 404.
@@ -53,6 +53,34 @@ func renderExtensions(cfg Config) *confWriter {
 	w.comment("Contexts in these files add to the dialplan. The call engine can send calls there.")
 	w.directive("tryinclude", CustomDir+"/extensions*.conf")
 	return w
+}
+
+// contactExtensions lists the contact users of registration trunks that
+// the trunks' number pattern does not match. A provider sends calls to the
+// registered contact, so its user is the extension they arrive with;
+// sipgate's trunking, for one, registers "inbound-calls". Asterisk ignores
+// dashes when it compares extension names, so names that differ only in
+// dashes get one entry.
+func contactExtensions(cfg Config) []string {
+	var users []string
+	for _, t := range cfg.Trunks {
+		u := t.ContactUser
+		if t.Mode != TrunkRegister || u == "" || u == "s" || strings.ContainsAny(u[:1], "0123456789*#+") {
+			continue
+		}
+		users = append(users, u)
+	}
+	sort.Strings(users)
+	seen := map[string]bool{}
+	var out []string
+	for _, u := range users {
+		key := strings.ReplaceAll(u, "-", "")
+		if !seen[key] {
+			seen[key] = true
+			out = append(out, u)
+		}
+	}
+	return out
 }
 
 func renderHints(w *confWriter, cfg Config) {

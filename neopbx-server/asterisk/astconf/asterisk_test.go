@@ -204,8 +204,10 @@ func TestRealAsterisk(t *testing.T) {
 		tr := &cfg.Trunks[i]
 		switch tr.ID {
 		case "t1":
-			// TLS to a provider whose certificate the test's CA signed.
+			// TLS to a provider whose certificate the test's CA signed,
+			// with a contact user that starts with a letter (#34).
 			tr.Host, tr.Port, tr.Transport = provA.String(), 5061, TransportTLS
+			tr.ContactUser = "inbound-calls"
 		case "t2":
 			tr.Host, tr.Port, tr.Transport, tr.Match = provB.String(), 5099, TransportUDP, nil
 		}
@@ -401,7 +403,7 @@ func TestRealAsterisk(t *testing.T) {
 	// The failsafe: Stasis fails (no application is connected), so 110 from
 	// a device goes out through the emergency trunk with the emergency
 	// caller ID, and an inbound call rings the fallback.
-	for _, endpoint := range []string{"Local/110@neopbx-devices", "Local/4930555@neopbx-trunks"} {
+	for _, endpoint := range []string{"Local/110@neopbx-devices", "Local/4930555@neopbx-trunks", "Local/inbound-calls@neopbx-trunks"} {
 		q := url.Values{"endpoint": {endpoint}, "context": {"test-answer"}, "extension": {"s"}, "priority": {"1"}}
 		if code := ariCall(t, "POST", ari+"/channels?"+q.Encode(), cfg.System.ARIPassword); code != 200 {
 			t.Fatalf("originate %s: HTTP %d", endpoint, code)
@@ -414,6 +416,8 @@ func TestRealAsterisk(t *testing.T) {
 		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:3\] Set\(.*"CALLERID\(num\)=\+49305550100"\)`),
 		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:5\] Dial\(.*"PJSIP/110@trk-t2"\)`),
 		regexp.MustCompile(`Executing \[4930555@neopbx-trunks:1\] Stasis\(.*"neopbx,trunk"\)`),
+		regexp.MustCompile(`Executing \[inbound-calls@neopbx-trunks:1\] Stasis\(.*"neopbx,trunk"\)`),
+		regexp.MustCompile(`Executing \[inbound-calls@neopbx-trunks:2\] GotoIf\(.*\?neopbx-failsafe-inbound,s,1"\)`),
 		regexp.MustCompile(`Executing \[s@neopbx-failsafe-inbound:1\] Dial\(.*"PJSIP/dev-d1a2&PJSIP/dev-w9c8&PJSIP/\+491705550123@trk-t2,45"\)`),
 	} {
 		if !want.MatchString(full) {

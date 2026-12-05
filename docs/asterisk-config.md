@@ -150,6 +150,10 @@ calls to it.
 - `neopbx-devices` and `neopbx-trunks` match every dialled string that starts with a digit, `*`, `#`
   or `+` (and `s` for trunks) and run `Stasis(neopbx,device)` or `Stasis(neopbx,trunk)`. The
   pattern does not match Asterisk's special extensions such as `h`.
+- A provider sends calls to the contact a registration trunk registered, so they arrive with its
+  contact user as the extension. `neopbx-trunks` has an entry for each contact user the pattern
+  does not match, such as sipgate's `inbound-calls`. Asterisk ignores dashes when it compares
+  extension names, so users that differ only in dashes share one entry.
 - `neopbx-messages` is the `message_context` of every device and trunk endpoint. It has no
   extensions, so Asterisk answers every SIP MESSAGE with 404. Without it a MESSAGE would run the
   call dialplan of the endpoint's `context` on a message channel, and with the server down the
@@ -186,8 +190,9 @@ What Validate refuses so the failsafe keeps working:
 - An emergency trunk that sets `from_user` without `send_pai`. With `from_user`, the From header
   carries the account's user instead of the caller ID, so the emergency caller ID reaches the
   provider only in P-Asserted-Identity.
-- A trunk contact user that does not start with a digit or `+`. Calls to the registered contact
-  carry it as the extension, and `neopbx-trunks` matches only what starts like a number.
+- A trunk contact user that starts with `_`, is only dashes, or is one of Asterisk's special
+  extensions `a e h i o t T`. Calls to the registered contact carry it as the extension, and
+  `neopbx-trunks` gets an entry for each contact user its number pattern does not match.
 
 The tones are data too, per zone, in `astconf/tone_zones.json` (Germany first, values from
 Asterisk's sample file).

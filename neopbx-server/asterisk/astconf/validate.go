@@ -33,22 +33,21 @@ func (v ValidationError) Error() string {
 }
 
 var (
-	reID               = regexp.MustCompile(`^[a-z0-9]{1,40}$`)
-	reExtension        = regexp.MustCompile(`^[0-9]{1,20}$`)
-	reNumber           = regexp.MustCompile(`^\+?[0-9]{1,20}$`)
-	reEmergencyNumber  = regexp.MustCompile(`^[0-9]{1,15}$`)
-	reCountry          = regexp.MustCompile(`^[A-Z]{2}$`)
-	reModule           = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
-	reMOHName          = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,39}$`)
-	rePath             = regexp.MustCompile(`^/[A-Za-z0-9._/@+-]{0,254}$`)
-	reSystemUser       = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,31}$`)
-	reHostLabel        = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$`)
-	reURIUser          = regexp.MustCompile(`^[A-Za-z0-9._~+-]{1,64}$`)
-	reAuthUser         = regexp.MustCompile(`^[A-Za-z0-9._~+@-]{1,128}$`)
-	reMailbox          = regexp.MustCompile(`^[0-9]{1,20}@` + MailboxContext + `$`)
-	reToken            = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
-	reContactUserStart = regexp.MustCompile(`^[0-9+]`)
-	reUserAgent        = regexp.MustCompile(`^[A-Za-z0-9._/()-]([A-Za-z0-9._/() -]{0,62}[A-Za-z0-9._/()-])?$`)
+	reID              = regexp.MustCompile(`^[a-z0-9]{1,40}$`)
+	reExtension       = regexp.MustCompile(`^[0-9]{1,20}$`)
+	reNumber          = regexp.MustCompile(`^\+?[0-9]{1,20}$`)
+	reEmergencyNumber = regexp.MustCompile(`^[0-9]{1,15}$`)
+	reCountry         = regexp.MustCompile(`^[A-Z]{2}$`)
+	reModule          = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
+	reMOHName         = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,39}$`)
+	rePath            = regexp.MustCompile(`^/[A-Za-z0-9._/@+-]{0,254}$`)
+	reSystemUser      = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,31}$`)
+	reHostLabel       = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$`)
+	reURIUser         = regexp.MustCompile(`^[A-Za-z0-9._~+-]{1,64}$`)
+	reAuthUser        = regexp.MustCompile(`^[A-Za-z0-9._~+@-]{1,128}$`)
+	reMailbox         = regexp.MustCompile(`^[0-9]{1,20}@` + MailboxContext + `$`)
+	reToken           = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
+	reUserAgent       = regexp.MustCompile(`^[A-Za-z0-9._/()-]([A-Za-z0-9._/() -]{0,62}[A-Za-z0-9._/()-])?$`)
 )
 
 // knownCodecs are the codec names Asterisk's "allow" option accepts that
@@ -194,10 +193,13 @@ func Validate(cfg Config) error {
 		}
 		if t.ContactUser != "" && !reURIUser.MatchString(t.ContactUser) {
 			c.add(f+".contact_user", "must be 1 to 64 of A-Z a-z 0-9 . _ ~ + -")
-		} else if t.ContactUser != "" && !reContactUserStart.MatchString(t.ContactUser) {
+		} else if t.ContactUser != "" && (strings.HasPrefix(t.ContactUser, "_") || specialExtensions[t.ContactUser] ||
+			strings.Trim(t.ContactUser, "-") == "") {
 			// Calls to the registered contact carry it as the extension,
-			// and the trunks' entry matches only what starts like a number.
-			c.add(f+".contact_user", "must start with a digit or +")
+			// and the trunks' context gets an entry for it: "_" would make
+			// that a pattern, the special names would change what Asterisk
+			// does on hangup or timeout, and dashes alone are no name.
+			c.add(f+".contact_user", "must not start with _, be only dashes, or be one of a e h i o t T")
 		}
 		for j, m := range t.Match {
 			field := fmt.Sprintf("%s.match[%d]", f, j)
@@ -427,6 +429,10 @@ func (c *checker) system(s System) {
 		c.add("system.realm", "must be 1 to 64 of A-Z a-z 0-9 . _ -")
 	}
 }
+
+// specialExtensions are the extension names Asterisk gives a meaning of its
+// own ("s" is the trunks' entry for calls without a number).
+var specialExtensions = map[string]bool{"a": true, "e": true, "h": true, "i": true, "o": true, "t": true, "T": true}
 
 // Limits for the networks a trunk's calls may come from. A wider network
 // would let far more than one provider call in without a password.
