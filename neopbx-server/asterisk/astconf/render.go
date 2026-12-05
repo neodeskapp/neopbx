@@ -339,7 +339,14 @@ func renderDevices(cfg Config) *confWriter {
 		w.set("context", DeviceContext)
 		// SIP MESSAGE would otherwise run the call dialplan of "context".
 		w.set("message_context", MessageContext)
-		w.set("subscribe_context", HintContext)
+		if d.SubscribeScope != "" {
+			w.set("subscribe_context", SubscribeScopeContext(d.SubscribeScope))
+		} else {
+			w.set("subscribe_context", HintContext)
+		}
+		// A BLF key of an extension that rings while it is in a call
+		// blinks: dialog-info says "early" for in use and ringing.
+		w.setBool("notify_early_inuse_ringing", true)
 		w.set("transport", TransportName(d.Transport))
 		w.set("aors", name)
 		w.set("auth", name)

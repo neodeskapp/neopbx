@@ -63,6 +63,9 @@ func requiredModules(cfg Config) []string {
 		if h.Presence {
 			add("func_presencestate", "res_pjsip_pidf_body_generator")
 		}
+		if h.CustomState {
+			add("res_stasis_device_state")
+		}
 	}
 	out := make([]string, 0, len(set))
 	for n := range set {

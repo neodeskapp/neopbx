@@ -132,7 +132,13 @@ func sampleConfig() Config {
 	}
 	cfg.Hints = []Hint{
 		{Extension: "101", DeviceIDs: []string{"d2b3"}},
-		{Extension: "100", DeviceIDs: []string{"d1a2", "w9c8"}, Presence: true},
+		{Extension: "100", DeviceIDs: []string{"d1a2", "w9c8"}, Presence: true, CustomState: true, Department: "2"},
+	}
+	cfg.SubscribeScopes = []SubscribeScope{{ID: "s1", Departments: []string{"3", "2"}}}
+	for i := range cfg.Devices {
+		if cfg.Devices[i].ID == "d1a2" {
+			cfg.Devices[i].SubscribeScope = "s1"
+		}
 	}
 	cfg.MusicOnHold = []MusicOnHoldClass{
 		{Name: "jazz", Directory: "/var/lib/neopbx/moh/jazz", Sort: "alpha"},
@@ -154,6 +160,6 @@ func sampleRequiredModules() []string {
 		"res_pjsip_outbound_authenticator_digest", "res_pjsip_outbound_registration",
 		"res_pjsip_pidf_body_generator", "res_pjsip_pubsub", "res_pjsip_registrar",
 		"res_pjsip_sdp_rtp", "res_pjsip_session", "res_pjsip_t38",
-		"res_pjsip_transport_websocket", "res_rtp_asterisk", "res_srtp", "res_stasis",
+		"res_pjsip_transport_websocket", "res_rtp_asterisk", "res_srtp", "res_stasis", "res_stasis_device_state",
 	}
 }
