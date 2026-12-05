@@ -92,9 +92,7 @@ func startPeer(t *testing.T, image, name, peerDir string, n testNetwork, ip neti
 	}
 	run = append(run, "--entrypoint", "/peer/sippeer", image)
 	run = append(run, args...)
-	if out, err := docker(run...); err != nil {
-		t.Fatalf("start peer %s: %v\n%s", name, err, out)
-	}
+	// Removed also when it was created but did not start.
 	t.Cleanup(func() {
 		if t.Failed() {
 			logs, _ := docker("logs", "--tail", "50", name)
@@ -102,6 +100,9 @@ func startPeer(t *testing.T, image, name, peerDir string, n testNetwork, ip neti
 		}
 		_, _ = docker("rm", "-f", name)
 	})
+	if out, err := docker(run...); err != nil {
+		t.Fatalf("start peer %s: %v\n%s", name, err, out)
+	}
 	p := &peer{t: t, name: name, ip: ip}
 	if !waitFor(10*time.Second, func() bool { return strings.Contains(p.output(), "READY") }) {
 		t.Fatalf("peer %s did not start:\n%s", name, p.output())

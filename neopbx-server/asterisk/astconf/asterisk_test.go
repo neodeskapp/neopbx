@@ -289,9 +289,7 @@ func TestRealAsterisk(t *testing.T) {
 		"--tmpfs", "/var/log/asterisk", "--tmpfs", "/var/lib/asterisk", "--tmpfs", "/var/spool/asterisk",
 		"--tmpfs", "/run/asterisk", "--tmpfs", "/var/cache/asterisk",
 		"--entrypoint", c.bin, image, "-f"}
-	if out, err := docker(args...); err != nil {
-		t.Fatalf("docker create: %v\n%s", err, out)
-	}
+	// Removed also when it was created but did not start.
 	t.Cleanup(func() {
 		if t.Failed() {
 			logs, _ := docker("logs", "--tail", "200", c.name)
@@ -299,6 +297,9 @@ func TestRealAsterisk(t *testing.T) {
 		}
 		_, _ = docker("rm", "-f", c.name)
 	})
+	if out, err := docker(args...); err != nil {
+		t.Fatalf("docker create: %v\n%s", err, out)
+	}
 	for _, n := range []struct {
 		net testNetwork
 		ip  netip.Addr
