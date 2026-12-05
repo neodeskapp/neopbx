@@ -1710,6 +1710,22 @@
       ]
     },
     {
+      "name": "phones discovered",
+      "summary": "List the phones that asked for their address over SIP PnP.",
+      "description": "Only for a system role. A phone NeoPBX has shows its id; add the others with neopbx phones create.",
+      "route": "GET /api/provisioning/discovered",
+      "permission": "device.view",
+      "list": true,
+      "columns": [
+        "mac",
+        "vendor",
+        "model",
+        "firmware",
+        "address",
+        "phone_id"
+      ]
+    },
+    {
       "name": "phones vendors",
       "summary": "List the phone vendors NeoPBX provisions.",
       "route": "GET /api/provisioning/vendors",
@@ -1876,6 +1892,19 @@
           "type": "int",
           "help": "make phones fetch their files at this interval, 0 for never",
           "field": "resync_minutes"
+        },
+        {
+          "name": "pnp",
+          "in": "body",
+          "type": "bool",
+          "help": "answer SIP PnP, so starting phones find the MAC path"
+        },
+        {
+          "name": "pnp-interface",
+          "in": "body",
+          "type": "string",
+          "help": "the network interface for SIP PnP; empty for the system's choice",
+          "field": "pnp_interface"
         },
         {
           "name": "yealink-rps",

@@ -59,6 +59,24 @@ neopbx phones delete <id> [flags]
 
 Needs the permission device.edit; changes something, so the token needs read and write access; deletes or ends something for good, so it asks first unless --yes is given. Calls `DELETE /api/phones/{id}`.
 
+### neopbx phones discovered
+
+List the phones that asked for their address over SIP PnP.
+
+Only for a system role. A phone NeoPBX has shows its id; add the others with neopbx phones create.
+
+```sh
+neopbx phones discovered [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--limit N` | how many rows one page holds (the server has a default and a maximum) |
+| `--offset N` | how many rows to skip |
+| `--all` | read every page from --offset on and show all rows |
+
+Needs the permission device.view; only reads. Calls `GET /api/provisioning/discovered`.
+
 ### neopbx phones fetch-log
 
 Show the fetch log of every phone, newest first.
@@ -313,6 +331,8 @@ neopbx phones settings-set [flags]
 | `--window-seconds N` | how long a provisioning window stays open |
 | `--client-certificates verify\|require` | require a valid device certificate where the vendor's authority is known |
 | `--resync-minutes N` | make phones fetch their files at this interval, 0 for never |
+| `--pnp` | answer SIP PnP, so starting phones find the MAC path |
+| `--pnp-interface PNP_INTERFACE` | the network interface for SIP PnP; empty for the system's choice |
 | `--yealink-rps JSON` | the Yealink RPS account: {"access_key_id":...,"access_key_secret":...} |
 
 Needs the permission server.config; changes something, so the token needs read and write access; changes who may do what. Calls `PATCH /api/provisioning/settings`.

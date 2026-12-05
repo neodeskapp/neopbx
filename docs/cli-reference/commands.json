@@ -2512,6 +2512,27 @@
           "examples": []
         },
         {
+          "name": "phones discovered",
+          "action": "discovered",
+          "summary": "List the phones that asked for their address over SIP PnP.",
+          "description": "Only for a system role. A phone NeoPBX has shows its id; add the others with neopbx phones create.",
+          "usage": "neopbx phones discovered [flags]",
+          "method": "GET",
+          "path": "/api/provisioning/discovered",
+          "args": [],
+          "flags": [],
+          "permission": "device.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
           "name": "phones fetch-log",
           "action": "fetch-log",
           "summary": "Show the fetch log of every phone, newest first.",
@@ -2998,6 +3019,19 @@
               "field": "resync_minutes"
             },
             {
+              "name": "pnp",
+              "in": "body",
+              "type": "bool",
+              "help": "answer SIP PnP, so starting phones find the MAC path"
+            },
+            {
+              "name": "pnp-interface",
+              "in": "body",
+              "type": "string",
+              "help": "the network interface for SIP PnP; empty for the system's choice",
+              "field": "pnp_interface"
+            },
+            {
               "name": "yealink-rps",
               "in": "body",
               "type": "json",
@@ -3277,7 +3311,7 @@
     }
   ],
   "counts": {
-    "commands": 81,
+    "commands": 82,
     "excluded": 37,
     "groups": 13
   }

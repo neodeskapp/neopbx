@@ -47,6 +47,8 @@
       "country": "DE",
       "first_contact": "window",
       "mac_url": null,
+      "pnp": false,
+      "pnp_interface": "",
       "register_seconds": 600,
       "resync_minutes": 0,
       "sip_host": "",

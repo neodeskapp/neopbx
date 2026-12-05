@@ -100,6 +100,7 @@ func Register(d *kit.Deps, a *authn.Service, svc *prov.Service) {
 	d.Router.Get("/api/provisioning/models", h.models, view)
 	d.Router.Get("/api/provisioning/models/{id}", h.model, view)
 	d.Router.Get("/api/provisioning/fetches", h.allFetches, view)
+	d.Router.Get("/api/provisioning/discovered", h.discovered, view)
 	d.Router.Get("/api/provisioning/settings", h.settings, d.RequirePermission("server.config"))
 	d.Router.Patch("/api/provisioning/settings", h.saveSettings, d.RequirePermission("server.config"), a.StepUpForSessions)
 
@@ -118,6 +119,61 @@ func Register(d *kit.Deps, a *authn.Service, svc *prov.Service) {
 	d.Router.Post("/api/phones/{id}/redirect", h.redirect, edit)
 	d.Router.Delete("/api/phones/{id}/redirect", h.unredirect, edit)
 	d.Router.Get("/api/phones/{id}/fetches", h.fetches, view)
+	if d.Jobs != nil {
+		d.Job("provisioning-pnp", func(ctx context.Context) { runPnP(ctx, svc) })
+	}
+}
+
+// runPnP listens for SIP PnP while the setting is on, and follows changes
+// of the setting within half a minute.
+func runPnP(ctx context.Context, svc *prov.Service) {
+	var stop context.CancelFunc
+	listening, iface, lastErr := false, "", ""
+	check := func() {
+		set, err := svc.Settings(ctx)
+		want := err == nil && set.PnP
+		if listening && (!want || set.PnPInterface != iface) {
+			stop()
+			listening = false
+			logging.Logf("provisioning", "SIP PnP stopped")
+		}
+		if !want || listening {
+			return
+		}
+		in, out, err := prov.ListenPnP(set.PnPInterface)
+		if err != nil {
+			if err.Error() != lastErr {
+				logging.Logf("provisioning", "WARN: SIP PnP cannot listen on %s: %v", prov.PnPGroup, err)
+				lastErr = err.Error()
+			}
+			return
+		}
+		lastErr = ""
+		var c context.Context
+		c, stop = context.WithCancel(ctx)
+		listening, iface = true, set.PnPInterface
+		logging.Logf("provisioning", "SIP PnP answers on %s", prov.PnPGroup)
+		go func() {
+			defer out.Close()
+			if err := svc.PnP.Serve(c, in, out); err != nil {
+				logging.Logf("provisioning", "WARN: SIP PnP: %v", err)
+			}
+		}()
+	}
+	check()
+	tick := time.NewTicker(30 * time.Second)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			if stop != nil {
+				stop()
+			}
+			return
+		case <-tick.C:
+			check()
+		}
+	}
 }
 
 func (h *handlers) phoneFile(w http.ResponseWriter, r *http.Request) {
@@ -172,6 +228,8 @@ type savedSettings struct {
 	WindowSeconds      int      `json:"window_seconds"`
 	ClientCertificates string   `json:"client_certificates"`
 	ResyncMinutes      int      `json:"resync_minutes"`
+	PnP                bool     `json:"pnp"`
+	PnPInterface       string   `json:"pnp_interface"`
 }
 
 func (s savedSettings) apply(set *prov.Settings) {
@@ -204,13 +262,14 @@ func (s savedSettings) apply(set *prov.Settings) {
 		set.ClientCertificates = s.ClientCertificates
 	}
 	set.ResyncMinutes = s.ResyncMinutes
+	set.PnP, set.PnPInterface = s.PnP, s.PnPInterface
 }
 
 func savedOf(set prov.Settings) savedSettings {
 	return savedSettings{BaseURL: set.BaseURL, SIPHost: set.SIPHost, Transport: set.Transport, SRTP: set.SRTP,
 		TLSMinVersion: set.TLSMinVersion, RegisterSeconds: set.RegisterSeconds, Country: set.Country,
 		Codecs: append([]string{}, set.Codecs...), FirstContact: set.FirstContact, WindowSeconds: set.WindowSeconds,
-		ClientCertificates: set.ClientCertificates, ResyncMinutes: set.ResyncMinutes}
+		ClientCertificates: set.ClientCertificates, ResyncMinutes: set.ResyncMinutes, PnP: set.PnP, PnPInterface: set.PnPInterface}
 }
 
 // rpsAccount is the saved Yealink RPS account; the secret is sealed.
@@ -362,6 +421,8 @@ func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
 		WindowSeconds      *int      `json:"window_seconds"`
 		ClientCertificates *string   `json:"client_certificates"`
 		ResyncMinutes      *int      `json:"resync_minutes"`
+		PnP                *bool     `json:"pnp"`
+		PnPInterface       *string   `json:"pnp_interface"`
 		YealinkRPS         *struct {
 			BaseURL     *string `json:"base_url"`
 			AccessKeyID *string `json:"access_key_id"`
@@ -403,6 +464,10 @@ func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
 	if in.ResyncMinutes != nil {
 		set.ResyncMinutes = *in.ResyncMinutes
 	}
+	if in.PnP != nil {
+		set.PnP = *in.PnP
+	}
+	setStr(&set.PnPInterface, in.PnPInterface)
 	if err := set.Check(); err != nil {
 		var fe *prov.FieldError
 		field := ""

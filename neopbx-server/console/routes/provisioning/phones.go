@@ -598,3 +598,38 @@ func (h *handlers) allFetches(w http.ResponseWriter, r *http.Request) {
 	}
 	h.fetchPage(w, r, f)
 }
+
+// discoveredView is a phone that asked over SIP PnP.
+type discoveredView struct {
+	MAC      string     `json:"mac"`
+	Vendor   string     `json:"vendor"`
+	Model    string     `json:"model"`
+	Firmware string     `json:"firmware"`
+	Address  string     `json:"address"`
+	At       httpx.Time `json:"at"`
+	// PhoneID is the phone with this MAC address, null for none yet.
+	PhoneID *string `json:"phone_id"`
+}
+
+// discovered lists the phones that asked over SIP PnP. They belong to no
+// department until an admin adds them, so only a system role sees them.
+func (h *handlers) discovered(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	if !authn.Grants(r).Scope("device.view").All {
+		routeutil.Forbidden(w, r)
+		return
+	}
+	var all []discoveredView
+	for _, p := range h.svc.PnP.Seen() {
+		v := discoveredView{MAC: prov.FormatMAC(p.MAC), Vendor: p.Vendor, Model: p.Model, Firmware: p.Firmware, Address: p.Address, At: httpx.TimeOf(p.At)}
+		if ph, err := h.svc.Store.PhoneByMAC(r.Context(), p.MAC); err == nil {
+			id := ph.ID
+			v.PhoneID = &id
+		}
+		all = append(all, v)
+	}
+	kit.OK(w, r, kit.Page[discoveredView]{Items: pageOf(all, limit, offset), Total: len(all), Limit: limit, Offset: offset})
+}

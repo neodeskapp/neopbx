@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -45,6 +46,10 @@ type Settings struct {
 	// ResyncMinutes makes every phone fetch its files at this interval,
 	// 0 for never.
 	ResyncMinutes int
+	// PnP answers SIP PnP on the multicast group 224.0.1.75, on
+	// PnPInterface ("" for the system's choice).
+	PnP          bool
+	PnPInterface string
 }
 
 // The first-contact rules.
@@ -108,6 +113,9 @@ func (s Settings) Check() error {
 	case s.ResyncMinutes < 0 || s.ResyncMinutes > 43200:
 		return invalid("resync_minutes", "is not between 0 and 43200")
 	}
+	if !pnpInterfacePattern.MatchString(s.PnPInterface) {
+		return invalid("pnp_interface", "is not a network interface name")
+	}
 	for _, c := range s.Codecs {
 		if !contains(KnownCodecs, c) {
 			return invalid("codecs", "%q is not a codec NeoPBX knows", c)
@@ -118,6 +126,9 @@ func (s Settings) Check() error {
 	}
 	return nil
 }
+
+// pnpInterfacePattern is a Linux interface name, or empty.
+var pnpInterfacePattern = regexp.MustCompile(`^[A-Za-z0-9_.@-]{0,15}$`)
 
 // Errors of the service.
 var (

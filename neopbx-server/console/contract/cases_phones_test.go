@@ -94,6 +94,7 @@ func init() {
 			NoSession: true, Headers: map[string]string{"User-Agent": "Yealink SIP-T54W 96.86.0.100 00:15:65:aa:bb:01"},
 		},
 		contract.Case{Name: "fetches", Path: "/api/phones/{phone}/fetches"},
+		contract.Case{Name: "discovered", Path: "/api/provisioning/discovered"},
 		contract.Case{Name: "fetch-log", Path: "/api/provisioning/fetches", Query: url.Values{"limit": {"5"}}, Roles: admin},
 		contract.Case{Name: "delete", Method: "DELETE", Path: "/api/phones/{phone}"},
 		contract.Case{Name: "delete-left", Method: "DELETE", Path: "/api/phones/{phone}", As: "owner"},

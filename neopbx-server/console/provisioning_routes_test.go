@@ -54,7 +54,13 @@ func TestAPhoneFromTheAPIToItsFiles(t *testing.T) {
 		if set.status != 400 || set.code() != "settings_invalid" || !strings.Contains(set.body["error"].(string), "srtp") {
 			t.Errorf("SRTP over UDP: %d %s", set.status, set.raw)
 		}
+		if a := owner.do("PATCH", "/api/provisioning/settings", map[string]any{"pnp": true, "pnp_interface": "eth0; rm"}); a.status != 400 || !strings.Contains(a.body["error"].(string), "pnp_interface") {
+			t.Errorf("a bad interface: %d %s", a.status, a.raw)
+		}
 		set = owner.do("PATCH", "/api/provisioning/settings", map[string]any{"base_url": "https://pbx.example/"}).want(t, 200, "settings")
+		if set.data()["pnp"] != false {
+			t.Errorf("PnP is on without being asked: %s", set.raw)
+		}
 		if set.data()["mac_url"] != "https://pbx.example/provisioning/mac/" {
 			t.Errorf("settings: %s", set.raw)
 		}
@@ -176,5 +182,8 @@ func TestPhonesStayInTheirDepartment(t *testing.T) {
 		}
 		mia.do("GET", "/api/provisioning/models/yealink-t54w", nil).want(t, 200, "model")
 		mia.do("GET", "/api/provisioning/settings", nil).want(t, 403, "settings need server.config")
+		// Phones that asked over SIP PnP belong to no department yet
+		mia.do("GET", "/api/provisioning/discovered", nil).want(t, 403, "discovered phones for a department role")
+		owner.do("GET", "/api/provisioning/discovered", nil).want(t, 200, "discovered phones for the owner")
 	})
 }

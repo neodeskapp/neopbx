@@ -5185,6 +5185,82 @@
         }
       }
     },
+    "/api/provisioning/discovered": {
+      "get": {
+        "operationId": "listDiscoveredPhones",
+        "tags": [
+          "phones"
+        ],
+        "summary": "Phones that asked over SIP PnP",
+        "description": "The phones that sent a SIP PnP SUBSCRIBE since the server started, newest first, and the phone NeoPBX has for each MAC address. They belong to no department until added, so only a system role may list them (403 `permission_denied` for the others).",
+        "x-permission": "device.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PhoneDiscoveredPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/provisioning/settings": {
       "get": {
         "operationId": "getProvisioningSettings",
@@ -5331,6 +5407,14 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 43200
+                  },
+                  "pnp": {
+                    "type": "boolean",
+                    "description": "Answer SIP PnP: phones that start ask 224.0.1.75 for their provisioning address and get the MAC path."
+                  },
+                  "pnp_interface": {
+                    "type": "string",
+                    "description": "The network interface to listen for SIP PnP on; empty for the system's choice."
                   },
                   "yealink_rps": {
                     "type": "object",
@@ -9575,6 +9659,65 @@
         },
         "unevaluatedProperties": false
       },
+      "PhoneDiscovered": {
+        "type": "object",
+        "required": [
+          "mac",
+          "vendor",
+          "model",
+          "firmware",
+          "address",
+          "at",
+          "phone_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "mac": {
+            "type": "string"
+          },
+          "vendor": {
+            "type": "string",
+            "description": "The vendor the phone named in its SUBSCRIBE."
+          },
+          "model": {
+            "type": "string"
+          },
+          "firmware": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "phone_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The phone with this MAC address, null while there is none."
+          }
+        }
+      },
+      "PhoneDiscoveredPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PhoneDiscovered"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
       "ProvisioningSettings": {
         "type": "object",
         "required": [
@@ -9590,6 +9733,8 @@
           "window_seconds",
           "client_certificates",
           "resync_minutes",
+          "pnp",
+          "pnp_interface",
           "mac_url",
           "yealink_rps"
         ],
@@ -9665,6 +9810,14 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 43200
+          },
+          "pnp": {
+            "type": "boolean",
+            "description": "Answer SIP PnP: phones that start ask 224.0.1.75 for their provisioning address and get the MAC path."
+          },
+          "pnp_interface": {
+            "type": "string",
+            "description": "The network interface to listen for SIP PnP on; empty for the system's choice."
           },
           "mac_url": {
             "type": [

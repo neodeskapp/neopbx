@@ -28,6 +28,8 @@ type Service struct {
 	// Redirector returns the client of a redirect service, nil when its
 	// account is not set up.
 	Redirector func(ctx context.Context, service string) (Redirector, error)
+	// PnP answers SIP PnP and lists the phones that asked.
+	PnP *PnP
 	// Audit writes an audit entry for a fetch; nil writes none.
 	Audit func(ctx context.Context, e AuditEvent)
 	Now   func() time.Time
@@ -54,7 +56,16 @@ func NewService(store Store, tokens Tokens, settings func(ctx context.Context) (
 	if err != nil {
 		return nil, err
 	}
-	return &Service{Store: store, Catalog: c, Drivers: d, Tokens: tokens, Settings: settings, Guard: NewGuard()}, nil
+	svc := &Service{Store: store, Catalog: c, Drivers: d, Tokens: tokens, Settings: settings, Guard: NewGuard()}
+	svc.PnP = &PnP{URL: func(ctx context.Context) string {
+		set, err := svc.Settings(ctx)
+		if err != nil {
+			return ""
+		}
+		u, _ := svc.MACURL(set)
+		return u
+	}}
+	return svc, nil
 }
 
 // PhoneRequest is a phone's request as the route reads it.
