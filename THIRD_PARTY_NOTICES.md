@@ -19,6 +19,10 @@ program. The full licence texts ship in each module's source.
 | github.com/dustin/go-humanize, github.com/mattn/go-isatty, github.com/ncruces/go-strftime | MIT | Parts of modernc.org/sqlite |
 | github.com/google/uuid, github.com/remyoudompheng/bigfft | BSD-3-Clause | Parts of modernc.org/sqlite |
 | golang.org/x/sync, golang.org/x/sys, golang.org/x/term, golang.org/x/text | BSD-3-Clause | Go's extended packages; x/term reads a token from the terminal without showing it |
+| github.com/go-jose/go-jose/v4 | Apache-2.0 | Checks the signatures of OpenID Connect ID tokens against the provider's keys |
+| github.com/go-ldap/ldap/v3, github.com/go-asn1-ber/asn1-ber | MIT | Sign-in against an LDAP directory or Active Directory |
+| github.com/Azure/go-ntlmssp | MIT | Part of go-ldap |
+| golang.org/x/crypto | BSD-3-Clause | Part of go-ldap |
 
 ## Go modules of the phone farm
 
