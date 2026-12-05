@@ -12,6 +12,7 @@ image is built from the same tarball.
 | Asterisk 24.0.0 | `versions.env`: URL and SHA-256 of the release tarball | SHA-256, and the release signature against the Asterisk Development Team key in `keys/asterisk-release-key.asc` (fingerprint `F2FC93DB7587BD1FB49E045A5D984BE337191CE7`) |
 | pjproject 2.17 | the version the release names in `third-party/versions.mak`; URL and SHA-256 in `versions.env` | SHA-256 (Asterisk's own check is MD5 only) |
 | libsrtp 2.8.1 | URL and SHA-256 in `versions.env` | SHA-256 |
+| libtiff | Ubuntu 22.04 source version and SHA-256 of each file in `versions.env` | SHA-256 |
 | Opus codec module | commit of traud/asterisk-opus and the SHA-256 of both files | SHA-256 |
 | Build system | `ubuntu:22.04` by digest in the `Dockerfile` | Docker |
 | Build packages | Ubuntu archive snapshot `20261201T000000Z` in `packages.sh` | apt's signature check |
@@ -57,14 +58,15 @@ test or to the docs rebuilds nothing.
 
 1. `packages.sh` installs the build packages from the archive snapshot.
 2. `fetch.sh` downloads and checks the sources.
-3. `build.sh` builds libsrtp against OpenSSL, configures Asterisk with bundled pjproject, turns
-   every module off in menuselect and then turns on exactly the ones in `modules.txt`. It turns
+3. `build.sh` builds libsrtp against OpenSSL and rebuilds Ubuntu's patched libtiff with JBIG
+   disabled. It configures Asterisk with bundled pjproject, turns every module off in menuselect and then turns on exactly the ones in `modules.txt`. It turns
    `BUILD_NATIVE` off so the code runs on every CPU of the architecture. It stops when menuselect
    cannot build a listed module (a missing dependency) and when the installed modules differ from
    the list in either direction.
 4. `bundle.sh` copies every shared library the tree needs, except glibc's own, into `lib/deps`,
    sets an `$ORIGIN`-relative RPATH on every binary, strips debug information and checks that every
-   library resolves inside the tree or to glibc. It collects each library's licence file.
+   library resolves inside the tree or to glibc. It checks that the rebuilt libtiff is present and
+   that no libjbig is bundled. It collects each library's licence file.
 5. `pack.sh` writes `buildinfo.txt` and packs the tarball.
 
 ## The tarball
@@ -141,6 +143,7 @@ in `test/etc` and a `modules.conf` that loads exactly the listed modules (`autol
 - `core show version` names the pinned version.
 - Every module of the list is running, and no other module is loaded.
 - The module loader reported no declined or failed module, and Asterisk logged no error.
+- SpanDSP registers T.38 and G.711 fax capabilities.
 - ulaw, alaw, g722, gsm and opus translate to and from signed linear audio.
 - ARI answers `GET /ari/asterisk/info` for its user with the pinned version, and refuses a wrong
   password.
@@ -320,7 +323,8 @@ the Ubuntu snapshot named above.
   names a new pjproject in `third-party/versions.mak`, and `SOURCE_DATE_EPOCH`.
 - Another module: add it to `modules.txt` with its reason in the tables above. The build fails if
   menuselect cannot build it; the tests fail if it does not load with the test configuration.
-- Library security fixes: move `SNAPSHOT` in `packages.sh` forward.
+- Library security fixes: move `SNAPSHOT` in `packages.sh` forward. To update libtiff, also update
+  its version and source checksums in `versions.env`.
 
 Each of these changes the recipe ref, so the build workflow publishes a new image on the next push
 to main.

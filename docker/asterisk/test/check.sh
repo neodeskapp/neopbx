@@ -75,6 +75,15 @@ if [ "$loaded" != "$n" ]; then
 fi
 echo "modules: $running of $n running"
 
+# Both fax modules must be running (above) and SpanDSP must register both modes.
+fax=$(rx 'fax show capabilities')
+if grep -Eq '^Capabilities[[:space:]]*: SEND RECEIVE T\.38 G\.711 GATEWAY$' <<<"$fax"; then
+	echo "fax: SpanDSP reports T.38 and G.711"
+else
+	fail "SpanDSP did not register T.38 and G.711 fax"
+	echo "$fax"
+fi
+
 # Every codec translates to and from signed linear audio, which recording,
 # playback and mixing need.
 before=$failed

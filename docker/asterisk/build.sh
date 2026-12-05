@@ -12,7 +12,7 @@ export SOURCE_DATE_EPOCH
 
 modules=$(grep -v -e '^#' -e '^[[:space:]]*$' "$recipe/modules.txt")
 
-rm -rf /build /stage /usr/local/lib/libsrtp2* /usr/local/include/srtp2
+rm -rf /build /stage /usr/local/lib/libsrtp2* /usr/local/include/srtp2 /usr/local/lib/libtiff.so*
 mkdir -p /build /stage
 cd /build
 
@@ -29,6 +29,18 @@ tar -xzf "/src/libsrtp-$LIBSRTP_VERSION.tar.gz"
 	exit 1
 }
 rm -f /usr/local/lib/libsrtp2.a
+# SpanDSP reads and writes G3/G4 TIFFs. Keep Ubuntu's patches and libtiff5
+# ABI, and omit the JBIG codec that pulls libjbig into the bundle.
+dpkg-source -x "/src/tiff/tiff_$TIFF_VERSION.dsc" /build/tiff > /build/tiff.log 2>&1
+(
+	cd /build/tiff
+	./configure --prefix=/usr/local --disable-jbig --disable-cxx --disable-static >> /build/tiff.log 2>&1
+	make -j"$(nproc)" -C libtiff >> /build/tiff.log 2>&1
+	make -C libtiff install-libLTLIBRARIES >> /build/tiff.log 2>&1
+) || {
+	tail -40 /build/tiff.log
+	exit 1
+}
 ldconfig
 
 tar -xzf "/src/asterisk-$ASTERISK_VERSION.tar.gz"
