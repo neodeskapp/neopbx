@@ -59,9 +59,15 @@ Commands: `neopbx-server version`, `help`, `migrate [--status]`, `config check`,
 
 ## The request pipeline
 
-`console/pipeline.go`: security headers, CORS, bodies, sign-in (seam), CSRF token, access (seam),
-rate limits, request language, no-store, CSRF gate, JSON rule, routes, web app, 404. Websocket
-upgrades to a registered path skip it.
+`console/pipeline.go`: body deadline, security headers, CORS, sign-in (seam), CSRF token, access
+(seam), rate limits, request language, no-store, CSRF gate, JSON rule, bodies, routes, web app,
+404. Websocket upgrades to a registered path skip it.
+
+A request body has 30 seconds to arrive, then the read fails and the connection closes; net/http
+lifts the deadline once the body is read, so a route may run longer. A route that takes large
+uploads sets a later deadline with `http.NewResponseController(w).SetReadDeadline`. A JSON body is
+read only after the rate limits, the CSRF gate and the JSON rule, and only when a route takes the
+request.
 
 The seams in `console.Seams` are where the sign-in part plugs in: `Identify` sets `kit.Who`,
 `Access` checks the account, `CookieAuth` tells the CSRF gate a session cookie came, `Permitted`
