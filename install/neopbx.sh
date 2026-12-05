@@ -1012,7 +1012,6 @@ exec $OPT/bin/neopbx "\$@"
 EOF
 }
 
-# write_system_files: units, rotation, the command line, and systemd told
 # realnet_service_unit prints neopbx-realnet.service: one run of the
 # real-network smoke test as the server's user, with the server's settings
 # file, which may write only its own folder in the data folder.
@@ -1118,6 +1117,7 @@ cmd_realnet_timer() {
 	esac
 }
 
+# write_system_files: units, rotation, the command line, and systemd told
 write_system_files() {
 	server_unit | write_file "$UNIT_DIR/$SERVER_UNIT" 0644
 	asterisk_unit | write_file "$UNIT_DIR/$ASTERISK_UNIT" 0644
