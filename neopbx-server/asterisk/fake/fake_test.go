@@ -102,6 +102,26 @@ func TestUnreachablePhoneFailsAfterTimerB(t *testing.T) {
 	expect(t, drain(f), "ChannelHangupRequest", "StasisEnd", "ChannelDestroyed:no_user_response")
 }
 
+func TestDialTimeoutHangsUpLikeAnARIHangup(t *testing.T) {
+	f, clk := newFake()
+	f.AddPhone("dev-b", asterisk.Party{}, Behaviour{})
+	f.Originate(ctx, asterisk.OriginateRequest{ID: "leg-1", Endpoint: "PJSIP/dev-b", Timeout: 5 * time.Second})
+	drain(f)
+	clk.Advance(5 * time.Second)
+	evs := drainEvents(f)
+	if len(evs) != 3 {
+		t.Fatalf("events %v", evs)
+	}
+	// Asterisk 24 ends a dial that timed out with a soft hangup request
+	// carrying cause 32; only ChannelDestroyed has cause 19.
+	if r, ok := evs[0].(asterisk.ChannelHangupRequest); !ok || !r.Soft || r.Cause != 32 {
+		t.Errorf("hangup request %+v, want soft with cause 32", evs[0])
+	}
+	if d, ok := evs[2].(asterisk.ChannelDestroyed); !ok || d.Cause != asterisk.CauseNoAnswer {
+		t.Errorf("destroyed %+v, want cause 19", evs[2])
+	}
+}
+
 func TestOfflineOrUnknownEndpointCannotBeOriginated(t *testing.T) {
 	f, _ := newFake()
 	ph := f.AddPhone("dev-b", asterisk.Party{}, Behaviour{})

@@ -92,10 +92,12 @@ func (f *Fake) dialLocked(c *channel, timeout time.Duration) {
 			}
 		})
 	}
+	// Asterisk ends a dial that timed out with a soft hangup, like an ARI
+	// hangup; ChannelDestroyed carries cause 19.
 	if timeout > 0 {
 		f.afterLocked(c, timeout, func() {
 			if c.dialing {
-				f.hangupLocked(c, asterisk.CauseNoAnswer, false)
+				f.hangupLocked(c, asterisk.CauseNoAnswer, true)
 			}
 		})
 	}

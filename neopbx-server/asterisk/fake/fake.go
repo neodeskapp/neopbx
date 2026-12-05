@@ -340,7 +340,7 @@ func (f *Fake) setStateLocked(c *channel, s asterisk.ChannelState) {
 
 // hangupLocked ends a channel with the events Asterisk 24 sends, in its
 // order (checked against a real Asterisk, see asterisk/ari/testdata).
-// soft is set for hangups through the port.
+// soft is set for hangups through the port and for dials that time out.
 func (f *Fake) hangupLocked(c *channel, cause asterisk.Cause, soft bool) {
 	if c.destroyed {
 		return
