@@ -144,7 +144,10 @@ func TestFirstDeviceToAnswerWins(t *testing.T) {
    listener on 5061 with a throwaway certificate that names Asterisk's and the test process's
    addresses and is its own authority.
 
-`Setup.Configure` changes the configuration before Asterisk starts, once the simulator runs. A
+`Setup.Configure` changes the configuration before Asterisk starts, once the simulator runs.
+`Setup.Peers` names the addresses of other phone systems of the same test that trunks may point
+at, such as the other server of a bridge; `WaitEndpoint` waits until a PJSIP endpoint is online,
+such as a bridge's trunk the other server registers at. A
 test that takes the configuration from the store puts calling.Part's output in there; its devices
 carry the store's passwords in `Device.Password`, and its trunks must still point at the simulator.
 
@@ -251,6 +254,8 @@ result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Record
 | `calls/blf_test.go` | with `Setup.Presence`: BLF lamps and presence for every state through dialog-info and PIDF subscriptions, a subscription across departments refused, directed and group pickup with audio both ways, a pickup from another department refused, the message lamp ([presence.md](presence.md)) |
 | `calls/failsafe_test.go` | with the engine stopped: an emergency call reaches the emergency trunk with the device's or the server's caller ID and audio both ways, other numbers are refused, inbound calls through either trunk ring the fallback with audio |
 | `calls/store_failsafe_test.go` | with the engine stopped and the configuration calling.Part writes from a store: an emergency call through a department's own trunk on a server without one (in the 0112 form), the next trunk after a 503, and the server's trunk once it has one |
+| `calls/bridge_test.go` | two NeoPBX servers, each with its own Asterisk and engine, joined by a bridge (one accepts, the other registers with what the pairing code carries): calls both ways by prefix with audio both ways and the caller's number with the prefix, a number the other side does not have ([bridges.md](bridges.md)) |
+| `calls/music_test.go` | hold plays the uploaded music on hold class of the holding phone, converted the way the music routes convert it; a device held to emergency calls reaches the emergency sink and nothing else ([media.md](media.md)) |
 | `calls/sandbox_test.go` | the guard |
 | `calls/browsercalls` | the web caller in Chromium: calls both ways, hold, keys, mute, two tabs, a dropped socket, sign-out ([web-caller.md](web-caller.md)) |
 | `carriersim/sim_test.go` | the simulator: tone, ringing, busy and failing numbers, number formats, the emergency sink with and without operator, phones calling each other, both trunks and every caller ID format |
