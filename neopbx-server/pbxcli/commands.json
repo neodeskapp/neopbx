@@ -1050,6 +1050,14 @@
       "reason": "A script of the web console: open the console in a browser."
     },
     {
+      "route": "GET /css/branding.css",
+      "reason": "The console's colours and icon, which every page of the web console loads in the browser."
+    },
+    {
+      "route": "GET /branding/favicon.svg",
+      "reason": "The console's colours and icon, which every page of the web console loads in the browser."
+    },
+    {
       "route": "GET /api/console/bootstrap",
       "reason": "What the web console loads for its own pages and layout."
     },
