@@ -173,4 +173,4 @@ Asterisk simulated in memory (`asterisk/simulated`): every device that is on is 
 except web callers, that answers after three seconds and hangs up after 15 minutes; every trunk
 that is on is a provider that answers. Calls made with `POST /api/calls` then go through the
 engine, the journal and the live events as on a real server. The browser tests use it
-(`web-ui/e2e/calls/live.spec.ts`, [test-stack.md](test-stack.md)); never use it for real calls.
+(`web-ui/e2e/call-pages/live.spec.ts`, [test-stack.md](test-stack.md)); never use it for real calls.

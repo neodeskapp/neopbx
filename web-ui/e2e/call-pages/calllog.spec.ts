@@ -5,7 +5,7 @@
  * timeline, the CSV export, what a person without call.view sees, and the
  * overview's sentences when the server runs without Asterisk.
  *
- *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test e2e/calls/calllog
+ *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test e2e/call-pages/calllog
  */
 import fs from 'node:fs';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';

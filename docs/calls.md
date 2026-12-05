@@ -116,7 +116,7 @@ go test ./console -run 'TestConsoleEventsSocket|TestTheJournal|TestTheExport|Tes
 go test ./console/livepush -bench LivePush -run '^$'
 cd ../web-ui
 npx vitest run tests/unit/calls
-npx playwright test e2e/calls --project chromium   # with the stacks of test-stack.md
+npx playwright test e2e/call-pages --project chromium   # with the stacks of test-stack.md
 ```
 
 - Go: the socket follows the allow list, the session and the permissions while it is open
@@ -126,9 +126,9 @@ npx playwright test e2e/calls --project chromium   # with the stacks of test-sta
   audit entry, the filter names and the overview by permission.
 - Web: the log's view and timeline, the live list following events, the overview's words, the
   recorded answers against openapi.json (`tests/unit/calls`).
-- Browser: the call log and the overview on the seeded server (`e2e/calls/calllog.spec.ts`); the
+- Browser: the call log and the overview on the seeded server (`e2e/call-pages/calllog.spec.ts`); the
   live calls, ending a call, the pause, a group admin's view and 200 calls at once on a server with
-  the simulated Asterisk (`e2e/calls/live.spec.ts`).
+  the simulated Asterisk (`e2e/call-pages/live.spec.ts`).
 
 ## Not built yet
 
