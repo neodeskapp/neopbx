@@ -1,0 +1,583 @@
+// Package engine is NeoPBX's call engine: a state machine fed by the
+// events of Asterisk's application "neopbx" that decides what every call
+// does.
+//
+// Everything it needs is passed in through Config: the Asterisk port, the
+// clock, the Directory (who is this number, which devices does a user
+// have), the Journal (call records) and the Sink (live state). It has no
+// HTTP API and no store of its own.
+//
+// # One loop
+//
+// The engine runs one loop in one goroutine (Run). Every Asterisk event,
+// every timer and every question from outside (Calls, Sync) is handled
+// there, one after the other, and every call's state belongs to it. There
+// are no locks around call state, and the race detector has nothing to
+// find.
+//
+// This was chosen over one goroutine per call because the features ahead
+// work across calls: transfers join two calls, pickup takes a leg from
+// another call, queues hand callers to agents that other calls compete
+// for, and BLF follows every call of a device. With one loop these are
+// plain function calls on plain data. The cost is that a slow Asterisk
+// command holds up every call; ARI runs on 127.0.0.1 and answers in about
+// a millisecond, and every command has a timeout (Config.CommandTimeout).
+//
+// # Calls, legs, applications
+//
+// A call starts when a device's channel enters the application. Each
+// channel of the call is a Leg: the caller's leg, and one leg per device
+// the engine dials. A call is in one Application at a time: RingUser rings
+// every device of a user, Talk is the answered call. New features are new
+// applications; see Application.
+//
+// # Connection to Asterisk
+//
+// When the connection drops, Asterisk keeps every channel and bridge, and
+// calls that are bridged go on talking. The engine keeps its timers
+// running; commands fail with asterisk.ErrUnavailable while it is down.
+// When the connection is back, the engine asks Asterisk about every leg
+// it knows: a leg that is gone counts as hung up, a leg that was answered
+// counts as answered, and calls that ended in the meantime finish their
+// clean-up. Channels and bridges in the application that no call knows
+// are hung up and destroyed after Config.OrphanGrace. New calls cannot
+// reach the engine while the connection is down; Asterisk's dialplan
+// sends them to the failsafe.
+package engine
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"log/slog"
+	"sync/atomic"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+)
+
+// Config is what the engine is made of. Asterisk, Directory and Journal
+// are required.
+type Config struct {
+	Asterisk  asterisk.Port
+	Directory Directory
+	Journal   Journal
+	// Sink receives live state. Nil drops it.
+	Sink Sink
+	// Clock is the source of time. Nil means the real clock.
+	Clock clock.Clock
+	// Logger gets warnings and errors. Nil means slog.Default.
+	Logger *slog.Logger
+
+	// RingTimeout is how long devices ring when the user has no ring
+	// time of their own. The default is 30 seconds.
+	RingTimeout time.Duration
+	// CommandTimeout limits each Asterisk command. The default is five
+	// seconds.
+	CommandTimeout time.Duration
+	// OrphanGrace is how long after a reconnect the engine waits before
+	// it removes channels and bridges no call knows. The default is two
+	// seconds.
+	OrphanGrace time.Duration
+
+	// NewID makes call ids. Ids must be unique and made of lowercase
+	// letters, digits and dashes. The default makes 16 random hex
+	// digits.
+	NewID func() string
+	// Route picks the application for a dialled destination. The
+	// default is DefaultRoute(RingTimeout).
+	Route Route
+	// Next picks what follows when an application gives up. The default
+	// ends the call.
+	Next Next
+}
+
+// Engine is the call engine. Make one with New and start it with Run.
+type Engine struct {
+	cfg   Config
+	port  asterisk.Port
+	clock clock.Clock
+	log   *slog.Logger
+	sink  Sink
+
+	inbox   chan func()
+	done    chan struct{}
+	started atomic.Bool
+
+	// Owned by the loop.
+	runCtx    context.Context
+	calls     map[string]*Call
+	order     []*Call
+	legs      map[asterisk.ChannelID]*Leg
+	bridges   map[asterisk.BridgeID]*Call
+	media     map[string]*mediaRef
+	timers    map[*timer]struct{}
+	connected bool
+}
+
+// mediaRef ties a playback or recording to its call and target leg.
+type mediaRef struct {
+	call *Call
+	leg  *Leg
+}
+
+// ErrStopped is returned by Sync and Calls when the engine does not run.
+var ErrStopped = errors.New("engine: stopped")
+
+// New returns an engine. It does nothing until Run.
+func New(cfg Config) (*Engine, error) {
+	if cfg.Asterisk == nil || cfg.Directory == nil || cfg.Journal == nil {
+		return nil, errors.New("engine: Asterisk, Directory and Journal are required")
+	}
+	if cfg.Clock == nil {
+		cfg.Clock = clock.Real()
+	}
+	if cfg.Logger == nil {
+		cfg.Logger = slog.Default()
+	}
+	if cfg.Sink == nil {
+		cfg.Sink = discardSink{}
+	}
+	if cfg.RingTimeout <= 0 {
+		cfg.RingTimeout = 30 * time.Second
+	}
+	if cfg.CommandTimeout <= 0 {
+		cfg.CommandTimeout = 5 * time.Second
+	}
+	if cfg.OrphanGrace <= 0 {
+		cfg.OrphanGrace = 2 * time.Second
+	}
+	if cfg.NewID == nil {
+		cfg.NewID = randomID
+	}
+	if cfg.Route == nil {
+		cfg.Route = DefaultRoute(cfg.RingTimeout)
+	}
+	return &Engine{
+		cfg:       cfg,
+		port:      cfg.Asterisk,
+		clock:     cfg.Clock,
+		log:       cfg.Logger,
+		sink:      cfg.Sink,
+		inbox:     make(chan func(), 1024),
+		done:      make(chan struct{}),
+		calls:     map[string]*Call{},
+		legs:      map[asterisk.ChannelID]*Leg{},
+		bridges:   map[asterisk.BridgeID]*Call{},
+		media:     map[string]*mediaRef{},
+		timers:    map[*timer]struct{}{},
+		connected: true,
+		runCtx:    context.Background(),
+	}, nil
+}
+
+func randomID() string {
+	var b [8]byte
+	_, _ = rand.Read(b[:])
+	return hex.EncodeToString(b[:])
+}
+
+// Run runs the engine until ctx ends. It returns nil when ctx ends and an
+// error when the event stream closes. It may be called once.
+//
+// Calls that are up when Run returns stay up in Asterisk; the next Run
+// clears them away as orphans after its first ConnectionRestored.
+func (e *Engine) Run(ctx context.Context) error {
+	if !e.started.CompareAndSwap(false, true) {
+		return errors.New("engine: Run called twice")
+	}
+	e.runCtx = ctx
+	defer close(e.done)
+	defer e.stopTimers()
+	events := e.port.Events()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case ev, ok := <-events:
+			if !ok {
+				return errors.New("engine: the Asterisk event stream closed")
+			}
+			e.handle(ev)
+		case fn := <-e.inbox:
+			fn()
+		}
+	}
+}
+
+// post queues fn for the loop. It reports false when the engine stopped.
+func (e *Engine) post(fn func()) bool {
+	select {
+	case <-e.done:
+		return false
+	default:
+	}
+	select {
+	case e.inbox <- fn:
+		return true
+	case <-e.done:
+		return false
+	}
+}
+
+// Sync returns once the loop has handled every event and every timer that
+// was waiting when it was called, and everything they caused in turn. A
+// test calls it after it made a phone act or moved the clock.
+func (e *Engine) Sync(ctx context.Context) error {
+	done := make(chan struct{})
+	if !e.post(func() { e.drain(); close(done) }) {
+		return ErrStopped
+	}
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-e.done:
+		return ErrStopped
+	}
+}
+
+// drain handles events and queued work until both queues are empty.
+func (e *Engine) drain() {
+	events := e.port.Events()
+	for {
+		select {
+		case ev, ok := <-events:
+			if !ok {
+				return
+			}
+			e.handle(ev)
+		case fn := <-e.inbox:
+			fn()
+		default:
+			return
+		}
+	}
+}
+
+// Calls returns the live calls, oldest first. Ended calls are not in it.
+func (e *Engine) Calls(ctx context.Context) ([]CallSnapshot, error) {
+	out := make(chan []CallSnapshot, 1)
+	if !e.post(func() {
+		var list []CallSnapshot
+		for _, c := range e.order {
+			if !c.ended {
+				list = append(list, c.snapshot())
+			}
+		}
+		out <- list
+	}) {
+		return nil, ErrStopped
+	}
+	select {
+	case l := <-out:
+		return l, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-e.done:
+		return nil, ErrStopped
+	}
+}
+
+// Stats counts what the engine holds, for leak tests and metrics.
+type Stats struct {
+	Calls   int // calls, including ended ones still cleaning up
+	Legs    int
+	Bridges int
+	Media   int // playbacks and recordings that run
+	Timers  int
+}
+
+// Stats returns what the engine holds now.
+func (e *Engine) Stats(ctx context.Context) (Stats, error) {
+	out := make(chan Stats, 1)
+	if !e.post(func() {
+		out <- Stats{Calls: len(e.calls), Legs: len(e.legs), Bridges: len(e.bridges), Media: len(e.media), Timers: len(e.timers)}
+	}) {
+		return Stats{}, ErrStopped
+	}
+	select {
+	case s := <-out:
+		return s, nil
+	case <-ctx.Done():
+		return Stats{}, ctx.Err()
+	case <-e.done:
+		return Stats{}, ErrStopped
+	}
+}
+
+// timer is a timer whose callback runs in the loop.
+type timer struct {
+	t    clock.Timer
+	done bool
+}
+
+// after runs fn in the loop once d has passed, unless the timer is
+// cancelled first.
+func (e *Engine) after(d time.Duration, fn func()) *timer {
+	tm := &timer{}
+	e.timers[tm] = struct{}{}
+	tm.t = e.clock.AfterFunc(d, func() {
+		e.post(func() {
+			if tm.done {
+				return
+			}
+			tm.done = true
+			delete(e.timers, tm)
+			fn()
+		})
+	})
+	return tm
+}
+
+func (e *Engine) cancel(tm *timer) {
+	if tm == nil || tm.done {
+		return
+	}
+	tm.done = true
+	tm.t.Stop()
+	delete(e.timers, tm)
+}
+
+func (e *Engine) stopTimers() {
+	for tm := range e.timers {
+		e.cancel(tm)
+	}
+}
+
+// command returns a context for one Asterisk command.
+func (e *Engine) command() (context.Context, context.CancelFunc) {
+	return context.WithTimeout(e.runCtx, e.cfg.CommandTimeout)
+}
+
+func (e *Engine) now() time.Time { return e.clock.Now() }
+
+// handle is the entry for every event.
+func (e *Engine) handle(ev asterisk.Event) {
+	switch ev := ev.(type) {
+	case asterisk.ConnectionLost:
+		e.connected = false
+		e.log.Warn("lost the connection to Asterisk", "err", ev.Err)
+		e.sink.Publish(LiveEvent{Type: LiveAsteriskLost, At: e.now()})
+		return
+	case asterisk.ApplicationReplaced:
+		e.connected = false
+		e.log.Error("another client took over the Asterisk application", "app", asterisk.AppName)
+		e.sink.Publish(LiveEvent{Type: LiveAsteriskLost, At: e.now()})
+		return
+	case asterisk.ConnectionRestored:
+		e.connected = true
+		e.sink.Publish(LiveEvent{Type: LiveAsteriskRestored, At: e.now()})
+		e.reconcile()
+		return
+	case asterisk.StasisStart:
+		if leg, ok := e.legs[ev.Channel.ID]; ok {
+			e.dispatch(leg, ev)
+			return
+		}
+		e.newCall(ev)
+		return
+	case asterisk.BridgeDestroyed:
+		if c, ok := e.bridges[ev.Bridge.ID]; ok {
+			c.bridgeGone()
+		}
+		return
+	case asterisk.PlaybackStarted:
+		e.mediaEvent(playbackKey(ev.Playback.ID), false, ev)
+		return
+	case asterisk.PlaybackFinished:
+		e.mediaEvent(playbackKey(ev.Playback.ID), true, ev)
+		return
+	case asterisk.RecordingStarted:
+		e.mediaEvent(recordingKey(ev.Recording.Name), false, ev)
+		return
+	case asterisk.RecordingFinished:
+		e.mediaEvent(recordingKey(ev.Recording.Name), true, ev)
+		return
+	case asterisk.RecordingFailed:
+		e.mediaEvent(recordingKey(ev.Recording.Name), true, ev)
+		return
+	}
+	if ch, ok := asterisk.ChannelOf(ev); ok {
+		if leg, ok := e.legs[ch.ID]; ok {
+			e.dispatch(leg, ev)
+		}
+	}
+}
+
+// dispatch updates a leg from an event and hands the event to the call's
+// application.
+func (e *Engine) dispatch(leg *Leg, ev asterisk.Event) {
+	c := leg.call
+	leg.apply(ev, e.now())
+	if c.ended {
+		// Late events of an ended call only complete its record.
+		if c.dirty {
+			c.save()
+		}
+		e.maybeRemove(c)
+		return
+	}
+	if c.app != nil {
+		c.app.Event(c, leg, ev)
+	}
+	if !c.ended && c.caller.Gone {
+		// The application did not end the call although the caller is
+		// gone: end it here so nothing is left behind.
+		outcome := OutcomeCancelled
+		if !c.rec.AnsweredAt.IsZero() {
+			outcome = OutcomeAnswered
+		}
+		c.End(outcome, EndedByCaller, asterisk.CauseNormal)
+	}
+	if !c.ended && c.dirty {
+		c.save()
+	}
+}
+
+func playbackKey(id asterisk.PlaybackID) string { return "playback:" + string(id) }
+func recordingKey(name string) string           { return "recording:" + name }
+
+// mediaEvent hands a playback or recording event to the call that started
+// it. final is set for the event that ends the playback or recording.
+func (e *Engine) mediaEvent(key string, final bool, ev asterisk.Event) {
+	ref, ok := e.media[key]
+	if !ok {
+		return
+	}
+	if final {
+		delete(e.media, key)
+	}
+	c := ref.call
+	if c.ended || c.app == nil {
+		return
+	}
+	c.app.Event(c, ref.leg, ev)
+	if !c.ended && c.dirty {
+		c.save()
+	}
+}
+
+// maybeRemove forgets a call once it ended and Asterisk has nothing of it
+// left.
+func (e *Engine) maybeRemove(c *Call) {
+	if !c.ended || c.bridgeAlive {
+		return
+	}
+	for _, l := range c.legs {
+		if !l.Destroyed {
+			return
+		}
+	}
+	if _, ok := e.calls[c.ID]; !ok {
+		return
+	}
+	delete(e.calls, c.ID)
+	for i, oc := range e.order {
+		if oc == c {
+			e.order = append(e.order[:i:i], e.order[i+1:]...)
+			break
+		}
+	}
+	for _, l := range c.legs {
+		delete(e.legs, l.Channel)
+	}
+	if c.bridge != "" {
+		delete(e.bridges, c.bridge)
+	}
+	for key, ref := range e.media {
+		if ref.call == c {
+			delete(e.media, key)
+		}
+	}
+}
+
+// reconcile compares what the engine knows with Asterisk after a
+// reconnect.
+func (e *Engine) reconcile() {
+	for _, c := range append([]*Call(nil), e.order...) {
+		for _, leg := range append([]*Leg(nil), c.legs...) {
+			if leg.Destroyed {
+				continue
+			}
+			ctx, cancel := e.command()
+			ch, err := e.port.Channel(ctx, leg.Channel)
+			cancel()
+			switch {
+			case errors.Is(err, asterisk.ErrNotFound):
+				cause := leg.Cause
+				if cause == 0 {
+					cause = asterisk.CauseNormal
+				}
+				e.dispatch(leg, asterisk.ChannelDestroyed{At: asterisk.At{At: e.now()}, Channel: asterisk.Channel{ID: leg.Channel}, Cause: cause})
+			case err != nil:
+				e.log.Warn("could not check a channel after the reconnect", "channel", leg.Channel, "err", err)
+				return
+			case ch.State == asterisk.StateUp && leg.State != LegUp && !leg.Gone:
+				e.dispatch(leg, asterisk.ChannelStateChange{At: asterisk.At{At: e.now()}, Channel: ch})
+			case ch.State == asterisk.StateRinging && leg.State == LegNew && !leg.Gone:
+				e.dispatch(leg, asterisk.ChannelStateChange{At: asterisk.At{At: e.now()}, Channel: ch})
+			}
+		}
+		if c.ended {
+			c.cleanup()
+			e.maybeRemove(c)
+		}
+	}
+	e.findOrphans()
+}
+
+// findOrphans removes channels and bridges of the application that no
+// call knows, after OrphanGrace. The grace lets events that were queued
+// behind ConnectionRestored claim their channels first.
+func (e *Engine) findOrphans() {
+	ctx, cancel := e.command()
+	app, err := e.port.Application(ctx)
+	cancel()
+	if err != nil {
+		e.log.Warn("could not list the application's channels", "err", err)
+		return
+	}
+	var chans []asterisk.ChannelID
+	var bridges []asterisk.BridgeID
+	for _, id := range app.Channels {
+		if _, ok := e.legs[id]; !ok {
+			chans = append(chans, id)
+		}
+	}
+	for _, id := range app.Bridges {
+		if _, ok := e.bridges[id]; !ok {
+			bridges = append(bridges, id)
+		}
+	}
+	if len(chans) == 0 && len(bridges) == 0 {
+		return
+	}
+	e.after(e.cfg.OrphanGrace, func() {
+		for _, id := range chans {
+			if _, ok := e.legs[id]; ok {
+				continue
+			}
+			ctx, cancel := e.command()
+			err := e.port.Hangup(ctx, id, asterisk.CauseNormal)
+			cancel()
+			if err != nil && !errors.Is(err, asterisk.ErrNotFound) {
+				e.log.Warn("could not hang up a channel no call knows", "channel", id, "err", err)
+			}
+		}
+		for _, id := range bridges {
+			if _, ok := e.bridges[id]; ok {
+				continue
+			}
+			ctx, cancel := e.command()
+			err := e.port.DestroyBridge(ctx, id)
+			cancel()
+			if err != nil && !errors.Is(err, asterisk.ErrNotFound) {
+				e.log.Warn("could not destroy a bridge no call knows", "bridge", id, "err", err)
+			}
+		}
+	})
+}

@@ -1,0 +1,743 @@
+package engine
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+)
+
+// LegRole says what a leg is in its call.
+type LegRole string
+
+// The leg roles.
+const (
+	// RoleCaller is the channel that started the call.
+	RoleCaller LegRole = "caller"
+	// RoleCallee is a channel the engine dialled.
+	RoleCallee LegRole = "callee"
+)
+
+// LegState is how far a leg got.
+type LegState string
+
+// The leg states, in order.
+const (
+	LegNew     LegState = "new"
+	LegRinging LegState = "ringing"
+	LegUp      LegState = "up"
+)
+
+// Leg is one channel of a call. The engine updates it from Asterisk's
+// events before an application sees the event; applications only read
+// it.
+type Leg struct {
+	Channel asterisk.ChannelID
+	Role    LegRole
+	// Device is the device behind the leg, if it is one.
+	Device Device
+	State  LegState
+	// DialStatus is the last status of the dial, for legs the engine
+	// dialled.
+	DialStatus asterisk.DialStatus
+	// Gone is set when the channel hung up or left the application.
+	Gone bool
+	// Destroyed is set when Asterisk no longer has the channel.
+	Destroyed bool
+	// Cause is the hangup cause once the leg is gone.
+	Cause  asterisk.Cause
+	Result LegResult
+
+	StartedAt  time.Time
+	RingingAt  time.Time
+	AnsweredAt time.Time
+	EndedAt    time.Time
+
+	call   *Call
+	bridge asterisk.BridgeID
+	index  int // position in the call record's Legs
+}
+
+// apply updates the leg from an event.
+func (l *Leg) apply(ev asterisk.Event, now time.Time) {
+	c := l.call
+	switch ev := ev.(type) {
+	case asterisk.ChannelStateChange:
+		switch ev.Channel.State {
+		case asterisk.StateRinging:
+			l.ringing(now)
+		case asterisk.StateUp:
+			l.up(now)
+		}
+	case asterisk.Dial:
+		l.DialStatus = ev.Status
+		switch ev.Status {
+		case asterisk.DialRinging:
+			l.ringing(now)
+		case asterisk.DialAnswer:
+			l.up(now)
+		}
+	case asterisk.ChannelHangupRequest:
+		// A soft request comes from an ARI hangup and carries cause 32,
+		// not the cause asked for; ChannelDestroyed has that one.
+		if !ev.Soft && ev.Cause != 0 && l.Cause == 0 {
+			l.Cause = ev.Cause
+		}
+		l.gone(now)
+	case asterisk.StasisEnd:
+		l.gone(now)
+	case asterisk.ChannelDestroyed:
+		if ev.Cause != 0 {
+			l.Cause = ev.Cause
+		}
+		l.gone(now)
+		l.Destroyed = true
+	case asterisk.ChannelEnteredBridge:
+		l.bridge = ev.Bridge.ID
+	case asterisk.ChannelLeftBridge:
+		if l.bridge == ev.Bridge.ID {
+			l.bridge = ""
+		}
+	}
+	c.syncLeg(l)
+}
+
+func (l *Leg) ringing(now time.Time) {
+	if l.State == LegNew {
+		l.State = LegRinging
+		l.RingingAt = now
+	}
+}
+
+func (l *Leg) up(now time.Time) {
+	if l.State != LegUp && !l.Gone {
+		l.State = LegUp
+		l.AnsweredAt = now
+	}
+}
+
+func (l *Leg) gone(now time.Time) {
+	if l.Gone {
+		return
+	}
+	l.Gone = true
+	l.EndedAt = now
+	if l.Result == "" {
+		l.Result = resultFor(l)
+	}
+}
+
+// resultFor says how a leg ended when nobody said so before.
+func resultFor(l *Leg) LegResult {
+	if l.State == LegUp {
+		return LegHungUp
+	}
+	if l.Role == RoleCaller {
+		return LegCancelled
+	}
+	switch l.DialStatus {
+	case asterisk.DialBusy:
+		return LegBusy
+	case asterisk.DialNoAnswer:
+		return LegNoAnswer
+	case asterisk.DialUnavailable, asterisk.DialCongestion:
+		return LegUnavailable
+	case asterisk.DialCancel:
+		return LegCancelled
+	}
+	switch l.Cause {
+	case asterisk.CauseBusy:
+		return LegBusy
+	case asterisk.CauseRejected:
+		return LegRejected
+	case asterisk.CauseNoAnswer:
+		return LegNoAnswer
+	case asterisk.CauseNoUserResponse, asterisk.CauseSubscriberAbsent, asterisk.CauseCongestion:
+		return LegUnavailable
+	}
+	return LegFailed
+}
+
+// Call is one call. Applications get it in every method; its methods are
+// how they act.
+type Call struct {
+	// ID is the call's id.
+	ID string
+
+	e           *Engine
+	state       CallState
+	caller      *Leg
+	legs        []*Leg
+	bridge      asterisk.BridgeID
+	bridgeAlive bool
+	app         Application
+	timers      map[string]*timer
+	ended       bool
+	dirty       bool
+	seq         int
+	rec         CallRecord
+	segment     int // index of the open segment, or -1
+	dest        Destination
+	endCause    asterisk.Cause
+}
+
+// newCall starts a call for a channel that entered the application.
+func (e *Engine) newCall(ev asterisk.StasisStart) {
+	now := e.now()
+	c := &Call{ID: e.cfg.NewID(), e: e, state: CallRouting, timers: map[string]*timer{}, segment: -1}
+	c.rec = CallRecord{ID: c.ID, StartedAt: now}
+	caller := &Leg{Channel: ev.Channel.ID, Role: RoleCaller, State: LegNew, StartedAt: now, call: c}
+	if ev.Channel.State == asterisk.StateUp {
+		caller.State = LegUp
+		caller.AnsweredAt = now
+	}
+	c.caller = caller
+	c.addLeg(caller)
+	c.rec.From = Party{Number: ev.Channel.Caller.Number, Name: ev.Channel.Caller.Name}
+	e.calls[c.ID] = c
+	e.order = append(e.order, c)
+
+	kind := ""
+	if len(ev.Args) > 0 {
+		kind = ev.Args[0]
+	}
+	switch kind {
+	case "device":
+		e.routeDeviceCall(c, ev.Channel)
+	default:
+		// Calls from trunks are routed in phase 1 (inbound rules).
+		e.log.Warn("no route for this kind of call", "call", c.ID, "kind", kind, "channel", ev.Channel.ID)
+		c.End(OutcomeNoRoute, EndedBySystem, asterisk.CauseNoRoute)
+	}
+}
+
+// routeDeviceCall works out where a call from a device goes.
+func (e *Engine) routeDeviceCall(c *Call, ch asterisk.Channel) {
+	ctx, cancel := e.command()
+	defer cancel()
+	dir := e.cfg.Directory
+	resource := strings.TrimPrefix(ch.Endpoint(), "PJSIP/")
+	dev, err := dir.DeviceByResource(ctx, resource)
+	if err != nil {
+		e.log.Warn("call from an endpoint that is no known device", "call", c.ID, "endpoint", ch.Endpoint(), "err", err)
+		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseRejected)
+		return
+	}
+	c.caller.Device = dev
+	c.rec.From.DeviceID = dev.ID
+	c.rec.From.UserID = dev.UserID
+	c.rec.Legs[0].DeviceID = dev.ID
+	c.rec.Legs[0].UserID = dev.UserID
+	from, err := dir.User(ctx, dev.UserID)
+	if err == nil {
+		c.rec.From.Extension = from.Extension
+		c.rec.From.Name = from.Name
+	}
+	number := ch.Dialplan.Extension
+	c.rec.To = Party{Number: number}
+	c.publish(LiveCallStarted)
+	dest, err := dir.ResolveNumber(ctx, number)
+	switch {
+	case errors.Is(err, ErrUnknown):
+		c.End(OutcomeUnknownNumber, EndedBySystem, asterisk.CauseUnallocated)
+		return
+	case err != nil:
+		e.log.Error("directory failed", "call", c.ID, "number", number, "err", err)
+		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	c.dest = dest
+	if dest.Kind == DestinationUser {
+		c.rec.To = Party{UserID: dest.User.ID, Extension: dest.User.Extension, Name: dest.User.Name, Number: number}
+		if dest.User.ID == dev.UserID {
+			c.End(OutcomeSelfCall, EndedBySystem, asterisk.CauseBusy)
+			return
+		}
+	}
+	app := e.cfg.Route(c, dest)
+	if app == nil {
+		c.End(OutcomeNoRoute, EndedBySystem, asterisk.CauseNoRoute)
+		return
+	}
+	c.save()
+	c.Enter(app)
+}
+
+func (c *Call) addLeg(l *Leg) {
+	l.call = c
+	l.index = len(c.rec.Legs)
+	c.legs = append(c.legs, l)
+	c.e.legs[l.Channel] = l
+	c.rec.Legs = append(c.rec.Legs, LegRecord{})
+	c.syncLeg(l)
+}
+
+// syncLeg copies a leg into the call record.
+func (c *Call) syncLeg(l *Leg) {
+	r := &c.rec.Legs[l.index]
+	n := LegRecord{
+		Channel: l.Channel, Role: l.Role, UserID: l.Device.UserID, DeviceID: l.Device.ID,
+		StartedAt: l.StartedAt, RingingAt: l.RingingAt, AnsweredAt: l.AnsweredAt, EndedAt: l.EndedAt,
+		Result: l.Result, Cause: l.Cause,
+	}
+	if *r != n {
+		*r = n
+		c.dirty = true
+	}
+}
+
+// Engine-facing helpers for applications.
+
+// Caller returns the caller's leg.
+func (c *Call) Caller() *Leg { return c.caller }
+
+// Legs returns every leg of the call, the caller's first.
+func (c *Call) Legs() []*Leg { return append([]*Leg(nil), c.legs...) }
+
+// State returns where the call is.
+func (c *Call) State() CallState { return c.state }
+
+// Ended reports whether the call is over.
+func (c *Call) Ended() bool { return c.ended }
+
+// Destination returns what the dialled number led to.
+func (c *Call) Destination() Destination { return c.dest }
+
+// Record returns a copy of the call's journal record.
+func (c *Call) Record() CallRecord { return c.rec.clone() }
+
+// Now returns the engine clock's time.
+func (c *Call) Now() time.Time { return c.e.now() }
+
+// Directory returns the engine's directory.
+func (c *Call) Directory() Directory { return c.e.cfg.Directory }
+
+// Logger returns a logger that names the call.
+func (c *Call) Logger() *slog.Logger { return c.e.log.With("call", c.ID) }
+
+// Do runs one Asterisk command with the engine's command timeout. A
+// failure other than asterisk.ErrNotFound is logged. The error is
+// returned for the application to decide.
+func (c *Call) Do(op string, fn func(ctx context.Context, p asterisk.Port) error) error {
+	ctx, cancel := c.e.command()
+	defer cancel()
+	err := fn(ctx, c.e.port)
+	if err != nil && !errors.Is(err, asterisk.ErrNotFound) {
+		c.Logger().Warn("Asterisk command failed", "op", op, "err", err)
+	}
+	return err
+}
+
+// Dial makes a new leg that rings a device. The leg's channel enters the
+// application with the arguments "leg" and the call id. Asterisk's own
+// ring limit is set to timeout plus five seconds, as a backstop behind the
+// application's timer. On error the leg is kept, gone, with the result
+// unavailable, so the journal shows the attempt.
+func (c *Call) Dial(dev Device, timeout time.Duration) (*Leg, error) {
+	c.seq++
+	now := c.e.now()
+	l := &Leg{
+		Channel:   asterisk.ChannelID(fmt.Sprintf("%s-%d", c.ID, c.seq)),
+		Role:      RoleCallee,
+		Device:    dev,
+		State:     LegNew,
+		StartedAt: now,
+	}
+	c.addLeg(l)
+	from := c.rec.From
+	shown := asterisk.Party{Name: from.Name, Number: from.Extension}
+	if shown.Number == "" {
+		shown.Number = from.Number
+	}
+	backstop := time.Duration(0)
+	if timeout > 0 {
+		backstop = timeout + 5*time.Second
+	}
+	err := c.Do("originate", func(ctx context.Context, p asterisk.Port) error {
+		_, err := p.Originate(ctx, asterisk.OriginateRequest{
+			ID:       l.Channel,
+			Endpoint: dev.Endpoint(),
+			Caller:   c.caller.Channel,
+			CallerID: shown,
+			Timeout:  backstop,
+			AppArgs:  []string{"leg", c.ID},
+		})
+		return err
+	})
+	if err != nil {
+		l.Result = LegUnavailable
+		l.gone(now)
+		l.Destroyed = true
+		c.syncLeg(l)
+		return l, err
+	}
+	return l, nil
+}
+
+// Hangup hangs a leg up with a cause and records result as the leg's
+// result unless it has one. Once Asterisk took the request the leg counts
+// as gone. A leg that is gone is left alone.
+func (c *Call) Hangup(l *Leg, cause asterisk.Cause, result LegResult) {
+	if l.Gone {
+		return
+	}
+	if l.Result == "" && result != "" {
+		l.Result = result
+		c.syncLeg(l)
+	}
+	err := c.Do("hang up", func(ctx context.Context, p asterisk.Port) error {
+		return p.Hangup(ctx, l.Channel, cause)
+	})
+	switch {
+	case err == nil:
+		if l.Cause == 0 {
+			l.Cause = cause
+		}
+		l.gone(c.e.now())
+		c.syncLeg(l)
+	case errors.Is(err, asterisk.ErrNotFound):
+		l.apply(asterisk.ChannelDestroyed{At: asterisk.At{At: c.e.now()}, Channel: asterisk.Channel{ID: l.Channel}, Cause: cause}, c.e.now())
+	}
+}
+
+// Play plays media to a leg, or into the call's bridge when leg is nil,
+// and returns the playback's id. PlaybackStarted and PlaybackFinished go
+// to the application's Event.
+func (c *Call) Play(leg *Leg, media ...string) (asterisk.PlaybackID, error) {
+	c.seq++
+	id := asterisk.PlaybackID(fmt.Sprintf("%s-p%d", c.ID, c.seq))
+	req := asterisk.PlayRequest{ID: id, Media: media}
+	if leg != nil {
+		req.Channel = leg.Channel
+	} else {
+		req.Bridge = c.bridge
+	}
+	key := playbackKey(id)
+	c.e.media[key] = &mediaRef{call: c, leg: leg}
+	err := c.Do("play", func(ctx context.Context, p asterisk.Port) error { return p.Play(ctx, req) })
+	if err != nil {
+		delete(c.e.media, key)
+		return "", err
+	}
+	return id, nil
+}
+
+// StartRecording records a leg, or the call's bridge when leg is nil,
+// into the file the request names. RecordingStarted and then
+// RecordingFinished or RecordingFailed go to the application's Event.
+func (c *Call) StartRecording(leg *Leg, req asterisk.RecordRequest) error {
+	if leg != nil {
+		req.Channel = leg.Channel
+	} else {
+		req.Bridge = c.bridge
+	}
+	key := recordingKey(req.Name)
+	c.e.media[key] = &mediaRef{call: c, leg: leg}
+	err := c.Do("record", func(ctx context.Context, p asterisk.Port) error { return p.Record(ctx, req) })
+	if err != nil {
+		delete(c.e.media, key)
+	}
+	return err
+}
+
+// Answer answers the caller's channel if it is not up yet.
+func (c *Call) Answer() error {
+	if c.caller.State == LegUp {
+		return nil
+	}
+	err := c.Do("answer caller", func(ctx context.Context, p asterisk.Port) error {
+		return p.Answer(ctx, c.caller.Channel)
+	})
+	if err == nil {
+		c.caller.up(c.e.now())
+		c.syncLeg(c.caller)
+	}
+	return err
+}
+
+// After makes the application's Timer method run with name once d has
+// passed. A timer with the same name is replaced. Timers end when the
+// call changes application or ends.
+func (c *Call) After(name string, d time.Duration) {
+	c.Cancel(name)
+	app := c.app
+	c.timers[name] = c.e.after(d, func() {
+		delete(c.timers, name)
+		if c.ended || c.app != app || app == nil {
+			return
+		}
+		app.Timer(c, name)
+		if !c.ended && c.dirty {
+			c.save()
+		}
+	})
+}
+
+// Cancel stops a timer set with After.
+func (c *Call) Cancel(name string) {
+	if t, ok := c.timers[name]; ok {
+		c.e.cancel(t)
+		delete(c.timers, name)
+	}
+}
+
+func (c *Call) cancelTimers() {
+	for name := range c.timers {
+		c.Cancel(name)
+	}
+}
+
+// Enter moves the call into an application. The current one leaves
+// first.
+func (c *Call) Enter(app Application) {
+	if c.ended {
+		return
+	}
+	if c.app != nil {
+		old := c.app
+		c.app = nil
+		old.Leave(c)
+	}
+	c.cancelTimers()
+	c.app = app
+	app.Enter(c)
+	if !c.ended && c.dirty {
+		c.save()
+	}
+}
+
+// GiveUp says the application could not place the call. Config.Next may
+// send it on; otherwise the call ends with the outcome and the caller's
+// channel gets cause.
+func (c *Call) GiveUp(outcome Outcome, cause asterisk.Cause) {
+	if c.ended {
+		return
+	}
+	c.closeSegment(string(outcome))
+	if c.e.cfg.Next != nil {
+		if next := c.e.cfg.Next(c, outcome); next != nil {
+			c.Enter(next)
+			return
+		}
+	}
+	c.End(outcome, EndedBySystem, cause)
+}
+
+// Connect answers the caller and bridges them with leg: the call is
+// answered. The current application leaves first (the ring application
+// hangs up its other legs then), and the call enters Talk.
+func (c *Call) Connect(leg *Leg) {
+	if c.ended {
+		return
+	}
+	if c.app != nil {
+		old := c.app
+		c.app = nil
+		old.Leave(c)
+	}
+	c.cancelTimers()
+	now := c.e.now()
+	leg.Result = LegAnswered
+	c.syncLeg(leg)
+	c.closeSegment("answered")
+	if err := c.Answer(); err != nil {
+		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	if err := c.ensureBridge(); err != nil {
+		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	for _, l := range []*Leg{c.caller, leg} {
+		id := l.Channel
+		if err := c.Do("add to bridge", func(ctx context.Context, p asterisk.Port) error {
+			return p.AddToBridge(ctx, c.bridge, id, asterisk.BridgeOptions{})
+		}); err != nil {
+			c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+			return
+		}
+	}
+	c.rec.AnsweredAt = now
+	c.rec.AnsweredBy = &Party{UserID: leg.Device.UserID, DeviceID: leg.Device.ID}
+	ctx, cancel := c.e.command()
+	u, err := c.Directory().User(ctx, leg.Device.UserID)
+	cancel()
+	if err == nil {
+		c.rec.AnsweredBy.Extension = u.Extension
+		c.rec.AnsweredBy.Name = u.Name
+	}
+	c.state = CallTalking
+	c.openSegment("talk", leg.Device.UserID, leg.Device.ID)
+	c.dirty = true
+	c.publish(LiveCallAnswered)
+	c.app = &Talk{Callee: leg}
+	c.app.Enter(c)
+	if !c.ended {
+		c.save()
+	}
+}
+
+// ensureBridge makes the call's mixing bridge if it has none.
+func (c *Call) ensureBridge() error {
+	if c.bridgeAlive {
+		return nil
+	}
+	id := asterisk.BridgeID(c.ID)
+	err := c.Do("create bridge", func(ctx context.Context, p asterisk.Port) error {
+		_, err := p.CreateBridge(ctx, asterisk.BridgeRequest{ID: id, Type: asterisk.BridgeMixing, Name: "call " + c.ID})
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	c.bridge = id
+	c.bridgeAlive = true
+	c.e.bridges[id] = c
+	return nil
+}
+
+func (c *Call) bridgeGone() {
+	c.bridgeAlive = false
+	c.e.maybeRemove(c)
+}
+
+// SetRinging marks the call as ringing and tells the sink which devices
+// ring.
+func (c *Call) SetRinging(userID string) {
+	if c.state != CallRinging {
+		c.state = CallRinging
+		c.openSegment("ring", userID, "")
+	}
+	c.publish(LiveCallRinging)
+}
+
+// End ends the call: the application leaves, every leg that is still
+// there hangs up (the caller with cause, the others with normal
+// clearing), the bridge goes, and the journal gets the final record.
+func (c *Call) End(outcome Outcome, by EndedBy, cause asterisk.Cause) {
+	if c.ended {
+		return
+	}
+	if c.app != nil {
+		old := c.app
+		c.app = nil
+		old.Leave(c)
+	}
+	c.ended = true
+	c.cancelTimers()
+	now := c.e.now()
+	c.closeSegment(string(outcome))
+	c.state = CallEnded
+	c.rec.Outcome = outcome
+	c.rec.EndedBy = by
+	c.rec.Cause = cause
+	c.rec.EndedAt = now
+	if c.caller.Result == "" && !c.caller.Gone {
+		c.caller.Result = callerResult(outcome)
+		c.syncLeg(c.caller)
+	}
+	c.endCause = cause
+	c.cleanup()
+	c.save()
+	c.publish(LiveCallEnded)
+	c.e.maybeRemove(c)
+}
+
+func callerResult(o Outcome) LegResult {
+	switch o {
+	case OutcomeAnswered:
+		return LegHungUp
+	case OutcomeBusy:
+		return LegBusy
+	case OutcomeNoAnswer:
+		return LegNoAnswer
+	case OutcomeUnavailable:
+		return LegUnavailable
+	}
+	return LegFailed
+}
+
+// cleanup hangs up what is left of an ended call and destroys its bridge.
+// After a lost connection it runs again on reconnect.
+func (c *Call) cleanup() {
+	for _, l := range c.legs {
+		if l.Gone {
+			continue
+		}
+		cause := asterisk.CauseNormal
+		result := LegCancelled
+		if l == c.caller {
+			cause = c.endCause
+			result = callerResult(c.rec.Outcome)
+		}
+		if l.State == LegUp {
+			result = LegHungUp
+		}
+		c.Hangup(l, cause, result)
+	}
+	if c.bridgeAlive {
+		err := c.Do("destroy bridge", func(ctx context.Context, p asterisk.Port) error {
+			return p.DestroyBridge(ctx, c.bridge)
+		})
+		if err == nil || errors.Is(err, asterisk.ErrNotFound) {
+			c.bridgeAlive = false
+		}
+	}
+}
+
+func (c *Call) openSegment(kind, userID, deviceID string) {
+	c.closeSegment("")
+	c.rec.Segments = append(c.rec.Segments, Segment{Kind: kind, UserID: userID, DeviceID: deviceID, StartedAt: c.e.now()})
+	c.segment = len(c.rec.Segments) - 1
+	c.dirty = true
+}
+
+func (c *Call) closeSegment(result string) {
+	if c.segment < 0 {
+		return
+	}
+	s := &c.rec.Segments[c.segment]
+	s.EndedAt = c.e.now()
+	if s.Result == "" {
+		s.Result = result
+	}
+	c.segment = -1
+	c.dirty = true
+}
+
+func (c *Call) save() {
+	c.dirty = false
+	ctx, cancel := context.WithTimeout(c.e.runCtx, c.e.cfg.CommandTimeout)
+	defer cancel()
+	if err := c.e.cfg.Journal.Save(ctx, c.rec.clone()); err != nil {
+		c.Logger().Error("could not save the call record", "err", err)
+	}
+}
+
+func (c *Call) publish(t LiveEventType) {
+	s := c.snapshot()
+	c.e.sink.Publish(LiveEvent{Type: t, At: c.e.now(), Call: &s})
+}
+
+func (c *Call) snapshot() CallSnapshot {
+	s := CallSnapshot{
+		ID: c.ID, State: c.state, From: c.rec.From, To: c.rec.To,
+		StartedAt: c.rec.StartedAt, AnsweredAt: c.rec.AnsweredAt, EndedAt: c.rec.EndedAt, Outcome: c.rec.Outcome,
+	}
+	if c.rec.AnsweredBy != nil {
+		p := *c.rec.AnsweredBy
+		s.AnsweredBy = &p
+	}
+	if c.state == CallRinging {
+		for _, l := range c.legs {
+			if l.Role == RoleCallee && !l.Gone {
+				s.Ringing = append(s.Ringing, l.Device.ID)
+			}
+		}
+	}
+	return s
+}

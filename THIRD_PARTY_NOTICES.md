@@ -20,6 +20,16 @@ program. The full licence texts ship in each module's source.
 | github.com/google/uuid, github.com/remyoudompheng/bigfft | BSD-3-Clause | Parts of modernc.org/sqlite |
 | golang.org/x/sync, golang.org/x/sys, golang.org/x/text | BSD-3-Clause | Go's extended packages |
 
+## Go modules of the phone farm
+
+The phone farm (`neopbx-server/phonefarm`) is a test harness and is not part of the server binary.
+
+| Module | Licence | Used for |
+|---|---|---|
+| github.com/emiago/sipgo | BSD-2-Clause | SIP for the virtual phones |
+| github.com/icholy/digest | MIT | Digest authentication |
+| github.com/gobwas/ws, github.com/gobwas/httphead, github.com/gobwas/pool | MIT | Parts of sipgo |
+
 ## Data
 
 | Data | Licence | Where |
