@@ -84,7 +84,8 @@ call answers busy.
 
 The code goes into the engine through the directory: `Runtime.Directory` wraps the engine's
 directory, and a dialled number that starts with the code resolves to the destination kind
-`intercom` with the extension's id.
+`intercom` with the extension's id. When the rest is neither an extension nor a paging group, the
+whole number goes to the directory as dialled, so other codes that start with the same digits work.
 
 ## Auto-answer headers per vendor
 

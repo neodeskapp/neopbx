@@ -311,3 +311,21 @@ func TestIntercomCodeAndAPagingGroupsNumberPages(t *testing.T) {
 	caller.HangUp()
 	h.assertClean()
 }
+
+func TestNumberAfterTheIntercomCodeThatIsNoExtensionIsLeftToTheDirectory(t *testing.T) {
+	h := newHarness(t)
+	caller := h.user("1", "201", fake.Behaviour{})[0]
+	m2 := h.user("2", "202", fake.Behaviour{})[0]
+	// Another part's code that starts with the intercom code's digits.
+	h.ringGroup(RingGroup{ID: 7, Number: "*955", Name: "Other code", Strategy: StrategyRingAll, Members: members(2)})
+	caller.Dial("*955")
+	h.advance(time.Second)
+	if !m2.Ringing() {
+		t.Fatal("a number the intercom code does not resolve must reach what the directory says")
+	}
+	if got := h.variable(h.channelOf("c1", "2a"), "PJSIP_HEADER(add,Call-Info)"); got != "" {
+		t.Fatalf("the call carries the auto-answer header %q", got)
+	}
+	caller.HangUp()
+	h.assertClean()
+}

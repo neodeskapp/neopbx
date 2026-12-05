@@ -2,6 +2,7 @@ package ringgroups
 
 import (
 	"context"
+	"errors"
 	"math/rand/v2"
 	"strings"
 	"time"
@@ -194,19 +195,22 @@ func (d *intercomDirectory) ResolveNumber(ctx context.Context, number string) (e
 		if err != nil {
 			return engine.Destination{}, err
 		}
+		// A code and a number that is neither an extension nor a paging
+		// group is left to the directory, so other codes that start with
+		// the same digits still work.
 		if rest, ok := strings.CutPrefix(number, set.Code); ok && rest != "" {
 			dest, err := d.Directory.ResolveNumber(ctx, rest)
-			if err != nil {
+			if err != nil && !errors.Is(err, engine.ErrUnknown) {
 				return dest, err
 			}
-			switch dest.Kind {
-			case engine.DestinationExtension:
+			switch {
+			case err != nil:
+			case dest.Kind == engine.DestinationExtension:
 				return engine.Destination{Kind: KindIntercom, ID: dest.Extension.ID, Number: number, Extension: dest.Extension}, nil
-			case KindPagingGroup:
+			case dest.Kind == KindPagingGroup:
 				dest.Number = number
 				return dest, nil
 			}
-			return engine.Destination{}, engine.ErrUnknown
 		}
 	}
 	return d.Directory.ResolveNumber(ctx, number)
