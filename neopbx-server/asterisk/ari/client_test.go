@@ -576,6 +576,7 @@ func TestRequestsUseARIsPathsAndParameters(t *testing.T) {
 	c.Hangup(ctx, "c1", asterisk.CauseAnsweredElsewhere)
 	c.Mute(ctx, "c1", asterisk.DirectionIn)
 	c.SendDTMF(ctx, "c1", asterisk.DTMF{Digits: "12#", Duration: 80 * time.Millisecond})
+	c.TransferProgress(ctx, "c1", asterisk.TransferDeclined)
 	v, _ := c.Variable(ctx, "c1", "CALLERID(num)")
 	c.Continue(ctx, "c1", asterisk.DialplanTarget{Context: "neopbx-failsafe", Extension: "112", Priority: 1})
 	c.CreateBridge(ctx, asterisk.BridgeRequest{ID: "c1", Type: asterisk.BridgeMixing, Name: "call c1", DTMFEvents: true})
@@ -605,6 +606,7 @@ func TestRequestsUseARIsPathsAndParameters(t *testing.T) {
 		"DELETE /channels/c1?reason_code=26",
 		"POST /channels/c1/mute?direction=in",
 		"POST /channels/c1/dtmf?dtmf=12%23&duration=80",
+		"POST /channels/c1/transfer_progress?states=channel_declined",
 		"GET /channels/c1/variable?variable=CALLERID%28num%29",
 		"POST /channels/c1/continue?context=neopbx-failsafe&extension=112&priority=1",
 		"POST /bridges/c1?name=call+c1&type=mixing%2Cdtmf_events",
@@ -688,6 +690,31 @@ func TestEventsCapturedFromAsterisk24(t *testing.T) {
 	}
 	if e := captured(t, "StasisEnd").(asterisk.StasisEnd); e.Channel.ID == "" {
 		t.Errorf("StasisEnd %+v", e)
+	}
+}
+
+// A phone's REFER on a channel with PJSIP_TRANSFER_HANDLING()=ari-only
+// reaches the application as ChannelTransfer (captured from Asterisk
+// 24.0.0 with the phone farm): blind with the number, attended with the
+// channel of the dialog it replaces, and once more with the state the
+// application reported.
+func TestChannelTransferIsDecoded(t *testing.T) {
+	blind := captured(t, "ChannelTransfer-blind").(asterisk.ChannelTransfer)
+	if blind.State != "" || blind.Destination != "203" || blind.Channel.ID != "c1-1" || blind.Peer == nil ||
+		blind.Peer.ID != "1796491037.0" || blind.Replaced != nil || blind.ReplacesCallID != "" {
+		t.Errorf("blind transfer %+v", blind)
+	}
+	if ch, ok := asterisk.ChannelOf(blind); !ok || ch.ID != "c1-1" {
+		t.Errorf("ChannelOf gives %v %v", ch.ID, ok)
+	}
+	att := captured(t, "ChannelTransfer-attended").(asterisk.ChannelTransfer)
+	if att.Destination != "" || att.Channel.ID != "1796491051.0" || att.Peer == nil || att.Peer.ID != "c1-1" ||
+		att.Replaced == nil || att.Replaced.ID != "1796491051.2" || att.ReplacedPeer == nil || att.ReplacedPeer.ID != "c2-1" ||
+		att.ReplacesCallID != "JxULGuDNxwrqq9EwD450RioV" || att.Params["to"] == "" {
+		t.Errorf("attended transfer %+v", att)
+	}
+	if p := captured(t, "ChannelTransfer-progress").(asterisk.ChannelTransfer); p.State != string(asterisk.TransferAnswered) {
+		t.Errorf("progress echo %+v", p)
 	}
 }
 

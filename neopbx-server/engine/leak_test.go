@@ -122,8 +122,10 @@ func TestChannelThatLeavesStasisByItselfDoesNotLeak(t *testing.T) {
 	}
 }
 
-// A blind transfer by a phone puts Local channels into the application.
-// Until transfers are built, the call ends and nothing is left.
+// A blind transfer that Asterisk carries out itself (on a channel whose
+// transfer handling the engine could not set) puts Local channels into the
+// application. The engine cannot follow it: the call ends and nothing is
+// left.
 func TestBlindTransferEndsTheCallCleanly(t *testing.T) {
 	for _, who := range []string{"callee", "caller"} {
 		for _, sub := range []bool{true, false} {
@@ -146,6 +148,7 @@ func TestBlindTransferEndsTheCallCleanly(t *testing.T) {
 				if who == "caller" {
 					transferer, other = a1, b1
 				}
+				transferer.LetAsteriskTransfer()
 				if !transferer.Transfer("203") {
 					t.Fatal("no call to transfer")
 				}
@@ -195,6 +198,7 @@ func TestAttendedTransferEndsBothCallsCleanly(t *testing.T) {
 	if !a1.TalksTo(b1) || !b1.TalksTo(c1) {
 		t.Fatal("no two calls")
 	}
+	b1.LetAsteriskTransfer()
 	if !b1.AttendedTransfer() {
 		t.Fatal("no calls to transfer")
 	}

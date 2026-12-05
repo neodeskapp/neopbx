@@ -53,10 +53,13 @@ func (r *RingUser) Enter(c *Call) {
 		c.GiveUp(OutcomeUnavailable, asterisk.CauseSubscriberAbsent)
 		return
 	}
-	caller := c.Caller().Channel
-	c.Do("ring caller", func(ctx context.Context, p asterisk.Port) error {
-		return p.Ring(ctx, caller)
-	})
+	if !c.bridgeMOH {
+		// A party that waits for a transfer target hears music instead.
+		caller := c.Caller().Channel
+		c.Do("ring caller", func(ctx context.Context, p asterisk.Port) error {
+			return p.Ring(ctx, caller)
+		})
+	}
 	c.SetRinging(r.User.ID)
 	c.After("ring", r.Timeout)
 }

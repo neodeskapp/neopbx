@@ -47,6 +47,9 @@ type Phone struct {
 	// behaviour of each one, dials what the engine sent.
 	numbers map[string]Behaviour
 	dials   []Dialled
+	// transferStates is what the engine reported about the phone's
+	// transfers.
+	transferStates []asterisk.TransferState
 }
 
 // Dialled is one call the engine sent through a trunk.
@@ -459,8 +462,13 @@ func (p *Phone) LeaveApplication() bool {
 }
 
 // Transfer makes the phone transfer its newest call, which must be up and
-// in a bridge, to number with a blind transfer (SIP REFER), the way
-// Asterisk 24 does it for a channel in a bridge of the application:
+// in a bridge, to number with a blind transfer (SIP REFER).
+//
+// When the channel's PJSIP_TRANSFER_HANDLING() is "ari-only", as the
+// engine sets it, Asterisk only sends ChannelTransfer with the number and
+// waits for the application (TransferStates lists what it reported).
+// Otherwise it carries the transfer out itself, the way Asterisk 24 does
+// it for a channel in a bridge of the application:
 //
 //  1. A Local channel pair is made for number in the context
 //     neopbx-devices. Its ";2" half runs the dialplan there and enters the
@@ -481,6 +489,10 @@ func (p *Phone) Transfer(number string) bool {
 	if c == nil || c.bridge == "" || !c.inApp {
 		return false
 	}
+	if c.vars[asterisk.TransferHandlingVar] == asterisk.TransferHandlingARI {
+		f.emitLocked(asterisk.ChannelTransfer{At: f.at(), Channel: c.Channel, Peer: f.snapshotPeerLocked(c), Destination: number})
+		return true
+	}
 	target := "Local/" + number + "@neopbx-devices"
 	one, two := f.localPairLocked(target, asterisk.StateDown, asterisk.StateRing)
 	two.dialplan = asterisk.DialplanTarget{Context: "neopbx-devices", Extension: number, Priority: 1}
@@ -491,8 +503,11 @@ func (p *Phone) Transfer(number string) bool {
 }
 
 // AttendedTransfer makes the phone join the far ends of its two newest
-// calls, both up and in bridges (SIP REFER with Replaces), the way
-// Asterisk 24 does it for channels in bridges of the application: a Local
+// calls, both up and in bridges (SIP REFER with Replaces). With "ari-only"
+// transfer handling on the older call's channel Asterisk sends
+// ChannelTransfer with the newer call's channel as Replaced. Otherwise it
+// carries the transfer out the way Asterisk 24 does it for channels in
+// bridges of the application: a Local
 // channel pair "Local/_attended@transfer" whose ";1" half takes the place
 // of the phone's older channel and whose ";2" half takes the place of the
 // newer one. Both enter the application with no arguments and with the
@@ -512,6 +527,12 @@ func (p *Phone) AttendedTransfer() bool {
 		return false
 	}
 	first, consult := held[len(held)-2], held[len(held)-1]
+	if first.vars[asterisk.TransferHandlingVar] == asterisk.TransferHandlingARI {
+		ref := consult.Channel
+		f.emitLocked(asterisk.ChannelTransfer{At: f.at(), Channel: first.Channel, Peer: f.snapshotPeerLocked(first),
+			ReplacesCallID: "call-" + string(consult.ID), Replaced: &ref, ReplacedPeer: f.snapshotPeerLocked(consult)})
+		return true
+	}
 	one, two := f.localPairLocked("Local/_attended@transfer", asterisk.StateDown, asterisk.StateUp)
 	f.replaceLocked(consult, two)
 	f.replaceLocked(first, one)
@@ -558,4 +579,58 @@ func (f *Fake) replaceLocked(old, local *channel) {
 		local.bridge = b
 		f.emitLocked(asterisk.ChannelEnteredBridge{At: f.at(), Bridge: br.snapshot(), Channel: local.Channel})
 	}
+}
+
+// snapshotPeerLocked returns the one other channel in c's bridge, or nil.
+func (f *Fake) snapshotPeerLocked(c *channel) *asterisk.Channel {
+	if peer := f.peerLocked(c); peer != nil {
+		ch := peer.Channel
+		return &ch
+	}
+	return nil
+}
+
+// TransferStates lists what the engine reported about the phone's
+// transfers (Port.TransferProgress), oldest first.
+func (p *Phone) TransferStates() []asterisk.TransferState {
+	p.f.mu.Lock()
+	defer p.f.mu.Unlock()
+	return append([]asterisk.TransferState(nil), p.transferStates...)
+}
+
+// LetAsteriskTransfer sets the transfer handling of the phone's calls back
+// to Asterisk's own ("core"), as on a channel the engine could not set it
+// for: the next Transfer or AttendedTransfer brings Local channels into
+// the application.
+func (p *Phone) LetAsteriskTransfer() {
+	p.f.mu.Lock()
+	defer p.f.mu.Unlock()
+	for _, id := range p.channels {
+		if c := p.f.channels[id]; c != nil {
+			c.vars[asterisk.TransferHandlingVar] = "core"
+		}
+	}
+}
+
+// ConnectedLine returns who the phone's newest call shows as the other
+// side after the engine updated it (CONNECTEDLINE), as Asterisk would send
+// it: "\"Name\" <number>". It is "" while nothing was sent.
+func (p *Phone) ConnectedLine() string {
+	p.f.mu.Lock()
+	defer p.f.mu.Unlock()
+	if c := p.currentLocked(); c != nil {
+		return c.vars["CONNECTEDLINE(all)"]
+	}
+	return ""
+}
+
+// Holds reports whether the phone's newest call is on hold from the
+// phone's side.
+func (p *Phone) Holds() bool {
+	p.f.mu.Lock()
+	defer p.f.mu.Unlock()
+	if c := p.currentLocked(); c != nil {
+		return c.phoneHeld
+	}
+	return false
 }
