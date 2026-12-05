@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/user"
 	"strings"
 	"time"
 
@@ -56,9 +57,15 @@ func localStore(ctx context.Context, stderr io.Writer) (*store.DB, bool) {
 	return db, true
 }
 
-// localActor is who the audit log names for a local command.
+// localActor is who the audit log names for a local command: $USER, or
+// the user the process runs as where $USER is not set (docker exec -u).
 func localActor() auditlog.Actor {
 	name := os.Getenv("USER")
+	if name == "" {
+		if u, err := user.Current(); err == nil {
+			name = u.Username
+		}
+	}
 	if name == "" {
 		name = "local"
 	}

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"os"
+	"os/user"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -91,6 +92,30 @@ func TestAPITokenCreateWritesAScopedTokenIntoAPrivateFile(t *testing.T) {
 	_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM audit_log WHERE action = 'token.revoked_locally' AND via = 'local' AND target_id = ?`, tok.ID).Scan(&n)
 	if n != 1 {
 		t.Errorf("revoke audit entries: %d", n)
+	}
+}
+
+// docker exec -u sets no $USER: the audit log names the user the command
+// runs as, not just "local".
+func TestAPITokenCreateNamesTheLocalUserWithoutUSER(t *testing.T) {
+	isolate(t)
+	db := account(t)
+	t.Setenv("USER", "")
+	me, err := user.Current()
+	if err != nil || me.Username == "" {
+		t.Skipf("no user name for this process: %v", err)
+	}
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"api-token", "create", "olivia", "--name", "x", "--permission", "trunk.view", "--expires-in", "1h",
+		"--out", filepath.Join(t.TempDir(), "token")}, &stdout, &stderr); code != 0 {
+		t.Fatalf("%d %s", code, stderr.String())
+	}
+	var actor string
+	if err := db.QueryRow(context.Background(), `SELECT actor_name FROM audit_log WHERE action = 'token.created_locally'`).Scan(&actor); err != nil {
+		t.Fatal(err)
+	}
+	if actor != me.Username {
+		t.Errorf("actor %q, want %q", actor, me.Username)
 	}
 }
 

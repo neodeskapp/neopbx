@@ -374,8 +374,8 @@ neopbx-server api-token revoke ID
   is given, which replaces it through a temporary file. If the file cannot be written, the token
   is revoked at once.
 - **Audit**: `token.created_locally` and `token.revoked_locally`, with `via` `local`, the local
-  user's name (`$USER`) as the actor, the token's id as the target, and the account, name,
-  permissions and end in the details. The token itself is in no entry and no log.
+  user's name as the actor (`$USER`, or the user the command runs as), the token's id as the
+  target, and the account, name, permissions and end in the details. The token itself is in no entry and no log.
 
 `api-token revoke ID` revokes a token by its id (the 12 characters after `npt_`), whoever made
 it. The account's owner sees both kinds of token under Your account, API tokens, and can revoke
