@@ -1,0 +1,270 @@
+{
+  "accessibility": {
+    "choice_off": "Ki",
+    "choice_on": "Be",
+    "done": "Kész",
+    "follow_system": "Rendszer szerint",
+    "more_contrast": "Nagyobb kontraszt",
+    "more_contrast_hint": "Erősebb színek a szövegnek, a vonalaknak és a vezérlőknek. A Windows kontrasztos témája mindig elsőbbséget élvez.",
+    "pause_live_updates": "Élő frissítések szüneteltetése",
+    "pause_live_updates_hint": "A listák és oldalak nem töltenek be maguktól új adatokat. A Frissítés akkor tölti be őket, amikor szeretné.",
+    "readable_font": "Olvasható betűtípus",
+    "readable_font_hint": "Egyszerű betűtípus, kicsit nagyobb betű- és szóközzel.",
+    "reduce_motion": "Csökkentse a mozgást",
+    "reduce_motion_hint": "Kikapcsolja az áttűnéseket, az animációkat és a váltakozó diákat.",
+    "save_failed": "A beállítást nem sikerült menteni. Próbálja újra.",
+    "saved": "Mentve",
+    "single_key_shortcuts": "Egybillentyűs billentyűparancsok kikapcsolása",
+    "single_key_shortcuts_hint": "A / billentyű többé nem nyitja meg a keresést. A Ctrl+K továbbra is megnyitja.",
+    "subtitle_account": "Alapértelmezés szerint a konzol a rendszer beállításait követi. Minden módosítás azonnal mentésre kerül a fiókjában.",
+    "subtitle_browser": "Alapértelmezés szerint a konzol a rendszer beállításait követi. Minden módosítás azonnal mentésre kerül ebben a böngészőben.",
+    "title": "Akadálymentesség",
+    "underline_links": "A hivatkozások aláhúzása",
+    "underline_links_hint": "Láthatóvá teszi a linkeket anélkül, hogy a színekre támaszkodna."
+  },
+  "account": {
+    "title": "Fiókja"
+  },
+  "actions": {
+    "cancel": "Mégse",
+    "confirm": "Erősítse meg",
+    "copy": "Másolás",
+    "hide_value": "Elrejtés",
+    "ok": "OK",
+    "retry": "Újra",
+    "show_value": "Megjelenítés"
+  },
+  "auth": {
+    "logout_confirm": "Biztos, hogy ki akar jelentkezni?",
+    "session_end_warning_body": "A munkamenet {time}-kor lejár. Most mentse a munkáját, majd jelentkezzen be újra.",
+    "session_end_warning_title": "A munkamenet hamarosan lejár",
+    "session_idle_warning_body": "Inaktivitás miatt {{seconds}} másodperc múlva kijelentkeztetjük.",
+    "session_idle_warning_title": "A munkamenet hamarosan lejár",
+    "session_seconds_left": "Még {seconds} másodperc",
+    "session_stay_signed_in": "Maradjon bejelentkezve"
+  },
+  "chart": {
+    "role": "diagram",
+    "show_table": "Számok megjelenítése",
+    "table_label": "{label} táblázatként"
+  },
+  "chat": {
+    "my_presence": "Állapotom",
+    "presence_away": "Távol",
+    "presence_busy": "Elfoglalt",
+    "presence_offline": "Offline",
+    "presence_online": "Elérhető"
+  },
+  "common": {
+    "cancel": "Mégse",
+    "close": "Bezárás",
+    "copied": "Vágólapra másolva",
+    "copy_failed": "A másolás nem sikerült. Jelölje ki a szöveget, és másolja ki kézzel.",
+    "copy_value": "{value} másolása",
+    "error": "Hiba",
+    "loading": "Betöltés...",
+    "none": "Nincs",
+    "off": "Ki",
+    "ok": "OK",
+    "on": "Be",
+    "opens_in_new_tab": "új lapon nyílik meg",
+    "read_only_page": "Ezt az oldalt megtekintheti, de nem módosíthatja.",
+    "refresh": "Frissítés",
+    "required_mark": "(kötelező)",
+    "success": "Siker",
+    "warning": "Figyelmeztetés"
+  },
+  "errors": {
+    "error_details": "Hiba részletei",
+    "forbidden_message": "A szerepköre nem tartalmazza ezt az oldalt. Ha szüksége van rá a munkájához, kérje meg egy rendszergazdát, hogy adjon hozzáférést a szerepkörének.",
+    "forbidden_title": "Nincs hozzáférése ehhez az oldalhoz",
+    "go_home": "Ugrás az irányítópultra",
+    "go_sign_in": "Ugrás a bejelentkezési oldalra",
+    "invalid_response": "A szerver olyan választ küldött, amelyre a konzol nem számított.",
+    "language_change_failed": "Nem sikerült megváltoztatni a nyelvet",
+    "logout_failed": "A kijelentkezés sikertelen",
+    "network": "A szerver nem érhető el. Ellenőrizze a kapcsolatot, és próbálja újra.",
+    "no_permission": "Ehhez nincs jogosultsága. Forduljon egy rendszergazdához.",
+    "not_found_message": "Ellenőrizze, nincs-e elírás a címben. Az oldalt áthelyezhették vagy törölhették is.",
+    "not_found_title": "Az oldal nem található",
+    "page_out_of_date": "Ez az oldal elavult. Töltse be újra, és próbálja újra.",
+    "request_failed": "A kérés sikertelen (HTTP {status})",
+    "server_error": "Szerver hiba",
+    "server_error_log": "Ha ez ismétlődik, egy rendszergazda a szervernaplóban megtalálja a részleteket.",
+    "server_error_message": "A szerver nem tudta befejezni ezt a kérést. Próbálja újra egy kis idő múlva.",
+    "server_error_title": "Hiba történt a szerveren",
+    "signed_in_as": "{user} felhasználóként van bejelentkezve, {role} szerepkörrel.",
+    "try_again": "Újrapróbálás"
+  },
+  "help": {
+    "panel": {
+      "close": "Bezárás",
+      "console": "A konzolban",
+      "link_accessibility": "Akadálymentességi nyilatkozat",
+      "link_docs": "Dokumentáció",
+      "link_repo": "GitHub-tárhely",
+      "links": "Hasznos hivatkozások",
+      "shortcuts": "Billentyűparancsok"
+    },
+    "shortcuts": {
+      "close": "Párbeszédablak, menü vagy panel bezárása",
+      "move": "Mozgás a gombok és mezők között",
+      "or": "vagy",
+      "results": "Mozgás a keresési találatok között és egy megnyitása",
+      "search": "A keresés megnyitása"
+    }
+  },
+  "home": {
+    "empty": "Nincs mit megjeleníteni. Ez a szerver ezt még nem kínálja.",
+    "title": "Irányítópult"
+  },
+  "impersonation": {
+    "banner": "A NeoPBXet {username} nevében nézi.",
+    "banner_read_only": "Semmit sem módosíthat.",
+    "extend": "Hosszabbítás {minutes} perccel",
+    "stop": "Befejezés",
+    "tab_title": "Megtekintés mint {username}",
+    "time_left": "{time} van hátra"
+  },
+  "live": {
+    "last_updated": "Utoljára frissítve: {time}",
+    "new_entries": "Új bejegyzések, mutasd őket",
+    "new_entries_waiting": "Új bejegyzések érkeztek, amíg az élő frissítések szünetelnek.",
+    "paused": "Az élő frissítések szünetelnek."
+  },
+  "meta": {
+    "direction": "ltr",
+    "lang": "hu",
+    "name": "Hungarian",
+    "native_name": "Magyar"
+  },
+  "mobile_nav": {
+    "label": "Fő navigáció",
+    "more": "Több"
+  },
+  "nav": {
+    "fewer": "Kevesebb megjelenítése",
+    "help": "Súgó",
+    "main": "Fő",
+    "more": "{count} további megjelenítése",
+    "settings": "Beállítások"
+  },
+  "notifications": {
+    "empty": "Nincs megjeleníthető adat.",
+    "load_failed": "Az értesítéseket nem sikerült betölteni.",
+    "loading": "Értesítések betöltése…",
+    "mark_all_read": "Az összes olvasottnak jelölése",
+    "title": "Értesítések",
+    "unread": "Olvasatlan"
+  },
+  "pagination": {
+    "label": "Oldalak",
+    "next": "Következő oldal",
+    "page": "{page}. oldal",
+    "page_of": "{page}. oldal / {pages}",
+    "per_page": "Oldalanként",
+    "previous": "Előző oldal",
+    "showing": "{start}–{end} / {total}"
+  },
+  "search": {
+    "action_accessibility": "Akadálymentességi beállítások",
+    "action_theme_dark": "Váltás sötét témára",
+    "action_theme_light": "Váltás világos témára",
+    "clear_recent": "Legutóbbi keresések törlése",
+    "count": "{count} találat",
+    "count_one": "1 találat",
+    "group_actions": "Műveletek",
+    "group_count_of": "{shown} / {total}",
+    "group_pages": "Oldalak",
+    "group_recent": "Legutóbbi keresések",
+    "group_settings": "Beállítások",
+    "keys": "Nyilak a mozgáshoz, Enter a megnyitáshoz, Esc a bezáráshoz.",
+    "no_results_for": "Semmi sem egyezik ezzel: „{query}”. Próbáljon kevesebb vagy más szót.",
+    "results": "Találatok",
+    "title": "Keresés"
+  },
+  "settings": {
+    "language": "Nyelv",
+    "page": {
+      "discard_confirm": "Módosítások elvetése",
+      "discard_message": "Az oldalon végzett módosítások még nincsenek mentve.",
+      "discard_title": "Elveti a nem mentett módosításokat?",
+      "on_this_page": "Ezen az oldalon",
+      "shown_when_off": "Akkor látható, ha a(z) \"{switch}\" ki van kapcsolva.",
+      "shown_when_on": "Akkor látható, ha a(z) \"{switch}\" be van kapcsolva.",
+      "shown_when_only": "Csak ezeknél látható: {choices}."
+    },
+    "tab_general": "Általános"
+  },
+  "settings_ui": {
+    "changed": "Módosítva, nincs mentve",
+    "discard": "Elvetés",
+    "empty": "üres",
+    "filter": "Beállítások szűrése",
+    "filter_n": "Egyező beállítások: {count}.",
+    "filter_none": "Semmi sem egyezik ezzel: „{query}”. Próbáljon kevesebb vagy más szót.",
+    "filter_one": "1 beállítás egyezik.",
+    "gone_record": "{name} (már nem létezik)",
+    "list_empty": "Nincsenek bejegyzések.",
+    "model_instant": "Az itteni módosítások azonnal érvényesek, csak Önnél.",
+    "n_changes": "Mentetlen módosítások: {count}",
+    "none": "nincs",
+    "not_saved": "Nincs mentve:",
+    "off": "ki",
+    "on": "be",
+    "one_change": "1 mentetlen módosítás",
+    "open_source": "Megnyitás",
+    "remove": "Eltávolítás",
+    "save_changes": "Módosítások mentése",
+    "save_failed": "A mentés nem sikerült.",
+    "saved_list": "Mentve: {list}.",
+    "saved_list_more": "Mentve: {list} és még {count}.",
+    "sections": "Az oldal szakaszai",
+    "show_all_changes": "Mind látható ({count})",
+    "show_fewer": "Kevesebb mutatása",
+    "summary": "Összegzés",
+    "undo": "Visszavonás",
+    "undo_failed": "A visszavonás nem sikerült.",
+    "undone": "A módosítások visszavonva.",
+    "unsaved_region": "Mentetlen módosítások"
+  },
+  "shell": {
+    "loading_console": "A konzol betöltése",
+    "skip_to_content": "Ugrás a fő tartalomhoz",
+    "start_failed": "A konzol nem tudott elindulni."
+  },
+  "table": {
+    "ascending": "növekvő",
+    "columns": "Oszlopok",
+    "descending": "csökkenő",
+    "rows_one": "{count} sor",
+    "rows_other": "{count} sor",
+    "select_all": "Összes kijelölése",
+    "select_row": "{name} kijelölése",
+    "sorted": "Rendezve: {column}, {direction}"
+  },
+  "theme": {
+    "console_default": "Konzol alapértelmezése",
+    "dark": "Sötét",
+    "light": "Világos",
+    "title": "Téma"
+  },
+  "time": {
+    "just_now": "Épp most"
+  },
+  "ui_form": {
+    "save_failed": "A mentés nem sikerült. A módosítások megmaradtak.",
+    "saved": "Mentve",
+    "saving": "Mentés…",
+    "unsaved": "Nem mentett módosítások"
+  },
+  "user_menu": {
+    "label": "Fiók",
+    "sign_out": "Kijelentkezés"
+  },
+  "ux35": {
+    "breadcrumb": "Morzsamenü",
+    "open_menu": "Menü megnyitása",
+    "resize_sidebar": "Oldalsáv átméretezése"
+  }
+}

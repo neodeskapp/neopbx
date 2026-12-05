@@ -1,0 +1,270 @@
+{
+  "accessibility": {
+    "choice_off": "Disattivato",
+    "choice_on": "Attivo",
+    "done": "Fine",
+    "follow_system": "Come il sistema",
+    "more_contrast": "Più contrasto",
+    "more_contrast_hint": "Colori più marcati per testo, linee e controlli. Un tema a contrasto di Windows ha sempre la precedenza.",
+    "pause_live_updates": "Sospendi gli aggiornamenti in tempo reale",
+    "pause_live_updates_hint": "Elenchi e pagine non caricano nuovi dati da soli. Aggiorna li carica quando vuoi.",
+    "readable_font": "Font leggibile",
+    "readable_font_hint": "Un font semplice con un po' più di spazio tra lettere e parole.",
+    "reduce_motion": "Riduci movimento",
+    "reduce_motion_hint": "Disattiva transizioni, animazioni e slide in movimento.",
+    "save_failed": "Non è stato possibile salvare l'impostazione. Riprova.",
+    "saved": "Salvato",
+    "single_key_shortcuts": "Disattiva le scorciatoie a un solo tasto",
+    "single_key_shortcuts_hint": "Il tasto / non apre più la ricerca. Ctrl+K continua ad aprirla.",
+    "subtitle_account": "Per impostazione predefinita la console segue le impostazioni del tuo sistema. Ogni modifica viene salvata subito nel tuo account.",
+    "subtitle_browser": "Per impostazione predefinita la console segue le impostazioni del tuo sistema. Ogni modifica viene salvata subito in questo browser.",
+    "title": "Accessibilità",
+    "underline_links": "Sottolinea link",
+    "underline_links_hint": "Rendi i link riconoscibili senza affidarti solo al colore."
+  },
+  "account": {
+    "title": "Il tuo account"
+  },
+  "actions": {
+    "cancel": "Annulla",
+    "confirm": "Conferma",
+    "copy": "Copia",
+    "hide_value": "Nascondi",
+    "ok": "OK",
+    "retry": "Riprova",
+    "show_value": "Mostra"
+  },
+  "auth": {
+    "logout_confirm": "Sei sicuro di voler uscire?",
+    "session_end_warning_body": "La sessione scade alle {time}. Salva ora il tuo lavoro, poi accedi di nuovo.",
+    "session_end_warning_title": "La sessione sta per scadere",
+    "session_idle_warning_body": "Verrai disconnesso per inattività tra {{seconds}} secondi.",
+    "session_idle_warning_title": "Sessione in scadenza",
+    "session_seconds_left": "Ancora {seconds} secondi",
+    "session_stay_signed_in": "Resta connesso"
+  },
+  "chart": {
+    "role": "grafico",
+    "show_table": "Mostra i numeri",
+    "table_label": "{label} in tabella"
+  },
+  "chat": {
+    "my_presence": "Il mio stato",
+    "presence_away": "Assente",
+    "presence_busy": "Occupato",
+    "presence_offline": "Offline",
+    "presence_online": "Online"
+  },
+  "common": {
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "copied": "Copiato negli appunti",
+    "copy_failed": "Impossibile copiare. Seleziona il testo e copialo manualmente.",
+    "copy_value": "Copia {value}",
+    "error": "Errore",
+    "loading": "Caricamento...",
+    "none": "Nessuno",
+    "off": "Disattivo",
+    "ok": "OK",
+    "on": "Attivo",
+    "opens_in_new_tab": "si apre in una nuova scheda",
+    "read_only_page": "Puoi vedere questa pagina, ma non modificarla.",
+    "refresh": "Aggiorna",
+    "required_mark": "(obbligatorio)",
+    "success": "Successo",
+    "warning": "Attenzione"
+  },
+  "errors": {
+    "error_details": "Dettagli dell'errore",
+    "forbidden_message": "Il tuo ruolo non include questa pagina. Se ti serve per il lavoro, chiedi a un amministratore di dare accesso al tuo ruolo.",
+    "forbidden_title": "Non hai accesso a questa pagina",
+    "go_home": "Vai alla panoramica",
+    "go_sign_in": "Vai alla pagina di accesso",
+    "invalid_response": "Il server ha inviato una risposta che la console non si aspettava.",
+    "language_change_failed": "Cambio lingua fallito",
+    "logout_failed": "Disconnessione fallita",
+    "network": "Impossibile raggiungere il server. Controlla la connessione e riprova.",
+    "no_permission": "Non hai i permessi per farlo. Chiedi a un amministratore.",
+    "not_found_message": "Controlla che l'indirizzo non contenga errori di battitura. La pagina potrebbe anche essere stata spostata o rimossa.",
+    "not_found_title": "Pagina non trovata",
+    "page_out_of_date": "Questa pagina non è più aggiornata. Ricaricala e riprova.",
+    "request_failed": "Richiesta non riuscita (HTTP {status})",
+    "server_error": "Errore del server",
+    "server_error_log": "Se continua a succedere, un amministratore trova i dettagli nel log del server.",
+    "server_error_message": "Il server non è riuscito a completare questa richiesta. Riprova tra un momento.",
+    "server_error_title": "Si è verificato un errore sul server",
+    "signed_in_as": "Hai effettuato l'accesso come {user} con il ruolo {role}.",
+    "try_again": "Riprova"
+  },
+  "help": {
+    "panel": {
+      "close": "Chiudi",
+      "console": "Nella console",
+      "link_accessibility": "Dichiarazione di accessibilità",
+      "link_docs": "Documentazione",
+      "link_repo": "Repository GitHub",
+      "links": "Link utili",
+      "shortcuts": "Scorciatoie da tastiera"
+    },
+    "shortcuts": {
+      "close": "Chiudi una finestra di dialogo, un menu o un pannello",
+      "move": "Spostati tra pulsanti e campi",
+      "or": "o",
+      "results": "Scorri i risultati della ricerca e aprine uno",
+      "search": "Apri la ricerca"
+    }
+  },
+  "home": {
+    "empty": "Niente da mostrare. Questo server non lo offre ancora.",
+    "title": "Panoramica"
+  },
+  "impersonation": {
+    "banner": "Stai vedendo NeoPBX come {username}.",
+    "banner_read_only": "Non puoi cambiare nulla.",
+    "extend": "Prolunga di {minutes} minuti",
+    "stop": "Ferma",
+    "tab_title": "Vista come {username}",
+    "time_left": "{time} rimanenti"
+  },
+  "live": {
+    "last_updated": "Ultimo aggiornamento {time}",
+    "new_entries": "Nuove voci, mostrale",
+    "new_entries_waiting": "Sono arrivate nuove voci mentre gli aggiornamenti in tempo reale sono in pausa.",
+    "paused": "Gli aggiornamenti in tempo reale sono sospesi."
+  },
+  "meta": {
+    "direction": "ltr",
+    "lang": "it",
+    "name": "Italian",
+    "native_name": "Italiano"
+  },
+  "mobile_nav": {
+    "label": "Navigazione principale",
+    "more": "Altro"
+  },
+  "nav": {
+    "fewer": "Mostra meno",
+    "help": "Aiuto",
+    "main": "Principale",
+    "more": "Mostra altri {count}",
+    "settings": "Impostazioni"
+  },
+  "notifications": {
+    "empty": "Niente da mostrare.",
+    "load_failed": "Impossibile caricare le notifiche.",
+    "loading": "Caricamento delle notifiche…",
+    "mark_all_read": "Segna tutto come letto",
+    "title": "Notifiche",
+    "unread": "Non letto"
+  },
+  "pagination": {
+    "label": "Pagine",
+    "next": "Pagina successiva",
+    "page": "Pagina {page}",
+    "page_of": "Pagina {page} di {pages}",
+    "per_page": "Per pagina",
+    "previous": "Pagina precedente",
+    "showing": "{start}–{end} di {total}"
+  },
+  "search": {
+    "action_accessibility": "Opzioni di accessibilità",
+    "action_theme_dark": "Passa al tema scuro",
+    "action_theme_light": "Passa al tema chiaro",
+    "clear_recent": "Cancella ricerche recenti",
+    "count": "{count} risultati",
+    "count_one": "1 risultato",
+    "group_actions": "Azioni",
+    "group_count_of": "{shown} di {total}",
+    "group_pages": "Pagine",
+    "group_recent": "Ricerche recenti",
+    "group_settings": "Impostazioni",
+    "keys": "Frecce per spostarsi, Invio per aprire, Esc per chiudere.",
+    "no_results_for": "Nessun risultato per «{query}». Prova meno parole o parole diverse.",
+    "results": "Risultati",
+    "title": "Cerca"
+  },
+  "settings": {
+    "language": "Lingua",
+    "page": {
+      "discard_confirm": "Scarta modifiche",
+      "discard_message": "Le modifiche di questa pagina non sono ancora salvate.",
+      "discard_title": "Scartare le modifiche non salvate?",
+      "on_this_page": "In questa pagina",
+      "shown_when_off": "Visibile quando \"{switch}\" è disattivato.",
+      "shown_when_on": "Visibile quando \"{switch}\" è attivo.",
+      "shown_when_only": "Visibile solo per: {choices}."
+    },
+    "tab_general": "Generale"
+  },
+  "settings_ui": {
+    "changed": "Modificato, non salvato",
+    "discard": "Scarta",
+    "empty": "vuoto",
+    "filter": "Filtra le impostazioni",
+    "filter_n": "{count} impostazioni corrispondono.",
+    "filter_none": "Nulla corrisponde a \"{query}\". Prova con meno parole o altre parole.",
+    "filter_one": "1 impostazione corrisponde.",
+    "gone_record": "{name} (non esiste più)",
+    "list_empty": "Nessuna voce.",
+    "model_instant": "Le modifiche qui si applicano subito, solo per te.",
+    "n_changes": "{count} modifiche non salvate",
+    "none": "nessuno",
+    "not_saved": "Non salvato:",
+    "off": "disattivo",
+    "on": "attivo",
+    "one_change": "1 modifica non salvata",
+    "open_source": "Apri",
+    "remove": "Rimuovi",
+    "save_changes": "Salva le modifiche",
+    "save_failed": "Il salvataggio non è riuscito.",
+    "saved_list": "Salvato: {list}.",
+    "saved_list_more": "Salvato: {list} e altri {count}.",
+    "sections": "Sezioni di questa pagina",
+    "show_all_changes": "Mostra tutte e {count}",
+    "show_fewer": "Mostra meno",
+    "summary": "Riepilogo",
+    "undo": "Annulla",
+    "undo_failed": "L'annullamento non è riuscito.",
+    "undone": "Le modifiche sono state annullate.",
+    "unsaved_region": "Modifiche non salvate"
+  },
+  "shell": {
+    "loading_console": "Caricamento della console",
+    "skip_to_content": "Vai al contenuto principale",
+    "start_failed": "Impossibile avviare la console."
+  },
+  "table": {
+    "ascending": "crescente",
+    "columns": "Colonne",
+    "descending": "decrescente",
+    "rows_one": "{count} riga",
+    "rows_other": "{count} righe",
+    "select_all": "Seleziona tutto",
+    "select_row": "Seleziona {name}",
+    "sorted": "Ordinato per {column}, {direction}"
+  },
+  "theme": {
+    "console_default": "Predefinito della console",
+    "dark": "Scuro",
+    "light": "Chiaro",
+    "title": "Tema"
+  },
+  "time": {
+    "just_now": "Proprio ora"
+  },
+  "ui_form": {
+    "save_failed": "Impossibile salvare. Le modifiche sono ancora qui.",
+    "saved": "Salvato",
+    "saving": "Salvataggio…",
+    "unsaved": "Modifiche non salvate"
+  },
+  "user_menu": {
+    "label": "Account",
+    "sign_out": "Esci"
+  },
+  "ux35": {
+    "breadcrumb": "Percorso",
+    "open_menu": "Apri menu",
+    "resize_sidebar": "Ridimensiona barra laterale"
+  }
+}

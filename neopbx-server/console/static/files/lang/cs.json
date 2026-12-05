@@ -1,0 +1,273 @@
+{
+  "accessibility": {
+    "choice_off": "Vypnuto",
+    "choice_on": "Zapnuto",
+    "done": "Hotovo",
+    "follow_system": "Podle systému",
+    "more_contrast": "Vyšší kontrast",
+    "more_contrast_hint": "Výraznější barvy textu, čar a ovládacích prvků. Kontrastní motiv systému Windows má vždy přednost.",
+    "pause_live_updates": "Pozastavit živé aktualizace",
+    "pause_live_updates_hint": "Seznamy a stránky nenačítají nová data samy. Obnovit je načte, kdy chcete.",
+    "readable_font": "Čitelné písmo",
+    "readable_font_hint": "Jednoduché písmo s trochu větší mezerou mezi písmeny a slovy.",
+    "reduce_motion": "Omezit pohyb",
+    "reduce_motion_hint": "Vypne přechody, animace a pohyblivé snímky.",
+    "save_failed": "Nastavení se nepodařilo uložit. Zkuste to znovu.",
+    "saved": "Uloženo",
+    "single_key_shortcuts": "Vypnout zkratky jedné klávesy",
+    "single_key_shortcuts_hint": "Klávesa / už neotevře hledání. Ctrl+K funguje dál.",
+    "subtitle_account": "Ve výchozím stavu se konzole řídí nastavením vašeho systému. Každá změna se hned uloží k vašemu účtu.",
+    "subtitle_browser": "Ve výchozím stavu se konzole řídí nastavením vašeho systému. Každá změna se hned uloží v tomto prohlížeči.",
+    "title": "Usnadnění",
+    "underline_links": "Podtrhnout odkazy",
+    "underline_links_hint": "Zviditelní odkazy bez závislosti na barvě."
+  },
+  "account": {
+    "title": "Váš účet"
+  },
+  "actions": {
+    "cancel": "Zrušit",
+    "confirm": "Potvrdit",
+    "copy": "Kopírovat",
+    "hide_value": "Skrýt",
+    "ok": "OK",
+    "retry": "Zkusit znovu",
+    "show_value": "Zobrazit"
+  },
+  "auth": {
+    "logout_confirm": "Opravdu se chcete odhlásit?",
+    "session_end_warning_body": "Vaše relace skončí v {time}. Uložte si teď práci a pak se znovu přihlaste.",
+    "session_end_warning_title": "Vaše relace brzy skončí",
+    "session_idle_warning_body": "Budete odhlášeni kvůli nečinnosti za {{seconds}} s.",
+    "session_idle_warning_title": "Relace brzy vyprší",
+    "session_seconds_left": "Zbývá {seconds} s",
+    "session_stay_signed_in": "Zůstat přihlášen"
+  },
+  "chart": {
+    "role": "graf",
+    "show_table": "Zobrazit čísla",
+    "table_label": "{label} v tabulce"
+  },
+  "chat": {
+    "my_presence": "Můj stav",
+    "presence_away": "Nepřítomen",
+    "presence_busy": "Nerušit",
+    "presence_offline": "Offline",
+    "presence_online": "Online"
+  },
+  "common": {
+    "cancel": "Zrušit",
+    "close": "Zavřít",
+    "copied": "Zkopírováno do schránky",
+    "copy_failed": "Kopírování se nezdařilo. Označte text a zkopírujte ho ručně.",
+    "copy_value": "Kopírovat {value}",
+    "error": "Chyba",
+    "loading": "Načítání...",
+    "none": "Žádné",
+    "off": "Vypnuto",
+    "ok": "OK",
+    "on": "Zapnuto",
+    "opens_in_new_tab": "otevře se na nové kartě",
+    "read_only_page": "Tuto stránku můžete zobrazit, ale ne měnit.",
+    "refresh": "Obnovit",
+    "required_mark": "(povinné)",
+    "success": "Úspěch",
+    "warning": "Varování"
+  },
+  "errors": {
+    "error_details": "Podrobnosti chyby",
+    "forbidden_message": "Vaše role tuto stránku nezahrnuje. Pokud ji potřebujete k práci, požádejte administrátora, aby vaší roli přístup udělil.",
+    "forbidden_title": "K této stránce nemáte přístup",
+    "go_home": "Přejít na nástěnku",
+    "go_sign_in": "Přejít na přihlášení",
+    "invalid_response": "Server poslal odpověď, kterou konzole nečekala.",
+    "language_change_failed": "Nepodařilo se změnit jazyk",
+    "logout_failed": "Odhlášení selhalo",
+    "network": "Server není dostupný. Zkontrolujte připojení a zkuste to znovu.",
+    "no_permission": "K této akci nemáte oprávnění. Obraťte se na správce.",
+    "not_found_message": "Zkontrolujte, zda v adrese není překlep. Stránka mohla být také přesunuta nebo odstraněna.",
+    "not_found_title": "Stránka nenalezena",
+    "page_out_of_date": "Tato stránka už není aktuální. Načtěte ji znovu a zkuste to znovu.",
+    "request_failed": "Požadavek selhal (HTTP {status})",
+    "server_error": "Chyba serveru",
+    "server_error_log": "Pokud se to opakuje, administrátor najde podrobnosti v protokolu serveru.",
+    "server_error_message": "Server nemohl tento požadavek dokončit. Zkuste to za chvíli znovu.",
+    "server_error_title": "Na serveru se něco pokazilo",
+    "signed_in_as": "Jste přihlášeni jako {user} s rolí {role}.",
+    "try_again": "Zkusit znovu"
+  },
+  "help": {
+    "panel": {
+      "close": "Zavřít",
+      "console": "V konzoli",
+      "link_accessibility": "Prohlášení o přístupnosti",
+      "link_docs": "Dokumentace",
+      "link_repo": "Repozitář GitHub",
+      "links": "Užitečné odkazy",
+      "shortcuts": "Klávesové zkratky"
+    },
+    "shortcuts": {
+      "close": "Zavřít dialog, nabídku nebo panel",
+      "move": "Přecházet mezi tlačítky a poli",
+      "or": "nebo",
+      "results": "Procházet výsledky hledání a jeden otevřít",
+      "search": "Otevřít hledání"
+    }
+  },
+  "home": {
+    "empty": "Není co zobrazit. Tento server to zatím nenabízí.",
+    "title": "Nástěnka"
+  },
+  "impersonation": {
+    "banner": "Vidíte NeoPBX jako {username}.",
+    "banner_read_only": "Nic nemůžete měnit.",
+    "extend": "Prodloužit o {minutes} min",
+    "stop": "Ukončit",
+    "tab_title": "Zobrazení jako {username}",
+    "time_left": "Zbývá {time}"
+  },
+  "live": {
+    "last_updated": "Naposledy aktualizováno {time}",
+    "new_entries": "Nové položky, zobrazit je",
+    "new_entries_waiting": "Přišly nové položky, zatímco jsou živé aktualizace pozastaveny.",
+    "paused": "Živé aktualizace jsou pozastavené."
+  },
+  "meta": {
+    "direction": "ltr",
+    "lang": "cs",
+    "name": "Czech",
+    "native_name": "Čeština"
+  },
+  "mobile_nav": {
+    "label": "Hlavní navigace",
+    "more": "Více"
+  },
+  "nav": {
+    "fewer": "Zobrazit méně",
+    "help": "Nápověda",
+    "main": "Hlavní",
+    "more": "Zobrazit další ({count})",
+    "settings": "Nastavení"
+  },
+  "notifications": {
+    "empty": "Není co zobrazit.",
+    "load_failed": "Oznámení se nepodařilo načíst.",
+    "loading": "Načítání oznámení…",
+    "mark_all_read": "Označit vše jako přečtené",
+    "title": "Oznámení",
+    "unread": "Nepřečteno"
+  },
+  "pagination": {
+    "label": "Stránky",
+    "next": "Další stránka",
+    "page": "Stránka {page}",
+    "page_of": "Stránka {page} z {pages}",
+    "per_page": "Na stránku",
+    "previous": "Předchozí stránka",
+    "showing": "Zobrazeno {start}–{end} z {total}"
+  },
+  "search": {
+    "action_accessibility": "Možnosti přístupnosti",
+    "action_theme_dark": "Přepnout na tmavý motiv",
+    "action_theme_light": "Přepnout na světlý motiv",
+    "clear_recent": "Vymazat nedávná hledání",
+    "count": "{count} výsledků",
+    "count#few": "{count} výsledky",
+    "count_one": "1 výsledek",
+    "group_actions": "Akce",
+    "group_count_of": "{shown} z {total}",
+    "group_pages": "Stránky",
+    "group_recent": "Nedávná hledání",
+    "group_settings": "Nastavení",
+    "keys": "Šipky pro pohyb, Enter otevře, Esc zavře.",
+    "no_results_for": "Nic neodpovídá „{query}“. Zkuste méně nebo jiná slova.",
+    "results": "Výsledky",
+    "title": "Hledat"
+  },
+  "settings": {
+    "language": "Jazyk",
+    "page": {
+      "discard_confirm": "Zahodit změny",
+      "discard_message": "Změny na této stránce ještě nejsou uložené.",
+      "discard_title": "Zahodit neuložené změny?",
+      "on_this_page": "Na této stránce",
+      "shown_when_off": "Zobrazí se, když je \"{switch}\" vypnuto.",
+      "shown_when_on": "Zobrazí se, když je zapnuto \"{switch}\".",
+      "shown_when_only": "Zobrazí se jen pro: {choices}."
+    },
+    "tab_general": "Obecné"
+  },
+  "settings_ui": {
+    "changed": "Změněno, neuloženo",
+    "discard": "Zahodit",
+    "empty": "prázdné",
+    "filter": "Filtrovat nastavení",
+    "filter_n": "Odpovídající nastavení: {count}.",
+    "filter_n#few": "Odpovídají {count} nastavení.",
+    "filter_none": "Na „{query}“ nic neodpovídá. Zkuste méně slov nebo jiná slova.",
+    "filter_one": "Odpovídá 1 nastavení.",
+    "gone_record": "{name} (už neexistuje)",
+    "list_empty": "Žádné položky.",
+    "model_instant": "Změny zde platí hned, jen pro vás.",
+    "n_changes": "Neuložené změny: {count}",
+    "none": "žádné",
+    "not_saved": "Neuloženo:",
+    "off": "vypnuto",
+    "on": "zapnuto",
+    "one_change": "1 neuložená změna",
+    "open_source": "Otevřít",
+    "remove": "Odebrat",
+    "save_changes": "Uložit změny",
+    "save_failed": "Uložení se nepovedlo.",
+    "saved_list": "Uloženo: {list}.",
+    "saved_list_more": "Uloženo: {list} a dalších {count}.",
+    "sections": "Oddíly na této stránce",
+    "show_all_changes": "Zobrazit vše ({count})",
+    "show_fewer": "Zobrazit méně",
+    "summary": "Souhrn",
+    "undo": "Zpět",
+    "undo_failed": "Vrácení se nepovedlo.",
+    "undone": "Změny jsou vráceny.",
+    "unsaved_region": "Neuložené změny"
+  },
+  "shell": {
+    "loading_console": "Načítání konzole",
+    "skip_to_content": "Přejít na hlavní obsah",
+    "start_failed": "Konzoli se nepodařilo spustit."
+  },
+  "table": {
+    "ascending": "vzestupně",
+    "columns": "Sloupce",
+    "descending": "sestupně",
+    "rows_one": "{count} řádek",
+    "rows_other": "{count} řádků",
+    "rows_other#few": "{count} řádky",
+    "select_all": "Vybrat vše",
+    "select_row": "Vybrat {name}",
+    "sorted": "Seřazeno podle {column}, {direction}"
+  },
+  "theme": {
+    "console_default": "Výchozí pro konzoli",
+    "dark": "Tmavý",
+    "light": "Světlý",
+    "title": "Motiv"
+  },
+  "time": {
+    "just_now": "Právě teď"
+  },
+  "ui_form": {
+    "save_failed": "Uložení se nezdařilo. Vaše změny zůstaly zachovány.",
+    "saved": "Uloženo",
+    "saving": "Ukládání…",
+    "unsaved": "Neuložené změny"
+  },
+  "user_menu": {
+    "label": "Účet",
+    "sign_out": "Odhlásit se"
+  },
+  "ux35": {
+    "breadcrumb": "Drobečková navigace",
+    "open_menu": "Otevřít nabídku",
+    "resize_sidebar": "Změnit šířku postranního panelu"
+  }
+}

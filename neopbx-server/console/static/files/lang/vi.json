@@ -1,0 +1,270 @@
+{
+  "accessibility": {
+    "choice_off": "Tắt",
+    "choice_on": "Bật",
+    "done": "Xong",
+    "follow_system": "Theo hệ thống",
+    "more_contrast": "Tăng độ tương phản",
+    "more_contrast_hint": "Màu đậm hơn cho chữ, đường kẻ và các nút điều khiển. Chủ đề tương phản của Windows luôn được ưu tiên.",
+    "pause_live_updates": "Tạm dừng cập nhật trực tiếp",
+    "pause_live_updates_hint": "Danh sách và trang không tự tải dữ liệu mới. Làm mới sẽ tải khi bạn muốn.",
+    "readable_font": "Phông chữ có thể đọc được",
+    "readable_font_hint": "Phông chữ đơn giản, giãn cách chữ và từ rộng hơn một chút.",
+    "reduce_motion": "Giảm chuyển động",
+    "reduce_motion_hint": "Tắt hiệu ứng chuyển cảnh, hoạt ảnh và trang chiếu tự chuyển.",
+    "save_failed": "Không lưu được cài đặt. Hãy thử lại.",
+    "saved": "Đã lưu",
+    "single_key_shortcuts": "Tắt phím tắt một phím",
+    "single_key_shortcuts_hint": "Phím / không còn mở tìm kiếm nữa. Ctrl+K vẫn mở được.",
+    "subtitle_account": "Theo mặc định, bảng điều khiển làm theo cài đặt của hệ thống. Mỗi thay đổi được lưu ngay vào tài khoản của bạn.",
+    "subtitle_browser": "Theo mặc định, bảng điều khiển làm theo cài đặt của hệ thống. Mỗi thay đổi được lưu ngay trong trình duyệt này.",
+    "title": "Trợ năng",
+    "underline_links": "Gạch chân các liên kết",
+    "underline_links_hint": "Làm cho các liên kết hiển thị mà không cần dựa vào màu sắc."
+  },
+  "account": {
+    "title": "Tài khoản của bạn"
+  },
+  "actions": {
+    "cancel": "Hủy bỏ",
+    "confirm": "Xác nhận",
+    "copy": "Sao chép",
+    "hide_value": "Ẩn",
+    "ok": "OK",
+    "retry": "Thử lại",
+    "show_value": "Hiện"
+  },
+  "auth": {
+    "logout_confirm": "Bạn có chắc chắn muốn đăng xuất không?",
+    "session_end_warning_body": "Phiên của bạn kết thúc lúc {time}. Hãy lưu công việc ngay, sau đó đăng nhập lại.",
+    "session_end_warning_title": "Phiên của bạn sắp kết thúc",
+    "session_idle_warning_body": "Bạn sẽ bị đăng xuất do không hoạt động sau {{seconds}} giây.",
+    "session_idle_warning_title": "Phiên sắp hết hạn",
+    "session_seconds_left": "Còn {seconds} giây",
+    "session_stay_signed_in": "Giữ đăng nhập"
+  },
+  "chart": {
+    "role": "biểu đồ",
+    "show_table": "Hiện số liệu",
+    "table_label": "{label} dạng bảng"
+  },
+  "chat": {
+    "my_presence": "Trạng thái của tôi",
+    "presence_away": "Vắng mặt",
+    "presence_busy": "Bận",
+    "presence_offline": "Offline",
+    "presence_online": "Trực tuyến"
+  },
+  "common": {
+    "cancel": "Hủy bỏ",
+    "close": "Đóng",
+    "copied": "Đã sao chép vào bảng nhớ tạm",
+    "copy_failed": "Không sao chép được. Hãy chọn văn bản và tự sao chép.",
+    "copy_value": "Sao chép {value}",
+    "error": "Lỗi",
+    "loading": "Đang tải...",
+    "none": "Không có",
+    "off": "Tắt",
+    "ok": "OK",
+    "on": "Bật",
+    "opens_in_new_tab": "mở trong thẻ mới",
+    "read_only_page": "Bạn có thể xem trang này nhưng không thể thay đổi.",
+    "refresh": "Làm mới",
+    "required_mark": "(bắt buộc)",
+    "success": "Thành công",
+    "warning": "Cảnh báo"
+  },
+  "errors": {
+    "error_details": "Chi tiết lỗi",
+    "forbidden_message": "Vai trò của bạn không bao gồm trang này. Nếu cần trang này cho công việc, hãy nhờ quản trị viên cấp quyền truy cập cho vai trò của bạn.",
+    "forbidden_title": "Bạn không có quyền truy cập trang này",
+    "go_home": "Đến trang tổng quan",
+    "go_sign_in": "Đến trang đăng nhập",
+    "invalid_response": "Máy chủ gửi một phản hồi mà bảng điều khiển không mong đợi.",
+    "language_change_failed": "Không thể thay đổi ngôn ngữ",
+    "logout_failed": "Đăng xuất không thành công",
+    "network": "Không kết nối được máy chủ. Hãy kiểm tra kết nối rồi thử lại.",
+    "no_permission": "Bạn không có quyền làm việc này. Hãy hỏi quản trị viên.",
+    "not_found_message": "Hãy kiểm tra xem địa chỉ có gõ sai không. Trang cũng có thể đã bị di chuyển hoặc xóa.",
+    "not_found_title": "Không tìm thấy trang",
+    "page_out_of_date": "Trang này đã cũ. Hãy tải lại trang rồi thử lại.",
+    "request_failed": "Yêu cầu thất bại (HTTP {status})",
+    "server_error": "Lỗi máy chủ",
+    "server_error_log": "Nếu lỗi tiếp tục xảy ra, quản trị viên có thể xem chi tiết trong nhật ký máy chủ.",
+    "server_error_message": "Máy chủ không thể hoàn tất yêu cầu này. Hãy thử lại sau giây lát.",
+    "server_error_title": "Đã xảy ra lỗi trên máy chủ",
+    "signed_in_as": "Bạn đang đăng nhập với tên {user}, vai trò {role}.",
+    "try_again": "Thử lại"
+  },
+  "help": {
+    "panel": {
+      "close": "Đóng",
+      "console": "Trong bảng điều khiển",
+      "link_accessibility": "Tuyên bố về khả năng tiếp cận",
+      "link_docs": "Tài liệu",
+      "link_repo": "Kho GitHub",
+      "links": "Liên kết hữu ích",
+      "shortcuts": "Phím tắt"
+    },
+    "shortcuts": {
+      "close": "Đóng hộp thoại, menu hoặc khung",
+      "move": "Di chuyển giữa các nút và trường",
+      "or": "hoặc",
+      "results": "Di chuyển giữa các kết quả tìm kiếm và mở một kết quả",
+      "search": "Mở tìm kiếm"
+    }
+  },
+  "home": {
+    "empty": "Không có gì để hiển thị. Máy chủ này chưa hỗ trợ.",
+    "title": "Trang tổng quan"
+  },
+  "impersonation": {
+    "banner": "Bạn đang xem NeoPBX dưới danh nghĩa {username}.",
+    "banner_read_only": "Bạn không thể thay đổi gì.",
+    "extend": "Kéo dài {minutes} phút",
+    "stop": "Dừng",
+    "tab_title": "Đang xem dưới danh nghĩa {username}",
+    "time_left": "Còn {time}"
+  },
+  "live": {
+    "last_updated": "Cập nhật lần cuối {time}",
+    "new_entries": "Mục mới, hiển thị",
+    "new_entries_waiting": "Có mục mới trong khi cập nhật trực tiếp đang tạm dừng.",
+    "paused": "Cập nhật trực tiếp đang tạm dừng."
+  },
+  "meta": {
+    "direction": "ltr",
+    "lang": "vi",
+    "name": "Vietnamese",
+    "native_name": "Tiếng Việt"
+  },
+  "mobile_nav": {
+    "label": "Điều hướng chính",
+    "more": "Thêm"
+  },
+  "nav": {
+    "fewer": "Ẩn bớt",
+    "help": "Trợ giúp",
+    "main": "Chính",
+    "more": "Hiện thêm {count}",
+    "settings": "Cài đặt"
+  },
+  "notifications": {
+    "empty": "Không có gì để hiển thị.",
+    "load_failed": "Không tải được thông báo.",
+    "loading": "Đang tải thông báo…",
+    "mark_all_read": "Đánh dấu tất cả đã đọc",
+    "title": "Thông báo",
+    "unread": "Chưa đọc"
+  },
+  "pagination": {
+    "label": "Trang",
+    "next": "Trang sau",
+    "page": "Trang {page}",
+    "page_of": "Trang {page} / {pages}",
+    "per_page": "Mỗi trang",
+    "previous": "Trang trước",
+    "showing": "Hiển thị {start}–{end} trên {total}"
+  },
+  "search": {
+    "action_accessibility": "Tùy chọn trợ năng",
+    "action_theme_dark": "Chuyển sang giao diện tối",
+    "action_theme_light": "Chuyển sang giao diện sáng",
+    "clear_recent": "Xóa tìm kiếm gần đây",
+    "count": "{count} kết quả",
+    "count_one": "1 kết quả",
+    "group_actions": "Thao tác",
+    "group_count_of": "{shown}/{total}",
+    "group_pages": "Trang",
+    "group_recent": "Tìm kiếm gần đây",
+    "group_settings": "Cài đặt",
+    "keys": "Phím mũi tên để di chuyển, Enter để mở, Esc để đóng.",
+    "no_results_for": "Không có kết quả cho “{query}”. Hãy thử ít từ hơn hoặc từ khác.",
+    "results": "Kết quả",
+    "title": "Tìm kiếm"
+  },
+  "settings": {
+    "language": "Ngôn ngữ",
+    "page": {
+      "discard_confirm": "Bỏ thay đổi",
+      "discard_message": "Các thay đổi trên trang này chưa được lưu.",
+      "discard_title": "Bỏ các thay đổi chưa lưu?",
+      "on_this_page": "Trên trang này",
+      "shown_when_off": "Hiển thị khi \"{switch}\" tắt.",
+      "shown_when_on": "Hiển thị khi \"{switch}\" được bật.",
+      "shown_when_only": "Chỉ hiển thị khi chọn: {choices}."
+    },
+    "tab_general": "Chung"
+  },
+  "settings_ui": {
+    "changed": "Đã đổi, chưa lưu",
+    "discard": "Bỏ",
+    "empty": "trống",
+    "filter": "Lọc cài đặt",
+    "filter_n": "{count} cài đặt khớp.",
+    "filter_none": "Không có gì khớp với \"{query}\". Thử ít từ hơn hoặc từ khác.",
+    "filter_one": "1 cài đặt khớp.",
+    "gone_record": "{name} (không còn tồn tại)",
+    "list_empty": "Không có mục nào.",
+    "model_instant": "Thay đổi ở đây áp dụng ngay, chỉ cho bạn.",
+    "n_changes": "{count} thay đổi chưa lưu",
+    "none": "không có",
+    "not_saved": "Chưa lưu:",
+    "off": "tắt",
+    "on": "bật",
+    "one_change": "1 thay đổi chưa lưu",
+    "open_source": "Mở",
+    "remove": "Xóa",
+    "save_changes": "Lưu thay đổi",
+    "save_failed": "Không lưu được.",
+    "saved_list": "Đã lưu: {list}.",
+    "saved_list_more": "Đã lưu: {list} và {count} mục khác.",
+    "sections": "Các phần trên trang này",
+    "show_all_changes": "Hiện tất cả {count}",
+    "show_fewer": "Hiện ít hơn",
+    "summary": "Tóm tắt",
+    "undo": "Hoàn tác",
+    "undo_failed": "Không hoàn tác được.",
+    "undone": "Đã hoàn tác các thay đổi.",
+    "unsaved_region": "Thay đổi chưa lưu"
+  },
+  "shell": {
+    "loading_console": "Đang tải bảng điều khiển",
+    "skip_to_content": "Chuyển đến nội dung chính",
+    "start_failed": "Không thể khởi động bảng điều khiển."
+  },
+  "table": {
+    "ascending": "tăng dần",
+    "columns": "Cột",
+    "descending": "giảm dần",
+    "rows_one": "{count} hàng",
+    "rows_other": "{count} hàng",
+    "select_all": "Chọn tất cả",
+    "select_row": "Chọn {name}",
+    "sorted": "Sắp xếp theo {column}, {direction}"
+  },
+  "theme": {
+    "console_default": "Mặc định của bảng điều khiển",
+    "dark": "Tối",
+    "light": "Sáng",
+    "title": "Giao diện"
+  },
+  "time": {
+    "just_now": "Vừa xong"
+  },
+  "ui_form": {
+    "save_failed": "Không lưu được. Thay đổi của bạn vẫn còn đây.",
+    "saved": "Đã lưu",
+    "saving": "Đang lưu…",
+    "unsaved": "Thay đổi chưa lưu"
+  },
+  "user_menu": {
+    "label": "Tài khoản",
+    "sign_out": "Đăng xuất"
+  },
+  "ux35": {
+    "breadcrumb": "Đường dẫn",
+    "open_menu": "Mở menu",
+    "resize_sidebar": "Đổi độ rộng thanh bên"
+  }
+}

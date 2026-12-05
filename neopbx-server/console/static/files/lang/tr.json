@@ -1,0 +1,270 @@
+{
+  "accessibility": {
+    "choice_off": "Kapalı",
+    "choice_on": "Açık",
+    "done": "Bitti",
+    "follow_system": "Sistemi izle",
+    "more_contrast": "Daha fazla kontrast",
+    "more_contrast_hint": "Metin, çizgi ve denetimler için daha güçlü renkler. Windows karşıtlık teması her zaman önceliklidir.",
+    "pause_live_updates": "Canlı güncellemeleri duraklat",
+    "pause_live_updates_hint": "Listeler ve sayfalar yeni verileri kendiliğinden yüklemez. Yenile, istediğiniz zaman yükler.",
+    "readable_font": "Okunabilir yazı tipi",
+    "readable_font_hint": "Harfler ve sözcükler arasında biraz daha fazla boşluk bırakan sade bir yazı tipi.",
+    "reduce_motion": "Hareketi azalt",
+    "reduce_motion_hint": "Geçişleri, animasyonları ve kendiliğinden değişen slaytları kapatır.",
+    "save_failed": "Ayar kaydedilemedi. Yeniden deneyin.",
+    "saved": "Kaydedildi",
+    "single_key_shortcuts": "Tek tuşlu kısayolları kapat",
+    "single_key_shortcuts_hint": "/ tuşu artık aramayı açmaz. Ctrl+K hâlâ açar.",
+    "subtitle_account": "Konsol varsayılan olarak sisteminizin ayarlarını izler. Her değişiklik hemen hesabınıza kaydedilir.",
+    "subtitle_browser": "Konsol varsayılan olarak sisteminizin ayarlarını izler. Her değişiklik hemen bu tarayıcıya kaydedilir.",
+    "title": "Erişilebilirlik",
+    "underline_links": "Bağlantıların altını çizin",
+    "underline_links_hint": "Bağlantıları renge bağlı kalmadan görünür hale getirir."
+  },
+  "account": {
+    "title": "Hesabınız"
+  },
+  "actions": {
+    "cancel": "İptal",
+    "confirm": "Onayla",
+    "copy": "Kopyala",
+    "hide_value": "Gizle",
+    "ok": "OK",
+    "retry": "Yeniden dene",
+    "show_value": "Göster"
+  },
+  "auth": {
+    "logout_confirm": "Oturumu kapatmak istediğinizden emin misiniz?",
+    "session_end_warning_body": "Oturumunuz {time} saatinde sona erecek. Çalışmanızı şimdi kaydedin, sonra yeniden oturum açın.",
+    "session_end_warning_title": "Oturumunuz yakında sona erecek",
+    "session_idle_warning_body": "Hareketsizlik nedeniyle {{seconds}} saniye içinde oturumunuz kapatılacak.",
+    "session_idle_warning_title": "Oturum yakında sona erecek",
+    "session_seconds_left": "{seconds} saniye kaldı",
+    "session_stay_signed_in": "Oturumda kal"
+  },
+  "chart": {
+    "role": "grafik",
+    "show_table": "Sayıları göster",
+    "table_label": "{label} tablo olarak"
+  },
+  "chat": {
+    "my_presence": "Durumum",
+    "presence_away": "Uzakta",
+    "presence_busy": "Meşgul",
+    "presence_offline": "Offline",
+    "presence_online": "Çevrimiçi"
+  },
+  "common": {
+    "cancel": "İptal",
+    "close": "Kapat",
+    "copied": "Panoya kopyalandı",
+    "copy_failed": "Kopyalanamadı. Metni seçip kendiniz kopyalayın.",
+    "copy_value": "{value} kopyala",
+    "error": "Hata",
+    "loading": "Yükleniyor...",
+    "none": "Yok",
+    "off": "Kapalı",
+    "ok": "Tamam",
+    "on": "Açık",
+    "opens_in_new_tab": "yeni sekmede açılır",
+    "read_only_page": "Bu sayfayı görüntüleyebilirsiniz ama değiştiremezsiniz.",
+    "refresh": "Yenile",
+    "required_mark": "(zorunlu)",
+    "success": "Başarılı",
+    "warning": "Uyarı"
+  },
+  "errors": {
+    "error_details": "Hata ayrıntıları",
+    "forbidden_message": "Rolünüz bu sayfayı kapsamıyor. İşiniz için gerekiyorsa bir yöneticiden rolünüze erişim vermesini isteyin.",
+    "forbidden_title": "Bu sayfaya erişiminiz yok",
+    "go_home": "Kontrol paneline git",
+    "go_sign_in": "Oturum açma sayfasına git",
+    "invalid_response": "Sunucu, konsolun beklemediği bir yanıt gönderdi.",
+    "language_change_failed": "Dil değiştirilemedi",
+    "logout_failed": "Oturum kapatılamadı",
+    "network": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.",
+    "no_permission": "Bunu yapma izniniz yok. Bir yöneticiye başvurun.",
+    "not_found_message": "Adreste yazım hatası olup olmadığını kontrol edin. Sayfa taşınmış veya kaldırılmış da olabilir.",
+    "not_found_title": "Sayfa bulunamadı",
+    "page_out_of_date": "Bu sayfa güncel değil. Sayfayı yeniden yükleyip tekrar deneyin.",
+    "request_failed": "İstek başarısız oldu (HTTP {status})",
+    "server_error": "Sunucu hatası",
+    "server_error_log": "Bu tekrarlanırsa bir yönetici ayrıntıları sunucu günlüğünde bulabilir.",
+    "server_error_message": "Sunucu bu isteği tamamlayamadı. Biraz sonra tekrar deneyin.",
+    "server_error_title": "Sunucuda bir sorun oluştu",
+    "signed_in_as": "{user} olarak, {role} rolüyle oturum açtınız.",
+    "try_again": "Tekrar dene"
+  },
+  "help": {
+    "panel": {
+      "close": "Kapat",
+      "console": "Konsolda",
+      "link_accessibility": "Erişilebilirlik beyanı",
+      "link_docs": "Belgeler",
+      "link_repo": "GitHub deposu",
+      "links": "Faydalı bağlantılar",
+      "shortcuts": "Klavye kısayolları"
+    },
+    "shortcuts": {
+      "close": "Bir iletişim kutusunu, menüyü veya paneli kapat",
+      "move": "Düğmeler ve alanlar arasında geçiş yap",
+      "or": "veya",
+      "results": "Arama sonuçlarında gezin ve birini aç",
+      "search": "Aramayı aç"
+    }
+  },
+  "home": {
+    "empty": "Gösterilecek bir şey yok. Bu sunucu bunu henüz sunmuyor.",
+    "title": "Kontrol Paneli"
+  },
+  "impersonation": {
+    "banner": "NeoPBX'i {username} olarak görüntülüyorsunuz.",
+    "banner_read_only": "Hiçbir şeyi değiştiremezsiniz.",
+    "extend": "{minutes} dakika uzat",
+    "stop": "Durdur",
+    "tab_title": "{username} olarak görüntüleniyor",
+    "time_left": "{time} kaldı"
+  },
+  "live": {
+    "last_updated": "Son güncelleme {time}",
+    "new_entries": "Yeni kayıtlar, göster",
+    "new_entries_waiting": "Canlı güncellemeler duraklatılmışken yeni kayıtlar geldi.",
+    "paused": "Canlı güncellemeler duraklatıldı."
+  },
+  "meta": {
+    "direction": "ltr",
+    "lang": "tr",
+    "name": "Turkish",
+    "native_name": "Türkçe"
+  },
+  "mobile_nav": {
+    "label": "Ana gezinme",
+    "more": "Daha fazla"
+  },
+  "nav": {
+    "fewer": "Daha az göster",
+    "help": "Yardım",
+    "main": "Ana menü",
+    "more": "{count} tane daha göster",
+    "settings": "Ayarlar"
+  },
+  "notifications": {
+    "empty": "Gösterilecek bir şey yok.",
+    "load_failed": "Bildirimler yüklenemedi.",
+    "loading": "Bildirimler yükleniyor…",
+    "mark_all_read": "Tümünü okundu olarak işaretle",
+    "title": "Bildirimler",
+    "unread": "Okunmadı"
+  },
+  "pagination": {
+    "label": "Sayfalar",
+    "next": "Sonraki sayfa",
+    "page": "Sayfa {page}",
+    "page_of": "Sayfa {page} / {pages}",
+    "per_page": "Sayfa başına",
+    "previous": "Önceki sayfa",
+    "showing": "{total} içinden {start}–{end}"
+  },
+  "search": {
+    "action_accessibility": "Erişilebilirlik seçenekleri",
+    "action_theme_dark": "Koyu temaya geç",
+    "action_theme_light": "Açık temaya geç",
+    "clear_recent": "Son aramaları temizle",
+    "count": "{count} sonuç",
+    "count_one": "1 sonuç",
+    "group_actions": "Eylemler",
+    "group_count_of": "{total} içinden {shown}",
+    "group_pages": "Sayfalar",
+    "group_recent": "Son aramalar",
+    "group_settings": "Ayarlar",
+    "keys": "Ok tuşları gezinir, Enter açar, Esc kapatır.",
+    "no_results_for": "“{query}” ile eşleşen bir şey yok. Daha az veya başka sözcükler deneyin.",
+    "results": "Sonuçlar",
+    "title": "Ara"
+  },
+  "settings": {
+    "language": "Dil",
+    "page": {
+      "discard_confirm": "Değişiklikleri sil",
+      "discard_message": "Bu sayfadaki değişiklikler henüz kaydedilmedi.",
+      "discard_title": "Kaydedilmemiş değişiklikler silinsin mi?",
+      "on_this_page": "Bu sayfada",
+      "shown_when_off": "\"{switch}\" kapalıyken gösterilir.",
+      "shown_when_on": "\"{switch}\" açıkken gösterilir.",
+      "shown_when_only": "Yalnızca şunlar için gösterilir: {choices}."
+    },
+    "tab_general": "Genel"
+  },
+  "settings_ui": {
+    "changed": "Değiştirildi, kaydedilmedi",
+    "discard": "At",
+    "empty": "boş",
+    "filter": "Ayarları filtrele",
+    "filter_n": "Eşleşen ayarlar: {count}.",
+    "filter_none": "\"{query}\" ile eşleşen bir şey yok. Daha az veya başka kelimeler deneyin.",
+    "filter_one": "1 ayar eşleşiyor.",
+    "gone_record": "{name} (artık yok)",
+    "list_empty": "Kayıt yok.",
+    "model_instant": "Buradaki değişiklikler hemen ve yalnızca sizin için geçerli olur.",
+    "n_changes": "Kaydedilmemiş değişiklik: {count}",
+    "none": "yok",
+    "not_saved": "Kaydedilmedi:",
+    "off": "kapalı",
+    "on": "açık",
+    "one_change": "1 kaydedilmemiş değişiklik",
+    "open_source": "Aç",
+    "remove": "Kaldır",
+    "save_changes": "Değişiklikleri kaydet",
+    "save_failed": "Kaydetme başarısız oldu.",
+    "saved_list": "Kaydedildi: {list}.",
+    "saved_list_more": "Kaydedildi: {list} ve {count} tane daha.",
+    "sections": "Bu sayfadaki bölümler",
+    "show_all_changes": "Tümünü göster ({count})",
+    "show_fewer": "Daha az göster",
+    "summary": "Özet",
+    "undo": "Geri al",
+    "undo_failed": "Geri alma başarısız oldu.",
+    "undone": "Değişiklikler geri alındı.",
+    "unsaved_region": "Kaydedilmemiş değişiklikler"
+  },
+  "shell": {
+    "loading_console": "Konsol yükleniyor",
+    "skip_to_content": "Ana içeriğe geç",
+    "start_failed": "Konsol başlatılamadı."
+  },
+  "table": {
+    "ascending": "artan",
+    "columns": "Sütunlar",
+    "descending": "azalan",
+    "rows_one": "{count} satır",
+    "rows_other": "{count} satır",
+    "select_all": "Tümünü seç",
+    "select_row": "{name} seç",
+    "sorted": "{column} sütununa göre sıralandı, {direction}"
+  },
+  "theme": {
+    "console_default": "Konsol varsayılanı",
+    "dark": "Koyu",
+    "light": "Açık",
+    "title": "Tema"
+  },
+  "time": {
+    "just_now": "Az önce"
+  },
+  "ui_form": {
+    "save_failed": "Kaydedilemedi. Değişiklikleriniz duruyor.",
+    "saved": "Kaydedildi",
+    "saving": "Kaydediliyor…",
+    "unsaved": "Kaydedilmemiş değişiklikler"
+  },
+  "user_menu": {
+    "label": "Hesap",
+    "sign_out": "Oturumu kapat"
+  },
+  "ux35": {
+    "breadcrumb": "İçerik haritası",
+    "open_menu": "Menüyü aç",
+    "resize_sidebar": "Kenar çubuğu genişliğini ayarla"
+  }
+}
