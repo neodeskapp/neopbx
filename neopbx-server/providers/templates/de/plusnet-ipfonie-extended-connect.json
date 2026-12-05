@@ -1,0 +1,500 @@
+{
+  "format": 1,
+  "id": "plusnet-ipfonie-extended-connect",
+  "country": "DE",
+  "provider": "Plusnet",
+  "product": "IPfonie Extended Connect",
+  "sources": [
+    {
+      "url": "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise",
+      "read_date": "2026-12-05"
+    },
+    {
+      "url": "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen",
+      "read_date": "2026-12-05"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sipconnect.ipfonie.de",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "recommended_transport": "tcp",
+      "auth": {
+        "username": {
+          "input": "primary_number"
+        },
+        "auth_username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "display"
+        },
+        {
+          "header": "pai",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network"
+        }
+      ],
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "e164"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "location_required": true,
+        "notes": "Dial the short code. Send the callback number assigned to the actual site. With CLIP no screening send that number in PAI, otherwise use From."
+      },
+      "nat": {
+        "notes": [
+          "NAT is allowed. Leave STUN disabled and turn off SIP ALG."
+        ]
+      },
+      "quirks": [
+        "Leave the outbound proxy empty in the standard setup.",
+        "For unencrypted IPv6-only registration Plusnet documents v6.sipconnect.ipfonie.de.",
+        "Provider-specific emergency and service short codes are dialled as written."
+      ],
+      "media": {
+        "codecs": [
+          "g722",
+          "alaw"
+        ],
+        "codec_order": "preferred",
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/caller_id": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/dial_formats": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/emergency": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise",
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/inbound": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/media/codec_order": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/media/codecs": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/media/dtmf": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/media/g722": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/media/t38": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/mode": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/nat": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/quirks/0": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/quirks/1": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/quirks/2": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/recommended_transport": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/registrar": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/transports": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/keep_alive",
+        "/limits",
+        "/media/opus",
+        "/registration",
+        "/session_timers"
+      ]
+    },
+    {
+      "id": "registration-tls",
+      "mode": "register",
+      "registrar": {
+        "host": "secure-sipconnect.ipfonie.de",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "tls",
+          "port": 5061,
+          "srtp": {
+            "mode": "required",
+            "keying": "sdes"
+          }
+        }
+      ],
+      "recommended_transport": "tls",
+      "auth": {
+        "username": {
+          "input": "primary_number"
+        },
+        "auth_username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "display"
+        },
+        {
+          "header": "pai",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network"
+        }
+      ],
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "e164"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "location_required": true,
+        "notes": "Dial the short code. Send the callback number assigned to the actual site. With CLIP no screening send that number in PAI, otherwise use From."
+      },
+      "nat": {
+        "notes": [
+          "NAT is allowed. Leave STUN disabled and turn off SIP ALG."
+        ]
+      },
+      "quirks": [
+        "Leave the outbound proxy empty in the standard setup.",
+        "TLS and SDES-SRTP must be enabled for the account. The registrar is IPv4 only.",
+        "Provider-specific emergency and service short codes are dialled as written."
+      ],
+      "media": {
+        "codecs": [
+          "g722",
+          "alaw"
+        ],
+        "codec_order": "preferred",
+        "g722": true,
+        "t38": false,
+        "dtmf": "rfc4733"
+      },
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/caller_id": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/dial_formats": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/emergency": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise",
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/inbound": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/media/codec_order": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/media/codecs": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/media/dtmf": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/media/g722": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/media/t38": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/mode": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/nat": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/quirks/0": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/quirks/1": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/quirks/2": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/recommended_transport": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/registrar": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/transports": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/keep_alive",
+        "/limits",
+        "/media/opus",
+        "/registration",
+        "/session_timers"
+      ]
+    },
+    {
+      "id": "fixed-ip",
+      "mode": "address",
+      "transports": [
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "recommended_transport": "tcp",
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "display"
+        },
+        {
+          "header": "pai",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network"
+        }
+      ],
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "e164"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "location_required": true,
+        "notes": "Dial the short code. Send the callback number assigned to the actual site. With CLIP no screening send that number in PAI, otherwise use From."
+      },
+      "nat": {
+        "notes": [
+          "Use a provisioned public IP address. This mode does not support NAT or SIP ALG."
+        ]
+      },
+      "quirks": [
+        "Provision both published peers for redundancy. The second peer also sends inbound calls.",
+        "UDP can be arranged separately with Plusnet.",
+        "Provider-specific emergency and service short codes are dialled as written."
+      ],
+      "media": {
+        "codecs": [
+          "g722",
+          "alaw"
+        ],
+        "codec_order": "preferred",
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "fields": [
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "peer": {
+        "host": "sipconnect01.ipfonie.de",
+        "dns": "address"
+      },
+      "match": [
+        "sipconnect02.ipfonie.de"
+      ],
+      "citations": {
+        "/caller_id": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/dial_formats": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/emergency": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise",
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/inbound": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/match": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/media/codec_order": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/media/codecs": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/media/dtmf": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/media/g722": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/media/t38": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/mode": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/nat": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/peer": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/quirks/0": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/quirks/1": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/quirks/2": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.spezifikationen"
+        ],
+        "/recommended_transport": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ],
+        "/transports": [
+          "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/keep_alive",
+        "/limits",
+        "/media/opus",
+        "/session_timers"
+      ]
+    }
+  ]
+}

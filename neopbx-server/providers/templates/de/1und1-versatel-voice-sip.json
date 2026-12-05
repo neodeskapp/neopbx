@@ -1,0 +1,179 @@
+{
+  "format": 1,
+  "id": "1und1-versatel-voice-sip",
+  "country": "DE",
+  "provider": "1&1 Versatel",
+  "product": "1&1 Voice SIP",
+  "sources": [
+    {
+      "url": "https://fs.1und1.net/docs/produkt/1und1_voice_business/ex_beschreibungen/2195-lb_1und1_voice_sip.pdf",
+      "read_date": "2026-12-05"
+    },
+    {
+      "url": "https://www.1und1.net/hilfe/sip",
+      "read_date": "2026-12-05"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip1.voip-1und1.net"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tls",
+          "port": 5061,
+          "srtp": {
+            "mode": "required"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "auth_username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        },
+        "realm": "sip1.voip-1und1.net"
+      },
+      "dial_formats": [
+        "e164"
+      ],
+      "clir": {
+        "notes": "Both per-call and permanent number suppression are listed. The service description does not specify the SIP headers."
+      },
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "location_required": true,
+        "notes": "Keep the caller location on file for the outgoing local number. That address determines the emergency centre."
+      },
+      "limits": {
+        "multiple_registrations": false,
+        "max_registrations": 1,
+        "multiple_channels": true,
+        "max_channels": 100,
+        "notes": "Channels are set in the contract. The service description lists up to 100. Single-number products have two channels."
+      },
+      "quirks": [
+        "Enter the assigned SIP user number. The FRITZ!Box guide requires E.164 destinations and disables REGISTER-fetch.",
+        "TLS encrypts media with SRTP. The published service description does not identify the key exchange."
+      ],
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw",
+          "g722",
+          "g729"
+        ],
+        "codec_order": "preferred",
+        "g722": true,
+        "t38": false,
+        "dtmf": "rfc4733"
+      },
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_user_number",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.1und1.net/hilfe/sip"
+        ],
+        "/clir": [
+          "https://fs.1und1.net/docs/produkt/1und1_voice_business/ex_beschreibungen/2195-lb_1und1_voice_sip.pdf"
+        ],
+        "/dial_formats": [
+          "https://www.1und1.net/hilfe/sip"
+        ],
+        "/emergency": [
+          "https://fs.1und1.net/docs/produkt/1und1_voice_business/ex_beschreibungen/2195-lb_1und1_voice_sip.pdf"
+        ],
+        "/limits": [
+          "https://fs.1und1.net/docs/produkt/1und1_voice_business/ex_beschreibungen/2195-lb_1und1_voice_sip.pdf"
+        ],
+        "/media/codec_order": [
+          "https://www.1und1.net/hilfe/sip"
+        ],
+        "/media/codecs": [
+          "https://www.1und1.net/hilfe/sip",
+          "https://fs.1und1.net/docs/produkt/1und1_voice_business/ex_beschreibungen/2195-lb_1und1_voice_sip.pdf"
+        ],
+        "/media/dtmf": [
+          "https://fs.1und1.net/docs/produkt/1und1_voice_business/ex_beschreibungen/2195-lb_1und1_voice_sip.pdf"
+        ],
+        "/media/g722": [
+          "https://fs.1und1.net/docs/produkt/1und1_voice_business/ex_beschreibungen/2195-lb_1und1_voice_sip.pdf"
+        ],
+        "/media/t38": [
+          "https://fs.1und1.net/docs/produkt/1und1_voice_business/ex_beschreibungen/2195-lb_1und1_voice_sip.pdf"
+        ],
+        "/mode": [
+          "https://fs.1und1.net/docs/produkt/1und1_voice_business/ex_beschreibungen/2195-lb_1und1_voice_sip.pdf"
+        ],
+        "/quirks/0": [
+          "https://www.1und1.net/hilfe/sip"
+        ],
+        "/quirks/1": [
+          "https://fs.1und1.net/docs/produkt/1und1_voice_business/ex_beschreibungen/2195-lb_1und1_voice_sip.pdf"
+        ],
+        "/registrar": [
+          "https://www.1und1.net/hilfe/sip"
+        ],
+        "/transports": [
+          "https://www.1und1.net/hilfe/sip",
+          "https://fs.1und1.net/docs/produkt/1und1_voice_business/ex_beschreibungen/2195-lb_1und1_voice_sip.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir/anonymous_from",
+        "/clir/privacy",
+        "/inbound",
+        "/keep_alive",
+        "/media/opus",
+        "/nat",
+        "/outbound_proxy",
+        "/recommended_transport",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/2/srtp/keying"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,902 @@
+package pbx
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/ari"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
+)
+
+// Link is the ARI connection: the call engine's port to Asterisk, plus
+// the connection loop and Asterisk's own information. *ari.Client is one.
+type Link interface {
+	asterisk.Port
+	// Run keeps the connection up until ctx ends.
+	Run(ctx context.Context) error
+	// Info asks Asterisk for its version and start time.
+	Info(ctx context.Context) (ari.Info, error)
+}
+
+var _ Link = (*ari.Client)(nil)
+
+// Options are what a Service is made of. ConfigDir, Source and Link are
+// required.
+type Options struct {
+	// ConfigDir is Asterisk's configuration folder.
+	ConfigDir string
+	Source    Source
+	Link      Link
+	// Control is Asterisk's remote console. It restarts Asterisk, and
+	// reloads modules while the ARI connection is down. Nil leaves both
+	// to ARI: a restart is then refused.
+	Control Controller
+	// Journal gets the engine's call records. Nil keeps the newest 1000
+	// in memory.
+	Journal engine.Journal
+	// Sink gets the engine's live events. Nil drops them.
+	Sink engine.Sink
+	// Bus, when set, makes a change of the saved settings
+	// (events.SettingsConfig) count as a change of the model.
+	Bus     *events.Bus
+	Metrics *metrics.AsteriskMetrics
+	// Clock times the debounce and stamps the status. Nil means the real
+	// clock.
+	Clock clock.Clock
+	// Debounce is how long the service waits after a change for more
+	// changes before it applies them. Zero means 500 ms.
+	Debounce time.Duration
+	// MaxDelay is the longest a change waits while more changes keep
+	// coming. Zero means 5 s.
+	MaxDelay time.Duration
+	// RingTimeout is the engine's ring time when a user has none. Zero
+	// means the engine's default.
+	RingTimeout time.Duration
+}
+
+// RestartWhen says when Asterisk restarts.
+type RestartWhen string
+
+// The ways to restart.
+const (
+	// RestartWhenIdle restarts once no call is up ("core restart when
+	// convenient"). Asterisk keeps taking calls until then.
+	RestartWhenIdle RestartWhen = "idle"
+	// RestartNow restarts at once and drops every call ("core restart
+	// now").
+	RestartNow RestartWhen = "now"
+)
+
+// The codes of an ApplyError.
+const (
+	// ErrCodeSource: the model could not be built (the store did not
+	// answer).
+	ErrCodeSource = "source_failed"
+	// ErrCodeInvalid: the model does not pass astconf.Validate. Nothing
+	// was written.
+	ErrCodeInvalid = "config_invalid"
+	// ErrCodeWrite: the files could not be written. The old files stay.
+	ErrCodeWrite = "write_failed"
+	// ErrCodeReload: the files were written, but a module did not reload.
+	ErrCodeReload = "reload_failed"
+)
+
+// ApplyError is a failed apply.
+type ApplyError struct {
+	Code string
+	// Detail is the technical reason: field names, file names, Asterisk's
+	// answer. It never holds a password.
+	Detail string
+	At     time.Time
+}
+
+func (e *ApplyError) Error() string { return e.Code + ": " + e.Detail }
+
+// ApplyResult is what an apply changed.
+type ApplyResult struct {
+	astconf.Result
+	// Revision is the applied configuration's revision.
+	Revision string
+}
+
+// Status is the state of the link to Asterisk.
+type Status struct {
+	// Enabled is false when NEOPBX_ASTERISK is off; nothing else is set
+	// then.
+	Enabled bool
+	// Connected is whether the ARI connection is up, Since when it came
+	// up or went down (the service's start before the first attempt).
+	Connected bool
+	Since     time.Time
+	// Reconnects counts the times the connection came back.
+	Reconnects int64
+	// LinkError is why the last connection attempt failed or the
+	// connection broke; "" while connected.
+	LinkError string
+	// Asterisk is what Asterisk said about itself at the last connect,
+	// nil before the first.
+	Asterisk *AsteriskInfo
+	Config   ConfigStatus
+	Restart  RestartStatus
+	// RegisteredDevices counts the devices whose endpoint is online.
+	RegisteredDevices int
+	// ActiveCalls counts the calls the engine handles now.
+	ActiveCalls int
+}
+
+// AsteriskInfo is Asterisk's version and start.
+type AsteriskInfo struct {
+	Version    string
+	StartedAt  time.Time
+	ReloadedAt time.Time
+}
+
+// ConfigStatus is the state of Asterisk's configuration files.
+type ConfigStatus struct {
+	Folder string
+	// Revision is a hash of the files of the last apply that wrote them;
+	// "" before the first.
+	Revision  string
+	AppliedAt time.Time
+	// Checked is false when the files on disk could not be compared (no
+	// apply yet, or the folder was busy). MatchesDisk and Drift are then
+	// unknown.
+	Checked bool
+	// MatchesDisk says the files on disk are still the ones of Revision.
+	// Drift lists those that are not: changed by hand ("changed") or gone
+	// ("added": an apply would write them again). The next apply
+	// overwrites them. custom/ is never compared and never touched.
+	MatchesDisk bool
+	Drift       []astconf.Change
+	// LastError is the last failed apply, nil when the last apply worked.
+	LastError *ApplyError
+	// ReloadPending lists modules whose files changed while Asterisk could
+	// not be reached; they reload at the next connect.
+	ReloadPending []string
+}
+
+// RestartStatus says whether Asterisk runs older files than the ones on
+// disk.
+type RestartStatus struct {
+	// Needed is true when a file that Asterisk reads only at its start
+	// changed after it started. Files names them.
+	Needed bool
+	Files  []string
+	// Since is when the oldest of those files changed.
+	Since time.Time
+	// Scheduled is the restart asked for and not yet seen, "" for none.
+	Scheduled   RestartWhen
+	ScheduledAt time.Time
+}
+
+// Service owns the server's link to Asterisk. It writes Asterisk's
+// configuration from the Source, keeps the ARI connection up, runs the
+// call engine on it and reports the state of all three.
+type Service struct {
+	o     Options
+	clock clock.Clock
+	dir   *directory
+	tap   *tap
+	eng   *engine.Engine
+
+	changed  chan struct{}
+	requests chan applyRequest
+	linkUp   chan struct{}
+	// files guards the configuration folder: an apply and the status's
+	// comparison take turns.
+	files chan struct{}
+
+	mu sync.Mutex
+	st state
+
+	// The pending change: when the first and the last change since the
+	// last apply came. Changed sets them, the loop reads them, so the
+	// debounce depends only on when changes came.
+	cmu        sync.Mutex
+	dirty      bool
+	firstDirty time.Time
+	lastDirty  time.Time
+
+	// Counters for the tests.
+	applies  atomic.Int64
+	connects atomic.Int64
+
+	cancel context.CancelFunc
+	wg     sync.WaitGroup
+}
+
+type state struct {
+	connected     bool
+	everConnected bool
+	since         time.Time
+	reconnects    int64
+	linkError     string
+	info          *ari.Info
+
+	revision  string
+	appliedAt time.Time
+	applied   astconf.Files
+	lastError *ApplyError
+	pending   map[string]bool
+	pendingAt time.Time
+
+	restartFiles []string
+	restartSince time.Time
+	scheduled    RestartWhen
+	scheduledAt  time.Time
+
+	online map[string]bool
+}
+
+type applyRequest struct {
+	done chan applyOutcome
+}
+
+type applyOutcome struct {
+	res ApplyResult
+	err error
+}
+
+// New returns a service. It does nothing until Start.
+func New(o Options) (*Service, error) {
+	if o.ConfigDir == "" || o.Source == nil || o.Link == nil {
+		return nil, errors.New("pbx: ConfigDir, Source and Link are required")
+	}
+	if o.Clock == nil {
+		o.Clock = clock.Real()
+	}
+	if o.Debounce <= 0 {
+		o.Debounce = 500 * time.Millisecond
+	}
+	if o.MaxDelay < o.Debounce {
+		o.MaxDelay = 5 * time.Second
+		if o.MaxDelay < o.Debounce {
+			o.MaxDelay = o.Debounce
+		}
+	}
+	if o.Journal == nil {
+		o.Journal = newRecentJournal(1000)
+	}
+	s := &Service{
+		o:        o,
+		clock:    o.Clock,
+		dir:      newDirectory(),
+		changed:  make(chan struct{}, 1),
+		requests: make(chan applyRequest),
+		linkUp:   make(chan struct{}, 1),
+		files:    make(chan struct{}, 1),
+	}
+	s.st.since = o.Clock.Now()
+	s.st.online = map[string]bool{}
+	s.st.pending = map[string]bool{}
+	s.tap = &tap{Link: o.Link, out: make(chan asterisk.Event, 1024), svc: s}
+	eng, err := engine.New(engine.Config{
+		Asterisk:    s.tap,
+		Directory:   s.dir,
+		Journal:     o.Journal,
+		Sink:        o.Sink,
+		Clock:       o.Clock,
+		RingTimeout: o.RingTimeout,
+	})
+	if err != nil {
+		return nil, err
+	}
+	s.eng = eng
+	o.Metrics.SetConnected(false)
+	return s, nil
+}
+
+// Start applies the configuration and starts the connection, the engine
+// and the loop that follows changes, all in the background. It returns at
+// once: the server serves its console while Asterisk is unreachable.
+func (s *Service) Start(ctx context.Context) {
+	ctx, s.cancel = context.WithCancel(ctx)
+	run := func(f func()) {
+		s.wg.Add(1)
+		go func() {
+			defer s.wg.Done()
+			f()
+		}()
+	}
+	run(func() { s.loop(ctx) })
+	run(func() { _ = s.o.Link.Run(ctx) })
+	run(func() { s.tap.run(ctx) })
+	run(func() {
+		if err := s.eng.Run(ctx); err != nil {
+			logging.Logf("pbx", "ERROR: the call engine stopped: %v", err)
+		}
+	})
+	if s.o.Bus != nil {
+		sub := s.o.Bus.Subscribe(events.TypeSettingsChanged)
+		run(func() {
+			defer s.o.Bus.Unsubscribe(sub)
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case ev, ok := <-sub.Ch:
+					if !ok {
+						return
+					}
+					if ev.Data["what"] == events.SettingsConfig {
+						s.Changed()
+					}
+				}
+			}
+		})
+	}
+}
+
+// Stop ends the connection, the engine and the loop, and waits for them.
+// It sends nothing to Asterisk: calls that are up stay up, and new calls
+// take the failsafe dialplan until a server connects again.
+func (s *Service) Stop() {
+	if s == nil || s.cancel == nil {
+		return
+	}
+	s.cancel()
+	s.wg.Wait()
+}
+
+// Changed tells the service that the model changed. It applies the change
+// once no further change came for Options.Debounce, and at the latest
+// after Options.MaxDelay; changes in between are applied together.
+func (s *Service) Changed() {
+	if s == nil {
+		return
+	}
+	now := s.clock.Now()
+	s.cmu.Lock()
+	if !s.dirty {
+		s.dirty, s.firstDirty = true, now
+	}
+	s.lastDirty = now
+	s.cmu.Unlock()
+	select {
+	case s.changed <- struct{}{}:
+	default:
+	}
+}
+
+// due is when the pending change is applied: Debounce after the last
+// change, at the latest MaxDelay after the first.
+func (s *Service) due() (time.Time, bool) {
+	s.cmu.Lock()
+	defer s.cmu.Unlock()
+	if !s.dirty {
+		return time.Time{}, false
+	}
+	at := s.lastDirty.Add(s.o.Debounce)
+	if latest := s.firstDirty.Add(s.o.MaxDelay); latest.Before(at) {
+		at = latest
+	}
+	return at, true
+}
+
+// take marks the pending change as being applied. Changes after this
+// moment wait for the next apply.
+func (s *Service) take() {
+	s.cmu.Lock()
+	s.dirty = false
+	s.cmu.Unlock()
+}
+
+// Apply builds, writes and reloads the configuration now, after any apply
+// that runs, and returns what changed. A failure is an *ApplyError.
+func (s *Service) Apply(ctx context.Context) (ApplyResult, error) {
+	req := applyRequest{done: make(chan applyOutcome, 1)}
+	select {
+	case s.requests <- req:
+	case <-ctx.Done():
+		return ApplyResult{}, ctx.Err()
+	}
+	select {
+	case out := <-req.done:
+		return out.res, out.err
+	case <-ctx.Done():
+		return ApplyResult{}, ctx.Err()
+	}
+}
+
+// Restart asks Asterisk to restart through its remote console. It is the
+// one way the service brings changes to the files Asterisk reads only at
+// start into effect, and the service never does it by itself: a restart
+// ends the calls that are up ("now"), or waits until none is ("idle").
+// Asterisk restarts in place, in the same process and container, so this
+// works the same in Docker and under systemd.
+func (s *Service) Restart(ctx context.Context, when RestartWhen) error {
+	var command string
+	switch when {
+	case RestartWhenIdle:
+		command = "core restart when convenient"
+	case RestartNow:
+		command = "core restart now"
+	default:
+		return fmt.Errorf("pbx: restart %q: use idle or now", when)
+	}
+	if s.o.Control == nil {
+		return fmt.Errorf("pbx: no control socket to restart Asterisk with: %w", ErrNotRunning)
+	}
+	// Compared with Asterisk's start time, so the wall clock.
+	at := time.Now()
+	if err := s.o.Control.Send(ctx, command); err != nil {
+		return err
+	}
+	s.o.Metrics.Restarted()
+	logging.Logf("pbx", "Asked Asterisk to restart (%s)", when)
+	s.mu.Lock()
+	s.st.scheduled, s.st.scheduledAt = when, at
+	s.mu.Unlock()
+	return nil
+}
+
+// Connected reports whether the ARI connection is up. A nil service
+// (NEOPBX_ASTERISK off) is never connected.
+func (s *Service) Connected() bool {
+	if s == nil {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.st.connected
+}
+
+// Status reports the state of the link. A nil service reports Enabled
+// false.
+func (s *Service) Status(ctx context.Context) Status {
+	if s == nil {
+		return Status{}
+	}
+	s.mu.Lock()
+	st := Status{
+		Enabled:    true,
+		Connected:  s.st.connected,
+		Since:      s.st.since,
+		Reconnects: s.st.reconnects,
+		LinkError:  s.st.linkError,
+		Config: ConfigStatus{
+			Folder:        s.o.ConfigDir,
+			Revision:      s.st.revision,
+			AppliedAt:     s.st.appliedAt,
+			LastError:     s.st.lastError,
+			ReloadPending: sortedKeys(s.st.pending),
+		},
+		Restart: RestartStatus{
+			Needed:      len(s.st.restartFiles) > 0,
+			Files:       append([]string{}, s.st.restartFiles...),
+			Since:       s.st.restartSince,
+			Scheduled:   s.st.scheduled,
+			ScheduledAt: s.st.scheduledAt,
+		},
+	}
+	if s.st.info != nil {
+		st.Asterisk = &AsteriskInfo{Version: s.st.info.Version, StartedAt: s.st.info.StartedAt, ReloadedAt: s.st.info.ReloadedAt}
+	}
+	applied := s.st.applied
+	online := s.st.online
+	for _, r := range s.dir.resources() {
+		if online[r] {
+			st.RegisteredDevices++
+		}
+	}
+	s.mu.Unlock()
+
+	// An apply holds the folder while it reloads, which can take long
+	// when Asterisk hangs; the status then answers without the comparison.
+	fctx, fcancel := context.WithTimeout(ctx, statusFilesWait)
+	if applied != nil && s.lockFiles(fctx) {
+		plan, err := astconf.Plan(s.o.ConfigDir, applied)
+		s.unlockFiles()
+		if err == nil {
+			st.Config.Checked = true
+			st.Config.Drift = plan.Changes
+			st.Config.MatchesDisk = len(plan.Changes) == 0
+		}
+	}
+	fcancel()
+	cctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	if calls, err := s.eng.Calls(cctx); err == nil {
+		st.ActiveCalls = len(calls)
+	}
+	return st
+}
+
+// statusFilesWait is how long Status waits for an apply to let go of the
+// configuration folder.
+const statusFilesWait = time.Second
+
+func (s *Service) lockFiles(ctx context.Context) bool {
+	select {
+	case s.files <- struct{}{}:
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
+func (s *Service) unlockFiles() { <-s.files }
+
+// loop applies at the start and after changes, one apply at a time, and
+// handles each new connect.
+func (s *Service) loop(ctx context.Context) {
+	s.take()
+	_, _ = s.apply(ctx, "start")
+	var timer clock.Timer
+	var fire <-chan time.Time
+	stopTimer := func() {
+		if timer != nil {
+			timer.Stop()
+		}
+		timer, fire = nil, nil
+	}
+	defer stopTimer()
+	for {
+		stopTimer()
+		if at, ok := s.due(); ok {
+			if wait := at.Sub(s.clock.Now()); wait > 0 {
+				timer = s.clock.NewTimer(wait)
+				fire = timer.C()
+			} else {
+				s.take()
+				_, _ = s.apply(ctx, "change")
+				continue
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-s.changed:
+		case <-fire:
+		case req := <-s.requests:
+			s.take()
+			res, err := s.apply(ctx, "request")
+			req.done <- applyOutcome{res, err}
+		case <-s.linkUp:
+			s.onConnect(ctx)
+			s.connects.Add(1)
+		}
+	}
+}
+
+// apply builds the model, renders it, writes what changed and reloads
+// what it touches. A failure before the write leaves the old files and
+// the old directory.
+func (s *Service) apply(ctx context.Context, why string) (ApplyResult, error) {
+	defer s.applies.Add(1)
+	fail := func(code string, err error) (ApplyResult, error) {
+		e := &ApplyError{Code: code, Detail: err.Error(), At: s.clock.Now().UTC()}
+		s.mu.Lock()
+		s.st.lastError = e
+		s.mu.Unlock()
+		s.o.Metrics.Applied(true)
+		logging.Logf("pbx", "ERROR: Asterisk's configuration was not applied (%s): %s", why, e.Detail)
+		return ApplyResult{}, e
+	}
+	model, err := s.o.Source.Model(ctx)
+	if err != nil {
+		return fail(ErrCodeSource, err)
+	}
+	files, err := astconf.Render(model.Asterisk)
+	if err != nil {
+		return fail(ErrCodeInvalid, err)
+	}
+	rev := revision(files)
+
+	if !s.lockFiles(ctx) {
+		return fail(ErrCodeWrite, ctx.Err())
+	}
+	s.mu.Lock()
+	before := s.st.applied
+	s.mu.Unlock()
+	var handEdited map[string]bool
+	if before != nil {
+		if plan, err := astconf.Plan(s.o.ConfigDir, before); err == nil {
+			handEdited = map[string]bool{}
+			for _, c := range plan.Changes {
+				handEdited[c.File] = true
+			}
+		}
+	}
+	rl := &reloader{s: s}
+	res, err := astconf.Apply(ctx, s.o.ConfigDir, files, rl, astconf.Options{})
+	s.unlockFiles()
+	if err != nil && len(rl.failed) == 0 {
+		return fail(ErrCodeWrite, err)
+	}
+
+	// The files are in place.
+	now := s.clock.Now().UTC()
+	var overwritten []string
+	for _, c := range res.Changes {
+		if handEdited[c.File] {
+			overwritten = append(overwritten, c.File)
+		}
+	}
+	if len(overwritten) > 0 {
+		logging.Logf("pbx", "WARN: replaced files that were changed by hand since the last apply: %s (keep local changes in %s)",
+			strings.Join(overwritten, ", "), filepath.Join(s.o.ConfigDir, astconf.CustomDir))
+	}
+	s.dir.set(model.Users, model.Devices)
+	s.mu.Lock()
+	s.st.applied, s.st.revision = files, rev
+	if len(res.Changes) > 0 || s.st.appliedAt.IsZero() {
+		s.st.appliedAt = now
+	}
+	for _, m := range rl.skipped {
+		s.st.pending[m] = true
+		// Compared with Asterisk's start time, so the wall clock.
+		s.st.pendingAt = time.Now()
+	}
+	s.mu.Unlock()
+	s.recheckRestart()
+	if len(res.Changes) > 0 || res.CustomCreated {
+		logging.Logf("pbx", "Applied Asterisk's configuration %s (%s): %s", rev, why, res.Summary())
+	}
+	if err != nil {
+		return fail(ErrCodeReload, err)
+	}
+	s.mu.Lock()
+	s.st.lastError = nil
+	s.mu.Unlock()
+	s.o.Metrics.Applied(false)
+	return ApplyResult{Result: res, Revision: rev}, nil
+}
+
+// recheckRestart compares the files Asterisk reads only at start with
+// Asterisk's start time: a file that changed after Asterisk started is
+// not in effect. It needs Asterisk's start time, so it does nothing
+// before the first connect.
+func (s *Service) recheckRestart() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.st.info == nil || s.st.info.StartedAt.IsZero() || s.st.applied == nil {
+		return
+	}
+	started := s.st.info.StartedAt
+	var files []string
+	var since time.Time
+	for _, name := range s.st.applied.Names() {
+		if !astconf.NeedsRestart(name) {
+			continue
+		}
+		fi, err := os.Stat(filepath.Join(s.o.ConfigDir, name))
+		if err != nil || !fi.ModTime().After(started) {
+			continue
+		}
+		files = append(files, name)
+		if since.IsZero() || fi.ModTime().Before(since) {
+			since = fi.ModTime()
+		}
+	}
+	s.st.restartFiles = files
+	s.st.restartSince = since.UTC()
+	if len(files) == 0 {
+		s.st.restartSince = time.Time{}
+	}
+	if s.st.scheduled != "" && started.After(s.st.scheduledAt) {
+		s.st.scheduled, s.st.scheduledAt = "", time.Time{}
+	}
+}
+
+// onConnect runs after every connect: it learns Asterisk's start time,
+// reloads what changed while Asterisk could not be reached, checks
+// whether a restart is needed, and counts the registered devices.
+func (s *Service) onConnect(ctx context.Context) {
+	ictx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	info, err := s.o.Link.Info(ictx)
+	if err != nil {
+		logging.Logf("pbx", "WARN: Asterisk did not say when it started: %v", err)
+	} else {
+		s.mu.Lock()
+		s.st.info = &info
+		var pending []string
+		if info.StartedAt.After(s.st.pendingAt) {
+			// Asterisk started after the files were written and read
+			// them then.
+			s.st.pending = map[string]bool{}
+		} else {
+			pending = sortedKeys(s.st.pending)
+		}
+		s.mu.Unlock()
+		if len(pending) > 0 {
+			var failed []string
+			for _, m := range astconf.ReloadOrder(pending) {
+				if err := s.o.Link.ReloadModule(ictx, m); err != nil {
+					failed = append(failed, m)
+					logging.Logf("pbx", "WARN: reload %s after the reconnect: %v", m, err)
+				}
+			}
+			s.mu.Lock()
+			s.st.pending = map[string]bool{}
+			for _, m := range failed {
+				s.st.pending[m] = true
+			}
+			s.mu.Unlock()
+		}
+		s.recheckRestart()
+	}
+
+	online := map[string]bool{}
+	for _, r := range s.dir.resources() {
+		ep, err := s.o.Link.Endpoint(ictx, "PJSIP", r)
+		if err == nil && ep.State == asterisk.EndpointOnline {
+			online[r] = true
+		}
+	}
+	s.mu.Lock()
+	s.st.online = online
+	s.mu.Unlock()
+}
+
+// reloader reloads a module over ARI while the connection is up, else
+// through the control socket. When Asterisk does not run at all the
+// module is skipped: Asterisk reads the new files when it starts.
+type reloader struct {
+	s       *Service
+	failed  []string
+	skipped []string
+}
+
+func (r *reloader) ReloadModule(ctx context.Context, name string) error {
+	if r.s.Connected() {
+		err := r.s.o.Link.ReloadModule(ctx, name)
+		if err == nil {
+			return nil
+		}
+		if !errors.Is(err, asterisk.ErrUnavailable) {
+			r.failed = append(r.failed, name)
+			return err
+		}
+	}
+	if r.s.o.Control == nil {
+		r.skipped = append(r.skipped, name)
+		return nil
+	}
+	out, err := r.s.o.Control.Command(ctx, "module reload "+name)
+	if errors.Is(err, ErrNotRunning) {
+		r.skipped = append(r.skipped, name)
+		return nil
+	}
+	if err == nil && !reloaded(out) {
+		err = fmt.Errorf("module reload %s: %s", name, strings.TrimSpace(out))
+	}
+	if err != nil {
+		r.failed = append(r.failed, name)
+		return err
+	}
+	return nil
+}
+
+// reloaded reads the remote console's answer to "module reload": a module
+// says "reloaded successfully", Asterisk's own parts (logger, http, cdr)
+// print nothing or their new settings. What Asterisk prints when it
+// cannot reload names the failure.
+func reloaded(out string) bool {
+	lower := strings.ToLower(out)
+	for _, bad := range []string{"could not be found", "not found", "failed", "error", "unable", "not running", "declined"} {
+		if strings.Contains(lower, bad) {
+			return false
+		}
+	}
+	return true
+}
+
+// revision is the hash of a set of files: the first 16 hex digits of the
+// SHA-256 over each name and content. The same files give the same
+// revision.
+func revision(files astconf.Files) string {
+	h := sha256.New()
+	for _, name := range files.Names() {
+		fmt.Fprintf(h, "%s\x00%d\x00", name, len(files[name]))
+		h.Write(files[name])
+	}
+	return hex.EncodeToString(h.Sum(nil))[:16]
+}
+
+func sortedKeys(m map[string]bool) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// tap sits between the ARI connection and the engine: it hands every
+// event on and notes what the status needs (connection, registrations).
+type tap struct {
+	Link
+	out chan asterisk.Event
+	svc *Service
+}
+
+// Events is the stream the engine reads.
+func (t *tap) Events() <-chan asterisk.Event { return t.out }
+
+func (t *tap) run(ctx context.Context) {
+	in := t.Link.Events()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case ev, ok := <-in:
+			if !ok {
+				return
+			}
+			t.svc.observe(ev)
+			select {
+			case t.out <- ev:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}
+}
+
+func (s *Service) observe(ev asterisk.Event) {
+	switch e := ev.(type) {
+	case asterisk.ConnectionLost:
+		s.mu.Lock()
+		if s.st.connected || s.st.linkError == "" {
+			s.st.since = s.clock.Now().UTC()
+		}
+		s.st.connected = false
+		s.st.linkError = "the connection failed"
+		if e.Err != nil {
+			s.st.linkError = e.Err.Error()
+		}
+		s.st.online = map[string]bool{}
+		s.mu.Unlock()
+		s.o.Metrics.SetConnected(false)
+		logging.Logf("pbx", "WARN: no connection to Asterisk (%v); new calls take the failsafe dialplan until it is back", e.Err)
+	case asterisk.ConnectionRestored:
+		s.mu.Lock()
+		s.st.connected = true
+		s.st.since = s.clock.Now().UTC()
+		s.st.linkError = ""
+		again := s.st.everConnected
+		s.st.everConnected = true
+		if again {
+			s.st.reconnects++
+		}
+		s.mu.Unlock()
+		s.o.Metrics.SetConnected(true)
+		if again {
+			s.o.Metrics.Reconnected()
+		}
+		logging.Logf("pbx", "Connected to Asterisk")
+		select {
+		case s.linkUp <- struct{}{}:
+		default:
+		}
+	case asterisk.EndpointStateChange:
+		if e.Endpoint.Tech != "PJSIP" || !strings.HasPrefix(e.Endpoint.Resource, engine.EndpointPrefix) {
+			return
+		}
+		s.mu.Lock()
+		if e.Endpoint.State == asterisk.EndpointOnline {
+			s.st.online[e.Endpoint.Resource] = true
+		} else {
+			delete(s.st.online, e.Endpoint.Resource)
+		}
+		s.mu.Unlock()
+	}
+}
