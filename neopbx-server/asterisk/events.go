@@ -180,9 +180,9 @@ type DeviceStateChanged struct {
 // this connection gets no more events.
 type ApplicationReplaced struct{ At }
 
-// ConnectionLost says the connection to Asterisk broke. Events that
-// happen until ConnectionRestored are lost; operations return
-// ErrUnavailable.
+// ConnectionLost says the connection to Asterisk broke, or could not be
+// made at the start. Events that happen until ConnectionRestored are
+// lost, and operations may fail with ErrUnavailable.
 type ConnectionLost struct {
 	At
 	Err error

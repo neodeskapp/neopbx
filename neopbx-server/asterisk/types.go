@@ -312,7 +312,6 @@ type ExternalMediaRequest struct {
 	Encapsulation string
 	// Transport is udp (the default) or tcp.
 	Transport string
-	AppArgs   []string
 }
 
 // DeviceState is the state of a device for BLF.

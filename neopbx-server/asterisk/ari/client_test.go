@@ -1,0 +1,492 @@
+package ari
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/coder/websocket"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+)
+
+// ariServer speaks ARI's wire format: the event WebSocket and REST
+// answers set per request.
+type ariServer struct {
+	t   *testing.T
+	srv *httptest.Server
+
+	mu         sync.Mutex
+	requests   []recorded
+	answers    map[string]answer
+	rejectWS   int
+	wsAttempts int
+	conns      chan *websocket.Conn
+}
+
+type recorded struct {
+	Method string
+	Path   string
+	Query  map[string][]string
+	Body   string
+	Auth   string
+}
+
+type answer struct {
+	status int
+	body   string
+}
+
+func newARIServer(t *testing.T) *ariServer {
+	s := &ariServer{t: t, answers: map[string]answer{}, conns: make(chan *websocket.Conn, 8)}
+	s.srv = httptest.NewServer(http.HandlerFunc(s.serve))
+	t.Cleanup(s.srv.Close)
+	return s
+}
+
+func (s *ariServer) serve(w http.ResponseWriter, r *http.Request) {
+	user, pass, _ := r.BasicAuth()
+	if user != "neopbx" || pass != "example-secret" {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	if r.URL.Path == "/ari/events" {
+		s.mu.Lock()
+		s.wsAttempts++
+		reject := s.rejectWS > 0
+		if reject {
+			s.rejectWS--
+		}
+		s.mu.Unlock()
+		if reject || r.URL.Query().Get("app") != "neopbx" {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		conn, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		ctx := conn.CloseRead(context.Background())
+		s.conns <- conn
+		<-ctx.Done()
+		return
+	}
+	body, _ := io.ReadAll(r.Body)
+	path := strings.TrimPrefix(r.URL.EscapedPath(), "/ari")
+	s.mu.Lock()
+	s.requests = append(s.requests, recorded{Method: r.Method, Path: path, Query: r.URL.Query(), Body: string(body), Auth: r.Header.Get("Authorization")})
+	a, ok := s.answers[r.Method+" "+path]
+	s.mu.Unlock()
+	if !ok {
+		a = answer{status: http.StatusNoContent}
+	}
+	if a.body != "" {
+		w.Header().Set("Content-Type", "application/json")
+	}
+	w.WriteHeader(a.status)
+	io.WriteString(w, a.body)
+}
+
+func (s *ariServer) answer(method, path string, status int, body string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.answers[method+" "+path] = answer{status, body}
+}
+
+func (s *ariServer) recorded() []recorded {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]recorded(nil), s.requests...)
+}
+
+func (s *ariServer) client(t *testing.T) *Client {
+	c, err := New(Config{
+		URL:          s.srv.URL + "/ari",
+		Username:     "neopbx",
+		Password:     "example-secret",
+		Logger:       slog.New(slog.NewTextHandler(io.Discard, nil)),
+		MinBackoff:   5 * time.Millisecond,
+		MaxBackoff:   20 * time.Millisecond,
+		PingInterval: time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+// run starts the client and stops it when the test ends.
+func run(t *testing.T, c *Client) {
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- c.Run(ctx) }()
+	t.Cleanup(func() {
+		cancel()
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Errorf("Run returned %v", err)
+			}
+		case <-time.After(5 * time.Second):
+			t.Error("Run did not return")
+		}
+	})
+}
+
+func next(t *testing.T, c *Client) asterisk.Event {
+	t.Helper()
+	select {
+	case ev := <-c.Events():
+		return ev
+	case <-time.After(5 * time.Second):
+		t.Fatal("no event")
+		return nil
+	}
+}
+
+func accept(t *testing.T, s *ariServer) *websocket.Conn {
+	t.Helper()
+	select {
+	case c := <-s.conns:
+		return c
+	case <-time.After(5 * time.Second):
+		t.Fatal("client did not connect")
+		return nil
+	}
+}
+
+func sample(t *testing.T, name string) []byte {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("testdata", "events", name+".json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func at(s string) asterisk.At {
+	t, err := time.Parse(time.RFC3339Nano, s)
+	if err != nil {
+		panic(err)
+	}
+	return asterisk.At{At: t}
+}
+
+var (
+	sampleCaller = asterisk.Channel{
+		ID: "1764928800.12", Name: "PJSIP/dev-a1-00000007", State: asterisk.StateRing,
+		Caller:    asterisk.Party{Name: "Alice Example", Number: "201"},
+		Dialplan:  asterisk.DialplanLocation{Context: "neopbx-devices", Extension: "202", Priority: 2},
+		Language:  "en",
+		CreatedAt: time.Date(2026, 12, 5, 10, 0, 0, 100e6, time.UTC),
+	}
+	sampleLeg = asterisk.Channel{
+		ID: "c1-1", Name: "PJSIP/dev-b1-00000008", State: asterisk.StateRinging,
+		Caller:    asterisk.Party{Name: "Alice Example", Number: "201"},
+		Connected: asterisk.Party{Name: "Alice Example", Number: "201"},
+		Dialplan:  asterisk.DialplanLocation{Context: "default", Extension: "s", Priority: 1},
+		Language:  "en",
+		CreatedAt: time.Date(2026, 12, 5, 10, 0, 0, 200e6, time.UTC),
+	}
+	sampleBridge = asterisk.Bridge{ID: "c1", Type: asterisk.BridgeMixing, Name: "call c1", Channels: []asterisk.ChannelID{"1764928800.12"}}
+	sampleEP     = asterisk.Endpoint{Tech: "PJSIP", Resource: "dev-b1", State: asterisk.EndpointOnline}
+)
+
+func TestEventsAreDecodedFromTheWireFormat(t *testing.T) {
+	cases := []struct {
+		name string
+		want asterisk.Event
+	}{
+		{"StasisStart", asterisk.StasisStart{At: at("2026-12-05T10:00:00.123Z"), Channel: sampleCaller, Args: []string{"device"}}},
+		{"StasisEnd", asterisk.StasisEnd{At: at("2026-12-05T10:01:00Z"), Channel: sampleCaller}},
+		{"ChannelStateChange", asterisk.ChannelStateChange{At: at("2026-12-05T10:00:00.4Z"), Channel: sampleLeg}},
+		{"ChannelHangupRequest", asterisk.ChannelHangupRequest{At: at("2026-12-05T10:01:00Z"), Channel: sampleCaller, Cause: 16, Soft: true}},
+		{"ChannelDestroyed", asterisk.ChannelDestroyed{At: at("2026-12-05T10:01:00.01Z"), Channel: sampleLeg, Cause: asterisk.CauseBusy, CauseText: "User busy"}},
+		{"ChannelDtmfReceived", asterisk.ChannelDTMF{At: at("2026-12-05T10:00:10Z"), Channel: sampleCaller, Digit: "#", Duration: 120 * time.Millisecond}},
+		{"ChannelHold", asterisk.ChannelHold{At: at("2026-12-05T10:00:20Z"), Channel: sampleCaller, MusicClass: "default"}},
+		{"ChannelUnhold", asterisk.ChannelUnhold{At: at("2026-12-05T10:00:25Z"), Channel: sampleCaller}},
+		{"ChannelVarset", asterisk.ChannelVarset{At: at("2026-12-05T10:00:01Z"), Channel: &sampleCaller, Variable: "NEOPBX_CALL", Value: "c1"}},
+		{"PlaybackStarted", asterisk.PlaybackStarted{At: at("2026-12-05T10:00:05Z"), Playback: asterisk.Playback{ID: "c1-p2", MediaURI: "sound:vm-nobodyavail", Target: "channel:1764928800.12", State: asterisk.PlaybackPlaying}}},
+		{"PlaybackFinished", asterisk.PlaybackFinished{At: at("2026-12-05T10:00:07Z"), Playback: asterisk.Playback{ID: "c1-p2", MediaURI: "sound:vm-nobodyavail", Target: "channel:1764928800.12", State: asterisk.PlaybackDone}}},
+		{"RecordingStarted", asterisk.RecordingStarted{At: at("2026-12-05T10:00:05Z"), Recording: asterisk.Recording{Name: "greeting-alice", Format: "wav", Target: "channel:1764928800.12", State: asterisk.RecordingStateRecording}}},
+		{"RecordingFinished", asterisk.RecordingFinished{At: at("2026-12-05T10:00:12Z"), Recording: asterisk.Recording{Name: "greeting-alice", Format: "wav", Target: "channel:1764928800.12", State: asterisk.RecordingStateDone, Duration: 7 * time.Second}}},
+		{"RecordingFailed", asterisk.RecordingFailed{At: at("2026-12-05T10:00:12Z"), Recording: asterisk.Recording{Name: "greeting-alice", Format: "wav", Target: "channel:1764928800.12", State: asterisk.RecordingStateFailed, Cause: "disk full"}}},
+		{"ChannelEnteredBridge", asterisk.ChannelEnteredBridge{At: at("2026-12-05T10:00:03.01Z"), Bridge: sampleBridge, Channel: sampleCaller}},
+		{"ChannelLeftBridge", asterisk.ChannelLeftBridge{At: at("2026-12-05T10:01:00.005Z"), Bridge: sampleBridge, Channel: sampleCaller}},
+		{"BridgeDestroyed", asterisk.BridgeDestroyed{At: at("2026-12-05T10:01:00.02Z"), Bridge: sampleBridge}},
+		{"EndpointStateChange", asterisk.EndpointStateChange{At: at("2026-12-05T09:59:00Z"), Endpoint: sampleEP}},
+		{"ContactStatusChange", asterisk.ContactStatusChange{At: at("2026-12-05T09:59:00Z"), Endpoint: sampleEP, Contact: asterisk.Contact{URI: "sip:dev-b1@203.0.113.20:5060", AOR: "dev-b1", Status: asterisk.ContactReachable, RoundTrip: 1520 * time.Microsecond}}},
+		{"Dial", asterisk.Dial{At: at("2026-12-05T10:00:03Z"), Caller: &sampleCaller, Peer: sampleLeg, Status: asterisk.DialAnswer, DialString: "dev-b1"}},
+		{"DeviceStateChanged", asterisk.DeviceStateChanged{At: at("2026-12-05T10:00:03Z"), Name: "user-bob", State: asterisk.DeviceInUse}},
+		{"ApplicationReplaced", asterisk.ApplicationReplaced{At: at("2026-12-05T10:02:00Z")}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := decodeEvent(sample(t, tc.name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("decoded\n %#v\nwant\n %#v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestUnusedEventTypesAreSkipped(t *testing.T) {
+	ev, err := decodeEvent(sample(t, "BridgeCreated"))
+	if err != nil || ev != nil {
+		t.Fatalf("BridgeCreated gives %v, %v; want nothing", ev, err)
+	}
+	if _, err := decodeEvent([]byte("{not json")); err == nil {
+		t.Fatal("broken JSON gives no error")
+	}
+}
+
+func TestRunConnectsSubscribesAndDeliversEvents(t *testing.T) {
+	s := newARIServer(t)
+	c := s.client(t)
+	run(t, c)
+	conn := accept(t, s)
+	if _, ok := next(t, c).(asterisk.ConnectionRestored); !ok {
+		t.Fatal("first event is not ConnectionRestored")
+	}
+	reqs := s.recorded()
+	if len(reqs) != 1 || reqs[0].Method != "POST" || reqs[0].Path != "/applications/neopbx/subscription" || reqs[0].Query["eventSource"][0] != "endpoint:PJSIP" {
+		t.Fatalf("subscription requests %+v", reqs)
+	}
+	for _, name := range []string{"StasisStart", "BridgeCreated", "Dial"} {
+		if err := conn.Write(t.Context(), websocket.MessageText, sample(t, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if ev, ok := next(t, c).(asterisk.StasisStart); !ok || ev.Channel.ID != "1764928800.12" {
+		t.Fatalf("got %#v, want the StasisStart", ev)
+	}
+	if ev, ok := next(t, c).(asterisk.Dial); !ok || ev.Status != asterisk.DialAnswer {
+		t.Fatalf("got %#v, want the Dial (BridgeCreated is skipped)", ev)
+	}
+}
+
+func TestRunReconnectsAndResubscribesAfterTheConnectionDrops(t *testing.T) {
+	s := newARIServer(t)
+	c := s.client(t)
+	run(t, c)
+	conn := accept(t, s)
+	next(t, c) // ConnectionRestored
+	conn.Close(websocket.StatusGoingAway, "restart")
+	if ev, ok := next(t, c).(asterisk.ConnectionLost); !ok || ev.Err == nil {
+		t.Fatalf("got %#v, want ConnectionLost with an error", ev)
+	}
+	conn2 := accept(t, s)
+	if _, ok := next(t, c).(asterisk.ConnectionRestored); !ok {
+		t.Fatal("no ConnectionRestored after the reconnect")
+	}
+	subs := 0
+	for _, r := range s.recorded() {
+		if r.Path == "/applications/neopbx/subscription" {
+			subs++
+		}
+	}
+	if subs != 2 {
+		t.Errorf("%d subscriptions, want one per connect", subs)
+	}
+	conn2.Write(t.Context(), websocket.MessageText, sample(t, "StasisEnd"))
+	if _, ok := next(t, c).(asterisk.StasisEnd); !ok {
+		t.Fatal("events do not flow after the reconnect")
+	}
+}
+
+func TestRunReportsAnAsteriskThatIsDownAtStartOnce(t *testing.T) {
+	s := newARIServer(t)
+	s.rejectWS = 4
+	c := s.client(t)
+	run(t, c)
+	if _, ok := next(t, c).(asterisk.ConnectionLost); !ok {
+		t.Fatal("first event is not ConnectionLost")
+	}
+	accept(t, s)
+	if ev := next(t, c); ev.Kind() != "ConnectionRestored" {
+		t.Fatalf("got %s, want ConnectionRestored and no second ConnectionLost", ev.Kind())
+	}
+	s.mu.Lock()
+	attempts := s.wsAttempts
+	s.mu.Unlock()
+	if attempts != 5 {
+		t.Errorf("%d connection attempts, want 5", attempts)
+	}
+}
+
+func TestOriginateCreatesThenDials(t *testing.T) {
+	s := newARIServer(t)
+	c := s.client(t)
+	created := `{"id":"c1-1","name":"PJSIP/dev-b1-00000008","state":"Down","caller":{"name":"","number":""},"connected":{"name":"","number":""},"accountcode":"","dialplan":{"context":"default","exten":"s","priority":1},"creationtime":"2026-12-05T10:00:00.200+0000","language":"en"}`
+	s.answer("POST", "/channels/create", 200, created)
+	ch, err := c.Originate(t.Context(), asterisk.OriginateRequest{
+		ID: "c1-1", Endpoint: "PJSIP/dev-b1", Caller: "1764928800.12",
+		CallerID: asterisk.Party{Name: "Alice Example", Number: "201"},
+		Timeout:  35 * time.Second, AppArgs: []string{"leg", "c1"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ch.ID != "c1-1" || ch.State != asterisk.StateDown || ch.Endpoint() != "PJSIP/dev-b1" {
+		t.Errorf("channel %+v", ch)
+	}
+	reqs := s.recorded()
+	if len(reqs) != 2 {
+		t.Fatalf("requests %+v", reqs)
+	}
+	create, dial := reqs[0], reqs[1]
+	wantQ := map[string][]string{"endpoint": {"PJSIP/dev-b1"}, "app": {"neopbx"}, "channelId": {"c1-1"}, "appArgs": {"leg,c1"}}
+	if create.Method != "POST" || create.Path != "/channels/create" || !reflect.DeepEqual(create.Query, wantQ) {
+		t.Errorf("create %+v", create)
+	}
+	var body struct{ Variables map[string]string }
+	json.Unmarshal([]byte(create.Body), &body)
+	if body.Variables["CALLERID(num)"] != "201" || body.Variables["CALLERID(name)"] != "Alice Example" {
+		t.Errorf("create body %s", create.Body)
+	}
+	if dial.Path != "/channels/c1-1/dial" || dial.Query["caller"][0] != "1764928800.12" || dial.Query["timeout"][0] != "35" {
+		t.Errorf("dial %+v", dial)
+	}
+	if !strings.HasPrefix(create.Auth, "Basic ") {
+		t.Errorf("no basic auth: %q", create.Auth)
+	}
+}
+
+func TestOriginateHangsUpWhenTheDialFails(t *testing.T) {
+	s := newARIServer(t)
+	c := s.client(t)
+	s.answer("POST", "/channels/create", 200, `{"id":"c1-1","name":"PJSIP/dev-b1-00000008","state":"Down"}`)
+	s.answer("POST", "/channels/c1-1/dial", 409, `{"message":"Channel cannot be dialed"}`)
+	_, err := c.Originate(t.Context(), asterisk.OriginateRequest{ID: "c1-1", Endpoint: "PJSIP/dev-b1"})
+	if !errors.Is(err, asterisk.ErrConflict) {
+		t.Fatalf("error %v, want conflict", err)
+	}
+	reqs := s.recorded()
+	last := reqs[len(reqs)-1]
+	if last.Method != "DELETE" || last.Path != "/channels/c1-1" {
+		t.Errorf("last request %+v, want the hangup", last)
+	}
+}
+
+func TestErrorsAreTyped(t *testing.T) {
+	s := newARIServer(t)
+	c := s.client(t)
+	ctx := t.Context()
+	s.answer("POST", "/channels/gone/answer", 404, `{"message":"Channel not found"}`)
+	s.answer("POST", "/channels/out/answer", 409, `{"message":"Channel not in Stasis application"}`)
+	s.answer("POST", "/channels/up/ring", 412, `{"message":"Channel in invalid state"}`)
+	s.answer("POST", "/bridges/b1", 409, `{"message":"Bridge with the same bridgeId already exists"}`)
+	s.answer("POST", "/bridges/b1/addChannel", 422, `{"message":"Channel not in Stasis application"}`)
+	s.answer("POST", "/bridges/b2/addChannel", 400, `{"message":"Channel not found"}`)
+	s.answer("POST", "/bridges/b1/removeChannel", 422, `{"message":"Channel not in this bridge"}`)
+	s.answer("POST", "/channels/x/redirect", 501, `{"message":"not implemented"}`)
+	cases := []struct {
+		name string
+		err  error
+		want error
+	}{
+		{"not found", c.Answer(ctx, "gone"), asterisk.ErrNotFound},
+		{"not in app", c.Answer(ctx, "out"), asterisk.ErrNotInApplication},
+		{"invalid state", c.Ring(ctx, "up"), asterisk.ErrInvalidState},
+		{"conflict", func() error { _, err := c.CreateBridge(ctx, asterisk.BridgeRequest{ID: "b1"}); return err }(), asterisk.ErrConflict},
+		{"add: not in app", c.AddToBridge(ctx, "b1", "x", asterisk.BridgeOptions{}), asterisk.ErrNotInApplication},
+		{"add: no channel", c.AddToBridge(ctx, "b2", "x", asterisk.BridgeOptions{}), asterisk.ErrNotFound},
+		{"remove: not in bridge", c.RemoveFromBridge(ctx, "b1", "x"), asterisk.ErrInvalidState},
+		{"not implemented", c.Redirect(ctx, "x", "PJSIP/dev-a1"), asterisk.ErrNotImplemented},
+	}
+	for _, tc := range cases {
+		if !errors.Is(tc.err, tc.want) {
+			t.Errorf("%s: %v, want %v", tc.name, tc.err, tc.want)
+		}
+	}
+	var aerr *asterisk.Error
+	if errors.As(cases[0].err, &aerr); aerr == nil || aerr.Status != 404 || aerr.Message != "Channel not found" {
+		t.Errorf("error details %+v", aerr)
+	}
+}
+
+func TestUnreachableAsteriskIsUnavailable(t *testing.T) {
+	s := newARIServer(t)
+	c := s.client(t)
+	s.srv.Close()
+	if err := c.Answer(t.Context(), "x"); !errors.Is(err, asterisk.ErrUnavailable) {
+		t.Fatalf("error %v, want unavailable", err)
+	}
+}
+
+func TestRequestsUseARIsPathsAndParameters(t *testing.T) {
+	s := newARIServer(t)
+	c := s.client(t)
+	ctx := t.Context()
+	s.answer("GET", "/channels/c1/variable", 200, `{"value":"42"}`)
+	s.answer("GET", "/endpoints/PJSIP/dev-b1", 200, `{"technology":"PJSIP","resource":"dev-b1","state":"offline","channel_ids":[]}`)
+	s.answer("GET", "/applications/neopbx", 200, `{"name":"neopbx","channel_ids":["1764928800.12"],"bridge_ids":["c1"],"endpoint_ids":[],"device_names":[]}`)
+	s.answer("POST", "/bridges/c1", 200, `{"id":"c1","bridge_type":"mixing","name":"call c1","channels":[]}`)
+
+	c.Hangup(ctx, "c1", asterisk.CauseAnsweredElsewhere)
+	c.Mute(ctx, "c1", asterisk.DirectionIn)
+	c.SendDTMF(ctx, "c1", asterisk.DTMF{Digits: "12#", Duration: 80 * time.Millisecond})
+	v, _ := c.Variable(ctx, "c1", "CALLERID(num)")
+	c.Continue(ctx, "c1", asterisk.DialplanTarget{Context: "neopbx-failsafe", Extension: "112", Priority: 1})
+	c.CreateBridge(ctx, asterisk.BridgeRequest{ID: "c1", Type: asterisk.BridgeMixing, Name: "call c1", DTMFEvents: true})
+	c.AddToBridge(ctx, "c1", "c1-1", asterisk.BridgeOptions{Role: "participant", Mute: true})
+	c.Play(ctx, asterisk.PlayRequest{ID: "c1-p2", Bridge: "c1", Media: []string{"sound:a", "tone:ring"}, Language: "de"})
+	c.Record(ctx, asterisk.RecordRequest{Name: "rec/c1", Channel: "c1", Format: "wav", MaxDuration: 90 * time.Second, IfExists: "overwrite", Beep: true})
+	c.StopRecording(ctx, "rec/c1")
+	c.Snoop(ctx, asterisk.SnoopRequest{ID: "s1", Channel: "c1", Spy: asterisk.DirectionBoth, AppArgs: []string{"listen", "c1"}})
+	c.SetDeviceState(ctx, "user-bob", asterisk.DeviceInUse)
+	c.SetMailbox(ctx, "bob", asterisk.MailboxState{New: 2, Old: 5})
+	ep, _ := c.Endpoint(ctx, "PJSIP", "dev-b1")
+	c.ReloadModule(ctx, "res_pjsip.so")
+	app, _ := c.Application(ctx)
+
+	if v != "42" || ep.State != asterisk.EndpointOffline || len(app.Channels) != 1 || app.Bridges[0] != "c1" {
+		t.Errorf("answers: variable %q, endpoint %+v, application %+v", v, ep, app)
+	}
+	var got []string
+	for _, r := range s.recorded() {
+		line := r.Method + " " + r.Path
+		if len(r.Query) > 0 {
+			line += "?" + encode(r.Query)
+		}
+		got = append(got, line)
+	}
+	want := []string{
+		"DELETE /channels/c1?reason_code=26",
+		"POST /channels/c1/mute?direction=in",
+		"POST /channels/c1/dtmf?dtmf=12%23&duration=80",
+		"GET /channels/c1/variable?variable=CALLERID%28num%29",
+		"POST /channels/c1/continue?context=neopbx-failsafe&extension=112&priority=1",
+		"POST /bridges/c1?name=call+c1&type=mixing%2Cdtmf_events",
+		"POST /bridges/c1/addChannel?channel=c1-1&mute=true&role=participant",
+		"POST /bridges/c1/play/c1-p2?lang=de&media=sound%3Aa%2Ctone%3Aring",
+		"POST /channels/c1/record?beep=true&format=wav&ifExists=overwrite&maxDurationSeconds=90&name=rec%2Fc1",
+		"POST /recordings/live/rec%2Fc1/stop",
+		"POST /channels/c1/snoop/s1?app=neopbx&appArgs=listen%2Cc1&spy=both&whisper=none",
+		"PUT /deviceStates/Stasis:user-bob?deviceState=INUSE",
+		"PUT /mailboxes/bob?newMessages=2&oldMessages=5",
+		"GET /endpoints/PJSIP/dev-b1",
+		"PUT /asterisk/modules/res_pjsip.so",
+		"GET /applications/neopbx",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("requests\n got  %q\n want %q", got, want)
+	}
+}
+
+func encode(q map[string][]string) string { return url.Values(q).Encode() }
