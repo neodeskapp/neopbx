@@ -1,0 +1,138 @@
+{
+  "format": 1,
+  "id": "fonial-trunking",
+  "country": "DE",
+  "provider": "fonial",
+  "product": "SIP-Trunking",
+  "sources": [
+    {
+      "url": "https://www.fonial.de/hilfe/trunking/konfiguration-der-telefonanlagen/asterisk/",
+      "read_date": "2026-12-05"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.plusnet.de",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "auth_username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        },
+        "contact_user": {
+          "input": "login"
+        }
+      },
+      "outbound_proxy": {
+        "host": "proxy01.sip.plusnet.de"
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "national"
+          ],
+          "purpose": "display"
+        }
+      ],
+      "keep_alive": {
+        "method": "options"
+      },
+      "nat": {
+        "force_rport": true,
+        "symmetric_rtp": true
+      },
+      "quirks": [
+        "Do not set a fixed From user. The call’s national number supplies the From user.",
+        "The inbound dialplan example matches the registered login. It does not show the header carrying the dialled number."
+      ],
+      "media": {
+        "codecs": [
+          "ulaw",
+          "alaw"
+        ],
+        "codec_order": "listed",
+        "dtmf": "rfc4733"
+      },
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.fonial.de/hilfe/trunking/konfiguration-der-telefonanlagen/asterisk/"
+        ],
+        "/caller_id": [
+          "https://www.fonial.de/hilfe/trunking/konfiguration-der-telefonanlagen/asterisk/"
+        ],
+        "/keep_alive": [
+          "https://www.fonial.de/hilfe/trunking/konfiguration-der-telefonanlagen/asterisk/"
+        ],
+        "/media": [
+          "https://www.fonial.de/hilfe/trunking/konfiguration-der-telefonanlagen/asterisk/"
+        ],
+        "/mode": [
+          "https://www.fonial.de/hilfe/trunking/konfiguration-der-telefonanlagen/asterisk/"
+        ],
+        "/nat": [
+          "https://www.fonial.de/hilfe/trunking/konfiguration-der-telefonanlagen/asterisk/"
+        ],
+        "/outbound_proxy": [
+          "https://www.fonial.de/hilfe/trunking/konfiguration-der-telefonanlagen/asterisk/"
+        ],
+        "/quirks": [
+          "https://www.fonial.de/hilfe/trunking/konfiguration-der-telefonanlagen/asterisk/"
+        ],
+        "/registrar": [
+          "https://www.fonial.de/hilfe/trunking/konfiguration-der-telefonanlagen/asterisk/"
+        ],
+        "/transports": [
+          "https://www.fonial.de/hilfe/trunking/konfiguration-der-telefonanlagen/asterisk/"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/limits",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/outbound_proxy/dns",
+        "/recommended_transport",
+        "/registration",
+        "/session_timers",
+        "/transports/0/port",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

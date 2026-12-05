@@ -1,0 +1,419 @@
+{
+  "format": 1,
+  "id": "vodafone-ip-anlagen-anschluss",
+  "country": "DE",
+  "provider": "Vodafone",
+  "product": "IP Anlagen-Anschluss",
+  "sources": [
+    {
+      "url": "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf",
+      "read_date": "2026-12-05"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tls",
+          "port": 5061,
+          "scheme": "sip",
+          "srtp": {
+            "mode": "optional",
+            "keying": "sdes"
+          }
+        }
+      ],
+      "recommended_transport": "tcp",
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "auth_username": {
+          "input": "login"
+        },
+        "contact_user": {
+          "input": "login"
+        },
+        "client_domain": {
+          "input": "service_host"
+        }
+      },
+      "outbound_proxy": {
+        "input": "proxy"
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "display"
+        },
+        {
+          "header": "pai",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network",
+          "use": "accepted"
+        },
+        {
+          "header": "ppi",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network",
+          "use": "accepted"
+        }
+      ],
+      "clir": {
+        "privacy": "id",
+        "anonymous_from": true
+      },
+      "inbound": [
+        {
+          "source": "header",
+          "header": "P-Called-Party-ID",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "subscriber",
+        "national",
+        "international_00",
+        "e164"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "location_required": true,
+        "notes": "Arrange site numbers and their addresses with Vodafone. The From header must carry the callback number of the calling extension."
+      },
+      "registration": {
+        "min_seconds": 900,
+        "expiry_seconds": 900
+      },
+      "session_timers": {
+        "min_seconds": 1800
+      },
+      "limits": {
+        "multiple_registrations": true,
+        "notes": "The connection profile controls whether blocks or individual numbers can register separately. The contract sets the number of channels."
+      },
+      "quirks": [
+        "Enter the registrar and the outbound SBC Vodafone assigns for the connection.",
+        "Use either PAI or PPI in an outgoing INVITE.",
+        "The registered Contact user can appear in the Request-URI. Read the DID from P-Called-Party-ID."
+      ],
+      "media": {
+        "codecs": [
+          "g722",
+          "amrwb",
+          "amr",
+          "alaw",
+          "ulaw"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_registrar",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.registration_id",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "proxy",
+          "label_key": "providers.fields.account_proxy",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "nat": {
+        "notes": [
+          "For TCP or TLS use connection reuse. For UDP the PBX can maintain the NAT mapping with OPTIONS, registration, or empty packets."
+        ]
+      },
+      "citations": {
+        "/auth": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/caller_id": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/clir": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/dial_formats": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/emergency": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/inbound": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/limits": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/media": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/mode": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/nat": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/outbound_proxy": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/quirks": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/recommended_transport": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/registrar": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/registration": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/session_timers": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/transports": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ]
+      },
+      "unknown": [
+        "/keep_alive",
+        "/media/opus",
+        "/outbound_proxy/dns",
+        "/registrar/dns"
+      ]
+    },
+    {
+      "id": "fixed-ip",
+      "mode": "address",
+      "transports": [
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tls",
+          "port": 5061,
+          "scheme": "sip",
+          "srtp": {
+            "mode": "optional",
+            "keying": "sdes"
+          }
+        }
+      ],
+      "recommended_transport": "tcp",
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "display"
+        },
+        {
+          "header": "pai",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network",
+          "use": "accepted"
+        },
+        {
+          "header": "ppi",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network",
+          "use": "accepted"
+        }
+      ],
+      "clir": {
+        "privacy": "id",
+        "anonymous_from": true
+      },
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "subscriber",
+        "national",
+        "international_00",
+        "e164"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "location_required": true,
+        "notes": "Arrange site numbers and their addresses with Vodafone. The From header must carry the callback number of the calling extension."
+      },
+      "session_timers": {
+        "min_seconds": 1800
+      },
+      "limits": {
+        "notes": "The contract sets simultaneous channels and the maximum call attempt rate."
+      },
+      "quirks": [
+        "Vodafone assigns the SBCs and SIP domains. Configure each assigned SBC as a peer for a redundant connection.",
+        "Use either PAI or PPI in an outgoing INVITE."
+      ],
+      "media": {
+        "codecs": [
+          "g722",
+          "amrwb",
+          "amr",
+          "alaw",
+          "ulaw"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_peer",
+          "required": true
+        },
+        {
+          "id": "domain",
+          "label_key": "providers.fields.account_sip_domain",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "nat": {
+        "notes": [
+          "For TCP or TLS use connection reuse. For UDP the PBX can maintain the NAT mapping with OPTIONS, registration, or empty packets."
+        ]
+      },
+      "peer": {
+        "input": "host"
+      },
+      "auth": {
+        "from_domain": {
+          "input": "domain"
+        }
+      },
+      "citations": {
+        "/auth": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/caller_id": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/clir": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/dial_formats": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/emergency": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/inbound": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/limits": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/media": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/mode": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/nat": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/peer": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/quirks": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/recommended_transport": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/session_timers": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ],
+        "/transports": [
+          "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf"
+        ]
+      },
+      "unknown": [
+        "/keep_alive",
+        "/media/opus",
+        "/peer/dns"
+      ]
+    }
+  ]
+}

@@ -115,6 +115,15 @@ func TestApplyFirstWriteAddsEverything(t *testing.T) {
 	if !res.RestartNeeded || !reflect.DeepEqual(res.RestartFiles, wantRestart) {
 		t.Errorf("restart: %v %v", res.RestartNeeded, res.RestartFiles)
 	}
+	var restartOnly []string
+	for _, name := range append(files.Names(), "custom/pjsip_x.conf", "other.conf") {
+		if NeedsRestart(name) {
+			restartOnly = append(restartOnly, name)
+		}
+	}
+	if !reflect.DeepEqual(restartOnly, wantRestart) {
+		t.Errorf("NeedsRestart says %v, Apply %v", restartOnly, wantRestart)
+	}
 	if !res.CustomCreated {
 		t.Error("custom/ not reported as created")
 	}
@@ -440,5 +449,13 @@ func TestApplyWithoutReloaderOnlyWrites(t *testing.T) {
 	}
 	if !reflect.DeepEqual(res.Reloaded, reloadOrder) {
 		t.Errorf("Reloaded should list what a running Asterisk would reload: %v", res.Reloaded)
+	}
+}
+
+func TestReloadOrderFollowsApply(t *testing.T) {
+	got := ReloadOrder([]string{"pbx_config.so", "zz_other.so", "res_ari.so", "logger", "res_pjsip.so", "res_ari.so", "aa_other.so"})
+	want := []string{"logger", "res_ari.so", "res_pjsip.so", "pbx_config.so", "aa_other.so", "zz_other.so"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("%v, want %v", got, want)
 	}
 }

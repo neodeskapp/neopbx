@@ -13,6 +13,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 )
 
 // Deps is what a route group gets in Register: the route table, the
@@ -35,6 +36,10 @@ type Deps struct {
 	Housekeeping *housekeeping.Service
 	// Metrics is nil when NEOPBX_METRICS is off.
 	Metrics *metrics.Collector
+
+	// PBX is the link to Asterisk, nil when NEOPBX_ASTERISK is off. Its
+	// methods answer as "off" on nil.
+	PBX *pbx.Service
 
 	// Version, Commit and BuildDate describe the running build.
 	Version, Commit, BuildDate string

@@ -1,0 +1,191 @@
+{
+  "format": 1,
+  "id": "mnet-sip-trunk-basic",
+  "country": "DE",
+  "provider": "M-net",
+  "product": "SIP-Trunk Basic",
+  "sources": [
+    {
+      "url": "https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf",
+      "read_date": "2026-12-05"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "business.mnet-voip.de",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tls",
+          "port": 5061,
+          "srtp": {
+            "mode": "required",
+            "keying": "sdes"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "auth_username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        },
+        "client_domain": {
+          "input": "service_host"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "display"
+        },
+        {
+          "header": "pai",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network",
+          "use": "required"
+        }
+      ],
+      "clir": {
+        "privacy": "id",
+        "anonymous_from": false,
+        "notes": "The From URI must retain the assigned extension number in E.164 format."
+      },
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164"
+        },
+        {
+          "source": "to",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "international_00",
+        "e164",
+        "national",
+        "subscriber"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "location_required": true,
+        "notes": "Dial the short code. M-net uses the address assigned to the outgoing caller number to choose the emergency centre."
+      },
+      "nat": {
+        "symmetric_rtp": true,
+        "notes": [
+          "M-net reduces the registration interval to 30 seconds if it detects NAT."
+        ]
+      },
+      "quirks": [
+        "The PBX must support user=phone. M-net ignores PPI for outgoing caller identity.",
+        "M-net publishes separate outbound proxies for several accounts on a PBX. The correct proxy depends on Contact handling."
+      ],
+      "media": {
+        "codecs": [
+          "alaw",
+          "g722"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf"
+        ],
+        "/caller_id": [
+          "https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf"
+        ],
+        "/clir": [
+          "https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf"
+        ],
+        "/dial_formats": [
+          "https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf"
+        ],
+        "/emergency": [
+          "https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf"
+        ],
+        "/inbound": [
+          "https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf"
+        ],
+        "/media": [
+          "https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf"
+        ],
+        "/mode": [
+          "https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf"
+        ],
+        "/nat": [
+          "https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf"
+        ],
+        "/quirks": [
+          "https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf"
+        ],
+        "/registrar": [
+          "https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf"
+        ],
+        "/transports": [
+          "https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf"
+        ]
+      },
+      "unknown": [
+        "/keep_alive",
+        "/limits",
+        "/media/opus",
+        "/outbound_proxy",
+        "/recommended_transport",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

@@ -25,6 +25,8 @@ migration, a setting or an environment variable.
 | `console/static` | The console's own files in the binary (`files/lang`, `files/themes`) |
 | `console/webui`, `console/embedfs`, `cmd/embed-webui` | The web app in the binary or on disk |
 | `console/jobs`, `console/housekeeping` | Background jobs and the deletion of old rows |
+| `pbx` | The link to Asterisk: writes its configuration, keeps the ARI connection, runs the call engine, restarts Asterisk on request ([pbx-link.md](pbx-link.md)) |
+| `asterisk`, `asterisk/ari`, `asterisk/astconf`, `asterisk/fake`, `engine` | The port to Asterisk, the configuration writer and the call engine ([engine.md](engine.md), [asterisk-config.md](asterisk-config.md)) |
 | `events` | The in-process event bus |
 | `metrics` | Prometheus metrics, nil-safe recorders |
 | `logging`, `reload`, `timesync`, `serverzone`, `humanize`, `money`, `exportfile`, `gate` | Generic helpers |
@@ -48,19 +50,33 @@ Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit 
 2. Flags set their variables (a flag wins). The log starts as text.
 3. The env file gets the settings of this release it lacks, as commented-out lines.
 4. The configuration is read from the environment; every value that does not read is named.
-5. The port check: the listener must not take a port Asterisk uses (5060, 5061, 8088).
+5. The port check: the listener must not take a TCP port Asterisk uses: `NEOPBX_SIP_PORT`,
+   `NEOPBX_SIP_TLS_PORT` and the port of `NEOPBX_ASTERISK_ARI_URL` (none with `NEOPBX_ASTERISK`
+   off).
 6. The data folder is made (0750) whatever the database is, the store opened and migrated. A
    warning names the data folder or the SQLite file when other accounts can open it.
 7. The configuration is read again with the saved settings, which win over the environment.
 8. The secret, the language files, the web app, the metrics, the event bus, the jobs, the clock check.
-9. The console's handler, the listener, the jobs start.
-10. SIGHUP reads the saved settings and the language files again. SIGINT and SIGTERM stop with
+9. The link to Asterisk starts in the background (package `pbx`, [pbx-link.md](pbx-link.md)): the
+   first apply of Asterisk's configuration, the ARI connection with retries, the call engine. Only
+   an ARI password file that cannot be read or made stops the start.
+10. The console's handler, the listener, the jobs start.
+11. SIGHUP reads the saved settings and the language files again. SIGINT and SIGTERM stop with
     status 0, a restart the server asked for stops with status 3.
 
-The stop waits up to 15 seconds for requests, sockets and jobs, then closes the store.
+The stop waits up to 15 seconds for requests, sockets and jobs, disconnects from Asterisk without
+telling it anything (calls go on, new calls take the failsafe), then closes the store.
 
 Commands: `neopbx-server version`, `help`, `migrate [--status]`, `config check`,
 `env template`, `env add-missing FILE`, `reset-password USERNAME`, `console-allow-from show|clear`.
+
+## The link to Asterisk
+
+`kit.Deps.PBX` is the `*pbx.Service`, nil with `NEOPBX_ASTERISK` off; its methods answer as "off"
+on nil. A part whose data goes into Asterisk's configuration adds a `pbx.Part` to the source and
+calls `Changed` after each change; [pbx-link.md](pbx-link.md) shows how. The routes are
+`GET /api/pbx/status`, `POST /api/pbx/apply` and `POST /api/pbx/restart`, and `GET /api/health`
+names the link's state.
 
 ## The request pipeline
 
