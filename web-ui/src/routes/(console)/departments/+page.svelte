@@ -143,12 +143,12 @@
 		<section class="section" aria-labelledby="departments-title">
 			<h2 id="departments-title" class="sr-only">{t('server.nav.departments')}</h2>
 			{#if !loading && !loadError}
-				<p class="list-count" aria-live="polite">
+				<div class="list-count" aria-live="polite">
 					<CountLine
 						text={t(pluralKey('departments.count_one', 'departments.count_other', total))}
 						values={{ count: total }}
 					/>
-				</p>
+				</div>
 			{/if}
 			<Table
 				{rows}

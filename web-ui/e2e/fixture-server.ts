@@ -7,14 +7,16 @@
  *
  *   node e2e/fixture-server.ts [port]     (Node 22.18 or newer runs it as it is)
  *
- * Writes are answered with { success: true } and change nothing. It is a
- * test tool: it listens on 127.0.0.1 only.
+ * Writes are answered with { success: true } and change nothing; the
+ * people pages' routes answer their own fixtures (fixture-accounts.ts). It
+ * is a test tool: it listens on 127.0.0.1 only.
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { accountsAnswer } from './fixture-accounts.ts';
 
 const UI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BUILD = path.join(UI, 'build');
@@ -104,8 +106,10 @@ function langOf(req: http.IncomingMessage): string {
 	return m?.[1] ?? 'en';
 }
 
-function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL): void {
+async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<void> {
 	const p = url.pathname;
+	// The people pages' answers (e2e/fixture-accounts.ts)
+	if (await accountsAnswer(req, res, url)) return;
 	if (req.method !== 'GET') {
 		json(res, 200, { success: true });
 		return;
@@ -148,7 +152,10 @@ const server = http.createServer((req, res) => {
 			TYPES['.svg']!,
 			fs.readFileSync(path.join(UI, 'static', 'img', 'brand', 'favicon.svg'))
 		);
-	if (url.pathname.startsWith('/api/')) return api(req, res, url);
+	if (url.pathname.startsWith('/api/')) {
+		void api(req, res, url);
+		return;
+	}
 	staticFile(res, url.pathname);
 });
 

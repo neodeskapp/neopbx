@@ -320,12 +320,12 @@
 				{/if}
 			</Toolbar>
 			{#if !loading && !loadError}
-				<p class="list-count" aria-live="polite">
+				<div class="list-count" aria-live="polite">
 					<CountLine
 						text={t(pluralKey('users.count_one', 'users.count_other', total))}
 						values={{ count: total }}
 					/>
-				</p>
+				</div>
 			{/if}
 			<div class="users-table">
 				<Table

@@ -190,12 +190,12 @@
 				</Toolbar>
 			{/if}
 			{#if !loading && !loadError}
-				<p class="list-count" aria-live="polite">
+				<div class="list-count" aria-live="polite">
 					<CountLine
 						text={t(pluralKey('tokens.count_one', 'tokens.count_other', total))}
 						values={{ count: total }}
 					/>
-				</p>
+				</div>
 			{/if}
 			<div class="tokens-table">
 				<Table

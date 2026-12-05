@@ -331,12 +331,12 @@
 				{/if}
 			</div>
 			{#if !membersLoading && !membersError}
-				<p class="list-count">
+				<div class="list-count">
 					<CountLine
 						text={t(pluralKey('departments.members_one', 'departments.members_other', memberTotal))}
 						values={{ count: memberTotal }}
 					/>
-				</p>
+				</div>
 			{/if}
 			<Table
 				rows={members}

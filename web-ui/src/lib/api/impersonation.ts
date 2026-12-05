@@ -50,11 +50,18 @@ export function stopImpersonation(): Promise<unknown> {
 
 const CHANNEL = 'neopbx-impersonation';
 
+/**
+ * This tab's id: a channel also delivers to the other channel objects of
+ * the same tab, and the tab that started or stopped goes to its own page
+ * instead of loading the old one again
+ */
+const TAB = Math.random().toString(36).slice(2);
+
 /** Tell the other tabs that this browser started or stopped viewing as someone */
 export function announceImpersonationChange(): void {
 	try {
 		const ch = new BroadcastChannel(CHANNEL);
-		ch.postMessage({ type: 'changed' });
+		ch.postMessage({ type: 'changed', tab: TAB });
 		ch.close();
 	} catch {
 		/* no BroadcastChannel: the other tabs find out at their next request */
@@ -65,7 +72,9 @@ export function announceImpersonationChange(): void {
 export function onImpersonationChange(reload: () => void): () => void {
 	try {
 		const ch = new BroadcastChannel(CHANNEL);
-		ch.onmessage = () => reload();
+		ch.onmessage = (e: MessageEvent<{ tab?: string }>) => {
+			if (e.data?.tab !== TAB) reload();
+		};
 		return () => ch.close();
 	} catch {
 		return () => {};

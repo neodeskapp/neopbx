@@ -214,12 +214,12 @@
 				</p>
 			{/if}
 			{#if !loading && !loadError}
-				<p class="list-count" aria-live="polite">
+				<div class="list-count" aria-live="polite">
 					<CountLine
 						text={t(pluralKey('audit.count_one', 'audit.count_other', total))}
 						values={{ count: total }}
 					/>
-				</p>
+				</div>
 			{/if}
 			<div class="audit-table">
 				<Table
