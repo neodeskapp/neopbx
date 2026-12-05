@@ -104,9 +104,15 @@ func TestRequiredModulesFollowTheConfig(t *testing.T) {
 		}
 		return false
 	}
-	for _, m := range []string{"res_pjsip_outbound_registration", "res_srtp", "func_presencestate", "res_mwi_external"} {
+	for _, m := range []string{"res_pjsip_outbound_registration", "res_srtp", "func_presencestate", "res_mwi_external",
+		"res_pjsip_dialog_info_body_generator", "res_pjsip_pidf_body_generator", "res_pjsip_mwi_body_generator"} {
 		if has(base, m) {
-			t.Errorf("a config without trunks, SRTP, presence or mailboxes requires %s", m)
+			t.Errorf("a config without trunks, SRTP, hints, presence or mailboxes requires %s", m)
+		}
+	}
+	for _, m := range []string{"res_pjsip_nat", "res_pjsip_caller_id", "bridge_simple"} {
+		if !has(base, m) {
+			t.Errorf("every config needs %s", m)
 		}
 	}
 	all := requiredModules(sampleConfig())

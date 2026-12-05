@@ -102,19 +102,22 @@ func sampleConfig() Config {
 		{Name: "jazz", Directory: "/var/lib/neopbx/moh/jazz", Sort: "alpha"},
 		{Name: "default", Directory: "/var/lib/neopbx/moh/default"},
 	}
-	cfg.Modules = append(sampleRequiredModules(), "bridge_simple", "bridge_native_rtp", "codec_alaw", "codec_ulaw", "codec_g722")
+	cfg.Modules = append(sampleRequiredModules(), "bridge_native_rtp", "codec_alaw", "codec_ulaw", "codec_g722")
 	return cfg
 }
 
 // sampleRequiredModules lists what the sample's files need.
 func sampleRequiredModules() []string {
 	return []string{
-		"app_dial", "app_stasis", "chan_pjsip", "func_callerid", "func_presencestate",
+		"app_dial", "app_stasis", "bridge_simple", "chan_pjsip", "func_callerid", "func_presencestate",
 		"pbx_config", "res_ari", "res_http_websocket", "res_musiconhold", "res_mwi_external",
-		"res_pjsip", "res_pjsip_authenticator_digest", "res_pjsip_endpoint_identifier_ip",
+		"res_pjsip", "res_pjsip_authenticator_digest", "res_pjsip_caller_id",
+		"res_pjsip_dialog_info_body_generator", "res_pjsip_endpoint_identifier_ip",
 		"res_pjsip_endpoint_identifier_user", "res_pjsip_exten_state", "res_pjsip_mwi",
+		"res_pjsip_mwi_body_generator", "res_pjsip_nat",
 		"res_pjsip_outbound_authenticator_digest", "res_pjsip_outbound_registration",
-		"res_pjsip_pubsub", "res_pjsip_registrar", "res_pjsip_sdp_rtp", "res_pjsip_session",
+		"res_pjsip_pidf_body_generator", "res_pjsip_pubsub", "res_pjsip_registrar",
+		"res_pjsip_sdp_rtp", "res_pjsip_session",
 		"res_pjsip_transport_websocket", "res_rtp_asterisk", "res_srtp", "res_stasis",
 	}
 }

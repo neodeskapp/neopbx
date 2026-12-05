@@ -23,7 +23,13 @@ func requiredModules(cfg Config) []string {
 		"res_pjsip_authenticator_digest", "res_pjsip_endpoint_identifier_user",
 		"res_pjsip_registrar", "res_rtp_asterisk", "res_http_websocket",
 		"res_stasis", "res_ari", "app_stasis", "pbx_config", "app_dial",
-		"func_callerid", "res_musiconhold")
+		"func_callerid", "res_musiconhold",
+		// rewrite_contact, force_rport, local_net and the external
+		// addresses do nothing without res_pjsip_nat; caller ID headers
+		// (P-Asserted-Identity, trust_id_*) need res_pjsip_caller_id.
+		"res_pjsip_nat", "res_pjsip_caller_id",
+		// The failsafe's Dial bridges two channels.
+		"bridge_simple")
 	if cfg.System.WebSocket {
 		add("res_pjsip_transport_websocket")
 	}
@@ -44,13 +50,15 @@ func requiredModules(cfg Config) []string {
 			add("res_srtp")
 		}
 		if d.Mailbox != "" {
-			add("res_pjsip_mwi", "res_mwi_external")
+			add("res_pjsip_mwi", "res_pjsip_mwi_body_generator", "res_mwi_external")
 		}
 	}
+	// A subscription is refused when no module writes the body the phone
+	// accepts: dialog-info for BLF keys, PIDF for presence.
 	for _, h := range cfg.Hints {
-		add("res_pjsip_pubsub", "res_pjsip_exten_state")
+		add("res_pjsip_pubsub", "res_pjsip_exten_state", "res_pjsip_dialog_info_body_generator")
 		if h.Presence {
-			add("func_presencestate")
+			add("func_presencestate", "res_pjsip_pidf_body_generator")
 		}
 	}
 	out := make([]string, 0, len(set))
