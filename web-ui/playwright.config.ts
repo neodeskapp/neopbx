@@ -15,6 +15,8 @@ const fixturePort = Number(process.env.NEOPBX_FIXTURE_PORT ?? 4173);
 
 export default defineConfig({
 	testDir: 'e2e',
+	// The browser call specs need Asterisk and run in their own harness (e2e/calls)
+	testIgnore: ['calls/**'],
 	timeout: 30_000,
 	expect: { timeout: 5_000 },
 	fullyParallel: true,

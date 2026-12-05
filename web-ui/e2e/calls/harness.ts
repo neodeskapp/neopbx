@@ -1,0 +1,350 @@
+/**
+ * What the browser call specs share: signing the browser in, opening the
+ * web caller's test page, the Go harness's control API for the phones,
+ * and the audio checks on what the browser receives. The checks follow
+ * the phone farm's (docs/phonefarm.md): 20 ms blocks, Goertzel filters at
+ * the farm's tone table, a tone must hold 80 % of every block in the
+ * window and no other table tone more than 5 %.
+ */
+
+import { expect, type Page } from '@playwright/test';
+
+export const CONTROL = process.env.CALLS_CONTROL ?? 'http://localhost:4000';
+export const BROWSER_TONE = Number(process.env.CALLS_TONE_HZ ?? 2700);
+const USER = process.env.CALLS_USER ?? 'ada';
+const PASSWORD = process.env.CALLS_PASSWORD ?? '';
+
+/** The phone farm's tone table. */
+export const TONES = [1550, 1700, 1900, 2000, 2200, 2500, 2700, 2800];
+
+/** Signs the browser's account in; the page's context keeps the cookie. */
+export async function signIn(page: Page): Promise<void> {
+	const state = (await (await page.request.get('/api/auth/state')).json()) as {
+		data: { csrf_token: string };
+	};
+	const res = await page.request.post('/api/auth/login', {
+		data: { username: USER, password: PASSWORD, remember: false },
+		headers: { 'X-CSRF-Token': state.data.csrf_token, Accept: 'application/json' }
+	});
+	expect(res.ok(), `sign-in: ${res.status()}`).toBe(true);
+}
+
+/** Signs the browser's session out through the API. */
+export async function signOut(page: Page): Promise<void> {
+	const state = (await (await page.request.get('/api/auth/state')).json()) as {
+		data: { csrf_token: string };
+	};
+	const res = await page.request.post('/api/auth/logout', {
+		headers: { 'X-CSRF-Token': state.data.csrf_token }
+	});
+	expect(res.ok(), `sign-out: ${res.status()}`).toBe(true);
+}
+
+/** Opens the web caller's test page and waits until it is registered. */
+export async function openWebCaller(page: Page, state = 'registered'): Promise<void> {
+	await page.goto('/dev/web-caller');
+	await expect
+		.poll(
+			async () => {
+				const now = await page.getByTestId('registration').getAttribute('data-state');
+				const error = await page.evaluate(() => {
+					const w = window as unknown as { neopbxWebCaller?: { snapshot: { error: string | null } } };
+					return w.neopbxWebCaller?.snapshot.error ?? null;
+				});
+				return error && now !== state ? `${now} (${error})` : now;
+			},
+			{ timeout: 30_000, message: 'the web caller registers' }
+		)
+		.toBe(state);
+}
+
+/** Passes the page's console to the test's output, for a failed run. */
+export function logConsole(page: Page, name = 'page'): void {
+	page.on('console', (m) => console.warn(`${name} ${m.type()}: ${m.text()}`));
+	page.on('pageerror', (e) => console.warn(`${name} error: ${e.message}`));
+}
+
+/** The registration state the page shows. */
+export function registration(page: Page) {
+	return page.getByTestId('registration');
+}
+
+// ---- The control API -----------------------------------------------------
+
+async function step(
+	path: string,
+	body: Record<string, unknown> = {},
+	method = 'POST'
+): Promise<Record<string, unknown>> {
+	const res = await fetch(CONTROL + path, {
+		method,
+		headers: { 'Content-Type': 'application/json' },
+		body: method === 'GET' ? undefined : JSON.stringify(body)
+	});
+	const out = (await res.json()) as Record<string, unknown>;
+	if (!res.ok) throw new Error(`${path}: ${String(out.error ?? res.status)}`);
+	return out;
+}
+
+export interface PhoneCall {
+	id: string;
+	do(action: string, body?: Record<string, unknown>): Promise<Record<string, unknown>>;
+}
+
+function phoneCall(id: string): PhoneCall {
+	return { id, do: (action, body) => step(`/calls/${id}/${action}`, body) };
+}
+
+/** A phone of the farm in the Go harness. */
+export function phone(device: string) {
+	return {
+		async tone(): Promise<number> {
+			return (await step(`/phones/${device}/tone`, {}, 'GET')).hz as number;
+		},
+		async dial(target: string): Promise<PhoneCall> {
+			return phoneCall((await step(`/phones/${device}/dial`, { target })).call as string);
+		},
+		async waitCall(): Promise<PhoneCall & { from: string }> {
+			const out = await step(`/phones/${device}/wait-call`);
+			return { ...phoneCall(out.call as string), from: out.from as string };
+		}
+	};
+}
+
+/** Breaks every web caller socket at the server, as a lost network does. */
+export async function dropSockets(): Promise<number> {
+	return (await step('/sockets/drop')).dropped as number;
+}
+
+/** What Asterisk says about a device's endpoint: "online" with a registration. */
+export async function deviceState(device: string): Promise<string> {
+	return (await step(`/devices/${device}/state`, {}, 'GET')).state as string;
+}
+
+/** Runs an Asterisk console command and returns its output. */
+export async function asterisk(command: string): Promise<string> {
+	return (await step('/asterisk', { target: command })).output as string;
+}
+
+/** Hangs up what the phones still have and waits until nothing is left in the engine and Asterisk. */
+export async function waitIdle(): Promise<void> {
+	await step('/idle');
+}
+
+// ---- The browser's calls ---------------------------------------------------
+
+/** The softphone's calls as the page shows them. */
+export function calls(page: Page) {
+	return page.getByTestId('call');
+}
+
+/** The id of the newest call in the softphone. */
+export async function newestCallId(page: Page): Promise<string> {
+	let id = '';
+	await expect
+		.poll(
+			async () =>
+				(id = await page.evaluate(() => {
+					const w = window as unknown as { neopbxWebCaller: { snapshot: { calls: { id: string }[] } } };
+					const list = w.neopbxWebCaller.snapshot.calls;
+					return list[list.length - 1]?.id ?? '';
+				})),
+			{ timeout: 20_000, message: 'a call in the web caller' }
+		)
+		.not.toBe('');
+	return id;
+}
+
+/** Calls a method of the page's softphone. */
+export async function phoneDo(page: Page, method: string, ...args: unknown[]): Promise<void> {
+	await page.evaluate(
+		async ([m, a]) => {
+			const w = window as unknown as {
+				neopbxWebCaller: { phone: Record<string, (...x: unknown[]) => unknown> };
+			};
+			await w.neopbxWebCaller.phone[m as string]!(...(a as unknown[]));
+		},
+		[method, args] as const
+	);
+}
+
+/** Waits until the call has the state. */
+export async function expectCallState(
+	page: Page,
+	id: string,
+	state: string,
+	timeout = 20_000
+): Promise<void> {
+	await expect
+		.poll(
+			() =>
+				page.evaluate((cid) => {
+					const w = window as unknown as {
+						neopbxWebCaller: { snapshot: { calls: { id: string; state: string }[] } };
+					};
+					return w.neopbxWebCaller.snapshot.calls.find((c) => c.id === cid)?.state ?? 'gone';
+				}, id),
+			{ timeout, message: `call ${id} state` }
+		)
+		.toBe(state);
+}
+
+// ---- Audio checks on what the browser receives -----------------------------
+
+/** One 20 ms block: the level and the share of each table tone. */
+interface Block {
+	db: number;
+	share: Record<string, number>;
+	key: string;
+}
+
+/**
+ * Taps the received audio of a call: a ScriptProcessor sees every sample,
+ * cuts it into 20 ms blocks and keeps the last 50 blocks' numbers and
+ * every DTMF key it heard (a key counts after two blocks in a row).
+ */
+async function tap(page: Page, callId: string): Promise<void> {
+	await page.evaluate(
+		([cid, tones]) => {
+			type Tap = { blocks: unknown[]; keys: string };
+			const w = window as unknown as {
+				neopbxWebCaller: { phone: { connection(id: string): RTCPeerConnection | null } };
+				__taps?: Record<string, Tap>;
+			};
+			w.__taps ??= {};
+			if (w.__taps[cid]) return;
+			const pc = w.neopbxWebCaller.phone.connection(cid);
+			if (!pc) throw new Error('no connection for ' + cid);
+			const tracks = pc
+				.getReceivers()
+				.map((r) => r.track)
+				.filter((t) => t.kind === 'audio');
+			const ctx = new AudioContext();
+			const src = ctx.createMediaStreamSource(new MediaStream(tracks));
+			const proc = ctx.createScriptProcessor(1024, 1, 1);
+			const rate = ctx.sampleRate;
+			const n = Math.round(rate / 50);
+			const pending: number[] = [];
+			const t: Tap = { blocks: [], keys: '' };
+			w.__taps[cid] = t;
+			const rows = [697, 770, 852, 941];
+			const cols = [1209, 1336, 1477, 1633];
+			const pad = ['123A', '456B', '789C', '*0#D'];
+			const power = (x: number[], hz: number) => {
+				const k = (2 * Math.cos((2 * Math.PI * hz) / rate)) as number;
+				let s1 = 0;
+				let s2 = 0;
+				for (const v of x) {
+					const s0 = v + k * s1 - s2;
+					s2 = s1;
+					s1 = s0;
+				}
+				return s1 * s1 + s2 * s2 - k * s1 * s2;
+			};
+			let lastKey = '';
+			let run = 0;
+			proc.onaudioprocess = (e) => {
+				const d = e.inputBuffer.getChannelData(0);
+				for (const v of d) pending.push(v);
+				while (pending.length >= n) {
+					const x = pending.splice(0, n);
+					let sq = 0;
+					for (const v of x) sq += v * v;
+					const db = sq > 0 ? 10 * Math.log10((sq / n) * 2) : -200;
+					const share: Record<string, number> = {};
+					for (const hz of tones as number[]) share[hz] = sq > 0 ? (2 * power(x, hz)) / (n * sq) : 0;
+					let key = '';
+					if (db > -40) {
+						const r = rows.map((hz) => (2 * power(x, hz)) / (n * sq));
+						const c = cols.map((hz) => (2 * power(x, hz)) / (n * sq));
+						const ri = r.indexOf(Math.max(...r));
+						const ci = c.indexOf(Math.max(...c));
+						if (r[ri]! > 0.25 && c[ci]! > 0.25) key = pad[ri]![ci]!;
+					}
+					if (key && key === lastKey) {
+						run++;
+						if (run === 2) t.keys += key;
+					} else run = key ? 1 : 0;
+					lastKey = key;
+					t.blocks.push({ db, share, key });
+					if (t.blocks.length > 50) t.blocks.shift();
+				}
+			};
+			src.connect(proc);
+			proc.connect(ctx.destination);
+			void ctx.resume();
+		},
+		[callId, TONES] as const
+	);
+}
+
+async function recent(page: Page, callId: string, count: number): Promise<Block[]> {
+	await tap(page, callId);
+	return page.evaluate(
+		([cid, k]) => {
+			const w = window as unknown as { __taps: Record<string, { blocks: unknown[] }> };
+			return w.__taps[cid as string]!.blocks.slice(-(k as number));
+		},
+		[callId, count] as const
+	) as Promise<Block[]>;
+}
+
+/** The window of a check: 10 blocks, 200 ms. */
+const WINDOW = 10;
+
+function describe(blocks: Block[]): string {
+	if (!blocks.length) return 'no audio';
+	const last = blocks[blocks.length - 1]!;
+	const top = Object.entries(last.share).sort((a, b) => b[1] - a[1])[0];
+	return `${last.db.toFixed(0)} dBFS, strongest table tone ${top?.[0]} Hz at ${Math.round((top?.[1] ?? 0) * 100)} %`;
+}
+
+async function until(page: Page, callId: string, what: string, ok: (b: Block[]) => boolean, count = WINDOW) {
+	const deadline = Date.now() + 20_000;
+	for (;;) {
+		const last = await recent(page, callId, count);
+		if (last.length >= count && ok(last)) return;
+		if (Date.now() > deadline) throw new Error(`the browser ${what}; it hears ${describe(last)}`);
+		await page.waitForTimeout(100);
+	}
+}
+
+/** The browser hears this tone and no other tone of the table. */
+export async function browserHearsOnly(page: Page, callId: string, hz: number): Promise<void> {
+	await until(page, callId, `should hear only ${hz} Hz`, (bs) =>
+		bs.every((b) => (b.share[hz] ?? 0) >= 0.8 && TONES.every((o) => o === hz || (b.share[o] ?? 0) <= 0.05))
+	);
+}
+
+/** The browser hears nothing above -47 dBFS. */
+export async function browserHearsSilence(page: Page, callId: string): Promise<void> {
+	await until(page, callId, 'should hear silence', (bs) => bs.every((b) => b.db < -47));
+}
+
+/** The browser hears audio that is no tone of the table: music on hold. */
+export async function browserHearsOther(page: Page, callId: string): Promise<void> {
+	await until(
+		page,
+		callId,
+		'should hear music on hold',
+		(bs) =>
+			bs.filter((b) => b.db >= -47).length >= bs.length / 2 &&
+			bs.every((b) => TONES.reduce((sum, hz) => sum + (b.share[hz] ?? 0), 0) < 0.5),
+		WINDOW * 2
+	);
+}
+
+/** The browser heard these DTMF keys as tones in its audio. */
+export async function browserHeardKeys(page: Page, callId: string, keys: string): Promise<void> {
+	await tap(page, callId);
+	await expect
+		.poll(
+			() =>
+				page.evaluate((cid) => {
+					const w = window as unknown as { __taps: Record<string, { keys: string }> };
+					return w.__taps[cid]!.keys;
+				}, callId),
+			{ timeout: 20_000, message: 'keys the browser heard' }
+		)
+		.toContain(keys);
+}
