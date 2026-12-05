@@ -470,7 +470,9 @@ jobs:
             -x install/*.sh install/test/*.sh docker/entrypoint.sh docker/healthcheck.sh
 
       - name: The scripts' tests
-        run: install/test/unit.sh
+        run: |
+          install/test/unit.sh
+          install/test/remote-update.sh
 
       - name: The image builds the web app with the Node.js of .node-version
         run: |
