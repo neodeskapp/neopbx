@@ -31,6 +31,7 @@ type testRegistrar struct {
 	mu       sync.Mutex
 	bindings map[string]string // user -> contact URI
 	nonce    int
+	closed   bool // set before cleanup waits for wg
 }
 
 // NewTestRegistrar starts a registrar for the self-tests. The external
@@ -66,6 +67,9 @@ func NewTestRegistrar(t testing.TB, users map[string]string) *testRegistrar {
 		_ = srv.ServeUDP(conn)
 	}()
 	t.Cleanup(func() {
+		r.mu.Lock()
+		r.closed = true
+		r.mu.Unlock()
 		_ = r.ua.Close()
 		_ = r.conn.Close()
 		r.wg.Wait()
@@ -205,7 +209,15 @@ func (r *testRegistrar) handleSubscribe(req *sip.Request, tx sip.ServerTransacti
 	notify.AppendHeader(sip.NewHeader("Subscription-State", state))
 	notify.AppendHeader(sip.NewHeader("Content-Type", "application/simple-message-summary"))
 	notify.SetBody([]byte("Messages-Waiting: yes\r\nMessage-Account: sip:mailbox@example.com\r\nVoice-Message: 2/1 (0/0)\r\n"))
+	// The subscriber gets the 200 OK before this point, so its test can
+	// end and the cleanup can already wait for wg here.
+	r.mu.Lock()
+	if r.closed {
+		r.mu.Unlock()
+		return
+	}
 	r.wg.Add(1)
+	r.mu.Unlock()
 	go func() {
 		defer r.wg.Done()
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
