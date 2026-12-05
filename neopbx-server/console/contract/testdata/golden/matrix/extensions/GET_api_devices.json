@@ -198,11 +198,39 @@
         "sip_username": "dev-11",
         "transport": "ws",
         "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "sip_username": "dev-17",
+        "transport": "udp",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "sip",
+        "name": "Headset softphone",
+        "sip_username": "dev-18",
+        "transport": "udp",
+        "updated_at": "<time>"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 4
+      "total": 6
      },
      "success": true
     }
@@ -418,11 +446,81 @@
         "sip_username": "dev-13",
         "transport": "udp",
         "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "sip",
+        "name": "Conference phone",
+        "sip_username": "dev-14",
+        "transport": "udp",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "adapter",
+        "name": "Door station",
+        "sip_username": "dev-15",
+        "transport": "udp",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "sip_username": "dev-16",
+        "transport": "udp",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "desk_phone",
+        "name": "Desk phone",
+        "sip_username": "dev-17",
+        "transport": "udp",
+        "updated_at": "<time>"
+       },
+       {
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "sip",
+        "name": "Headset softphone",
+        "sip_username": "dev-18",
+        "transport": "udp",
+        "updated_at": "<time>"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 13
+      "total": 18
      },
      "success": true
     }
