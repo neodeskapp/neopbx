@@ -582,3 +582,28 @@ func TestADeviceThatSignalsBusyInBandEndsTheCallAsBusy(t *testing.T) {
 	}
 	s.assertClean()
 }
+
+// A soft hang-up the engine did not send (Asterisk's dial limit, or the
+// console) carries cause 32; the leg waits for ChannelDestroyed and its
+// cause before it counts as gone (#30).
+func TestASoftHangupFromOutsideKeepsTheRealCause(t *testing.T) {
+	s := newTwoUsers(t, fake.Behaviour{}, fake.Behaviour{})
+	s.b2.SetOnline(false)
+	s.a1.Dial("202")
+	s.advance(2 * time.Second)
+	if !s.b1.Ringing() {
+		t.Fatal("b1 does not ring")
+	}
+	if !s.ast.RequestHangup("c1-1", asterisk.CauseNoAnswer) {
+		t.Fatal("no channel c1-1")
+	}
+	s.settle()
+	rec := s.call("c1")
+	if rec.Outcome != OutcomeNoAnswer {
+		t.Errorf("outcome %s, want no_answer", rec.Outcome)
+	}
+	if l := s.legResult(rec, "b1"); l.Result != LegNoAnswer || l.Cause != asterisk.CauseNoAnswer {
+		t.Errorf("b1's leg %+v, want no_answer with cause 19", l)
+	}
+	s.assertClean()
+}

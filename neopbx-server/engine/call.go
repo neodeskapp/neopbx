@@ -68,6 +68,9 @@ type Leg struct {
 	// no ChannelDestroyed: it sends one after StasisEnd only for
 	// channels it still has a subscription for.
 	left bool
+	// hangupAsked is set when something other than the engine hung a
+	// callee leg up softly (see apply).
+	hangupAsked bool
 }
 
 // apply updates the leg from an event.
@@ -95,12 +98,23 @@ func (l *Leg) apply(ev asterisk.Event, now time.Time) {
 		if !ev.Soft && ev.Cause != 0 && l.Cause == 0 {
 			l.Cause = ev.Cause
 		}
+		if ev.Soft && l.Role == RoleCallee && !l.Gone {
+			// Not the engine's own hang-up (that marks the leg gone at
+			// once) but Asterisk's dial limit or the console. A leg the
+			// engine dialled always gets ChannelDestroyed with the real
+			// cause, and the leg's result depends on it (#30).
+			l.hangupAsked = true
+			break
+		}
 		l.gone(now)
 	case asterisk.StasisStart:
 		l.left = false
 	case asterisk.StasisEnd:
-		l.gone(now)
 		l.left = true
+		if l.hangupAsked {
+			break
+		}
+		l.gone(now)
 	case asterisk.ChannelDestroyed:
 		if ev.Cause != 0 {
 			l.Cause = ev.Cause

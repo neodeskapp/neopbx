@@ -195,7 +195,9 @@ go eng.Run(ctx)
   of a user at once, `Talk` is the answered call with caller and callee in the call's mixing bridge.
 - The engine updates legs from events before the application sees the event. A leg is gone after
   `ChannelHangupRequest`, `StasisEnd` or `ChannelDestroyed`, or when Asterisk took the engine's own
-  hang-up.
+  hang-up. A soft `ChannelHangupRequest` the engine did not send (Asterisk's own dial limit, a
+  hang-up on Asterisk's console) carries cause 32; a leg the engine dialled then waits for
+  `ChannelDestroyed`, whose cause decides the leg's result (19 is `no_answer`).
 - `Call.End` ends a call: the application leaves, every remaining leg hangs up (the caller with the
   call's cause, the others with normal clearing), the bridge is destroyed and the journal gets the
   final record. When a hang-up or the bridge's removal fails (Asterisk did not answer in time), the
@@ -308,6 +310,8 @@ bob := ast.AddPhone("dev-b1", asterisk.Party{Name: "Bob", Number: "202"},
 | zero value | rings until the call ends or the test calls `Answer` |
 | `AnswerAfter` | answers after ringing that long |
 | `Busy` | refuses every call as busy |
+| `BusyInBand` | signals busy in-band: a final `Dial` with `BUSY`, and the channel stays until hung up |
+| `Unqualified` | is registered and can be dialled, but its endpoint reports offline, as before the first OPTIONS answer |
 | `Unreachable` | never responds; the dial fails after `UnreachableAfter` (32 s by default) |
 | `HangUpAfter` | hangs up that long after the call is up |
 | `DTMF`, `DTMFAfter` | sends digits after the call is up |
@@ -316,7 +320,9 @@ bob := ast.AddPhone("dev-b1", asterisk.Party{Name: "Bob", Number: "202"},
 A phone can also act by hand: `Dial(number)`, `Answer()`, `HangUp()` (declines a ringing call),
 `SendDTMF`, `Hold` and `Resume` (the phone stops and starts its audio), `SetOnline(false)`, `Transfer(number)` and `AttendedTransfer()` (the events
 Asterisk sends for a phone's REFER), and `LeaveApplication()` (the channel leaves Stasis by
-itself, as when Asterisk moves it into a bridge outside the application).
+itself, as when Asterisk moves it into a bridge outside the application). `RequestHangup(id, cause)`
+hangs a channel up from outside the application, as Asterisk's console or its dial limit does, and
+`Replace()` plays another client taking the application over.
 
 The fake delivers events the way Asterisk's subscriptions do: nothing about a dialplan channel
 after its `StasisEnd` unless the application is subscribed to `endpoint:PJSIP`, which
