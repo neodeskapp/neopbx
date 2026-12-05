@@ -641,8 +641,8 @@
     "status_edit": "Status und Weiterleitung anderer setzen",
     "token_create": "API-Tokens erstellen",
     "token_manage": "API-Tokens aller sehen und widerrufen",
-    "trunk_edit": "Leitungen hinzufügen und ändern",
-    "trunk_view": "Leitungen sehen",
+    "trunk_edit": "SIP-Trunks hinzufügen und ändern",
+    "trunk_view": "SIP-Trunks sehen",
     "voicemail_edit": "Mailboxen anderer ändern",
     "voicemail_view": "Voicemail anderer abhören"
   },
@@ -759,7 +759,7 @@
       "section_system": "System",
       "settings": "Einstellungen",
       "tokens": "API-Tokens",
-      "trunks": "Trunks",
+      "trunks": "SIP-Trunks",
       "users": "Benutzer",
       "voicemail": "Voicemail",
       "wallboard": "Wallboard"
