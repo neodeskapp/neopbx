@@ -359,7 +359,7 @@ jobs:
 
       # Each test starts its own Asterisk containers on an internal Docker
       # network without a way out; see docs/call-tests.md.
-      - name: Calls, the carrier simulator, the phone farm, ARI and the config writer through Asterisk
+      - name: Calls, the carrier simulator, the phone farm, ARI, the config writer and the server's link through Asterisk
         env:
           NEOPBX_ASTERISK_IMAGE: neopbx-asterisk:dev
         run: .github/test-stack/run.sh

@@ -57,6 +57,7 @@ go test -tags calls ./calls/                                   # the call tests
 go test -tags calls -run TestFirstDeviceToAnswerWins -v ./calls/
 go test -tags calls ./carriersim/ ./phonefarm/                 # the simulator, the farm through Asterisk
 go test -tags asterisk ./asterisk/...                          # ARI integration, the config writer
+go test -tags asterisk -run TestRealAsterisk ./pbx/             # the server's link to Asterisk
 ```
 
 `NEOPBX_ASTERISK_IMAGE` names another image. The tests use Docker's Unix socket (`DOCKER_HOST`
@@ -236,3 +237,4 @@ result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Record
 | `phonefarm/asterisk_calls_test.go` | the phone farm through Asterisk: registration, audio, hold, DTMF |
 | `asterisk/ari/integration_test.go` | the ARI client against Asterisk (tag `asterisk`) |
 | `asterisk/astconf/asterisk_test.go` | the generated configuration in a real Asterisk (tag `asterisk`) |
+| `pbx/asterisk_test.go` | the server's link: first start on an empty folder, reload of a settings change, restart for a transport change, the failsafe after the server stops (tag `asterisk`) |
