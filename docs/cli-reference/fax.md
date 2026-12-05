@@ -361,8 +361,8 @@ neopbx fax send --box BOX --number NUMBER --file PATH [flags]
 Needs a signed-in account; changes something, so the token needs read and write access. Calls `POST /api/faxes`.
 
 ```sh
-neopbx fax send --box 3 --number 040 66969123 --file invoice.pdf
-neopbx fax send --box 3 --number +494066969123 --cover --subject Offer --file offer.png
+neopbx fax send --box 3 --number 030 23125950 --file invoice.pdf
+neopbx fax send --box 3 --number +493023125950 --cover --subject Offer --file offer.png
 ```
 
 ### neopbx fax settings

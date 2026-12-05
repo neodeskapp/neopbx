@@ -250,17 +250,17 @@ func TestAReceivedFaxBecomesAPDFAndGoesOutByMail(t *testing.T) {
 		ext := f.extension("201", f.main, jana)
 		b := f.box(Box{DepartmentID: f.main, Name: "Jana's fax", Kind: KindUser, ExtensionID: &ext, MailTo: []string{"office@fernhill.example"}, MailMembers: true})
 		token := newToken()
-		f.s.enqueue(job{kind: jobStart, token: token, boxID: b.ID, from: "+494066969123", callID: "c1", at: f.now})
+		f.s.enqueue(job{kind: jobStart, token: token, boxID: b.ID, from: "+493023125950", callID: "c1", at: f.now})
 		f.s.RunOnce(f.ctx)
 		list, _, _ := ListFaxes(f.ctx, db, FaxFilter{Scope: access.Scope{All: true}}, 10, 0)
-		if len(list) != 1 || list[0].Status != StatusReceiving || list[0].RemoteNumber != "+494066969123" {
+		if len(list) != 1 || list[0].Status != StatusReceiving || list[0].RemoteNumber != "+493023125950" {
 			t.Fatalf("while receiving: %+v", list)
 		}
 		if err := os.WriteFile(f.s.spoolFile(token), faxTIFF(t, 2), 0o640); err != nil {
 			t.Fatal(err)
 		}
 		f.s.enqueue(job{kind: jobReceived, token: token, result: engine.FaxResult{CallID: "c1", Success: true, Status: "SUCCESS", Pages: 2,
-			RateBPS: 9600, ECM: true, T38: true, RemoteStationID: "+49 40 66969123", Outcome: engine.OutcomeAnswered}})
+			RateBPS: 9600, ECM: true, T38: true, RemoteStationID: "+49 30 23125950", Outcome: engine.OutcomeAnswered}})
 		f.s.RunOnce(f.ctx)
 		got, err := GetFax(f.ctx, db, list[0].ID)
 		if err != nil {
@@ -359,11 +359,11 @@ func TestASubmittedFaxIsQueuedSentAndReported(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		f := newFixture(t, db)
 		jana, b := f.sender()
-		x, err := f.submit(jana, b, "040 66969-123", pngUpload(t), true)
+		x, err := f.submit(jana, b, "030 23125-950", pngUpload(t), true)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if x.Status != StatusQueued || x.Pages != 2 || !x.Cover || x.RemoteNumber != "04066969123" || x.MaxAttempts != 3 {
+		if x.Status != StatusQueued || x.Pages != 2 || !x.Cover || x.RemoteNumber != "03023125950" || x.MaxAttempts != 3 {
 			t.Fatalf("queued fax %+v", x)
 		}
 		// Without the engine the fax waits.
@@ -378,7 +378,7 @@ func TestASubmittedFaxIsQueuedSentAndReported(t *testing.T) {
 			t.Fatalf("%d requests", len(snd.reqs))
 		}
 		req := snd.reqs[0]
-		if req.Number != "04066969123" || req.CallerID != "+493023125088" || req.Settings.Header != "Fernhill IT" || !req.Settings.ECM {
+		if req.Number != "03023125950" || req.CallerID != "+493023125088" || req.Settings.Header != "Fernhill IT" || !req.Settings.ECM {
 			t.Fatalf("request %+v", req)
 		}
 		tif, err := os.ReadFile(req.File)
@@ -424,7 +424,7 @@ func TestABusyFaxIsTriedAgainThenGivenUp(t *testing.T) {
 		}
 		_ = f.s.Reload(f.ctx)
 		jana, b := f.sender()
-		x, err := f.submit(jana, b, "04066969123", pngUpload(t), false)
+		x, err := f.submit(jana, b, "03023125950", pngUpload(t), false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -471,7 +471,7 @@ func TestARefusedNumberFailsAtOnce(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		f := newFixture(t, db)
 		jana, b := f.sender()
-		x, _ := f.submit(jana, b, "04066969123", pngUpload(t), false)
+		x, _ := f.submit(jana, b, "03023125950", pngUpload(t), false)
 		f.s.Attach(&fakeSender{err: &engine.FaxRefusedError{Kind: engine.DecideBarred}})
 		f.s.RunOnce(f.ctx)
 		f.s.RunOnce(f.ctx)
@@ -496,7 +496,7 @@ func TestUploadsThatAreNoDocumentLeaveNothingBehind(t *testing.T) {
 			{nil, ErrUploadMissing},
 		}
 		for _, c := range cases {
-			if _, err := f.submit(jana, b, "04066969123", c.upload, false); !errors.Is(err, c.want) {
+			if _, err := f.submit(jana, b, "03023125950", c.upload, false); !errors.Is(err, c.want) {
 				t.Errorf("upload %q: %v, want %v", truncate(c.upload), err, c.want)
 			}
 		}
@@ -513,7 +513,7 @@ func TestUploadsThatAreNoDocumentLeaveNothingBehind(t *testing.T) {
 		}
 		// Someone without an extension cannot send.
 		lea := f.account("lea", "", f.main)
-		if _, err := f.submit(lea, b, "04066969123", pngUpload(t), false); !errors.Is(err, ErrNoExtension) {
+		if _, err := f.submit(lea, b, "03023125950", pngUpload(t), false); !errors.Is(err, ErrNoExtension) {
 			t.Errorf("without an extension: %v", err)
 		}
 	})
@@ -558,7 +558,7 @@ func TestRetentionDeletesOldFaxesWithTheirFiles(t *testing.T) {
 		set.RetentionDays = 30
 		_ = SaveSettings(f.ctx, db, set, f.now)
 		_ = f.s.Reload(f.ctx)
-		x, err := f.submit(jana, b, "04066969123", pngUpload(t), false)
+		x, err := f.submit(jana, b, "03023125950", pngUpload(t), false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -598,8 +598,8 @@ func TestFaxDetectionMarksTheDIDsThatListen(t *testing.T) {
 }
 
 func TestTheCoverLeavesOutEmptyLines(t *testing.T) {
-	got := FillCover("Fax\nTo: {to_name} {to_number}\nSubject: {subject}\nPages: {pages}\n\n{note}", CoverFields{ToNumber: "+49 40 66969123", Pages: 3})
-	if got != "Fax\nTo:  +49 40 66969123\nPages: 3\n" {
+	got := FillCover("Fax\nTo: {to_name} {to_number}\nSubject: {subject}\nPages: {pages}\n\n{note}", CoverFields{ToNumber: "+49 30 23125950", Pages: 3})
+	if got != "Fax\nTo:  +49 30 23125950\nPages: 3\n" {
 		t.Fatalf("%q", got)
 	}
 }

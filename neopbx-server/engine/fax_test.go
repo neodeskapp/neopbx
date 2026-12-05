@@ -59,12 +59,12 @@ func (h *faxHarness) set(ch asterisk.ChannelID, name, value string) bool {
 
 var successVars = map[string]string{
 	astconf.FaxVarStatus: "SUCCESS", astconf.FaxVarError: "", astconf.FaxVarPages: "3", astconf.FaxVarRate: "14400",
-	astconf.FaxVarRemoteID: "+49 40 66969123", astconf.FaxVarECMUsed: "yes", astconf.FaxVarMode: "T38",
+	astconf.FaxVarRemoteID: "+49 30 23125950", astconf.FaxVarECMUsed: "yes", astconf.FaxVarMode: "T38",
 }
 
 func TestAFaxDIDReceivesThroughTheHelper(t *testing.T) {
 	h := newFaxHarness(t)
-	ch := h.carrierA.CallIn("03023125002", asterisk.Party{Number: "04066969123"}, nil)
+	ch := h.carrierA.CallIn("03023125002", asterisk.Party{Number: "03023125950"}, nil)
 	h.settle()
 	if got := h.in(ch); got != astconf.FaxReceiveContext {
 		t.Fatalf("the call went to %s", got)
@@ -98,7 +98,7 @@ func TestAFaxDIDReceivesThroughTheHelper(t *testing.T) {
 		t.Fatalf("%d results", len(h.results))
 	}
 	r := h.results[0]
-	if !r.Success || r.Pages != 3 || r.RateBPS != 14400 || r.RemoteStationID != "+49 40 66969123" || !r.ECM || !r.T38 || r.CallID != "c1" || r.Error != "" {
+	if !r.Success || r.Pages != 3 || r.RateBPS != 14400 || r.RemoteStationID != "+49 30 23125950" || !r.ECM || !r.T38 || r.CallID != "c1" || r.Error != "" {
 		t.Fatalf("result %+v", r)
 	}
 	rec := h.call("c1")
@@ -114,7 +114,7 @@ func TestAFaxDIDReceivesThroughTheHelper(t *testing.T) {
 
 func TestACallerHangingUpDuringAFaxStillGivesTheResult(t *testing.T) {
 	h := newFaxHarness(t)
-	ch := h.carrierA.CallIn("03023125002", asterisk.Party{Number: "04066969123"}, nil)
+	ch := h.carrierA.CallIn("03023125002", asterisk.Party{Number: "03023125950"}, nil)
 	h.settle()
 	h.in(ch)
 	// The far end hangs up; the hangup handler sets the result after the
@@ -138,7 +138,7 @@ func TestACallerHangingUpDuringAFaxStillGivesTheResult(t *testing.T) {
 
 func TestAFaxThatNeverEndsIsCutOff(t *testing.T) {
 	h := newFaxHarness(t)
-	ch := h.carrierA.CallIn("03023125002", asterisk.Party{Number: "04066969123"}, nil)
+	ch := h.carrierA.CallIn("03023125002", asterisk.Party{Number: "03023125950"}, nil)
 	h.settle()
 	h.in(ch)
 	h.advance(10*time.Minute + time.Second)
@@ -157,7 +157,7 @@ func TestFaxDetectionSendsAFaxMachineToTheFaxBox(t *testing.T) {
 		d.FaxDetect = Ref{Kind: DestinationFax, ID: "box1"}
 		r.DIDs["+493023125001"] = d
 	})
-	ch := h.carrierA.CallIn("03023125001", asterisk.Party{Number: "04066969123"}, nil)
+	ch := h.carrierA.CallIn("03023125001", asterisk.Party{Number: "03023125950"}, nil)
 	h.settle()
 	if !h.set(ch, "FAXOPT(faxdetect)", "cng,5") {
 		t.Fatalf("fax detection was not turned on: %v", h.ast.Actions())
@@ -191,7 +191,7 @@ func TestWithoutAFaxToneTheVoiceDestinationRings(t *testing.T) {
 		d.FaxDetect = Ref{Kind: DestinationFax, ID: "box1"}
 		r.DIDs["+493023125001"] = d
 	})
-	ch := h.carrierA.CallIn("03023125001", asterisk.Party{Number: "04066969123"}, nil)
+	ch := h.carrierA.CallIn("03023125001", asterisk.Party{Number: "03023125950"}, nil)
 	h.settle()
 	h.advance(5 * time.Second)
 	if h.a1.Ringing() {
@@ -234,7 +234,7 @@ func (h *faxHarness) send(number string) (string, error) {
 
 func TestSendingAFaxDialsThroughTheRulesAndRunsTheHelper(t *testing.T) {
 	h := newFaxHarness(t)
-	id, err := h.send("04066969123")
+	id, err := h.send("03023125950")
 	if err != nil || id != "c1" {
 		t.Fatalf("send: %q %v", id, err)
 	}
@@ -244,7 +244,7 @@ func TestSendingAFaxDialsThroughTheRulesAndRunsTheHelper(t *testing.T) {
 		t.Fatalf("the answered fax went to %s", got)
 	}
 	d := h.carrierA.Dials()
-	if len(d) != 1 || d[0].Number != "+494066969123" || d[0].CallerID.Number != "+493023125001" {
+	if len(d) != 1 || d[0].Number != "+493023125950" || d[0].CallerID.Number != "+493023125001" {
 		t.Fatalf("dials %+v", d)
 	}
 	// The helper's settings go along with the dial: the leg runs the
@@ -263,7 +263,7 @@ func TestSendingAFaxDialsThroughTheRulesAndRunsTheHelper(t *testing.T) {
 		t.Fatalf("results %+v", h.results)
 	}
 	rec := h.call("c1")
-	if rec.Direction != DirectionOutbound || rec.Outcome != OutcomeAnswered || rec.From.ExtensionID != "alice" || rec.To.Number != "+494066969123" {
+	if rec.Direction != DirectionOutbound || rec.Outcome != OutcomeAnswered || rec.From.ExtensionID != "alice" || rec.To.Number != "+493023125950" {
 		t.Fatalf("record %+v", rec)
 	}
 	var kinds []string
@@ -278,9 +278,9 @@ func TestSendingAFaxDialsThroughTheRulesAndRunsTheHelper(t *testing.T) {
 
 func TestASentFaxFailsOverOn503AndReportsBusy(t *testing.T) {
 	h := newFaxHarness(t)
-	h.carrierA.SetNumber("+494066969123", fake.Behaviour{FailCause: asterisk.CauseCongestion})
-	h.carrierB.SetNumber("04066969123", fake.Behaviour{Busy: true}) // carrier B dials nationally
-	if _, err := h.send("04066969123"); err != nil {
+	h.carrierA.SetNumber("+493023125950", fake.Behaviour{FailCause: asterisk.CauseCongestion})
+	h.carrierB.SetNumber("03023125950", fake.Behaviour{Busy: true}) // carrier B dials nationally
+	if _, err := h.send("03023125950"); err != nil {
 		t.Fatal(err)
 	}
 	h.advance(2 * time.Second)
@@ -308,10 +308,10 @@ func TestAFaxCannotGoToEmergencyInternalOrBarredNumbers(t *testing.T) {
 	alice.OutboundCalls = OutboundInternal
 	h.dir.AddExtension(alice)
 	var refused *FaxRefusedError
-	if _, err := h.send("04066969123"); !errors.As(err, &refused) || refused.Kind != DecideBarred {
+	if _, err := h.send("03023125950"); !errors.As(err, &refused) || refused.Kind != DecideBarred {
 		t.Errorf("barred: %v", err)
 	}
-	if _, err := h.eng.SendFax(context.Background(), FaxSendRequest{ExtensionID: "alice", Number: "04066969123", File: "/tmp/../etc/passwd.tif"}); err == nil {
+	if _, err := h.eng.SendFax(context.Background(), FaxSendRequest{ExtensionID: "alice", Number: "03023125950", File: "/tmp/../etc/passwd.tif"}); err == nil {
 		t.Error("a path with .. was taken")
 	}
 	if len(h.carrierA.Dials())+len(h.carrierB.Dials()) != 0 || len(h.results) != 0 {

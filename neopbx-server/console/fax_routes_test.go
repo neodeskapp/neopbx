@@ -108,14 +108,14 @@ func TestFaxBoxesFaxesAndTheirRules(t *testing.T) {
 
 		// Ben sends from his own box without any permission; Asterisk is
 		// off, so the fax waits in the queue.
-		queued := b.sendFax(map[string]string{"box_id": own["id"].(string), "number": "040 66969123", "subject": "Offer"}, faxPNG()).want(t, 201, "send").data()
-		if queued["status"] != "queued" || queued["pages"] != float64(1) || queued["remote_number"] != "04066969123" {
+		queued := b.sendFax(map[string]string{"box_id": own["id"].(string), "number": "030 23125950", "subject": "Offer"}, faxPNG()).want(t, 201, "send").data()
+		if queued["status"] != "queued" || queued["pages"] != float64(1) || queued["remote_number"] != "03023125950" {
 			t.Fatalf("queued fax %v", queued)
 		}
-		if a := b.sendFax(map[string]string{"box_id": salesBox["id"].(string), "number": "04066969123"}, faxPNG()); a.status != 404 {
+		if a := b.sendFax(map[string]string{"box_id": salesBox["id"].(string), "number": "03023125950"}, faxPNG()); a.status != 404 {
 			t.Errorf("ben sends from a box he does not read: %d %s", a.status, a.raw)
 		}
-		if a := b.sendFax(map[string]string{"box_id": own["id"].(string), "number": "04066969123"}, []byte("just text")); a.status != 415 || a.code() != "fax_upload_unsupported" {
+		if a := b.sendFax(map[string]string{"box_id": own["id"].(string), "number": "03023125950"}, []byte("just text")); a.status != 415 || a.code() != "fax_upload_unsupported" {
 			t.Errorf("a text file: %d %s", a.status, a.raw)
 		}
 		if a := b.sendFax(map[string]string{"box_id": own["id"].(string), "number": "112"}, faxPNG()); a.status != 422 || a.code() != "fax_recipient_invalid" {
