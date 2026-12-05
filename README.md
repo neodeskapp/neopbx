@@ -18,7 +18,7 @@ It is being built and has no release yet. Don't run it for real calls.
 | `neopbx-server/` | The server: call engine, API, command line and console in one Go binary |
 | `web-ui/` | The web console: SvelteKit app, components, shell and their tests ([web-ui/README.md](web-ui/README.md)) |
 | `docker/` | Container builds: the server's image, and `docker/asterisk/`, NeoPBX's own Asterisk build ([docs](docs/asterisk-build.md)) |
-| `install/` | The Docker Compose install: installer, manager script, compose file ([docs](docs/install.md)) |
+| `install/` | The installer, the Docker Compose install (manager script, compose file) and the native install with systemd units ([docs](docs/install.md)) |
 | `docs/` | Notes for people who work on NeoPBX |
 | `.github/` | The checks every pull request runs |
 
@@ -35,6 +35,10 @@ docker save -o images/server.tar ghcr.io/neodeskapp/neopbx:$(cat VERSION)
 docker save -o images/asterisk.tar "$(docker/asterisk/get.sh)"
 sudo install/install.sh --images-from images
 ```
+
+Without Docker, the native install runs the server and Asterisk as two systemd units:
+`sudo install/install.sh --native --download` installs the build of main the installer pins, and
+`--native --from DIR` installs a server binary and an Asterisk tarball you built.
 
 The installer says where the console is and where the owner's first password is.
 [docs/install.md](docs/install.md) has the ports, the settings, HTTPS behind a reverse proxy,

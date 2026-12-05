@@ -221,7 +221,7 @@ it names exist and pass.
 | CALL-19 | Conference DTMF relay | planned | 3 |  |  |
 | CALL-20 | On-demand recording | planned | 4 |  |  |
 | CALL-21 | Stereo recording | planned | 4 |  |  |
-| CALL-22 | Music on hold files and playlists | planned | 1 |  |  |
+| CALL-22 | Music on hold files and playlists | planned | 1 | `go:TestMusicOnHoldLinksTheMusicPack` | A default music pack (CC0) and a chime fallback are in place (docs/prompts.md); uploads and playlists are open. |
 | CALL-23 | Dial codes | planned | 3 |  |  |
 | CALL-24 | Call control by dial codes from the mobile | planned | 3 |  |  |
 | CALL-25 | Echo test | planned | 1 |  |  |
@@ -287,7 +287,7 @@ it names exist and pass.
 | IVR-05 | Hours destinations | planned | 3 |  |  |
 | IVR-06 | SMS forward from IVR number | planned | 8 |  |  |
 | IVR-07 | Call by name | planned | 4 |  |  |
-| IVR-08 | Prompt recording | planned | 3 |  |  |
+| IVR-08 | Prompt recording | planned | 3 | `go:TestPromptSetsAndRecordings` | Uploading WAV or MP3 per prompt works through the API (docs/prompts.md); recording by phone or in the browser is open. |
 | IVR-09 | IVR types | planned | 9 |  |  |
 | IVR-10 | Department menu | planned | 3 |  |  |
 | IVR-11 | Office hours | planned | 3 |  |  |
@@ -307,8 +307,8 @@ it names exist and pass.
 | IVR-25 | Library of ready-made scripts | planned | 9 |  |  |
 | IVR-26 | AI call scripts | planned | 10 |  |  |
 | IVR-27 | Route points | planned | 9 |  |  |
-| IVR-28 | Prompt sets | planned | 7 |  |  |
-| IVR-29 | Custom prompts library | planned | 3 |  |  |
+| IVR-28 | Prompt sets | planned | 7 | `go:TestPromptsFromInstalledPacks`<br>`go:TestMediaResolvesInOneLanguageWithCustomRecordingsFirst`<br>`go:TestPromptReachesThePhone` | Sound packs per language (English, German) and prompt sets with recordings are in the API and command line (docs/prompts.md); console page and per-department choice open. |
+| IVR-29 | Custom prompts library | planned | 3 | `go:TestPromptSetsAndRecordings` | Each prompt set keeps its uploaded recordings with the originals (docs/prompts.md); a library of free prompts outside the catalogue is open. |
 | IVR-30 | Exchange Unified Messaging voice menu | deferred by owner | none |  | Voicemail menus are built without a Microsoft Exchange link. |
 
 ## Voicemail (VM)
@@ -581,7 +581,7 @@ it names exist and pass.
 | SYS-17 | Email server | planned | 7 | `e2e:shows the seeded mail server and outbox, and a test mail arrives`<br>`go:TestMailQueueRetriesAndSurvivesARestart`<br>`go:TestMailSettingsKeepThePasswordAndSendATestMail` | SMTP settings, a queue with retries, the test mail and the security notices are built; the docs page is open. |
 | SYS-18 | Email templates | planned | 7 |  |  |
 | SYS-19 | Language and time zone | planned | 0 |  |  |
-| SYS-20 | Prompt sets | planned | 7 |  |  |
+| SYS-20 | Prompt sets | planned | 7 | `go:TestPromptsFromInstalledPacks` | Installed packs and prompt sets are in the API and command line (docs/prompts.md); switching the set per department and the console page are open. |
 | SYS-21 | Music on hold settings | planned | 1 |  |  |
 | SYS-22 | Parameters | planned | 7 |  |  |
 | SYS-23 | Network settings | planned | 1 |  |  |
@@ -624,7 +624,7 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| HOST-01 | Install on Debian | planned | 0 |  | Docker Compose install with install/install.sh (docs/install.md); the native install is #120. |
+| HOST-01 | Install on Debian | planned | 0 |  | Docker Compose (install.sh) or two systemd units (install.sh --native), docs/install.md; installing a signed release waits for #121. |
 | HOST-02 | Install on Windows | deferred by owner | none |  | Linux only; Docker Desktop on Windows is for trying it out. |
 | HOST-03 | Virtualisation | planned | 14 |  |  |
 | HOST-04 | Proxmox auto-deployment | planned | 14 |  |  |

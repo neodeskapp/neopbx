@@ -126,7 +126,7 @@ func TestNumberSpaceKeepsEveryNumberOnce(t *testing.T) {
 		if err != nil || strings.Join(free, ",") != "100,101,102" {
 			t.Fatalf("free %v %v", free, err)
 		}
-		f.tx(func(tx *store.Tx) error { return f.s.DeleteExtension(f.ctx, tx, a) })
+		f.tx(func(tx *store.Tx) error { _, err := f.s.DeleteExtension(f.ctx, tx, a); return err })
 		if _, found, _ := Lookup(f.ctx, db, "202"); found {
 			t.Fatal("202 still taken after the delete")
 		}
@@ -253,7 +253,7 @@ func TestDevicePasswordsAreSealedAndShownOnRequest(t *testing.T) {
 			return err
 		}), ErrDeviceKindInvalid)
 		// Deleting the extension takes its devices.
-		f.tx(func(tx *store.Tx) error { return f.s.DeleteExtension(f.ctx, tx, x) })
+		f.tx(func(tx *store.Tx) error { _, err := f.s.DeleteExtension(f.ctx, tx, x); return err })
 		if _, err := GetDevice(f.ctx, db, id); !errors.Is(err, ErrDeviceNotFound) {
 			t.Fatalf("device after its extension went: %v", err)
 		}

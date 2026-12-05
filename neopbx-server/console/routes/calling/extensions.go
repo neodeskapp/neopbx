@@ -311,11 +311,13 @@ func (h *handlers) deleteExtension(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !h.write(w, r, "delete", func(tx *store.Tx) error {
-		if err := h.s.DeleteExtension(r.Context(), tx, x.ID); err != nil {
+		rel, err := h.s.DeleteExtension(r.Context(), tx, x.ID)
+		if err != nil {
 			return err
 		}
 		return audit(r, tx, auditlog.Entry{Action: "extension.deleted", TargetType: "extension", TargetID: idText(x.ID),
-			DepartmentID: x.DepartmentID, Details: map[string]any{"number": x.Number, "name": x.Name}})
+			DepartmentID: x.DepartmentID, Details: map[string]any{"number": x.Number, "name": x.Name,
+				"references_cleared": rel.Cleared, "references_deleted": rel.Deleted}})
 	}) {
 		return
 	}

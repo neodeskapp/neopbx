@@ -17,7 +17,7 @@ func init() {
 		"readable_font": false, "no_single_key_shortcuts": false, "pause_live_updates": false,
 	}
 	contract.Group("console",
-		contract.Case{Name: "bootstrap", Path: "/api/console/bootstrap"},
+		contract.Case{Name: "bootstrap", Path: "/api/console/bootstrap", Volatile: []string{"data.lang.strings_url"}},
 		// The texts are the language files; a golden of them would only
 		// repeat those. The schema check still reads every answer.
 		contract.Case{Name: "strings", Path: "/api/console/strings/de", Volatile: []string{"$"}},
@@ -49,7 +49,7 @@ func init() {
 		},
 		contract.Case{Name: "avatars", Path: "/api/users/avatars"},
 		contract.Case{Name: "avatar-none", Path: "/api/users/{me}/avatar"},
-		contract.Case{Name: "boot-script", Path: "/console-boot.js", Roles: contract.Roles("signed-out", "owner")},
+		contract.Case{Name: "boot-script", Path: "/console-boot.js", Roles: contract.Roles("signed-out", "owner"), Volatile: []string{"$"}},
 		contract.Case{Name: "branding-css", Path: "/css/branding.css", Roles: contract.Roles("signed-out", "owner")},
 		contract.Case{Name: "favicon", Path: "/branding/favicon.svg", Roles: contract.Roles("signed-out", "owner")},
 	)

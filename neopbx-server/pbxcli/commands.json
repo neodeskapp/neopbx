@@ -41,6 +41,14 @@
       "summary": "Asterisk under the server: the link's state, writing its configuration and restarting it."
     },
     {
+      "name": "prompt-sets",
+      "summary": "Prompt sets: recordings admins upload that take the place of the sound packs' prompts."
+    },
+    {
+      "name": "prompts",
+      "summary": "What the phone system says: the prompt catalogue, the sound packs and the recordings of each prompt set."
+    },
+    {
       "name": "roles",
       "summary": "Built-in and custom roles with their permissions."
     },
@@ -727,6 +735,320 @@
       "exec": true,
       "examples": [
         "neopbx pbx restart --when idle --yes"
+      ]
+    },
+    {
+      "name": "prompt-sets list",
+      "summary": "List the prompt sets, the default set first.",
+      "route": "GET /api/prompts/sets",
+      "permission": "prompt.view",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "department_id",
+        "is_default",
+        "recordings",
+        "updated_at"
+      ],
+      "examples": [
+        "neopbx prompt-sets list"
+      ]
+    },
+    {
+      "name": "prompt-sets show",
+      "summary": "Show one prompt set.",
+      "route": "GET /api/prompts/sets/{id}",
+      "permission": "prompt.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the prompt set's id, from neopbx prompt-sets list"
+        }
+      ],
+      "examples": [
+        "neopbx prompt-sets show 1"
+      ]
+    },
+    {
+      "name": "prompt-sets create",
+      "summary": "Add a prompt set.",
+      "route": "POST /api/prompts/sets",
+      "permission": "prompt.edit",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the set's name, unique in its department",
+          "required": true
+        },
+        {
+          "name": "department-id",
+          "in": "body",
+          "type": "string",
+          "help": "its department; default the default department",
+          "field": "department_id"
+        }
+      ],
+      "examples": [
+        "neopbx prompt-sets create --name \"Christmas\""
+      ]
+    },
+    {
+      "name": "prompt-sets rename",
+      "summary": "Rename a prompt set.",
+      "route": "PATCH /api/prompts/sets/{id}",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the prompt set's id, from neopbx prompt-sets list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the new name",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx prompt-sets rename 2 --name \"Christmas 2026\""
+      ]
+    },
+    {
+      "name": "prompt-sets delete",
+      "summary": "Delete a prompt set and its recordings.",
+      "description": "The default set stays.",
+      "route": "DELETE /api/prompts/sets/{id}",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the prompt set's id, from neopbx prompt-sets list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx prompt-sets delete 2 --yes"
+      ]
+    },
+    {
+      "name": "prompts languages",
+      "summary": "List the prompt languages with their sound packs.",
+      "description": "missing_sounds counts the sounds of the catalogue the language's pack lacks.",
+      "route": "GET /api/prompts/languages",
+      "permission": "prompt.view",
+      "list": true,
+      "columns": [
+        "code",
+        "sounds",
+        "missing_sounds"
+      ],
+      "examples": [
+        "neopbx prompts languages",
+        "neopbx prompts languages --json"
+      ]
+    },
+    {
+      "name": "prompts packs",
+      "summary": "List the installed sound packs with their voices and licences.",
+      "route": "GET /api/prompts/packs",
+      "permission": "prompt.view",
+      "list": true,
+      "columns": [
+        "name",
+        "version",
+        "kind",
+        "language",
+        "sounds",
+        "duration_ms"
+      ],
+      "examples": [
+        "neopbx prompts packs"
+      ]
+    },
+    {
+      "name": "prompts groups",
+      "summary": "List the groups of the prompt catalogue.",
+      "route": "GET /api/prompts/groups",
+      "permission": "prompt.view",
+      "list": true,
+      "examples": [
+        "neopbx prompts groups"
+      ]
+    },
+    {
+      "name": "prompts list",
+      "summary": "List the prompts of a language with their texts and where each sound plays from.",
+      "description": "A sound plays from the set's recording (custom), the language's pack (pack), or is missing.",
+      "route": "GET /api/prompts",
+      "permission": "prompt.view",
+      "list": true,
+      "flags": [
+        {
+          "name": "language",
+          "in": "query",
+          "type": "string",
+          "help": "the prompts' language (en, de); default the server's"
+        },
+        {
+          "name": "set-id",
+          "in": "query",
+          "type": "string",
+          "help": "a prompt set whose recordings win over the packs",
+          "field": "set_id"
+        },
+        {
+          "name": "group",
+          "in": "query",
+          "type": "string",
+          "help": "only this group, from neopbx prompts groups"
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "only prompts whose key or text holds this"
+        },
+        {
+          "name": "source",
+          "in": "query",
+          "type": "string",
+          "help": "only prompts with a sound from this source",
+          "enum": [
+            "custom",
+            "pack",
+            "missing"
+          ]
+        }
+      ],
+      "columns": [
+        "key",
+        "group",
+        "texts"
+      ],
+      "examples": [
+        "neopbx prompts list --language de --group queue",
+        "neopbx prompts list --set-id 1 --source custom --all"
+      ]
+    },
+    {
+      "name": "prompts listen",
+      "summary": "Save a sound as a WAV file to listen to.",
+      "description": "The set's recording when it has one, else the pack's. Write it to a file with -o.",
+      "route": "GET /api/prompts/sounds/{sound}/audio",
+      "permission": "prompt.view",
+      "args": [
+        {
+          "name": "sound",
+          "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+        }
+      ],
+      "flags": [
+        {
+          "name": "language",
+          "in": "query",
+          "type": "string",
+          "help": "the prompts' language (en, de); default the server's"
+        },
+        {
+          "name": "set-id",
+          "in": "query",
+          "type": "string",
+          "help": "a prompt set whose recordings win over the packs",
+          "field": "set_id"
+        }
+      ],
+      "examples": [
+        "neopbx prompts listen queue.welcome --language de -o queue-welcome.wav"
+      ]
+    },
+    {
+      "name": "prompts upload",
+      "summary": "Upload a WAV or MP3 recording of a sound into a prompt set.",
+      "description": "The server trims the silence at both ends, levels it to the prompts' loudness and keeps the original. It replaces an earlier recording of the sound.",
+      "route": "PUT /api/prompts/sets/{id}/sounds/{sound}",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the prompt set's id, from neopbx prompt-sets list"
+        },
+        {
+          "name": "sound",
+          "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+        }
+      ],
+      "flags": [
+        {
+          "name": "language",
+          "in": "query",
+          "type": "string",
+          "help": "the prompts' language (en, de); default the server's"
+        }
+      ],
+      "upload": "file",
+      "examples": [
+        "neopbx prompts upload 1 queue.welcome --language de --file welcome.wav"
+      ]
+    },
+    {
+      "name": "prompts revert",
+      "summary": "Remove a prompt set's recording of a sound, so the pack's plays again.",
+      "route": "DELETE /api/prompts/sets/{id}/sounds/{sound}",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the prompt set's id, from neopbx prompt-sets list"
+        },
+        {
+          "name": "sound",
+          "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+        }
+      ],
+      "flags": [
+        {
+          "name": "language",
+          "in": "query",
+          "type": "string",
+          "help": "the prompts' language (en, de); default the server's"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx prompts revert 1 queue.welcome --language de --yes"
+      ]
+    },
+    {
+      "name": "prompts original",
+      "summary": "Download the file a recording was made from, as it was uploaded.",
+      "route": "GET /api/prompts/sets/{id}/sounds/{sound}/original",
+      "permission": "prompt.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the prompt set's id, from neopbx prompt-sets list"
+        },
+        {
+          "name": "sound",
+          "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+        }
+      ],
+      "flags": [
+        {
+          "name": "language",
+          "in": "query",
+          "type": "string",
+          "help": "the prompts' language (en, de); default the server's"
+        }
+      ],
+      "examples": [
+        "neopbx prompts original 1 queue.welcome --language de -o original.wav"
       ]
     },
     {
@@ -3297,9 +3619,8 @@
           "name": "destination-kind",
           "in": "query",
           "type": "string",
-          "help": "with --destination-id: only DIDs that lead there",
-          "field": "destination_kind",
-          "enum": ["extension"]
+          "help": "with --destination-id: only DIDs that lead to a destination of this kind, such as extension",
+          "field": "destination_kind"
         },
         {
           "name": "destination-id",

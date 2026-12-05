@@ -215,30 +215,25 @@ func (s *Store) UpdateExtension(ctx context.Context, tx *store.Tx, x Extension) 
 }
 
 // DeleteExtension removes an extension with its devices and frees its
-// number. DIDs and rules that point at it lose their destination.
-func (s *Store) DeleteExtension(ctx context.Context, tx *store.Tx, id int64) error {
-	ref := idText(id)
-	if _, err := tx.Exec(ctx, `UPDATE dids SET destination_kind = '', destination_id = '' WHERE destination_kind = ? AND destination_id = ?`, KindExtension, ref); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(ctx, `UPDATE trunks SET default_destination_kind = '', default_destination_id = '' WHERE default_destination_kind = ? AND default_destination_id = ?`, KindExtension, ref); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(ctx, `DELETE FROM inbound_rules WHERE destination_kind = ? AND destination_id = ?`, KindExtension, ref); err != nil {
-		return err
+// number. Everything that points at it lets go (ReleaseDestination); the
+// answer says how much.
+func (s *Store) DeleteExtension(ctx context.Context, tx *store.Tx, id int64) (Released, error) {
+	rel, err := ReleaseDestination(ctx, tx, Destination{Kind: KindExtension, ID: idText(id)})
+	if err != nil {
+		return rel, err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM devices WHERE extension_id = ?`, id); err != nil {
-		return err
+		return rel, err
 	}
 	if err := Release(ctx, tx, KindExtension, id); err != nil {
-		return err
+		return rel, err
 	}
 	res, err := tx.Exec(ctx, `DELETE FROM extensions WHERE id = ?`, id)
 	if err != nil {
-		return err
+		return rel, err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return ErrExtensionNotFound
+		return rel, ErrExtensionNotFound
 	}
-	return nil
+	return rel, nil
 }

@@ -79,7 +79,7 @@ func didDestinationFilter(r *http.Request) (dest calling.Destination, ok, valid 
 	if dest.Kind == "" || dest.ID == "" {
 		return dest, false, false
 	}
-	for _, k := range calling.Kinds {
+	for _, k := range calling.DestinationKinds() {
 		if k == dest.Kind {
 			return dest, true, true
 		}

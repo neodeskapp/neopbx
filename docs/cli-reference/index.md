@@ -24,6 +24,8 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [oidc](oidc.md) | Sign-in through OpenID Connect identity providers: the providers and their settings. | 7 |
 | [panel-access](panel-access.md) | Which console sections a role or an account may read or change. | 4 |
 | [pbx](pbx.md) | Asterisk under the server: the link's state, writing its configuration and restarting it. | 3 |
+| [prompt-sets](prompt-sets.md) | Prompt sets: recordings admins upload that take the place of the sound packs' prompts. | 5 |
+| [prompts](prompts.md) | What the phone system says: the prompt catalogue, the sound packs and the recordings of each prompt set. | 8 |
 | [roles](roles.md) | Built-in and custom roles with their permissions. | 7 |
 | [server](server.md) | The server itself: whether it runs, its version, its API description, its languages and its metrics. | 4 |
 | [sessions](sessions.md) | Console sign-ins: the browsers an account is signed in on. | 3 |

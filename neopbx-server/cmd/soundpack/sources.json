@@ -1,0 +1,64 @@
+{
+ "engine": {
+  "name": "Piper (piper-tts, OHF-Voice/piper1-gpl)",
+  "version": "1.8.0",
+  "licence": "GPL-3.0-or-later, used as a build tool only",
+  "requirements": "piper/requirements.txt",
+  "seed": 1,
+  "sentence_silence_seconds": 0.3
+ },
+ "loudness": {
+  "prompts_lufs": -20,
+  "music_lufs": -24,
+  "ceiling_dbfs": -3
+ },
+ "voices": [
+  {
+   "language": "de",
+   "pack": "de-thorsten",
+   "name": "Thorsten (medium)",
+   "model": "de_DE-thorsten-medium.onnx",
+   "model_url": "https://huggingface.co/rhasspy/piper-voices/resolve/0e65c26a78e9a841beb05f417d0240aca74d38cb/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx",
+   "model_sha256": "fd270eb3d1ebf91d763f8a0f949b1b1bebdfefaea18c3aaf8577dd34536e064f",
+   "config_url": "https://huggingface.co/rhasspy/piper-voices/resolve/0e65c26a78e9a841beb05f417d0240aca74d38cb/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx.json",
+   "config_sha256": "e5bb7410dcbbcc0be6f4544f6bc66612b315ab5cb3099ec44bb46d860bc7cca9",
+   "licence": "MIT (the rhasspy/piper-voices repository); fine-tuned from the rdh base model, which was trained on a CC0 dataset",
+   "dataset": "Thorsten-Voice by Thorsten Müller",
+   "dataset_url": "https://github.com/thorstenMueller/Thorsten-Voice",
+   "dataset_licence": "CC0-1.0",
+   "length_scale": 1.05,
+   "noise_scale": 0.5,
+   "noise_w": 0.333
+  },
+  {
+   "language": "en",
+   "pack": "en-cori",
+   "name": "Cori (high), British English",
+   "model": "en_GB-cori-high.onnx",
+   "model_url": "https://huggingface.co/rhasspy/piper-voices/resolve/0e65c26a78e9a841beb05f417d0240aca74d38cb/en/en_GB/cori/high/en_GB-cori-high.onnx",
+   "model_sha256": "470b4dd634c98f8a4850d7626ffc3dfc90774628eeef6605a6dd8f88f30a5903",
+   "config_url": "https://huggingface.co/rhasspy/piper-voices/resolve/0e65c26a78e9a841beb05f417d0240aca74d38cb/en/en_GB/cori/high/en_GB-cori-high.onnx.json",
+   "config_sha256": "9e7fb5b5671612c22f3c81cbe46c1ae87b031a4632bcb509e499dad6f1e2adec",
+   "licence": "Public domain, as its author Bryce Beattie states (brycebeattie.com/files/tts); trained from scratch, published in the rhasspy/piper-voices repository (MIT)",
+   "dataset": "LibriVox recordings read by Cori Samuel, about 24 hours",
+   "dataset_url": "https://librivox.org",
+   "dataset_licence": "Public domain (LibriVox recordings are public domain)",
+   "length_scale": 1.05,
+   "noise_scale": 0.667,
+   "noise_w": 0.8
+  }
+ ],
+ "music": [
+  {
+   "pack": "music-default",
+   "id": "chopin-nocturne-op9-no2",
+   "title": "Nocturne in E-flat major, Op. 9 No. 2 (Frédéric Chopin)",
+   "artist": "Frank Levy, piano",
+   "source": "https://commons.wikimedia.org/wiki/File:Nocturne_in_E_flat_major,_Op._9_no._2.mp3 (from Musopen)",
+   "url": "https://upload.wikimedia.org/wikipedia/commons/8/82/Nocturne_in_E_flat_major%2C_Op._9_no._2.mp3",
+   "sha256": "cfb881bd7090e8a96db6087cbdeb5cb82c201a6c526da3a1e6f242c253a12657",
+   "file": "nocturne-op9-no2.mp3",
+   "licence": "CC0-1.0 (Creative Commons Public Domain Dedication); the composition is in the public domain"
+  }
+ ]
+}

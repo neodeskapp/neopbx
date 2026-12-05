@@ -53,7 +53,7 @@ neopbx dids list [flags]
 | Flag | What it is |
 |---|---|
 | `--trunk TRUNK` | only this trunk's |
-| `--destination-kind extension` | with --destination-id: only DIDs that lead there |
+| `--destination-kind DESTINATION_KIND` | with --destination-id: only DIDs that lead to a destination of this kind, such as extension |
 | `--destination-id DESTINATION_ID` | with --destination-kind: the destination's id |
 | `--limit N` | how many rows one page holds (the server has a default and a maximum) |
 | `--offset N` | how many rows to skip |

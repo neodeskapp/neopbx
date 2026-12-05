@@ -8,6 +8,11 @@
 #   corresponding source of the tarballs and the image
 # - the source bundle as an OCI artifact
 #   ghcr.io/neodeskapp/neopbx-asterisk:<ref>-source
+# - the tarballs as OCI artifacts
+#   ghcr.io/neodeskapp/neopbx-asterisk:<ref>-linux-<arch> (one blob each,
+#   whose digest is the tarball's SHA-256) for the native install, pushed
+#   after their source; then Native pins writes the digests into
+#   install/neopbx.sh
 # - the multi-arch image ghcr.io/neodeskapp/neopbx-asterisk:<ref>, tagged only
 #   after its source is in the registry
 #
@@ -239,6 +244,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      actions: write
     env:
       ORAS_VERSION: 1.3.6
       ORAS_SHA256: 66fb0ad7206f3f6fa77ed5b552049d364ccf4b50b1684554f731f76302b52ca0
@@ -368,3 +374,45 @@ jobs:
           docker buildx imagetools create -t "$IMAGE:$REF" $(printf "$IMAGE@sha256:%s " *)
           docker buildx imagetools inspect "$IMAGE:$REF"
           echo "Published $IMAGE:$REF" >> "$GITHUB_STEP_SUMMARY"
+
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: neopbx-asterisk-${{ steps.ref.outputs.ref }}-linux-*
+          path: ${{ runner.temp }}/tarballs
+          merge-multiple: true
+
+      # After the source, like the image. One blob per tarball, so the
+      # registry's digest is the tarball's SHA-256, which install/neopbx.sh
+      # pins and checks after the download.
+      - name: Publish the tarballs for the native install
+        if: github.ref == 'refs/heads/main'
+        env:
+          REF: ${{ steps.ref.outputs.ref }}
+          SOURCE: ${{ steps.ref.outputs.source }}
+        run: |
+          cd "$RUNNER_TEMP/tarballs"
+          for arch in amd64 arm64; do
+            f=neopbx-asterisk-$REF-linux-$arch.tar.gz
+            sha256sum -c "$f.sha256"
+            oras push "$IMAGE:$REF-linux-$arch" \
+              --artifact-type application/vnd.neopbx.asterisk.tarball.v1 \
+              --annotation "org.opencontainers.image.source=https://github.com/neodeskapp/neopbx" \
+              --annotation "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --annotation "org.opencontainers.image.description=Asterisk as NeoPBX builds it, for linux/$arch; its source is $SOURCE" \
+              "$f:application/gzip"
+            got=$(oras manifest fetch "$IMAGE:$REF-linux-$arch" | jq -r '[.layers[] | .digest] | join(" ")')
+            want=sha256:$(cut -d' ' -f1 "$f.sha256")
+            if [ "$got" != "$want" ]; then
+              echo "$IMAGE:$REF-linux-$arch holds $got, the tarball is $want"
+              exit 1
+            fi
+            echo "Published $IMAGE:$REF-linux-$arch ($want)" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Pin the new build in install/neopbx.sh
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run native-pins.yml --ref main

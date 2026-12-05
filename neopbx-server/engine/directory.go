@@ -9,18 +9,18 @@ import (
 	"time"
 )
 
-// ErrUnknown is what a Directory returns for a number, user or device it
+// ErrUnknown is what a Directory returns for a number, extension or device it
 // does not know.
 var ErrUnknown = errors.New("engine: unknown")
 
-// User is an extension: its number, its name and how its calls go out.
+// Extension is an extension: its number, its name and how its calls go out.
 // A person has at most one; its devices ring together. The ID is the
-// extension's id in the store.
-type User struct {
-	ID        string
-	Extension string
-	Name      string
-	// RingTimeout is how long the user's devices ring before the call
+// extension's id in the store, Number its internal number.
+type Extension struct {
+	ID     string
+	Number string
+	Name   string
+	// RingTimeout is how long the extension's devices ring before the call
 	// gives up. Zero means the engine's default.
 	RingTimeout time.Duration
 	// DepartmentID scopes the calls of the extension, picks its outbound
@@ -38,19 +38,19 @@ type User struct {
 	OutboundCalls string
 }
 
-// The outbound call classes of User.OutboundCalls.
+// The outbound call classes of Extension.OutboundCalls.
 const (
 	OutboundAll      = "all"
 	OutboundNational = "national"
 	OutboundInternal = "internal"
 )
 
-// Device is one phone, web caller or app of a user. Each device is its own
+// Device is one phone, web caller or app of an extension. Each device is its own
 // PJSIP endpoint named dev-<id> (decision P8).
 type Device struct {
-	ID     string
-	UserID string
-	Name   string
+	ID          string
+	ExtensionID string
+	Name        string
 	// EmergencyCallerID is the number (E.164) this device's emergency
 	// calls carry, for a device at another address than the rest.
 	EmergencyCallerID string
@@ -83,11 +83,11 @@ type Destination struct {
 	ID string
 	// Number is the number as dialled.
 	Number string
-	// User is set for DestinationExtension.
-	User User
+	// Extension is set for DestinationExtension.
+	Extension Extension
 }
 
-// Directory answers the engine's questions about numbers, users and
+// Directory answers the engine's questions about numbers, extensions and
 // devices. The engine calls it from its loop, so answers must be quick.
 type Directory interface {
 	// ResolveNumber says what a dialled number leads to, or ErrUnknown.
@@ -95,32 +95,32 @@ type Directory interface {
 	// DeviceByResource returns the device behind a PJSIP endpoint name
 	// such as dev-ab12, or ErrUnknown.
 	DeviceByResource(ctx context.Context, resource string) (Device, error)
-	// User returns a user, or ErrUnknown.
-	User(ctx context.Context, id string) (User, error)
-	// Devices lists a user's devices.
-	Devices(ctx context.Context, userID string) ([]Device, error)
+	// Extension returns an extension, or ErrUnknown.
+	Extension(ctx context.Context, id string) (Extension, error)
+	// Devices lists an extension's devices.
+	Devices(ctx context.Context, extensionID string) ([]Device, error)
 }
 
 // MemoryDirectory is a Directory in memory, for tests and until the store
 // has one. It is safe for use from several goroutines.
 type MemoryDirectory struct {
-	mu      sync.Mutex
-	users   map[string]User
-	devices map[string]Device
+	mu         sync.Mutex
+	extensions map[string]Extension
+	devices    map[string]Device
 }
 
 // NewMemoryDirectory returns an empty directory.
 func NewMemoryDirectory() *MemoryDirectory {
-	return &MemoryDirectory{users: map[string]User{}, devices: map[string]Device{}}
+	return &MemoryDirectory{extensions: map[string]Extension{}, devices: map[string]Device{}}
 }
 
 var _ Directory = (*MemoryDirectory)(nil)
 
-// AddUser adds or replaces a user.
-func (d *MemoryDirectory) AddUser(u User) {
+// AddExtension adds or replaces an extension.
+func (d *MemoryDirectory) AddExtension(u Extension) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	d.users[u.ID] = u
+	d.extensions[u.ID] = u
 }
 
 // AddDevice adds or replaces a device.
@@ -130,13 +130,13 @@ func (d *MemoryDirectory) AddDevice(dev Device) {
 	d.devices[dev.ID] = dev
 }
 
-// ResolveNumber finds the user with that extension.
+// ResolveNumber finds the extension with that number.
 func (d *MemoryDirectory) ResolveNumber(_ context.Context, number string) (Destination, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	for _, u := range d.users {
-		if u.Extension == number {
-			return Destination{Kind: DestinationExtension, ID: u.ID, Number: number, User: u}, nil
+	for _, u := range d.extensions {
+		if u.Number == number {
+			return Destination{Kind: DestinationExtension, ID: u.ID, Number: number, Extension: u}, nil
 		}
 	}
 	return Destination{}, ErrUnknown
@@ -157,24 +157,24 @@ func (d *MemoryDirectory) DeviceByResource(_ context.Context, resource string) (
 	return dev, nil
 }
 
-// User returns a user.
-func (d *MemoryDirectory) User(_ context.Context, id string) (User, error) {
+// Extension returns an extension.
+func (d *MemoryDirectory) Extension(_ context.Context, id string) (Extension, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	u, ok := d.users[id]
+	u, ok := d.extensions[id]
 	if !ok {
-		return User{}, ErrUnknown
+		return Extension{}, ErrUnknown
 	}
 	return u, nil
 }
 
-// Devices lists a user's devices sorted by id.
-func (d *MemoryDirectory) Devices(_ context.Context, userID string) ([]Device, error) {
+// Devices lists an extension's devices sorted by id.
+func (d *MemoryDirectory) Devices(_ context.Context, extensionID string) ([]Device, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	var out []Device
 	for _, dev := range d.devices {
-		if dev.UserID == userID {
+		if dev.ExtensionID == extensionID {
 			out = append(out, dev)
 		}
 	}

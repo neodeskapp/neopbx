@@ -61,6 +61,7 @@ var (
 	ErrDIDNotFound          = notFound("did_not_found")
 	ErrDIDTaken             = conflict("did_taken")
 	ErrDestinationInvalid   = invalid("destination_invalid")
+	ErrDestinationInUse     = conflict("destination_in_use")
 	ErrRuleNotFound         = notFound("rule_not_found")
 	ErrRuleInvalid          = invalid("rule_invalid")
 	ErrPatternInvalid       = invalid("pattern_invalid")
@@ -97,6 +98,7 @@ var Refusals = []error{
 	ErrDIDNotFound,
 	ErrDIDTaken,
 	ErrDestinationInvalid,
+	ErrDestinationInUse,
 	ErrRuleNotFound,
 	ErrRuleInvalid,
 	ErrPatternInvalid,
@@ -109,27 +111,6 @@ var Refusals = []error{
 	ErrLimitInvalid,
 	ErrCountryUnknown,
 }
-
-// Destination is a typed reference to where a call goes: {kind, id}.
-// Phase 1 knows the kind "extension"; ring groups, queues, IVR menus,
-// voicemail and the rest add their kinds to the engine's registry and to
-// Kinds.
-type Destination struct {
-	Kind string `json:"kind"`
-	ID   string `json:"id"`
-}
-
-// IsZero reports an empty destination.
-func (d Destination) IsZero() bool { return d.Kind == "" && d.ID == "" }
-
-// The destination kinds the store checks. A later feature adds its kind
-// here and a resolver in the engine.
-const (
-	KindExtension = "extension"
-)
-
-// Kinds lists the destination kinds that exist now.
-var Kinds = []string{KindExtension}
 
 // Extension is a row of extensions.
 type Extension struct {
