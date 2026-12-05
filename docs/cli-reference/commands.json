@@ -6595,7 +6595,8 @@
               "name": "inputs",
               "in": "body",
               "type": "json",
-              "help": "the template's fields as JSON: login, auth_login, domain, host, proxy"
+              "help": "the template's fields as JSON: login, auth_login, domain, host, proxy",
+              "secret": true
             },
             {
               "name": "password",
@@ -6608,7 +6609,8 @@
               "name": "settings",
               "in": "body",
               "type": "json",
-              "help": "a generic trunk's fields as JSON: mode, host, port, username, caller_id_mode and more"
+              "help": "a generic trunk's fields as JSON: mode, host, port, username, auth_username, from_domain, outbound_proxy, caller_id_mode, number_format, inbound_source and more",
+              "secret": true
             },
             {
               "name": "main-number",
@@ -6660,7 +6662,9 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx trunks create --name Plusnet --template plusnet-ipfonie-extended --inputs '{\"login\":\"3023125\"}' --password-stdin --numbers +493023125000"
+            "{ echo '{\"login\":\"3023125\"}'; cat password.txt; } | neopbx trunks create --name Plusnet --template plusnet-ipfonie-extended --inputs-stdin --password-stdin --numbers +493023125000",
+            "{ jq -c . trunk.json; cat password.txt; } | neopbx trunks create --name Carrier --template generic --settings-stdin --password-stdin --numbers +493023125000",
+            "neopbx trunks create --name Carrier --template generic --settings-stdin --password-fd 3 --numbers +493023125000 \u003c trunk-one-line.json 3\u003c password.txt"
           ]
         },
         {
@@ -6893,7 +6897,8 @@
               "name": "inputs",
               "in": "body",
               "type": "json",
-              "help": "the template's fields as JSON: login, auth_login, domain, host, proxy"
+              "help": "the template's fields as JSON: login, auth_login, domain, host, proxy",
+              "secret": true
             },
             {
               "name": "password",
@@ -6906,7 +6911,8 @@
               "name": "settings",
               "in": "body",
               "type": "json",
-              "help": "a generic trunk's fields as JSON: mode, host, port, username, caller_id_mode and more"
+              "help": "a generic trunk's fields as JSON: mode, host, port, username, auth_username, from_domain, outbound_proxy, caller_id_mode, number_format, inbound_source and more",
+              "secret": true
             },
             {
               "name": "main-number",
@@ -6958,7 +6964,8 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx trunks update 2 --call-limit 8"
+            "neopbx trunks update 2 --call-limit 8",
+            "neopbx trunks update 2 --password-stdin \u003c password.txt"
           ]
         }
       ]

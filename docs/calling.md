@@ -132,6 +132,13 @@ dests.Register("queue", engine.ResolverFunc(func(c *engine.Call, ref engine.Ref)
 - A trunk is made from a provider template (`template_id`, `variant`, `transport`, the inputs the
   template's fields name) or by hand as `generic` (`settings`). Its password is sealed like a
   device's and never answered (`has_password`).
+- A generic trunk's `settings` hold what a provider without a template needs: the registrar or
+  peer (`mode`, `host`, `port`), an `outbound_proxy` (and `outbound_proxy_port`) for a registrar
+  that is a SIP domain reached through a proxy, the login (`username`, `auth_username`,
+  `from_user`, `from_domain`), how the caller's number goes out (`caller_id_mode`: `from`, `pai`
+  or `ppi`; `number_format`), and where the dialled number arrives (`inbound_source`:
+  `request_uri`, `to`, or `header` with `inbound_header`, such as `P-Called-Party-ID`).
+  [provider-templates.md](provider-templates.md) has the checklist for finding these values.
 - `calling.TrunkConfig` turns a trunk into Asterisk's trunk (`astconf.Trunk`) and the provider
   profile the engine follows (`providers.Profile`): which header carries the caller's number
   (From, P-Asserted-Identity or P-Preferred-Identity) and in which format, how dialled numbers go
@@ -382,7 +389,7 @@ control API is phase 9.
 ## Left for the parts after this one
 
 Console pages for the above except the call log and the live calls (calls.md); BLF and presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings pages; bridges
-between servers; the Plusnet real-network test (the dry run is what it uses instead of dialling);
+between servers; the real-network test is in [real-network-test.md](real-network-test.md);
 provisioning; the web caller's routes on the short-lived credentials (#257); a second registrar
 and an alternative proxy for a trunk (#213); RFC 6140 bulk registration (Telekom's
 `bulk-registration` variant, which Asterisk cannot send).

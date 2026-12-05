@@ -157,7 +157,7 @@ it names exist and pass.
 | TRK-02 | Supported provider list | planned | 1 |  |  |
 | TRK-03 | Generic trunks | planned | 1 | `go:TestTrunksDIDsAndRules` | Generic registration and address trunks through the API; console page to come. |
 | TRK-04 | Auth types | planned | 1 |  |  |
-| TRK-05 | Registrar, proxy, alternative proxy | planned | 1 | `go:TestTelekomTrunkTakesItsProxyTimersAndProfile` | Registrar and outbound proxy from templates and in astconf; no alternative proxy yet. |
+| TRK-05 | Registrar, proxy, alternative proxy | planned | 1 | `go:TestTelekomTrunkTakesItsProxyTimersAndProfile`<br>`go:TestGenericTrunkTakesAProxyAndTheInboundNumbersPlace` | Registrar and outbound proxy from templates, on generic trunks and in astconf; no alternative proxy yet. |
 | TRK-06 | DNS NAPTR/SRV failover | planned | 1 |  |  |
 | TRK-07 | Main number and default route | planned | 1 | `go:TestUnknownDIDGoesToTheDefaultOrIsRefused` | Main number and default destination of a trunk; console page to come. |
 | TRK-08 | DID list | planned | 1 | `go:TestTrunksDIDsAndRules` | DIDs through the API and CLI; CSV import to come. |
@@ -169,7 +169,7 @@ it names exist and pass.
 | TRK-14 | Limit trunk to department | planned | 1 | `go:TestDepartmentRulesAndTrunkAssignments` | Trunks belong to the server with a per-department assignment and limit. |
 | TRK-15 | Call source identification | planned | 1 |  |  |
 | TRK-16 | Trunk status | planned | 1 | `go:TestParseRegistrations` | GET /api/trunks/{id}/status: registration, reachability, calls up, last error. |
-| TRK-17 | SIP trunk checker | planned | 1 |  |  |
+| TRK-17 | SIP trunk checker | planned | 1 | `go:TestRealnetSetupProbeAndSmokeAgainstTheSimulator` | neopbx-server realnet probe runs the checklist of docs/provider-templates.md against a generic trunk (registration, where the dialled number arrives, the caller ID form); API route and console page to come. |
 | TRK-18 | Provider template builder | planned | 1 |  |  |
 | TRK-19 | Twilio trunk setup | planned | 1 |  |  |
 | TRK-20 | SMS/MMS over trunk | planned | 8 |  |  |

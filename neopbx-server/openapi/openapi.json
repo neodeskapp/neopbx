@@ -24107,7 +24107,11 @@
           "number_format",
           "dtmf_mode",
           "srtp",
-          "t38"
+          "t38",
+          "outbound_proxy",
+          "outbound_proxy_port",
+          "inbound_source",
+          "inbound_header"
         ],
         "additionalProperties": false,
         "properties": {
@@ -24130,7 +24134,11 @@
           "number_format": { "type": "string", "description": "e164, e164_no_plus, national or international_00." },
           "dtmf_mode": { "type": "string" },
           "srtp": { "type": "boolean" },
-          "t38": { "type": "boolean" }
+          "t38": { "type": "boolean" },
+          "outbound_proxy": { "type": "string", "description": "A host every request of the trunk goes through, for a registrar that is a SIP domain reached through a proxy. Empty for none." },
+          "outbound_proxy_port": { "type": "integer", "description": "The proxy's port; 0 leaves it to DNS." },
+          "inbound_source": { "type": "string", "description": "Where the provider puts the dialled number: request_uri (also when empty), to, or header." },
+          "inbound_header": { "type": "string", "description": "The SIP header that holds the dialled number when inbound_source is header, such as P-Called-Party-ID." }
         },
         "description": "The fields of a trunk made by hand."
       },
@@ -24157,7 +24165,11 @@
           "number_format": { "type": "string", "description": "e164, e164_no_plus, national or international_00." },
           "dtmf_mode": { "type": "string" },
           "srtp": { "type": "boolean" },
-          "t38": { "type": "boolean" }
+          "t38": { "type": "boolean" },
+          "outbound_proxy": { "type": "string", "description": "A host every request of the trunk goes through, for a registrar that is a SIP domain reached through a proxy. Empty for none." },
+          "outbound_proxy_port": { "type": "integer", "description": "The proxy's port; 0 leaves it to DNS." },
+          "inbound_source": { "type": "string", "description": "Where the provider puts the dialled number: request_uri (also when empty), to, or header." },
+          "inbound_header": { "type": "string", "description": "The SIP header that holds the dialled number when inbound_source is header, such as P-Called-Party-ID." }
         }
       },
       "TrunkInputsIn": {
