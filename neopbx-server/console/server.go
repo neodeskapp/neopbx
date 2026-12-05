@@ -259,6 +259,7 @@ func New(o Options) (*Server, error) {
 		Forwarding:   o.Forwarding,
 		Presence:     o.Presence,
 		Certs:        o.Certs,
+		HasPage:      o.WebUI.HasPage,
 		Media:        mediaFolder,
 		Version:      o.Version,
 		Commit:       o.Commit,
