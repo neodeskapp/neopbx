@@ -77,8 +77,12 @@
 
 	const facts = $derived.by((): Fact[] => [
 		{ label: t('calls.col_started'), value: startedFact },
-		{ label: t('calls.answered_at'), value: answeredFact, empty: t('calls.not_answered') },
-		{ label: t('calls.ended_at'), value: endedFact },
+		{
+			label: t('calls.answered_at'),
+			value: c.answered_at ? answeredFact : '',
+			empty: t('calls.not_answered')
+		},
+		{ label: t('calls.ended_at'), value: c.ended_at ? endedFact : '' },
 		{ label: t('calls.col_direction'), value: word(DIRECTION_KEY, c.direction, t) },
 		{ label: t('calls.col_outcome'), value: outcomeFact },
 		{ label: t('calls.ended_by'), value: c.ended_by ? word(ENDED_BY_KEY, c.ended_by, t) : '' },
@@ -105,12 +109,8 @@
 </script>
 
 {#snippet startedFact()}<Time value={c.started_at} relative={false} seconds />{/snippet}
-{#snippet answeredFact()}{#if c.answered_at}<Time
-			value={c.answered_at}
-			relative={false}
-			seconds
-		/>{/if}{/snippet}
-{#snippet endedFact()}{#if c.ended_at}<Time value={c.ended_at} relative={false} seconds />{/if}{/snippet}
+{#snippet answeredFact()}<Time value={c.answered_at ?? ''} relative={false} seconds />{/snippet}
+{#snippet endedFact()}<Time value={c.ended_at ?? ''} relative={false} seconds />{/snippet}
 {#snippet idFact()}<ValueCopy value={c.id} label={t('calls.call_id')} />{/snippet}
 {#snippet outcomeFact()}<Status
 		tone={outcomeTone(c.outcome)}
