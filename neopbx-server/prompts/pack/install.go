@@ -68,7 +68,14 @@ func Install(archive []byte, dir string) (*Installed, bool, error) {
 		return nil, false, err
 	}
 	defer os.RemoveAll(tmp)
-	if err := os.Chmod(tmp, 0o750); err != nil {
+	// The media folder is setgid with Asterisk's group, so what is made in
+	// it can be read by Asterisk. A chmod without the bit would clear it,
+	// and the folders inside the pack would get the server's own group.
+	mode := os.FileMode(0o750)
+	if st, err := os.Stat(dir); err == nil && st.Mode()&os.ModeSetgid != 0 {
+		mode |= os.ModeSetgid
+	}
+	if err := os.Chmod(tmp, mode); err != nil {
 		return nil, false, err
 	}
 	paths := make([]string, 0, len(files))
