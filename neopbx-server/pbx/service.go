@@ -74,6 +74,11 @@ type Options struct {
 	// RingTimeout is the engine's ring time when a user has none. Zero
 	// means the engine's default.
 	RingTimeout time.Duration
+	// Destinations is the engine's registry of destination kinds; nil
+	// means the engine's default (an extension rings its devices).
+	Destinations *engine.Destinations
+	// Features runs dial codes; nil means none.
+	Features *engine.Features
 }
 
 // RestartWhen says when Asterisk restarts.
@@ -308,6 +313,9 @@ func New(o Options) (*Service, error) {
 		Sink:        o.Sink,
 		Clock:       o.Clock,
 		RingTimeout: o.RingTimeout,
+
+		Destinations: o.Destinations,
+		Features:     o.Features,
 	})
 	if err != nil {
 		return nil, err

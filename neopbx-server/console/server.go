@@ -26,6 +26,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 )
@@ -44,6 +45,9 @@ type Options struct {
 	PBX *pbx.Service
 	// Calling is the store of core calling; nil makes one on Store.
 	Calling *calling.Store
+	// Forwarding is the store of statuses and forwarding rules; nil makes
+	// one on Store.
+	Forwarding *forwarding.Store
 	// Certs holds the server's certificate. Nil makes a manager without
 	// Asterisk and background work, for tests.
 	Certs *certs.Manager
@@ -189,6 +193,12 @@ func New(o Options) (*Server, error) {
 			mailer.Housekeeping(house)
 			o.Jobs.Add("mail", mailer.Run)
 		}
+		if o.Forwarding == nil {
+			o.Forwarding = forwarding.New(o.Store, o.Bus)
+			o.Calling.OnChange(o.Forwarding.Changed)
+		}
+		fw := o.Forwarding
+		o.Jobs.Add("status schedule", func(ctx context.Context) { fw.Run(ctx, 0) })
 		house.Add(calling.JournalRule(o.Store))
 		house.Register(o.Jobs)
 	}
@@ -209,6 +219,7 @@ func New(o Options) (*Server, error) {
 		Mail:         mailer,
 		PBX:          o.PBX,
 		Calling:      o.Calling,
+		Forwarding:   o.Forwarding,
 		Certs:        o.Certs,
 		Version:      o.Version,
 		Commit:       o.Commit,

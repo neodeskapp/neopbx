@@ -4,6 +4,8 @@ import (
 	"context"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"log"
 	"os"
 
@@ -22,7 +24,7 @@ import (
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
-	tlsSource pbx.TLSSource, calls *calling.Store, registry *jobs.Registry) (*pbx.Service, error) {
+	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, registry *jobs.Registry) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -50,16 +52,25 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	source.Add(calls.Part())
 	journal := calling.NewJournal(db)
 	registry.Add("call journal", journal.Run)
+	// An extension rings by its status and forwarding rules, forwards may
+	// reach outside numbers and "my mobile", and devices change their
+	// status with dial codes.
+	dests := engine.NewDestinations(0)
+	forwarding.Register(dests, forwarding.Options{Source: statuses})
+	features := engine.NewFeatures(statuses)
+	forwarding.RegisterFeatures(features, statuses, statuses.SetStatusByCode)
 	svc, err := pbx.New(pbx.Options{
-		Directory: calls.Directory(),
-		Routing:   calls.Directory(),
-		Journal:   journal,
-		ConfigDir: cfg.AsteriskConfigDir,
-		Source:    source,
-		Link:      client,
-		Control:   pbx.Control{Path: cfg.AsteriskControl},
-		Bus:       bus,
-		Metrics:   mc.Asterisk(),
+		Destinations: dests,
+		Features:     features,
+		Directory:    calls.Directory(),
+		Routing:      calls.Directory(),
+		Journal:      journal,
+		ConfigDir:    cfg.AsteriskConfigDir,
+		Source:       source,
+		Link:         client,
+		Control:      pbx.Control{Path: cfg.AsteriskControl},
+		Bus:          bus,
+		Metrics:      mc.Asterisk(),
 	})
 	if err != nil {
 		return nil, err
