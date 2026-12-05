@@ -25,7 +25,7 @@ async function data<T>(s: ApiSession, url: string): Promise<T> {
 /** The id of the desk phone of an extension number */
 export async function deskPhoneOf(baseURL: string, number: string): Promise<string> {
 	const s = await ownerApi(baseURL);
-	const ext = await data<{ items: { id: string; number: string }[] }>(s, `/api/extensions?search=${number}`);
+	const ext = await data<{ items: { id: string; number: string }[] }>(s, `/api/extensions?q=${number}`);
 	const x = ext.items.find((e) => e.number === number);
 	expect(x, `extension ${number}`).toBeTruthy();
 	const devs = await data<{ items: { id: string; kind: string }[] }>(s, `/api/devices?extension_id=${x!.id}`);

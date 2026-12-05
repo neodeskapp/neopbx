@@ -76,7 +76,7 @@ func seedPresence(ctx context.Context, s *seeder, tx *store.Tx) (string, error) 
 		keys += len(checked)
 	}
 	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "devseed.presence_seeded", TargetType: "device",
-		Details: map[string]any{"keys": keys}}); err != nil {
+		Details: map[string]any{"entries": keys}}); err != nil {
 		return "", err
 	}
 	return fmt.Sprintf("%d keys on two desk phones, Support shared with Fernhill IT, pickup in Sales by permission", keys), nil

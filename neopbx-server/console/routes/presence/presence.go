@@ -231,7 +231,7 @@ func (h *handlers) setKeys(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "device.keys_updated", TargetType: "device",
-			TargetID: routeutil.IDText(dev.ID), DepartmentID: dev.DepartmentID, Details: map[string]any{"keys": len(checked)}})
+			TargetID: routeutil.IDText(dev.ID), DepartmentID: dev.DepartmentID, Details: map[string]any{"entries": len(checked)}})
 	}); err != nil {
 		fail(w, r, "update", err)
 		return
