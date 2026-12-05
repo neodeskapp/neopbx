@@ -272,3 +272,36 @@ func TestAppLevelCountsEachRequestAgainstOneLimiter(t *testing.T) {
 		t.Errorf("login: %d %s", rec.Code, rec.Body)
 	}
 }
+
+// An IPv6 client holds a whole /64 and can pick a new source address for
+// every request, so the address limiters count per /64. IPv4 counts per
+// address, and an IPv4-mapped IPv6 address as its IPv4 address.
+func TestAddressLimitsCountIPv6PerSlash64(t *testing.T) {
+	c := &clock{}
+	s := NewSet(Options{ClientIP: httpx.SocketIP, API: 1, Read: 1, Write: 1, Login: 1, Now: c.now})
+	for _, l := range []struct {
+		name string
+		h    http.Handler
+	}{{"api", s.AppLevel(http.HandlerFunc(ok))}, {"login", s.Login.Middleware(http.HandlerFunc(ok))}} {
+		code := func(ip string) int { return hit(l.h, request("POST", "/api/auth/login", ip)).Code }
+		if code("[2001:db8:1:2::1]") != 200 || code("[2001:db8:1:2:ffff:ffff:ffff:ffff]") != 429 {
+			t.Errorf("%s: two addresses of one /64 do not share a count", l.name)
+		}
+		if code("[2001:db8:1:3::1]") != 200 {
+			t.Errorf("%s: another /64 shares the count", l.name)
+		}
+		if code("198.51.100.1") != 200 || code("198.51.100.2") != 200 || code("[::ffff:198.51.100.1]") != 429 {
+			t.Errorf("%s: IPv4 does not count per address, or a mapped address apart from it", l.name)
+		}
+	}
+	for addr, want := range map[string]string{
+		"2001:db8:1:2:3:4:5:6": "2001:db8:1:2::/64",
+		"::ffff:192.0.2.1":     "192.0.2.1",
+		"192.0.2.1":            "192.0.2.1",
+		"unknown":              "unknown",
+	} {
+		if got := AddressKey(addr); got != want {
+			t.Errorf("AddressKey(%q) = %q, want %q", addr, got, want)
+		}
+	}
+}

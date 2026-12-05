@@ -45,14 +45,16 @@ Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit 
 
 `serve.go` runs these steps in order; a failing step ends the start with exit status 1.
 
-1. The env file `NEOPBX_ENV_FILE` fills the environment (set variables keep their value).
+1. The env file `NEOPBX_ENV_FILE` fills the environment (set variables keep their value). A file
+   that is named but cannot be read ends the start, and every command, with status 1.
 2. Flags set their variables (a flag wins). The log starts as text.
 3. The env file gets the settings of this release it lacks, as commented-out lines.
 4. The configuration is read from the environment; every value that does not read is named.
 5. The port check: the listener must not take a TCP port Asterisk uses: `NEOPBX_SIP_PORT`,
    `NEOPBX_SIP_TLS_PORT` and the port of `NEOPBX_ASTERISK_ARI_URL` (none with `NEOPBX_ASTERISK`
    off).
-6. The data folder is made, the store opened and migrated.
+6. The data folder is made (0750) whatever the database is, the store opened and migrated. A
+   warning names the data folder or the SQLite file when other accounts can open it.
 7. The configuration is read again with the saved settings, which win over the environment.
 8. The secret, the language files, the web app, the metrics, the event bus, the jobs, the clock check.
 9. The link to Asterisk starts in the background (package `pbx`, [pbx-link.md](pbx-link.md)): the
@@ -78,9 +80,15 @@ names the link's state.
 
 ## The request pipeline
 
-`console/pipeline.go`: security headers, CORS, bodies, sign-in (seam), CSRF token, access (seam),
-rate limits, request language, no-store, CSRF gate, JSON rule, routes, web app, 404. Websocket
-upgrades to a registered path skip it.
+`console/pipeline.go`: body deadline, security headers, CORS, sign-in (seam), CSRF token, access
+(seam), rate limits, request language, no-store, CSRF gate, JSON rule, bodies, routes, web app,
+404. Websocket upgrades to a registered path skip it.
+
+A request body has 30 seconds to arrive, then the read fails and the connection closes; net/http
+lifts the deadline once the body is read, so a route may run longer. A route that takes large
+uploads sets a later deadline with `http.NewResponseController(w).SetReadDeadline`. A JSON body is
+read only after the rate limits, the CSRF gate and the JSON rule, and only when a route takes the
+request.
 
 The seams in `console.Seams` are where the sign-in part plugs in: `Identify` sets `kit.Who`,
 `Access` checks the account, `CookieAuth` tells the CSRF gate a session cookie came,
