@@ -6,9 +6,8 @@ import "fmt"
 // rtpmap line).
 type Codec string
 
-// Codecs the farm knows. PCMU and PCMA work now. G722 and Opus are named so
-// options can already list them; a phone configured with them fails to start
-// until they are built.
+// Codecs the farm knows. PCMU, PCMA and G722 work; Opus is named so options
+// can already list it, and a phone configured with it fails to start.
 const (
 	PCMU Codec = "PCMU"
 	PCMA Codec = "PCMA"
@@ -37,7 +36,9 @@ func newAudioCodec(c Codec) (audioCodec, error) {
 		return g711{name: PCMU, pt: 0, enc: linearToULaw, dec: &ulawTable}, nil
 	case PCMA:
 		return g711{name: PCMA, pt: 8, enc: linearToALaw, dec: &alawTable}, nil
-	case G722, Opus:
+	case G722:
+		return newG722(), nil
+	case Opus:
 		return nil, fmt.Errorf("phonefarm: codec %s is not built yet", c)
 	}
 	return nil, fmt.Errorf("phonefarm: unknown codec %q", c)

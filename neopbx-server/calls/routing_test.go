@@ -15,18 +15,18 @@ import (
 // Calls between NeoPBX and the outside world. Every trunk is the carrier
 // simulator; no test sends anything anywhere else (docs/call-tests.md).
 
-func outsideUsers() []calls.User {
-	return []calls.User{
-		{ID: "alice", Extension: "201", Name: "Alice Example", DepartmentID: "d1", OutboundCallerID: carriersim.AddressDID(1),
+func outsideUsers() []calls.Extension {
+	return []calls.Extension{
+		{ID: "alice", Number: "201", Name: "Alice Example", DepartmentID: "d1", OutboundCallerID: carriersim.AddressDID(1),
 			Devices: []calls.Device{{ID: "a1"}}},
-		{ID: "bob", Extension: "202", Name: "Bob Example", DepartmentID: "d1", Devices: []calls.Device{{ID: "b1"}}},
+		{ID: "bob", Number: "202", Name: "Bob Example", DepartmentID: "d1", Devices: []calls.Device{{ID: "b1"}}},
 	}
 }
 
 func outsideSetup(change func(r *engine.Routing)) calls.Setup {
 	return calls.Setup{
-		Users:   outsideUsers(),
-		Carrier: &carriersim.Options{Phones: []carriersim.Phone{{User: "outside"}}},
+		Extensions: outsideUsers(),
+		Carrier:    &carriersim.Options{Phones: []carriersim.Phone{{User: "outside"}}},
 		Routing: func(p *calls.PBX) *engine.Routing {
 			r := calls.SimRouting(p, map[string]string{carriersim.RegistrationDID(1): "alice", carriersim.AddressDID(2): "bob"})
 			if change != nil {
@@ -194,8 +194,8 @@ func TestEmergencyCallFromABarredDeviceThroughTheEngine(t *testing.T) {
 	setup := outsideSetup(func(r *engine.Routing) {
 		r.Blocked = []engine.Block{{Pattern: "*", Direction: "outbound"}}
 	})
-	setup.Users[0].OutboundCalls = engine.OutboundInternal
-	setup.Users[0].Devices[0].EmergencyCallerID = aliceEmergencyCallerID
+	setup.Extensions[0].OutboundCalls = engine.OutboundInternal
+	setup.Extensions[0].Devices[0].EmergencyCallerID = aliceEmergencyCallerID
 	setup.Carrier = &carriersim.Options{Phones: []carriersim.Phone{{User: "operator"}}, EmergencyOperator: "operator"}
 	pbx := calls.Start(t, setup)
 	ctx := pbx.Context()

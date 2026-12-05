@@ -4,7 +4,8 @@ The browser tests and the screenshots run against real NeoPBX servers on throwaw
 binary built from the checkout, a fresh database seeded with the sample company Fernhill IT, on a
 free port of 127.0.0.1. `.github/test-stack/up.sh` starts and stops them, the same way on a
 developer's machine and in CI. It builds nothing and needs no Asterisk: where the binary knows the
-setting, it runs with `NEOPBX_ASTERISK=off`.
+setting, it runs with `NEOPBX_ASTERISK=off`. To call through a seeded server, give it a real
+Asterisk ([With a real Asterisk](#with-a-real-asterisk)).
 
 ## Build
 
@@ -76,7 +77,10 @@ database without accounts; `devseed seed DIR` then runs every step once and writ
 
 All of them share one password and have an address at `fernhill.example`. The seed also saves
 mail settings for the made-up mail server `smtp.fernhill.example`, so the server writes every mail
-into the folder. Seven colleagues without a password (one of them disabled) fill
+into the folder. Its network for calls is the made-up office network (external address
+203.0.113.10), unless the server's settings name an external address or local networks
+(`NEOPBX_EXTERNAL_ADDRESS`, `NEOPBX_LOCAL_NETWORKS`): a saved network wins over the settings, so
+the seed leaves it out then. Seven colleagues without a password (one of them disabled) fill
 the lists, and `m.hoffmann` has an expired password link. The departments are Fernhill IT (the
 default), Support, Sales and Accounting. The people are invented.
 
@@ -119,6 +123,65 @@ Nora Vogel (group `fernhill-support-leads`, so manager in Support) and Emil Hart
 directory knows `lena.richter` (group `reception`, so receptionist) and `paul.schmitt`, with the
 password in `fake_ldap_password`. Without `devseed fake-idp` the step seeds the same settings,
 switched off. `web-ui/e2e/identity` signs them in.
+
+## With a real Asterisk
+
+A seeded server can drive NeoPBX's Asterisk image the way the Docker install does
+([pbx-link.md](pbx-link.md)): the server runs from `up.sh`, Asterisk in a container on the
+host's network, and the two share Asterisk's folders. Settings after the binary folder come
+after up.sh's own in the env file and win, so `NEOPBX_ASTERISK=on` turns the link on.
+
+```sh
+a=$HOME/neopbx-asterisk-main          # outside the instance's folder
+sudo groupadd --system --gid 5060 neopbx-asterisk
+sudo usermod -aG neopbx-asterisk "$USER"
+mkdir -p "$a"
+sudo install -d -m 2750 -o "$USER" -g 5060 "$a/etc"
+sudo install -d -m 0750 -o 5060 -g 5060 "$a/spool" "$a/lib" "$a/run"
+sg neopbx-asterisk -c ".github/test-stack/up.sh start main /tmp/neopbx-bin NEOPBX_ASTERISK=on \
+  NEOPBX_ASTERISK_CONFIG_DIR=$a/etc NEOPBX_ASTERISK_SPOOL_DIR=$a/spool \
+  NEOPBX_ASTERISK_CONTROL=$a/run/asterisk.ctl \
+  NEOPBX_EXTERNAL_ADDRESS=192.0.2.10 NEOPBX_LOCAL_NETWORKS=127.0.0.0/8"
+until [ -f "$a/etc/pjsip_transports.conf" ]; do sleep 0.5; done
+docker run -d --name neopbx-main-asterisk --network host --cap-drop ALL \
+  --security-opt no-new-privileges:true \
+  -v "$a/etc:/etc/asterisk:ro" -v "$a/etc:$a/etc:ro" -v "$a/spool:$a/spool" \
+  -v "$a/run:$a/run" -v "$a/lib:/var/lib/asterisk" "$(docker/asterisk/get.sh)"
+curl -s "$(.github/test-stack/up.sh url main)/api/health"      # "asterisk":"connected"
+```
+
+Why each piece is there:
+
+- **The folders lie outside the instance's folder.** `stop` removes that folder as your user, and
+  Asterisk's files in `spool`, `lib` and `run` belong to uid 5060. Remove them with
+  `sudo rm -rf "$a"` after `stop` and `docker rm -f neopbx-main-asterisk`.
+- **The server runs in Asterisk's group** (gid 5060): it reaches the control socket (mode 0660)
+  and the spool through it, and the setgid bit of `etc` gives Asterisk's group every file the
+  server writes there. A shell opened before `usermod` lacks the group; `sg` gives it from
+  `/etc/group`.
+- **The container sees each folder under the host's path.** `asterisk.conf` names the server's
+  folders (`astetcdir`, `astspooldir`, `astrundir`), so they must be the same paths inside. The
+  configuration is mounted at `/etc/asterisk` too, where the image's entrypoint looks for
+  `asterisk.conf`.
+- **Asterisk starts after the server wrote its files**; without `asterisk.conf` the image stops
+  with status 78.
+- **The network:** `NEOPBX_EXTERNAL_ADDRESS` is the address phones reach the machine at, and
+  `NEOPBX_LOCAL_NETWORKS` the networks that reach it directly. With either set the seed leaves
+  its made-up network out (see [The seed](#the-seed)). The transports bind every address on
+  `NEOPBX_SIP_PORT` (5060), 5061 for TLS and the RTP range (10000 to 10999 by default); a
+  firewall decides who reaches them. Pick other ports with `NEOPBX_SIP_PORT`,
+  `NEOPBX_RTP_PORT_START` and `NEOPBX_RTP_PORT_END` when the host's are taken.
+- **SIP over TLS** needs a certificate that names the public host: `NEOPBX_CERT_SOURCE=files`
+  with `NEOPBX_CERT_FILE` and `NEOPBX_CERT_KEY_FILE` ([certificates.md](certificates.md)). Without
+  one the self-signed certificate is used.
+- **ARI** listens on `127.0.0.1:8088` (`NEOPBX_ASTERISK_ARI_URL`); only one such instance runs on
+  a host unless each gets its own port.
+
+The seeded trunks stay off, so Asterisk gets no trunk and nothing leaves the machine: an outside
+number ends with 404 (Q.850 cause 3) and 110 or 112 with 503 (cause 34). A phone signs in with a
+device's SIP user (`dev-<id>`) and password: `POST /api/devices/{id}/password/reveal` as
+`e2e_owner` after a step-up, or `neopbx devices password <id>` with an API token. Web and app
+devices use the WebSocket transport on ARI's loopback port; a desk phone's device takes UDP.
 
 ## Browser tests
 

@@ -22,6 +22,8 @@ type Route struct {
 	// Permissions are what the route's permission guards ask for, in
 	// their order.
 	Permissions []string
+	// Upload says the route takes a file as multipart/form-data (Upload).
+	Upload bool
 }
 
 // Router is the server's route table, on http.ServeMux: patterns match
@@ -77,10 +79,14 @@ func (rt *Router) Handle(method, pattern string, h http.Handler, mw ...Middlewar
 		panic(fmt.Sprintf("kit: route %q must start with /", pattern))
 	}
 	var needs []string
+	upload := false
 	for i := len(mw) - 1; i >= 0; i-- {
 		h = mw[i](h)
-		if g, ok := h.(*permissionGuard); ok {
+		switch g := h.(type) {
+		case *permissionGuard:
 			needs = append([]string{g.need}, needs...)
+		case *uploadGuard:
+			upload = true
 		}
 	}
 	full := method + " " + pattern
@@ -88,7 +94,7 @@ func (rt *Router) Handle(method, pattern string, h http.Handler, mw ...Middlewar
 		metrics.SetRoute(r.Context(), pattern)
 		h.ServeHTTP(w, r)
 	}))
-	rt.routes = append(rt.routes, Route{Method: method, Path: pattern, Permissions: needs})
+	rt.routes = append(rt.routes, Route{Method: method, Path: pattern, Permissions: needs, Upload: upload})
 }
 
 // Routes lists the routes, sorted by path and method.

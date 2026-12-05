@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs every test that needs a real Asterisk: the call tests, the carrier
-# simulator, the phone farm through Asterisk (tag "calls"), the ARI
+# simulator, desk phone provisioning, the phone farm through Asterisk (tag "calls"), the ARI
 # integration tests, the config writer's test, the server's link to
 # Asterisk and the certificates against Pebble and Asterisk (tag
 # "asterisk").
@@ -17,7 +17,7 @@ cd "$here/../../neopbx-server"
 export NEOPBX_ASTERISK_IMAGE=${NEOPBX_ASTERISK_IMAGE:-neopbx-asterisk:dev}
 go=${GO:-go}
 
-"$go" test -race -count=1 -tags calls "$@" ./calls/... ./carriersim/...
+"$go" test -race -count=1 -tags calls "$@" ./calls/... ./carriersim/... ./provisioning/
 # Only the phone farm's test through Asterisk: CI's job "phone farm" runs
 # its self-tests.
 "$go" test -race -count=1 -tags calls -run '^TestAsterisk' "$@" ./phonefarm/

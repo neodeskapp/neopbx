@@ -1,0 +1,555 @@
+// Package provisioning holds the routes of desk phone provisioning: the
+// files phones fetch, and the admin API of phones, models and settings.
+// The engine is package provisioning at the module's top; this package
+// only reads requests, checks permissions and writes the audit log.
+package provisioning
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	link "github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	prov "github.com/neodeskapp/neopbx/neopbx-server/provisioning"
+)
+
+// The saved settings: one JSON value each (docs/provisioning.md).
+const (
+	keySettings   = "provisioning.settings"
+	keyYealinkRPS = "provisioning.yealink_rps"
+)
+
+type handlers struct {
+	d   *kit.Deps
+	a   *authn.Service
+	svc *prov.Service
+}
+
+// NewService makes the provisioning engine for the server: the store the
+// server has for phones (MemoryStore until the phone tables exist), tokens
+// from the server's secret, the settings from server_config, NOTIFY through
+// Asterisk and the audit log.
+func NewService(d *kit.Deps, store prov.Store, secret string, sealer *auth.Sealer) (*prov.Service, error) {
+	svc, err := prov.NewService(store, prov.NewTokens(secret), nil)
+	if err != nil {
+		return nil, err
+	}
+	svc.Settings = func(ctx context.Context) (prov.Settings, error) { return loadSettings(ctx, d) }
+	if d.PBX != nil {
+		svc.Notifier = pbxNotifier{d.PBX}
+	}
+	svc.Redirector = func(ctx context.Context, service string) (prov.Redirector, error) {
+		return redirector(ctx, d, sealer, service)
+	}
+	svc.Audit = func(ctx context.Context, e prov.AuditEvent) { auditFetch(ctx, d, e) }
+	return svc, nil
+}
+
+type pbxNotifier struct{ s *link.Service }
+
+func (n pbxNotifier) Notify(ctx context.Context, notifyType, endpoint string) error {
+	return n.s.SendNotify(ctx, notifyType, endpoint)
+}
+
+// auditFetch writes a phone's fetch into the audit log. The actions are
+// spelled out at each call.
+func auditFetch(ctx context.Context, d *kit.Deps, e prov.AuditEvent) {
+	if d.Store == nil {
+		return
+	}
+	actor := auditlog.Actor{Name: "phone", Via: auditlog.ViaSystem, IP: e.Address}
+	var err error
+	switch e.Action {
+	case "phone.config_fetched":
+		err = auditlog.Write(ctx, d.Store, actor, auditlog.Entry{Action: "phone.config_fetched", TargetType: "phone",
+			TargetID: e.PhoneID, DepartmentID: e.DepartmentID, Details: e.Details})
+	case "phone.config_refused":
+		err = auditlog.Write(ctx, d.Store, actor, auditlog.Entry{Action: "phone.config_refused", TargetType: "phone",
+			TargetID: e.PhoneID, DepartmentID: e.DepartmentID, Details: e.Details})
+	case "provisioning.address_locked":
+		err = auditlog.Write(ctx, d.Store, actor, auditlog.Entry{Action: "provisioning.address_locked", TargetType: "address",
+			TargetID: e.Address, Details: e.Details})
+	}
+	if err != nil {
+		logging.Logf("provisioning", "ERROR: %v", err)
+	}
+}
+
+// Register adds the group's routes. The phone-facing routes need no
+// sign-in: the phone's URL, its user agent and its certificate are its
+// proof (docs/provisioning.md).
+func Register(d *kit.Deps, a *authn.Service, svc *prov.Service) {
+	h := &handlers{d: d, a: a, svc: svc}
+	d.Router.Get(prov.URLPrefix+"{id}/{token}/{file}", h.phoneFile)
+	d.Router.Get(prov.URLPrefix+prov.MACFolder+"/{file}", h.phoneFile)
+
+	view, edit := d.RequirePermission("device.view"), d.RequirePermission("device.edit")
+	d.Router.Get("/api/provisioning/vendors", h.vendors, view)
+	d.Router.Get("/api/provisioning/models", h.models, view)
+	d.Router.Get("/api/provisioning/models/{id}", h.model, view)
+	d.Router.Get("/api/provisioning/fetches", h.allFetches, view)
+	d.Router.Get("/api/provisioning/discovered", h.discovered, view)
+	d.Router.Get("/api/provisioning/settings", h.settings, d.RequirePermission("server.config"))
+	d.Router.Patch("/api/provisioning/settings", h.saveSettings, d.RequirePermission("server.config"), a.StepUpForSessions)
+
+	d.Router.Get("/api/phones", h.list, view)
+	d.Router.Post("/api/phones", h.create, edit)
+	d.Router.Get("/api/phones/{id}", h.get, view)
+	d.Router.Patch("/api/phones/{id}", h.update, edit)
+	d.Router.Delete("/api/phones/{id}", h.remove, edit)
+	d.Router.Get("/api/phones/{id}/provisioning", h.provisioning, edit)
+	d.Router.Get("/api/phones/{id}/provisioning/qr", h.qr, edit)
+	d.Router.Post("/api/phones/{id}/provisioning/rotate", h.rotate, edit)
+	d.Router.Post("/api/phones/{id}/provisioning/window", h.window, edit)
+	d.Router.Get("/api/phones/{id}/config", h.config, edit)
+	d.Router.Post("/api/phones/{id}/resync", h.resync, edit)
+	d.Router.Post("/api/phones/{id}/reboot", h.reboot, edit)
+	d.Router.Post("/api/phones/{id}/redirect", h.redirect, edit)
+	d.Router.Delete("/api/phones/{id}/redirect", h.unredirect, edit)
+	d.Router.Get("/api/phones/{id}/fetches", h.fetches, view)
+	if d.Jobs != nil {
+		d.Job("provisioning-pnp", func(ctx context.Context) { runPnP(ctx, svc) })
+	}
+}
+
+// runPnP listens for SIP PnP while the setting is on, and follows changes
+// of the setting within half a minute.
+func runPnP(ctx context.Context, svc *prov.Service) {
+	var stop context.CancelFunc
+	listening, iface, lastErr := false, "", ""
+	check := func() {
+		set, err := svc.Settings(ctx)
+		want := err == nil && set.PnP
+		if listening && (!want || set.PnPInterface != iface) {
+			stop()
+			listening = false
+			logging.Logf("provisioning", "SIP PnP stopped")
+		}
+		if !want || listening {
+			return
+		}
+		in, out, err := prov.ListenPnP(set.PnPInterface)
+		if err != nil {
+			if err.Error() != lastErr {
+				logging.Logf("provisioning", "WARN: SIP PnP cannot listen on %s: %v", prov.PnPGroup, err)
+				lastErr = err.Error()
+			}
+			return
+		}
+		lastErr = ""
+		var c context.Context
+		c, stop = context.WithCancel(ctx)
+		listening, iface = true, set.PnPInterface
+		logging.Logf("provisioning", "SIP PnP answers on %s", prov.PnPGroup)
+		go func() {
+			defer out.Close()
+			if err := svc.PnP.Serve(c, in, out); err != nil {
+				logging.Logf("provisioning", "WARN: SIP PnP: %v", err)
+			}
+		}()
+	}
+	check()
+	tick := time.NewTicker(30 * time.Second)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			if stop != nil {
+				stop()
+			}
+			return
+		case <-tick.C:
+			check()
+		}
+	}
+}
+
+func (h *handlers) phoneFile(w http.ResponseWriter, r *http.Request) {
+	h.svc.ServePhone(w, r, prov.RequestOf(r, kit.ClientIP(r), kit.Secure(r)))
+}
+
+// loadSettings reads the saved provisioning settings over the server's
+// own: the SIP ports, the time zone, the language and the time servers.
+func loadSettings(ctx context.Context, d *kit.Deps) (prov.Settings, error) {
+	set := prov.DefaultSettings()
+	if d.Store == nil {
+		return set, nil
+	}
+	saved, err := d.Store.AllConfig(ctx)
+	if err != nil {
+		return set, err
+	}
+	cfg, _ := config.Load(os.Getenv, saved)
+	if cfg != nil {
+		set.SIPPort, set.SIPTLSPort = cfg.SIPPort, cfg.SIPTLSPort
+		if cfg.TimeZone != nil {
+			set.TimeZone = cfg.TimeZone.String()
+		}
+		if cfg.DefaultLanguage != "" {
+			set.Language = cfg.DefaultLanguage
+		}
+		set.NTPServers = append([]string(nil), cfg.NTPServers...)
+	}
+	if raw := saved[keySettings]; raw != "" {
+		var s savedSettings
+		if err := json.Unmarshal([]byte(raw), &s); err != nil {
+			logging.Logf("provisioning", "WARN: the saved provisioning settings do not read: %v", err)
+		} else {
+			s.apply(&set)
+		}
+	}
+	return set, nil
+}
+
+// savedSettings are the settings an admin changes, as saved and as the API
+// answers them.
+type savedSettings struct {
+	BaseURL            string   `json:"base_url"`
+	SIPHost            string   `json:"sip_host"`
+	Transport          string   `json:"transport"`
+	SRTP               string   `json:"srtp"`
+	TLSMinVersion      string   `json:"tls_min_version"`
+	RegisterSeconds    int      `json:"register_seconds"`
+	Country            string   `json:"country"`
+	Codecs             []string `json:"codecs"`
+	FirstContact       string   `json:"first_contact"`
+	WindowSeconds      int      `json:"window_seconds"`
+	ClientCertificates string   `json:"client_certificates"`
+	ResyncMinutes      int      `json:"resync_minutes"`
+	PnP                bool     `json:"pnp"`
+	PnPInterface       string   `json:"pnp_interface"`
+}
+
+func (s savedSettings) apply(set *prov.Settings) {
+	set.BaseURL, set.SIPHost = s.BaseURL, s.SIPHost
+	if s.Transport != "" {
+		set.Transport = s.Transport
+	}
+	if s.SRTP != "" {
+		set.SRTP = s.SRTP
+	}
+	if s.TLSMinVersion != "" {
+		set.TLSMinVersion = s.TLSMinVersion
+	}
+	if s.RegisterSeconds != 0 {
+		set.RegisterSeconds = s.RegisterSeconds
+	}
+	if s.Country != "" {
+		set.Country = s.Country
+	}
+	if len(s.Codecs) > 0 {
+		set.Codecs = s.Codecs
+	}
+	if s.FirstContact != "" {
+		set.FirstContact = s.FirstContact
+	}
+	if s.WindowSeconds != 0 {
+		set.WindowSeconds = s.WindowSeconds
+	}
+	if s.ClientCertificates != "" {
+		set.ClientCertificates = s.ClientCertificates
+	}
+	set.ResyncMinutes = s.ResyncMinutes
+	set.PnP, set.PnPInterface = s.PnP, s.PnPInterface
+}
+
+func savedOf(set prov.Settings) savedSettings {
+	return savedSettings{BaseURL: set.BaseURL, SIPHost: set.SIPHost, Transport: set.Transport, SRTP: set.SRTP,
+		TLSMinVersion: set.TLSMinVersion, RegisterSeconds: set.RegisterSeconds, Country: set.Country,
+		Codecs: append([]string{}, set.Codecs...), FirstContact: set.FirstContact, WindowSeconds: set.WindowSeconds,
+		ClientCertificates: set.ClientCertificates, ResyncMinutes: set.ResyncMinutes, PnP: set.PnP, PnPInterface: set.PnPInterface}
+}
+
+// rpsAccount is the saved Yealink RPS account; the secret is sealed.
+type rpsAccount struct {
+	BaseURL string `json:"base_url"`
+	KeyID   string `json:"access_key_id"`
+	Sealed  string `json:"sealed_secret"`
+}
+
+func readRPS(ctx context.Context, d *kit.Deps) (rpsAccount, error) {
+	var acc rpsAccount
+	if d.Store == nil {
+		return acc, nil
+	}
+	raw, ok, err := d.Store.GetConfig(ctx, keyYealinkRPS)
+	if err != nil || !ok {
+		return acc, err
+	}
+	err = json.Unmarshal([]byte(raw), &acc)
+	return acc, err
+}
+
+func redirector(ctx context.Context, d *kit.Deps, sealer *auth.Sealer, service string) (prov.Redirector, error) {
+	switch service {
+	case prov.RedirectYealinkRPS:
+		acc, err := readRPS(ctx, d)
+		if err != nil {
+			return nil, err
+		}
+		if acc.KeyID == "" || acc.Sealed == "" || sealer == nil {
+			return nil, prov.ErrRedirectNotSetUp
+		}
+		secret, err := sealer.Open(acc.Sealed)
+		if err != nil {
+			return nil, err
+		}
+		base := acc.BaseURL
+		if base == "" {
+			base = prov.YealinkRPSURL
+		}
+		return &prov.YealinkRPS{BaseURL: base, KeyID: acc.KeyID, Secret: secret}, nil
+	case prov.RedirectSnomSRAPS:
+		return nil, prov.ErrRedirectNotBuilt
+	}
+	return nil, prov.ErrRedirectNotBuilt
+}
+
+// fail answers an error with a text of the language files.
+func fail(w http.ResponseWriter, r *http.Request, status int, key, code string, vars kit.Vars) {
+	kit.FailCode(w, r, status, kit.T(r, key, vars), code)
+}
+
+// engineError answers the engine's errors.
+func engineError(w http.ResponseWriter, r *http.Request, where string, err error) {
+	var fe *prov.FieldError
+	switch {
+	case errors.As(err, &fe):
+		fail(w, r, http.StatusBadRequest, "api_errors.phone_invalid", "phone_invalid", kit.Vars{"field": fe.Field})
+	case errors.Is(err, prov.ErrUnknownModel):
+		fail(w, r, http.StatusBadRequest, "api_errors.phone_model_unknown", "model_unknown", nil)
+	case errors.Is(err, prov.ErrMACTaken):
+		fail(w, r, http.StatusConflict, "api_errors.phone_mac_taken", "mac_taken", nil)
+	case errors.Is(err, prov.ErrDeviceTaken):
+		fail(w, r, http.StatusConflict, "api_errors.phone_device_taken", "device_taken", nil)
+	case errors.Is(err, prov.ErrNoServerAddress):
+		fail(w, r, http.StatusConflict, "api_errors.provisioning_no_address", "no_server_address", nil)
+	case errors.Is(err, prov.ErrNoDevice), errors.Is(err, prov.ErrDeviceDisabled):
+		fail(w, r, http.StatusConflict, "api_errors.phone_not_ready", "phone_not_ready", nil)
+	case errors.Is(err, prov.ErrNoNotifier):
+		fail(w, r, http.StatusConflict, "api_errors.pbx_asterisk_off", "asterisk_off", nil)
+	case errors.Is(err, link.ErrNoContact):
+		fail(w, r, http.StatusConflict, "api_errors.phone_unreachable", "phone_unreachable", nil)
+	case errors.Is(err, link.ErrNotRunning):
+		fail(w, r, http.StatusServiceUnavailable, "api_errors.pbx_asterisk_not_running", "asterisk_not_running", nil)
+	case errors.Is(err, prov.ErrRedirectNotSetUp):
+		fail(w, r, http.StatusConflict, "api_errors.redirect_not_set_up", "redirect_not_set_up", nil)
+	case errors.Is(err, prov.ErrRedirectNotBuilt):
+		fail(w, r, http.StatusConflict, "api_errors.redirect_not_available", "redirect_not_available", nil)
+	default:
+		var re *prov.RedirectError
+		if errors.As(err, &re) {
+			logging.Logf("provisioning", "WARN: %s: %v", where, err)
+			fail(w, r, http.StatusBadGateway, "api_errors.redirect_failed", "redirect_failed", nil)
+			return
+		}
+		routeutil.Internal(w, r, where, err)
+	}
+}
+
+// settingsAnswer is GET /api/provisioning/settings.
+type settingsAnswer struct {
+	savedSettings
+	// MACURL is the URL for DHCP option 66 and SIP PnP, null until the
+	// base URL is set.
+	MACURL     *string    `json:"mac_url"`
+	YealinkRPS rpsSummary `json:"yealink_rps"`
+}
+
+type rpsSummary struct {
+	Configured  bool   `json:"configured"`
+	BaseURL     string `json:"base_url"`
+	AccessKeyID string `json:"access_key_id"`
+}
+
+func (h *handlers) settingsOf(ctx context.Context) (settingsAnswer, error) {
+	set, err := h.svc.Settings(ctx)
+	if err != nil {
+		return settingsAnswer{}, err
+	}
+	out := settingsAnswer{savedSettings: savedOf(set)}
+	if u, err := h.svc.MACURL(set); err == nil {
+		out.MACURL = &u
+	}
+	acc, err := readRPS(ctx, h.d)
+	if err != nil {
+		return settingsAnswer{}, err
+	}
+	out.YealinkRPS = rpsSummary{Configured: acc.KeyID != "" && acc.Sealed != "", BaseURL: firstOr(acc.BaseURL, prov.YealinkRPSURL), AccessKeyID: acc.KeyID}
+	return out, nil
+}
+
+func firstOr(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
+func (h *handlers) settings(w http.ResponseWriter, r *http.Request) {
+	out, err := h.settingsOf(r.Context())
+	if err != nil {
+		routeutil.Internal(w, r, "provisioning settings", err)
+		return
+	}
+	kit.OK(w, r, out)
+}
+
+func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		BaseURL            *string   `json:"base_url"`
+		SIPHost            *string   `json:"sip_host"`
+		Transport          *string   `json:"transport"`
+		SRTP               *string   `json:"srtp"`
+		TLSMinVersion      *string   `json:"tls_min_version"`
+		RegisterSeconds    *int      `json:"register_seconds"`
+		Country            *string   `json:"country"`
+		Codecs             *[]string `json:"codecs"`
+		FirstContact       *string   `json:"first_contact"`
+		WindowSeconds      *int      `json:"window_seconds"`
+		ClientCertificates *string   `json:"client_certificates"`
+		ResyncMinutes      *int      `json:"resync_minutes"`
+		PnP                *bool     `json:"pnp"`
+		PnPInterface       *string   `json:"pnp_interface"`
+		YealinkRPS         *struct {
+			BaseURL     *string `json:"base_url"`
+			AccessKeyID *string `json:"access_key_id"`
+			Secret      *string `json:"access_key_secret"`
+		} `json:"yealink_rps"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	set, err := h.svc.Settings(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "provisioning settings", err)
+		return
+	}
+	setStr := func(dst *string, v *string) {
+		if v != nil {
+			*dst = strings.TrimSpace(*v)
+		}
+	}
+	setStr(&set.BaseURL, in.BaseURL)
+	set.BaseURL = strings.TrimSuffix(set.BaseURL, "/")
+	setStr(&set.SIPHost, in.SIPHost)
+	setStr(&set.Transport, in.Transport)
+	setStr(&set.SRTP, in.SRTP)
+	setStr(&set.TLSMinVersion, in.TLSMinVersion)
+	setStr(&set.Country, in.Country)
+	setStr(&set.FirstContact, in.FirstContact)
+	setStr(&set.ClientCertificates, in.ClientCertificates)
+	if in.RegisterSeconds != nil {
+		set.RegisterSeconds = *in.RegisterSeconds
+	}
+	if in.Codecs != nil {
+		set.Codecs = *in.Codecs
+	}
+	if in.WindowSeconds != nil {
+		set.WindowSeconds = *in.WindowSeconds
+	}
+	if in.ResyncMinutes != nil {
+		set.ResyncMinutes = *in.ResyncMinutes
+	}
+	if in.PnP != nil {
+		set.PnP = *in.PnP
+	}
+	setStr(&set.PnPInterface, in.PnPInterface)
+	if err := set.Check(); err != nil {
+		var fe *prov.FieldError
+		field := ""
+		if errors.As(err, &fe) {
+			field = fe.Field
+		}
+		fail(w, r, http.StatusBadRequest, "api_errors.provisioning_settings_invalid", "settings_invalid", kit.Vars{"field": field})
+		return
+	}
+	if set.RegisterSeconds < 60 || set.RegisterSeconds > 86400 {
+		fail(w, r, http.StatusBadRequest, "api_errors.provisioning_settings_invalid", "settings_invalid", kit.Vars{"field": "register_seconds"})
+		return
+	}
+	acc, err := readRPS(ctx, h.d)
+	if err != nil {
+		routeutil.Internal(w, r, "provisioning settings", err)
+		return
+	}
+	rpsChanged := false
+	if rps := in.YealinkRPS; rps != nil {
+		if rps.BaseURL != nil {
+			acc.BaseURL = strings.TrimSpace(*rps.BaseURL)
+			if acc.BaseURL != "" && !strings.HasPrefix(acc.BaseURL, "https://") {
+				fail(w, r, http.StatusBadRequest, "api_errors.provisioning_settings_invalid", "settings_invalid", kit.Vars{"field": "yealink_rps.base_url"})
+				return
+			}
+		}
+		if rps.AccessKeyID != nil {
+			acc.KeyID = strings.TrimSpace(*rps.AccessKeyID)
+			if acc.KeyID == "" {
+				acc.Sealed = ""
+			}
+		}
+		if rps.Secret != nil {
+			if *rps.Secret == "" {
+				acc.Sealed = ""
+			} else {
+				if acc.Sealed, err = h.a.Sealer().Seal(*rps.Secret); err != nil {
+					routeutil.Internal(w, r, "seal", err)
+					return
+				}
+			}
+		}
+		if (acc.KeyID == "") != (acc.Sealed == "") {
+			fail(w, r, http.StatusBadRequest, "api_errors.redirect_key_incomplete", "redirect_key_incomplete", nil)
+			return
+		}
+		rpsChanged = true
+	}
+	raw, _ := json.Marshal(savedOf(set))
+	now := h.a.Now()
+	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if _, err := tx.Exec(ctx, `INSERT INTO server_config (key, value, updated_at) VALUES (?, ?, ?)
+			ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, keySettings, string(raw), store.TimeValue(now)); err != nil {
+			return err
+		}
+		if rpsChanged {
+			accRaw, _ := json.Marshal(acc)
+			if _, err := tx.Exec(ctx, `INSERT INTO server_config (key, value, updated_at) VALUES (?, ?, ?)
+				ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, keyYealinkRPS, string(accRaw), store.TimeValue(now)); err != nil {
+				return err
+			}
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "provisioning.settings_changed", TargetType: "settings",
+			TargetID: "provisioning", Details: map[string]any{"settings": savedOf(set), "yealink_rps_access_id": acc.KeyID, "yealink_rps_changed": rpsChanged}})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "save provisioning settings", err)
+		return
+	}
+	out, err := h.settingsOf(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "provisioning settings", err)
+		return
+	}
+	kit.OK(w, r, out)
+}
+
+// now is the sign-in service's clock, so tests move it.
+func (h *handlers) now() time.Time {
+	if h.a != nil {
+		return h.a.Now()
+	}
+	return time.Now()
+}

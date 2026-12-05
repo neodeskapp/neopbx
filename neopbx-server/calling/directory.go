@@ -33,23 +33,23 @@ var (
 
 // snapshot is one reading of the tables.
 type snapshot struct {
-	users    map[string]engine.User
-	devices  map[string]engine.Device
-	byNumber map[string]string
-	routing  *engine.Routing
+	extensions map[string]engine.Extension
+	devices    map[string]engine.Device
+	byNumber   map[string]string
+	routing    *engine.Routing
 	// For the configuration part.
 	model partModel
 }
 
 // partModel is what the pbx.Part writes into Asterisk's configuration.
 type partModel struct {
-	devices   []astconf.Device
-	trunks    []astconf.Trunk
-	hints     []astconf.Hint
-	emergency astconf.Emergency
-	fallback  astconf.InboundFallback
-	users     []engine.User
-	engDevs   []engine.Device
+	devices    []astconf.Device
+	trunks     []astconf.Trunk
+	hints      []astconf.Hint
+	emergency  astconf.Emergency
+	fallback   astconf.InboundFallback
+	extensions []engine.Extension
+	engDevs    []engine.Device
 }
 
 // Directory returns the store's directory. Writes through Changed empty
@@ -99,8 +99,8 @@ func (d *Directory) ResolveNumber(ctx context.Context, number string) (engine.De
 	if !ok {
 		return engine.Destination{}, engine.ErrUnknown
 	}
-	u := snap.users[id]
-	return engine.Destination{Kind: engine.DestinationExtension, ID: u.ID, Number: number, User: u}, nil
+	u := snap.extensions[id]
+	return engine.Destination{Kind: engine.DestinationExtension, ID: u.ID, Number: number, Extension: u}, nil
 }
 
 // DeviceByResource finds a device by its endpoint name.
@@ -117,28 +117,28 @@ func (d *Directory) DeviceByResource(ctx context.Context, resource string) (engi
 	return dev, nil
 }
 
-// User returns an extension.
-func (d *Directory) User(ctx context.Context, id string) (engine.User, error) {
+// Extension returns an extension.
+func (d *Directory) Extension(ctx context.Context, id string) (engine.Extension, error) {
 	snap, err := d.current(ctx)
 	if err != nil {
-		return engine.User{}, err
+		return engine.Extension{}, err
 	}
-	u, ok := snap.users[id]
+	u, ok := snap.extensions[id]
 	if !ok {
-		return engine.User{}, engine.ErrUnknown
+		return engine.Extension{}, engine.ErrUnknown
 	}
 	return u, nil
 }
 
 // Devices lists an extension's devices by id.
-func (d *Directory) Devices(ctx context.Context, userID string) ([]engine.Device, error) {
+func (d *Directory) Devices(ctx context.Context, extensionID string) ([]engine.Device, error) {
 	snap, err := d.current(ctx)
 	if err != nil {
 		return nil, err
 	}
 	var out []engine.Device
 	for _, id := range sortedIDs(snap.devices) {
-		if dev := snap.devices[id]; dev.UserID == userID {
+		if dev := snap.devices[id]; dev.ExtensionID == extensionID {
 			out = append(out, dev)
 		}
 	}
@@ -181,7 +181,7 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
-	snap := &snapshot{users: map[string]engine.User{}, devices: map[string]engine.Device{}, byNumber: map[string]string{}}
+	snap := &snapshot{extensions: map[string]engine.Extension{}, devices: map[string]engine.Device{}, byNumber: map[string]string{}}
 	r := &engine.Routing{Plan: plan, AreaCode: areaCode, MultiCompany: multi, Trunks: map[string]engine.Trunk{},
 		DIDs: map[string]engine.DID{}, DepartmentEmergency: map[string]engine.EmergencyRoute{}}
 	snap.routing = r
@@ -196,12 +196,12 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 		if !x.Enabled {
 			continue
 		}
-		u := engine.User{ID: idText(x.ID), Extension: x.Number, Name: x.Name, DepartmentID: idText(x.DepartmentID),
+		u := engine.Extension{ID: idText(x.ID), Number: x.Number, Name: x.Name, DepartmentID: idText(x.DepartmentID),
 			OutboundCallerID: x.OutboundCallerID, EmergencyCallerID: x.EmergencyCallerID, OutboundCalls: x.OutboundCalls,
 			RingTimeout: time.Duration(x.RingSeconds) * time.Second}
-		snap.users[u.ID] = u
+		snap.extensions[u.ID] = u
 		snap.byNumber[x.Number] = u.ID
-		snap.model.users = append(snap.model.users, u)
+		snap.model.extensions = append(snap.model.extensions, u)
 	}
 
 	emergency, err := GetEmergency(ctx, q)
@@ -294,7 +294,7 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 			continue
 		}
 		id := idText(d.ID)
-		ed := engine.Device{ID: id, UserID: idText(x.ID), Name: d.Name, EmergencyCallerID: d.EmergencyCallerID}
+		ed := engine.Device{ID: id, ExtensionID: idText(x.ID), Name: d.Name, EmergencyCallerID: d.EmergencyCallerID}
 		snap.devices[id] = ed
 		snap.model.engDevs = append(snap.model.engDevs, ed)
 		password, err := s.RevealPassword(d)
