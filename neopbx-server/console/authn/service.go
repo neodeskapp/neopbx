@@ -141,7 +141,7 @@ const settingsTTL = 3 * time.Second
 // Settings reads the settings in force.
 func (s *Service) Settings(ctx context.Context) (Settings, error) {
 	s.mu.Lock()
-	if !s.cachedAt.IsZero() && s.now().Sub(s.cachedAt) < settingsTTL {
+	if !s.cachedAt.IsZero() && time.Since(s.cachedAt) < settingsTTL {
 		c := s.cached
 		s.mu.Unlock()
 		return c, nil
@@ -176,7 +176,7 @@ func (s *Service) Settings(ctx context.Context) (Settings, error) {
 		out.AllowFrom = list
 	}
 	s.mu.Lock()
-	s.cached, s.cachedAt = out, s.now()
+	s.cached, s.cachedAt = out, time.Now()
 	s.mu.Unlock()
 	return out, nil
 }

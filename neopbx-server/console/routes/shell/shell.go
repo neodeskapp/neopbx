@@ -237,7 +237,7 @@ var FormatsLocales = []string{
 
 // mainRole is the role the console shows for an account: its system role,
 // else its highest department role.
-func mainRole(ctx *http.Request, g *access.Grants, a authn.Account) string {
+func mainRole(g *access.Grants, a authn.Account) string {
 	if a.SystemRole != "" {
 		return a.SystemRole
 	}
@@ -259,7 +259,7 @@ func (h *handlers) bootstrap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a := p.Account
-	role := mainRole(r, p.Grants, a)
+	role := mainRole(p.Grants, a)
 	user := bootUser{
 		ID: routeutil.IDText(a.ID), Username: a.Username, DisplayName: a.DisplayName(), Role: role,
 		RoleLabel: routeutil.RoleLabel(ctx, r, h.d.Store, role), Accessibility: json.RawMessage("null"),

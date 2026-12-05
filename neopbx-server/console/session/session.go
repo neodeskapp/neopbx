@@ -314,7 +314,7 @@ func SetCookie(w http.ResponseWriter, token string, sess Session, secure bool) {
 	c := &http.Cookie{Name: CookieName, Value: token, Path: "/", HttpOnly: true, Secure: secure, SameSite: http.SameSiteLaxMode}
 	if sess.Remember && !sess.ExpiresAt.IsZero() {
 		c.Expires = sess.ExpiresAt.UTC()
-		c.MaxAge = int(time.Until(sess.ExpiresAt).Seconds())
+		c.MaxAge = int(sess.ExpiresAt.Sub(sess.CreatedAt).Seconds())
 	}
 	http.SetCookie(w, c)
 }
