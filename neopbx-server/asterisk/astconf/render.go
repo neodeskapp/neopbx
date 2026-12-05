@@ -403,6 +403,9 @@ func renderDevices(cfg Config) *confWriter {
 			w.setBool("media_encryption_optimistic", false)
 		}
 		w.set("moh_suggest", orDefault(d.MusicOnHold, "default"))
+		// After a transfer the engine tells the phone who it talks to now
+		// (CONNECTEDLINE); Asterisk sends that only with P-Asserted-Identity.
+		w.setBool("send_pai", true)
 		if d.Mailbox != "" {
 			w.set("mailboxes", d.Mailbox)
 			w.setBool("mwi_subscribe_replaces_unsolicited", true)

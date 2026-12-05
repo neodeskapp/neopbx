@@ -1,0 +1,624 @@
+package engine
+
+import (
+	"context"
+	"errors"
+	"reflect"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+)
+
+// threeUsers is alice (201, a1), bob (202, b1) and carol (203, c1) on the
+// fake, with the features given.
+type threeUsers struct {
+	*harness
+	alice, bob, carol Extension
+	a1, b1, c1        *fake.Phone
+}
+
+func newThreeUsers(t *testing.T, f Features, carol fake.Behaviour) *threeUsers {
+	t.Helper()
+	h := newHarness(t, func(c *Config) { c.Features = StaticFeatures{F: f} })
+	s := &threeUsers{harness: h}
+	s.alice = h.user("alice", "201", "Alice Example")
+	s.bob = h.user("bob", "202", "Bob Example")
+	s.carol = h.user("carol", "203", "Carol Example")
+	s.a1 = h.device(s.alice, "a1", fake.Behaviour{})
+	s.b1 = h.device(s.bob, "b1", fake.Behaviour{AnswerAfter: time.Second})
+	s.c1 = h.device(s.carol, "c1", carol)
+	return s
+}
+
+// talking places alice's call to bob (c1) and lets bob answer.
+func (s *threeUsers) talking() {
+	s.t.Helper()
+	s.a1.Dial("202")
+	s.advance(time.Second)
+	if !s.a1.TalksTo(s.b1) {
+		s.t.Fatal("alice and bob do not talk")
+	}
+}
+
+func segmentKinds(rec CallRecord) []string {
+	var out []string
+	for _, s := range rec.Segments {
+		out = append(out, s.Kind+":"+s.ExtensionID+":"+s.Result)
+	}
+	return out
+}
+
+func wantSegments(t *testing.T, rec CallRecord, want ...string) {
+	t.Helper()
+	if got := segmentKinds(rec); !reflect.DeepEqual(got, want) {
+		t.Errorf("call %s segments\n got  %q\n want %q", rec.ID, got, want)
+	}
+}
+
+func legOf(t *testing.T, rec CallRecord, channel asterisk.ChannelID) LegRecord {
+	t.Helper()
+	for _, l := range rec.Legs {
+		if l.Channel == channel {
+			return l
+		}
+	}
+	t.Fatalf("call %s has no leg %s: %+v", rec.ID, channel, rec.Legs)
+	return LegRecord{}
+}
+
+func noAnswer() fake.Behaviour { return fake.Behaviour{} }
+
+func defaults() Features { return DefaultFeatures() }
+
+func TestPhoneHoldIsJournalledAsSegments(t *testing.T) {
+	s := newThreeUsers(t, defaults(), noAnswer())
+	s.talking()
+	s.advance(5 * time.Second)
+	s.b1.Hold()
+	s.settle()
+	live := s.liveCalls()
+	if len(live) != 1 || !live[0].Held || live[0].HeldBy == nil || live[0].HeldBy.ExtensionID != "bob" {
+		t.Fatalf("live call while bob holds: %+v", live)
+	}
+	if s.a1.Hears() != "moh" {
+		t.Errorf("alice hears %s while bob holds, want music on hold", s.a1.Hears())
+	}
+	s.advance(7 * time.Second)
+	s.b1.Resume()
+	s.advance(3 * time.Second)
+	if live := s.liveCalls(); live[0].Held {
+		t.Errorf("still held after resume: %+v", live[0])
+	}
+	s.a1.HangUp()
+	s.settle()
+	rec := s.call("c1")
+	wantSegments(t, rec, "ring:bob:answered", "talk:bob:held", "hold:bob:resumed", "talk:bob:answered")
+	if hold := rec.Segments[2]; hold.EndedAt.Sub(hold.StartedAt) != 7*time.Second || hold.DeviceID != "b1" {
+		t.Errorf("hold segment %+v", hold)
+	}
+	if rec.Outcome != OutcomeAnswered || rec.TalkDuration() != 15*time.Second {
+		t.Errorf("record %+v", rec)
+	}
+	if got := s.sink.Types("c1"); !contains(got, LiveCallHeld) || !contains(got, LiveCallResumed) {
+		t.Errorf("live events %v", got)
+	}
+	s.assertClean()
+}
+
+func contains[T comparable](list []T, v T) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+
+func TestHoldThroughTheAPI(t *testing.T) {
+	s := newThreeUsers(t, Features{MusicClass: "office"}, noAnswer())
+	ctx := context.Background()
+	s.a1.Dial("202")
+	s.settle()
+	if err := s.eng.Hold(ctx, "c1", "alice"); !errors.Is(err, ErrNotAnswered) {
+		t.Errorf("hold of a ringing call: %v", err)
+	}
+	s.advance(time.Second)
+	if err := s.eng.Hold(ctx, "c1", "carol"); !errors.Is(err, ErrNotParty) {
+		t.Errorf("hold by an extension that is not in the call: %v", err)
+	}
+	if err := s.eng.Hold(ctx, "nope", "alice"); !errors.Is(err, ErrCallNotFound) {
+		t.Errorf("hold of an unknown call: %v", err)
+	}
+	if err := s.eng.Hold(ctx, "c1", "bob"); err != nil {
+		t.Fatal(err)
+	}
+	s.settle()
+	if s.a1.Hears() != "moh" || s.b1.Hears() != "silence" || s.a1.TalksTo(s.b1) {
+		t.Errorf("held: alice hears %s, bob hears %s", s.a1.Hears(), s.b1.Hears())
+	}
+	if !s.ast.Did("bridge-moh c1 office") {
+		t.Errorf("music on hold not in the features' class: %v", s.ast.Actions())
+	}
+	if err := s.eng.Resume(ctx, "c1", "alice"); !errors.Is(err, ErrHeldByOther) {
+		t.Errorf("resume by the party that does not hold: %v", err)
+	}
+	if err := s.eng.Hold(ctx, "c1", "bob"); err != nil {
+		t.Errorf("a second hold by the same party: %v", err)
+	}
+	s.advance(4 * time.Second)
+	if err := s.eng.Resume(ctx, "c1", "bob"); err != nil {
+		t.Fatal(err)
+	}
+	s.settle()
+	if !s.a1.TalksTo(s.b1) {
+		t.Error("alice and bob do not talk after resume")
+	}
+	s.b1.HangUp()
+	s.settle()
+	wantSegments(t, s.call("c1"), "ring:bob:answered", "talk:bob:held", "hold:bob:resumed", "talk:bob:answered")
+	s.assertClean()
+}
+
+func TestHoldingPartyHangingUpEndsTheCall(t *testing.T) {
+	s := newThreeUsers(t, defaults(), noAnswer())
+	s.talking()
+	if err := s.eng.Hold(context.Background(), "c1", "alice"); err != nil {
+		t.Fatal(err)
+	}
+	s.a1.HangUp()
+	s.settle()
+	if rec := s.call("c1"); rec.EndedBy != EndedByCaller || rec.Outcome != OutcomeAnswered {
+		t.Errorf("record %+v", rec)
+	}
+	s.assertClean()
+}
+
+// The callee's phone transfers the caller to carol: carol rings and shows
+// alice, alice hears music, and once carol answers alice and carol talk
+// and both phones are told who they talk to.
+func TestBlindTransferByThePhone(t *testing.T) {
+	s := newThreeUsers(t, defaults(), fake.Behaviour{AnswerAfter: 3 * time.Second})
+	s.talking()
+	s.advance(10 * time.Second)
+	if !s.b1.Transfer("203") {
+		t.Fatal("no call to transfer")
+	}
+	s.settle()
+	if got := s.b1.TransferStates(); !reflect.DeepEqual(got, []asterisk.TransferState{asterisk.TransferAnswered}) {
+		t.Errorf("bob's phone was told %v", got)
+	}
+	if s.b1.Calls() != 0 {
+		t.Error("bob still has the call")
+	}
+	if !s.c1.Ringing() || s.a1.Hears() != "moh" {
+		t.Fatalf("carol rings %v, alice hears %s", s.c1.Ringing(), s.a1.Hears())
+	}
+	if got := s.c1.ShownCaller(); got.Number != "201" || got.Name != "Alice Example" {
+		t.Errorf("carol's phone shows %+v, want alice", got)
+	}
+	if live := s.liveCalls(); live[0].State != CallRinging || !reflect.DeepEqual(live[0].Ringing, []string{"c1"}) {
+		t.Errorf("live call while carol rings %+v", live)
+	}
+	s.advance(3 * time.Second)
+	if !s.a1.TalksTo(s.c1) {
+		t.Fatal("alice and carol do not talk")
+	}
+	if s.a1.Hears() != "PJSIP/dev-c1" {
+		t.Errorf("alice hears %s", s.a1.Hears())
+	}
+	if got := s.a1.ConnectedLine(); got != `"Carol Example" <203>` {
+		t.Errorf("alice's phone shows %q", got)
+	}
+	if got := s.c1.ConnectedLine(); got != `"Alice Example" <201>` {
+		t.Errorf("carol's phone shows %q", got)
+	}
+	live := s.liveCalls()
+	if len(live) != 1 || len(live[0].Parties) != 2 || live[0].Parties[0].ExtensionID != "alice" || live[0].Parties[1].ExtensionID != "carol" {
+		t.Fatalf("live call after the transfer %+v", live)
+	}
+	s.advance(20 * time.Second)
+	s.c1.HangUp()
+	s.settle()
+	rec := s.call("c1")
+	wantSegments(t, rec, "ring:bob:answered", "talk:bob:transferred", "ring:carol:answered", "talk:carol:answered")
+	if rec.Outcome != OutcomeAnswered || rec.EndedBy != EndedByCallee || rec.AnsweredBy.ExtensionID != "bob" ||
+		!rec.AnsweredAt.Equal(start.Add(time.Second)) || rec.TalkDuration() != 33*time.Second {
+		t.Errorf("record %+v", rec)
+	}
+	if l := legOf(t, rec, "c1-1"); l.Result != LegTransferred {
+		t.Errorf("bob's leg %+v", l)
+	}
+	if l := legOf(t, rec, "c1-2"); l.ExtensionID != "carol" || l.Result != LegAnswered {
+		t.Errorf("carol's leg %+v", l)
+	}
+	if len(s.journal.All()) != 1 {
+		t.Errorf("the transfer made more records: %d", len(s.journal.All()))
+	}
+	s.assertClean()
+}
+
+// The caller transfers the callee: bob waits and carol sees bob.
+func TestBlindTransferByTheCaller(t *testing.T) {
+	s := newThreeUsers(t, defaults(), fake.Behaviour{AnswerAfter: time.Second})
+	s.talking()
+	s.a1.Transfer("203")
+	s.settle()
+	if s.a1.Calls() != 0 || s.b1.Hears() != "moh" {
+		t.Fatalf("alice has %d calls, bob hears %s", s.a1.Calls(), s.b1.Hears())
+	}
+	if got := s.c1.ShownCaller(); got.Number != "202" || got.Name != "Bob Example" {
+		t.Errorf("carol's phone shows %+v, want bob", got)
+	}
+	s.advance(time.Second)
+	if !s.b1.TalksTo(s.c1) {
+		t.Fatal("bob and carol do not talk")
+	}
+	s.b1.HangUp()
+	s.settle()
+	rec := s.call("c1")
+	if rec.EndedBy != EndedByCaller {
+		t.Errorf("ended by %s; bob holds the caller's place now", rec.EndedBy)
+	}
+	if l := legOf(t, rec, callerChannel(s.harness, "c1")); l.Result != LegTransferred {
+		t.Errorf("alice's leg %+v", l)
+	}
+	s.assertClean()
+}
+
+func TestBlindTransferThatCannotBeDoneKeepsTheCall(t *testing.T) {
+	s := newThreeUsers(t, defaults(), noAnswer())
+	s.talking()
+	for _, number := range []string{"999", "202"} {
+		s.b1.Transfer(number)
+		s.settle()
+		if !s.a1.TalksTo(s.b1) {
+			t.Fatalf("transfer to %s: alice and bob no longer talk", number)
+		}
+	}
+	if got := s.b1.TransferStates(); !reflect.DeepEqual(got, []asterisk.TransferState{asterisk.TransferDeclined, asterisk.TransferDeclined}) {
+		t.Errorf("bob's phone was told %v", got)
+	}
+	if err := s.eng.Transfer(context.Background(), "c1", "bob", "999"); !errors.Is(err, ErrTransferRefused) {
+		t.Errorf("API transfer to an unknown number: %v", err)
+	}
+	s.a1.HangUp()
+	s.settle()
+	wantSegments(t, s.call("c1"), "ring:bob:answered", "talk:bob:answered")
+	s.assertClean()
+}
+
+// A party may not hand on a call the other party holds through the API:
+// that party is out of the bridge and would wait in silence.
+func TestBlindTransferOfACallTheOtherPartyHoldsIsRefused(t *testing.T) {
+	s := newThreeUsers(t, defaults(), noAnswer())
+	s.talking()
+	ctx := context.Background()
+	if err := s.eng.Hold(ctx, "c1", "alice"); err != nil {
+		t.Fatal(err)
+	}
+	s.settle()
+	if err := s.eng.Transfer(ctx, "c1", "bob", "203"); !errors.Is(err, ErrHeldByOther) {
+		t.Errorf("API transfer while alice holds: %v", err)
+	}
+	s.b1.Transfer("203")
+	s.settle()
+	if got := s.b1.TransferStates(); !reflect.DeepEqual(got, []asterisk.TransferState{asterisk.TransferDeclined}) {
+		t.Errorf("bob's phone was told %v", got)
+	}
+	if s.c1.Ringing() {
+		t.Error("carol rings")
+	}
+	if err := s.eng.Resume(ctx, "c1", "alice"); err != nil {
+		t.Fatal(err)
+	}
+	s.settle()
+	if !s.a1.TalksTo(s.b1) {
+		t.Fatal("alice and bob do not talk after resume")
+	}
+	s.a1.HangUp()
+	s.settle()
+	wantSegments(t, s.call("c1"), "ring:bob:answered", "talk:bob:held", "hold:alice:resumed", "talk:bob:answered")
+	s.assertClean()
+}
+
+// Joining a ringing consultation call with a call the other party holds
+// through the API is refused before the consultation call ends.
+func TestJoinWithARingingCallTheOtherPartyHoldsKeepsIt(t *testing.T) {
+	s := newThreeUsers(t, defaults(), noAnswer())
+	s.talking()
+	ctx := context.Background()
+	if err := s.eng.Hold(ctx, "c1", "alice"); err != nil {
+		t.Fatal(err)
+	}
+	s.b1.Dial("203")
+	s.settle()
+	if err := s.eng.JoinCalls(ctx, "c1", "c2", "bob"); !errors.Is(err, ErrHeldByOther) {
+		t.Errorf("join while alice holds: %v", err)
+	}
+	s.settle()
+	if !s.c1.Ringing() {
+		t.Fatal("the consultation call ended")
+	}
+	s.b1.HangUp()
+	s.settle()
+	s.a1.HangUp()
+	s.settle()
+	s.assertClean()
+}
+
+// When the target does not answer, the transferrer rings again and shows
+// the waiting party; when it answers, the two talk again.
+func TestBlindTransferRingsTheTransferrerBack(t *testing.T) {
+	f := defaults()
+	f.TransferRingTimeout = 10 * time.Second
+	s := newThreeUsers(t, f, noAnswer())
+	s.b1.SetBehaviour(fake.Behaviour{})
+	s.a1.Dial("202")
+	s.settle()
+	s.b1.Answer()
+	s.settle()
+	if err := s.eng.Transfer(context.Background(), "c1", "bob", "203"); err != nil {
+		t.Fatal(err)
+	}
+	s.settle()
+	if s.b1.Calls() != 0 || !s.c1.Ringing() {
+		t.Fatalf("bob has %d calls, carol rings %v", s.b1.Calls(), s.c1.Ringing())
+	}
+	s.advance(10 * time.Second)
+	if s.c1.Ringing() || !s.b1.Ringing() {
+		t.Fatalf("after the transfer ring time: carol rings %v, bob rings %v", s.c1.Ringing(), s.b1.Ringing())
+	}
+	if got := s.b1.ShownCaller(); got.Number != "201" {
+		t.Errorf("bob's phone shows %+v, want alice", got)
+	}
+	if s.a1.Hears() != "moh" {
+		t.Errorf("alice hears %s while bob rings again", s.a1.Hears())
+	}
+	s.b1.Answer()
+	s.settle()
+	if !s.a1.TalksTo(s.b1) {
+		t.Fatal("alice and bob do not talk again")
+	}
+	s.a1.HangUp()
+	s.settle()
+	wantSegments(t, s.call("c1"), "ring:bob:answered", "talk:bob:transferred", "ring:carol:no_answer", "ring:bob:answered", "talk:bob:answered")
+	s.assertClean()
+}
+
+func TestBlindTransferWithoutRingBackEndsTheCall(t *testing.T) {
+	f := defaults()
+	f.TransferRingTimeout, f.TransferRingBack = 10*time.Second, false
+	s := newThreeUsers(t, f, noAnswer())
+	s.talking()
+	s.b1.Transfer("203")
+	s.advance(10 * time.Second)
+	if s.a1.Calls() != 0 || s.b1.Ringing() {
+		t.Fatalf("alice has %d calls, bob rings %v", s.a1.Calls(), s.b1.Ringing())
+	}
+	rec := s.call("c1")
+	if rec.Outcome != OutcomeAnswered || rec.EndedBy != EndedBySystem {
+		t.Errorf("record %+v", rec)
+	}
+	wantSegments(t, rec, "ring:bob:answered", "talk:bob:transferred", "ring:carol:no_answer")
+	s.assertClean()
+}
+
+// A transfer target is a number the transferring extension dials: an
+// extension barred from outside calls cannot hand a call to one.
+func TestBlindTransferFollowsTheTransferrersRights(t *testing.T) {
+	h := newRoutingHarness(t)
+	h.carrierA.SetNumber("+493023125099", fake.Behaviour{AnswerAfter: time.Second})
+	h.b1.SetBehaviour(fake.Behaviour{AnswerAfter: time.Second})
+	barred := h.bob
+	barred.OutboundCalls = OutboundInternal
+	h.dir.AddExtension(barred)
+	h.a1.Dial("202")
+	h.advance(time.Second)
+	if err := h.eng.Transfer(context.Background(), "c1", "bob", "03023125099"); !errors.Is(err, ErrTransferRefused) {
+		t.Fatalf("barred extension: %v", err)
+	}
+	h.dir.AddExtension(h.bob)
+	if err := h.eng.Transfer(context.Background(), "c1", "bob", "03023125099"); err != nil {
+		t.Fatal(err)
+	}
+	h.advance(time.Second)
+	dials := h.carrierA.Dials()
+	if len(dials) != 1 || dials[0].Number != "+493023125099" {
+		t.Fatalf("dials %+v", dials)
+	}
+	if !h.a1.TalksTo(h.carrierA) {
+		t.Fatal("alice does not talk to the outside number")
+	}
+	h.a1.HangUp()
+	h.settle()
+	h.assertClean()
+}
+
+// bob talks to alice, puts her on hold, calls carol and joins the two.
+func (s *threeUsers) consulting() {
+	s.t.Helper()
+	s.talking()
+	s.b1.Hold()
+	s.b1.Dial("203")
+	s.settle()
+	s.c1.Answer()
+	s.settle()
+	if !s.b1.TalksTo(s.c1) {
+		s.t.Fatal("bob and carol do not talk")
+	}
+}
+
+func TestAttendedTransferByThePhone(t *testing.T) {
+	s := newThreeUsers(t, defaults(), noAnswer())
+	s.consulting()
+	s.advance(5 * time.Second)
+	if !s.b1.AttendedTransfer() {
+		t.Fatal("no calls to transfer")
+	}
+	s.settle()
+	if got := s.b1.TransferStates(); !reflect.DeepEqual(got, []asterisk.TransferState{asterisk.TransferAnswered}) {
+		t.Errorf("bob's phone was told %v", got)
+	}
+	if s.b1.Calls() != 0 {
+		t.Errorf("bob still has %d calls", s.b1.Calls())
+	}
+	if !s.a1.TalksTo(s.c1) {
+		t.Fatal("alice and carol do not talk")
+	}
+	if !s.ast.Did("unhold " + string(callerChannel(s.harness, "c1"))) {
+		t.Errorf("alice's music for bob's hold was not stopped: %v", s.ast.Actions())
+	}
+	if s.a1.ConnectedLine() != `"Carol Example" <203>` || s.c1.ConnectedLine() != `"Alice Example" <201>` {
+		t.Errorf("phones show %q and %q", s.a1.ConnectedLine(), s.c1.ConnectedLine())
+	}
+	consult := s.call("c2")
+	if consult.Outcome != OutcomeAnswered || consult.EndedBy != EndedByCaller {
+		t.Errorf("consultation call %+v", consult)
+	}
+	if l := legOf(t, consult, "c2-1"); l.Result != LegTransferred || l.EndedAt.IsZero() {
+		t.Errorf("carol's leg in the consultation call %+v", l)
+	}
+	s.advance(10 * time.Second)
+	s.a1.HangUp()
+	s.settle()
+	first := s.call("c1")
+	wantSegments(t, first, "ring:bob:answered", "talk:bob:held", "hold:bob:transferred", "talk:carol:answered")
+	if l := legOf(t, first, "c2-1"); l.Role != RoleTransfer || l.ExtensionID != "carol" || l.Result != LegHungUp {
+		t.Errorf("carol's leg in the first call %+v", l)
+	}
+	if l := legOf(t, first, "c1-1"); l.Result != LegTransferred {
+		t.Errorf("bob's leg in the first call %+v", l)
+	}
+	s.assertClean()
+}
+
+func TestJoinCallsThroughTheAPI(t *testing.T) {
+	s := newThreeUsers(t, defaults(), noAnswer())
+	s.consulting()
+	ctx := context.Background()
+	if err := s.eng.JoinCalls(ctx, "c1", "c2", "alice"); !errors.Is(err, ErrNotParty) {
+		t.Errorf("join by an extension that is in one call only: %v", err)
+	}
+	if err := s.eng.JoinCalls(ctx, "c1", "c1", "bob"); !errors.Is(err, ErrAlreadyConnected) {
+		t.Errorf("join of a call with itself: %v", err)
+	}
+	if err := s.eng.JoinCalls(ctx, "c2", "c1", "bob"); err != nil {
+		t.Fatal(err)
+	}
+	s.settle()
+	if !s.a1.TalksTo(s.c1) || s.b1.Calls() != 0 {
+		t.Fatalf("alice talks to carol %v, bob has %d calls", s.a1.TalksTo(s.c1), s.b1.Calls())
+	}
+	// The second call named survives here: carol's call takes alice.
+	if live := s.liveCalls(); len(live) != 1 || live[0].ID != "c2" {
+		t.Fatalf("live calls %+v", live)
+	}
+	s.c1.HangUp()
+	s.settle()
+	s.assertClean()
+}
+
+// A consultation call that still rings: the first call goes there blind.
+func TestJoinWithARingingCallTransfersBlind(t *testing.T) {
+	s := newThreeUsers(t, defaults(), noAnswer())
+	s.talking()
+	s.b1.Hold()
+	s.b1.Dial("203")
+	s.settle()
+	if !s.c1.Ringing() {
+		t.Fatal("carol does not ring")
+	}
+	if err := s.eng.JoinCalls(context.Background(), "c1", "c2", "bob"); err != nil {
+		t.Fatal(err)
+	}
+	s.settle()
+	if s.b1.Calls() != 0 {
+		t.Errorf("bob still has %d calls", s.b1.Calls())
+	}
+	if !s.c1.Ringing() || s.c1.ShownCaller().Number != "201" || s.a1.Hears() != "moh" {
+		t.Fatalf("carol rings %v showing %+v, alice hears %s", s.c1.Ringing(), s.c1.ShownCaller(), s.a1.Hears())
+	}
+	s.c1.Answer()
+	s.settle()
+	if !s.a1.TalksTo(s.c1) {
+		t.Fatal("alice and carol do not talk")
+	}
+	if rec := s.call("c2"); rec.Outcome != OutcomeCancelled || rec.Legs[0].Result != LegTransferred {
+		t.Errorf("the ringing call %+v", rec)
+	}
+	s.a1.HangUp()
+	s.settle()
+	wantSegments(t, s.call("c1"), "ring:bob:answered", "talk:bob:held", "hold:bob:transferred", "ring:carol:answered", "talk:carol:answered")
+	s.assertClean()
+}
+
+func TestMergeMakesAConferenceOfThree(t *testing.T) {
+	s := newThreeUsers(t, defaults(), noAnswer())
+	s.consulting()
+	ctx := context.Background()
+	if err := s.eng.Merge(ctx, "c1", "c2", "bob"); err != nil {
+		t.Fatal(err)
+	}
+	s.settle()
+	s.b1.Resume()
+	s.settle()
+	if !s.a1.TalksTo(s.b1) || !s.a1.TalksTo(s.c1) || !s.b1.TalksTo(s.c1) {
+		t.Fatalf("not all three talk: a-b %v a-c %v b-c %v", s.a1.TalksTo(s.b1), s.a1.TalksTo(s.c1), s.b1.TalksTo(s.c1))
+	}
+	if s.b1.Calls() != 1 {
+		t.Errorf("bob has %d calls, want the one conference", s.b1.Calls())
+	}
+	live := s.liveCalls()
+	if len(live) != 1 || len(live[0].Parties) != 3 {
+		t.Fatalf("live calls %+v", live)
+	}
+	if err := s.eng.Hold(ctx, "c1", "bob"); !errors.Is(err, ErrNotTwoParties) {
+		t.Errorf("hold in a conference: %v", err)
+	}
+	if err := s.eng.Transfer(ctx, "c1", "bob", "201"); !errors.Is(err, ErrNotTwoParties) {
+		t.Errorf("transfer in a conference: %v", err)
+	}
+	// Alice leaves: bob and carol go on.
+	s.advance(5 * time.Second)
+	s.a1.HangUp()
+	s.settle()
+	if !s.b1.TalksTo(s.c1) {
+		t.Fatal("bob and carol stopped talking when alice left")
+	}
+	s.advance(5 * time.Second)
+	s.c1.HangUp()
+	s.settle()
+	rec := s.call("c1")
+	wantSegments(t, rec, "ring:bob:answered", "talk:bob:held", "hold:bob:merged", "conference::left", "talk:carol:answered")
+	if rec.Outcome != OutcomeAnswered || rec.TalkDuration() != 10*time.Second {
+		t.Errorf("record %+v", rec)
+	}
+	if consult := s.call("c2"); legOf(t, consult, "c2-1").Result != LegMerged {
+		t.Errorf("consultation call %+v", consult)
+	}
+	s.assertClean()
+}
+
+func TestTransferFromATrunkIsDeclined(t *testing.T) {
+	h := newRoutingHarness(t)
+	h.a1.SetBehaviour(fake.Behaviour{AnswerAfter: time.Second})
+	h.a2.SetOnline(false)
+	h.carrierA.CallIn("03023125001", asterisk.Party{Number: "04066969123"}, nil)
+	h.advance(time.Second)
+	if !h.a1.TalksTo(h.carrierA) {
+		t.Fatal("no call")
+	}
+	h.carrierA.Transfer("202")
+	h.settle()
+	if got := h.carrierA.TransferStates(); !reflect.DeepEqual(got, []asterisk.TransferState{asterisk.TransferDeclined}) {
+		t.Errorf("the provider was told %v", got)
+	}
+	if !h.a1.TalksTo(h.carrierA) {
+		t.Error("the call broke")
+	}
+	h.a1.HangUp()
+	h.settle()
+	h.assertClean()
+}

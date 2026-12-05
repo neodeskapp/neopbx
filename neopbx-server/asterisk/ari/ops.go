@@ -238,6 +238,11 @@ func (c *Client) Continue(ctx context.Context, id asterisk.ChannelID, to asteris
 	return c.channelCall(ctx, "continue in dialplan", http.MethodPost, id, "continue", q)
 }
 
+// TransferProgress tells the phone that asked for a transfer how it goes.
+func (c *Client) TransferProgress(ctx context.Context, id asterisk.ChannelID, state asterisk.TransferState) error {
+	return c.channelCall(ctx, "transfer progress", http.MethodPost, id, "transfer_progress", url.Values{"states": {string(state)}})
+}
+
 // StartMOH plays music on hold to a channel.
 func (c *Client) StartMOH(ctx context.Context, id asterisk.ChannelID, class string) error {
 	q := url.Values{}
