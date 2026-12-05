@@ -134,9 +134,13 @@ func (e *Engine) routeTrunkCall(c *Call, ch asterisk.Channel) {
 		c.End(OutcomeBlocked, EndedBySystem, asterisk.CauseRejected)
 		return
 	}
+	// The DID's inbound rules first, then its own destination, then the
+	// trunk's default.
 	dest := t.Default
-	if hasDID && !did.Destination.IsZero() {
-		dest = did.Destination
+	if hasDID {
+		if !did.Destination.IsZero() {
+			dest = did.Destination
+		}
 		for _, r := range routing.Inbound {
 			if r.DID == did.Number && r.Schedule == "" && numbering.Match(r.Pattern, caller) {
 				dest = r.Destination

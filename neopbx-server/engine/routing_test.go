@@ -121,6 +121,36 @@ func TestInboundRulesPickByTheCallersNumber(t *testing.T) {
 	h.assertClean()
 }
 
+// A DID without a destination of its own still follows its rules; the
+// callers no rule takes go to the trunk's default destination.
+func TestInboundRulesOfADIDWithoutADestination(t *testing.T) {
+	h := newRoutingHarness(t, func(r *Routing) {
+		d := r.DIDs["+493023125001"]
+		d.Destination = Ref{}
+		r.DIDs[d.Number] = d
+		r.Inbound = []InboundRule{
+			{ID: "i1", DID: "+493023125001", Pattern: "+4940*", Destination: Ref{Kind: DestinationExtension, ID: "bob"}},
+		}
+		t := r.Trunks["1"]
+		t.Default = Ref{Kind: DestinationExtension, ID: "alice"}
+		r.Trunks["1"] = t
+	})
+	h.carrierA.CallIn("03023125001", asterisk.Party{Number: "04066969123"}, nil)
+	h.settle()
+	if !h.b1.Ringing() || h.a1.Ringing() {
+		t.Fatal("the rule of a DID without a destination did not send the call to Bob")
+	}
+	h.carrierA.HangUp()
+	h.settle()
+	h.carrierA.CallIn("03023125001", asterisk.Party{Number: "03023125999"}, nil)
+	h.settle()
+	if !h.a1.Ringing() || h.b1.Ringing() {
+		t.Fatal("a caller no rule takes did not reach the trunk's default")
+	}
+	h.carrierA.HangUp()
+	h.assertClean()
+}
+
 func TestInboundNumberFromTheToHeader(t *testing.T) {
 	h := newRoutingHarness(t)
 	// Carrier B sends its calls to the registered contact and names the
