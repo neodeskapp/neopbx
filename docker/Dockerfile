@@ -75,7 +75,9 @@ FROM ${RUN_BASE} AS image
 ARG UID=5061
 ARG GID=5061
 ARG ASTERISK_GID=5060
-RUN apk add --no-cache ca-certificates tzdata su-exec setpriv \
+# postgresql18-client: pg_dump and psql for backups of a PostgreSQL
+# database (docs/backup.md). They work with servers up to version 18.
+RUN apk add --no-cache ca-certificates tzdata su-exec setpriv postgresql18-client \
 	&& addgroup -S -g "$ASTERISK_GID" asterisk \
 	&& addgroup -S -g "$GID" neopbx \
 	&& adduser -S -D -H -u "$UID" -G neopbx -h /var/lib/neopbx -s /sbin/nologin neopbx \
@@ -97,7 +99,7 @@ LABEL org.opencontainers.image.title="neopbx" \
 	org.opencontainers.image.description="The NeoPBX server: call engine, API, command line and web console" \
 	org.opencontainers.image.source="https://github.com/neodeskapp/neopbx" \
 	org.opencontainers.image.licenses="AGPL-3.0-or-later" \
-	org.opencontainers.image.version="0.0.41"
+	org.opencontainers.image.version="0.0.45"
 
 # In a container the server listens on every address of its network; with
 # the compose file that is the host's network. The data folder is a volume.

@@ -59,6 +59,7 @@ type Collector struct {
 	auth *AuthMetrics
 	jobs *JobMetrics
 	ast  *AsteriskMetrics
+	sip  *SIPSocketMetrics
 	tls  *TLSMetrics
 }
 
@@ -100,6 +101,7 @@ func New(s Settings) *Collector {
 	}
 	if s.Asterisk {
 		c.ast = newAsteriskMetrics(c.reg)
+		c.sip = newSIPSocketMetrics(c.reg)
 	}
 	if s.TLS {
 		c.tls = newTLSMetrics(c.reg)

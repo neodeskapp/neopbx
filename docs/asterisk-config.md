@@ -121,7 +121,11 @@ The names the call engine relies on (decision P8):
   so the engine can record, listen in and move calls.
 - WebRTC devices use the WebSocket transport with `webrtc = yes` (ICE, DTLS-SRTP, AVPF, RTCP
   multiplexing). The server proxies the browser's secure WebSocket to Asterisk's plain one on the
-  loopback address. Other devices can use SDES-SRTP, but only over TLS, because the keys travel in
+  loopback address ([web-caller.md](web-caller.md)). Their endpoint names no `transport`: the
+  connection is the WebSocket the device registered over, which Asterisk finds from the contact.
+  Forcing `transport-ws` makes every request Asterisk starts towards the browser fail. They set
+  `from_domain = neopbx.invalid`, because Asterisk's host name, which it would put there instead,
+  is not a valid SIP host when it starts with a digit, and the browser drops such requests. Other devices can use SDES-SRTP, but only over TLS, because the keys travel in
   the SDP.
 - A device holds one registration by default; a newer one replaces it.
 - The TLS transport speaks TLS 1.2 and 1.3 (`method = sslv23`), as server for phones and as client

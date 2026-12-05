@@ -68,9 +68,9 @@ func Install(archive []byte, dir string) (*Installed, bool, error) {
 		return nil, false, err
 	}
 	defer os.RemoveAll(tmp)
-	// Keep the set-group-ID bit the folder inherited from dir: without it
-	// the folders made inside would take the server's own group, which
-	// Asterisk cannot read.
+	// The media folder is setgid with Asterisk's group, so what is made in
+	// it can be read by Asterisk. A chmod without the bit would clear it,
+	// and the folders inside the pack would get the server's own group.
 	mode := os.FileMode(0o750)
 	if st, err := os.Stat(dir); err == nil && st.Mode()&os.ModeSetgid != 0 {
 		mode |= os.ModeSetgid

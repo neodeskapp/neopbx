@@ -1,0 +1,282 @@
+package backup
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/backup/target"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
+)
+
+func TestScheduleNextRun(t *testing.T) {
+	berlin, _ := time.LoadLocation("Europe/Berlin")
+	at := time.Date(2026, 12, 5, 14, 10, 0, 0, time.UTC) // a Saturday, 15:10 in Berlin
+	cases := []struct {
+		s    Schedule
+		want time.Time
+	}{
+		{Schedule{Frequency: Daily, Time: "02:30"}, time.Date(2026, 12, 6, 1, 30, 0, 0, time.UTC)},
+		{Schedule{Frequency: Daily, Time: "15:30"}, time.Date(2026, 12, 5, 14, 30, 0, 0, time.UTC)},
+		{Schedule{Frequency: Hourly, Time: "00:05"}, time.Date(2026, 12, 5, 15, 5, 0, 0, time.UTC)},
+		{Schedule{Frequency: Hourly, Time: "00:45"}, time.Date(2026, 12, 5, 14, 45, 0, 0, time.UTC)},
+		{Schedule{Frequency: Weekly, Time: "03:00", Weekday: 1}, time.Date(2026, 12, 7, 2, 0, 0, 0, time.UTC)},
+		{Schedule{Frequency: Weekly, Time: "16:00", Weekday: 6}, time.Date(2026, 12, 5, 15, 0, 0, 0, time.UTC)},
+	}
+	for _, c := range cases {
+		if got := c.s.Next(at, berlin); !got.Equal(c.want) {
+			t.Errorf("%+v: next %s, want %s", c.s, got.UTC(), c.want)
+		}
+	}
+	// Summer time starts on 2027-03-28 at 02:00 in Berlin: a 02:30 run
+	// that day moves to 03:30 local time.
+	got := Schedule{Frequency: Daily, Time: "02:30"}.Next(time.Date(2027, 3, 27, 12, 0, 0, 0, time.UTC), berlin)
+	if want := time.Date(2027, 3, 28, 1, 30, 0, 0, time.UTC); !got.Equal(want) {
+		t.Errorf("next over the change to summer time: %s, want %s", got.UTC(), want)
+	}
+	bad := []Schedule{
+		{Frequency: "monthly", Time: "02:30", KeepCount: 1},
+		{Frequency: Daily, Time: "24:00", KeepCount: 1},
+		{Frequency: Daily, Time: "02:30"},
+		{Frequency: Weekly, Time: "02:30", Weekday: 7, KeepCount: 1},
+	}
+	for _, s := range bad {
+		if err := s.Check(); err == nil {
+			t.Errorf("%+v was taken", s)
+		}
+	}
+}
+
+func TestExpiredNamesKeepTheNewestScheduledBackups(t *testing.T) {
+	now := time.Date(2026, 12, 10, 3, 0, 0, 0, time.UTC)
+	names := []string{
+		"neopbx-20261209-023000-scheduled-aaaaaa.tar",
+		"neopbx-20261208-023000-scheduled-bbbbbb.tar",
+		"neopbx-20261207-023000-scheduled-cccccc.tar",
+		"neopbx-20261101-023000-manual-dddddd.tar",
+		"notes.txt",
+	}
+	got := expiredNames(names, 2, 0, now)
+	if len(got) != 1 || got[0] != names[2] {
+		t.Errorf("keep two: %v", got)
+	}
+	got = expiredNames(names, 10, 60*time.Hour, now)
+	if len(got) != 1 || got[0] != names[2] {
+		t.Errorf("keep 60 hours: %v", got)
+	}
+}
+
+type notes struct {
+	mu  sync.Mutex
+	ops []Operation
+}
+
+func (n *notes) add(op Operation) {
+	n.mu.Lock()
+	n.ops = append(n.ops, op)
+	n.mu.Unlock()
+}
+
+func newService(t *testing.T, in *install, c clock.Clock, n *notes) *Service {
+	t.Helper()
+	secret, _ := in.cfg().LoadSecret()
+	sealer, err := auth.NewSealer(secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewService(Options{Env: in.env, Sealer: sealer, Clock: c, Notify: n.add})
+	t.Cleanup(s.Stop)
+	return s
+}
+
+func TestTheScheduleRunsBackupsCopiesThemAndKeepsOnlyTheNewest(t *testing.T) {
+	defer serverzone.Swap(time.UTC)()
+	ctx := context.Background()
+	in := newInstall(t, "sqlite")
+	mc := clock.NewManual(time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC))
+	n := &notes{}
+	s := newService(t, in, mc, n)
+
+	offsite := t.TempDir()
+	good, err := s.CreateTarget(ctx, "NAS", true, target.Settings{Kind: target.KindFolder, Path: offsite})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A file where the folder should be: every upload there fails
+	blocked := filepath.Join(t.TempDir(), "file")
+	writeFile(t, blocked, "x")
+	broken, err := s.CreateTarget(ctx, "Broken", true, target.Settings{Kind: target.KindFolder, Path: filepath.Join(blocked, "sub")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pass := testPassphrase
+	sch := Schedule{Enabled: true, Frequency: Daily, Time: "02:30", KeepCount: 2, TargetIDs: []int64{good.ID}}
+	if _, err := s.SetSchedule(ctx, sch, &pass); err != nil {
+		t.Fatal(err)
+	}
+	s.Start(ctx)
+	if _, _, next := s.Status(); !next.Equal(time.Date(2026, 12, 6, 2, 30, 0, 0, time.UTC)) {
+		t.Fatalf("next run %s", next)
+	}
+	mc.Advance(3 * 24 * time.Hour)
+
+	list, err := List(in.cfg().BackupDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 2 {
+		t.Fatalf("%d backups are kept, want 2", len(list))
+	}
+	for _, b := range list {
+		if b.Manifest.Kind != KindScheduled || !b.Manifest.Encrypted || !b.Manifest.Has(ContentKeys) {
+			t.Errorf("backup %+v", b.Manifest)
+		}
+	}
+	if list[0].Manifest.CreatedAt.Format(time.RFC3339) != "2026-12-08T02:30:00Z" {
+		t.Errorf("the newest backup is from %s", list[0].Manifest.CreatedAt)
+	}
+	copies, _ := os.ReadDir(offsite)
+	if len(copies) != 2 {
+		t.Errorf("the target holds %d copies, want 2", len(copies))
+	}
+	if len(n.ops) != 0 {
+		t.Errorf("notified of %d failures", len(n.ops))
+	}
+	_, last, next := s.Status()
+	if last == nil || last.State != "succeeded" || last.Trigger != "schedule" || len(last.Uploads) != 1 || !last.Uploads[0].OK {
+		t.Errorf("last operation %+v", last)
+	}
+	if !next.Equal(time.Date(2026, 12, 9, 2, 30, 0, 0, time.UTC)) {
+		t.Errorf("next run %s", next)
+	}
+
+	// A target that fails: the backup is made, the failure notified and
+	// written to the audit log and the target.
+	sch.TargetIDs = []int64{good.ID, broken.ID}
+	if _, err := s.SetSchedule(ctx, sch, nil); err != nil {
+		t.Fatal(err)
+	}
+	mc.Advance(24 * time.Hour)
+	if len(n.ops) != 1 || n.ops[0].State != "succeeded" || n.ops[0].Uploads[1].OK {
+		t.Fatalf("notifications %+v", n.ops)
+	}
+	row, _ := s.Target(ctx, broken.ID)
+	if row.LastError == "" {
+		t.Errorf("the target does not show its error")
+	}
+	rows, total, err := auditlog.List(ctx, in.env.Store, auditlog.Filter{}, 50, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	actions := map[string]int{}
+	for _, r := range rows {
+		actions[r.Action]++
+	}
+	if actions["backup.created"] != 4 || actions["backup.upload_failed"] != 1 {
+		t.Errorf("audit log (%d): %v", total, actions)
+	}
+
+	// A schedule turned off makes no more backups
+	sch.Enabled = false
+	if _, err := s.SetSchedule(ctx, sch, nil); err != nil {
+		t.Fatal(err)
+	}
+	mc.Advance(3 * 24 * time.Hour)
+	list, _ = List(in.cfg().BackupDir)
+	if len(list) != 2 || list[0].Manifest.CreatedAt.Day() != 9 {
+		t.Errorf("after turning it off: %d backups, newest %s", len(list), list[0].Manifest.CreatedAt)
+	}
+	if err := s.DeleteTarget(ctx, broken.ID); err == nil {
+		t.Errorf("a target the schedule uses was deleted")
+	}
+}
+
+func TestAScheduledRunWhileAnotherRunsIsReported(t *testing.T) {
+	ctx := context.Background()
+	in := newInstall(t, "sqlite")
+	n := &notes{}
+	s := newService(t, in, clock.NewManual(time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)), n)
+	if _, err := s.begin("backup", "manual", auditlog.Actor{}); err != nil {
+		t.Fatal(err)
+	}
+	s.RunScheduled(ctx)
+	if len(n.ops) != 1 || n.ops[0].ErrorCode != "backup_busy" {
+		t.Errorf("notifications %+v", n.ops)
+	}
+}
+
+func TestTargetSecretsAreSealedAndKeptWhenLeftEmpty(t *testing.T) {
+	ctx := context.Background()
+	in := newInstall(t, "sqlite")
+	s := newService(t, in, clock.Real(), &notes{})
+	st := target.Settings{Kind: target.KindS3, Endpoint: "https://s3.example.net", Bucket: "pbx-backups", AccessKeyID: "AKID", SecretAccessKey: "very secret"}
+	row, err := s.CreateTarget(ctx, "Offsite", true, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw string
+	if err := in.env.Store.QueryRow(ctx, `SELECT settings || secrets FROM backup_targets WHERE id = ?`, row.ID).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(raw, "very secret") {
+		t.Errorf("the secret key is stored in the open: %s", raw)
+	}
+	st.SecretAccessKey = ""
+	st.Bucket = "pbx-backups-2"
+	row, err = s.UpdateTarget(ctx, row.ID, "Offsite", true, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row.Settings.SecretAccessKey != "very secret" || row.Settings.Bucket != "pbx-backups-2" {
+		t.Errorf("after the update: %+v", row.Settings)
+	}
+	if _, err := s.CreateTarget(ctx, "offsite", true, st); err == nil {
+		t.Errorf("a second target with the same name was taken")
+	}
+	// Another endpoint does not get the stored secret
+	st.Endpoint = "https://s3.attacker.example"
+	var se *target.SettingsError
+	if _, err := s.UpdateTarget(ctx, row.ID, "Offsite", true, st); !errors.As(err, &se) || se.Field != "secret_access_key" {
+		t.Errorf("the stored secret key went along to another endpoint: %v", err)
+	}
+}
+
+func TestAnSFTPPasswordStaysOnlyWithItsServer(t *testing.T) {
+	ctx := context.Background()
+	in := newInstall(t, "sqlite")
+	s := newService(t, in, clock.Real(), &notes{})
+	st := target.Settings{Kind: target.KindSFTP, Host: "nas.fernhill.example", User: "backup", Password: "nas password", Folder: "pbx"}
+	row, err := s.CreateTarget(ctx, "NAS", true, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.Password = ""
+	st.Folder = "pbx-2"
+	row, err = s.UpdateTarget(ctx, row.ID, "NAS", true, st)
+	if err != nil || row.Settings.Password != "nas password" {
+		t.Fatalf("another folder on the same server: %v %+v", err, row.Settings)
+	}
+	for name, change := range map[string]func(*target.Settings){
+		"host": func(s *target.Settings) { s.Host = "ssh.attacker.example" },
+		"port": func(s *target.Settings) { s.Port = 2222 },
+		"user": func(s *target.Settings) { s.User = "someone" },
+	} {
+		next := st
+		change(&next)
+		var se *target.SettingsError
+		if _, err := s.UpdateTarget(ctx, row.ID, "NAS", true, next); !errors.As(err, &se) || se.Field != "password" {
+			t.Errorf("another %s kept the password: %v", name, err)
+		}
+	}
+	if got, _ := s.Target(ctx, row.ID); got.Settings.Host != "nas.fernhill.example" || got.Settings.Password != "nas password" {
+		t.Errorf("a refused change was stored: %+v", got.Settings)
+	}
+}

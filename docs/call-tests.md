@@ -11,6 +11,7 @@ flow at all.
 | `neopbx-server/calls/sandbox` | Runs tests on a Docker network with no way out, starts Asterisk containers |
 | `neopbx-server/calls/docker` | A small client of the Docker Engine API over its Unix socket |
 | `neopbx-server/carriersim` | The carrier simulator: the phone network the tests call into and out of |
+| `neopbx-server/calls/browsercalls` | The web caller in Chromium against the same Asterisk and engine (build tag `browsercalls`, [web-caller.md](web-caller.md)) |
 | `.github/test-stack` | `run.sh` runs every test that needs Asterisk, `clean.sh` removes what a killed run left |
 
 The phones are the phone farm ([phonefarm.md](phonefarm.md)), the engine is described in
@@ -59,6 +60,7 @@ cd neopbx-server
 go test -tags calls ./calls/                                   # the call tests
 go test -tags calls -run TestFirstDeviceToAnswerWins -v ./calls/
 go test -tags calls ./carriersim/ ./phonefarm/                 # the simulator, the farm through Asterisk
+go test -tags calls ./provisioning/                            # desk phones provisioned and registered
 go test -tags asterisk ./asterisk/...                          # ARI integration, the config writer
 go test -tags asterisk -run TestRealAsterisk ./pbx/             # the server's link to Asterisk
 go test -tags asterisk ./certs/certtest/                       # ACME against Pebble, SIP over TLS
@@ -159,6 +161,8 @@ What a test can do with the `*calls.PBX`:
 | `CutAsterisk()`, `RestoreAsterisk()` | Breaks and restores the engine's ARI connection; Asterisk and its calls go on |
 | `Reconfigure(ctx, func(*astconf.Config))` | Changes the configuration through `astconf.Apply` and reloads what changed |
 | `AddDevice(ctx, user, device)` | A new device while the system runs |
+| `DevicePassword(device)`, `WaitOnline(ctx, device)`, `EndpointState(ctx, device)` | For a device with `WebRTC` set, which a browser registers instead of a phone: its password and its state in Asterisk |
+| `Leftovers(ctx)` | What the engine or Asterisk still holds, "" when nothing (AssertIdle without failing) |
 | `WaitEvent(ctx, match)` | Waits for an Asterisk event the engine got |
 | `Live()`, `Journal`, `Directory`, `Config`, `Asterisk`, `Carrier`, `Farm` | What is inside |
 
@@ -246,8 +250,10 @@ result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Record
 | `calls/failsafe_test.go` | with the engine stopped: an emergency call reaches the emergency trunk with the device's or the server's caller ID and audio both ways, other numbers are refused, inbound calls through either trunk ring the fallback with audio |
 | `calls/store_failsafe_test.go` | with the engine stopped and the configuration calling.Part writes from a store: an emergency call through a department's own trunk on a server without one (in the 0112 form), the next trunk after a 503, and the server's trunk once it has one |
 | `calls/sandbox_test.go` | the guard |
+| `calls/browsercalls` | the web caller in Chromium: calls both ways, hold, keys, mute, two tabs, a dropped socket, sign-out ([web-caller.md](web-caller.md)) |
 | `carriersim/sim_test.go` | the simulator: tone, ringing, busy and failing numbers, number formats, the emergency sink with and without operator, phones calling each other, both trunks and every caller ID format |
 | `phonefarm/asterisk_calls_test.go` | the phone farm through Asterisk: registration, audio, hold, DTMF |
 | `asterisk/ari/integration_test.go` | the ARI client against Asterisk (tag `asterisk`) |
 | `asterisk/astconf/asterisk_test.go` | the generated configuration in a real Asterisk (tag `asterisk`) |
+| `provisioning/e2e_calls_test.go` | fake Snom and Yealink phones fetch their files over TLS with a device certificate, register with the credentials in them, call with audio both ways, and get check-sync NOTIFYs through Asterisk ([provisioning.md](provisioning.md)) |
 | `pbx/asterisk_test.go` | the server's link: first start on an empty folder, reload of a settings change, restart for a transport change, the failsafe after the server stops (tag `asterisk`) |

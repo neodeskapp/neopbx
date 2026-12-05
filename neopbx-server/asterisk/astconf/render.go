@@ -42,7 +42,10 @@ var staticFiles = map[string]struct {
 	"manager.conf":        {comment: "The manager interface (AMI) is off. NeoPBX uses ARI.", sections: []staticSection{{name: "general", options: [][2]string{{"enabled", "no"}, {"webenabled", "no"}}}}},
 	"pjproject.conf": {comment: "pjproject's errors (level 1) go to the log as warnings: any packet from the internet can make its SIP parser fail.", sections: []staticSection{{name: "log_mappings", options: [][2]string{
 		{"type", "log_mappings"}, {"asterisk_error", "0"}, {"asterisk_warning", "1,2"}}}}},
-	"pjsip_notify.conf":     {comment: "No NOTIFY types yet. Phone provisioning adds them."},
+	"pjsip_notify.conf": {comment: "NOTIFY types for desk phones (docs/provisioning.md).", sections: []staticSection{
+		{name: "neopbx-check-sync", options: [][2]string{{"Event", "check-sync;reboot=false"}}},
+		{name: "neopbx-reboot", options: [][2]string{{"Event", "check-sync;reboot=true"}}},
+	}},
 	"res_fax.conf":          {comment: "Fax keeps Asterisk's defaults.", sections: []staticSection{{name: "general"}}},
 	"res_stun_monitor.conf": {comment: "No STUN monitor. The STUN server for ICE is in rtp.conf.", sections: []staticSection{{name: "general"}}},
 	"stasis.conf":           {comment: "Stasis keeps Asterisk's defaults."},
@@ -354,12 +357,16 @@ func renderDevices(cfg Config) *confWriter {
 		// SIP MESSAGE would otherwise run the call dialplan of "context".
 		w.set("message_context", MessageContext)
 		w.set("subscribe_context", HintContext)
-		if s := cfg.System; s.IPv6Address == "" || d.Transport == TransportWS {
+		if s := cfg.System; !d.WebRTC && (s.IPv6Address == "" || d.Transport == TransportWS) {
 			w.set("transport", TransportName(d.Transport))
 		}
-		// With IPv6 the transport is not named: pjproject then picks the
-		// one of the contact's protocol and address family, so a phone on
-		// IPv6 is reached on the IPv6 transport.
+		// A web caller's connection is the WebSocket it registered over;
+		// Asterisk finds it from the contact. Forcing the ws transport
+		// object instead makes every request Asterisk starts (a call, a
+		// qualify OPTIONS) fail. With IPv6 the transport is not named
+		// either: pjproject then picks the one of the contact's protocol and
+		// address family, so a phone on IPv6 is reached on the IPv6
+		// transport.
 		w.set("aors", name)
 		w.set("auth", name)
 		w.set("identify_by", "username")
@@ -381,6 +388,11 @@ func renderDevices(cfg Config) *confWriter {
 		}
 		if d.WebRTC {
 			w.setBool("webrtc", true)
+			// Without it Asterisk puts its host name into the From of the
+			// requests it sends the browser (a qualify OPTIONS, a call). A
+			// host name that starts with a digit, as a container's does, is
+			// no valid SIP host, and JsSIP drops the request unanswered.
+			w.set("from_domain", WebRTCFromDomain)
 		} else {
 			w.setBool("rtp_symmetric", true)
 			w.setBool("force_rport", true)

@@ -152,6 +152,7 @@ export const PERMISSION_KEY: Readonly<Record<string, string>> = {
 	'log.view': 'perm.log_view',
 	'backup.view': 'perm.backup_view',
 	'backup.run': 'perm.backup_run',
+	'backup.restore': 'perm.backup_restore',
 	'server.config': 'perm.server_config',
 	'metrics.view': 'perm.metrics_view'
 };
@@ -164,6 +165,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	call: 'audit.area_call',
 	calling: 'audit.area_calling',
 	certificate: 'audit.area_certificate',
+	backup: 'audit.area_backup',
 	department: 'audit.area_department',
 	device: 'audit.area_device',
 	did: 'audit.area_did',
@@ -174,16 +176,19 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	oidc_provider: 'audit.area_oidc_provider',
 	outbound_rule: 'audit.area_outbound_rule',
 	pbx: 'audit.area_pbx',
+	phone: 'audit.area_phone',
 	profile: 'audit.area_profile',
 	prompt: 'audit.area_prompt',
 	prompt_set: 'audit.area_prompt_set',
+	provisioning: 'audit.area_provisioning',
 	refused_range: 'audit.area_refused_range',
 	role: 'audit.area_role',
 	session: 'audit.area_session',
 	settings: 'audit.area_settings',
 	setup: 'audit.area_setup',
 	token: 'audit.area_token',
-	trunk: 'audit.area_trunk'
+	trunk: 'audit.area_trunk',
+	webcaller: 'audit.area_webcaller'
 };
 
 /** How an audit entry came in */
@@ -269,6 +274,7 @@ export const PERMISSION_SECTION: Readonly<Record<string, string>> = {
 	'log.view': 'logs',
 	'backup.view': 'backup',
 	'backup.run': 'backup',
+	'backup.restore': 'backup',
 	'server.config': 'settings',
 	'metrics.view': ''
 };
@@ -276,10 +282,13 @@ export const PERMISSION_SECTION: Readonly<Record<string, string>> = {
 /** What an audit entry is about */
 export const TARGET_KEY: Readonly<Record<string, string>> = {
 	account: 'audit.target_account',
+	address: 'audit.target_address',
 	asterisk: 'audit.target_asterisk',
 	blocked_number: 'audit.target_blocked_number',
 	call: 'audit.target_call',
 	certificate: 'audit.target_certificate',
+	backup: 'audit.target_backup',
+	backup_target: 'audit.target_backup_target',
 	department: 'audit.target_department',
 	device: 'audit.target_device',
 	did: 'audit.target_did',
@@ -289,6 +298,7 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	oidc_provider: 'audit.target_oidc_provider',
 	outbound_rule: 'audit.target_outbound_rule',
 	passkey: 'audit.target_passkey',
+	phone: 'audit.target_phone',
 	prompt_set: 'audit.target_prompt_set',
 	refused_range: 'audit.target_refused_range',
 	role: 'audit.target_role',

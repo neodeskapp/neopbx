@@ -41,14 +41,6 @@
       "summary": "Asterisk under the server: the link's state, writing its configuration and restarting it."
     },
     {
-      "name": "prompt-sets",
-      "summary": "Prompt sets: recordings admins upload that take the place of the sound packs' prompts."
-    },
-    {
-      "name": "prompts",
-      "summary": "What the phone system says: the prompt catalogue, the sound packs and the recordings of each prompt set."
-    },
-    {
       "name": "roles",
       "summary": "Built-in and custom roles with their permissions."
     },
@@ -67,6 +59,22 @@
     {
       "name": "users",
       "summary": "Accounts: create, change, disable, delete, and their system role."
+    },
+    {
+      "name": "backups",
+      "summary": "Backups of the whole server: make, download, restore and delete them, their schedule and the targets they are copied to."
+    },
+    {
+      "name": "phones",
+      "summary": "Desk phones: provisioning, keys, resync and reboot, the fetch log, models and vendors."
+    },
+    {
+      "name": "prompt-sets",
+      "summary": "Prompt sets: recordings admins upload that take the place of the sound packs' prompts."
+    },
+    {
+      "name": "prompts",
+      "summary": "What the phone system says: the prompt catalogue, the sound packs and the recordings of each prompt set."
     },
     {
       "name": "extensions",
@@ -107,14 +115,20 @@
       "summary": "Show the account the token acts as, with its departments and roles.",
       "description": "The profile, the system role, the memberships and whether a second factor is on. neopbx whoami shows the token itself and what it may do.",
       "route": "GET /api/me",
-      "examples": ["neopbx account show", "neopbx account show --value username"]
+      "examples": [
+        "neopbx account show",
+        "neopbx account show --value username"
+      ]
     },
     {
       "name": "api-tokens current",
       "summary": "Show the token this command line uses, its account and what it may do now.",
       "description": "The same answer neopbx whoami prints: the token's name, whether it follows the account or holds its own permissions, whether it only reads, when it ends, the account and the permissions the token may use now. A browser session has no token and gets 404.",
       "route": "GET /api/tokens/current",
-      "examples": ["neopbx api-tokens current", "neopbx api-tokens current --json"]
+      "examples": [
+        "neopbx api-tokens current",
+        "neopbx api-tokens current --json"
+      ]
     },
     {
       "name": "api-tokens list",
@@ -131,8 +145,20 @@
           "field": "all"
         }
       ],
-      "columns": ["id", "name", "username", "full", "read_only", "expires_at", "last_used_at", "revoked_at"],
-      "examples": ["neopbx api-tokens list", "neopbx api-tokens list --everyone --all --value id"]
+      "columns": [
+        "id",
+        "name",
+        "username",
+        "full",
+        "read_only",
+        "expires_at",
+        "last_used_at",
+        "revoked_at"
+      ],
+      "examples": [
+        "neopbx api-tokens list",
+        "neopbx api-tokens list --everyone --all --value id"
+      ]
     },
     {
       "name": "api-tokens revoke",
@@ -147,7 +173,9 @@
       ],
       "destructive": true,
       "changes_access": true,
-      "examples": ["neopbx api-tokens revoke k3m9x2a7pq4r --yes"]
+      "examples": [
+        "neopbx api-tokens revoke k3m9x2a7pq4r --yes"
+      ]
     },
     {
       "name": "audit list",
@@ -197,7 +225,15 @@
           "help": "before this time, RFC 3339"
         }
       ],
-      "columns": ["at", "actor_name", "via", "action", "target_type", "target_id", "ip"],
+      "columns": [
+        "at",
+        "actor_name",
+        "via",
+        "action",
+        "target_type",
+        "target_id",
+        "ip"
+      ],
       "examples": [
         "neopbx audit list --limit 20",
         "neopbx audit list --action token. --from 2026-12-01T00:00:00Z",
@@ -383,8 +419,18 @@
       "route": "GET /api/departments",
       "permission": "department.view",
       "list": true,
-      "columns": ["id", "name", "is_default", "members", "number_range_start", "number_range_end"],
-      "examples": ["neopbx departments list", "neopbx departments list --all --value id --value name"]
+      "columns": [
+        "id",
+        "name",
+        "is_default",
+        "members",
+        "number_range_start",
+        "number_range_end"
+      ],
+      "examples": [
+        "neopbx departments list",
+        "neopbx departments list --all --value id --value name"
+      ]
     },
     {
       "name": "departments show",
@@ -397,7 +443,9 @@
           "help": "the department's id, from neopbx departments list"
         }
       ],
-      "examples": ["neopbx departments show 2"]
+      "examples": [
+        "neopbx departments show 2"
+      ]
     },
     {
       "name": "departments create",
@@ -506,7 +554,10 @@
         }
       ],
       "changes_access": true,
-      "examples": ["neopbx departments update 2 --name \"Sales north\"", "neopbx departments update 2 --published false"]
+      "examples": [
+        "neopbx departments update 2 --name \"Sales north\"",
+        "neopbx departments update 2 --published false"
+      ]
     },
     {
       "name": "departments delete",
@@ -522,7 +573,9 @@
       ],
       "destructive": true,
       "changes_access": true,
-      "examples": ["neopbx departments delete 4 --yes"]
+      "examples": [
+        "neopbx departments delete 4 --yes"
+      ]
     },
     {
       "name": "departments members",
@@ -536,8 +589,17 @@
         }
       ],
       "list": true,
-      "columns": ["user_id", "username", "display_name", "role", "created_at"],
-      "examples": ["neopbx departments members 2", "neopbx departments members 2 --all --value username"]
+      "columns": [
+        "user_id",
+        "username",
+        "display_name",
+        "role",
+        "created_at"
+      ],
+      "examples": [
+        "neopbx departments members 2",
+        "neopbx departments members 2 --all --value username"
+      ]
     },
     {
       "name": "departments member-set",
@@ -565,7 +627,9 @@
         }
       ],
       "changes_access": true,
-      "examples": ["neopbx departments member-set 2 15 --role manager"]
+      "examples": [
+        "neopbx departments member-set 2 15 --role manager"
+      ]
     },
     {
       "name": "departments member-remove",
@@ -585,15 +649,26 @@
       ],
       "destructive": true,
       "changes_access": true,
-      "examples": ["neopbx departments member-remove 2 15 --yes"]
+      "examples": [
+        "neopbx departments member-remove 2 15 --yes"
+      ]
     },
     {
       "name": "notifications list",
       "summary": "List your newest notifications.",
       "route": "GET /api/notifications",
       "list": true,
-      "columns": ["id", "created_at", "kind", "title", "read"],
-      "examples": ["neopbx notifications list", "neopbx notifications list --value unread"]
+      "columns": [
+        "id",
+        "created_at",
+        "kind",
+        "title",
+        "read"
+      ],
+      "examples": [
+        "neopbx notifications list",
+        "neopbx notifications list --value unread"
+      ]
     },
     {
       "name": "notifications read",
@@ -605,13 +680,17 @@
           "help": "the notification's id, from neopbx notifications list"
         }
       ],
-      "examples": ["neopbx notifications read 12"]
+      "examples": [
+        "neopbx notifications read 12"
+      ]
     },
     {
       "name": "notifications read-all",
       "summary": "Mark every notification read.",
       "route": "POST /api/notifications/read-all",
-      "examples": ["neopbx notifications read-all"]
+      "examples": [
+        "neopbx notifications read-all"
+      ]
     },
     {
       "name": "panel-access role",
@@ -624,7 +703,9 @@
           "help": "the role's key, from neopbx roles list"
         }
       ],
-      "examples": ["neopbx panel-access role receptionist"]
+      "examples": [
+        "neopbx panel-access role receptionist"
+      ]
     },
     {
       "name": "panel-access role-set",
@@ -648,7 +729,9 @@
         }
       ],
       "changes_access": true,
-      "examples": ["neopbx panel-access role-set receptionist --sections '{\"users\":\"none\",\"reports\":\"read\"}'"]
+      "examples": [
+        "neopbx panel-access role-set receptionist --sections '{\"users\":\"none\",\"reports\":\"read\"}'"
+      ]
     },
     {
       "name": "panel-access user",
@@ -661,7 +744,9 @@
           "help": "the account's id, from neopbx users list"
         }
       ],
-      "examples": ["neopbx panel-access user 15"]
+      "examples": [
+        "neopbx panel-access user 15"
+      ]
     },
     {
       "name": "panel-access user-set",
@@ -738,327 +823,23 @@
       ]
     },
     {
-      "name": "prompt-sets list",
-      "summary": "List the prompt sets, the default set first.",
-      "route": "GET /api/prompts/sets",
-      "permission": "prompt.view",
-      "list": true,
-      "columns": [
-        "id",
-        "name",
-        "department_id",
-        "is_default",
-        "recordings",
-        "updated_at"
-      ],
-      "examples": [
-        "neopbx prompt-sets list"
-      ]
-    },
-    {
-      "name": "prompt-sets show",
-      "summary": "Show one prompt set.",
-      "route": "GET /api/prompts/sets/{id}",
-      "permission": "prompt.view",
-      "args": [
-        {
-          "name": "id",
-          "help": "the prompt set's id, from neopbx prompt-sets list"
-        }
-      ],
-      "examples": [
-        "neopbx prompt-sets show 1"
-      ]
-    },
-    {
-      "name": "prompt-sets create",
-      "summary": "Add a prompt set.",
-      "route": "POST /api/prompts/sets",
-      "permission": "prompt.edit",
-      "flags": [
-        {
-          "name": "name",
-          "in": "body",
-          "type": "string",
-          "help": "the set's name, unique in its department",
-          "required": true
-        },
-        {
-          "name": "department-id",
-          "in": "body",
-          "type": "string",
-          "help": "its department; default the default department",
-          "field": "department_id"
-        }
-      ],
-      "examples": [
-        "neopbx prompt-sets create --name \"Christmas\""
-      ]
-    },
-    {
-      "name": "prompt-sets rename",
-      "summary": "Rename a prompt set.",
-      "route": "PATCH /api/prompts/sets/{id}",
-      "permission": "prompt.edit",
-      "args": [
-        {
-          "name": "id",
-          "help": "the prompt set's id, from neopbx prompt-sets list"
-        }
-      ],
-      "flags": [
-        {
-          "name": "name",
-          "in": "body",
-          "type": "string",
-          "help": "the new name",
-          "required": true
-        }
-      ],
-      "examples": [
-        "neopbx prompt-sets rename 2 --name \"Christmas 2026\""
-      ]
-    },
-    {
-      "name": "prompt-sets delete",
-      "summary": "Delete a prompt set and its recordings.",
-      "description": "The default set stays.",
-      "route": "DELETE /api/prompts/sets/{id}",
-      "permission": "prompt.edit",
-      "args": [
-        {
-          "name": "id",
-          "help": "the prompt set's id, from neopbx prompt-sets list"
-        }
-      ],
-      "destructive": true,
-      "examples": [
-        "neopbx prompt-sets delete 2 --yes"
-      ]
-    },
-    {
-      "name": "prompts languages",
-      "summary": "List the prompt languages with their sound packs.",
-      "description": "missing_sounds counts the sounds of the catalogue the language's pack lacks.",
-      "route": "GET /api/prompts/languages",
-      "permission": "prompt.view",
-      "list": true,
-      "columns": [
-        "code",
-        "sounds",
-        "missing_sounds"
-      ],
-      "examples": [
-        "neopbx prompts languages",
-        "neopbx prompts languages --json"
-      ]
-    },
-    {
-      "name": "prompts packs",
-      "summary": "List the installed sound packs with their voices and licences.",
-      "route": "GET /api/prompts/packs",
-      "permission": "prompt.view",
-      "list": true,
-      "columns": [
-        "name",
-        "version",
-        "kind",
-        "language",
-        "sounds",
-        "duration_ms"
-      ],
-      "examples": [
-        "neopbx prompts packs"
-      ]
-    },
-    {
-      "name": "prompts groups",
-      "summary": "List the groups of the prompt catalogue.",
-      "route": "GET /api/prompts/groups",
-      "permission": "prompt.view",
-      "list": true,
-      "examples": [
-        "neopbx prompts groups"
-      ]
-    },
-    {
-      "name": "prompts list",
-      "summary": "List the prompts of a language with their texts and where each sound plays from.",
-      "description": "A sound plays from the set's recording (custom), the language's pack (pack), or is missing.",
-      "route": "GET /api/prompts",
-      "permission": "prompt.view",
-      "list": true,
-      "flags": [
-        {
-          "name": "language",
-          "in": "query",
-          "type": "string",
-          "help": "the prompts' language (en, de); default the server's"
-        },
-        {
-          "name": "set-id",
-          "in": "query",
-          "type": "string",
-          "help": "a prompt set whose recordings win over the packs",
-          "field": "set_id"
-        },
-        {
-          "name": "group",
-          "in": "query",
-          "type": "string",
-          "help": "only this group, from neopbx prompts groups"
-        },
-        {
-          "name": "search",
-          "in": "query",
-          "type": "string",
-          "help": "only prompts whose key or text holds this"
-        },
-        {
-          "name": "source",
-          "in": "query",
-          "type": "string",
-          "help": "only prompts with a sound from this source",
-          "enum": [
-            "custom",
-            "pack",
-            "missing"
-          ]
-        }
-      ],
-      "columns": [
-        "key",
-        "group",
-        "texts"
-      ],
-      "examples": [
-        "neopbx prompts list --language de --group queue",
-        "neopbx prompts list --set-id 1 --source custom --all"
-      ]
-    },
-    {
-      "name": "prompts listen",
-      "summary": "Save a sound as a WAV file to listen to.",
-      "description": "The set's recording when it has one, else the pack's. Write it to a file with -o.",
-      "route": "GET /api/prompts/sounds/{sound}/audio",
-      "permission": "prompt.view",
-      "args": [
-        {
-          "name": "sound",
-          "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
-        }
-      ],
-      "flags": [
-        {
-          "name": "language",
-          "in": "query",
-          "type": "string",
-          "help": "the prompts' language (en, de); default the server's"
-        },
-        {
-          "name": "set-id",
-          "in": "query",
-          "type": "string",
-          "help": "a prompt set whose recordings win over the packs",
-          "field": "set_id"
-        }
-      ],
-      "examples": [
-        "neopbx prompts listen queue.welcome --language de -o queue-welcome.wav"
-      ]
-    },
-    {
-      "name": "prompts upload",
-      "summary": "Upload a WAV or MP3 recording of a sound into a prompt set.",
-      "description": "The server trims the silence at both ends, levels it to the prompts' loudness and keeps the original. It replaces an earlier recording of the sound.",
-      "route": "PUT /api/prompts/sets/{id}/sounds/{sound}",
-      "permission": "prompt.edit",
-      "args": [
-        {
-          "name": "id",
-          "help": "the prompt set's id, from neopbx prompt-sets list"
-        },
-        {
-          "name": "sound",
-          "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
-        }
-      ],
-      "flags": [
-        {
-          "name": "language",
-          "in": "query",
-          "type": "string",
-          "help": "the prompts' language (en, de); default the server's"
-        }
-      ],
-      "upload": "file",
-      "examples": [
-        "neopbx prompts upload 1 queue.welcome --language de --file welcome.wav"
-      ]
-    },
-    {
-      "name": "prompts revert",
-      "summary": "Remove a prompt set's recording of a sound, so the pack's plays again.",
-      "route": "DELETE /api/prompts/sets/{id}/sounds/{sound}",
-      "permission": "prompt.edit",
-      "args": [
-        {
-          "name": "id",
-          "help": "the prompt set's id, from neopbx prompt-sets list"
-        },
-        {
-          "name": "sound",
-          "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
-        }
-      ],
-      "flags": [
-        {
-          "name": "language",
-          "in": "query",
-          "type": "string",
-          "help": "the prompts' language (en, de); default the server's"
-        }
-      ],
-      "destructive": true,
-      "examples": [
-        "neopbx prompts revert 1 queue.welcome --language de --yes"
-      ]
-    },
-    {
-      "name": "prompts original",
-      "summary": "Download the file a recording was made from, as it was uploaded.",
-      "route": "GET /api/prompts/sets/{id}/sounds/{sound}/original",
-      "permission": "prompt.view",
-      "args": [
-        {
-          "name": "id",
-          "help": "the prompt set's id, from neopbx prompt-sets list"
-        },
-        {
-          "name": "sound",
-          "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
-        }
-      ],
-      "flags": [
-        {
-          "name": "language",
-          "in": "query",
-          "type": "string",
-          "help": "the prompts' language (en, de); default the server's"
-        }
-      ],
-      "examples": [
-        "neopbx prompts original 1 queue.welcome --language de -o original.wav"
-      ]
-    },
-    {
       "name": "roles list",
       "summary": "List the built-in and custom roles with their rank and permissions.",
       "description": "neopbx roles show <key> shows one role with its permissions and the ceiling it may hold.",
       "route": "GET /api/roles",
       "permission": "role.view",
-      "columns": ["key", "name", "custom", "scope", "rank", "accounts"],
-      "examples": ["neopbx roles list", "neopbx roles list --value key"]
+      "columns": [
+        "key",
+        "name",
+        "custom",
+        "scope",
+        "rank",
+        "accounts"
+      ],
+      "examples": [
+        "neopbx roles list",
+        "neopbx roles list --value key"
+      ]
     },
     {
       "name": "roles show",
@@ -1071,7 +852,10 @@
           "help": "the role's key, from neopbx roles list"
         }
       ],
-      "examples": ["neopbx roles show manager", "neopbx roles show manager --value permissions"]
+      "examples": [
+        "neopbx roles show manager",
+        "neopbx roles show manager --value permissions"
+      ]
     },
     {
       "name": "roles catalog",
@@ -1079,8 +863,16 @@
       "route": "GET /api/permissions",
       "permission": "role.view",
       "rows": "data.permissions",
-      "columns": ["name", "section", "system", "about"],
-      "examples": ["neopbx roles catalog", "neopbx roles catalog --value name"]
+      "columns": [
+        "name",
+        "section",
+        "system",
+        "about"
+      ],
+      "examples": [
+        "neopbx roles catalog",
+        "neopbx roles catalog --value name"
+      ]
     },
     {
       "name": "roles create",
@@ -1116,7 +908,13 @@
           "help": "the built-in role it builds on",
           "required": true,
           "field": "base_role",
-          "enum": ["system_admin", "manager", "group_admin", "receptionist", "user"]
+          "enum": [
+            "system_admin",
+            "manager",
+            "group_admin",
+            "receptionist",
+            "user"
+          ]
         },
         {
           "name": "permissions",
@@ -1157,7 +955,9 @@
         }
       ],
       "changes_access": true,
-      "examples": ["neopbx roles update shift_lead --name \"Shift leader\""]
+      "examples": [
+        "neopbx roles update shift_lead --name \"Shift leader\""
+      ]
     },
     {
       "name": "roles delete",
@@ -1172,7 +972,9 @@
       ],
       "destructive": true,
       "changes_access": true,
-      "examples": ["neopbx roles delete shift_lead --yes"]
+      "examples": [
+        "neopbx roles delete shift_lead --yes"
+      ]
     },
     {
       "name": "roles permissions-set",
@@ -1196,7 +998,9 @@
         }
       ],
       "changes_access": true,
-      "examples": ["neopbx roles permissions-set receptionist --permissions presence.view,status.edit,call.control"]
+      "examples": [
+        "neopbx roles permissions-set receptionist --permissions presence.view,status.edit,call.control"
+      ]
     },
     {
       "name": "server health",
@@ -1204,7 +1008,10 @@
       "description": "Shows the status, the server's version and whether the database answers. It needs no token, so a monitoring script can call it. The exit status is 8 when the database does not answer.",
       "route": "GET /api/health",
       "public": true,
-      "examples": ["neopbx server health --url https://pbx.example.com", "neopbx server health --value version"]
+      "examples": [
+        "neopbx server health --url https://pbx.example.com",
+        "neopbx server health --value version"
+      ]
     },
     {
       "name": "server languages",
@@ -1213,8 +1020,16 @@
       "route": "GET /api/i18n/languages",
       "public": true,
       "rows": "data.languages",
-      "columns": ["code", "name", "native_name", "rtl"],
-      "examples": ["neopbx server languages", "neopbx server languages --value code"]
+      "columns": [
+        "code",
+        "name",
+        "native_name",
+        "rtl"
+      ],
+      "examples": [
+        "neopbx server languages",
+        "neopbx server languages --value code"
+      ]
     },
     {
       "name": "server metrics",
@@ -1222,7 +1037,10 @@
       "description": "Prints the metrics in Prometheus' text format. The route exists only while the metrics are on (NEOPBX_METRICS).",
       "route": "GET /metrics",
       "permission": "metrics.view",
-      "examples": ["neopbx server metrics", "neopbx server metrics --output metrics.txt"]
+      "examples": [
+        "neopbx server metrics",
+        "neopbx server metrics --output metrics.txt"
+      ]
     },
     {
       "name": "server openapi",
@@ -1230,7 +1048,10 @@
       "description": "The OpenAPI 3.1 description of every route, with the version of the running server. Save it with --output to feed it to a client generator.",
       "route": "GET /api/openapi.json",
       "public": true,
-      "examples": ["neopbx server openapi --output openapi.json", "neopbx server openapi --value info.version"]
+      "examples": [
+        "neopbx server openapi --output openapi.json",
+        "neopbx server openapi --value info.version"
+      ]
     },
     {
       "name": "sessions list",
@@ -1244,8 +1065,17 @@
           "help": "the account's id, from neopbx users list"
         }
       ],
-      "columns": ["id", "created_at", "last_seen_at", "ip", "user_agent", "remember"],
-      "examples": ["neopbx sessions list 15"]
+      "columns": [
+        "id",
+        "created_at",
+        "last_seen_at",
+        "ip",
+        "user_agent",
+        "remember"
+      ],
+      "examples": [
+        "neopbx sessions list 15"
+      ]
     },
     {
       "name": "sessions end",
@@ -1264,7 +1094,9 @@
       ],
       "destructive": true,
       "changes_access": true,
-      "examples": ["neopbx sessions end 15 3f2a9c0d41b7e8a6 --yes"]
+      "examples": [
+        "neopbx sessions end 15 3f2a9c0d41b7e8a6 --yes"
+      ]
     },
     {
       "name": "sessions end-all",
@@ -1280,7 +1112,9 @@
       ],
       "destructive": true,
       "changes_access": true,
-      "examples": ["neopbx sessions end-all 15 --yes"]
+      "examples": [
+        "neopbx sessions end-all 15 --yes"
+      ]
     },
     {
       "name": "settings accounts",
@@ -1288,7 +1122,10 @@
       "description": "Changing them needs a step-up in the browser (Settings, Sign-in), which API tokens cannot do.",
       "route": "GET /api/settings/accounts",
       "permission": "server.config",
-      "examples": ["neopbx settings accounts", "neopbx settings accounts --value session_idle_seconds"]
+      "examples": [
+        "neopbx settings accounts",
+        "neopbx settings accounts --value session_idle_seconds"
+      ]
     },
     {
       "name": "settings mail",
@@ -1296,7 +1133,10 @@
       "description": "The password is never shown; password_set says whether one is stored. Changing the settings needs a step-up in the browser (Settings, Mail), which API tokens cannot do.",
       "route": "GET /api/settings/mail",
       "permission": "server.config",
-      "examples": ["neopbx settings mail", "neopbx settings mail --value configured"]
+      "examples": [
+        "neopbx settings mail",
+        "neopbx settings mail --value configured"
+      ]
     },
     {
       "name": "settings mail-test",
@@ -1312,7 +1152,9 @@
           "help": "the address to send the test mail to"
         }
       ],
-      "examples": ["neopbx settings mail-test --to it@example.com"]
+      "examples": [
+        "neopbx settings mail-test --to it@example.com"
+      ]
     },
     {
       "name": "settings mail-outbox",
@@ -1321,8 +1163,19 @@
       "route": "GET /api/settings/mail/outbox",
       "permission": "server.config",
       "list": true,
-      "columns": ["id", "created_at", "kind", "recipient", "status", "attempts", "last_error"],
-      "examples": ["neopbx settings mail-outbox", "neopbx settings mail-outbox --all --json"]
+      "columns": [
+        "id",
+        "created_at",
+        "kind",
+        "recipient",
+        "status",
+        "attempts",
+        "last_error"
+      ],
+      "examples": [
+        "neopbx settings mail-outbox",
+        "neopbx settings mail-outbox --all --json"
+      ]
     },
     {
       "name": "settings general",
@@ -1678,7 +1531,10 @@
           "in": "query",
           "type": "string",
           "help": "only active or disabled accounts",
-          "enum": ["active", "disabled"]
+          "enum": [
+            "active",
+            "disabled"
+          ]
         },
         {
           "name": "department-id",
@@ -1688,8 +1544,18 @@
           "field": "department_id"
         }
       ],
-      "columns": ["id", "username", "display_name", "status", "system_role", "last_sign_in_at"],
-      "examples": ["neopbx users list --search anna", "neopbx users list --department-id 2 --all --value username"]
+      "columns": [
+        "id",
+        "username",
+        "display_name",
+        "status",
+        "system_role",
+        "last_sign_in_at"
+      ],
+      "examples": [
+        "neopbx users list --search anna",
+        "neopbx users list --department-id 2 --all --value username"
+      ]
     },
     {
       "name": "users show",
@@ -1702,7 +1568,9 @@
           "help": "the account's id, from neopbx users list"
         }
       ],
-      "examples": ["neopbx users show 15"]
+      "examples": [
+        "neopbx users show 15"
+      ]
     },
     {
       "name": "users create",
@@ -1843,7 +1711,10 @@
           "in": "body",
           "type": "string",
           "help": "12 or 24 hours",
-          "enum": ["12", "24"]
+          "enum": [
+            "12",
+            "24"
+          ]
         }
       ],
       "examples": [
@@ -1865,7 +1736,9 @@
       ],
       "destructive": true,
       "changes_access": true,
-      "examples": ["neopbx users delete 15 --yes"]
+      "examples": [
+        "neopbx users delete 15 --yes"
+      ]
     },
     {
       "name": "users disable",
@@ -1880,7 +1753,9 @@
       ],
       "destructive": true,
       "changes_access": true,
-      "examples": ["neopbx users disable 15 --yes"]
+      "examples": [
+        "neopbx users disable 15 --yes"
+      ]
     },
     {
       "name": "users enable",
@@ -1894,7 +1769,9 @@
         }
       ],
       "changes_access": true,
-      "examples": ["neopbx users enable 15"]
+      "examples": [
+        "neopbx users enable 15"
+      ]
     },
     {
       "name": "users system-role",
@@ -1918,7 +1795,10 @@
         }
       ],
       "changes_access": true,
-      "examples": ["neopbx users system-role 15 --role system_admin", "neopbx users system-role 15 --role \"\""]
+      "examples": [
+        "neopbx users system-role 15 --role system_admin",
+        "neopbx users system-role 15 --role \"\""
+      ]
     },
     {
       "name": "users password-link",
@@ -1927,11 +1807,17 @@
       "route": "POST /api/users/{id}/password-link",
       "permission": "account.edit",
       "args": [
-        { "name": "id", "help": "the account's id, from neopbx users list" }
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
       ],
       "secrets": true,
       "changes_access": true,
-      "examples": ["neopbx users password-link 15 --value url", "neopbx users password-link 15 --send-mail"],
+      "examples": [
+        "neopbx users password-link 15 --value url",
+        "neopbx users password-link 15 --send-mail"
+      ],
       "flags": [
         {
           "name": "send-mail",
@@ -1946,7 +1832,9 @@
       "name": "users avatars",
       "summary": "List which accounts have a profile picture.",
       "route": "GET /api/users/avatars",
-      "examples": ["neopbx users avatars"]
+      "examples": [
+        "neopbx users avatars"
+      ]
     },
     {
       "name": "users avatar",
@@ -1958,14 +1846,18 @@
           "help": "the account's id, from neopbx users list"
         }
       ],
-      "examples": ["neopbx users avatar 15 --output anna.webp"]
+      "examples": [
+        "neopbx users avatar 15 --output anna.webp"
+      ]
     },
     {
       "name": "oidc options",
       "summary": "Show what the sign-in page offers: the enabled providers and whether the directory signs in.",
       "route": "GET /api/auth/sign-in-options",
       "public": true,
-      "examples": ["neopbx oidc options"]
+      "examples": [
+        "neopbx oidc options"
+      ]
     },
     {
       "name": "oidc list",
@@ -1974,8 +1866,18 @@
       "route": "GET /api/settings/oidc/providers",
       "permission": "integration.view",
       "list": true,
-      "columns": ["id", "name", "enabled", "issuer_url", "client_id", "linked_accounts"],
-      "examples": ["neopbx oidc list", "neopbx oidc list --value redirect_url"]
+      "columns": [
+        "id",
+        "name",
+        "enabled",
+        "issuer_url",
+        "client_id",
+        "linked_accounts"
+      ],
+      "examples": [
+        "neopbx oidc list",
+        "neopbx oidc list --value redirect_url"
+      ]
     },
     {
       "name": "oidc get",
@@ -1988,7 +1890,10 @@
           "help": "the provider's id, from neopbx oidc list"
         }
       ],
-      "examples": ["neopbx oidc get 1", "neopbx oidc get 1 --value redirect_url"]
+      "examples": [
+        "neopbx oidc get 1",
+        "neopbx oidc get 1 --value redirect_url"
+      ]
     },
     {
       "name": "oidc add",
@@ -2167,7 +2072,9 @@
           "field": "sign_out_at_provider"
         }
       ],
-      "examples": ["printf '%s' \"$SECRET\" | neopbx oidc add --name 'Fernhill Login' --issuer-url https://login.example.com/realms/fernhill --client-id neopbx --client-secret-stdin --enabled true"]
+      "examples": [
+        "printf '%s' \"$SECRET\" | neopbx oidc add --name 'Fernhill Login' --issuer-url https://login.example.com/realms/fernhill --client-id neopbx --client-secret-stdin --enabled true"
+      ]
     },
     {
       "name": "oidc change",
@@ -2348,7 +2255,10 @@
           "field": "sign_out_at_provider"
         }
       ],
-      "examples": ["neopbx oidc change 1 --enabled false", "neopbx oidc change 1 --group-map '[{\"group\":\"phone-admins\",\"role\":\"manager\",\"department_id\":\"1\"}]'"]
+      "examples": [
+        "neopbx oidc change 1 --enabled false",
+        "neopbx oidc change 1 --group-map '[{\"group\":\"phone-admins\",\"role\":\"manager\",\"department_id\":\"1\"}]'"
+      ]
     },
     {
       "name": "oidc remove",
@@ -2363,7 +2273,9 @@
           "help": "the provider's id, from neopbx oidc list"
         }
       ],
-      "examples": ["neopbx oidc remove 2 --yes"]
+      "examples": [
+        "neopbx oidc remove 2 --yes"
+      ]
     },
     {
       "name": "oidc discover",
@@ -2422,14 +2334,19 @@
           "field": "allowed_networks"
         }
       ],
-      "examples": ["neopbx oidc discover --issuer-url https://login.example.com/realms/fernhill"]
+      "examples": [
+        "neopbx oidc discover --issuer-url https://login.example.com/realms/fernhill"
+      ]
     },
     {
       "name": "ldap show",
       "summary": "Show the directory's settings; the bind password is never shown.",
       "route": "GET /api/settings/ldap",
       "permission": "integration.view",
-      "examples": ["neopbx ldap show", "neopbx ldap show --value enabled"]
+      "examples": [
+        "neopbx ldap show",
+        "neopbx ldap show --value enabled"
+      ]
     },
     {
       "name": "ldap change",
@@ -2462,7 +2379,11 @@
           "in": "body",
           "type": "string",
           "help": "how the connection is secured",
-          "enum": ["none", "starttls", "ldaps"]
+          "enum": [
+            "none",
+            "starttls",
+            "ldaps"
+          ]
         },
         {
           "name": "skip-verify",
@@ -2599,7 +2520,9 @@
           "field": "group_map"
         }
       ],
-      "examples": ["printf '%s' \"$BIND\" | neopbx ldap change --host dc1.fernhill.example --base-dn 'ou=people,dc=fernhill,dc=example' --bind-dn 'cn=neopbx,ou=service,dc=fernhill,dc=example' --bind-password-stdin --enabled true"]
+      "examples": [
+        "printf '%s' \"$BIND\" | neopbx ldap change --host dc1.fernhill.example --base-dn 'ou=people,dc=fernhill,dc=example' --bind-dn 'cn=neopbx,ou=service,dc=fernhill,dc=example' --bind-password-stdin --enabled true"
+      ]
     },
     {
       "name": "ldap test",
@@ -2631,7 +2554,11 @@
           "in": "body",
           "type": "string",
           "help": "how the connection is secured",
-          "enum": ["none", "starttls", "ldaps"]
+          "enum": [
+            "none",
+            "starttls",
+            "ldaps"
+          ]
         },
         {
           "name": "skip-verify",
@@ -2774,7 +2701,1428 @@
           "help": "a person to look up, without a password"
         }
       ],
-      "examples": ["neopbx ldap test --username lea"]
+      "examples": [
+        "neopbx ldap test --username lea"
+      ]
+    },
+    {
+      "name": "backups list",
+      "summary": "List the server's backups, newest first.",
+      "route": "GET /api/backups",
+      "permission": "backup.view",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "kind",
+        "created_at",
+        "encrypted",
+        "size_bytes"
+      ],
+      "examples": [
+        "neopbx backups list",
+        "neopbx backups list --all --value id"
+      ]
+    },
+    {
+      "name": "backups get",
+      "summary": "Show one backup: its version, contents and size.",
+      "route": "GET /api/backups/{id}",
+      "permission": "backup.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the backup's id, from neopbx backups list"
+        }
+      ]
+    },
+    {
+      "name": "backups status",
+      "summary": "Show what runs, what ran last, the next scheduled run and the last restore.",
+      "route": "GET /api/backups/status",
+      "permission": "backup.view",
+      "examples": [
+        "neopbx backups status --value running"
+      ]
+    },
+    {
+      "name": "backups create",
+      "summary": "Start a backup of the whole server.",
+      "description": "It runs in the background; neopbx backups status says when it is done. With a passphrase the backup is encrypted and holds the keys and the settings file.",
+      "route": "POST /api/backups",
+      "permission": "backup.run",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "a name for the backup"
+        },
+        {
+          "name": "passphrase",
+          "in": "body",
+          "type": "string",
+          "help": "encrypts the backup; at least 12 characters",
+          "secret": true
+        },
+        {
+          "name": "leave-out",
+          "in": "body",
+          "type": "list",
+          "help": "optional groups to leave out (recordings)",
+          "field": "leave_out"
+        },
+        {
+          "name": "target-ids",
+          "in": "body",
+          "type": "list",
+          "help": "targets to copy it to",
+          "field": "target_ids"
+        }
+      ],
+      "examples": [
+        "neopbx backups create --name \"Before the update\" --passphrase-stdin < passphrase.txt"
+      ]
+    },
+    {
+      "name": "backups download",
+      "summary": "Download a backup file.",
+      "description": "A backup with keys also needs the permission backup.restore, which only the owner holds by default.",
+      "route": "GET /api/backups/{id}/download",
+      "permission": "backup.run",
+      "args": [
+        {
+          "name": "id",
+          "help": "the backup's id, from neopbx backups list"
+        }
+      ],
+      "secrets": true,
+      "examples": [
+        "neopbx backups download neopbx-20261205-023000-scheduled-1a2b3c -o backup.tar"
+      ]
+    },
+    {
+      "name": "backups restore",
+      "summary": "Restore a backup: the server checks it, makes a safety backup and restarts with it.",
+      "description": "Every session ends and the accounts, settings and keys are the backup's. A backup of a newer NeoPBX or with a wrong passphrase changes nothing; neopbx backups status says why.",
+      "route": "POST /api/backups/{id}/restore",
+      "permission": "backup.restore",
+      "args": [
+        {
+          "name": "id",
+          "help": "the backup's id, from neopbx backups list"
+        }
+      ],
+      "destructive": true,
+      "exec": true,
+      "changes_access": true,
+      "flags": [
+        {
+          "name": "passphrase",
+          "in": "body",
+          "type": "string",
+          "help": "the backup's passphrase",
+          "secret": true
+        },
+        {
+          "name": "secret",
+          "in": "body",
+          "type": "string",
+          "help": "the old server's secret, for a backup without keys from another server",
+          "secret": true
+        }
+      ],
+      "examples": [
+        "neopbx backups restore neopbx-20261205-023000-scheduled-1a2b3c --passphrase-stdin --yes < passphrase.txt"
+      ]
+    },
+    {
+      "name": "backups delete",
+      "summary": "Delete a backup from the server; copies on targets stay.",
+      "route": "DELETE /api/backups/{id}",
+      "permission": "backup.run",
+      "args": [
+        {
+          "name": "id",
+          "help": "the backup's id, from neopbx backups list"
+        }
+      ],
+      "destructive": true
+    },
+    {
+      "name": "backups schedule",
+      "summary": "Show the backup schedule.",
+      "route": "GET /api/backups/schedule",
+      "permission": "backup.view"
+    },
+    {
+      "name": "backups schedule-set",
+      "summary": "Change the backup schedule; settings you leave out stay as they are.",
+      "route": "PUT /api/backups/schedule",
+      "permission": "backup.run",
+      "merge": "data",
+      "flags": [
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "true makes backups by themselves"
+        },
+        {
+          "name": "frequency",
+          "in": "body",
+          "type": "string",
+          "help": "how often",
+          "enum": [
+            "hourly",
+            "daily",
+            "weekly"
+          ]
+        },
+        {
+          "name": "time",
+          "in": "body",
+          "type": "string",
+          "help": "HH:MM in the server's time zone; hourly uses the minutes"
+        },
+        {
+          "name": "weekday",
+          "in": "body",
+          "type": "int",
+          "help": "weekly: 0 Sunday to 6 Saturday"
+        },
+        {
+          "name": "keep-count",
+          "in": "body",
+          "type": "int",
+          "help": "how many scheduled backups to keep (0: any number)",
+          "field": "keep_count"
+        },
+        {
+          "name": "keep-days",
+          "in": "body",
+          "type": "int",
+          "help": "remove scheduled backups older than this many days (0: never)",
+          "field": "keep_days"
+        },
+        {
+          "name": "leave-out",
+          "in": "body",
+          "type": "list",
+          "help": "optional groups to leave out (recordings)",
+          "field": "leave_out"
+        },
+        {
+          "name": "target-ids",
+          "in": "body",
+          "type": "list",
+          "help": "targets to copy each backup to",
+          "field": "target_ids"
+        },
+        {
+          "name": "passphrase",
+          "in": "body",
+          "type": "string",
+          "help": "encrypts the scheduled backups; empty removes it",
+          "secret": true
+        }
+      ],
+      "examples": [
+        "neopbx backups schedule-set --enabled true --frequency daily --time 02:30 --keep-count 14"
+      ]
+    },
+    {
+      "name": "backups target-list",
+      "summary": "List the targets backups are copied to.",
+      "route": "GET /api/backup-targets",
+      "permission": "backup.view",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "kind",
+        "enabled",
+        "last_upload_at",
+        "last_error"
+      ]
+    },
+    {
+      "name": "backups target-get",
+      "summary": "Show one backup target.",
+      "route": "GET /api/backup-targets/{id}",
+      "permission": "backup.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the target's id, from neopbx backups target-list"
+        }
+      ]
+    },
+    {
+      "name": "backups target-add",
+      "summary": "Add a target backups are copied to: a folder, an SFTP server or S3-compatible storage.",
+      "route": "POST /api/backup-targets",
+      "permission": "backup.run",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "a name for the target",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "in": "body",
+          "type": "string",
+          "help": "where the copies go",
+          "enum": [
+            "folder",
+            "sftp",
+            "s3"
+          ],
+          "required": true
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "false keeps the target without copying to it"
+        },
+        {
+          "name": "path",
+          "in": "body",
+          "type": "string",
+          "help": "folder: an absolute path on the server"
+        },
+        {
+          "name": "host",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the server's name or address"
+        },
+        {
+          "name": "port",
+          "in": "body",
+          "type": "int",
+          "help": "sftp: its port (22)"
+        },
+        {
+          "name": "user",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the user name"
+        },
+        {
+          "name": "folder",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the folder on the server"
+        },
+        {
+          "name": "host-key",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the server's public key to trust, as backups target-test names it",
+          "field": "host_key"
+        },
+        {
+          "name": "password",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the password",
+          "secret": true
+        },
+        {
+          "name": "private-key",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: an unencrypted private key in PEM",
+          "field": "private_key",
+          "secret": true
+        },
+        {
+          "name": "endpoint",
+          "in": "body",
+          "type": "string",
+          "help": "s3: https://host[:port] of the storage"
+        },
+        {
+          "name": "region",
+          "in": "body",
+          "type": "string",
+          "help": "s3: the region (us-east-1)"
+        },
+        {
+          "name": "bucket",
+          "in": "body",
+          "type": "string",
+          "help": "s3: the bucket"
+        },
+        {
+          "name": "prefix",
+          "in": "body",
+          "type": "string",
+          "help": "s3: a folder in the bucket"
+        },
+        {
+          "name": "path-style",
+          "in": "body",
+          "type": "bool",
+          "help": "s3: the bucket in the path, as MinIO and most servers want",
+          "field": "path_style"
+        },
+        {
+          "name": "access-key-id",
+          "in": "body",
+          "type": "string",
+          "help": "s3: the access key",
+          "field": "access_key_id"
+        },
+        {
+          "name": "secret-access-key",
+          "in": "body",
+          "type": "string",
+          "help": "s3: the secret key",
+          "field": "secret_access_key",
+          "secret": true
+        },
+        {
+          "name": "allowed-networks",
+          "in": "body",
+          "type": "list",
+          "help": "private networks the target may reach (192.168.10.0/24)",
+          "field": "allowed_networks"
+        }
+      ],
+      "examples": [
+        "neopbx backups target-add --name NAS --kind folder --path /mnt/nas/neopbx",
+        "neopbx backups target-add --name Offsite --kind s3 --endpoint https://s3.eu-central-1.amazonaws.com --region eu-central-1 --bucket fernhill-pbx --access-key-id AKIA... --secret-access-key-stdin"
+      ]
+    },
+    {
+      "name": "backups target-change",
+      "summary": "Change a backup target; settings you leave out stay as they are.",
+      "route": "PATCH /api/backup-targets/{id}",
+      "permission": "backup.run",
+      "args": [
+        {
+          "name": "id",
+          "help": "the target's id, from neopbx backups target-list"
+        }
+      ],
+      "merge": "data",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "a name for the target"
+        },
+        {
+          "name": "kind",
+          "in": "body",
+          "type": "string",
+          "help": "where the copies go",
+          "enum": [
+            "folder",
+            "sftp",
+            "s3"
+          ]
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "false keeps the target without copying to it"
+        },
+        {
+          "name": "path",
+          "in": "body",
+          "type": "string",
+          "help": "folder: an absolute path on the server"
+        },
+        {
+          "name": "host",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the server's name or address"
+        },
+        {
+          "name": "port",
+          "in": "body",
+          "type": "int",
+          "help": "sftp: its port (22)"
+        },
+        {
+          "name": "user",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the user name"
+        },
+        {
+          "name": "folder",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the folder on the server"
+        },
+        {
+          "name": "host-key",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the server's public key to trust, as backups target-test names it",
+          "field": "host_key"
+        },
+        {
+          "name": "password",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: the password",
+          "secret": true
+        },
+        {
+          "name": "private-key",
+          "in": "body",
+          "type": "string",
+          "help": "sftp: an unencrypted private key in PEM",
+          "field": "private_key",
+          "secret": true
+        },
+        {
+          "name": "endpoint",
+          "in": "body",
+          "type": "string",
+          "help": "s3: https://host[:port] of the storage"
+        },
+        {
+          "name": "region",
+          "in": "body",
+          "type": "string",
+          "help": "s3: the region (us-east-1)"
+        },
+        {
+          "name": "bucket",
+          "in": "body",
+          "type": "string",
+          "help": "s3: the bucket"
+        },
+        {
+          "name": "prefix",
+          "in": "body",
+          "type": "string",
+          "help": "s3: a folder in the bucket"
+        },
+        {
+          "name": "path-style",
+          "in": "body",
+          "type": "bool",
+          "help": "s3: the bucket in the path, as MinIO and most servers want",
+          "field": "path_style"
+        },
+        {
+          "name": "access-key-id",
+          "in": "body",
+          "type": "string",
+          "help": "s3: the access key",
+          "field": "access_key_id"
+        },
+        {
+          "name": "secret-access-key",
+          "in": "body",
+          "type": "string",
+          "help": "s3: the secret key",
+          "field": "secret_access_key",
+          "secret": true
+        },
+        {
+          "name": "allowed-networks",
+          "in": "body",
+          "type": "list",
+          "help": "private networks the target may reach (192.168.10.0/24)",
+          "field": "allowed_networks"
+        }
+      ]
+    },
+    {
+      "name": "backups target-delete",
+      "summary": "Remove a backup target; the files on it stay.",
+      "route": "DELETE /api/backup-targets/{id}",
+      "permission": "backup.run",
+      "args": [
+        {
+          "name": "id",
+          "help": "the target's id, from neopbx backups target-list"
+        }
+      ],
+      "destructive": true
+    },
+    {
+      "name": "backups target-test",
+      "summary": "Connect to a backup target and count the backups there.",
+      "description": "An SFTP server whose host key is not trusted yet answers with the key it showed; compare its fingerprint and pass the key to backups target-change --host-key.",
+      "route": "POST /api/backup-targets/{id}/test",
+      "permission": "backup.run",
+      "args": [
+        {
+          "name": "id",
+          "help": "the target's id, from neopbx backups target-list"
+        }
+      ]
+    },
+    {
+      "name": "phones list",
+      "summary": "List the desk phones.",
+      "route": "GET /api/phones",
+      "permission": "device.view",
+      "list": true,
+      "columns": [
+        "id",
+        "mac",
+        "model",
+        "device_id",
+        "redirect"
+      ],
+      "flags": [
+        {
+          "name": "vendor",
+          "in": "query",
+          "type": "string",
+          "help": "only this vendor's phones"
+        },
+        {
+          "name": "model",
+          "in": "query",
+          "type": "string",
+          "help": "only this model"
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "only MAC addresses that hold this"
+        }
+      ],
+      "examples": [
+        "neopbx phones list",
+        "neopbx phones list --vendor snom --all --value mac"
+      ]
+    },
+    {
+      "name": "phones create",
+      "summary": "Add a desk phone: its MAC address, its model and the device it uses.",
+      "description": "The server makes the phone's admin password and opens its provisioning window. neopbx phones provisioning shows the URL to give the phone.",
+      "route": "POST /api/phones",
+      "permission": "device.edit",
+      "flags": [
+        {
+          "name": "mac",
+          "in": "body",
+          "type": "string",
+          "help": "the phone's MAC address, 12 hex digits with or without separators",
+          "required": true
+        },
+        {
+          "name": "model",
+          "in": "body",
+          "type": "string",
+          "help": "a model id from neopbx phones models, such as yealink-t54w",
+          "required": true
+        },
+        {
+          "name": "device-id",
+          "in": "body",
+          "type": "string",
+          "help": "the device whose SIP identity the phone uses",
+          "field": "device_id"
+        },
+        {
+          "name": "keys",
+          "in": "body",
+          "type": "json",
+          "help": "the programmable keys as a JSON list of {index, kind, value, label, line}"
+        },
+        {
+          "name": "settings",
+          "in": "body",
+          "type": "json",
+          "help": "the phone's own settings as a JSON object (language, time_zone, codecs, firmware, syslog, ...)"
+        }
+      ],
+      "examples": [
+        "neopbx phones create --mac 00:15:65:aa:bb:01 --model yealink-t54w --device-id 17",
+        "neopbx phones create --mac 000413aabb01 --model snom-d385 --device-id 18 --keys '[{\"index\":3,\"kind\":\"blf\",\"value\":\"202\"}]'"
+      ]
+    },
+    {
+      "name": "phones get",
+      "summary": "Show one desk phone.",
+      "route": "GET /api/phones/{id}",
+      "permission": "device.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ]
+    },
+    {
+      "name": "phones update",
+      "summary": "Change a desk phone. Give only what changes.",
+      "description": "Moving the phone to another device gives it a new URL.",
+      "route": "PATCH /api/phones/{id}",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "mac",
+          "in": "body",
+          "type": "string",
+          "help": "the phone's MAC address, 12 hex digits with or without separators"
+        },
+        {
+          "name": "model",
+          "in": "body",
+          "type": "string",
+          "help": "a model id from neopbx phones models, such as yealink-t54w"
+        },
+        {
+          "name": "device-id",
+          "in": "body",
+          "type": "string",
+          "help": "the device whose SIP identity the phone uses",
+          "field": "device_id"
+        },
+        {
+          "name": "keys",
+          "in": "body",
+          "type": "json",
+          "help": "the programmable keys as a JSON list of {index, kind, value, label, line}"
+        },
+        {
+          "name": "settings",
+          "in": "body",
+          "type": "json",
+          "help": "the phone's own settings as a JSON object (language, time_zone, codecs, firmware, syslog, ...)"
+        }
+      ],
+      "examples": [
+        "neopbx phones update 7 --model yealink-t46u"
+      ]
+    },
+    {
+      "name": "phones delete",
+      "summary": "Remove a desk phone; its URL stops working at once.",
+      "route": "DELETE /api/phones/{id}",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "destructive": true
+    },
+    {
+      "name": "phones provisioning",
+      "summary": "Show how the phone finds its files: its URL, the DHCP option 66 address and its admin login.",
+      "description": "The URL opens the phone's files and the answer holds the phone's passwords. Reading it is written to the audit log.",
+      "route": "GET /api/phones/{id}/provisioning",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "secrets": true,
+      "examples": [
+        "neopbx phones provisioning 7 --value url"
+      ]
+    },
+    {
+      "name": "phones qr",
+      "summary": "Write the phone's URL as a QR code in SVG.",
+      "route": "GET /api/phones/{id}/provisioning/qr",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "secrets": true,
+      "examples": [
+        "neopbx phones qr 7 -o phone-7.svg"
+      ]
+    },
+    {
+      "name": "phones rotate-url",
+      "summary": "Give the phone a new URL; the old one stops working at once.",
+      "route": "POST /api/phones/{id}/provisioning/rotate",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "secrets": true,
+      "destructive": true
+    },
+    {
+      "name": "phones open-window",
+      "summary": "Open the phone's provisioning window, so it gets its files from a new address.",
+      "route": "POST /api/phones/{id}/provisioning/window",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ]
+    },
+    {
+      "name": "phones config",
+      "summary": "Show the files the phone gets next, with its passwords replaced.",
+      "route": "GET /api/phones/{id}/config",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "examples": [
+        "neopbx phones config 7 --json"
+      ]
+    },
+    {
+      "name": "phones resync",
+      "summary": "Make the phone fetch its files now, through a SIP NOTIFY.",
+      "route": "POST /api/phones/{id}/resync",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "exec": true
+    },
+    {
+      "name": "phones reboot",
+      "summary": "Reboot the phone through a SIP NOTIFY; a call on it ends.",
+      "route": "POST /api/phones/{id}/reboot",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "exec": true,
+      "destructive": true
+    },
+    {
+      "name": "phones redirect",
+      "summary": "Point the phone here through its vendor's redirect service.",
+      "description": "Needs the service's account in the provisioning settings. Yealink RPS works; Snom SRAPS waits for its client.",
+      "route": "POST /api/phones/{id}/redirect",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "exec": true
+    },
+    {
+      "name": "phones unredirect",
+      "summary": "Take the phone off its vendor's redirect service.",
+      "route": "DELETE /api/phones/{id}/redirect",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "destructive": true,
+      "exec": true
+    },
+    {
+      "name": "phones fetches",
+      "summary": "Show the fetch log of one phone, newest first.",
+      "route": "GET /api/phones/{id}/fetches",
+      "permission": "device.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "list": true,
+      "columns": [
+        "at",
+        "address",
+        "file",
+        "result",
+        "reason",
+        "certificate"
+      ]
+    },
+    {
+      "name": "phones fetch-log",
+      "summary": "Show the fetch log of every phone, newest first.",
+      "route": "GET /api/provisioning/fetches",
+      "permission": "device.view",
+      "list": true,
+      "columns": [
+        "at",
+        "address",
+        "mac",
+        "file",
+        "result",
+        "reason"
+      ],
+      "flags": [
+        {
+          "name": "since",
+          "in": "query",
+          "type": "string",
+          "help": "only lines from this time on, RFC 3339"
+        }
+      ]
+    },
+    {
+      "name": "phones discovered",
+      "summary": "List the phones that asked for their address over SIP PnP.",
+      "description": "Only for a system role. A phone NeoPBX has shows its id; add the others with neopbx phones create.",
+      "route": "GET /api/provisioning/discovered",
+      "permission": "device.view",
+      "list": true,
+      "columns": [
+        "mac",
+        "vendor",
+        "model",
+        "firmware",
+        "address",
+        "phone_id"
+      ]
+    },
+    {
+      "name": "phones vendors",
+      "summary": "List the phone vendors NeoPBX provisions.",
+      "route": "GET /api/provisioning/vendors",
+      "permission": "device.view",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "models",
+        "client_certificate",
+        "redirect",
+        "pnp"
+      ]
+    },
+    {
+      "name": "phones models",
+      "summary": "List the phone models with what they can do.",
+      "route": "GET /api/provisioning/models",
+      "permission": "device.view",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "lines",
+        "line_keys",
+        "key_capacity",
+        "srtp"
+      ],
+      "flags": [
+        {
+          "name": "vendor",
+          "in": "query",
+          "type": "string",
+          "help": "only this vendor's models"
+        }
+      ],
+      "examples": [
+        "neopbx phones models --vendor yealink"
+      ]
+    },
+    {
+      "name": "phones model",
+      "summary": "Show one phone model with what it can do.",
+      "route": "GET /api/provisioning/models/{id}",
+      "permission": "device.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the model's id, such as yealink-t54w"
+        }
+      ]
+    },
+    {
+      "name": "phones settings",
+      "summary": "Show the provisioning settings.",
+      "route": "GET /api/provisioning/settings",
+      "permission": "server.config"
+    },
+    {
+      "name": "phones settings-set",
+      "summary": "Change the provisioning settings. Give only what changes.",
+      "description": "base_url is the server's address as phones reach it; phones get no URL until it is set.",
+      "route": "PATCH /api/provisioning/settings",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "base-url",
+          "in": "body",
+          "type": "string",
+          "help": "the server's address as phones reach it, such as https://pbx.example.com",
+          "field": "base_url"
+        },
+        {
+          "name": "sip-host",
+          "in": "body",
+          "type": "string",
+          "help": "the name phones register to; empty takes the base URL's host",
+          "field": "sip_host"
+        },
+        {
+          "name": "transport",
+          "in": "body",
+          "type": "string",
+          "help": "the phones' SIP transport",
+          "enum": [
+            "udp",
+            "tcp",
+            "tls"
+          ]
+        },
+        {
+          "name": "srtp",
+          "in": "body",
+          "type": "string",
+          "help": "audio encryption, needs TLS",
+          "enum": [
+            "off",
+            "optional",
+            "required"
+          ]
+        },
+        {
+          "name": "tls-min-version",
+          "in": "body",
+          "type": "string",
+          "help": "the lowest TLS version",
+          "enum": [
+            "1.2",
+            "1.3"
+          ],
+          "field": "tls_min_version"
+        },
+        {
+          "name": "register-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "the registration's expiry",
+          "field": "register_seconds"
+        },
+        {
+          "name": "country",
+          "in": "body",
+          "type": "string",
+          "help": "the country of the call progress tones, such as DE"
+        },
+        {
+          "name": "codecs",
+          "in": "body",
+          "type": "list",
+          "help": "codecs in order: opus, g722, pcma, pcmu, g729"
+        },
+        {
+          "name": "first-contact",
+          "in": "body",
+          "type": "string",
+          "help": "who gets a phone's files after its window",
+          "enum": [
+            "window",
+            "open"
+          ],
+          "field": "first_contact"
+        },
+        {
+          "name": "window-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how long a provisioning window stays open",
+          "field": "window_seconds"
+        },
+        {
+          "name": "client-certificates",
+          "in": "body",
+          "type": "string",
+          "help": "require a valid device certificate where the vendor's authority is known",
+          "enum": [
+            "verify",
+            "require"
+          ],
+          "field": "client_certificates"
+        },
+        {
+          "name": "resync-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "make phones fetch their files at this interval, 0 for never",
+          "field": "resync_minutes"
+        },
+        {
+          "name": "pnp",
+          "in": "body",
+          "type": "bool",
+          "help": "answer SIP PnP, so starting phones find the MAC path"
+        },
+        {
+          "name": "pnp-interface",
+          "in": "body",
+          "type": "string",
+          "help": "the network interface for SIP PnP; empty for the system's choice",
+          "field": "pnp_interface"
+        },
+        {
+          "name": "yealink-rps",
+          "in": "body",
+          "type": "json",
+          "help": "the Yealink RPS account: {\"access_key_id\":...,\"access_key_secret\":...}",
+          "field": "yealink_rps"
+        }
+      ],
+      "changes_access": true,
+      "examples": [
+        "neopbx phones settings-set --base-url https://pbx.example.com --transport tls --srtp optional"
+      ]
+    },
+    {
+      "name": "prompt-sets list",
+      "summary": "List the prompt sets, the default set first.",
+      "route": "GET /api/prompts/sets",
+      "permission": "prompt.view",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "department_id",
+        "is_default",
+        "recordings",
+        "updated_at"
+      ],
+      "examples": [
+        "neopbx prompt-sets list"
+      ]
+    },
+    {
+      "name": "prompt-sets show",
+      "summary": "Show one prompt set.",
+      "route": "GET /api/prompts/sets/{id}",
+      "permission": "prompt.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the prompt set's id, from neopbx prompt-sets list"
+        }
+      ],
+      "examples": [
+        "neopbx prompt-sets show 1"
+      ]
+    },
+    {
+      "name": "prompt-sets create",
+      "summary": "Add a prompt set.",
+      "route": "POST /api/prompts/sets",
+      "permission": "prompt.edit",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the set's name, unique in its department",
+          "required": true
+        },
+        {
+          "name": "department-id",
+          "in": "body",
+          "type": "string",
+          "help": "its department; default the default department",
+          "field": "department_id"
+        }
+      ],
+      "examples": [
+        "neopbx prompt-sets create --name \"Christmas\""
+      ]
+    },
+    {
+      "name": "prompt-sets rename",
+      "summary": "Rename a prompt set.",
+      "route": "PATCH /api/prompts/sets/{id}",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the prompt set's id, from neopbx prompt-sets list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the new name",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx prompt-sets rename 2 --name \"Christmas 2026\""
+      ]
+    },
+    {
+      "name": "prompt-sets delete",
+      "summary": "Delete a prompt set and its recordings.",
+      "description": "The default set stays.",
+      "route": "DELETE /api/prompts/sets/{id}",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the prompt set's id, from neopbx prompt-sets list"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx prompt-sets delete 2 --yes"
+      ]
+    },
+    {
+      "name": "prompts languages",
+      "summary": "List the prompt languages with their sound packs.",
+      "description": "missing_sounds counts the sounds of the catalogue the language's pack lacks.",
+      "route": "GET /api/prompts/languages",
+      "permission": "prompt.view",
+      "list": true,
+      "columns": [
+        "code",
+        "sounds",
+        "missing_sounds"
+      ],
+      "examples": [
+        "neopbx prompts languages",
+        "neopbx prompts languages --json"
+      ]
+    },
+    {
+      "name": "prompts packs",
+      "summary": "List the installed sound packs with their voices and licences.",
+      "route": "GET /api/prompts/packs",
+      "permission": "prompt.view",
+      "list": true,
+      "columns": [
+        "name",
+        "version",
+        "kind",
+        "language",
+        "sounds",
+        "duration_ms"
+      ],
+      "examples": [
+        "neopbx prompts packs"
+      ]
+    },
+    {
+      "name": "prompts groups",
+      "summary": "List the groups of the prompt catalogue.",
+      "route": "GET /api/prompts/groups",
+      "permission": "prompt.view",
+      "list": true,
+      "examples": [
+        "neopbx prompts groups"
+      ]
+    },
+    {
+      "name": "prompts list",
+      "summary": "List the prompts of a language with their texts and where each sound plays from.",
+      "description": "A sound plays from the set's recording (custom), the language's pack (pack), or is missing.",
+      "route": "GET /api/prompts",
+      "permission": "prompt.view",
+      "list": true,
+      "flags": [
+        {
+          "name": "language",
+          "in": "query",
+          "type": "string",
+          "help": "the prompts' language (en, de); default the server's"
+        },
+        {
+          "name": "set-id",
+          "in": "query",
+          "type": "string",
+          "help": "a prompt set whose recordings win over the packs",
+          "field": "set_id"
+        },
+        {
+          "name": "group",
+          "in": "query",
+          "type": "string",
+          "help": "only this group, from neopbx prompts groups"
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "only prompts whose key or text holds this"
+        },
+        {
+          "name": "source",
+          "in": "query",
+          "type": "string",
+          "help": "only prompts with a sound from this source",
+          "enum": [
+            "custom",
+            "pack",
+            "missing"
+          ]
+        }
+      ],
+      "columns": [
+        "key",
+        "group",
+        "texts"
+      ],
+      "examples": [
+        "neopbx prompts list --language de --group queue",
+        "neopbx prompts list --set-id 1 --source custom --all"
+      ]
+    },
+    {
+      "name": "prompts listen",
+      "summary": "Save a sound as a WAV file to listen to.",
+      "description": "The set's recording when it has one, else the pack's. Write it to a file with -o.",
+      "route": "GET /api/prompts/sounds/{sound}/audio",
+      "permission": "prompt.view",
+      "args": [
+        {
+          "name": "sound",
+          "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+        }
+      ],
+      "flags": [
+        {
+          "name": "language",
+          "in": "query",
+          "type": "string",
+          "help": "the prompts' language (en, de); default the server's"
+        },
+        {
+          "name": "set-id",
+          "in": "query",
+          "type": "string",
+          "help": "a prompt set whose recordings win over the packs",
+          "field": "set_id"
+        }
+      ],
+      "examples": [
+        "neopbx prompts listen queue.welcome --language de -o queue-welcome.wav"
+      ]
+    },
+    {
+      "name": "prompts upload",
+      "summary": "Upload a WAV or MP3 recording of a sound into a prompt set.",
+      "description": "The server trims the silence at both ends, levels it to the prompts' loudness and keeps the original. It replaces an earlier recording of the sound.",
+      "route": "PUT /api/prompts/sets/{id}/sounds/{sound}",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the prompt set's id, from neopbx prompt-sets list"
+        },
+        {
+          "name": "sound",
+          "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+        }
+      ],
+      "flags": [
+        {
+          "name": "language",
+          "in": "query",
+          "type": "string",
+          "help": "the prompts' language (en, de); default the server's"
+        }
+      ],
+      "upload": "file",
+      "examples": [
+        "neopbx prompts upload 1 queue.welcome --language de --file welcome.wav"
+      ]
+    },
+    {
+      "name": "prompts revert",
+      "summary": "Remove a prompt set's recording of a sound, so the pack's plays again.",
+      "route": "DELETE /api/prompts/sets/{id}/sounds/{sound}",
+      "permission": "prompt.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the prompt set's id, from neopbx prompt-sets list"
+        },
+        {
+          "name": "sound",
+          "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+        }
+      ],
+      "flags": [
+        {
+          "name": "language",
+          "in": "query",
+          "type": "string",
+          "help": "the prompts' language (en, de); default the server's"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx prompts revert 1 queue.welcome --language de --yes"
+      ]
+    },
+    {
+      "name": "prompts original",
+      "summary": "Download the file a recording was made from, as it was uploaded.",
+      "route": "GET /api/prompts/sets/{id}/sounds/{sound}/original",
+      "permission": "prompt.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the prompt set's id, from neopbx prompt-sets list"
+        },
+        {
+          "name": "sound",
+          "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+        }
+      ],
+      "flags": [
+        {
+          "name": "language",
+          "in": "query",
+          "type": "string",
+          "help": "the prompts' language (en, de); default the server's"
+        }
+      ],
+      "examples": [
+        "neopbx prompts original 1 queue.welcome --language de -o original.wav"
+      ]
     },
     {
       "name": "extensions list",
@@ -2782,7 +4130,14 @@
       "route": "GET /api/extensions",
       "permission": "extension.view",
       "list": true,
-      "columns": ["id", "number", "name", "department_id", "devices", "enabled"],
+      "columns": [
+        "id",
+        "number",
+        "name",
+        "department_id",
+        "devices",
+        "enabled"
+      ],
       "flags": [
         {
           "name": "search",
@@ -2799,7 +4154,10 @@
           "field": "department_id"
         }
       ],
-      "examples": ["neopbx extensions list", "neopbx extensions list --search 20 --value number"]
+      "examples": [
+        "neopbx extensions list",
+        "neopbx extensions list --search 20 --value number"
+      ]
     },
     {
       "name": "extensions create",
@@ -2861,7 +4219,11 @@
           "type": "string",
           "help": "which outside numbers it may call",
           "field": "outbound_calls",
-          "enum": ["all", "national", "internal"]
+          "enum": [
+            "all",
+            "national",
+            "internal"
+          ]
         },
         {
           "name": "ring-seconds",
@@ -2891,7 +4253,9 @@
           "required": true
         }
       ],
-      "examples": ["neopbx extensions create-many --items '[{\"number\":\"301\",\"name\":\"Desk 1\"},{\"number\":\"302\",\"name\":\"Desk 2\"}]'"]
+      "examples": [
+        "neopbx extensions create-many --items '[{\"number\":\"301\",\"name\":\"Desk 1\"},{\"number\":\"302\",\"name\":\"Desk 2\"}]'"
+      ]
     },
     {
       "name": "extensions show",
@@ -2904,7 +4268,9 @@
           "help": "the extension's id, from neopbx extensions list"
         }
       ],
-      "examples": ["neopbx extensions show 5"]
+      "examples": [
+        "neopbx extensions show 5"
+      ]
     },
     {
       "name": "extensions update",
@@ -2970,7 +4336,11 @@
           "type": "string",
           "help": "which outside numbers it may call",
           "field": "outbound_calls",
-          "enum": ["all", "national", "internal"]
+          "enum": [
+            "all",
+            "national",
+            "internal"
+          ]
         },
         {
           "name": "ring-seconds",
@@ -2980,7 +4350,9 @@
           "field": "ring_seconds"
         }
       ],
-      "examples": ["neopbx extensions update 5 --outbound-calls national"]
+      "examples": [
+        "neopbx extensions update 5 --outbound-calls national"
+      ]
     },
     {
       "name": "extensions delete",
@@ -2994,7 +4366,9 @@
         }
       ],
       "destructive": true,
-      "examples": ["neopbx extensions delete 5 --yes"]
+      "examples": [
+        "neopbx extensions delete 5 --yes"
+      ]
     },
     {
       "name": "devices list",
@@ -3002,7 +4376,14 @@
       "route": "GET /api/devices",
       "permission": "device.view",
       "list": true,
-      "columns": ["id", "extension_id", "name", "kind", "sip_username", "enabled"],
+      "columns": [
+        "id",
+        "extension_id",
+        "name",
+        "kind",
+        "sip_username",
+        "enabled"
+      ],
       "flags": [
         {
           "name": "extension",
@@ -3012,7 +4393,9 @@
           "field": "extension_id"
         }
       ],
-      "examples": ["neopbx devices list --extension 5"]
+      "examples": [
+        "neopbx devices list --extension 5"
+      ]
     },
     {
       "name": "devices create",
@@ -3040,14 +4423,25 @@
           "in": "body",
           "type": "string",
           "help": "what the device is",
-          "enum": ["desk_phone", "web", "app", "adapter", "sip"]
+          "enum": [
+            "desk_phone",
+            "web",
+            "app",
+            "adapter",
+            "sip"
+          ]
         },
         {
           "name": "transport",
           "in": "body",
           "type": "string",
           "help": "how it connects; ws only for web and app devices",
-          "enum": ["udp", "tcp", "tls", "ws"]
+          "enum": [
+            "udp",
+            "tcp",
+            "tls",
+            "ws"
+          ]
         },
         {
           "name": "emergency-caller-id",
@@ -3064,7 +4458,9 @@
         }
       ],
       "secrets": true,
-      "examples": ["neopbx devices create --extension 5 --name \"Desk phone\" --kind desk_phone"]
+      "examples": [
+        "neopbx devices create --extension 5 --name \"Desk phone\" --kind desk_phone"
+      ]
     },
     {
       "name": "devices show",
@@ -3077,7 +4473,9 @@
           "help": "the device's id, from neopbx devices list"
         }
       ],
-      "examples": ["neopbx devices show 9"]
+      "examples": [
+        "neopbx devices show 9"
+      ]
     },
     {
       "name": "devices update",
@@ -3102,7 +4500,12 @@
           "in": "body",
           "type": "string",
           "help": "how it connects; ws only for web and app devices",
-          "enum": ["udp", "tcp", "tls", "ws"]
+          "enum": [
+            "udp",
+            "tcp",
+            "tls",
+            "ws"
+          ]
         },
         {
           "name": "emergency-caller-id",
@@ -3118,7 +4521,9 @@
           "help": "false removes its SIP login until it is turned on again"
         }
       ],
-      "examples": ["neopbx devices update 9 --transport tls"]
+      "examples": [
+        "neopbx devices update 9 --transport tls"
+      ]
     },
     {
       "name": "devices delete",
@@ -3132,7 +4537,9 @@
         }
       ],
       "destructive": true,
-      "examples": ["neopbx devices delete 9 --yes"]
+      "examples": [
+        "neopbx devices delete 9 --yes"
+      ]
     },
     {
       "name": "devices new-password",
@@ -3147,7 +4554,9 @@
       ],
       "destructive": true,
       "secrets": true,
-      "examples": ["neopbx devices new-password 9 --yes --value sip_password"]
+      "examples": [
+        "neopbx devices new-password 9 --yes --value sip_password"
+      ]
     },
     {
       "name": "devices password",
@@ -3161,7 +4570,9 @@
         }
       ],
       "secrets": true,
-      "examples": ["neopbx devices password 9 --value sip_password"]
+      "examples": [
+        "neopbx devices password 9 --value sip_password"
+      ]
     },
     {
       "name": "numbers list",
@@ -3169,8 +4580,16 @@
       "route": "GET /api/numbers",
       "permission": "extension.view",
       "list": true,
-      "columns": ["number", "kind", "owner_id", "name", "department_id"],
-      "examples": ["neopbx numbers list --all"]
+      "columns": [
+        "number",
+        "kind",
+        "owner_id",
+        "name",
+        "department_id"
+      ],
+      "examples": [
+        "neopbx numbers list --all"
+      ]
     },
     {
       "name": "numbers free",
@@ -3192,7 +4611,9 @@
           "help": "how many, 1 to 100"
         }
       ],
-      "examples": ["neopbx numbers free --count 3"]
+      "examples": [
+        "neopbx numbers free --count 3"
+      ]
     },
     {
       "name": "numbers show",
@@ -3205,7 +4626,9 @@
           "help": "the internal number"
         }
       ],
-      "examples": ["neopbx numbers show 210"]
+      "examples": [
+        "neopbx numbers show 210"
+      ]
     },
     {
       "name": "trunks providers",
@@ -3213,7 +4636,12 @@
       "route": "GET /api/providers",
       "permission": "trunk.view",
       "list": true,
-      "columns": ["id", "country", "provider", "product"],
+      "columns": [
+        "id",
+        "country",
+        "provider",
+        "product"
+      ],
       "flags": [
         {
           "name": "country",
@@ -3222,7 +4650,9 @@
           "help": "only this country's, DE"
         }
       ],
-      "examples": ["neopbx trunks providers --country DE"]
+      "examples": [
+        "neopbx trunks providers --country DE"
+      ]
     },
     {
       "name": "trunks provider",
@@ -3235,7 +4665,9 @@
           "help": "the template's id, from neopbx trunks providers"
         }
       ],
-      "examples": ["neopbx trunks provider plusnet-ipfonie-extended"]
+      "examples": [
+        "neopbx trunks provider plusnet-ipfonie-extended"
+      ]
     },
     {
       "name": "trunks list",
@@ -3243,8 +4675,17 @@
       "route": "GET /api/trunks",
       "permission": "trunk.view",
       "list": true,
-      "columns": ["id", "name", "template_id", "enabled", "main_number", "call_limit"],
-      "examples": ["neopbx trunks list"]
+      "columns": [
+        "id",
+        "name",
+        "template_id",
+        "enabled",
+        "main_number",
+        "call_limit"
+      ],
+      "examples": [
+        "neopbx trunks list"
+      ]
     },
     {
       "name": "trunks create",
@@ -3350,7 +4791,9 @@
           "field": "default_destination"
         }
       ],
-      "examples": ["neopbx trunks create --name Plusnet --template plusnet-ipfonie-extended --inputs '{\"login\":\"3023125\"}' --password-stdin --numbers +493023125000"]
+      "examples": [
+        "neopbx trunks create --name Plusnet --template plusnet-ipfonie-extended --inputs '{\"login\":\"3023125\"}' --password-stdin --numbers +493023125000"
+      ]
     },
     {
       "name": "trunks show",
@@ -3363,7 +4806,9 @@
           "help": "the trunk's id, from neopbx trunks list"
         }
       ],
-      "examples": ["neopbx trunks show 2"]
+      "examples": [
+        "neopbx trunks show 2"
+      ]
     },
     {
       "name": "trunks update",
@@ -3454,7 +4899,9 @@
           "field": "default_destination"
         }
       ],
-      "examples": ["neopbx trunks update 2 --call-limit 8"]
+      "examples": [
+        "neopbx trunks update 2 --call-limit 8"
+      ]
     },
     {
       "name": "trunks delete",
@@ -3468,7 +4915,9 @@
         }
       ],
       "destructive": true,
-      "examples": ["neopbx trunks delete 2 --yes"]
+      "examples": [
+        "neopbx trunks delete 2 --yes"
+      ]
     },
     {
       "name": "trunks status",
@@ -3481,7 +4930,9 @@
           "help": "the trunk's id, from neopbx trunks list"
         }
       ],
-      "examples": ["neopbx trunks status 2"]
+      "examples": [
+        "neopbx trunks status 2"
+      ]
     },
     {
       "name": "trunks departments",
@@ -3503,7 +4954,9 @@
           "required": true
         }
       ],
-      "examples": ["neopbx trunks departments 2 --departments '[{\"department_id\":\"1\"}]'"]
+      "examples": [
+        "neopbx trunks departments 2 --departments '[{\"department_id\":\"1\"}]'"
+      ]
     },
     {
       "name": "dids list",
@@ -3511,7 +4964,13 @@
       "route": "GET /api/dids",
       "permission": "number.view",
       "list": true,
-      "columns": ["id", "number", "trunk_id", "department_id", "name"],
+      "columns": [
+        "id",
+        "number",
+        "trunk_id",
+        "department_id",
+        "name"
+      ],
       "flags": [
         {
           "name": "trunk",
@@ -3521,7 +4980,9 @@
           "field": "trunk_id"
         }
       ],
-      "examples": ["neopbx dids list --trunk 2"]
+      "examples": [
+        "neopbx dids list --trunk 2"
+      ]
     },
     {
       "name": "dids create",
@@ -3564,7 +5025,9 @@
           "help": "where its calls go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}"
         }
       ],
-      "examples": ["neopbx dids create --number +493023125010 --trunk 2 --destination '{\"kind\":\"extension\",\"id\":\"5\"}'"]
+      "examples": [
+        "neopbx dids create --number +493023125010 --trunk 2 --destination '{\"kind\":\"extension\",\"id\":\"5\"}'"
+      ]
     },
     {
       "name": "dids show",
@@ -3577,7 +5040,9 @@
           "help": "the DID's id, from neopbx dids list"
         }
       ],
-      "examples": ["neopbx dids show 4"]
+      "examples": [
+        "neopbx dids show 4"
+      ]
     },
     {
       "name": "dids update",
@@ -3624,7 +5089,9 @@
           "help": "where its calls go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}"
         }
       ],
-      "examples": ["neopbx dids update 4 --destination '{\"kind\":\"extension\",\"id\":\"6\"}'"]
+      "examples": [
+        "neopbx dids update 4 --destination '{\"kind\":\"extension\",\"id\":\"6\"}'"
+      ]
     },
     {
       "name": "dids delete",
@@ -3638,7 +5105,9 @@
         }
       ],
       "destructive": true,
-      "examples": ["neopbx dids delete 4 --yes"]
+      "examples": [
+        "neopbx dids delete 4 --yes"
+      ]
     },
     {
       "name": "call-rules list-inbound",
@@ -3646,7 +5115,13 @@
       "route": "GET /api/inbound-rules",
       "permission": "route.view",
       "list": true,
-      "columns": ["id", "did_id", "position", "caller_pattern", "name"],
+      "columns": [
+        "id",
+        "did_id",
+        "position",
+        "caller_pattern",
+        "name"
+      ],
       "flags": [
         {
           "name": "did",
@@ -3656,7 +5131,9 @@
           "field": "did_id"
         }
       ],
-      "examples": ["neopbx call-rules list-inbound --did 4"]
+      "examples": [
+        "neopbx call-rules list-inbound --did 4"
+      ]
     },
     {
       "name": "call-rules create-inbound",
@@ -3700,7 +5177,9 @@
           "help": "the rule's place; lower is tried first"
         }
       ],
-      "examples": ["neopbx call-rules create-inbound --did 4 --caller-pattern '+4940*' --destination '{\"kind\":\"extension\",\"id\":\"6\"}'"]
+      "examples": [
+        "neopbx call-rules create-inbound --did 4 --caller-pattern '+4940*' --destination '{\"kind\":\"extension\",\"id\":\"6\"}'"
+      ]
     },
     {
       "name": "call-rules show-inbound",
@@ -3713,7 +5192,9 @@
           "help": "the rule's id, from neopbx call-rules list-inbound or list-outbound"
         }
       ],
-      "examples": ["neopbx call-rules show-inbound 3"]
+      "examples": [
+        "neopbx call-rules show-inbound 3"
+      ]
     },
     {
       "name": "call-rules update-inbound",
@@ -3753,7 +5234,9 @@
           "help": "the rule's place"
         }
       ],
-      "examples": ["neopbx call-rules update-inbound 3 --position 1"]
+      "examples": [
+        "neopbx call-rules update-inbound 3 --position 1"
+      ]
     },
     {
       "name": "call-rules delete-inbound",
@@ -3767,7 +5250,9 @@
         }
       ],
       "destructive": true,
-      "examples": ["neopbx call-rules delete-inbound 3 --yes"]
+      "examples": [
+        "neopbx call-rules delete-inbound 3 --yes"
+      ]
     },
     {
       "name": "call-rules list-outbound",
@@ -3775,8 +5260,17 @@
       "route": "GET /api/outbound-rules",
       "permission": "route.view",
       "list": true,
-      "columns": ["id", "position", "name", "prefix", "department_id", "trunk_ids"],
-      "examples": ["neopbx call-rules list-outbound"]
+      "columns": [
+        "id",
+        "position",
+        "name",
+        "prefix",
+        "department_id",
+        "trunk_ids"
+      ],
+      "examples": [
+        "neopbx call-rules list-outbound"
+      ]
     },
     {
       "name": "call-rules create-outbound",
@@ -3852,7 +5346,9 @@
           "help": "digits put before the number"
         }
       ],
-      "examples": ["neopbx call-rules create-outbound --name Mobile --prefix 01 --trunks 2,3"]
+      "examples": [
+        "neopbx call-rules create-outbound --name Mobile --prefix 01 --trunks 2,3"
+      ]
     },
     {
       "name": "call-rules dry-run",
@@ -3890,7 +5386,9 @@
           "help": "hide the caller's number"
         }
       ],
-      "examples": ["neopbx call-rules dry-run --extension 5 --number 03023125999"]
+      "examples": [
+        "neopbx call-rules dry-run --extension 5 --number 03023125999"
+      ]
     },
     {
       "name": "call-rules show-outbound",
@@ -3903,7 +5401,9 @@
           "help": "the rule's id, from neopbx call-rules list-inbound or list-outbound"
         }
       ],
-      "examples": ["neopbx call-rules show-outbound 2"]
+      "examples": [
+        "neopbx call-rules show-outbound 2"
+      ]
     },
     {
       "name": "call-rules update-outbound",
@@ -3983,7 +5483,9 @@
           "help": "digits put before the number"
         }
       ],
-      "examples": ["neopbx call-rules update-outbound 2 --trunks 3,2"]
+      "examples": [
+        "neopbx call-rules update-outbound 2 --trunks 3,2"
+      ]
     },
     {
       "name": "call-rules delete-outbound",
@@ -3997,7 +5499,9 @@
         }
       ],
       "destructive": true,
-      "examples": ["neopbx call-rules delete-outbound 2 --yes"]
+      "examples": [
+        "neopbx call-rules delete-outbound 2 --yes"
+      ]
     },
     {
       "name": "call-rules list-blocked",
@@ -4005,8 +5509,16 @@
       "route": "GET /api/blocked-numbers",
       "permission": "route.view",
       "list": true,
-      "columns": ["id", "pattern", "direction", "department_id", "note"],
-      "examples": ["neopbx call-rules list-blocked"]
+      "columns": [
+        "id",
+        "pattern",
+        "direction",
+        "department_id",
+        "note"
+      ],
+      "examples": [
+        "neopbx call-rules list-blocked"
+      ]
     },
     {
       "name": "call-rules block",
@@ -4026,7 +5538,11 @@
           "in": "body",
           "type": "string",
           "help": "which calls",
-          "enum": ["inbound", "outbound", "both"]
+          "enum": [
+            "inbound",
+            "outbound",
+            "both"
+          ]
         },
         {
           "name": "department",
@@ -4042,7 +5558,9 @@
           "help": "why"
         }
       ],
-      "examples": ["neopbx call-rules block --pattern anonymous --direction inbound"]
+      "examples": [
+        "neopbx call-rules block --pattern anonymous --direction inbound"
+      ]
     },
     {
       "name": "call-rules unblock",
@@ -4056,7 +5574,9 @@
         }
       ],
       "destructive": true,
-      "examples": ["neopbx call-rules unblock 7 --yes"]
+      "examples": [
+        "neopbx call-rules unblock 7 --yes"
+      ]
     },
     {
       "name": "call-rules list-refused",
@@ -4064,8 +5584,14 @@
       "route": "GET /api/refused-ranges",
       "permission": "route.view",
       "list": true,
-      "columns": ["id", "prefix", "note"],
-      "examples": ["neopbx call-rules list-refused"]
+      "columns": [
+        "id",
+        "prefix",
+        "note"
+      ],
+      "examples": [
+        "neopbx call-rules list-refused"
+      ]
     },
     {
       "name": "call-rules refuse",
@@ -4087,7 +5613,9 @@
           "help": "why"
         }
       ],
-      "examples": ["neopbx call-rules refuse --prefix +49137 --note Televoting"]
+      "examples": [
+        "neopbx call-rules refuse --prefix +49137 --note Televoting"
+      ]
     },
     {
       "name": "call-rules allow-range",
@@ -4101,14 +5629,18 @@
         }
       ],
       "destructive": true,
-      "examples": ["neopbx call-rules allow-range 3 --yes"]
+      "examples": [
+        "neopbx call-rules allow-range 3 --yes"
+      ]
     },
     {
       "name": "emergency show",
       "summary": "Show the emergency route of the server and the departments.",
       "route": "GET /api/emergency",
       "permission": "route.view",
-      "examples": ["neopbx emergency show"]
+      "examples": [
+        "neopbx emergency show"
+      ]
     },
     {
       "name": "emergency set",
@@ -4131,7 +5663,9 @@
           "field": "caller_id"
         }
       ],
-      "examples": ["neopbx emergency set --trunk 2 --caller-id +493023125000"]
+      "examples": [
+        "neopbx emergency set --trunk 2 --caller-id +493023125000"
+      ]
     },
     {
       "name": "emergency set-department",
@@ -4160,7 +5694,9 @@
           "field": "caller_id"
         }
       ],
-      "examples": ["neopbx emergency set-department 3 --caller-id +493023125300"]
+      "examples": [
+        "neopbx emergency set-department 3 --caller-id +493023125300"
+      ]
     },
     {
       "name": "emergency dry-run",
@@ -4198,14 +5734,18 @@
           "help": "hide the caller's number"
         }
       ],
-      "examples": ["neopbx emergency dry-run --extension 5 --number 112"]
+      "examples": [
+        "neopbx emergency dry-run --extension 5 --number 112"
+      ]
     },
     {
       "name": "emergency settings",
       "summary": "Show the calling settings: country, area code, journal retention, inbound fallback.",
       "route": "GET /api/calling/settings",
       "permission": "server.config",
-      "examples": ["neopbx emergency settings"]
+      "examples": [
+        "neopbx emergency settings"
+      ]
     },
     {
       "name": "emergency update-settings",
@@ -4241,14 +5781,23 @@
           "field": "inbound_fallback_extension_id"
         }
       ],
-      "examples": ["neopbx emergency update-settings --area-code 30 --journal-retention-days 180"]
+      "examples": [
+        "neopbx emergency update-settings --area-code 30 --journal-retention-days 180"
+      ]
     },
     {
       "name": "calls list",
       "summary": "List the call journal, newest first.",
       "route": "GET /api/calls",
       "list": true,
-      "columns": ["id", "started_at", "direction", "from_number", "to_number", "outcome"],
+      "columns": [
+        "id",
+        "started_at",
+        "direction",
+        "from_number",
+        "to_number",
+        "outcome"
+      ],
       "flags": [
         {
           "name": "extension",
@@ -4295,14 +5844,23 @@
           "help": "started before, RFC 3339"
         }
       ],
-      "examples": ["neopbx calls list --direction inbound --limit 20"]
+      "examples": [
+        "neopbx calls list --direction inbound --limit 20"
+      ]
     },
     {
       "name": "calls live",
       "summary": "List the calls up now.",
       "route": "GET /api/calls/live",
-      "columns": ["id", "state", "direction", "started_at"],
-      "examples": ["neopbx calls live"]
+      "columns": [
+        "id",
+        "state",
+        "direction",
+        "started_at"
+      ],
+      "examples": [
+        "neopbx calls live"
+      ]
     },
     {
       "name": "calls show",
@@ -4314,7 +5872,9 @@
           "help": "the call's id"
         }
       ],
-      "examples": ["neopbx calls show 3f2a9c1e0b7d4a55"]
+      "examples": [
+        "neopbx calls show 3f2a9c1e0b7d4a55"
+      ]
     },
     {
       "name": "calls make",
@@ -4350,7 +5910,9 @@
         }
       ],
       "exec": true,
-      "examples": ["neopbx calls make --number 03023125999"]
+      "examples": [
+        "neopbx calls make --number 03023125999"
+      ]
     },
     {
       "name": "calls hangup",
@@ -4364,13 +5926,19 @@
       ],
       "destructive": true,
       "exec": true,
-      "examples": ["neopbx calls hangup 3f2a9c1e0b7d4a55 --yes"]
+      "examples": [
+        "neopbx calls hangup 3f2a9c1e0b7d4a55 --yes"
+      ]
     }
   ],
   "excluded": [
     {
       "route": "GET /api/i18n/strings/{code}",
       "reason": "The console's texts in one language, which the web app loads for itself. Translators work in the language files; neopbx api GET /api/i18n/strings/<code> still reads them."
+    },
+    {
+      "route": "POST /api/webcaller/credentials",
+      "reason": "The web caller's own SIP login, for browser sessions only: the socket that uses it needs the session cookie, and an API token is refused."
     },
     {
       "route": "GET /console-boot.js",
@@ -4559,6 +6127,18 @@
     {
       "route": "GET /api/auth/oidc/step-up",
       "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
+    },
+    {
+      "route": "POST /api/backups/upload",
+      "reason": "Takes a backup file as the raw body. On the server, neopbx-server restore FILE takes it directly; a script sends it with curl --data-binary @FILE -H 'Content-Type: application/x-tar'."
+    },
+    {
+      "route": "GET /provisioning/{id}/{token}/{file}",
+      "reason": "What desk phones fetch, with their own URL, user agent and certificate; neopbx phones config shows the files."
+    },
+    {
+      "route": "GET /provisioning/mac/{file}",
+      "reason": "What desk phones fetch through DHCP option 66 and SIP PnP; neopbx phones provisioning shows the address."
     }
   ]
 }

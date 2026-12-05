@@ -226,17 +226,20 @@ func TestSyncInstallsAndReplacesVersions(t *testing.T) {
 	}
 }
 
-// Folders of an installed pack keep the set-group-ID bit of the folder
-// they go into, so every folder inside keeps the group Asterisk reads
-// through. Without it the music on hold folder was unreadable for
-// Asterisk in the Docker install.
-func TestInstallKeepsTheGroupOfTheFolder(t *testing.T) {
-	dir := t.TempDir()
+// The packs go into the media folder, which is setgid with Asterisk's
+// group: every folder of an installed pack keeps the bit, so its files get
+// Asterisk's group and Asterisk can read them (the music on hold of the
+// Docker install was refused without it).
+func TestAnInstalledPackKeepsTheGroupOfItsFolder(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "sounds")
+	if err := os.Mkdir(dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.Chmod(dir, 0o750|os.ModeSetgid); err != nil {
 		t.Fatal(err)
 	}
 	if st, err := os.Stat(dir); err != nil || st.Mode()&os.ModeSetgid == 0 {
-		t.Skip("this file system does not keep the set-group-ID bit")
+		t.Skipf("this file system keeps no setgid bit: %v", err)
 	}
 	p, _, err := Install(archive(t, "000000000001"), dir)
 	if err != nil {
@@ -250,8 +253,8 @@ func TestInstallKeepsTheGroupOfTheFolder(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if st.Mode()&os.ModeSetgid == 0 {
-			t.Errorf("%s lost the set-group-ID bit: %v", path, st.Mode())
+		if st.Mode()&os.ModeSetgid == 0 || st.Mode().Perm() != 0o750 {
+			t.Errorf("%s: %v, want setgid and 0750", path, st.Mode())
 		}
 		return nil
 	})

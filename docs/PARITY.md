@@ -112,19 +112,19 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| PHN-01 | Auto-provisioning | planned | 5 |  |  |
-| PHN-02 | Provisioning through vendor redirect services | planned | 5 |  |  |
-| PHN-03 | Plug and play discovery | planned | 5 |  |  |
-| PHN-04 | DHCP option 66 | planned | 5 |  |  |
-| PHN-05 | Manual configuration | planned | 5 |  |  |
+| PHN-01 | Auto-provisioning | planned | 5 | `go:TestGoldenFiles`<br>`go:TestAPhoneGetsItsFilesInTheVendorsOrder`<br>`go:TestASnomPhoneProvisionsRegistersAndResyncs` | Engine, API and goldens for Yealink and Snom (docs/provisioning.md); console page and user docs to come. |
+| PHN-02 | Provisioning through vendor redirect services | planned | 5 | `go:TestTheYealinkRPSClient`<br>`go:TestRedirectGivesTheServiceThePhonesOwnURL` | Yealink RPS client built; Snom SRAPS waits for its API reference and an account. |
+| PHN-03 | Plug and play discovery | planned | 5 | `go:TestPnPAnswersASubscribeWithTheURL` | SIP PnP answered by the server, list at GET /api/provisioning/discovered; not tried next to Asterisk on port 5060. |
+| PHN-04 | DHCP option 66 | planned | 5 | `go:TestTheMACPath` | The MAC path /provisioning/mac/ serves under the first-contact rules. |
+| PHN-05 | Manual configuration | planned | 5 |  | The manual member of GET /api/phones/{id}/provisioning. |
 | PHN-06 | Connection path | planned | 5 |  |  |
-| PHN-07 | Secure provisioning | planned | 5 |  |  |
+| PHN-07 | Secure provisioning | planned | 5 | `go:TestRefusalsLookAlike`<br>`go:TestDeviceCertificates`<br>`go:TestTheFirstContactRules` | Per-phone tokens, device certificates, first-contact rules, lockout; threat model in docs/provisioning.md. |
 | PHN-08 | Phones page | planned | 5 |  |  |
 | PHN-09 | Bulk phone actions | planned | 5 |  |  |
 | PHN-10 | Move phone | planned | 5 |  |  |
 | PHN-11 | Switch template | planned | 5 |  |  |
-| PHN-12 | View configuration | planned | 5 |  |  |
-| PHN-13 | Phone web console access | planned | 5 |  |  |
+| PHN-12 | View configuration | planned | 5 |  | GET /api/phones/{id}/config renders the files with passwords replaced. |
+| PHN-13 | Phone web console access | planned | 5 |  | A unique admin password per phone in GET /api/phones/{id}/provisioning. |
 | PHN-14 | Per-phone settings | planned | 5 |  |  |
 | PHN-15 | Firmware library | planned | 5 |  |  |
 | PHN-16 | Per-phone firmware exception | planned | 5 |  |  |
@@ -134,7 +134,7 @@ it names exist and pass.
 | PHN-20 | Directory refresh interval | planned | 5 |  |  |
 | PHN-21 | Queue ringtones | planned | 5 |  |  |
 | PHN-22 | DND key remap | planned | 5 |  |  |
-| PHN-23 | BLF keys | planned | 5 |  |  |
+| PHN-23 | BLF keys | planned | 5 | `go:TestAChangeOfModelChangesTheFiles` | Line, BLF, speed dial, DTMF, intercom, voicemail and park keys, expansion modules. |
 | PHN-24 | Default BLF transfer method | planned | 5 |  |  |
 | PHN-25 | Hot desking phones | planned | 5 |  |  |
 | PHN-26 | Hot desking admin | planned | 5 |  |  |
@@ -142,7 +142,7 @@ it names exist and pass.
 | PHN-28 | ATAs (FXS) | planned | 5 |  |  |
 | PHN-29 | Door phones, PA, conference phones | planned | 5 |  |  |
 | PHN-30 | Router phones | planned | 14 |  |  |
-| PHN-31 | Supported vendors | planned | 5 |  |  |
+| PHN-31 | Supported vendors | planned | 5 |  | Yealink and Snom built; Fanvil and Grandstream follow on the same engine. |
 | PHN-32 | Hotel phones | deferred by owner | none |  | The hotel and PMS module is left out for now. |
 | PHN-33 | Multicast paging config | planned | 5 |  |  |
 | PHN-34 | Headset integration | planned | 12 |  |  |
@@ -346,12 +346,12 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| CLI-01 | Web caller | planned | 2 | `go:TestWebCredentialsExpireAndAreRenewed` | Store side of the short-lived web device credentials is built; the web caller itself comes with its own part. |
+| CLI-01 | Web caller | planned | 2 | `e2e:the browser calls a phone and both hear each other`<br>`e2e:a phone calls the browser and both hear each other`<br>`go:TestTheSIPSocketFollowsTheSession`<br>`e2e:two tabs: only one registers and rings, the other takes over when it closes`<br>`go:TestWebCredentialsExpireAndAreRenewed` | The softphone core, the SIP socket and the browser call tests are built; the pages come next. |
 | CLI-02 | Install the web caller as an app | planned | 2 |  |  |
 | CLI-03 | Login | planned | 2 |  |  |
 | CLI-04 | Team view | planned | 2 |  |  |
 | CLI-05 | Dialer | planned | 2 |  |  |
-| CLI-06 | In-call actions | planned | 2 |  |  |
+| CLI-06 | In-call actions | planned | 2 | `e2e:the browser holds and resumes, and so does the phone`<br>`e2e:keys go both ways: RFC 4733 from the browser, tones from the phone`<br>`e2e:mute sends silence`<br>`web:a blind transfer refers the call and ends it as transferred` | Hold, switch, mute, keys and transfers are in the softphone core; the call controls page comes next. |
 | CLI-07 | Pop-out dialer | planned | 2 |  |  |
 | CLI-08 | BLF panel | planned | 2 |  |  |
 | CLI-09 | Call history | planned | 2 |  |  |
@@ -554,7 +554,7 @@ it names exist and pass.
 | SEC-13 | Session tokens | planned | 0 |  |  |
 | SEC-14 | OAuth clients | planned | 9 |  |  |
 | SEC-15 | Firewall checker | planned | 7 |  |  |
-| SEC-16 | Backup encryption | planned | 7 |  |  |
+| SEC-16 | Backup encryption | planned | 7 | `go:TestRestoreRefusesAWrongPassphraseADamagedFileAndANewerVersion` | A passphrase encrypts the whole backup with age (#237). |
 | SEC-17 | Automatic security hotfixes | planned | 7 |  |  |
 | SEC-18 | Remote support access | planned | 7 |  |  |
 
@@ -566,11 +566,11 @@ it names exist and pass.
 | SYS-02 | Troubleshooting tools | planned | 7 |  |  |
 | SYS-03 | Services control | planned | 7 |  |  |
 | SYS-04 | Telemetry | planned | 7 |  |  |
-| SYS-05 | Backup now | planned | 7 |  |  |
-| SYS-06 | Scheduled backup | planned | 7 |  |  |
-| SYS-07 | Backup targets | planned | 7 |  |  |
-| SYS-08 | Restore | planned | 7 |  |  |
-| SYS-09 | Backup by command line | planned | 7 |  |  |
+| SYS-05 | Backup now | planned | 7 | `go:TestABackupMadeInTheConsoleRestoresOnAnotherServer`<br>`e2e:makes a backup with a passphrase and says when it is ready` | Backup now in Settings › Backups, the API and the command line (#237); mail on failure; docs page on the website still to come. |
+| SYS-06 | Scheduled backup | planned | 7 | `go:TestTheScheduleRunsBackupsCopiesThemAndKeepsOnlyTheNewest`<br>`go:TestScheduleNextRun` | Hourly, daily or weekly with retention by count and age (#237). |
+| SYS-07 | Backup targets | planned | 7 | `go:TestFolderTarget`<br>`go:TestSFTPTarget`<br>`go:TestS3Target` | Folder, SFTP and S3-compatible targets (#237); FTP and SMB are #253. |
+| SYS-08 | Restore | planned | 7 | `go:TestARestoreBringsBackTheDatabaseKeysAndFiles`<br>`go:TestAnInterruptedRestoreLeavesTheInstallAsItWas` | Restore with a safety backup and a staged swap, across machines (#237); from a target is #251. |
+| SYS-09 | Backup by command line | planned | 7 | `go:TestTheLocalCommandsBackUpAndRestore` | neopbx-server backup and restore, neopbx-docker.sh backup and restore (#237). |
 | SYS-10 | Active-passive failover | planned | 7 |  |  |
 | SYS-11 | Remote storage and archive | planned | 7 |  |  |
 | SYS-12 | Recording storage | planned | 4 |  |  |
