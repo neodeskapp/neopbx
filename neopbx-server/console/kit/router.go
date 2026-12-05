@@ -1,0 +1,156 @@
+package kit
+
+import (
+	"fmt"
+	"net/http"
+	"sort"
+	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
+)
+
+// Middleware wraps a handler.
+type Middleware = func(http.Handler) http.Handler
+
+// Route is one entry of the route table.
+type Route struct {
+	// Method is GET, POST, PUT, PATCH or DELETE. A GET route also answers
+	// HEAD.
+	Method string
+	// Path is the pattern as written: /api/extensions/{id}.
+	Path string
+	// Permissions are what the route's permission guards ask for, in
+	// their order.
+	Permissions []string
+}
+
+// Router is the server's route table, on http.ServeMux: patterns match
+// as ServeMux matches them ({name} is one segment, {name...} the rest),
+// the most specific pattern wins, and letter case and a slash at the end
+// count. A path that has routes for other methods only is answered 405
+// with Allow.
+type Router struct {
+	mux *http.ServeMux
+	// paths answers whether any route has a path, whatever the method.
+	paths   *http.ServeMux
+	methods map[string][]string
+	routes  []Route
+}
+
+// NewRouter returns an empty route table.
+func NewRouter() *Router {
+	return &Router{mux: http.NewServeMux(), paths: http.NewServeMux(), methods: map[string][]string{}}
+}
+
+// Get adds a GET route (it answers HEAD too). The middleware runs in the
+// order given, before h: guards first, then limiters.
+func (rt *Router) Get(pattern string, h http.HandlerFunc, mw ...Middleware) {
+	rt.Handle(http.MethodGet, pattern, h, mw...)
+}
+
+// Post adds a POST route.
+func (rt *Router) Post(pattern string, h http.HandlerFunc, mw ...Middleware) {
+	rt.Handle(http.MethodPost, pattern, h, mw...)
+}
+
+// Put adds a PUT route.
+func (rt *Router) Put(pattern string, h http.HandlerFunc, mw ...Middleware) {
+	rt.Handle(http.MethodPut, pattern, h, mw...)
+}
+
+// Patch adds a PATCH route.
+func (rt *Router) Patch(pattern string, h http.HandlerFunc, mw ...Middleware) {
+	rt.Handle(http.MethodPatch, pattern, h, mw...)
+}
+
+// Delete adds a DELETE route.
+func (rt *Router) Delete(pattern string, h http.HandlerFunc, mw ...Middleware) {
+	rt.Handle(http.MethodDelete, pattern, h, mw...)
+}
+
+// Handle adds a route. It panics on a pattern ServeMux refuses, one that
+// is there already, or a method that is not one of the five.
+func (rt *Router) Handle(method, pattern string, h http.Handler, mw ...Middleware) {
+	switch method {
+	case http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
+	default:
+		panic(fmt.Sprintf("kit: route %s %s: the method must be GET, POST, PUT, PATCH or DELETE", method, pattern))
+	}
+	if !strings.HasPrefix(pattern, "/") {
+		panic(fmt.Sprintf("kit: route %q must start with /", pattern))
+	}
+	var needs []string
+	for i := len(mw) - 1; i >= 0; i-- {
+		h = mw[i](h)
+		if g, ok := h.(*permissionGuard); ok {
+			needs = append([]string{g.need}, needs...)
+		}
+	}
+	full := method + " " + pattern
+	rt.mux.Handle(full, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		metrics.SetRoute(r.Context(), pattern)
+		h.ServeHTTP(w, r)
+	}))
+	if _, ok := rt.methods[pattern]; !ok {
+		rt.paths.Handle(pattern, http.NotFoundHandler())
+	}
+	rt.methods[pattern] = append(rt.methods[pattern], method)
+	rt.routes = append(rt.routes, Route{Method: method, Path: pattern, Permissions: needs})
+}
+
+// Routes lists the routes, sorted by path and method.
+func (rt *Router) Routes() []Route {
+	out := append([]Route(nil), rt.routes...)
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Path != out[j].Path {
+			return out[i].Path < out[j].Path
+		}
+		return out[i].Method < out[j].Method
+	})
+	return out
+}
+
+// Find is the route that answers r, ok false for none.
+func (rt *Router) Find(r *http.Request) (Route, bool) {
+	_, pattern := rt.mux.Handler(r)
+	if pattern == "" {
+		return Route{}, false
+	}
+	method, path, _ := strings.Cut(pattern, " ")
+	for _, route := range rt.routes {
+		if route.Method == method && route.Path == path {
+			return route, true
+		}
+	}
+	return Route{}, false
+}
+
+// Serve answers r from the table and reports whether it did: with the
+// route that fits, or 405 when only other methods have the path. A path
+// the table does not have is left to the caller.
+func (rt *Router) Serve(w http.ResponseWriter, r *http.Request) bool {
+	if _, pattern := rt.mux.Handler(r); pattern != "" {
+		rt.mux.ServeHTTP(w, r)
+		return true
+	}
+	_, path := rt.paths.Handler(r)
+	methods, ok := rt.methods[path]
+	if path == "" || !ok {
+		return false
+	}
+	allow := append([]string(nil), methods...)
+	for _, m := range methods {
+		if m == http.MethodGet {
+			allow = append(allow, http.MethodHead)
+		}
+	}
+	sort.Strings(allow)
+	w.Header().Set("Allow", strings.Join(allow, ", "))
+	metrics.SetRoute(r.Context(), path)
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusNoContent)
+		return true
+	}
+	FailCode(w, r, http.StatusMethodNotAllowed, text(r, "api_errors.method_not_allowed", "This address does not take that method."), "method_not_allowed")
+	return true
+}
