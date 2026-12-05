@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/users/avatars",
+ "id": "HEAD /api/tokens",
  "request": {
   "method": "HEAD",
-  "path": "/api/users/avatars"
+  "path": "/api/tokens"
  },
  "answers": [
   {
