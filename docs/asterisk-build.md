@@ -177,7 +177,7 @@ visibility to public.
 
 ## The module list
 
-`docker/asterisk/modules.txt` is the list. It holds 119 modules, checked against what the 24.0.0
+`docker/asterisk/modules.txt` is the list. It holds 120 modules, checked against what the 24.0.0
 source tree contains. NeoPBX drives every call through ARI and Stasis from Go, so Asterisk needs
 SIP, media, ARI and a small dialplan, and nothing that NeoPBX builds itself.
 
@@ -200,6 +200,7 @@ SIP, media, ARI and a small dialplan, and nothing that NeoPBX builds itself.
 | `res_pjsip_messaging` | SIP MESSAGE, for chat to phones and apps that speak it. |
 | `res_pjsip_t38` | T.38 fax. |
 | `res_pjsip_sips_contact` | Correct contacts for SIP over TLS. |
+| `res_pjsip_rfc3329` | Security agreement headers (RFC 3329) on calls of endpoints with `security_negotiation = mediasec`, which Deutsche Telekom's SIP trunks ask for. |
 | `res_pjsip_logger` | `pjsip set logger` for troubleshooting. |
 
 ### Subscriptions: BLF, presence, message waiting
@@ -290,7 +291,7 @@ turns AMI off (`manager.conf`: `enabled = no`) because nothing needs it, and tur
 | `res_snmp`, `res_xmpp`, `res_calendar*`, `res_corosync`, `res_hep*`, `res_statsd`, `res_prometheus` | Not used. NeoPBX has its own metrics. |
 | `res_phoneprov`, `res_pjsip_phoneprov_provider`, `res_pjsip_config_wizard` | NeoPBX provisions phones and writes full PJSIP objects itself. |
 | `res_stir_shaken`, `res_pjsip_stir_shaken` | US caller authentication; needs libjwt. |
-| `res_pjsip_geolocation`, `res_pjsip_aoc`, `res_pjsip_rfc3329`, `res_pjsip_one_touch_record_info`, `res_pjsip_send_to_voicemail`, `res_pjsip_publish_asterisk`, `res_pjsip_history` | Not used by NeoPBX. |
+| `res_pjsip_geolocation`, `res_pjsip_aoc`, `res_pjsip_one_touch_record_info`, `res_pjsip_send_to_voicemail`, `res_pjsip_publish_asterisk`, `res_pjsip_history` | Not used by NeoPBX. |
 | `res_pjsip_endpoint_identifier_anonymous` | Would let unauthenticated calls in. |
 | `res_pjsip_maintenance` | Controlled only through AMI and the CLI. |
 | `res_agi`, `res_manager_*`, `res_mwi_external_ami`, `res_clioriginate` | AGI and AMI helpers; NeoPBX uses ARI. |

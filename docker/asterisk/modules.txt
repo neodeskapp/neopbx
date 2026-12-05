@@ -35,6 +35,7 @@ res_pjsip_dlg_options
 res_pjsip_messaging
 res_pjsip_t38
 res_pjsip_sips_contact
+res_pjsip_rfc3329
 res_pjsip_logger
 
 # SIP subscriptions: BLF, presence and message waiting
