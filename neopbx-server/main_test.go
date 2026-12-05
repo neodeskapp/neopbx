@@ -127,6 +127,34 @@ func TestEnvFileIsReadFirstAndGetsNewSettings(t *testing.T) {
 	}
 }
 
+// An env file that is named but cannot be read stops the start and every
+// command: the server must not run on defaults in place of what the file
+// sets.
+func TestAnEnvFileThatCannotBeReadStopsEveryCommand(t *testing.T) {
+	isolate(t)
+	missing := filepath.Join(t.TempDir(), "missing.env")
+	unreadable := filepath.Join(t.TempDir(), "unreadable.env")
+	if err := os.WriteFile(unreadable, []byte("NEOPBX_PORT=4455\n"), 0o000); err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]string{missing: "no such file"}
+	if os.Geteuid() != 0 {
+		cases[unreadable] = "permission denied"
+	}
+	for path, why := range cases {
+		t.Setenv("NEOPBX_ENV_FILE", path)
+		for _, args := range [][]string{nil, {"config", "check"}, {"migrate"}, {"version"}} {
+			var out, errOut bytes.Buffer
+			if code := run(args, &out, &errOut); code != exitFailed {
+				t.Errorf("%s, %v: exit code %d, want %d", path, args, code, exitFailed)
+			}
+			if !strings.Contains(errOut.String(), path) || !strings.Contains(errOut.String(), why) {
+				t.Errorf("%s, %v: stderr %q does not name the file and why", path, args, errOut.String())
+			}
+		}
+	}
+}
+
 func TestPortsClash(t *testing.T) {
 	err := checkPorts([]listener{{3376, "A"}, {0, "off"}, {0, "off too"}, {3376, "B"}})
 	if err == nil || !strings.Contains(err.Error(), "A and B") {

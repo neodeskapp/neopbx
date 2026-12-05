@@ -38,7 +38,8 @@ Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit 
 
 `serve.go` runs these steps in order; a failing step ends the start with exit status 1.
 
-1. The env file `NEOPBX_ENV_FILE` fills the environment (set variables keep their value).
+1. The env file `NEOPBX_ENV_FILE` fills the environment (set variables keep their value). A file
+   that is named but cannot be read ends the start, and every command, with status 1.
 2. Flags set their variables (a flag wins). The log starts as text.
 3. The env file gets the settings of this release it lacks, as commented-out lines.
 4. The configuration is read from the environment; every value that does not read is named.
