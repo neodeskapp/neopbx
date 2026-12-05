@@ -42,6 +42,19 @@ const (
 	// OutcomeTrunksFailed: every trunk the call could take failed or was
 	// full.
 	OutcomeTrunksFailed Outcome = "trunks_failed"
+	// OutcomeFeature: the caller dialled a feature code, such as a status
+	// change, and the feature ran.
+	OutcomeFeature Outcome = "feature"
+	// OutcomeNothingToPickUp: a pickup code found no call ringing where it
+	// looked.
+	OutcomeNothingToPickUp Outcome = "nothing_to_pick_up"
+	// OutcomePickupRefused: a pickup code named an extension whose calls
+	// the caller may not pick up.
+	OutcomePickupRefused Outcome = "pickup_refused"
+	// OutcomeFailsafe: the engine had no directory or routing data and
+	// handed the call to Asterisk's failsafe, which passes emergency
+	// numbers and refuses the rest.
+	OutcomeFailsafe Outcome = "failsafe"
 )
 
 // Direction says where a call comes from and goes to.
@@ -82,6 +95,9 @@ const (
 	// LegTransferUnsupported: the leg's phone transferred the call, which
 	// the engine does not do yet; the call ended there.
 	LegTransferUnsupported LegResult = "transfer_unsupported"
+	// LegFailsafe: the engine could not route the call and handed the
+	// channel to Asterisk's failsafe dialplan.
+	LegFailsafe LegResult = "failsafe"
 )
 
 // Party is one side of a call in the journal.
@@ -148,13 +164,19 @@ type LegRecord struct {
 // Segment is one stretch of a call: ringing an extension, talking to a device,
 // and later waiting in a queue or listening to a menu.
 type Segment struct {
-	Kind        string // ring, talk, dial (an outside number)
+	Kind        string // ring, talk, dial (an outside number), hours, ivr, queue, queue_offer
 	ExtensionID string
 	DeviceID    string
 	TrunkID     string
 	StartedAt   time.Time
 	EndedAt     time.Time
 	Result      string
+	// Target is what the segment was about, such as the IVR menu or the
+	// office hours a call went through; empty for ring and talk.
+	Target Ref
+	// Detail is what happened there in a word the kind defines, such as
+	// the keys a caller pressed in a menu.
+	Detail string
 }
 
 // Ended reports whether the call is over.
@@ -247,9 +269,12 @@ type segmentJSON struct {
 	ExtensionID string  `json:"extension_id,omitempty"`
 	DeviceID    string  `json:"device_id,omitempty"`
 	TrunkID     string  `json:"trunk_id,omitempty"`
+	TargetKind  string  `json:"target_kind,omitempty"`
+	TargetID    string  `json:"target_id,omitempty"`
 	StartedAt   string  `json:"started_at"`
 	EndedAt     *string `json:"ended_at"`
 	Result      string  `json:"result,omitempty"`
+	Detail      string  `json:"detail,omitempty"`
 }
 
 func optTime(t time.Time) *string {
@@ -307,7 +332,8 @@ func (r CallRecord) MarshalJSON() ([]byte, error) {
 	for _, s := range r.Segments {
 		j.Segments = append(j.Segments, segmentJSON{
 			Kind: s.Kind, ExtensionID: s.ExtensionID, DeviceID: s.DeviceID, TrunkID: s.TrunkID,
-			StartedAt: FormatTime(s.StartedAt), EndedAt: optTime(s.EndedAt), Result: s.Result,
+			TargetKind: string(s.Target.Kind), TargetID: s.Target.ID,
+			StartedAt: FormatTime(s.StartedAt), EndedAt: optTime(s.EndedAt), Result: s.Result, Detail: s.Detail,
 		})
 	}
 	return json.Marshal(j)

@@ -81,6 +81,9 @@ func SendsDTMF(m DTMFMode) PhoneOption { return func(c *Config) { c.DTMF = m } }
 // UsesTransport sets the phone's SIP transport.
 func UsesTransport(t Transport) PhoneOption { return func(c *Config) { c.Transport = t } }
 
+// UserAgent sets the phone's User-Agent header.
+func UserAgent(name string) PhoneOption { return func(c *Config) { c.UserAgent = name } }
+
 // Configure changes any part of the phone's configuration.
 func Configure(fn func(*Config)) PhoneOption { return PhoneOption(fn) }
 

@@ -73,11 +73,12 @@ type inboundFields struct {
 	Position      *int                 `json:"position"`
 	Name          *string              `json:"name"`
 	CallerPattern *string              `json:"caller_pattern"`
-	ScheduleID    *string              `json:"schedule_id"`
 	Destination   *calling.Destination `json:"destination"`
+	calling.HoursPatch
 }
 
 func (f inboundFields) apply(x *calling.InboundRule) error {
+	f.HoursPatch.Apply(&x.OfficeHours)
 	if f.DIDID != nil {
 		id, ok := routeutil.ParseID(*f.DIDID)
 		if !ok {
@@ -93,9 +94,6 @@ func (f inboundFields) apply(x *calling.InboundRule) error {
 	}
 	if f.CallerPattern != nil {
 		x.CallerPattern = *f.CallerPattern
-	}
-	if f.ScheduleID != nil {
-		x.ScheduleID = *f.ScheduleID
 	}
 	if f.Destination != nil {
 		x.Destination = *f.Destination
@@ -412,6 +410,9 @@ type dryRunTrunk struct {
 	CallerID     string `json:"caller_id"`
 	CallerIDE164 string `json:"caller_id_e164"`
 	Skipped      string `json:"skipped"`
+	// CarriesCallerID is false for a trunk that sends its own number
+	// whatever the call asks for (from_user without send_pai).
+	CarriesCallerID bool `json:"carries_caller_id"`
 }
 
 type dryRunDestination struct {
@@ -430,6 +431,9 @@ type dryRunAnswer struct {
 	RuleID      string             `json:"rule_id"`
 	Destination *dryRunDestination `json:"destination"`
 	Trunks      []dryRunTrunk      `json:"trunks"`
+	// CallerIDWarning is true for an emergency call whose first trunk
+	// cannot carry the emergency caller ID (decision P42).
+	CallerIDWarning bool `json:"caller_id_warning"`
 }
 
 // decide answers what a number dialled by an extension would do, with
@@ -453,8 +457,13 @@ func (h *handlers) decide(w http.ResponseWriter, r *http.Request, emergencyOnly 
 		problem(w, r, calling.ErrExtensionNotFound)
 		return
 	}
-	dir := h.s.Directory()
 	ctx := r.Context()
+	// A reading that includes every change made before this request.
+	dir, err := h.s.Directory().Fresh(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "directory", err)
+		return
+	}
 	u, err := dir.Extension(ctx, idText(x.ID))
 	if err != nil {
 		// A disabled extension calls nobody; the dry run shows what its
@@ -491,7 +500,13 @@ func (h *handlers) decide(w http.ResponseWriter, r *http.Request, emergencyOnly 
 	}
 	for _, c := range d.Trunks {
 		out.Trunks = append(out.Trunks, dryRunTrunk{TrunkID: c.TrunkID, TrunkName: routing.Trunks[c.TrunkID].Name, Number: c.Number,
-			CallerID: c.CallerID, CallerIDE164: c.CallerIDE164, Skipped: c.Skipped})
+			CallerID: c.CallerID, CallerIDE164: c.CallerIDE164, Skipped: c.Skipped, CarriesCallerID: !routing.Trunks[c.TrunkID].HidesCallerID})
+	}
+	for _, t := range out.Trunks {
+		if t.Skipped == "" {
+			out.CallerIDWarning = out.Emergency && !t.CarriesCallerID
+			break
+		}
 	}
 	kit.OK(w, r, out)
 }

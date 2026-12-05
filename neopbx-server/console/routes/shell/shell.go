@@ -266,7 +266,7 @@ func (h *handlers) bootstrap(w http.ResponseWriter, r *http.Request) {
 	st := h.brand.State()
 	out := bootstrap{
 		User: user, Permissions: p.Grants.Permissions(), IsOwner: p.Grants.Owner,
-		Nav:  access.Nav(p.Grants, func(key string) string { return kit.T(r, key, nil) }),
+		Nav:  h.builtPages(access.Nav(p.Grants, func(key string) string { return kit.T(r, key, nil) })),
 		Lang: langInfo{Code: lang, Dir: dir(lang), StringsURL: h.stringsURL(lang), Available: available},
 		Branding: brandingInfo{
 			AppName: st.Settings.ShownAppName(), AppDescription: st.Settings.AppDescription, ThemeMode: st.Settings.ShownThemeMode(),
@@ -498,4 +498,30 @@ func (h *handlers) avatars(w http.ResponseWriter, r *http.Request) {
 
 func (h *handlers) avatar(w http.ResponseWriter, r *http.Request) {
 	routeutil.Fail(w, r, http.StatusNotFound, "api_errors.avatar_not_found", "avatar_not_found")
+}
+
+// builtPages leaves out navigation entries whose page the web app's build
+// does not have, and sections that then hold nothing. Links to other sites
+// stay. Without a list of the build's pages the navigation stays whole.
+func (h *handlers) builtPages(nav []access.NavSection) []access.NavSection {
+	if h.d.HasPage == nil {
+		return nav
+	}
+	out := make([]access.NavSection, 0, len(nav))
+	for _, s := range nav {
+		pages := make([]access.NavPage, 0, len(s.Pages))
+		for _, p := range s.Pages {
+			if !p.External {
+				if has, known := h.d.HasPage(p.Href); known && !has {
+					continue
+				}
+			}
+			pages = append(pages, p)
+		}
+		if len(pages) > 0 {
+			s.Pages = pages
+			out = append(out, s)
+		}
+	}
+	return out
 }

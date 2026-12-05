@@ -43,9 +43,9 @@ func TestHoldAndResumeReachTheLiveEvents(t *testing.T) {
 	must(t, out.HearsOnly(ctx, b1.Tone()))
 
 	must(t, in.Hold(ctx))
-	waitLive(t, pbx, "c1", engine.LiveCallHeld, func(s engine.CallSnapshot) bool { return s.OnHold })
+	waitLive(t, pbx, "c1", engine.LiveCallHeld, func(s engine.CallSnapshot) bool { return s.Held })
 	must(t, in.Resume(ctx))
-	waitLive(t, pbx, "c1", engine.LiveCallResumed, func(s engine.CallSnapshot) bool { return !s.OnHold })
+	waitLive(t, pbx, "c1", engine.LiveCallResumed, func(s engine.CallSnapshot) bool { return !s.Held })
 	must(t, out.HearsOnly(ctx, b1.Tone()))
 	must(t, in.HearsOnly(ctx, a1.Tone()))
 

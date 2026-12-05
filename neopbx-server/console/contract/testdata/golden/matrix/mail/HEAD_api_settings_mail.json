@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/mail/HEAD_api_settings_mail.json
  "id": "HEAD /api/settings/mail",
  "request": {
   "method": "HEAD",
   "path": "/api/settings/mail"
+========
+ "id": "HEAD /api/departments",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/departments"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/departments/HEAD_api_departments.json
  },
  "answers": [
   {
@@ -32,10 +39,7 @@
   },
   {
    "roles": [
-    "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -60,6 +64,9 @@
   },
   {
    "roles": [
+    "receptionist",
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],

@@ -69,6 +69,9 @@ type Port interface {
 	// Continue sends the channel out of the application into the
 	// dialplan.
 	Continue(ctx context.Context, id ChannelID, to DialplanTarget) error
+	// TransferProgress tells a phone how a transfer it asked for goes
+	// (after ChannelTransfer). Asterisk sends it on in a NOTIFY.
+	TransferProgress(ctx context.Context, id ChannelID, state TransferState) error
 	// StartMOH plays music on hold to a channel; StopMOH stops it.
 	StartMOH(ctx context.Context, id ChannelID, class string) error
 	StopMOH(ctx context.Context, id ChannelID) error

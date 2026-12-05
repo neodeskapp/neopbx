@@ -74,6 +74,10 @@ type Device struct {
 	// EmergencyCallerID is the number the failsafe sends with this
 	// device's emergency calls; empty means Setup.EmergencyCallerID.
 	EmergencyCallerID string
+	// Password is the device's SIP password; empty makes one. A test that
+	// writes the configuration from a store (Setup.Configure) sets the
+	// store's.
+	Password string
 	// WebRTC makes the device a web caller: the ws transport with
 	// webrtc on and Opus first. No phone of the farm registers there; a
 	// browser does (the browser call tests in calls/browsercalls).
@@ -85,6 +89,16 @@ type Device struct {
 	// its endpoint and its phone speak only TLS and RTP/SAVP. Asterisk
 	// then gets a TLS listener on 5061 with a certificate for the test.
 	SRTP bool
+	// SubscribeDepartments, with Setup.Presence, are the departments whose
+	// hints the device may subscribe to (its subscribe scope). Empty
+	// means the extension's own department.
+	SubscribeDepartments []string
+	// Mailbox gives the device the message lamp of its extension's
+	// mailbox (<extension>@neopbx).
+	Mailbox bool
+	// UserAgent is the User-Agent the device's phone sends; empty means
+	// the farm's.
+	UserAgent string
 }
 
 // tlsPaths are where the test's certificate goes in the container.
@@ -115,6 +129,15 @@ type Setup struct {
 	// PhoneTimeout is how long the contexts from Context last; zero means
 	// 15 seconds.
 	PhoneTimeout time.Duration
+	// Presence writes the hints as the server's presence part does: one
+	// per extension in a context of its department
+	// (Extension.DepartmentID), with the custom state
+	// Stasis:ext-<extension> and CustomPresence, also for extensions
+	// without devices; and every device subscribes in its own scope
+	// (Device.SubscribeDepartments).
+	Presence bool
+	// Pickup sets the engine's pickup codes.
+	Pickup engine.Pickup
 	// Resolve answers numbers before the directory does, for destinations
 	// a test brings along with its Route.
 	Resolve func(number string) (engine.Destination, bool)
@@ -127,6 +150,32 @@ type Setup struct {
 	// once the carrier simulator runs. Nil means internal calls only.
 	// SimRouting is the routing of the simulator's two trunks.
 	Routing func(p *PBX) *engine.Routing
+	// Extend adds destination kinds to the engine's registry and may wrap
+	// its directory, each time an engine starts: ring groups, paging and
+	// intercom register their resolvers this way. Nil keeps the defaults.
+	Extend func(p *PBX, dests *engine.Destinations, dir engine.Directory) engine.Directory
+	// Destinations makes the engine's registry of destination kinds, and
+	// DialCodes its dial codes; both are called once, after Routing. Nil
+	// means the engine's defaults.
+	Destinations func(p *PBX) *engine.Destinations
+	DialCodes    func(p *PBX) *engine.DialCodes
+	// Features are the engine's settings for hold and transfer; nil means
+	// engine.DefaultFeatures.
+	Features *engine.Features
+	// Configure changes the configuration after the harness built it and
+	// before Asterisk starts, once the carrier simulator runs: a test
+	// that takes the configuration from the store's calling.Part puts it
+	// in here. The trunks it leaves must still point at the simulator.
+	Configure func(p *PBX, cfg *astconf.Config) error
+
+	// Engine may change the engine's configuration before each start:
+	// destination kinds of later features, a directory that knows their
+	// numbers.
+	Engine func(p *PBX, cfg *engine.Config)
+	// RunInEngine, when set, may change the engine's configuration before
+	// each start of the engine and gets the engine once it runs: a feature
+	// that runs inside the engine (queues) wires itself in here.
+	RunInEngine func(cfg *engine.Config) func(*engine.Engine)
 }
 
 // resolver is the directory of a test with Setup.Resolve in front.
@@ -182,8 +231,12 @@ type PBX struct {
 	run    *engineRun
 	ariURL string
 	// routing is what Setup.Routing gave.
-	routing *engine.Routing
-	port    *tracingPort
+	routing   *engine.Routing
+	dests     *engine.Destinations
+	dialCodes *engine.DialCodes
+	// emergencyCallerID is the server's emergency caller ID.
+	emergencyCallerID string
+	port              *tracingPort
 	// tls is the test's certificate, when a device uses SRTP.
 	tls *testCert
 }
@@ -304,6 +357,12 @@ func Start(t *testing.T, s Setup) *PBX {
 	if s.Routing != nil {
 		p.routing = s.Routing(p)
 	}
+	if s.Destinations != nil {
+		p.dests = s.Destinations(p)
+	}
+	if s.DialCodes != nil {
+		p.dialCodes = s.DialCodes(p)
+	}
 	if !s.NoEngine {
 		p.StartEngine()
 	}
@@ -373,7 +432,12 @@ func (p *PBX) waitOnline(ctx context.Context, deviceID string) error {
 // accepts it and no phone check takes it for a phone.
 var MusicOnHoldTones = []float64{523, 659, 784}
 
-func (p *PBX) devicePassword(id string) string { return "test-only-device-" + id }
+func (p *PBX) devicePassword(id string) string {
+	if d, ok := p.devices[id]; ok && d.Password != "" {
+		return d.Password
+	}
+	return "test-only-device-" + id
+}
 
 // WaitOnline waits until Asterisk reports the device's endpoint online:
 // it has a registration.
@@ -414,7 +478,7 @@ func (p *PBX) deviceConfig(u Extension, d Device) astconf.Device {
 	dev := astconf.Device{
 		ID: d.ID, Extension: u.Number, DisplayName: u.Name,
 		Password: p.devicePassword(d.ID), Transport: astconf.TransportUDP,
-		Codecs: []string{"ulaw", "alaw"}, EmergencyCallerID: d.EmergencyCallerID,
+		Codecs: []string{"ulaw", "alaw"}, EmergencyRoute: p.deviceRoute(d),
 	}
 	if d.SRTP {
 		dev.Transport, dev.SRTP = astconf.TransportTLS, true
@@ -439,7 +503,7 @@ var astCodec = map[phonefarm.Codec]string{phonefarm.PCMU: "ulaw", phonefarm.PCMA
 
 // phone makes the farm phone of a device.
 func (p *PBX) phone(u Extension, d Device) *phonefarm.Phone {
-	opts := []phonefarm.PhoneOption{phonefarm.Password(p.devicePassword(d.ID)), phonefarm.DisplayName(u.Name)}
+	opts := []phonefarm.PhoneOption{phonefarm.Password(p.devicePassword(d.ID)), phonefarm.DisplayName(u.Name), phonefarm.UserAgent(d.UserAgent)}
 	if len(d.Codecs) > 0 {
 		opts = append(opts, phonefarm.Codecs(d.Codecs...))
 	}
@@ -477,6 +541,9 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 			OutboundCalls: u.OutboundCalls})
 		var hint astconf.Hint
 		hint.Extension = u.Number
+		if s.Presence {
+			hint.Department, hint.CustomState, hint.Presence = u.DepartmentID, true, true
+		}
 		for _, d := range u.Devices {
 			if seen[d.ID] {
 				return cfg, fmt.Errorf("calls: device %s is there twice", d.ID)
@@ -484,7 +551,19 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 			seen[d.ID] = true
 			p.devices[d.ID] = d
 			p.Directory.AddDevice(engine.Device{ID: d.ID, ExtensionID: u.ID, Name: u.Name, EmergencyCallerID: d.EmergencyCallerID})
-			cfg.Devices = append(cfg.Devices, p.deviceConfig(u, d))
+			ad := p.deviceConfig(u, d)
+			if d.Mailbox {
+				ad.Mailbox = u.Number + "@" + astconf.MailboxContext
+			}
+			if s.Presence {
+				deps := d.SubscribeDepartments
+				if len(deps) == 0 {
+					deps = []string{u.DepartmentID}
+				}
+				ad.SubscribeScope = "s" + d.ID
+				cfg.SubscribeScopes = append(cfg.SubscribeScopes, astconf.SubscribeScope{ID: ad.SubscribeScope, Departments: deps})
+			}
+			cfg.Devices = append(cfg.Devices, ad)
 			hint.DeviceIDs = append(hint.DeviceIDs, d.ID)
 			if d.SRTP {
 				cfg.System.TLS.Enabled = true
@@ -493,7 +572,7 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 				cfg.System.TLSCAFile = tlsCertPath
 			}
 		}
-		if len(hint.DeviceIDs) > 0 {
+		if len(hint.DeviceIDs) > 0 || hint.CustomState {
 			cfg.Hints = append(cfg.Hints, hint)
 		}
 	}
@@ -520,12 +599,27 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 	if ecid == "" {
 		ecid = DefaultEmergencyCallerID
 	}
-	cfg.Emergency = astconf.Emergency{Countries: []string{"DE"}, TrunkID: TrunkAddress, CallerID: ecid}
+	p.emergencyCallerID = ecid
+	cfg.Emergency = astconf.Emergency{Countries: []string{"DE"}, Route: []astconf.EmergencyHop{{TrunkID: TrunkAddress, CallerID: ecid}}}
 	cfg.InboundFallback = astconf.InboundFallback{DeviceIDs: s.Fallback, RingSeconds: 30}
+	if s.Configure != nil {
+		if err := s.Configure(p, &cfg); err != nil {
+			return cfg, err
+		}
+	}
 	if err := CheckTrunkHosts(cfg, []string{host}); err != nil {
 		return cfg, err
 	}
 	return cfg, nil
+}
+
+// deviceRoute is a device's own emergency route: the address-based trunk
+// with the device's caller ID, when it has one.
+func (p *PBX) deviceRoute(d Device) []astconf.EmergencyHop {
+	if d.EmergencyCallerID == "" || p.Carrier == nil {
+		return nil
+	}
+	return []astconf.EmergencyHop{{TrunkID: TrunkAddress, CallerID: d.EmergencyCallerID}}
 }
 
 // CheckTrunkHosts makes sure every trunk and every extra address a trunk
@@ -554,6 +648,19 @@ func CheckTrunkHosts(cfg astconf.Config, allowed []string) error {
 		return fmt.Errorf("calls: the fallback number %s has no trunk", n)
 	}
 	return nil
+}
+
+// ARI returns the ARI client of the running engine, for tests that set
+// device states, presence and mailboxes as the server does. It fails the
+// test while the engine is stopped.
+func (p *PBX) ARI() *ari.Client {
+	p.t.Helper()
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.run == nil {
+		p.t.Fatal("calls: the engine is stopped")
+	}
+	return p.run.client
 }
 
 // StartEngine starts the call engine and its ARI connection and waits until
@@ -588,17 +695,40 @@ func (p *PBX) StartEngine() {
 	if p.routing != nil {
 		routing = engine.StaticRouting{R: p.routing}
 	}
-	eng, err := engine.New(engine.Config{
-		Routing:     routing,
-		Asterisk:    port,
-		Directory:   directory,
-		Route:       p.setup.Route,
-		Journal:     p.Journal,
-		Sink:        p.live,
-		Logger:      logger,
-		RingTimeout: p.setup.RingTimeout,
-		NewID:       func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
-	})
+	var features engine.FeatureSource
+	if p.setup.Features != nil {
+		features = engine.StaticFeatures{F: *p.setup.Features}
+	}
+	dests := p.dests
+	if dests == nil {
+		dests = engine.NewDestinations(p.setup.RingTimeout)
+	}
+	if p.setup.Extend != nil {
+		directory = p.setup.Extend(p, dests, directory)
+	}
+	cfg := engine.Config{
+		Features:     features,
+		Routing:      routing,
+		Asterisk:     port,
+		Directory:    directory,
+		Route:        p.setup.Route,
+		Journal:      p.Journal,
+		Sink:         p.live,
+		Logger:       logger,
+		RingTimeout:  p.setup.RingTimeout,
+		Pickup:       p.setup.Pickup,
+		Destinations: dests,
+		DialCodes:    p.dialCodes,
+		NewID:        func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
+	}
+	if p.setup.Engine != nil {
+		p.setup.Engine(p, &cfg)
+	}
+	var started func(*engine.Engine)
+	if p.setup.RunInEngine != nil {
+		started = p.setup.RunInEngine(&cfg)
+	}
+	eng, err := engine.New(cfg)
 	if err != nil {
 		p.mu.Unlock()
 		p.t.Fatal(err)
@@ -621,6 +751,9 @@ func (p *PBX) StartEngine() {
 	}()
 	go func() { wg.Wait(); close(r.done) }()
 	p.run = r
+	if started != nil {
+		started(eng)
+	}
 	p.t.Cleanup(func() {
 		if twice := port.Twice(); len(twice) > 0 {
 			p.t.Errorf("calls: the engine got these events twice:\n%s", strings.Join(twice, "\n"))
@@ -1045,7 +1178,7 @@ func SimRouting(p *PBX, dids map[string]string) *engine.Routing {
 		},
 		DIDs:      map[string]engine.DID{},
 		Outbound:  []engine.OutboundRule{{ID: "r1", TrunkIDs: []string{TrunkAddress, TrunkRegistration}}},
-		Emergency: engine.EmergencyRoute{TrunkID: TrunkAddress, CallerID: p.Config.Emergency.CallerID},
+		Emergency: engine.EmergencyRoute{TrunkID: TrunkAddress, CallerID: p.emergencyCallerID},
 	}
 	for number, user := range dids {
 		trunkID := TrunkAddress

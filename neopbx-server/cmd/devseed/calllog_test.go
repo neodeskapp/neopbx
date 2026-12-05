@@ -26,8 +26,14 @@ func TestTheSampleWeekHasEveryKindOfCallWithItsLegs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if total != 4+5*len(callLogPlan) {
-			t.Errorf("%d calls in the journal", total)
+		logCalls := 0
+		for _, c := range calls {
+			if len(c.ID) >= 3 && c.ID[:3] == "log" {
+				logCalls++
+			}
+		}
+		if logCalls != 5*len(callLogPlan) || total < logCalls+4 {
+			t.Errorf("%d calls of the sample week, %d in the journal", logCalls, total)
 		}
 		outcomes := map[string]int{}
 		for _, c := range calls {

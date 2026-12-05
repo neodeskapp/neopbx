@@ -1,0 +1,282 @@
+package engine
+
+import (
+	"context"
+	"slices"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+)
+
+// pickupOffice has alice (201), bob (202) and dave (204) in department
+// d1, carol (203) in d1 who picks up, and erik (301) in d2.
+type pickupOffice struct {
+	*harness
+	a1, b1, c1, d1, e1 *fake.Phone
+}
+
+func newPickupOffice(t *testing.T, change ...func(*Config)) *pickupOffice {
+	h := newHarness(t, append([]func(*Config){func(c *Config) { c.Pickup.Code = "*20*" }}, change...)...)
+	o := &pickupOffice{harness: h}
+	add := func(id, ext, name, dept string) Extension {
+		u := Extension{ID: id, Number: ext, Name: name, DepartmentID: dept}
+		h.dir.AddExtension(u)
+		return u
+	}
+	o.a1 = h.device(add("alice", "201", "Alice", "d1"), "a1", fake.Behaviour{})
+	o.b1 = h.device(add("bob", "202", "Bob", "d1"), "b1", fake.Behaviour{})
+	o.c1 = h.device(add("carol", "203", "Carol", "d1"), "c1", fake.Behaviour{})
+	o.d1 = h.device(add("dave", "204", "Dave", "d1"), "d1", fake.Behaviour{})
+	o.e1 = h.device(add("erik", "301", "Erik", "d2"), "e1", fake.Behaviour{})
+	return o
+}
+
+func TestDirectedPickupTakesTheCallThatRingsAtTheExtension(t *testing.T) {
+	o := newPickupOffice(t)
+	o.a1.Dial("202")
+	o.advance(2 * time.Second)
+	if !o.b1.Ringing() {
+		t.Fatal("bob does not ring")
+	}
+	o.c1.Dial("*20*202")
+	o.settle()
+
+	if o.b1.Calls() != 0 {
+		t.Fatal("bob's phone still rings after the pickup")
+	}
+	if !o.a1.TalksTo(o.c1) || !o.c1.TalksTo(o.a1) {
+		t.Fatal("the caller and the picking phone do not talk both ways")
+	}
+	live := o.liveCalls()
+	if len(live) != 1 || live[0].ID != "c1" || live[0].State != CallTalking || live[0].AnsweredBy == nil || live[0].AnsweredBy.DeviceID != "c1" {
+		t.Fatalf("live calls %+v", live)
+	}
+	rec := o.call("c1")
+	if rec.AnsweredBy == nil || rec.AnsweredBy.ExtensionID != "carol" || rec.AnsweredBy.Extension != "203" {
+		t.Errorf("answered by %+v", rec.AnsweredBy)
+	}
+	if l := o.legResult(rec, "b1"); l.Result != LegAnsweredElsewhere || l.Cause != asterisk.CauseAnsweredElsewhere {
+		t.Errorf("bob's leg %+v", l)
+	}
+	var picked *LegRecord
+	for i, l := range rec.Legs {
+		if l.Role == RolePickup {
+			picked = &rec.Legs[i]
+		}
+	}
+	if picked == nil || picked.DeviceID != "c1" || picked.ExtensionID != "carol" || picked.AnsweredAt.IsZero() {
+		t.Fatalf("no pickup leg for carol's phone: %+v", rec.Legs)
+	}
+	if len(rec.Segments) < 2 || rec.Segments[0].Kind != "ring" || rec.Segments[0].Result != "picked_up" || rec.Segments[1].Kind != "talk" || rec.Segments[1].ExtensionID != "carol" {
+		t.Errorf("segments %+v", rec.Segments)
+	}
+	if _, ok := o.journal.Get("c2"); ok {
+		t.Error("the pickup has a journal record of its own")
+	}
+
+	o.c1.HangUp()
+	o.settle()
+	if o.a1.Calls() != 0 {
+		t.Fatal("the caller still has the call after the picking phone hung up")
+	}
+	if rec := o.call("c1"); rec.Outcome != OutcomeAnswered || rec.EndedBy != EndedByCallee {
+		t.Errorf("outcome %s ended by %s", rec.Outcome, rec.EndedBy)
+	}
+	o.assertClean()
+}
+
+func TestGroupPickupTakesTheCallThatRangLongest(t *testing.T) {
+	o := newPickupOffice(t)
+	o.e1.Dial("204") // erik calls dave first
+	o.advance(time.Second)
+	o.a1.Dial("202") // then alice calls bob
+	o.advance(time.Second)
+	o.c1.Dial("*20*")
+	o.settle()
+
+	if !o.e1.TalksTo(o.c1) {
+		t.Fatal("the group pickup did not take the call that rang longest")
+	}
+	if o.d1.Calls() != 0 || !o.b1.Ringing() {
+		t.Fatalf("dave has %d calls, bob rings %v", o.d1.Calls(), o.b1.Ringing())
+	}
+	o.c1.HangUp()
+	o.a1.HangUp()
+	o.settle()
+	o.assertClean()
+}
+
+func TestGroupPickupSkipsExtensionsThePickerMayNotPickUp(t *testing.T) {
+	o := newPickupOffice(t)
+	o.a1.Dial("202")
+	o.advance(time.Second)
+	o.e1.Dial("*20*") // erik is in another department
+	o.settle()
+
+	if !o.b1.Ringing() || o.a1.TalksTo(o.e1) {
+		t.Fatal("a phone of another department picked up the call")
+	}
+	if rec := o.call("c2"); rec.Outcome != OutcomeNothingToPickUp || rec.From.ExtensionID != "erik" {
+		t.Errorf("the pickup's record %+v", rec)
+	}
+	o.a1.HangUp()
+	o.settle()
+	o.assertClean()
+}
+
+func TestDirectedPickupAcrossDepartmentsIsRefused(t *testing.T) {
+	o := newPickupOffice(t)
+	o.a1.Dial("202")
+	o.advance(time.Second)
+	o.e1.Dial("*20*202")
+	o.settle()
+
+	if !o.b1.Ringing() {
+		t.Fatal("bob stopped ringing after a refused pickup")
+	}
+	if o.e1.Calls() != 0 {
+		t.Error("the refused pickup was not hung up")
+	}
+	rec := o.call("c2")
+	if rec.Outcome != OutcomePickupRefused || rec.To.ExtensionID != "bob" || rec.Cause != asterisk.CauseRejected {
+		t.Errorf("the pickup's record %+v", rec)
+	}
+	o.a1.HangUp()
+	o.settle()
+	o.assertClean()
+}
+
+func TestPickupRulesComeFromTheConfig(t *testing.T) {
+	var asked [][2]string
+	o := newPickupOffice(t, func(c *Config) {
+		c.Pickup.Allowed = func(_ context.Context, picker, target Extension) bool {
+			asked = append(asked, [2]string{picker.ID, target.ID})
+			return picker.ID == "erik"
+		}
+	})
+	o.a1.Dial("202")
+	o.advance(time.Second)
+	o.e1.Dial("*20*202")
+	o.settle()
+	if !o.a1.TalksTo(o.e1) {
+		t.Fatal("the rule allowed erik, but he did not get the call")
+	}
+	if !slices.Contains(asked, [2]string{"erik", "bob"}) {
+		t.Errorf("the rule was asked %v", asked)
+	}
+	o.a1.HangUp()
+	o.settle()
+	o.assertClean()
+}
+
+func TestPickupWithNothingRingingEndsAtOnce(t *testing.T) {
+	o := newPickupOffice(t)
+	o.c1.Dial("*20*202")
+	o.settle()
+	if o.c1.Calls() != 0 {
+		t.Fatal("the pickup was not hung up")
+	}
+	if rec := o.call("c1"); rec.Outcome != OutcomeNothingToPickUp || rec.Cause != asterisk.CauseUnallocated {
+		t.Errorf("record %+v", rec)
+	}
+	o.assertClean()
+}
+
+func TestWithoutAPickupCodeTheNumberIsDialled(t *testing.T) {
+	o := newPickupOffice(t, func(c *Config) { c.Pickup.Code = "" })
+	o.a1.Dial("202")
+	o.advance(time.Second)
+	o.c1.Dial("*20*202")
+	o.settle()
+	if !o.b1.Ringing() {
+		t.Fatal("bob stopped ringing")
+	}
+	if rec := o.call("c2"); rec.Outcome != OutcomeUnknownNumber {
+		t.Errorf("outcome %s", rec.Outcome)
+	}
+	o.a1.HangUp()
+	o.settle()
+	o.assertClean()
+}
+
+func TestHoldShowsInTheLiveCall(t *testing.T) {
+	o := newPickupOffice(t)
+	o.b1.SetBehaviour(fake.Behaviour{AnswerAfter: time.Second})
+	o.a1.Dial("202")
+	o.advance(2 * time.Second)
+	o.b1.Hold()
+	o.settle()
+	live := o.liveCalls()
+	if len(live) != 1 || !live[0].Held || live[0].HeldBy == nil || live[0].HeldBy.DeviceID != "b1" {
+		t.Fatalf("live calls %+v", live)
+	}
+	o.b1.Resume()
+	o.settle()
+	if live := o.liveCalls(); live[0].Held || live[0].HeldBy != nil {
+		t.Fatalf("still held: %+v", live)
+	}
+	types := o.sink.Types("c1")
+	if !slices.Contains(types, LiveCallHeld) || !slices.Contains(types, LiveCallResumed) {
+		t.Errorf("live events %v", types)
+	}
+	o.a1.HangUp()
+	o.settle()
+	o.assertClean()
+}
+
+// With a dial code table the pickup code is the table's: an admin's own
+// code picks up, the default one is just a number then, and a table
+// without the pickup row turns pickup off.
+func TestThePickupCodeComesFromTheDialCodeTable(t *testing.T) {
+	codes := &changingCodes{codes: []FeatureCode{{Code: "*7*", Feature: FeaturePickup}}}
+	o := newPickupOffice(t, func(c *Config) { c.DialCodes = NewDialCodes(codes) })
+	o.a1.Dial("202")
+	o.advance(2 * time.Second)
+	o.c1.Dial("*20*202")
+	o.settle()
+	if !o.b1.Ringing() || o.a1.TalksTo(o.c1) {
+		t.Fatal("the default code picked up although the table names another")
+	}
+	o.c1.HangUp()
+	o.settle()
+	o.c1.Dial("*7*202")
+	o.settle()
+	if o.b1.Calls() != 0 || !o.a1.TalksTo(o.c1) {
+		t.Fatal("the table's code did not pick up")
+	}
+	o.a1.HangUp()
+	o.settle()
+
+	codes.set(nil)
+	o.a1.Dial("202")
+	o.advance(2 * time.Second)
+	o.c1.Dial("*7*202")
+	o.settle()
+	if !o.b1.Ringing() || o.a1.TalksTo(o.c1) {
+		t.Fatal("a table without the pickup row still picks up")
+	}
+	o.c1.HangUp()
+	o.a1.HangUp()
+	o.settle()
+}
+
+// changingCodes is a dial code table a test changes while the engine runs.
+type changingCodes struct {
+	mu    sync.Mutex
+	codes []FeatureCode
+}
+
+func (c *changingCodes) FeatureCodes(context.Context) ([]FeatureCode, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.codes, nil
+}
+
+func (c *changingCodes) set(codes []FeatureCode) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.codes = codes
+}

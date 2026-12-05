@@ -1,0 +1,56 @@
+{
+  "id": "de-be",
+  "country": "DE",
+  "region": "BE",
+  "name": {
+    "en": "Germany, Berlin",
+    "de": "Deutschland, Berlin"
+  },
+  "include": [
+    "de"
+  ],
+  "sources": [
+    "Gesetz über die Sonn- und Feiertage (Feiertagsgesetz) Berlin, § 1, with International Women's Day since 2019 and the one-off Liberation Day of 2020 and 2025",
+    "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+  ],
+  "holidays": [
+    {
+      "key": "womens_day",
+      "name": {
+        "en": "International Women's Day",
+        "de": "Internationaler Frauentag"
+      },
+      "rule": {
+        "month": 3,
+        "day": 8,
+        "from": 2019
+      }
+    },
+    {
+      "key": "liberation_day_2020",
+      "name": {
+        "en": "Liberation Day",
+        "de": "Tag der Befreiung"
+      },
+      "rule": {
+        "month": 5,
+        "day": 8,
+        "from": 2020,
+        "until": 2020
+      }
+    },
+    {
+      "key": "liberation_day_2025",
+      "name": {
+        "en": "Liberation Day",
+        "de": "Tag der Befreiung"
+      },
+      "rule": {
+        "month": 5,
+        "day": 8,
+        "from": 2025,
+        "until": 2025
+      }
+    }
+  ]
+}

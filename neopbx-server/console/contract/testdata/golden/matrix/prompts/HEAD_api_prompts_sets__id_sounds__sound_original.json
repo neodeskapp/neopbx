@@ -1,0 +1,85 @@
+{
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/calllog/calls-bad-department.json
+ "id": "calllog/calls-bad-department",
+ "request": {
+  "method": "GET",
+  "path": "/api/calls?department_id=sales"
+========
+ "id": "HEAD /api/prompts/sets/{id}/sounds/{sound}/original",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/prompts/sets/999999999/sounds/999999999/original"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts_sets__id_sounds__sound_original.json
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/calllog/calls-bad-department.json
+   "status": 400,
+========
+   "status": 404,
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts_sets__id_sounds__sound_original.json
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "filter_invalid",
+     "error": "A filter does not read. Times are RFC 3339.",
+     "success": false
+    }
+   }
+  }
+ ]
+}

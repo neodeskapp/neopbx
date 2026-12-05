@@ -22,6 +22,10 @@ type RingExtension struct {
 	// leaveResult is what the legs that still ring get when the
 	// application leaves without a winner.
 	leaveResult LegResult
+	// tones is set when the caller was answered before the ringing (an
+	// IVR menu answered it): Asterisk then plays the ringing tone into the
+	// call, which must stop when the application leaves.
+	tones bool
 }
 
 // NewRingExtension returns the application that rings u's devices for timeout.
@@ -31,6 +35,18 @@ func NewRingExtension(u Extension, timeout time.Duration) *RingExtension {
 
 // Name returns "ring_extension".
 func (r *RingExtension) Name() string { return "ring_extension" }
+
+// TimedRing is an application that rings for a time its caller may set
+// before it enters: a blind transfer's target rings for
+// Features.TransferRingTimeout, whichever application rings the
+// extension (the engine's RingExtension or one a destination kind
+// registers, such as the statuses' and forwarding's).
+type TimedRing interface {
+	SetRingTimeout(d time.Duration)
+}
+
+// SetRingTimeout implements TimedRing.
+func (r *RingExtension) SetRingTimeout(d time.Duration) { r.Timeout = d }
 
 // Enter dials every device of the extension that Asterisk knows.
 func (r *RingExtension) Enter(c *Call) {
@@ -60,10 +76,16 @@ func (r *RingExtension) Enter(c *Call) {
 		c.GiveUp(OutcomeUnavailable, asterisk.CauseSubscriberAbsent)
 		return
 	}
-	caller := c.Caller().Channel
-	c.Do("ring caller", func(ctx context.Context, p asterisk.Port) error {
-		return p.Ring(ctx, caller)
-	})
+	if !c.bridgeMOH {
+		// A party that waits for a transfer target hears music instead.
+		caller := c.Caller().Channel
+		// A caller an IVR menu answered hears the ringing tone inside
+		// the call; it must stop when the application leaves.
+		r.tones = c.Caller().State == LegUp
+		c.Do("ring caller", func(ctx context.Context, p asterisk.Port) error {
+			return p.Ring(ctx, caller)
+		})
+	}
 	c.SetRinging(r.Extension.ID)
 	c.After("ring", r.Timeout)
 }
@@ -175,11 +197,17 @@ func (r *RingExtension) Timer(c *Call, name string) {
 
 // Leave stops the devices that still ring.
 func (r *RingExtension) Leave(c *Call) {
+	if r.tones && !c.Caller().Gone {
+		caller := c.Caller().Channel
+		c.Do("stop ringing caller", func(ctx context.Context, p asterisk.Port) error {
+			return p.StopRing(ctx, caller)
+		})
+	}
 	for _, l := range r.legs {
 		if l == r.winner || l.Gone {
 			continue
 		}
-		if r.winner != nil {
+		if r.winner != nil || c.pickedUp {
 			c.Hangup(l, asterisk.CauseAnsweredElsewhere, LegAnsweredElsewhere)
 		} else {
 			c.Hangup(l, asterisk.CauseNormal, r.leaveResult)

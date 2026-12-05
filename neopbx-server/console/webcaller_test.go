@@ -221,3 +221,73 @@ func TestTheSIPSocketKeepsTheConsolesSignInRules(t *testing.T) {
 		}
 	})
 }
+
+// Without a device store of its own the server gives the web caller core
+// calling's: the person's extension gets a web device with credentials
+// that expire, the same password comes back while it is fresh, and the
+// socket takes that device and refuses another account's (#214).
+func TestTheWebCallerUsesTheStoresDevices(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		ast := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			c, err := websocket.Accept(w, r, &websocket.AcceptOptions{Subprotocols: []string{"sip"}})
+			if err != nil {
+				return
+			}
+			for {
+				typ, data, err := c.Read(context.Background())
+				if err != nil {
+					return
+				}
+				_ = c.Write(context.Background(), typ, append([]byte("ok "), data...))
+			}
+		}))
+		t.Cleanup(ast.Close)
+		s := newServerWith(t, db, nil, func(o *Options) {
+			o.WebCaller = sipws.Options{Upstream: "ws" + strings.TrimPrefix(ast.URL, "http") + "/ws", CheckEvery: 20 * time.Millisecond}
+		})
+		web := httptest.NewServer(s.srv)
+		t.Cleanup(web.Close)
+		owner := s.setup()
+		if a := owner.do("POST", "/api/webcaller/credentials", nil); a.status != 409 || a.code() != "no_extension" {
+			t.Fatalf("without an extension: %d %s", a.status, a.raw)
+		}
+		owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Olivia", "account_id": strconv.FormatInt(accountID(t, owner), 10)}).
+			want(t, 201, "extension")
+		a := owner.do("POST", "/api/webcaller/credentials", nil).want(t, 200, "credentials").data()
+		dev, _ := a["device_id"].(string)
+		pw, _ := a["password"].(string)
+		if dev == "" || a["username"] != "dev-"+dev || len(pw) != 40 || a["extension"] != "201" || a["display_name"] != "Olivia" {
+			t.Fatalf("credentials %v", a)
+		}
+		exp, err := time.Parse(time.RFC3339, a["expires_at"].(string))
+		if err != nil || exp.Sub(time.Now()) < 11*time.Hour || exp.Sub(time.Now()) > 13*time.Hour {
+			t.Fatalf("expires_at %v %v", a["expires_at"], err)
+		}
+		if again := owner.do("POST", "/api/webcaller/credentials", nil).want(t, 200, "again").data(); again["password"] != pw || again["device_id"] != dev {
+			t.Fatalf("a second request made new credentials: %v", again)
+		}
+		d := owner.do("GET", "/api/devices/"+dev, nil).want(t, 200, "device").data()
+		if d["kind"] != "web" || d["name"] != "Web caller" || d["credential_expires_at"] == nil {
+			t.Fatalf("the web device %v", d)
+		}
+
+		conn, status := sipSocket(t, web.URL, owner, dev)
+		if status != 101 {
+			t.Fatalf("the socket for the store's device: %d", status)
+		}
+		msg := "OPTIONS sip:pbx.example SIP/2.0\r\nFrom: <sip:dev-" + dev + "@pbx.example>;tag=a\r\nTo: <sip:pbx.example>\r\n\r\n"
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := conn.Write(ctx, websocket.MessageText, []byte(msg)); err != nil {
+			t.Fatal(err)
+		}
+		if _, got, err := conn.Read(ctx); err != nil || string(got) != "ok "+msg {
+			t.Fatalf("got %q %v", got, err)
+		}
+		s.addUser(owner, "mia", defaultDepartment(t, owner), "user")
+		mia := s.login("mia", "mia-password", "192.0.2.62")
+		if _, status := sipSocket(t, web.URL, mia, dev); status != 404 {
+			t.Fatalf("another account's device: %d", status)
+		}
+	})
+}

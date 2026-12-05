@@ -132,11 +132,7 @@ func (h *handlers) liveCalls(w http.ResponseWriter, r *http.Request) {
 	}
 	names := h.trunkNames(r)
 	for _, c := range calls {
-		var answered string
-		if c.AnsweredBy != nil {
-			answered = c.AnsweredBy.ExtensionID
-		}
-		if !h.mayRead(r, c.DepartmentID, c.From.ExtensionID, c.To.ExtensionID, answered) {
+		if !h.mayRead(r, c.DepartmentID, callExtensions(c)...) {
 			continue
 		}
 		lc := live.CallOf(c, names)
@@ -262,12 +258,13 @@ func (h *handlers) hangUp(w http.ResponseWriter, r *http.Request) {
 		notFound()
 		return
 	}
-	var answered string
-	if call.AnsweredBy != nil {
-		answered = call.AnsweredBy.ExtensionID
-	}
 	own, isOwn := h.ownExtension(r)
-	mine := isOwn && (call.From.ExtensionID == idText(own.ID) || call.To.ExtensionID == idText(own.ID) || answered == idText(own.ID))
+	mine := false
+	if isOwn {
+		for _, e := range ownedBy(*call) {
+			mine = mine || e == idText(own.ID)
+		}
+	}
 	dept, _ := routeutil.ParseID(call.DepartmentID)
 	if !mine {
 		if !h.mayRead(r, call.DepartmentID) {

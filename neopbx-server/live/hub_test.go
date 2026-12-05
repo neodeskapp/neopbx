@@ -155,7 +155,7 @@ func TestPresenceFollowsTheCallsAndTheRegistrations(t *testing.T) {
 		t.Errorf("answered by %+v", got)
 	}
 	held := answered
-	held.OnHold = true
+	held.Held = true
 	ht.hub.Publish(engine.LiveEvent{Type: engine.LiveCallHeld, Call: &held})
 	for _, m := range ht.messages() {
 		if m.Extension != nil {
@@ -166,7 +166,7 @@ func TestPresenceFollowsTheCallsAndTheRegistrations(t *testing.T) {
 		t.Errorf("while held %v", presence)
 	}
 	ended := held
-	ended.State, ended.OnHold, ended.EndedBy, ended.Outcome = engine.CallEnded, false, engine.EndedByCaller, engine.OutcomeAnswered
+	ended.State, ended.Held, ended.EndedBy, ended.Outcome = engine.CallEnded, false, engine.EndedByCaller, engine.OutcomeAnswered
 	ended.EndedAt = time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
 	ht.hub.Publish(engine.LiveEvent{Type: engine.LiveCallEnded, Call: &ended})
 	ms = ht.messages()

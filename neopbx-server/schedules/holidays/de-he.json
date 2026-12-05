@@ -1,0 +1,28 @@
+{
+  "id": "de-he",
+  "country": "DE",
+  "region": "HE",
+  "name": {
+    "en": "Germany, Hessen",
+    "de": "Deutschland, Hessen"
+  },
+  "include": [
+    "de"
+  ],
+  "sources": [
+    "Hessisches Feiertagsgesetz (HFeiertagsG), § 1",
+    "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+  ],
+  "holidays": [
+    {
+      "key": "corpus_christi",
+      "name": {
+        "en": "Corpus Christi",
+        "de": "Fronleichnam"
+      },
+      "rule": {
+        "easter": 60
+      }
+    }
+  ]
+}

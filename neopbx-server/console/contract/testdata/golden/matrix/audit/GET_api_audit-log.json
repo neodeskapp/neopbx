@@ -149,6 +149,23 @@
         "via": "session"
        },
        {
+        "action": "webcaller.credentials_issued",
+        "actor_id": "<id>",
+        "actor_name": "e2e_manager",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "expires_at": "<time>"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "device",
+        "via": "session"
+       },
+       {
         "action": "profile.updated",
         "actor_id": "<id>",
         "actor_name": "e2e_manager",
@@ -234,6 +251,23 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "session",
+        "via": "session"
+       },
+       {
+        "action": "webcaller.credentials_issued",
+        "actor_id": "<id>",
+        "actor_name": "e2e_group_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "expires_at": "<time>"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "device",
         "via": "session"
        },
        {
@@ -325,6 +359,23 @@
         "via": "session"
        },
        {
+        "action": "webcaller.credentials_issued",
+        "actor_id": "<id>",
+        "actor_name": "e2e_receptionist",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "expires_at": "<time>"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "device",
+        "via": "session"
+       },
+       {
         "action": "profile.updated",
         "actor_id": "<id>",
         "actor_name": "e2e_receptionist",
@@ -410,6 +461,23 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "session",
+        "via": "session"
+       },
+       {
+        "action": "webcaller.credentials_issued",
+        "actor_id": "<id>",
+        "actor_name": "e2e_user",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "expires_at": "<time>"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "device",
         "via": "session"
        },
        {
@@ -575,13 +643,118 @@
         "via": "local"
        },
        {
+<<<<<<< HEAD
         "action": "devseed.call_log_seeded",
+=======
+        "action": "devseed.queues_seeded",
+>>>>>>> origin/main
         "actor_id": null,
         "actor_name": "devseed",
         "at": "<time>",
         "department_id": null,
         "details": {
+<<<<<<< HEAD
          "calls": 45
+=======
+         "queues": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "queue",
+        "via": "local"
+       },
+       {
+        "action": "devseed.ivr_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "ivr_menu",
+        "via": "local"
+       },
+       {
+        "action": "devseed.office_hours_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "schedule",
+        "via": "local"
+       },
+       {
+        "action": "devseed.ring_groups_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "paging_groups": 1,
+         "ring_groups": 2
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "ring_group",
+        "via": "local"
+       },
+       {
+        "action": "devseed.statuses_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "<id>",
+        "target_type": "extension",
+        "via": "local"
+       },
+       {
+        "action": "devseed.presence_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "entries": 15
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "device",
+        "via": "local"
+       },
+       {
+        "action": "devseed.transfers_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "calls": 5
+>>>>>>> origin/main
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -796,7 +969,11 @@
       ],
       "limit": 50,
       "offset": 0,
+<<<<<<< HEAD
       "total": 38
+=======
+      "total": 44
+>>>>>>> origin/main
      },
      "success": true
     }
@@ -850,6 +1027,41 @@
         "via": "session"
        },
        {
+        "action": "webcaller.credentials_issued",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "expires_at": "<time>"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "device",
+        "via": "session"
+       },
+       {
+        "action": "settings.status_names_updated",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "custom_1": "",
+         "custom_2": ""
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "settings",
+        "via": "session"
+       },
+       {
         "action": "settings.mail_test_sent",
         "actor_id": "<id>",
         "actor_name": "e2e_system_admin",
@@ -883,6 +1095,24 @@
         "via": "session"
        },
        {
+        "action": "intercom.settings_updated",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "dial_prefix": "*9",
+         "scope": "department"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "settings",
+        "via": "session"
+       },
+       {
         "action": "emergency.updated",
         "actor_id": "<id>",
         "actor_name": "e2e_system_admin",
@@ -910,6 +1140,25 @@
          "area_code": "[redacted]",
          "country": "DE",
          "journal_retention_days": 365
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "settings",
+        "via": "session"
+       },
+       {
+        "action": "calling.call_handling_updated",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "music_on_hold_class": "default",
+         "transfer_ring_back": true,
+         "transfer_ring_seconds": 25
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -993,6 +1242,23 @@
         "via": "session"
        },
        {
+        "action": "webcaller.credentials_issued",
+        "actor_id": "<id>",
+        "actor_name": "e2e_manager",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "expires_at": "<time>"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "device",
+        "via": "session"
+       },
+       {
         "action": "profile.updated",
         "actor_id": "<id>",
         "actor_name": "e2e_manager",
@@ -1078,6 +1344,23 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "session",
+        "via": "session"
+       },
+       {
+        "action": "webcaller.credentials_issued",
+        "actor_id": "<id>",
+        "actor_name": "e2e_group_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "expires_at": "<time>"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "device",
         "via": "session"
        },
        {
@@ -1169,6 +1452,23 @@
         "via": "session"
        },
        {
+        "action": "webcaller.credentials_issued",
+        "actor_id": "<id>",
+        "actor_name": "e2e_receptionist",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "expires_at": "<time>"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "device",
+        "via": "session"
+       },
+       {
         "action": "profile.updated",
         "actor_id": "<id>",
         "actor_name": "e2e_receptionist",
@@ -1254,6 +1554,23 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "session",
+        "via": "session"
+       },
+       {
+        "action": "webcaller.credentials_issued",
+        "actor_id": "<id>",
+        "actor_name": "e2e_user",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "expires_at": "<time>"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "device",
         "via": "session"
        },
        {
@@ -1419,13 +1736,118 @@
         "via": "local"
        },
        {
+<<<<<<< HEAD
         "action": "devseed.call_log_seeded",
+=======
+        "action": "devseed.queues_seeded",
+>>>>>>> origin/main
         "actor_id": null,
         "actor_name": "devseed",
         "at": "<time>",
         "department_id": null,
         "details": {
+<<<<<<< HEAD
          "calls": 45
+=======
+         "queues": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "queue",
+        "via": "local"
+       },
+       {
+        "action": "devseed.ivr_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "ivr_menu",
+        "via": "local"
+       },
+       {
+        "action": "devseed.office_hours_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "schedule",
+        "via": "local"
+       },
+       {
+        "action": "devseed.ring_groups_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "paging_groups": 1,
+         "ring_groups": 2
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "ring_group",
+        "via": "local"
+       },
+       {
+        "action": "devseed.statuses_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "<id>",
+        "target_type": "extension",
+        "via": "local"
+       },
+       {
+        "action": "devseed.presence_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "entries": 15
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "device",
+        "via": "local"
+       },
+       {
+        "action": "devseed.transfers_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "calls": 5
+>>>>>>> origin/main
         },
         "id": "<id>",
         "impersonator_id": null,
@@ -1553,94 +1975,15 @@
         "target_id": "<id>",
         "target_type": "theme",
         "via": "local"
-       },
-       {
-        "action": "devseed.password_links_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {},
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "account",
-        "via": "local"
-       },
-       {
-        "action": "devseed.colleagues_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "accounts": 7
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "account",
-        "via": "local"
-       },
-       {
-        "action": "devseed.second_factor_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "method": "totp"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "account",
-        "via": "local"
-       },
-       {
-        "action": "devseed.accounts_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "accounts": 7
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "account",
-        "via": "local"
-       },
-       {
-        "action": "devseed.departments_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "departments": 4
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "department",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
+<<<<<<< HEAD
       "total": 46
+=======
+      "total": 55
+>>>>>>> origin/main
      },
      "success": true
     }

@@ -107,6 +107,11 @@ type Call struct {
 	EndedAt      *httpx.Time `json:"ended_at"`
 	Outcome      string      `json:"outcome"`
 	EndedBy      string      `json:"ended_by"`
+	// Parties are who talk now (two, or three in a conference of three);
+	// a transfer changes them. OnHold is set while a party holds the
+	// call, HeldBy names it.
+	Parties []Party `json:"parties"`
+	HeldBy  *Party  `json:"held_by"`
 }
 
 // Extensions are the extensions taking part in the call.
@@ -197,7 +202,7 @@ type LinkState struct {
 func CallOf(s engine.CallSnapshot, trunkName func(id string) string) Call {
 	c := Call{
 		ID: s.ID, State: string(s.State), Direction: string(s.Direction), DepartmentID: s.DepartmentID,
-		TrunkID: s.TrunkID, Emergency: s.Emergency, OnHold: s.OnHold, From: partyOf(s.From), To: partyOf(s.To),
+		TrunkID: s.TrunkID, Emergency: s.Emergency, OnHold: s.Held, From: partyOf(s.From), To: partyOf(s.To),
 		Ringing: s.Ringing, StartedAt: httpx.TimeOf(s.StartedAt), AnsweredAt: timeOrNil(s), EndedAt: endOrNil(s),
 		Outcome: string(s.Outcome), EndedBy: string(s.EndedBy),
 	}
@@ -210,6 +215,14 @@ func CallOf(s engine.CallSnapshot, trunkName func(id string) string) Call {
 	if s.AnsweredBy != nil {
 		p := partyOf(*s.AnsweredBy)
 		c.AnsweredBy = &p
+	}
+	c.Parties = []Party{}
+	for _, p := range s.Parties {
+		c.Parties = append(c.Parties, partyOf(p))
+	}
+	if s.HeldBy != nil {
+		p := partyOf(*s.HeldBy)
+		c.HeldBy = &p
 	}
 	if c.TrunkID != "" && trunkName != nil {
 		c.TrunkName = trunkName(c.TrunkID)

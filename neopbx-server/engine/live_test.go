@@ -30,11 +30,11 @@ func TestHoldAndResumeArePublishedWithTheCall(t *testing.T) {
 	}
 	s.settle()
 	held := lastSnapshot(t, s.sink, LiveCallHeld)
-	if !held.OnHold || held.State != CallTalking {
+	if !held.Held || held.State != CallTalking {
 		t.Errorf("held snapshot %+v", held)
 	}
 	calls, err := s.eng.Calls(t.Context())
-	if err != nil || len(calls) != 1 || !calls[0].OnHold {
+	if err != nil || len(calls) != 1 || !calls[0].Held {
 		t.Fatalf("live calls while held: %+v %v", calls, err)
 	}
 	// A second hold of the same leg says nothing new.
@@ -44,7 +44,7 @@ func TestHoldAndResumeArePublishedWithTheCall(t *testing.T) {
 		t.Fatal("nothing to resume")
 	}
 	s.settle()
-	if resumed := lastSnapshot(t, s.sink, LiveCallResumed); resumed.OnHold {
+	if resumed := lastSnapshot(t, s.sink, LiveCallResumed); resumed.Held {
 		t.Errorf("resumed snapshot still on hold: %+v", resumed)
 	}
 	s.a1.HangUp()
@@ -54,19 +54,22 @@ func TestHoldAndResumeArePublishedWithTheCall(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("live events %v, want %v", got, want)
 	}
-	if ended := lastSnapshot(t, s.sink, LiveCallEnded); ended.EndedBy != EndedByCaller || ended.OnHold {
+	if ended := lastSnapshot(t, s.sink, LiveCallEnded); ended.EndedBy != EndedByCaller || ended.Held {
 		t.Errorf("ended snapshot %+v", ended)
 	}
 	s.assertClean()
 }
 
-func TestATransferIsPublishedBeforeTheCallEnds(t *testing.T) {
+// A phone's blind transfer is carried out by the engine: the live state
+// says the parties changed and the target rings, and the call goes on.
+func TestATransferIsPublishedAndTheCallGoesOn(t *testing.T) {
 	h := newHarness(t)
 	alice := h.user("alice", "201", "Alice Example")
 	bob := h.user("bob", "202", "Bob Example")
-	h.user("carol", "203", "Carol Example")
+	carol := h.user("carol", "203", "Carol Example")
 	a1 := h.device(alice, "a1", fake.Behaviour{})
 	b1 := h.device(bob, "b1", fake.Behaviour{AnswerAfter: time.Second})
+	c1 := h.device(carol, "c1", fake.Behaviour{})
 	a1.Dial("202")
 	h.advance(2 * time.Second)
 	if !b1.Transfer("203") {
@@ -74,10 +77,15 @@ func TestATransferIsPublishedBeforeTheCallEnds(t *testing.T) {
 	}
 	h.settle()
 	got := slices.Compact(h.sink.Types("c1"))
-	want := []LiveEventType{LiveCallStarted, LiveCallRinging, LiveCallAnswered, LiveCallTransferred, LiveCallEnded}
+	want := []LiveEventType{LiveCallStarted, LiveCallRinging, LiveCallAnswered, LiveCallChanged, LiveCallRinging}
 	if !slices.Equal(got, want) {
 		t.Errorf("live events %v, want %v", got, want)
 	}
+	if !c1.Ringing() {
+		t.Fatal("the transfer target does not ring")
+	}
+	a1.HangUp()
+	h.settle()
 	h.advance(5 * time.Second)
 	h.assertClean()
 }

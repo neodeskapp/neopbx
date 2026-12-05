@@ -106,6 +106,14 @@ type Config struct {
 	// Next picks what follows when an application gives up. The default
 	// ends the call.
 	Next Next
+	// DialCodes runs dial codes (*30 and the like) a device dials. Nil
+	// means no number is a feature code.
+	DialCodes *DialCodes
+	// Pickup sets the pickup codes; the zero value turns them off.
+	Pickup Pickup
+	// Features gives the settings for hold and transfer. Nil means
+	// DefaultFeatures.
+	Features FeatureSource
 }
 
 // Engine is the call engine. Make one with New and start it with Run.
@@ -136,6 +144,8 @@ type Engine struct {
 
 	dests         *Destinations
 	trunkFailures map[string]trunkFailure
+	// endWatchers run when any call ends (OnCallEnd).
+	endWatchers []func(*Call)
 }
 
 // mediaRef ties a playback or recording to its call and target leg.
@@ -414,6 +424,9 @@ func (e *Engine) handle(ev asterisk.Event) {
 		e.reconcile(!e.replaced)
 		e.replaced = false
 		return
+	case asterisk.ChannelTransfer:
+		e.phoneTransfer(ev)
+		return
 	case asterisk.StasisStart:
 		if leg, ok := e.legs[ev.Channel.ID]; ok {
 			e.dispatch(leg, ev)
@@ -429,7 +442,7 @@ func (e *Engine) handle(ev asterisk.Event) {
 		return
 	case asterisk.BridgeDestroyed:
 		if c, ok := e.bridges[ev.Bridge.ID]; ok {
-			c.bridgeGone()
+			c.bridgeGone(ev.Bridge.ID)
 		}
 		return
 	case asterisk.PlaybackStarted:
@@ -459,7 +472,11 @@ func (e *Engine) handle(ev asterisk.Event) {
 // application.
 func (e *Engine) dispatch(leg *Leg, ev asterisk.Event) {
 	c := leg.call
+	wasHeld := leg.held
 	leg.apply(ev, e.now())
+	if leg.held != wasHeld && !c.ended {
+		c.phoneHold(leg)
+	}
 	if c.ended {
 		// Late events of an ended call only complete its record.
 		if c.dirty {
@@ -468,7 +485,6 @@ func (e *Engine) dispatch(leg *Leg, ev asterisk.Event) {
 		e.maybeRemove(c)
 		return
 	}
-	c.holdEvent(leg, ev)
 	if c.app != nil {
 		c.app.Event(c, leg, ev)
 	}
@@ -526,7 +542,7 @@ const leftGrace = 2 * time.Second
 // come, the engine waits leftGrace for it, to keep the cause it carries,
 // and then forgets the call.
 func (e *Engine) maybeRemove(c *Call) {
-	if !c.ended || c.bridgeAlive {
+	if !c.ended || c.bridgeAlive || c.holdBridgeAlive {
 		return
 	}
 	waiting := false
@@ -569,10 +585,18 @@ func (e *Engine) forgetCall(c *Call) {
 		}
 	}
 	for _, l := range c.legs {
-		delete(e.legs, l.Channel)
+		// A leg that moved to another call (pickup) stays known there.
+		if e.legs[l.Channel] == l && l.call == c {
+			delete(e.legs, l.Channel)
+		}
 	}
 	if c.bridge != "" {
 		delete(e.bridges, c.bridge)
+	}
+	for id, oc := range e.bridges {
+		if oc == c {
+			delete(e.bridges, id)
+		}
 	}
 	for key, ref := range e.media {
 		if ref.call == c {

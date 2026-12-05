@@ -75,11 +75,13 @@ Rules that keep these tests fast and stable:
 | Follow a call | `WaitRinging`, `WaitAnswered` (a `*StatusError` with the final code when the call fails), `WaitFailed` (returns the code), `WaitEnded`, `State`, `Status`, `EndedByRemote` |
 | End a call | `Hangup(ctx)`: CANCEL while it rings, BYE once answered |
 | Caller ID and headers | `Remote()` (user, display name, URI), `Header(name)`, `Headers(name)` of the INVITE (incoming) or the newest response (outgoing) |
+| Connected line | `Identity()` and `WaitIdentity(ctx, user)`: the P-Asserted-Identity of the far side's newest re-INVITE, which Asterisk sends after a transfer; `Remote()` until one came |
 | Hold | `Hold` (sendonly), `HoldInactive`, `Resume`; with an ended context they fail and send nothing; `RemoteHold()` and `WaitRemoteHold(ctx, held)` for the far side's hold |
 | Transfer | `Transfer(ctx, target)` (blind, REFER), `AttendedTransfer(ctx, consult)` (REFER with Replaces), `WaitTransferResult` (the final code from NOTIFY) |
 | Being transferred | a phone follows a REFER by itself, as a desk phone does; `WaitReferredCall` returns the new call, `Replaces()` names the call an incoming INVITE replaced |
 | DTMF | `SendDTMF` (RFC 4733 by default), `SendDTMFInband`, `WaitDTMF(ctx, keys)`, `DTMF()`; received keys come from RFC 4733 events, in-band tones and SIP INFO |
-| Subscriptions | `SubscribeMWI`, `SubscribeDialog`, `SubscribePresence`, `Subscribe(ctx, event, target, accept)`, then `Wait` and `Notifications`; `MessagesWaiting`, `DialogState` and `PresenceBasic` read the bodies; NOTIFY without a subscription lands in `Phone.Notifications` |
+| Subscriptions | `SubscribeMWI`, `SubscribeDialog`, `SubscribePresence`, `Subscribe(ctx, event, target, accept)`, then `Wait`, `WaitDialog`, `WaitPresence`, `Latest` and `Notifications`; `Refresh` renews a subscription inside its dialog; `MessagesWaiting`, `Dialog` (state, direction, hold, the other side), `Presence` (basic, note, the person's presence) read the bodies; NOTIFY without a subscription lands in `Phone.Notifications` |
+| User agent | `UserAgent(name)`: the User-Agent of every request; Asterisk adds the person's presence to PIDF for Digium and Sangoma phones |
 | RTP | `Stats()`: packets sent, received and lost, the senders' addresses (`LastSource`) and the number of SSRCs |
 | Break audio on purpose | `Mute(true)` sends silence, `PauseRTP(true)` sends nothing, `SetTone` and `PlayTones` change what the phone plays |
 
@@ -98,6 +100,7 @@ the Goertzel algorithm measures how much of a block's energy lies at a given fre
 | `Hears(ctx, hz)` | the tone holds at least a quarter of the energy of every block in the stable window (200 ms by default). Other tones may be mixed in, as in a conference. |
 | `HearsOnly(ctx, hz)` | the tone holds at least 80 % and no other table tone more than 5 % of every block in the window. It fails at once when another table tone is present in the whole window: the audio is mixed or crossed. |
 | `HearsSilence(ctx)` | no block above -47 dBFS arrived for a whole window that starts when the check starts. Missing packets count as silence. |
+| `StopsHearing(ctx, hz)` | a whole window that starts when the check starts has none of the tone: a party that left a call of three is no longer heard. |
 | `HearsOtherAudio(ctx)` | in a doubled window, at least half of the blocks are audible and the table tones together hold less than half of their energy: music on hold, a prompt, a ring-back tone. |
 
 Audio counts only if it arrived in the last window and the newest block is at most 100 ms old,
@@ -174,8 +177,8 @@ the self-tests five times in a row with the race detector.
 - SRTP with DTLS ([#5](https://github.com/neodeskapp/neopbx/issues/5)), with ICE, as WebRTC needs it. The option `Media` names it; a
   phone configured with it fails to start.
 - Opus ([#7](https://github.com/neodeskapp/neopbx/issues/7)). The `Codec` name exists; a phone configured with it fails to start.
-- Refreshing a registration or subscription before it expires ([#8](https://github.com/neodeskapp/neopbx/issues/8)). Tests run shorter than the
-  300 and 600 seconds the phones ask for.
+- Refreshing a registration before it expires ([#8](https://github.com/neodeskapp/neopbx/issues/8)). Tests run shorter than the
+  300 seconds the phones ask for. Subscriptions refresh by hand (`Subscription.Refresh`).
 - Digest challenges on requests inside a call (re-INVITE, REFER, BYE) ([#8](https://github.com/neodeskapp/neopbx/issues/8)). Asterisk does not
   challenge them by default.
 

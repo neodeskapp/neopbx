@@ -91,7 +91,18 @@ IT, Support and Accounting, and "Telekom sales line" for Sales, each with ten DI
 23125 000 and 100. Some DIDs point at extensions, anonymous callers on the main number go to
 Support, Sales has an outbound rule and an emergency caller ID of its own, one range is blocked,
 the refused ranges of Germany are in, and the journal has four calls, plus 45 calls of every kind
-on the five days before the seed, each with its legs and segments (step `call-log`).
+on the five days before the seed, each with its legs and segments (step `call-log`). Five more calls show hold and
+transfers (transfers.md): a call from outside that Lea holds and hands blind to Jonas, Mira's
+attended transfer of Ben to Clara with its consultation call, and Jonas's conference of three. The
+call handling settings have a transfer ring time of 25 seconds. Four people have a status
+other than available (Mira Novak is on do not disturb, Ben Schulz at lunch until two hours after
+the seed), and extension 200 has forwarding rules, a mobile number from +49 30 23125, two
+exceptions and a status schedule (forwarding.md).
+
+Ring groups (ring-groups.md): 600 "Support line" rings 300 to 302 at once and sends unanswered
+calls to 202; 601 "Front desk" hunts 202, 203 and 200 in that order and then goes to the support
+line; the paging group 650 "Workshop speakers" reaches 200, 201 and 203, and only 202 may page it.
+The DID +49 30 23125 005 rings the support line.
 
 The secrets folder holds:
 

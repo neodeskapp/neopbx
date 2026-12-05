@@ -132,6 +132,11 @@ type Options struct {
 	// emergency sink rings that phone after it answered, instead of
 	// playing EmergencyTone, so a test can check the audio both ways.
 	EmergencyOperator string
+	// RefuseEmergency makes the sink refuse emergency calls that come in
+	// through this trunk with the SIP code RefuseEmergencyCode (503 when
+	// zero), so a test can check that NeoPBX tries the next trunk.
+	RefuseEmergency     Trunk
+	RefuseEmergencyCode int
 }
 
 // Sim is a running simulator.
@@ -155,6 +160,8 @@ type templateData struct {
 	Phones               []Phone
 	EmergencyOperator    string
 	EmergencyTone        int
+	RefuseEmergency      string
+	RefuseEmergencyCode  int
 	Tones                []int
 }
 
@@ -192,6 +199,19 @@ func Start(t testing.TB, opts Options) *Sim {
 			p.Number = PhoneNumber(i + 1)
 		}
 		s.data.Phones = append(s.data.Phones, p)
+	}
+	if opts.RefuseEmergency != "" {
+		if opts.RefuseEmergency != Address && opts.RefuseEmergency != Registration {
+			t.Fatalf("carriersim: no trunk %q to refuse emergency calls on", opts.RefuseEmergency)
+		}
+		s.data.RefuseEmergency = string(opts.RefuseEmergency)
+		s.data.RefuseEmergencyCode = opts.RefuseEmergencyCode
+		if s.data.RefuseEmergencyCode == 0 {
+			s.data.RefuseEmergencyCode = 503
+		}
+		if s.data.RefuseEmergencyCode < 400 || s.data.RefuseEmergencyCode > 699 {
+			t.Fatalf("carriersim: %d is no SIP failure code", s.data.RefuseEmergencyCode)
+		}
 	}
 	if opts.EmergencyOperator != "" {
 		if _, ok := s.phone(opts.EmergencyOperator); !ok {

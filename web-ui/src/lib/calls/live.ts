@@ -23,6 +23,7 @@ const CALL_TYPES = new Set([
 	'call.answered',
 	'call.held',
 	'call.resumed',
+	'call.changed',
 	'call.transferred',
 	'call.ended'
 ]);

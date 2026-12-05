@@ -1,0 +1,141 @@
+/**
+ * The parts of the status pages with the real English texts: the target
+ * picker and the status section, which sends PUT .../status and says
+ * near the button that it worked or why not.
+ */
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import en from '../../../../neopbx-server/console/static/files/lang/en.json';
+import { setCsrfToken } from '../../../src/lib/api/client.ts';
+import type { ExtensionStatus } from '../../../src/lib/api/forwarding.ts';
+import StatusSection from '../../../src/lib/forwarding/StatusSection.svelte';
+import TargetPicker from '../../../src/lib/forwarding/TargetPicker.svelte';
+import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+
+type Strings = Parameters<typeof setStrings>[2];
+
+beforeEach(() => {
+	setStrings('en', 'ltr', en as unknown as Strings);
+	setCsrfToken('t0k');
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+const json = (body: unknown, status = 200) =>
+	new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+const status: ExtensionStatus = {
+	extension_id: '7',
+	number: '201',
+	name: 'Clara Fernhill',
+	department_id: '1',
+	status: 'available',
+	message: '',
+	until: null,
+	revert_to: '',
+	on_call: false,
+	names: { custom_1: '', custom_2: 'At a customer' },
+	changed_at: null
+};
+
+describe('TargetPicker', () => {
+	test('offers the extensions but not the one being edited, and a number field for outside numbers', async () => {
+		const value = $state({ kind: 'extension' as const, extension: '', number: '' });
+		render(TargetPicker, {
+			label: 'When nobody answers',
+			value,
+			selfId: '7',
+			extensions: [
+				{ id: '7', number: '201', name: 'Clara Fernhill' },
+				{ id: '8', number: '202', name: 'Jonas Weber' }
+			]
+		});
+		const ext = screen.getByRole('combobox', { name: 'Extension for When nobody answers' });
+		const options = [...ext.querySelectorAll('option')].map((o) => o.textContent);
+		expect(options).toEqual(['Choose an extension', '202 Jonas Weber']);
+		await fireEvent.change(screen.getByRole('combobox', { name: 'Where calls go for When nobody answers' }), {
+			target: { value: 'external_number' }
+		});
+		expect(await screen.findByRole('textbox', { name: 'Number for When nobody answers' })).toBeTruthy();
+	});
+
+	test('exceptions offer neither "nowhere" nor busy', () => {
+		render(TargetPicker, {
+			label: 'Send the calls to',
+			value: { kind: 'extension', extension: '', number: '' },
+			selfId: '7',
+			extensions: [],
+			ruleKinds: false
+		});
+		const kinds = [
+			...screen
+				.getByRole('combobox', { name: 'Where calls go for Send the calls to' })
+				.querySelectorAll('option')
+		].map((o) => o.getAttribute('value'));
+		expect(kinds).toEqual(['extension', 'my_mobile', 'external_number']);
+	});
+});
+
+describe('StatusSection', () => {
+	test('sets a temporary status with a message and says so', async () => {
+		const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+			const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+			return json({
+				success: true,
+				data: {
+					...status,
+					status: body.status,
+					message: body.message,
+					until: '2026-12-07T11:00:00.000Z',
+					revert_to: 'available'
+				}
+			});
+		});
+		vi.stubGlobal('fetch', fetchMock);
+		const changed = vi.fn();
+		render(StatusSection, { status, codes: new Map([['dnd', '*32']]), writable: true, onchanged: changed });
+		expect(screen.getByText('Dial *32 on a phone')).toBeTruthy();
+		await fireEvent.click(screen.getByRole('radio', { name: /Do not disturb/ }));
+		await fireEvent.input(screen.getByRole('textbox', { name: 'Message' }), {
+			target: { value: ' In a meeting ' }
+		});
+		await fireEvent.change(screen.getByRole('combobox', { name: 'For how long' }), {
+			target: { value: '3600' }
+		});
+		await fireEvent.click(screen.getByRole('button', { name: 'Set status' }));
+		await waitFor(() => expect(changed).toHaveBeenCalled());
+		const [url, init] = fetchMock.mock.calls[0]!;
+		expect(url).toBe('/api/extensions/7/status');
+		expect(init?.method).toBe('PUT');
+		expect(JSON.parse(String(init?.body))).toEqual({
+			status: 'dnd',
+			message: 'In a meeting',
+			duration_seconds: 3600
+		});
+		expect(await screen.findByText('Status set to Do not disturb.')).toBeTruthy();
+	});
+
+	test('shows the server sentence when the change is refused', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () =>
+				json({ success: false, error: 'Choose one of the five statuses.', code: 'status_invalid' }, 400)
+			)
+		);
+		render(StatusSection, { status, codes: new Map(), writable: true, onchanged: vi.fn() });
+		await fireEvent.click(screen.getByRole('button', { name: 'Set status' }));
+		expect(await screen.findByText('Choose one of the five statuses.')).toBeTruthy();
+	});
+
+	test('shows busy on a call, the own name of a custom status, and no form without the right to change', () => {
+		render(StatusSection, {
+			status: { ...status, status: 'custom_2', on_call: true },
+			codes: new Map(),
+			writable: false,
+			onchanged: vi.fn()
+		});
+		expect(screen.getByText('Busy')).toBeTruthy();
+		expect(screen.getByText('On a call now. The status is At a customer.')).toBeTruthy();
+		expect(screen.queryByRole('button', { name: 'Set status' })).toBeNull();
+	});
+});

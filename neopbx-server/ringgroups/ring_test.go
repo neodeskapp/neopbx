@@ -1,0 +1,351 @@
+package ringgroups
+
+import (
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+)
+
+// fourPeople adds a caller (1, 201) and three members (2 to 4, 202 to
+// 204) with one device each that rings until answered.
+func fourPeople(h *harness) (caller, m2, m3, m4 *fake.Phone) {
+	caller = h.user("1", "201", fake.Behaviour{})[0]
+	m2 = h.user("2", "202", fake.Behaviour{})[0]
+	m3 = h.user("3", "203", fake.Behaviour{})[0]
+	m4 = h.user("4", "204", fake.Behaviour{})[0]
+	return
+}
+
+func TestRingAllRingsEveryMemberAndTheFirstAnswerWins(t *testing.T) {
+	h := newHarness(t)
+	caller, m2, m3, m4 := fourPeople(h)
+	h.ringGroup(RingGroup{ID: 7, Number: "600", Name: "Support line", Strategy: StrategyRingAll, Members: members(2, 3, 4)})
+	caller.Dial("600")
+	h.advance(time.Second)
+	if !m2.Ringing() || !m3.Ringing() || !m4.Ringing() {
+		t.Fatalf("not every member rings: %v %v %v", m2.Ringing(), m3.Ringing(), m4.Ringing())
+	}
+	m3.Answer()
+	h.advance(time.Second)
+	if m2.Ringing() || m4.Ringing() {
+		t.Fatal("the other members still ring after one answered")
+	}
+	if !caller.TalksTo(m3) {
+		t.Fatalf("the caller does not talk to the member who answered; hears %s", caller.Hears())
+	}
+	caller.HangUp()
+	h.advance(time.Second)
+	rec := h.call("c1")
+	if rec.Outcome != engine.OutcomeAnswered || rec.AnsweredBy == nil || rec.AnsweredBy.ExtensionID != "3" {
+		t.Fatalf("outcome %s, answered by %+v", rec.Outcome, rec.AnsweredBy)
+	}
+	if rec.To.Name != "Support line" {
+		t.Errorf("the record names the callee %q", rec.To.Name)
+	}
+	got := memberSegments(rec)
+	want := []string{"3:answered", "2:answered_elsewhere", "4:answered_elsewhere"}
+	if !slices.Equal(got, want) {
+		t.Errorf("member segments %v, want %v", got, want)
+	}
+	if l := h.legOf(rec, "2a"); l.Result != engine.LegAnsweredElsewhere {
+		t.Errorf("member 2's leg ended %s", l.Result)
+	}
+	h.assertClean()
+}
+
+func TestPrioritisedHuntRingsMembersInTheirOrder(t *testing.T) {
+	h := newHarness(t)
+	caller, m2, m3, m4 := fourPeople(h)
+	h.ringGroup(RingGroup{ID: 7, Number: "600", Name: "Hunt", Strategy: StrategyPrioritisedHunt, RingSeconds: 10, Members: members(3, 2, 4)})
+	caller.Dial("600")
+	h.advance(time.Second)
+	if !m3.Ringing() || m2.Ringing() || m4.Ringing() {
+		t.Fatalf("the first member of the list must ring alone: %v %v %v", m3.Ringing(), m2.Ringing(), m4.Ringing())
+	}
+	h.advance(10 * time.Second)
+	if m3.Ringing() || !m2.Ringing() || m4.Ringing() {
+		t.Fatalf("after the ring time the second member must ring alone: %v %v %v", m3.Ringing(), m2.Ringing(), m4.Ringing())
+	}
+	m2.Answer()
+	h.advance(time.Second)
+	if !caller.TalksTo(m2) {
+		t.Fatal("the caller does not talk to the second member")
+	}
+	caller.HangUp()
+	h.advance(time.Second)
+	rec := h.call("c1")
+	if got, want := memberSegments(rec), []string{"3:no_answer", "2:answered"}; !slices.Equal(got, want) {
+		t.Errorf("member segments %v, want %v", got, want)
+	}
+	if h.ast.Phone("dev-4a").Calls() != 0 || len(h.ast.Phone("dev-4a").Dials()) != 0 {
+		t.Error("the third member was rung")
+	}
+	h.assertClean()
+}
+
+func TestHuntStartsAtAMemberPickedAtRandomAndWrapsAround(t *testing.T) {
+	h := newHarness(t, func(o *options) { o.intn = func(n int) int { return n - 1 } })
+	caller, m2, m3, m4 := fourPeople(h)
+	h.ringGroup(RingGroup{ID: 7, Number: "600", Name: "Hunt", Strategy: StrategyHunt, RingSeconds: 5, Members: members(2, 3, 4)})
+	caller.Dial("600")
+	h.advance(time.Second)
+	if !m4.Ringing() || m2.Ringing() || m3.Ringing() {
+		t.Fatal("the hunt must start at the member the random pick named")
+	}
+	h.advance(5 * time.Second)
+	if !m2.Ringing() {
+		t.Fatal("after the last member the hunt must go on with the first")
+	}
+	h.advance(5 * time.Second)
+	if !m3.Ringing() {
+		t.Fatal("the hunt skipped a member")
+	}
+	h.advance(5 * time.Second)
+	rec := h.call("c1")
+	if rec.Outcome != engine.OutcomeNoAnswer {
+		t.Fatalf("outcome %s", rec.Outcome)
+	}
+	if got, want := memberSegments(rec), []string{"4:no_answer", "2:no_answer", "3:no_answer"}; !slices.Equal(got, want) {
+		t.Errorf("member segments %v, want %v", got, want)
+	}
+	h.assertClean()
+}
+
+func TestRingGroupLeavesOutMembersInACall(t *testing.T) {
+	h := newHarness(t)
+	caller, m2, m3, _ := fourPeople(h)
+	other := h.user("5", "205", fake.Behaviour{})[0]
+	h.ringGroup(RingGroup{ID: 7, Number: "600", Name: "Support", Strategy: StrategyRingAll, Members: members(2, 3)})
+	other.Dial("202")
+	h.advance(time.Second)
+	m2.Answer()
+	h.advance(time.Second)
+	caller.Dial("600")
+	h.advance(time.Second)
+	if !m3.Ringing() {
+		t.Fatal("the free member does not ring")
+	}
+	if m2.Calls() != 1 {
+		t.Fatalf("the member in a call got a second call: %d calls", m2.Calls())
+	}
+	caller.HangUp()
+	h.advance(time.Second)
+	if got, want := memberSegments(h.call("c2")), []string{"2:in_call", "3:cancelled"}; !slices.Equal(got, want) {
+		t.Errorf("member segments %v, want %v", got, want)
+	}
+	other.HangUp()
+	h.assertClean()
+}
+
+type refusing map[string]bool
+
+func (r refusing) TakesGroupCalls(id string) bool { return !r[id] }
+
+func TestRingGroupLeavesOutMembersWhoseStatusRefusesGroupCalls(t *testing.T) {
+	h := newHarness(t, func(o *options) { o.availability = refusing{"2": true} })
+	caller, m2, m3, _ := fourPeople(h)
+	h.ringGroup(RingGroup{ID: 7, Number: "600", Name: "Support", Strategy: StrategyRingAll, Members: members(2, 3)})
+	caller.Dial("600")
+	h.advance(time.Second)
+	if m2.Ringing() || !m3.Ringing() {
+		t.Fatalf("member 2 refuses group calls and must not ring: %v %v", m2.Ringing(), m3.Ringing())
+	}
+	caller.HangUp()
+	h.advance(time.Second)
+	if got, want := memberSegments(h.call("c1")), []string{"2:status", "3:cancelled"}; !slices.Equal(got, want) {
+		t.Errorf("member segments %v, want %v", got, want)
+	}
+	h.assertClean()
+}
+
+func TestUnansweredRingGroupCallGoesToTheNoAnswerDestination(t *testing.T) {
+	h := newHarness(t)
+	caller, m2, _, m4 := fourPeople(h)
+	h.ringGroup(RingGroup{ID: 7, Number: "600", Name: "Support", Strategy: StrategyRingAll, RingSeconds: 10, Members: members(2),
+		NoAnswer: &calling.Destination{Kind: calling.KindExtension, ID: "4"}})
+	caller.Dial("600")
+	h.advance(5 * time.Second)
+	if !m2.Ringing() || m4.Ringing() {
+		t.Fatal("the member must ring first")
+	}
+	h.advance(5 * time.Second)
+	if m2.Ringing() || !m4.Ringing() {
+		t.Fatal("after the ring time the no-answer destination must ring, and only it")
+	}
+	m4.Answer()
+	h.advance(time.Second)
+	if !caller.TalksTo(m4) {
+		t.Fatal("the caller does not talk to the no-answer destination")
+	}
+	caller.HangUp()
+	h.advance(time.Second)
+	rec := h.call("c1")
+	if rec.AnsweredBy == nil || rec.AnsweredBy.ExtensionID != "4" {
+		t.Fatalf("answered by %+v", rec.AnsweredBy)
+	}
+	var kinds []string
+	for _, s := range rec.Segments {
+		kinds = append(kinds, s.Kind+":"+s.Result)
+	}
+	if want := []string{"ring:no_answer", "ring_group_member:no_answer", "ring:answered", "talk:answered"}; !slices.Equal(kinds, want) {
+		t.Errorf("segments %v, want %v", kinds, want)
+	}
+	h.assertClean()
+}
+
+func TestRingGroupWithoutAnyoneToRingGoesStraightToTheNoAnswerDestination(t *testing.T) {
+	h := newHarness(t)
+	caller, m2, _, m4 := fourPeople(h)
+	m2.SetOnline(false)
+	h.ringGroup(RingGroup{ID: 7, Number: "600", Name: "Support", Strategy: StrategyPrioritisedHunt, Members: members(2),
+		NoAnswer: &calling.Destination{Kind: calling.KindExtension, ID: "4"}})
+	caller.Dial("600")
+	h.advance(time.Second)
+	if !m4.Ringing() {
+		t.Fatal("the no-answer destination does not ring")
+	}
+	if got, want := memberSegments(h.call("c1")), []string{"2:unavailable"}; !slices.Equal(got, want) {
+		t.Errorf("member segments %v, want %v", got, want)
+	}
+	caller.HangUp()
+	h.assertClean()
+}
+
+func TestRingGroupsThatSendCallsToEachOtherStop(t *testing.T) {
+	h := newHarness(t)
+	caller, _, _, _ := fourPeople(h)
+	h.ringGroup(RingGroup{ID: 7, Number: "600", Name: "A", Strategy: StrategyRingAll, RingSeconds: 5, Members: members(2),
+		NoAnswer: &calling.Destination{Kind: KindRingGroup, ID: "8"}})
+	h.ringGroup(RingGroup{ID: 8, Number: "601", Name: "B", Strategy: StrategyRingAll, RingSeconds: 5, Members: members(3),
+		NoAnswer: &calling.Destination{Kind: KindRingGroup, ID: "7"}})
+	caller.Dial("600")
+	h.advance(2 * time.Minute)
+	rec := h.call("c1")
+	if !rec.Ended() || rec.Outcome != engine.OutcomeNoAnswer {
+		t.Fatalf("the call must end with no_answer, has %q ended %v", rec.Outcome, rec.Ended())
+	}
+	if n := len(memberSegments(rec)); n != maxDestinationHops {
+		t.Errorf("%d members rang, want %d", n, maxDestinationHops)
+	}
+	h.assertClean()
+}
+
+func TestCallerHangingUpStopsTheRingGroup(t *testing.T) {
+	h := newHarness(t)
+	caller, m2, m3, _ := fourPeople(h)
+	h.ringGroup(RingGroup{ID: 7, Number: "600", Name: "Support", Strategy: StrategyRingAll, Members: members(2, 3)})
+	caller.Dial("600")
+	h.advance(time.Second)
+	caller.HangUp()
+	h.advance(time.Second)
+	if m2.Ringing() || m3.Ringing() {
+		t.Fatal("members still ring after the caller hung up")
+	}
+	if rec := h.call("c1"); rec.Outcome != engine.OutcomeCancelled {
+		t.Fatalf("outcome %s", rec.Outcome)
+	}
+	h.assertClean()
+}
+
+func TestEveryMemberBusyEndsTheCallBusy(t *testing.T) {
+	h := newHarness(t)
+	caller := h.user("1", "201", fake.Behaviour{})[0]
+	h.user("2", "202", fake.Behaviour{Busy: true})
+	h.user("3", "203", fake.Behaviour{Busy: true})
+	h.ringGroup(RingGroup{ID: 7, Number: "600", Name: "Support", Strategy: StrategyRingAll, Members: members(2, 3)})
+	caller.Dial("600")
+	h.advance(time.Second)
+	rec := h.call("c1")
+	if rec.Outcome != engine.OutcomeBusy {
+		t.Fatalf("outcome %s, want busy", rec.Outcome)
+	}
+	h.assertClean()
+}
+
+func TestRingGroupPublishesWhoRingsOnTheBus(t *testing.T) {
+	h := newHarness(t)
+	caller, _, m3, _ := fourPeople(h)
+	h.ringGroup(RingGroup{ID: 7, Number: "600", Name: "Support", Strategy: StrategyRingAll, Members: members(2, 3)})
+	caller.Dial("600")
+	h.advance(time.Second)
+	m3.Answer()
+	h.advance(time.Second)
+	evs := h.events(EventRingGroupCall)
+	var states []string
+	ringing := ""
+	for _, ev := range evs {
+		if ev.Data["ring_group_id"] != "7" || ev.Data["call_id"] != "c1" {
+			t.Fatalf("event %+v names another group or call", ev)
+		}
+		states = append(states, ev.Data["state"])
+		if ev.Data["state"] == "ringing" && ev.Data["ringing"] != "" {
+			ringing = ev.Data["ringing"]
+		}
+	}
+	if !slices.Contains(states, "ringing") || states[len(states)-1] != "answered" {
+		t.Fatalf("states %v", states)
+	}
+	if ringing != "2,3" {
+		t.Errorf("ringing %q, want 2,3", ringing)
+	}
+	if evs[len(evs)-1].Data["answered_by"] != "3" {
+		t.Errorf("answered_by %q", evs[len(evs)-1].Data["answered_by"])
+	}
+	caller.HangUp()
+	h.assertClean()
+}
+
+func TestRingGroupThroughADID(t *testing.T) {
+	h := newHarness(t, func(o *options) { o.routing = true })
+	_, m2, _, _ := fourPeople(h)
+	h.ringGroup(RingGroup{ID: 7, Number: "600", Name: "Support", Strategy: StrategyRingAll, Members: members(2)})
+	h.routing.DIDs["+493023125001"] = engine.DID{Number: "+493023125001", TrunkID: "1", DepartmentID: "d1",
+		Destination: engine.Ref{Kind: KindRingGroup, ID: "7"}}
+	h.ast.Phone("trk-1").CallIn("03023125001", asterisk.Party{Number: "03023125999"}, nil)
+	h.advance(time.Second)
+	if !m2.Ringing() {
+		t.Fatal("a DID that points at the ring group must ring its member")
+	}
+	m2.Answer()
+	h.advance(time.Second)
+	if rec := h.call("c1"); rec.AnsweredBy == nil || rec.AnsweredBy.ExtensionID != "2" {
+		t.Fatalf("answered by %+v", rec.AnsweredBy)
+	}
+	m2.HangUp()
+	h.assertClean()
+}
+
+func TestTheOtherDevicesOfTheMemberWhoAnsweredStopRinging(t *testing.T) {
+	for _, s := range []string{StrategyRingAll, StrategyPrioritisedHunt} {
+		t.Run(s, func(t *testing.T) {
+			h := newHarness(t)
+			caller := h.user("1", "201", fake.Behaviour{})[0]
+			devices := h.user("2", "202", fake.Behaviour{}, fake.Behaviour{})
+			h.ringGroup(RingGroup{ID: 7, Number: "600", Name: "Support", Strategy: s, Members: members(2)})
+			caller.Dial("600")
+			h.advance(time.Second)
+			if !devices[0].Ringing() || !devices[1].Ringing() {
+				t.Fatal("both devices of the member must ring")
+			}
+			devices[0].Answer()
+			h.advance(time.Second)
+			if devices[1].Ringing() {
+				t.Fatal("the member's second device still rings after the first answered")
+			}
+			if !caller.TalksTo(devices[0]) {
+				t.Fatal("the caller does not talk to the device that answered")
+			}
+			caller.HangUp()
+			h.advance(time.Second)
+			if l := h.legOf(h.call("c1"), "2b"); l.Result != engine.LegAnsweredElsewhere {
+				t.Errorf("the second device's leg ended %s, want answered_elsewhere", l.Result)
+			}
+			h.assertClean()
+		})
+	}
+}

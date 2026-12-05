@@ -65,7 +65,7 @@ is about.
 
 | Type | Member | Who gets it |
 |---|---|---|
-| `call.started`, `call.ringing`, `call.answered`, `call.held`, `call.resumed`, `call.transferred`, `call.ended` | `call` | `call.view` in the call's department, and the people whose extension takes part |
+| `call.started`, `call.ringing`, `call.answered`, `call.held`, `call.resumed`, `call.changed`, `call.transferred`, `call.ended` | `call` | `call.view` in the call's department, and the people whose extension takes part |
 | `device.registration` | `device` | `device.view` in the device's department, and the owner of its extension |
 | `trunk.state` | `trunk` | `trunk.view` in a department the trunk is assigned to, as `GET /api/trunks` lists it; a trunk without departments only for system roles |
 | `extension.presence` | `extension` | `presence.view` in the extension's department, and its owner |
@@ -98,15 +98,22 @@ The shape of `GET /api/calls/live` (`LiveCall` in openapi.json):
     "answered_at": "2026-12-05T09:14:03.118Z",
     "ended_at": null,
     "outcome": "",
-    "ended_by": ""
+    "ended_by": "",
+    "parties": [
+      {"extension_id": "1", "extension": "200", "name": "Clara Fernhill", "device_id": "1", "number": "", "trunk_id": ""},
+      {"extension_id": "6", "extension": "301", "name": "Ben Schulz", "device_id": "9", "number": "", "trunk_id": ""}
+    ],
+    "held_by": null
   }
 }
 ```
 
-- `state` is `routing`, `ringing`, `talking` or `ended`; `on_hold` is set while a phone of the
-  answered call holds it (`call.held`, `call.resumed`).
-- `call.transferred`: a phone transferred the call. The engine does not carry transfers out yet,
-  so `call.ended` follows at once; when transfers come, the call goes on with new parties.
+- `state` is `routing`, `ringing`, `talking` or `ended`; `on_hold` is set while a party holds
+  the call, from its phone or through the API, and `held_by` names it (`call.held`, `call.resumed`).
+- `call.changed`: the parties changed (`parties`): a transfer, a merge into a call of three, or a
+  party that left a conference ([transfers.md](transfers.md)).
+- `call.transferred`: Asterisk carried out a phone's transfer itself (a leg without the engine's
+  transfer handling), so `call.ended` follows at once.
 - `call.ended` carries `outcome` (as in the call journal), `ended_by` (`caller`, `callee`,
   `system`) and `ended_at`. The call then leaves the live list; the journal has its record.
 

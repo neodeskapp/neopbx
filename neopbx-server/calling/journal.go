@@ -3,8 +3,10 @@ package calling
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
@@ -19,17 +21,32 @@ import (
 // for the database: it keeps the newest version of each call and a writer
 // stores them in batches (Run). A call saved several times between two
 // batches is written once.
+//
+// The queue holds at most MaxPending calls. While it is full, the first
+// version of a call that is not queued yet is dropped and counted
+// (Dropped); calls already queued still get their newer versions, and an
+// emergency call is always taken. A batch the database refuses is split
+// until the record it refuses stands alone; a record that fails alone in
+// three flushes, the first of them while other records went in, is
+// skipped and counted (Refused), so one bad record never keeps the calls
+// after it out of the journal. When no record goes in at all, the
+// database is at fault and every record waits.
 type Journal struct {
 	db *store.DB
+	// write stores one record; tests replace it.
+	write func(ctx context.Context, tx *store.Tx, r engine.CallRecord) error
 
 	mu      sync.Mutex
 	pending map[string]queued
-	order   []string
-	version int64
-	wake    chan struct{}
-	// MaxPending bounds the calls waiting; above it the oldest versions
-	// still wait but Save logs that the database falls behind.
+	// order holds the id of every pending call once, oldest first.
+	order      []string
+	version    int64
+	wake       chan struct{}
 	maxPending int
+	full       bool
+
+	dropped atomic.Int64
+	refused atomic.Int64
 }
 
 var _ engine.Journal = (*Journal)(nil)
@@ -39,26 +56,50 @@ var _ engine.Journal = (*Journal)(nil)
 type queued struct {
 	rec     engine.CallRecord
 	version int64
+	// failures counts the flushes in which this version failed alone
+	// while the database answered.
+	failures int
 }
+
+// MaxPending is how many calls the journal's queue holds.
+const MaxPending = 20000
+
+// refuseAfter is how many flushes a record may fail alone before it is
+// skipped.
+const refuseAfter = 3
 
 // NewJournal returns the journal of the store.
 func NewJournal(db *store.DB) *Journal {
-	return &Journal{db: db, pending: map[string]queued{}, wake: make(chan struct{}, 1), maxPending: 10000}
+	return &Journal{db: db, write: writeCall, pending: map[string]queued{}, wake: make(chan struct{}, 1), maxPending: MaxPending}
 }
+
+// Dropped is how many call versions were dropped because the queue was
+// full.
+func (j *Journal) Dropped() int64 { return j.dropped.Load() }
+
+// Refused is how many call versions were skipped because the database
+// refused them.
+func (j *Journal) Refused() int64 { return j.refused.Load() }
 
 // Save queues the call's current record.
 func (j *Journal) Save(_ context.Context, rec engine.CallRecord) error {
 	j.mu.Lock()
 	if _, ok := j.pending[rec.ID]; !ok {
+		if len(j.order) >= j.maxPending && !rec.Emergency {
+			first := !j.full
+			j.full = true
+			j.mu.Unlock()
+			n := j.dropped.Add(1)
+			if first {
+				logging.Logf("calling", "WARN: %d call records wait for the database; records of new calls are dropped until it catches up (%d dropped so far)", j.maxPending, n)
+			}
+			return nil
+		}
 		j.order = append(j.order, rec.ID)
 	}
 	j.version++
 	j.pending[rec.ID] = queued{rec: rec, version: j.version}
-	n := len(j.order)
 	j.mu.Unlock()
-	if n == j.maxPending {
-		logging.Logf("calling", "WARN: %d call records wait for the database", n)
-	}
 	select {
 	case j.wake <- struct{}{}:
 	default:
@@ -89,55 +130,111 @@ func (j *Journal) Run(ctx context.Context) {
 	}
 }
 
-// Flush writes every queued record now.
+// Flush writes every queued record now. It returns the database's error
+// when the database fails; records it refuses one by one are skipped.
 func (j *Journal) Flush(ctx context.Context) error {
 	for {
 		j.mu.Lock()
 		n := min(len(j.order), batchSize)
-		ids := append([]string(nil), j.order[:n]...)
 		batch := make([]queued, 0, n)
-		for _, id := range ids {
+		for _, id := range j.order[:n] {
 			batch = append(batch, j.pending[id])
 		}
 		j.mu.Unlock()
 		if n == 0 {
 			return nil
 		}
-		if err := j.db.InTx(ctx, func(tx *store.Tx) error {
-			for _, q := range batch {
-				if err := writeCall(ctx, tx, q.rec); err != nil {
-					return fmt.Errorf("call %s: %w", q.rec.ID, err)
-				}
+		written, failed, err := j.writeBatch(ctx, batch)
+		j.mu.Lock()
+		done := map[string]bool{}
+		for _, q := range written {
+			done[q.rec.ID] = true
+		}
+		retry := 0
+		for _, q := range failed {
+			cur, ok := j.pending[q.rec.ID]
+			if !ok || cur.version != q.version {
+				continue
 			}
-			return nil
-		}); err != nil {
+			retry++
+			if len(written) == 0 && cur.failures == 0 {
+				// A record is to blame once it failed while others went
+				// in; when nothing goes in, the database refuses writes
+				// (a full disk) and every record waits.
+				continue
+			}
+			cur.failures++
+			if cur.failures >= refuseAfter {
+				done[q.rec.ID] = true
+				retry--
+				j.refused.Add(1)
+				logging.Logf("calling", "ERROR: the database refused the record of call %s %d times; it is skipped", q.rec.ID, cur.failures)
+			} else {
+				j.pending[q.rec.ID] = cur
+			}
+		}
+		kept := make([]string, 0, n)
+		for _, q := range batch {
+			// A newer version that came in meanwhile stays queued.
+			if cur := j.pending[q.rec.ID]; done[q.rec.ID] && cur.version == q.version {
+				delete(j.pending, q.rec.ID)
+			} else {
+				kept = append(kept, q.rec.ID)
+			}
+		}
+		j.order = append(kept, j.order[n:]...)
+		if len(j.order) < j.maxPending/2 {
+			j.full = false
+		}
+		j.mu.Unlock()
+		if err != nil {
 			return err
 		}
-		j.mu.Lock()
-		for i, id := range ids {
-			// A newer version that came in meanwhile stays queued.
-			if j.pending[id].version == batch[i].version {
-				delete(j.pending, id)
-			}
+		if retry > 0 {
+			// Records that failed alone wait for the next flush.
+			return fmt.Errorf("%d call records refused by the database, tried again later", retry)
 		}
-		kept := j.order[:0]
-		for _, id := range j.order {
-			if _, ok := j.pending[id]; ok && !contains(kept, id) {
-				kept = append(kept, id)
-			}
-		}
-		j.order = kept
-		j.mu.Unlock()
 	}
 }
 
-func contains(list []string, s string) bool {
-	for _, v := range list {
-		if v == s {
-			return true
+// writeBatch writes a batch in one transaction. When the database refuses
+// it, the batch is split in halves until each refused record stands
+// alone: written lists what went in, failed the records the database
+// refused alone while it answered other queries. err is set when the
+// database itself fails.
+func (j *Journal) writeBatch(ctx context.Context, batch []queued) (written, failed []queued, err error) {
+	err = j.db.InTx(ctx, func(tx *store.Tx) error {
+		for _, q := range batch {
+			if err := j.write(ctx, tx, q.rec); err != nil {
+				return fmt.Errorf("call %s: %w", q.rec.ID, err)
+			}
 		}
+		return nil
+	})
+	if err == nil {
+		return slices.Clone(batch), nil, nil
 	}
-	return false
+	if ctx.Err() != nil {
+		return nil, nil, err
+	}
+	if len(batch) == 1 {
+		// A database that answers a plain query refused the record itself.
+		var one int
+		if perr := j.db.QueryRow(ctx, `SELECT 1`).Scan(&one); perr != nil {
+			return nil, nil, err
+		}
+		logging.Logf("calling", "WARN: the database refused a call record: %v", err)
+		return nil, slices.Clone(batch), nil
+	}
+	half := len(batch) / 2
+	w1, f1, err := j.writeBatch(ctx, batch[:half])
+	if err != nil {
+		return w1, f1, err
+	}
+	w2, f2, err := j.writeBatch(ctx, batch[half:])
+	// New slices: w1 may share batch's array, and appending to it would
+	// overwrite the second half.
+	return slices.Concat(w1, w2), slices.Concat(f1, f2), err
 }
 
 func timeOrNil(t time.Time) any {
@@ -200,8 +297,9 @@ func writeCall(ctx context.Context, tx *store.Tx, r engine.CallRecord) error {
 			ms = s.EndedAt.Sub(s.StartedAt).Milliseconds()
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO call_segments (call_id, position, kind, extension_id, device_id, trunk_id,
-			started_at, ended_at, duration_ms, result) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			r.ID, i, s.Kind, s.ExtensionID, s.DeviceID, s.TrunkID, store.TimeValue(s.StartedAt), timeOrNil(s.EndedAt), ms, s.Result); err != nil {
+			target_kind, target_id, started_at, ended_at, duration_ms, result, detail) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			r.ID, i, s.Kind, s.ExtensionID, s.DeviceID, s.TrunkID, string(s.Target.Kind), s.Target.ID, store.TimeValue(s.StartedAt),
+			timeOrNil(s.EndedAt), ms, s.Result, s.Detail); err != nil {
 			return err
 		}
 	}
@@ -259,14 +357,20 @@ type CallLeg struct {
 
 // CallSegment is one stretch of a call.
 type CallSegment struct {
-	Kind        string      `json:"kind"`
-	ExtensionID string      `json:"extension_id"`
-	DeviceID    string      `json:"device_id"`
-	TrunkID     string      `json:"trunk_id"`
-	StartedAt   httpx.Time  `json:"started_at"`
-	EndedAt     *httpx.Time `json:"ended_at"`
-	DurationMS  int64       `json:"duration_ms"`
-	Result      string      `json:"result"`
+	Kind        string `json:"kind"`
+	ExtensionID string `json:"extension_id"`
+	DeviceID    string `json:"device_id"`
+	TrunkID     string `json:"trunk_id"`
+	// TargetKind and TargetID name what the stretch was about: the IVR
+	// menu, the schedule of an office hours check.
+	TargetKind string      `json:"target_kind"`
+	TargetID   string      `json:"target_id"`
+	StartedAt  httpx.Time  `json:"started_at"`
+	EndedAt    *httpx.Time `json:"ended_at"`
+	DurationMS int64       `json:"duration_ms"`
+	Result     string      `json:"result"`
+	// Detail is what happened there, such as the keys pressed in a menu.
+	Detail string `json:"detail"`
 }
 
 // CallFilter narrows the call journal.
@@ -407,8 +511,8 @@ func GetCall(ctx context.Context, q store.Querier, id string) (Call, bool, error
 	if err := rows.Err(); err != nil {
 		return c, false, err
 	}
-	rows, err = q.Query(ctx, `SELECT kind, extension_id, device_id, trunk_id, started_at, ended_at, duration_ms, result
-		FROM call_segments WHERE call_id = ? ORDER BY position`, id)
+	rows, err = q.Query(ctx, `SELECT kind, extension_id, device_id, trunk_id, target_kind, target_id, started_at, ended_at,
+		duration_ms, result, detail FROM call_segments WHERE call_id = ? ORDER BY position`, id)
 	if err != nil {
 		return c, false, err
 	}
@@ -417,7 +521,8 @@ func GetCall(ctx context.Context, q store.Querier, id string) (Call, bool, error
 	for rows.Next() {
 		var s CallSegment
 		var ended httpx.Time
-		if err := rows.Scan(&s.Kind, &s.ExtensionID, &s.DeviceID, &s.TrunkID, &s.StartedAt, &ended, &s.DurationMS, &s.Result); err != nil {
+		if err := rows.Scan(&s.Kind, &s.ExtensionID, &s.DeviceID, &s.TrunkID, &s.TargetKind, &s.TargetID, &s.StartedAt, &ended,
+			&s.DurationMS, &s.Result, &s.Detail); err != nil {
 			return c, false, err
 		}
 		s.EndedAt = optional(ended)

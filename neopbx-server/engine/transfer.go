@@ -1,22 +1,408 @@
 package engine
 
-import "github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+)
+
+// Transfers, and the conference of three.
+//
+// The engine carries out every transfer itself. Each device and trunk leg
+// has PJSIP_TRANSFER_HANDLING set to "ari-only", so a phone's SIP REFER
+// reaches the engine as ChannelTransfer and Asterisk moves no channel by
+// itself. The engine answers the phone with Port.TransferProgress, which
+// Asterisk sends on in a NOTIFY: answered when the engine took the
+// transfer, declined when it refused it (the phone then keeps its call).
+//
+// A blind transfer (a phone's REFER to a number, or Engine.Transfer):
+//
+//  1. The target is resolved like a number the transferring extension
+//     dials, with its rights: barring, block lists, outbound rules and
+//     caller ID. A number that leads nowhere refuses the transfer.
+//  2. The transferring leg is hung up with the result "transferred" and
+//     the talk segment closes with the same word. The other party stays
+//     in the call's bridge and hears music on hold.
+//  3. The target rings (Features.TransferRingTimeout for an extension)
+//     and sees the waiting party's name and number. When it answers, the
+//     two talk and both phones are told who they talk to now (connected
+//     line).
+//  4. When the target does not answer, is busy or cannot be reached, the
+//     transferring extension rings again (Features.TransferRingBack);
+//     when that does not answer either, the call ends.
+//
+// An attended transfer (a phone's REFER with Replaces, or
+// Engine.JoinCalls) joins the far parties of two calls of the same
+// extension: the far party of the second call moves into the first call's
+// bridge, the extension's two legs are hung up with the result
+// "transferred", and the second call ends. When the second call still
+// rings, the first call is transferred blind to the number it rings.
+//
+// A merge (Engine.Merge) does the same but keeps the extension in the
+// call: the three talk in one bridge, and the call goes on while two are
+// left.
+
+// The errors of the call control requests.
+var (
+	ErrNotParty         = errors.New("engine: the extension has no part in this call")
+	ErrNotAnswered      = errors.New("engine: the call is not answered")
+	ErrNotTwoParties    = errors.New("engine: the call has more than two parties")
+	ErrHeldByOther      = errors.New("engine: another party holds the call")
+	ErrTransferRefused  = errors.New("engine: the number cannot be reached from this extension")
+	ErrNotJoinable      = errors.New("engine: these calls cannot be joined")
+	ErrAlreadyConnected = errors.New("engine: both calls are the same")
+)
+
+// The leg results of transfers.
+const (
+	// LegTransferred: the leg handed its call to someone else and left,
+	// or (on the call it came from) it moved into another call.
+	LegTransferred LegResult = "transferred"
+	// LegMerged: the leg's party moved into a conference of three, or the
+	// extension's leg of the second call left because the first call took
+	// its party.
+	LegMerged LegResult = "merged"
+)
+
+// phoneTransfer carries out a transfer a phone asked for with SIP REFER.
+func (e *Engine) phoneTransfer(ev asterisk.ChannelTransfer) {
+	if ev.State != "" {
+		// Asterisk repeats the event with the state the engine reported.
+		return
+	}
+	x, ok := e.legs[ev.Channel.ID]
+	if !ok || x.call.ended {
+		e.declineTransfer(ev.Channel.ID)
+		return
+	}
+	c := x.call
+	var err error
+	switch {
+	case ev.Destination != "":
+		err = c.blindTransfer(x, ev.Destination, true)
+	case ev.Replaced != nil:
+		y, ok := e.legs[ev.Replaced.ID]
+		if !ok {
+			err = ErrNotJoinable
+			break
+		}
+		err = e.join(x, y, true, false)
+	default:
+		err = ErrNotJoinable
+	}
+	if err != nil {
+		c.Logger().Info("a phone's transfer was refused", "leg", x.Channel, "destination", ev.Destination, "err", err)
+		e.declineTransfer(ev.Channel.ID)
+	}
+	e.saveDirty()
+}
+
+// declineTransfer tells a phone its transfer did not happen; it keeps its
+// call.
+func (e *Engine) declineTransfer(id asterisk.ChannelID) {
+	ctx, cancel := e.command()
+	defer cancel()
+	if err := e.port.TransferProgress(ctx, id, asterisk.TransferDeclined); err != nil && !errors.Is(err, asterisk.ErrNotFound) {
+		e.log.Warn("could not tell a phone its transfer was refused", "channel", id, "err", err)
+	}
+}
+
+// progress tells the phone behind l how its transfer goes.
+func (c *Call) progress(l *Leg, state asterisk.TransferState) {
+	id := l.Channel
+	c.Do("transfer progress", func(ctx context.Context, p asterisk.Port) error {
+		return p.TransferProgress(ctx, id, state)
+	})
+}
+
+// saveDirty saves every live call whose record changed.
+func (e *Engine) saveDirty() {
+	for _, c := range e.order {
+		if !c.ended && c.dirty {
+			c.save()
+		}
+	}
+}
+
+// blindTransfer hands the other party of x's call to number (see the
+// package comment above). phone says the transfer came from x's phone,
+// which is then told it worked.
+func (c *Call) blindTransfer(x *Leg, number string, phone bool) error {
+	if err := c.mayControl(x); err != nil {
+		return err
+	}
+	r := c.other(x)
+	if r == nil {
+		return ErrNotTwoParties
+	}
+	if c.holder != nil && c.holder != x {
+		// The other party held the call through the API and is out of the
+		// bridge: it would wait for the target in silence and still count
+		// as holding once the target answers.
+		return ErrHeldByOther
+	}
+	if x.Device.ExtensionID == "" {
+		// Only an extension transfers; a provider's REFER is refused.
+		return ErrNotParty
+	}
+	ctx, cancel := c.e.command()
+	defer cancel()
+	u, err := c.Directory().Extension(ctx, x.Device.ExtensionID)
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrTransferRefused, err)
+	}
+	routing, err := c.e.routing(ctx)
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrTransferRefused, err)
+	}
+	d, err := Decide(ctx, c.Directory(), routing, u, x.Device, number, false)
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrTransferRefused, err)
+	}
+	f := c.e.features()
+	var app Application
+	switch d.Kind {
+	case DecideInternal:
+		if d.Destination.Kind == DestinationExtension && d.Destination.Extension.ID == u.ID {
+			return ErrTransferRefused
+		}
+		app = c.e.cfg.Route(c, d.Destination)
+		if rg, ok := app.(TimedRing); ok && f.TransferRingTimeout > 0 {
+			rg.SetRingTimeout(f.TransferRingTimeout)
+		}
+	case DecideOutbound:
+		app = newOutboundDial(d, false)
+	case DecideEmergency:
+		app = newOutboundDial(d, true)
+	}
+	if app == nil {
+		return ErrTransferRefused
+	}
+
+	// The transfer is taken.
+	if phone {
+		c.progress(x, asterisk.TransferAnswered)
+	}
+	c.closeSegment(string(LegTransferred))
+	c.letGo(x, LegTransferred)
+	if x == c.caller {
+		c.caller = r
+	}
+	if x.held {
+		// Asterisk plays music to r for x's hold; x is gone.
+		c.unholdFor(r)
+	}
+	c.parties = nil
+	c.state = CallRouting
+	shown := c.shownParty(r)
+	c.shown = &shown
+	if d.Kind == DecideInternal {
+		c.dest = d.Destination
+	}
+	c.startBridgeMOH()
+	if f.TransferRingBack {
+		c.afterGiveUp = func(Outcome) Application { return c.ringBack(u, r) }
+	}
+	c.Logger().Info("blind transfer", "from", x.Channel, "party", r.Channel, "number", number, "kind", d.Kind)
+	c.publish(LiveCallChanged)
+	c.Enter(app)
+	return nil
+}
+
+// ringBack rings the transferring extension again after the target of
+// its blind transfer did not take the call.
+func (c *Call) ringBack(u Extension, r *Leg) Application {
+	if r.Gone || c.ended {
+		return nil
+	}
+	t := u.RingTimeout
+	if t <= 0 {
+		t = c.e.cfg.RingTimeout
+	}
+	c.dest = Destination{Kind: DestinationExtension, ID: u.ID, Number: u.Number, Extension: u}
+	c.state = CallRouting
+	c.Logger().Info("ringing the transferrer again", "extension", u.Number)
+	return NewRingExtension(u, t)
+}
+
+// letGo takes x out of the call's parties and hangs it up with result.
+func (c *Call) letGo(x *Leg, result LegResult) {
+	c.dropParty(x)
+	if c.holder == x {
+		c.holder = nil
+	}
+	x.Result = result
+	c.syncLeg(x)
+	c.Hangup(x, asterisk.CauseNormal, result)
+}
+
+// unholdFor stops the music Asterisk plays to l because another party's
+// phone held the call.
+func (c *Call) unholdFor(l *Leg) {
+	if l == nil || l.Gone {
+		return
+	}
+	id := l.Channel
+	c.Do("unhold", func(ctx context.Context, p asterisk.Port) error { return p.Unhold(ctx, id) })
+}
+
+// join connects the far party of y's call with the far party of x's call,
+// x and y being legs of the same extension (see the package comment
+// above). With merge the extension stays in the call as its third party.
+func (e *Engine) join(x, y *Leg, phone, merge bool) error {
+	c1, c2 := x.call, y.call
+	if c1 == c2 {
+		return ErrAlreadyConnected
+	}
+	if x.Device.ExtensionID == "" || x.Device.ExtensionID != y.Device.ExtensionID {
+		return ErrNotJoinable
+	}
+	if err := c1.mayControl(x); err != nil {
+		return err
+	}
+	r1 := c1.other(x)
+	if r1 == nil {
+		return ErrNotTwoParties
+	}
+	if c2.ended {
+		return ErrCallNotFound
+	}
+	if c2.state != CallTalking {
+		// The second call still rings: send the first one there instead.
+		if merge || y != c2.caller || c2.rec.To.Number == "" {
+			return ErrNotAnswered
+		}
+		if c1.holder != nil && c1.holder != x {
+			// Checked before the ringing call ends, so it stays.
+			return ErrHeldByOther
+		}
+		number := c2.rec.To.Number
+		y.Result = LegTransferred
+		c2.syncLeg(y)
+		c2.End(OutcomeCancelled, EndedByCaller, asterisk.CauseNormal)
+		return c1.blindTransfer(x, number, phone)
+	}
+	if err := c2.mayControl(y); err != nil {
+		return err
+	}
+	r2 := c2.other(y)
+	if r2 == nil {
+		return ErrNotTwoParties
+	}
+
+	result := LegTransferred
+	if merge {
+		result = LegMerged
+	}
+	if phone {
+		c1.progress(x, asterisk.TransferAnswered)
+	}
+	// r2 moves from c2 into c1's bridge.
+	c2.closeSegment(string(result))
+	c2.moveOut(r2, result)
+	c1.adopt(r2)
+	if c1.trunk == "" && c2.trunk != "" && r2.Trunk != "" {
+		c1.trunk, c1.trunkDept = c2.trunk, c2.trunkDept
+	}
+	c1.presentAs(r2)
+	if err := c1.addToBridge(r2); err != nil {
+		c1.Logger().Error("could not move a party into the call", "leg", r2.Channel, "err", err)
+	}
+	if y.held {
+		c1.unholdFor(r2)
+	}
+	if h := c1.holder; h != nil {
+		// The first call was held through the API: everybody talks now.
+		c1.stopBridgeMOH()
+		c1.holder = nil
+		if h != x || merge {
+			_ = c1.addToBridge(h)
+		}
+	}
+	c1.closeSegment(string(result))
+	if merge {
+		if x.held {
+			// The phone still holds the first call: it hears the
+			// conference once it takes it off hold.
+			c1.unholdFor(r1)
+		}
+		c1.parties = []*Leg{x, r1, r2}
+		c2.letGo(y, LegMerged)
+	} else {
+		if x.held {
+			c1.unholdFor(r1)
+		}
+		c1.letGo(x, LegTransferred)
+		if x == c1.caller {
+			c1.caller = r1
+		}
+		c1.parties = []*Leg{r1, r2}
+		c2.letGo(y, LegTransferred)
+	}
+	c1.openTalk()
+	c1.app = &Talk{Callee: r2}
+	if !merge {
+		c1.showEachOther()
+	}
+	c1.publish(LiveCallChanged)
+	by := EndedByCallee
+	if y == c2.caller {
+		by = EndedByCaller
+	}
+	c2.End(OutcomeAnswered, by, asterisk.CauseNormal)
+	c1.save()
+	return nil
+}
+
+// moveOut takes a leg out of the call because it moves into another one.
+// The call's record keeps it with result and the time it left.
+func (c *Call) moveOut(l *Leg, result LegResult) {
+	for i, m := range c.legs {
+		if m == l {
+			c.legs = append(c.legs[:i:i], c.legs[i+1:]...)
+			break
+		}
+	}
+	c.dropParty(l)
+	r := &c.rec.Legs[l.index]
+	r.Result = result
+	r.EndedAt = c.e.now()
+	c.dirty = true
+	if c.caller == l {
+		c.caller = nil
+		for _, m := range c.legs {
+			if !m.Gone {
+				c.caller = m
+				break
+			}
+		}
+	}
+}
+
+// adopt takes a leg that comes from another call.
+func (c *Call) adopt(l *Leg) {
+	l.Role = RoleTransfer
+	l.Result = ""
+	c.addLeg(l)
+}
 
 // transferred handles a channel that entered the application in place of
-// one of the call's legs. Asterisk does this when a phone transfers a call
-// in a bridge of the application (SIP REFER): for a blind transfer a Local
-// channel to the target takes the transferring leg's place in the bridge,
-// for an attended transfer one Local channel replaces a leg in each of the
-// two calls. The new channel enters with no arguments and names the leg
-// it replaces; Asterisk then stops telling the application about the
-// replaced leg.
+// one of the call's legs. Asterisk does this when it carried out a
+// phone's transfer itself (SIP REFER on a channel without the "ari-only"
+// transfer handling, which the engine sets on every leg): for a blind
+// transfer a Local channel to the target takes the transferring leg's
+// place in the bridge, for an attended transfer one Local channel
+// replaces a leg in each of the two calls. The new channel enters with no
+// arguments and names the leg it replaces; Asterisk then stops telling
+// the application about the replaced leg.
 //
-// The engine does not carry out transfers yet (phase 1). Until it does, a
-// transfer ends the call: the new channel and every other leg are hung
-// up, the journal records the transferring leg with the result
-// transfer_unsupported and closes the open segment with the same word.
-// The call keeps its outcome (answered when someone answered) and is
-// ended by the side that transferred.
+// The engine cannot follow such a transfer, so the call ends: the new
+// channel and every other leg are hung up, the journal records the
+// transferring leg with the result transfer_unsupported and closes the
+// open segment with the same word. The call keeps its outcome (answered
+// when someone answered) and is ended by the side that transferred.
 func (c *Call) transferred(old *Leg, ev asterisk.StasisStart) {
 	now := c.e.now()
 	l := &Leg{Channel: ev.Channel.ID, Role: RoleTransfer, State: LegNew, StartedAt: now}
@@ -28,7 +414,7 @@ func (c *Call) transferred(old *Leg, ev asterisk.StasisStart) {
 	// No more events come about the replaced leg, StasisEnd and
 	// ChannelDestroyed included.
 	old.left = true
-	c.Logger().Warn("a phone transferred a call; transfers are not supported yet, so the call ends",
+	c.Logger().Warn("Asterisk carried out a phone's transfer itself, so the call ends",
 		"leg", old.Channel, "role", old.Role, "channel", ev.Channel.ID, "name", ev.Channel.Name)
 	if c.ended {
 		// The call is over already: hang up what came in.

@@ -94,17 +94,27 @@
        },
        {
         "anonymous": false,
+<<<<<<< HEAD
         "answered_at": null,
         "answered_device_id": "",
         "answered_extension_id": "",
         "caller_id_presented": "",
         "caller_id_received": "",
         "cause": 17,
+=======
+        "answered_at": "<time>",
+        "answered_device_id": "",
+        "answered_extension_id": "<id>",
+        "caller_id_presented": "",
+        "caller_id_received": "",
+        "cause": 16,
+>>>>>>> origin/main
         "department_id": "<id>",
         "did": "",
         "direction": "internal",
         "emergency": false,
         "ended_at": "<time>",
+<<<<<<< HEAD
         "ended_by": "system",
         "from_device_id": "<id>",
         "from_extension_id": "<id>",
@@ -119,12 +129,32 @@
         "to_extension_id": "<id>",
         "to_name": "Ben Schulz",
         "to_number": "301",
+=======
+        "ended_by": "caller",
+        "from_device_id": "",
+        "from_extension_id": "<id>",
+        "from_name": "Ben Schulz",
+        "from_number": "",
+        "id": "<id>",
+        "outbound_rule_id": "",
+        "outcome": "answered",
+        "ring_ms": 3000,
+        "started_at": "<time>",
+        "talk_ms": 397000,
+        "to_extension_id": "<id>",
+        "to_name": "Mira Novak",
+        "to_number": "300",
+>>>>>>> origin/main
         "trunk_id": ""
        }
       ],
       "limit": 2,
       "offset": 0,
+<<<<<<< HEAD
       "total": 7
+=======
+      "total": 2
+>>>>>>> origin/main
      },
      "success": true
     }
@@ -219,7 +249,11 @@
       ],
       "limit": 2,
       "offset": 0,
+<<<<<<< HEAD
       "total": 25
+=======
+      "total": 6
+>>>>>>> origin/main
      },
      "success": true
     }
@@ -417,6 +451,101 @@
   },
   {
    "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "anonymous": false,
+        "answered_at": null,
+        "answered_device_id": "",
+        "answered_extension_id": "",
+        "caller_id_presented": "",
+        "caller_id_received": "",
+        "cause": 17,
+        "department_id": "<id>",
+        "did": "",
+        "direction": "internal",
+        "emergency": false,
+        "ended_at": "<time>",
+        "ended_by": "system",
+        "from_device_id": "",
+        "from_extension_id": "<id>",
+        "from_name": "Ben Schulz",
+        "from_number": "",
+        "id": "<id>",
+        "outbound_rule_id": "",
+        "outcome": "busy",
+        "ring_ms": 2000,
+        "started_at": "<time>",
+        "talk_ms": 0,
+        "to_extension_id": "<id>",
+        "to_name": "Mira Novak",
+        "to_number": "300",
+        "trunk_id": ""
+       },
+       {
+        "anonymous": false,
+        "answered_at": "<time>",
+        "answered_device_id": "",
+        "answered_extension_id": "{ext200}",
+        "caller_id_presented": "",
+        "caller_id_received": "",
+        "cause": 16,
+        "department_id": "{ext200}",
+        "did": "",
+        "direction": "internal",
+        "emergency": false,
+        "ended_at": "<time>",
+        "ended_by": "caller",
+        "from_device_id": "",
+        "from_extension_id": "<id>",
+        "from_name": "Mira Novak",
+        "from_number": "",
+        "id": "<id>",
+        "outbound_rule_id": "",
+        "outcome": "answered",
+        "ring_ms": 8000,
+        "started_at": "<time>",
+        "talk_ms": 62000,
+        "to_extension_id": "{ext200}",
+        "to_name": "Clara Fernhill",
+        "to_number": "200",
+        "trunk_id": ""
+       }
+      ],
+      "limit": 2,
+      "offset": 0,
+      "total": 3
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
     "system_admin"
    ],
    "status": 200,
@@ -504,7 +633,11 @@
       ],
       "limit": 2,
       "offset": 0,
+<<<<<<< HEAD
       "total": 49
+=======
+      "total": 9
+>>>>>>> origin/main
      },
      "success": true
     }
@@ -599,7 +732,11 @@
       ],
       "limit": 2,
       "offset": 0,
+<<<<<<< HEAD
       "total": 49
+=======
+      "total": 9
+>>>>>>> origin/main
      },
      "success": true
     }

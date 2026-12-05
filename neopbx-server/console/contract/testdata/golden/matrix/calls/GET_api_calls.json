@@ -94,6 +94,7 @@
        },
        {
         "anonymous": false,
+<<<<<<< HEAD
         "answered_at": null,
         "answered_device_id": "",
         "answered_extension_id": "",
@@ -125,6 +126,10 @@
         "anonymous": false,
         "answered_at": "<time>",
         "answered_device_id": "<id>",
+=======
+        "answered_at": "<time>",
+        "answered_device_id": "",
+>>>>>>> origin/main
         "answered_extension_id": "<id>",
         "caller_id_presented": "",
         "caller_id_received": "",
@@ -134,6 +139,7 @@
         "direction": "internal",
         "emergency": false,
         "ended_at": "<time>",
+<<<<<<< HEAD
         "ended_by": "callee",
         "from_device_id": "<id>",
         "from_extension_id": "<id>",
@@ -255,21 +261,39 @@
         "from_extension_id": "<id>",
         "from_name": "Jonas Weber",
         "from_number": "201",
+=======
+        "ended_by": "caller",
+        "from_device_id": "",
+        "from_extension_id": "<id>",
+        "from_name": "Ben Schulz",
+        "from_number": "",
+>>>>>>> origin/main
         "id": "<id>",
         "outbound_rule_id": "",
         "outcome": "answered",
         "ring_ms": 3000,
         "started_at": "<time>",
+<<<<<<< HEAD
         "talk_ms": 125000,
         "to_extension_id": "<id>",
         "to_name": "Ben Schulz",
         "to_number": "301",
+=======
+        "talk_ms": 397000,
+        "to_extension_id": "<id>",
+        "to_name": "Mira Novak",
+        "to_number": "300",
+>>>>>>> origin/main
         "trunk_id": ""
        }
       ],
       "limit": 50,
       "offset": 0,
+<<<<<<< HEAD
       "total": 7
+=======
+      "total": 2
+>>>>>>> origin/main
      },
      "success": true
     }
@@ -365,6 +389,7 @@
         "anonymous": false,
         "answered_at": "<time>",
         "answered_device_id": "",
+<<<<<<< HEAD
         "answered_extension_id": "",
         "caller_id_presented": "+493023125000",
         "caller_id_received": "",
@@ -452,6 +477,8 @@
         "anonymous": false,
         "answered_at": "<time>",
         "answered_device_id": "<id>",
+=======
+>>>>>>> origin/main
         "answered_extension_id": "<id>",
         "caller_id_presented": "",
         "caller_id_received": "",
@@ -461,6 +488,7 @@
         "direction": "internal",
         "emergency": false,
         "ended_at": "<time>",
+<<<<<<< HEAD
         "ended_by": "callee",
         "from_device_id": "<id>",
         "from_extension_id": "<id>",
@@ -475,11 +503,28 @@
         "to_extension_id": "<id>",
         "to_name": "Ben Schulz",
         "to_number": "301",
+=======
+        "ended_by": "caller",
+        "from_device_id": "",
+        "from_extension_id": "<id>",
+        "from_name": "Jonas Weber",
+        "from_number": "",
+        "id": "<id>",
+        "outbound_rule_id": "",
+        "outcome": "answered",
+        "ring_ms": 6000,
+        "started_at": "<time>",
+        "talk_ms": 44000,
+        "to_extension_id": "<id>",
+        "to_name": "Clara Fernhill",
+        "to_number": "200",
+>>>>>>> origin/main
         "trunk_id": ""
        },
        {
         "anonymous": false,
         "answered_at": "<time>",
+<<<<<<< HEAD
         "answered_device_id": "<id>",
         "answered_extension_id": "<id>",
         "caller_id_presented": "",
@@ -539,6 +584,9 @@
         "anonymous": false,
         "answered_at": "<time>",
         "answered_device_id": "<id>",
+=======
+        "answered_device_id": "",
+>>>>>>> origin/main
         "answered_extension_id": "<id>",
         "caller_id_presented": "",
         "caller_id_received": "",
@@ -549,6 +597,7 @@
         "emergency": false,
         "ended_at": "<time>",
         "ended_by": "callee",
+<<<<<<< HEAD
         "from_device_id": "<id>",
         "from_extension_id": "<id>",
         "from_name": "Lukas Meyer",
@@ -588,6 +637,18 @@
         "ring_ms": 5000,
         "started_at": "<time>",
         "talk_ms": 0,
+=======
+        "from_device_id": "",
+        "from_extension_id": "<id>",
+        "from_name": "Jonas Weber",
+        "from_number": "",
+        "id": "<id>",
+        "outbound_rule_id": "",
+        "outcome": "answered",
+        "ring_ms": 4000,
+        "started_at": "<time>",
+        "talk_ms": 596000,
+>>>>>>> origin/main
         "to_extension_id": "<id>",
         "to_name": "Lea Brandt",
         "to_number": "202",
@@ -596,7 +657,11 @@
        {
         "anonymous": false,
         "answered_at": "<time>",
+<<<<<<< HEAD
         "answered_device_id": "<id>",
+=======
+        "answered_device_id": "",
+>>>>>>> origin/main
         "answered_extension_id": "<id>",
         "caller_id_presented": "",
         "caller_id_received": "",
@@ -606,6 +671,7 @@
         "direction": "internal",
         "emergency": false,
         "ended_at": "<time>",
+<<<<<<< HEAD
         "ended_by": "callee",
         "from_device_id": "<id>",
         "from_extension_id": "<id>",
@@ -617,6 +683,19 @@
         "ring_ms": 6000,
         "started_at": "<time>",
         "talk_ms": 125000,
+=======
+        "ended_by": "caller",
+        "from_device_id": "",
+        "from_extension_id": "<id>",
+        "from_name": "Mira Novak",
+        "from_number": "",
+        "id": "<id>",
+        "outbound_rule_id": "",
+        "outcome": "answered",
+        "ring_ms": 8000,
+        "started_at": "<time>",
+        "talk_ms": 62000,
+>>>>>>> origin/main
         "to_extension_id": "<id>",
         "to_name": "Clara Fernhill",
         "to_number": "200",
@@ -624,6 +703,7 @@
        },
        {
         "anonymous": false,
+<<<<<<< HEAD
         "answered_at": null,
         "answered_device_id": "",
         "answered_extension_id": "",
@@ -745,12 +825,20 @@
         "answered_extension_id": "<id>",
         "caller_id_presented": "",
         "caller_id_received": "03023125010",
+=======
+        "answered_at": "<time>",
+        "answered_device_id": "",
+        "answered_extension_id": "<id>",
+        "caller_id_presented": "",
+        "caller_id_received": "03023125992",
+>>>>>>> origin/main
         "cause": 16,
         "department_id": "<id>",
         "did": "+493023125000",
         "direction": "inbound",
         "emergency": false,
         "ended_at": "<time>",
+<<<<<<< HEAD
         "ended_by": "caller",
         "from_device_id": "",
         "from_extension_id": "",
@@ -762,10 +850,24 @@
         "ring_ms": 6000,
         "started_at": "<time>",
         "talk_ms": 252000,
+=======
+        "ended_by": "callee",
+        "from_device_id": "",
+        "from_extension_id": "",
+        "from_name": "Caller from Berlin",
+        "from_number": "+493023125992",
+        "id": "<id>",
+        "outbound_rule_id": "",
+        "outcome": "answered",
+        "ring_ms": 5000,
+        "started_at": "<time>",
+        "talk_ms": 255000,
+>>>>>>> origin/main
         "to_extension_id": "<id>",
         "to_name": "Lea Brandt",
         "to_number": "+493023125000",
         "trunk_id": "<id>"
+<<<<<<< HEAD
        },
        {
         "anonymous": false,
@@ -1027,11 +1129,17 @@
         "to_name": "Clara Fernhill",
         "to_number": "200",
         "trunk_id": ""
+=======
+>>>>>>> origin/main
        }
       ],
       "limit": 50,
       "offset": 0,
+<<<<<<< HEAD
       "total": 25
+=======
+      "total": 6
+>>>>>>> origin/main
      },
      "success": true
     }
@@ -1693,6 +1801,130 @@
   },
   {
    "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "anonymous": false,
+        "answered_at": null,
+        "answered_device_id": "",
+        "answered_extension_id": "",
+        "caller_id_presented": "",
+        "caller_id_received": "",
+        "cause": 17,
+        "department_id": "<id>",
+        "did": "",
+        "direction": "internal",
+        "emergency": false,
+        "ended_at": "<time>",
+        "ended_by": "system",
+        "from_device_id": "",
+        "from_extension_id": "<id>",
+        "from_name": "Ben Schulz",
+        "from_number": "",
+        "id": "<id>",
+        "outbound_rule_id": "",
+        "outcome": "busy",
+        "ring_ms": 2000,
+        "started_at": "<time>",
+        "talk_ms": 0,
+        "to_extension_id": "<id>",
+        "to_name": "Mira Novak",
+        "to_number": "300",
+        "trunk_id": ""
+       },
+       {
+        "anonymous": false,
+        "answered_at": "<time>",
+        "answered_device_id": "",
+        "answered_extension_id": "<id>",
+        "caller_id_presented": "",
+        "caller_id_received": "",
+        "cause": 16,
+        "department_id": "<id>",
+        "did": "",
+        "direction": "internal",
+        "emergency": false,
+        "ended_at": "<time>",
+        "ended_by": "caller",
+        "from_device_id": "",
+        "from_extension_id": "<id>",
+        "from_name": "Mira Novak",
+        "from_number": "",
+        "id": "<id>",
+        "outbound_rule_id": "",
+        "outcome": "answered",
+        "ring_ms": 8000,
+        "started_at": "<time>",
+        "talk_ms": 62000,
+        "to_extension_id": "<id>",
+        "to_name": "Clara Fernhill",
+        "to_number": "200",
+        "trunk_id": ""
+       },
+       {
+        "anonymous": false,
+        "answered_at": "<time>",
+        "answered_device_id": "",
+        "answered_extension_id": "<id>",
+        "caller_id_presented": "",
+        "caller_id_received": "",
+        "cause": 16,
+        "department_id": "<id>",
+        "did": "",
+        "direction": "internal",
+        "emergency": false,
+        "ended_at": "<time>",
+        "ended_by": "caller",
+        "from_device_id": "",
+        "from_extension_id": "<id>",
+        "from_name": "Ben Schulz",
+        "from_number": "",
+        "id": "<id>",
+        "outbound_rule_id": "",
+        "outcome": "answered",
+        "ring_ms": 3000,
+        "started_at": "<time>",
+        "talk_ms": 397000,
+        "to_extension_id": "<id>",
+        "to_name": "Mira Novak",
+        "to_number": "300",
+        "trunk_id": ""
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 3
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
     "system_admin",
     "owner"
    ],
@@ -1838,6 +2070,7 @@
        },
        {
         "anonymous": false,
+<<<<<<< HEAD
         "answered_at": null,
         "answered_device_id": "",
         "answered_extension_id": "",
@@ -1898,6 +2131,10 @@
         "anonymous": false,
         "answered_at": "<time>",
         "answered_device_id": "<id>",
+=======
+        "answered_at": "<time>",
+        "answered_device_id": "",
+>>>>>>> origin/main
         "answered_extension_id": "<id>",
         "caller_id_presented": "",
         "caller_id_received": "",
@@ -1907,6 +2144,7 @@
         "direction": "internal",
         "emergency": false,
         "ended_at": "<time>",
+<<<<<<< HEAD
         "ended_by": "callee",
         "from_device_id": "<id>",
         "from_extension_id": "<id>",
@@ -2173,22 +2411,42 @@
         "from_extension_id": "<id>",
         "from_name": "Lukas Meyer",
         "from_number": "203",
+=======
+        "ended_by": "caller",
+        "from_device_id": "",
+        "from_extension_id": "<id>",
+        "from_name": "Jonas Weber",
+        "from_number": "",
+>>>>>>> origin/main
         "id": "<id>",
         "outbound_rule_id": "",
         "outcome": "answered",
         "ring_ms": 6000,
         "started_at": "<time>",
+<<<<<<< HEAD
         "talk_ms": 48000,
         "to_extension_id": "<id>",
         "to_name": "Nora Wagner",
         "to_number": "500",
+=======
+        "talk_ms": 44000,
+        "to_extension_id": "<id>",
+        "to_name": "Clara Fernhill",
+        "to_number": "200",
+>>>>>>> origin/main
         "trunk_id": ""
        },
        {
         "anonymous": false,
+<<<<<<< HEAD
         "answered_at": null,
         "answered_device_id": "",
         "answered_extension_id": "",
+=======
+        "answered_at": "<time>",
+        "answered_device_id": "",
+        "answered_extension_id": "<id>",
+>>>>>>> origin/main
         "caller_id_presented": "",
         "caller_id_received": "",
         "cause": 16,
@@ -2197,6 +2455,7 @@
         "direction": "internal",
         "emergency": false,
         "ended_at": "<time>",
+<<<<<<< HEAD
         "ended_by": "caller",
         "from_device_id": "<id>",
         "from_extension_id": "<id>",
@@ -2208,6 +2467,19 @@
         "ring_ms": 5000,
         "started_at": "<time>",
         "talk_ms": 0,
+=======
+        "ended_by": "callee",
+        "from_device_id": "",
+        "from_extension_id": "<id>",
+        "from_name": "Jonas Weber",
+        "from_number": "",
+        "id": "<id>",
+        "outbound_rule_id": "",
+        "outcome": "answered",
+        "ring_ms": 4000,
+        "started_at": "<time>",
+        "talk_ms": 596000,
+>>>>>>> origin/main
         "to_extension_id": "<id>",
         "to_name": "Lea Brandt",
         "to_number": "202",
@@ -2215,6 +2487,7 @@
        },
        {
         "anonymous": false,
+<<<<<<< HEAD
         "answered_at": null,
         "answered_device_id": "",
         "answered_extension_id": "",
@@ -2304,6 +2577,10 @@
         "anonymous": false,
         "answered_at": "<time>",
         "answered_device_id": "<id>",
+=======
+        "answered_at": "<time>",
+        "answered_device_id": "",
+>>>>>>> origin/main
         "answered_extension_id": "<id>",
         "caller_id_presented": "",
         "caller_id_received": "",
@@ -2313,6 +2590,7 @@
         "direction": "internal",
         "emergency": false,
         "ended_at": "<time>",
+<<<<<<< HEAD
         "ended_by": "callee",
         "from_device_id": "<id>",
         "from_extension_id": "<id>",
@@ -2472,21 +2750,47 @@
         "to_extension_id": "<id>",
         "to_name": "Jonas Weber",
         "to_number": "201",
+=======
+        "ended_by": "caller",
+        "from_device_id": "",
+        "from_extension_id": "<id>",
+        "from_name": "Mira Novak",
+        "from_number": "",
+        "id": "<id>",
+        "outbound_rule_id": "",
+        "outcome": "answered",
+        "ring_ms": 8000,
+        "started_at": "<time>",
+        "talk_ms": 62000,
+        "to_extension_id": "<id>",
+        "to_name": "Clara Fernhill",
+        "to_number": "200",
+>>>>>>> origin/main
         "trunk_id": ""
        },
        {
         "anonymous": false,
+<<<<<<< HEAD
         "answered_at": null,
         "answered_device_id": "",
         "answered_extension_id": "",
         "caller_id_presented": "",
         "caller_id_received": "",
         "cause": 17,
+=======
+        "answered_at": "<time>",
+        "answered_device_id": "",
+        "answered_extension_id": "<id>",
+        "caller_id_presented": "",
+        "caller_id_received": "",
+        "cause": 16,
+>>>>>>> origin/main
         "department_id": "<id>",
         "did": "",
         "direction": "internal",
         "emergency": false,
         "ended_at": "<time>",
+<<<<<<< HEAD
         "ended_by": "system",
         "from_device_id": "<id>",
         "from_extension_id": "<id>",
@@ -2550,11 +2854,19 @@
         "from_extension_id": "<id>",
         "from_name": "Tobias Lang",
         "from_number": "400",
+=======
+        "ended_by": "caller",
+        "from_device_id": "",
+        "from_extension_id": "<id>",
+        "from_name": "Ben Schulz",
+        "from_number": "",
+>>>>>>> origin/main
         "id": "<id>",
         "outbound_rule_id": "",
         "outcome": "answered",
         "ring_ms": 3000,
         "started_at": "<time>",
+<<<<<<< HEAD
         "talk_ms": 700000,
         "to_extension_id": "",
         "to_name": "",
@@ -2585,6 +2897,9 @@
         "ring_ms": 7000,
         "started_at": "<time>",
         "talk_ms": 125000,
+=======
+        "talk_ms": 397000,
+>>>>>>> origin/main
         "to_extension_id": "<id>",
         "to_name": "Mira Novak",
         "to_number": "300",
@@ -2593,16 +2908,24 @@
        {
         "anonymous": false,
         "answered_at": "<time>",
+<<<<<<< HEAD
         "answered_device_id": "<id>",
         "answered_extension_id": "<id>",
         "caller_id_presented": "",
         "caller_id_received": "03023125010",
+=======
+        "answered_device_id": "",
+        "answered_extension_id": "<id>",
+        "caller_id_presented": "",
+        "caller_id_received": "03023125992",
+>>>>>>> origin/main
         "cause": 16,
         "department_id": "<id>",
         "did": "+493023125000",
         "direction": "inbound",
         "emergency": false,
         "ended_at": "<time>",
+<<<<<<< HEAD
         "ended_by": "caller",
         "from_device_id": "",
         "from_extension_id": "",
@@ -2927,11 +3250,19 @@
         "from_extension_id": "<id>",
         "from_name": "Tobias Lang",
         "from_number": "400",
+=======
+        "ended_by": "callee",
+        "from_device_id": "",
+        "from_extension_id": "",
+        "from_name": "Caller from Berlin",
+        "from_number": "+493023125992",
+>>>>>>> origin/main
         "id": "<id>",
         "outbound_rule_id": "",
         "outcome": "answered",
         "ring_ms": 5000,
         "started_at": "<time>",
+<<<<<<< HEAD
         "talk_ms": 200000,
         "to_extension_id": "",
         "to_name": "",
@@ -3138,13 +3469,22 @@
         "talk_ms": 252000,
         "to_extension_id": "<id>",
         "to_name": "Mira Novak",
+=======
+        "talk_ms": 255000,
+        "to_extension_id": "<id>",
+        "to_name": "Lea Brandt",
+>>>>>>> origin/main
         "to_number": "+493023125000",
         "trunk_id": "<id>"
        }
       ],
       "limit": 50,
       "offset": 0,
+<<<<<<< HEAD
       "total": 49
+=======
+      "total": 9
+>>>>>>> origin/main
      },
      "success": true
     }
