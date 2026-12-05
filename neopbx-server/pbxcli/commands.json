@@ -105,7 +105,7 @@
           "name": "action",
           "in": "query",
           "type": "string",
-          "help": "only this action (user.created), or every action under a prefix ending in a dot (user.)"
+          "help": "only this action (account.created), or every action under a prefix ending in a dot (account.)"
         },
         {
           "name": "actor-id",
@@ -118,7 +118,7 @@
           "name": "target-type",
           "in": "query",
           "type": "string",
-          "help": "only changes of this kind of record (account, department, role, token)",
+          "help": "only changes of this kind of record (account, department, role, token, session)",
           "field": "target_type"
         },
         {

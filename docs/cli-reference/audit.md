@@ -14,9 +14,9 @@ neopbx audit list [flags]
 
 | Flag | What it is |
 |---|---|
-| `--action ACTION` | only this action (user.created), or every action under a prefix ending in a dot (user.) |
+| `--action ACTION` | only this action (account.created), or every action under a prefix ending in a dot (account.) |
 | `--actor-id ACTOR_ID` | only what this account did (its id) |
-| `--target-type TARGET_TYPE` | only changes of this kind of record (account, department, role, token) |
+| `--target-type TARGET_TYPE` | only changes of this kind of record (account, department, role, token, session) |
 | `--target-id TARGET_ID` | only changes of the record with this id |
 | `--from FROM` | from this time on, RFC 3339 (2026-12-01T00:00:00Z) |
 | `--to TO` | before this time, RFC 3339 |
