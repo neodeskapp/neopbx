@@ -305,8 +305,7 @@ a call. The full call control API is phase 9.
 ## Left for the parts after this one
 
 Console pages for all of the above; statuses and forwarding rules (they hook in as `engine.Next`
-and new applications); hold and transfer features; BLF and presence (the hints exist, the engine
-does not publish presence yet); music on hold management; codec and SRTP settings pages; bridges
+and new applications); hold and transfer features; BLF and presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings pages; bridges
 between servers; the Plusnet real-network test (the dry run is what it uses instead of dialling);
 provisioning; short-lived credentials for web and app devices; office hours for inbound rules;
 RFC 6140 bulk registration (Telekom's `bulk-registration` variant, which Asterisk cannot send).
