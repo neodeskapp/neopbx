@@ -2,6 +2,7 @@ package console
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"encoding/json"
 	"io"
@@ -9,8 +10,11 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 )
 
 // The routes of office hours and IVR menus, through the whole pipeline.
@@ -74,6 +78,32 @@ func TestOfficeHoursRoutesSwitchByHandAndKeepDepartmentsApart(t *testing.T) {
 			if !strings.Contains(string(log.raw), `"`+action+`"`) {
 				t.Errorf("no audit entry %s", action)
 			}
+		}
+	})
+}
+
+// A schedule without a zone of its own follows its department's zone, and
+// a change of that zone reaches the engine at once.
+func TestTheEngineFollowsADepartmentsNewTimeZone(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		calls, err := calling.New(db, "a-test-secret-of-length")
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := newServerWith(t, db, nil, func(o *Options) { o.Calling = calls })
+		owner := s.setup()
+		sales := s.department(owner, "Sales")
+		owner.do("PATCH", "/api/departments/"+sales, map[string]any{"time_zone": "Europe/Berlin"}).want(t, 200, "zone")
+		id := owner.do("POST", "/api/schedules", map[string]any{"name": "Sales hours", "department_id": sales,
+			"hours": []any{map[string]any{"day": "monday", "start": "09:00", "end": "17:00"}}}).want(t, 201, "hours").data()["id"].(string)
+		// Monday 10:00 UTC is 11:00 in Berlin and 05:00 in New York.
+		at := time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)
+		if st, err := calls.Schedules().HoursState(context.Background(), id, at); err != nil || st != engine.HoursOpen {
+			t.Fatalf("in Berlin: %s %v", st, err)
+		}
+		owner.do("PATCH", "/api/departments/"+sales, map[string]any{"time_zone": "America/New_York"}).want(t, 200, "zone")
+		if st, err := calls.Schedules().HoursState(context.Background(), id, at); err != nil || st != engine.HoursClosed {
+			t.Fatalf("in New York: %s %v", st, err)
 		}
 	})
 }
