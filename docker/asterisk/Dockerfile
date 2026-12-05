@@ -1,14 +1,15 @@
 # syntax=docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
 #
-# NeoPBX's Asterisk: one build, two outputs.
+# NeoPBX's Asterisk: one build, three outputs.
 #
 #   docker buildx build --target tarball --output type=local,dest=dist docker/asterisk
 #     writes neopbx-asterisk-<version>-linux-<arch>.tar.gz, the tree under
 #     /opt/neopbx/asterisk that the native install unpacks.
 #   docker buildx build --target image -t neopbx-asterisk:dev docker/asterisk
 #     builds the container image from that same tarball.
-#   docker buildx build --target sources --output type=local,dest=dist/src docker/asterisk
-#     writes the verified source archives the build used.
+#   docker buildx build --target sources --output type=local,dest=dist docker/asterisk
+#     writes neopbx-asterisk-<ref>-source.tar, the complete corresponding
+#     source of the tarball and the image (source-bundle.sh).
 #
 # docs/asterisk-build.md explains the recipe. ref.sh prints the image tag for
 # this recipe; get.sh pulls that image or builds it here.
@@ -25,31 +26,26 @@ COPY versions.env /recipe/
 COPY keys/ /recipe/keys/
 COPY fetch.sh /recipe/
 RUN /recipe/fetch.sh /recipe
-COPY modules.txt build.sh bundle.sh asterisk-launcher.sh openssl.cnf sort-xml-docs.patch /recipe/
-RUN /recipe/build.sh /recipe && /recipe/bundle.sh /recipe
-# The recipe ref only lands in buildinfo.txt, so a new ref does not rebuild.
-ARG RECIPE_REF=unknown
-COPY pack.sh /recipe/
-RUN /recipe/pack.sh /recipe "$RECIPE_REF"
+COPY modules.txt build.sh asterisk-launcher.sh openssl.cnf sort-xml-docs.patch /recipe/
+RUN /recipe/build.sh /recipe
+COPY bundle.sh manifest.sh manifest.txt /recipe/
+RUN /recipe/bundle.sh /recipe && /recipe/manifest.sh /recipe
 
-FROM scratch AS tarball
-COPY --from=build /out/ /
+# The Ubuntu source packages of the libraries in lib/deps.
+FROM build AS ubuntu-sources
+RUN --mount=type=bind,source=fetch-sources.sh,target=/mnt/fetch-sources.sh \
+	/mnt/fetch-sources.sh ubuntu /build/ubuntu-sources.txt /bundle
 
-# The verified sources the tarball was built from, for the GPL's
-# corresponding source.
-FROM scratch AS sources
-COPY --from=build /src/ /
-
-FROM ${RUN_BASE} AS image
-ARG RECIPE_REF=unknown
-ARG ASTERISK_VERSION=unknown
+# The image's Debian base: the base image and ca-certificates, from the
+# Debian snapshot the base image was made from.
+FROM ${RUN_BASE} AS base
 # Asterisk runs as this user. Folders mounted for data must be writable by it.
 ARG UID=5060
 ARG GID=5060
-RUN apt-get update -qq \
-	&& apt-get install -y -qq --no-install-recommends ca-certificates >/dev/null \
-	&& rm -rf /var/lib/apt/lists/* \
-	&& groupadd --system --gid "$GID" asterisk \
+RUN --mount=type=bind,source=image-packages.sh,target=/mnt/recipe/image-packages.sh \
+	--mount=type=bind,source=debian-sources.txt,target=/mnt/recipe/debian-sources.txt \
+	/mnt/recipe/image-packages.sh /mnt/recipe
+RUN groupadd --system --gid "$GID" asterisk \
 	&& useradd --system --uid "$UID" --gid asterisk --home-dir /var/lib/asterisk \
 		--no-create-home --shell /usr/sbin/nologin asterisk \
 	&& mkdir -p /etc/asterisk /var/lib/asterisk /var/spool/asterisk /var/log/asterisk \
@@ -58,18 +54,67 @@ RUN apt-get update -qq \
 		/run/asterisk /var/cache/asterisk \
 	&& chmod 0750 /var/lib/asterisk /var/spool/asterisk /var/log/asterisk \
 		/run/asterisk /var/cache/asterisk
-RUN --mount=type=bind,from=build,source=/out,target=/out \
+
+# The Debian source packages of the image's base, for both architectures.
+FROM base AS debian-sources
+RUN --mount=type=bind,source=fetch-sources.sh,target=/mnt/fetch-sources.sh \
+	--mount=type=bind,source=debian-sources.txt,target=/mnt/debian-sources.txt \
+	/mnt/fetch-sources.sh debian /mnt/debian-sources.txt /bundle
+
+# The source bundle, then the tarball, which names the bundle's SHA-256.
+# The bundle holds the whole build context (.dockerignore leaves out test/
+# and the notes), so every file of the recipe is part of it.
+FROM build AS pack
+ARG RECIPE_REF=unknown
+RUN --mount=type=bind,target=/mnt/recipe \
+	--mount=type=bind,from=ubuntu-sources,source=/bundle,target=/mnt/ubuntu \
+	--mount=type=bind,from=debian-sources,source=/bundle,target=/mnt/debian \
+	/mnt/recipe/source-bundle.sh /mnt/recipe /mnt/ubuntu /mnt/debian "$RECIPE_REF"
+# The commit only lands in buildinfo.txt and SOURCE.txt, so a new commit
+# does not rebuild.
+ARG RECIPE_COMMIT=unknown
+RUN --mount=type=bind,target=/mnt/recipe \
+	/mnt/recipe/pack.sh /mnt/recipe "$RECIPE_COMMIT"
+
+FROM scratch AS tarball
+COPY --from=pack /out/ /
+
+FROM scratch AS sources
+COPY --from=pack /source/ /
+
+FROM base AS image
+ARG ASTERISK_VERSION=unknown
+# The workflow passes what it publishes; the build stops when the tarball
+# names something else. A local build leaves them "unknown".
+ARG RECIPE_REF=unknown
+ARG RECIPE_COMMIT=unknown
+ARG SOURCE_REF=unknown
+ARG SOURCE_DIGEST=unknown
+RUN --mount=type=bind,from=pack,source=/out,target=/out \
 	tar -xzf /out/neopbx-asterisk-*-linux-*.tar.gz -C / \
-	&& ln -s /opt/neopbx/asterisk/sbin/asterisk /usr/local/bin/asterisk
+	&& ln -s /opt/neopbx/asterisk/sbin/asterisk /usr/local/bin/asterisk \
+	&& ln -s /opt/neopbx/asterisk/share/neopbx/SOURCE.txt /usr/share/doc/neopbx-asterisk/SOURCE.txt \
+	&& for kv in "recipe_ref=$RECIPE_REF" "recipe_commit=$RECIPE_COMMIT" \
+		"source_ref=$SOURCE_REF" "source_digest=$SOURCE_DIGEST"; do \
+		[ "${kv#*=}" = unknown ] && continue; \
+		grep -qxF "$kv" /opt/neopbx/asterisk/share/neopbx/buildinfo.txt || { \
+			echo "image: buildinfo.txt does not say $kv:" >&2; \
+			cat /opt/neopbx/asterisk/share/neopbx/buildinfo.txt >&2; \
+			exit 1; \
+		}; \
+	done
 COPY --chmod=0755 entrypoint.sh /usr/local/bin/neopbx-asterisk
 COPY --chmod=0755 healthcheck.sh /usr/local/bin/neopbx-asterisk-health
 
 LABEL org.opencontainers.image.title="neopbx-asterisk" \
 	org.opencontainers.image.description="Asterisk as NeoPBX builds it, configured by NeoPBX" \
 	org.opencontainers.image.source="https://github.com/neodeskapp/neopbx" \
+	org.opencontainers.image.revision="${RECIPE_COMMIT}" \
 	org.opencontainers.image.licenses="GPL-2.0-only" \
 	org.opencontainers.image.version="${ASTERISK_VERSION}" \
-	io.neopbx.recipe-ref="${RECIPE_REF}"
+	io.neopbx.recipe-ref="${RECIPE_REF}" \
+	io.neopbx.source="${SOURCE_REF}" \
+	io.neopbx.source-digest="${SOURCE_DIGEST}"
 
 USER asterisk
 WORKDIR /var/lib/asterisk
