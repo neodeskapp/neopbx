@@ -14,11 +14,12 @@ import (
 
 // The routes of API tokens the command line's own commands call: login
 // and whoami read the token in use, logout --revoke revokes it. The
-// answer of the first is {"api_token":{"id","name","hint","read_only",
-// "expires_at"},"account":{"username","role"},"permissions":[...]}.
+// answer of the first is {"api_token":{"id","name","full","read_only",
+// "expires_at",...},"account":{"id","username","system_role",
+// "memberships",...},"permissions":[...]} (CurrentToken in openapi.json).
 const (
-	currentTokenPath = "/api/api-tokens/current"
-	tokenPath        = "/api/api-tokens/"
+	currentTokenPath = "/api/tokens/current"
+	tokenPath        = "/api/tokens/"
 )
 
 // metaOptions parses the flags of a command of the command line itself,
@@ -41,15 +42,38 @@ type tokenInfo struct {
 	APIToken struct {
 		ID        string `json:"id"`
 		Name      string `json:"name"`
-		Hint      string `json:"hint"`
+		Full      bool   `json:"full"`
 		ReadOnly  bool   `json:"read_only"`
 		ExpiresAt any    `json:"expires_at"`
 	} `json:"api_token"`
 	Account struct {
-		Username string `json:"username"`
-		Role     string `json:"role"`
+		Username    string `json:"username"`
+		SystemRole  string `json:"system_role"`
+		Memberships []struct {
+			DepartmentName string `json:"department_name"`
+			Role           string `json:"role"`
+		} `json:"memberships"`
 	} `json:"account"`
 	Permissions []string `json:"permissions"`
+}
+
+// hint is how the token shows: npt_<id>_…, never its secret.
+func (t *tokenInfo) hint() string { return TokenPrefix + t.APIToken.ID + "_…" }
+
+// roles names the account's roles: the system role, then the role in each
+// department ("system_admin; manager in Sales").
+func (t *tokenInfo) roles() string {
+	var parts []string
+	if t.Account.SystemRole != "" {
+		parts = append(parts, t.Account.SystemRole)
+	}
+	for _, m := range t.Account.Memberships {
+		parts = append(parts, m.Role+" in "+m.DepartmentName)
+	}
+	if len(parts) == 0 {
+		return "no role"
+	}
+	return strings.Join(parts, "; ")
 }
 
 // currentToken asks the server about the token in use. A refusal comes
@@ -149,7 +173,7 @@ func runLogin(_ *Table, args []string, env *Env) int {
 		return ExitConfig
 	}
 	fmt.Fprintf(env.Stdout, "Signed in to %s as %s (%s) with the token %q (%s).\nSaved in %s.\n",
-		c.url, visible(info.Account.Username), visible(info.Account.Role), visible(info.APIToken.Name), visible(info.APIToken.Hint), path)
+		c.url, visible(info.Account.Username), visible(info.roles()), visible(info.APIToken.Name), visible(info.hint()), path)
 	return ExitOK
 }
 
@@ -244,12 +268,17 @@ func runWhoami(_ *Table, args []string, env *Env) int {
 	if info.APIToken.ReadOnly {
 		access = "read only"
 	}
+	if info.APIToken.Full {
+		access += ", follows the account"
+	} else {
+		access += ", limited to the token's permissions"
+	}
 	perms := "none"
 	if len(info.Permissions) > 0 {
 		perms = visible(strings.Join(info.Permissions, ", "))
 	}
 	fmt.Fprintf(env.Stdout, "Server:      %s\nAccount:     %s (%s)\nToken:       %s (%s), from %s\nAccess:      %s\nExpires:     %s\nPermissions: %s\n",
-		c.url, visible(info.Account.Username), visible(info.Account.Role), visible(info.APIToken.Name), visible(info.APIToken.Hint), c.tokenSource,
+		c.url, visible(info.Account.Username), visible(info.roles()), visible(info.APIToken.Name), visible(info.hint()), c.tokenSource,
 		access, printerOf(env).cell("expires_at", info.APIToken.ExpiresAt, 0), perms)
 	return ExitOK
 }

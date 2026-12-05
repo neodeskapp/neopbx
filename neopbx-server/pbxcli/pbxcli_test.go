@@ -386,7 +386,7 @@ func TestTheTokenIsNeverPrinted(t *testing.T) {
 	f := newFake(t)
 	f.answer = func(r *http.Request) (int, string) {
 		if r.URL.Path == currentTokenPath {
-			return 200, `{"success":true,"data":{"api_token":{"id":"abcdef","name":"ci","hint":"npt_abcdef…","read_only":false,"expires_at":"2027-01-01T00:00:00.000Z"},"account":{"username":"ann","role":"admin"},"permissions":["extension.view"]}}`
+			return 200, `{"success":true,"data":{"api_token":{"id":"abcdef","name":"ci","full":true,"read_only":false,"expires_at":"2027-01-01T00:00:00.000Z"},"account":{"username":"ann","system_role":"system_admin","memberships":[]},"permissions":["extension.view"]}}`
 		}
 		return 401, `{"success":false,"error":"The API token is not valid.","code":"token_invalid"}`
 	}
@@ -533,7 +533,7 @@ func tokenAnswer(r *http.Request) (int, string) {
 	if r.Header.Get("Authorization") != "Bearer "+testToken {
 		return 401, `{"success":false,"error":"The API token is not valid.","code":"token_invalid"}`
 	}
-	return 200, `{"success":true,"data":{"api_token":{"id":"abcdef","name":"ci","hint":"npt_abcdef…","read_only":true,"expires_at":null},"account":{"username":"ann","role":"admin"},"permissions":["extension.view"]}}`
+	return 200, `{"success":true,"data":{"api_token":{"id":"abcdef","name":"ci","full":false,"read_only":true,"expires_at":null},"account":{"username":"ann","system_role":"","memberships":[{"department_name":"Sales","role":"manager"}]},"permissions":["extension.view"]}}`
 }
 
 func TestLoginChecksTheTokenAndSavesIt(t *testing.T) {
@@ -562,7 +562,7 @@ func TestLoginChecksTheTokenAndSavesIt(t *testing.T) {
 		t.Errorf("a certificate nobody trusts: %d %s", code, stderr)
 	}
 	code, stdout, stderr := runTest(t, env, testToken+"\n", "login", "--url", f.srv.URL+"/", "--insecure", "--ca-cert", ca)
-	if code != 0 || !strings.Contains(stdout, "Signed in to "+f.srv.URL+" as ann (admin)") || !strings.Contains(stderr, "--insecure is not saved") || strings.Contains(stdout+stderr, testSecret) {
+	if code != 0 || !strings.Contains(stdout, "Signed in to "+f.srv.URL+" as ann (manager in Sales) with the token \"ci\" (npt_abcdef_…)") || !strings.Contains(stderr, "--insecure is not saved") || strings.Contains(stdout+stderr, testSecret) {
 		t.Fatalf("login: %d %s %s", code, stdout, stderr)
 	}
 	last := f.reqs[len(f.reqs)-1]
@@ -581,7 +581,7 @@ func TestLoginChecksTheTokenAndSavesIt(t *testing.T) {
 	}
 	// The saved certificate is used without --insecure; whoami reads the
 	// token in use; logout --revoke revokes it, then forgets it
-	if code, out, _ := runTest(t, env, "", "whoami"); code != 0 || !strings.Contains(out, "Access:      read only") || !strings.Contains(out, "from the config file") {
+	if code, out, _ := runTest(t, env, "", "whoami"); code != 0 || !strings.Contains(out, "Access:      read only, limited to the token's permissions") || !strings.Contains(out, "from the config file") {
 		t.Errorf("whoami: %d %s", code, out)
 	}
 	f.answer = func(r *http.Request) (int, string) {

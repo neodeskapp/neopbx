@@ -75,6 +75,7 @@
     "method_not_allowed": "Diese Adresse nimmt diese Methode nicht an.",
     "name_too_long": "Ein Name hat höchstens 100 Zeichen.",
     "no_second_factor": "Dein Konto hat keinen zweiten Faktor.",
+    "no_token": "Diese Anfrage kam nicht mit einem API-Token.",
     "not_allowed_here": "Deine Berechtigung reicht nicht für diesen Eintrag.",
     "not_found": "Diese Adresse gibt es nicht.",
     "not_local_account": "Dieses Konto meldet sich über einen anderen Dienst an und hat hier kein Passwort.",
