@@ -23,6 +23,7 @@ with its licence, and [NOTICE.md](NOTICE.md#asterisk) says where their source bu
 | github.com/dustin/go-humanize, github.com/mattn/go-isatty, github.com/ncruces/go-strftime | MIT | Parts of modernc.org/sqlite |
 | github.com/google/uuid, github.com/remyoudompheng/bigfft | BSD-3-Clause | Parts of modernc.org/sqlite |
 | golang.org/x/sync, golang.org/x/sys, golang.org/x/term, golang.org/x/text | BSD-3-Clause | Go's extended packages; x/term reads a token from the terminal without showing it |
+| github.com/hajimehoshi/go-mp3 | Apache-2.0 | Reading MP3 files admins upload as prompts or music on hold |
 
 ## Go modules of the phone farm
 
@@ -38,6 +39,7 @@ The phone farm (`neopbx-server/phonefarm`) is a test harness and is not part of 
 
 | Data | Licence | Where |
 |---|---|---|
+| G.722 tables and algorithm, after Steve Underwood's spandsp code, based on the CMU G.722 codec (Chengxiang Lu and Alex Hauptmann) | Public domain; the CMU code may be used freely with its notice kept | `neopbx-server/audio/g722.go` |
 | Unicode CLDR 48.2 (number, date and plural data) | Unicode License v3 | `neopbx-server/humanize/cldr.json`, `locales.json` |
 
 ## Web console code
