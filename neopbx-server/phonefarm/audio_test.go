@@ -165,6 +165,19 @@ func TestAnalyserOldAudioDoesNotCount(t *testing.T) {
 	if err := a.hears(shortCtx(t, 100*time.Millisecond), "test", Tones[0]); err == nil {
 		t.Fatal("audio from two seconds ago counts as heard now")
 	}
+
+	// A tone that stopped 150 ms ago is not heard now, although its blocks
+	// still fall inside the window and its slack.
+	b := newAnalyser(8000, 10)
+	end := time.Now().Add(-150 * time.Millisecond)
+	for i := range 10 {
+		buf := make([]int16, 160)
+		gen(buf)
+		b.push(buf, end.Add(time.Duration(i-9)*20*time.Millisecond))
+	}
+	if err := b.hears(shortCtx(t, 50*time.Millisecond), "test", Tones[0]); err == nil {
+		t.Fatal("a tone that stopped 150 ms ago counts as heard now")
+	}
 }
 
 func TestAnalyserHearsOnly(t *testing.T) {

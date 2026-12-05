@@ -161,16 +161,21 @@ func (a *analyser) wait(ctx context.Context, what string, check func(frames []fr
 	}
 }
 
-// recent returns the last n frames if there are n of them and all arrived
-// within the stable window before now (with slack for jitter). Otherwise it
-// returns nil: the audio is too old to say anything about now.
+// freshLimit is how old the newest block may be for the audio to count as
+// what the phone hears now: five packet times, room for jitter.
+const freshLimit = 100 * time.Millisecond
+
+// recent returns the last n frames if there are n of them, all arrived
+// within the stable window before now (with slack for jitter) and the newest
+// is fresh. Otherwise it returns nil: the audio is too old to say anything
+// about now, such as a tone that stopped a moment ago.
 func (a *analyser) recent(frames []frame, now time.Time, n int) []frame {
 	if len(frames) < n {
 		return nil
 	}
 	last := frames[len(frames)-n:]
 	limit := time.Duration(n)*20*time.Millisecond + 150*time.Millisecond
-	if now.Sub(last[0].at) > limit {
+	if now.Sub(last[0].at) > limit || now.Sub(last[n-1].at) > freshLimit {
 		return nil
 	}
 	return last
@@ -178,12 +183,17 @@ func (a *analyser) recent(frames []frame, now time.Time, n int) []frame {
 
 // describeLocked summarises the last stable window for error messages.
 func (a *analyser) describeLocked(now time.Time) string {
-	last := a.recent(a.frames, now, a.window)
-	if last == nil {
-		if len(a.frames) == 0 {
-			return "no audio at all"
-		}
-		return fmt.Sprintf("no audio in the last %d ms", (time.Duration(a.window)*20*time.Millisecond + 150*time.Millisecond).Milliseconds())
+	if len(a.frames) == 0 {
+		return "no audio at all"
+	}
+	age := now.Sub(a.frames[len(a.frames)-1].at)
+	if len(a.frames) < a.window || age > time.Duration(a.window)*20*time.Millisecond {
+		return fmt.Sprintf("no audio for %d ms", age.Milliseconds())
+	}
+	last := a.frames[len(a.frames)-a.window:]
+	stale := ""
+	if age > freshLimit {
+		stale = fmt.Sprintf(", ended %d ms ago", age.Milliseconds())
 	}
 	var level float64
 	shares := make([]float64, len(a.known))
@@ -195,7 +205,7 @@ func (a *analyser) describeLocked(now time.Time) string {
 	}
 	level /= float64(len(last))
 	if level < silenceRMS {
-		return fmt.Sprintf("silence (%.0f dBFS)", dbfs(level))
+		return fmt.Sprintf("silence (%.0f dBFS)%s", dbfs(level), stale)
 	}
 	var parts []string
 	var sum float64
@@ -209,7 +219,7 @@ func (a *analyser) describeLocked(now time.Time) string {
 	if sum < unknownShare {
 		parts = append(parts, fmt.Sprintf("other audio %.0f%%", (1-sum)*100))
 	}
-	return fmt.Sprintf("%s at %.0f dBFS", strings.Join(parts, ", "), dbfs(level))
+	return fmt.Sprintf("%s at %.0f dBFS%s", strings.Join(parts, ", "), dbfs(level), stale)
 }
 
 func dbfs(level float64) float64 {

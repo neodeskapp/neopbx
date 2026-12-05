@@ -94,8 +94,8 @@ the Goertzel algorithm measures how much of a block's energy lies at a given fre
 | `HearsSilence(ctx)` | no block above -47 dBFS arrived for a whole window that starts when the check starts. Missing packets count as silence. |
 | `HearsOtherAudio(ctx)` | in a doubled window, at least half of the blocks are audible and the table tones together hold less than half of their energy: music on hold, a prompt, a ring-back tone. |
 
-Audio counts only if it arrived in the last window, so a tone heard a second ago does not pass a
-check now.
+Audio counts only if it arrived in the last window and the newest block is at most 100 ms old,
+so a tone that stopped a moment ago does not pass a check now.
 
 ### Tone table
 
