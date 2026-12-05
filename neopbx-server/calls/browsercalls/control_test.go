@@ -82,7 +82,8 @@ func body(r *http.Request) stepBody {
 
 func (c *control) phone(dev string) (*phonefarm.Phone, error) {
 	for _, d := range c.pbx.Devices() {
-		if d == dev {
+		// The browser's device has no phone of the farm
+		if d == dev && d != browserDevice {
 			return c.pbx.Phone(dev), nil
 		}
 	}
@@ -239,6 +240,26 @@ func (c *control) idle(w http.ResponseWriter, r *http.Request) {
 	for _, call := range open {
 		if call.State() != phonefarm.Ended {
 			_ = call.Hangup(ctx)
+		}
+	}
+	// The phones of the farm do not refresh their registrations (#8), and
+	// a long run outlives the 300 seconds they ask for: register again.
+	for _, dev := range c.pbx.Devices() {
+		if dev == browserDevice {
+			continue
+		}
+		ph, err := c.phone(dev)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		if err := ph.Register(ctx); err != nil {
+			fail(w, fmt.Errorf("register %s again: %w", dev, err))
+			return
+		}
+		if err := c.pbx.WaitOnline(ctx, dev); err != nil {
+			fail(w, err)
+			return
 		}
 	}
 	var last string

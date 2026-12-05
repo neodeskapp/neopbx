@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectNoAxeViolations } from '../fixtures.ts';
 import {
 	BROWSER_TONE,
 	browserHeardKeys,
@@ -56,6 +57,8 @@ async function browserCalls(
 test('the browser calls a phone and both hear each other', async ({ page }) => {
 	await openWebCaller(page);
 	const { id, far } = await browserCalls(page, '202', 'b1');
+	// The test page with a call on it passes axe's checks
+	await expectNoAxeViolations(page);
 	await far.do('hangup');
 	await expectCallState(page, id, 'ended');
 	await expect(page.getByTestId('call-end')).toHaveAttribute('data-end', 'remote');

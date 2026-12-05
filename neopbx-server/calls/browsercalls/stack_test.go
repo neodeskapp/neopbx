@@ -295,7 +295,11 @@ func playwrightImage(t *testing.T, ui string) string {
 // fail. The tone file for Chromium's fake microphone is uploaded first.
 func runPlaywright(t *testing.T, sb *sandbox.Sandbox, ui string, env map[string]string) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
+	limit := 20 * time.Minute
+	if *repeatFlag > 1 {
+		limit = time.Duration(*repeatFlag) * 5 * time.Minute
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	image := playwrightImage(t, ui)
 	if ok, err := sb.Docker.ImageExists(ctx, image); err != nil {
