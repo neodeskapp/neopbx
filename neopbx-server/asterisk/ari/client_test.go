@@ -594,6 +594,33 @@ func TestOriginateDialsAgainUntilTheChannelIsInTheApplication(t *testing.T) {
 	}
 }
 
+// Asterisk 24 answers 500 to a stop that comes right after
+// PlaybackStarted, before the playback can be controlled; the client tries
+// again (#162).
+func TestStopPlaybackTriesAgainWhileThePlaybackCannotBeStoppedYet(t *testing.T) {
+	s := newARIServer(t)
+	c := s.client(t)
+	s.answerFirst("DELETE", "/playbacks/c1-p2", http.StatusInternalServerError, `{"message":"Could not stop playback"}`)
+	s.answerFirst("DELETE", "/playbacks/c1-p2", http.StatusInternalServerError, `{"message":"Could not stop playback"}`)
+	if err := c.StopPlayback(t.Context(), "c1-p2"); err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, r := range s.recorded() {
+		if r.Method == "DELETE" && r.Path == "/playbacks/c1-p2" {
+			n++
+		}
+	}
+	if n != 3 {
+		t.Errorf("%d stop requests, want 3", n)
+	}
+	// A playback that is gone is not tried again.
+	s.answer("DELETE", "/playbacks/c1-p3", http.StatusNotFound, `{"message":"Playback not found"}`)
+	if err := c.StopPlayback(t.Context(), "c1-p3"); !errors.Is(err, asterisk.ErrNotFound) {
+		t.Errorf("stop of a finished playback: %v", err)
+	}
+}
+
 func TestOriginateHangsUpWhenTheDialFails(t *testing.T) {
 	s := newARIServer(t)
 	c := s.client(t)

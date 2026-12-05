@@ -104,6 +104,9 @@ What Asterisk 24.0.0 does, checked with the integration tests and the samples in
 - Hanging up a channel in a bridge sends `ChannelHangupRequest`, `ChannelLeftBridge`, `StasisEnd`
   and `ChannelDestroyed`, in that order (with a `ChannelVarset` for `STASISSTATUS` before the
   last).
+- `PlaybackStarted` comes before a playback can be stopped: Asterisk publishes the state
+  "playing" and only then marks the playback controllable, and a stop in between answers 500
+  "Could not stop playback". `StopPlayback` tries again for up to a second.
 - ARI takes the media of a playback as one comma-separated parameter, so a media URI must not
   contain a comma. The client refuses one with `ErrInvalid`.
 - Channels stay in the application while no client is connected, and are still there after the
