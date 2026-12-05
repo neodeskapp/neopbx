@@ -1,0 +1,107 @@
+/**
+ * The port between the softphone and a SIP library. The softphone only
+ * knows these interfaces; `jssip.ts` implements them with JsSIP, and the
+ * unit tests with fakes. Events are plain callbacks, one listener each.
+ */
+
+import type { Party } from './types.ts';
+
+export interface SipConfig {
+	/** wss://host/ws/sip?device=<id> */
+	socketUrl: string;
+	/** sip:dev-<id>@domain */
+	uri: string;
+	/** The digest user, dev-<id>. */
+	username: string;
+	password: string;
+	displayName: string;
+	/** Pauses between reconnects, in seconds. */
+	reconnectMinSeconds: number;
+	reconnectMaxSeconds: number;
+}
+
+export interface UAEvents {
+	/** The socket opened. */
+	connected(): void;
+	/** The socket closed; code is the close code (1006 when it broke). */
+	disconnected(code: number): void;
+	registered(): void;
+	unregistered(): void;
+	/** The registrar refused (status) or did not answer (0). */
+	registrationFailed(status: number): void;
+	/** A call came in. */
+	incoming(session: SipSession): void;
+}
+
+export interface SipUA {
+	start(): void;
+	/** Unregisters, ends every call and closes the socket. */
+	stop(): void;
+	/** Sends a REGISTER now (also after a new password). */
+	register(): void;
+	/** Takes a new password for the next REGISTER and challenge. */
+	setPassword(password: string): void;
+	/** Closes the socket so the library reconnects at once. */
+	reconnect(): void;
+	call(target: string, stream: MediaStream): SipSession;
+	on<K extends keyof UAEvents>(event: K, fn: UAEvents[K]): void;
+}
+
+/** Why a session ended, in the softphone's words before mapping to an EndReason. */
+export interface SessionEnd {
+	/** Who ended it: we, the far end, or the library (a timeout, an error). */
+	by: 'local' | 'remote' | 'system';
+	/** The SIP status of a failed INVITE, 0 for none. */
+	status: number;
+	/** The SIP Reason or library cause, lower case words: "busy", "rejected", "canceled". */
+	cause: string;
+}
+
+export interface SessionEvents {
+	/** 180 or 183 for our call; early is true when it brought media (183 with SDP). */
+	progress(early: boolean): void;
+	/** 2xx sent or received. */
+	accepted(): void;
+	/** The ACK went or came: the call is up. */
+	confirmed(): void;
+	ended(end: SessionEnd): void;
+	/** The far end put the call on hold or resumed it. */
+	remoteHold(held: boolean): void;
+	/** The audio from the far end. */
+	track(stream: MediaStream): void;
+	/** A re-INVITE we sent failed or succeeded. */
+	renegotiated(ok: boolean): void;
+	/** The far end's answer to our REFER: accepted (2xx NOTIFY) or failed. */
+	transferResult(ok: boolean): void;
+}
+
+export interface SipSession {
+	readonly id: string;
+	readonly direction: 'incoming' | 'outgoing';
+	readonly remote: Party;
+	answer(stream: MediaStream): void;
+	/** Declines a ringing call, cancels our ringing call, or hangs up. */
+	hangup(): void;
+	/** Holds or resumes with a re-INVITE (sendonly or sendrecv). */
+	hold(): void;
+	unhold(): void;
+	/** RFC 4733 telephone events through the RTP sender. */
+	sendDTMF(tones: string): void;
+	/** REFER, with Replaces of `replaces` for an attended transfer. */
+	refer(target: string, replaces?: SipSession): void;
+	/** A re-INVITE with an ICE restart, after the network changed or the socket came back. */
+	renegotiate(): void;
+	/** Swaps the microphone track without a re-INVITE. */
+	replaceTrack(track: MediaStreamTrack): Promise<void>;
+	peerConnection(): RTCPeerConnection | null;
+	on<K extends keyof SessionEvents>(event: K, fn: SessionEvents[K]): void;
+}
+
+export type CreateUA = (config: SipConfig) => SipUA;
+
+/** A dialled string as a SIP target: digits, *, #, + stay; anything else is refused. */
+export function dialTarget(input: string): string | null {
+	const cleaned = input.replace(/[\s()./-]/g, '');
+	if (!/^\+?[0-9*#]{1,32}$/.test(cleaned)) return null;
+	return cleaned;
+}

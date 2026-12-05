@@ -6753,6 +6753,10 @@
       "reason": "The console's texts in one language, which the web app loads for itself. Translators work in the language files; neopbx api GET /api/i18n/strings/<code> still reads them."
     },
     {
+      "route": "POST /api/webcaller/credentials",
+      "reason": "The web caller's own SIP login, for browser sessions only: the socket that uses it needs the session cookie, and an API token is refused."
+    },
+    {
       "route": "GET /console-boot.js",
       "reason": "A script of the web console: open the console in a browser."
     },

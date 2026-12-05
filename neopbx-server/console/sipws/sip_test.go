@@ -1,0 +1,77 @@
+package sipws
+
+import (
+	"strings"
+	"testing"
+)
+
+func sipMsg(lines ...string) []byte {
+	return []byte(strings.Join(lines, "\r\n") + "\r\n\r\n")
+}
+
+// What the browser may send on the socket of dev-web1, and what it may not.
+func TestOnlyTheDevicesOwnRequestsPass(t *testing.T) {
+	const me = "dev-web1"
+	cases := []struct {
+		name string
+		msg  []byte
+		want error
+	}{
+		{"register as itself", sipMsg("REGISTER sip:pbx.example SIP/2.0", `From: "Ada" <sip:dev-web1@pbx.example>;tag=a1`, "To: <sip:dev-web1@pbx.example>", "Call-ID: x"), nil},
+		{"compact headers", sipMsg("INVITE sip:202@pbx.example SIP/2.0", "f: <sip:dev-web1@pbx.example>;tag=a1", "t: <sip:202@pbx.example>"), nil},
+		{"credentials of itself", sipMsg("REGISTER sip:pbx.example SIP/2.0", "From: <sip:dev-web1@pbx.example>;tag=a", "To: <sip:dev-web1@pbx.example>",
+			`Authorization: Digest algorithm=MD5, username="dev-web1", realm="neopbx", nonce="n", uri="sip:pbx.example", response="r"`), nil},
+		{"a keep-alive answer", []byte("\r\n"), nil},
+		{"a keep-alive ping", []byte("\r\n\r\n"), nil},
+		{"many line breaks", []byte("\r\n\r\n\r\n\r\n\r\n"), errNotSIP},
+		{"an empty message", []byte(""), errNotSIP},
+		{"a response", sipMsg("SIP/2.0 200 OK", "From: <sip:202@pbx.example>;tag=x", "To: <sip:dev-other@pbx.example>;tag=y"), nil},
+		{"a request inside a dialog Asterisk opened", sipMsg("BYE sip:asterisk@127.0.0.1 SIP/2.0", "From: <sip:dev-web1@127.0.0.1>;tag=b", `To: "202" <sip:202@pbx.example>;tag=a`), nil},
+		{"in-dialog with another From", sipMsg("INFO sip:asterisk SIP/2.0", "From: <sip:somebody@pbx.example>;tag=b", "To: <sip:202@pbx.example>;tag=a"), nil},
+		{"register as another device", sipMsg("REGISTER sip:pbx.example SIP/2.0", "From: <sip:dev-web2@pbx.example>;tag=a", "To: <sip:dev-web2@pbx.example>"), errFromUser},
+		{"call as another device", sipMsg("INVITE sip:110@pbx.example SIP/2.0", "From: <sip:dev-desk1@pbx.example>;tag=a", "To: <sip:110@pbx.example>"), errFromUser},
+		{"From without a URI user", sipMsg("INVITE sip:202@pbx.example SIP/2.0", "From: <sip:pbx.example>;tag=a", "To: <sip:202@pbx.example>"), errFromUser},
+		{"a display name that hides the user", sipMsg("INVITE sip:202@pbx.example SIP/2.0", `From: "<sip:dev-web1@x>" <sip:dev-web2@pbx.example>;tag=a`, "To: <sip:202@pbx.example>"), errFromUser},
+		{"a tag only in the To display name", sipMsg("INVITE sip:202@pbx.example SIP/2.0", "From: <sip:dev-web2@pbx.example>;tag=a", `To: "x;tag=1" <sip:202@pbx.example>`), errFromUser},
+		{"credentials of another device", sipMsg("REGISTER sip:pbx.example SIP/2.0", "From: <sip:dev-web1@pbx.example>;tag=a", "To: <sip:dev-web1@pbx.example>",
+			`Authorization: Digest username="dev-web2", realm="neopbx", nonce="n", uri="sip:pbx.example", response="r"`), errAuthUser},
+		{"proxy credentials of another device", sipMsg("INVITE sip:202@pbx.example SIP/2.0", "From: <sip:dev-web1@pbx.example>;tag=a", "To: <sip:202@pbx.example>;tag=z",
+			`Proxy-Authorization: Digest username="dev-web2", realm="neopbx"`), errAuthUser},
+		{"credentials that are not Digest", sipMsg("REGISTER sip:pbx.example SIP/2.0", "From: <sip:dev-web1@pbx.example>;tag=a", "To: <sip:dev-web1@pbx.example>",
+			"Authorization: Basic ZGV2LXdlYjE6eA=="), errAuthUser},
+		{"a method a web caller does not use", sipMsg("PUBLISH sip:pbx.example SIP/2.0", "From: <sip:dev-web1@pbx.example>;tag=a", "To: <sip:dev-web1@pbx.example>"), errMethod},
+		{"not SIP", []byte("GET / HTTP/1.1\r\nHost: x\r\n\r\n"), errNotSIP},
+		{"without From", sipMsg("OPTIONS sip:pbx.example SIP/2.0", "To: <sip:pbx.example>"), errMissingFrom},
+		{"without To", sipMsg("OPTIONS sip:pbx.example SIP/2.0", "From: <sip:dev-web1@pbx.example>;tag=a"), errMissingTo},
+		{"From twice", sipMsg("INVITE sip:202@pbx.example SIP/2.0", "From: <sip:dev-web2@pbx.example>;tag=a", "From: <sip:dev-web1@pbx.example>;tag=a", "To: <sip:202@pbx.example>"), errTwice},
+		{"To twice", sipMsg("INVITE sip:202@pbx.example SIP/2.0", "From: <sip:dev-web2@pbx.example>;tag=a", "To: <sip:202@pbx.example>", "t: <sip:202@pbx.example>;tag=x"), errTwice},
+		{"a header behind a bare LF", sipMsg("INVITE sip:202@pbx.example SIP/2.0", "From: <sip:dev-web1@pbx.example>;tag=a\nFrom: <sip:dev-web2@pbx.example>;tag=a", "To: <sip:202@pbx.example>"), errLineEnd},
+		{"credentials behind a bare CR", sipMsg("REGISTER sip:pbx.example SIP/2.0", "From: <sip:dev-web1@pbx.example>;tag=a", "To: <sip:dev-web1@pbx.example>",
+			`X-Note: a`+"\r"+`Authorization: Digest username="dev-web2", realm="neopbx"`), errLineEnd},
+		{"a body with bare line feeds", []byte("MESSAGE sip:202@pbx.example SIP/2.0\r\nFrom: <sip:dev-web1@pbx.example>;tag=a\r\nTo: <sip:202@pbx.example>\r\n\r\nline one\nline two\r"), nil},
+		{"a folded header", sipMsg("INVITE sip:202@pbx.example SIP/2.0", "From: <sip:dev-web1@pbx.example>;tag=a", " ;x=y", "To: <sip:202@pbx.example>"), errHeaderFolded},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := checkFromBrowser(c.msg, me); got != c.want {
+				t.Errorf("got %v, want %v", got, c.want)
+			}
+		})
+	}
+}
+
+func TestDigestUsernameReadsQuotedAndPlainValues(t *testing.T) {
+	for in, want := range map[string]string{
+		`Digest username="dev-a", realm="neopbx"`:            "dev-a",
+		`Digest realm="a,b", username="dev-b"`:               "dev-b",
+		`Digest realm="say \"hi\"", username=dev-c, nonce=x`: "dev-c",
+		`digest  username = "dev-d"`:                         "dev-d",
+	} {
+		if got, ok := digestUsername(in); !ok || got != want {
+			t.Errorf("%s: got %q %v, want %q", in, got, ok, want)
+		}
+	}
+	if _, ok := digestUsername(`Digest realm="neopbx"`); ok {
+		t.Error("a credential without a username was read")
+	}
+}
