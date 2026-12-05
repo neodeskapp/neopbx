@@ -22,6 +22,9 @@ type requestInfo struct {
 	bundle   *i18n.Bundle
 	lang     string
 	identity *Identity
+	// ended is the code of a session that ended on this request
+	// (session_idle, session_expired, session_signed_out), "" for none.
+	ended string
 }
 
 func infoOf(r *http.Request) *requestInfo {
@@ -62,6 +65,23 @@ func SetIdentity(r *http.Request, id *Identity) {
 	if info := infoOf(r); info != nil {
 		info.identity = id
 	}
+}
+
+// SetSessionEnded records that the request came with a session that has
+// ended, with the code the guards answer it with (session_idle,
+// session_expired, session_signed_out) instead of session_required.
+func SetSessionEnded(r *http.Request, code string) {
+	if info := infoOf(r); info != nil {
+		info.ended = code
+	}
+}
+
+// SessionEnded is the code SetSessionEnded recorded, "" for none.
+func SessionEnded(r *http.Request) string {
+	if info := infoOf(r); info != nil {
+		return info.ended
+	}
+	return ""
 }
 
 // Who is the request's identity, nil when nobody is signed in.

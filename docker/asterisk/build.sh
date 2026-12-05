@@ -1,0 +1,169 @@
+#!/bin/bash
+# Builds Asterisk from the sources fetch.sh verified, with exactly the modules
+# in modules.txt, and installs it into /stage$PREFIX. Runs in the build
+# container after packages.sh and fetch.sh.
+#
+# Usage: build.sh <recipe dir>
+set -euo pipefail
+
+recipe=$1
+. "$recipe/versions.env"
+export SOURCE_DATE_EPOCH
+
+modules=$(grep -v -e '^#' -e '^[[:space:]]*$' "$recipe/modules.txt")
+
+rm -rf /build /stage /usr/local/lib/libsrtp2* /usr/local/include/srtp2
+mkdir -p /build /stage
+cd /build
+
+# libsrtp with OpenSSL as its crypto backend, as a shared library in
+# /usr/local. bundle.sh carries it along like the other libraries.
+tar -xzf "/src/libsrtp-$LIBSRTP_VERSION.tar.gz"
+(
+	cd "libsrtp-$LIBSRTP_VERSION"
+	./configure --prefix=/usr/local --enable-openssl > /build/libsrtp.log 2>&1
+	make -j"$(nproc)" shared_library >> /build/libsrtp.log 2>&1
+	make install >> /build/libsrtp.log 2>&1
+) || {
+	tail -40 /build/libsrtp.log
+	exit 1
+}
+rm -f /usr/local/lib/libsrtp2.a
+ldconfig
+
+tar -xzf "/src/asterisk-$ASTERISK_VERSION.tar.gz"
+cd "asterisk-$ASTERISK_VERSION"
+
+# The open-source Opus codec builds as one more module of the codecs folder.
+cp /src/opus/codec_opus_open_source.c /src/opus/ex_opus.h codecs/
+
+# Fixed build information, so two builds of the same recipe report the same
+# host, user and date in "core show settings".
+build_date=$(date -u -d "@$SOURCE_DATE_EPOCH" '+%Y-%m-%d %H:%M:%S')
+cat > build_tools/make_build_h <<EOF
+#!/bin/sh
+cat << END
+#define BUILD_HOSTNAME "neopbx-build"
+#define BUILD_KERNEL "linux"
+#define BUILD_MACHINE "\$(uname -m)"
+#define BUILD_OS "Linux"
+#define BUILD_DATE "$build_date UTC"
+#define BUILD_USER "neopbx"
+END
+EOF
+
+# Only these paths are compiled in. Every one of them can be changed in
+# asterisk.conf ([directories]); NeoPBX writes that file.
+dirs=(
+	ASTETCDIR=/etc/asterisk
+	ASTCONFPATH=/etc/asterisk/asterisk.conf
+	ASTVARLIBDIR=/var/lib/asterisk
+	ASTDBDIR=/var/lib/asterisk
+	ASTKEYDIR=/var/lib/asterisk
+	ASTSPOOLDIR=/var/spool/asterisk
+	ASTLOGDIR=/var/log/asterisk
+	ASTVARRUNDIR=/run/asterisk
+	ASTCACHEDIR=/var/cache/asterisk
+	ASTDATADIR="$PREFIX/share/asterisk"
+	ASTMODDIR="$PREFIX/lib/asterisk/modules"
+	ASTLIBDIR="$PREFIX/lib"
+	ASTSBINDIR="$PREFIX/sbin"
+	ASTHEADERDIR="$PREFIX/include/asterisk"
+	ASTMANDIR="$PREFIX/share/man"
+)
+
+./configure \
+	--prefix="$PREFIX" \
+	--sysconfdir=/etc \
+	--localstatedir=/var \
+	--with-pjproject-bundled \
+	--with-externals-cache=/src \
+	> /build/configure.log 2>&1 || {
+	tail -40 /build/configure.log
+	exit 1
+}
+
+make menuselect.makeopts > /build/menuselect.log 2>&1
+
+# Start from nothing: every module category, the utilities, the sound
+# downloads and the tests off. BUILD_NATIVE off, so the code runs on every
+# CPU of the architecture and not only on the build host's.
+ms=(menuselect/menuselect)
+for c in ADDONS APPS BRIDGES CDR CEL CHANNELS CODECS FORMATS FUNCS PBX RES TESTS \
+	UTILS AGIS CORE_SOUNDS MOH EXTRA_SOUNDS; do
+	ms+=(--disable-category "MENUSELECT_$c")
+done
+ms+=(--disable BUILD_NATIVE)
+for m in $modules; do
+	ms+=(--enable "$m")
+done
+"${ms[@]}" menuselect.makeopts
+menuselect/menuselect --check-deps menuselect.makeopts
+
+# menuselect quietly drops a module whose dependencies are missing. Stop
+# here instead. The module categories in menuselect.makeopts list the
+# modules that will not be built.
+excluded=$(grep -E '^MENUSELECT_(ADDONS|APPS|BRIDGES|CDR|CEL|CHANNELS|CODECS|FORMATS|FUNCS|PBX|RES)=' menuselect.makeopts |
+	cut -d= -f2- | tr ' ' '\n')
+missing=""
+for m in $modules; do
+	if grep -qx "$m" <<<"$excluded"; then
+		missing="$missing $m"
+	fi
+done
+if [ -n "$missing" ]; then
+	echo "build: menuselect cannot build:$missing" >&2
+	grep -E '^MENUSELECT_DEPSFAILED' menuselect.makeopts | grep -E "=($(echo "$missing" | tr ' ' '|'))\$" >&2 || true
+	exit 1
+fi
+
+make -j"$(nproc)" "${dirs[@]}" > /build/make.log 2>&1 || {
+	grep -n -E 'error|Error' /build/make.log | tail -40
+	exit 1
+}
+make "${dirs[@]}" DESTDIR=/stage install > /build/install.log 2>&1 || {
+	tail -40 /build/install.log
+	exit 1
+}
+
+# The tarball holds only the prefix. The empty folders make install created
+# for config, data, spool, logs and run belong to whoever runs Asterisk.
+root=/stage$PREFIX
+rm -rf "$root/include" "$root/share/man"
+# Helper scripts NeoPBX does not use: the restart loop (NeoPBX or systemd
+# supervise Asterisk) and the support bundle collector.
+rm -f "$root/sbin/safe_asterisk" "$root/sbin/autosupport" "$root/sbin/astversion"
+# Folders for content NeoPBX keeps elsewhere: sounds, music on hold, AGI
+# scripts, phone firmware and provisioning templates.
+rm -rf "$root/share/asterisk/agi-bin" "$root/share/asterisk/firmware" \
+	"$root/share/asterisk/moh" "$root/share/asterisk/phoneprov" \
+	"$root/share/asterisk/sounds"
+if ! grep -q '^#define HAVE_SRTP_GCM 1' include/asterisk/autoconfig.h; then
+	echo "build: res_srtp was built without AES-GCM" >&2
+	exit 1
+fi
+
+# Exactly the listed modules, no more and no fewer.
+built=$(cd "$root/lib/asterisk/modules" && ls ./*.so | sed -e 's|^\./||' -e 's|\.so$||' | sort)
+wanted=$(printf '%s\n' $modules | sort)
+if [ "$built" != "$wanted" ]; then
+	echo "build: the built modules differ from modules.txt" >&2
+	diff <(echo "$wanted") <(echo "$built") >&2 || true
+	exit 1
+fi
+
+mkdir -p "$root/share/neopbx"
+printf '%s\n' $modules > "$root/share/neopbx/modules.txt"
+
+# Licences of Asterisk and pjproject. bundle.sh adds the libraries'.
+mkdir -p "$root/share/licenses/asterisk" "$root/share/licenses/pjproject"
+cp COPYING LICENSE "$root/share/licenses/asterisk/"
+cp third-party/pjproject/source/COPYING "$root/share/licenses/pjproject/"
+mkdir -p "$root/share/licenses/asterisk-opus"
+cat > "$root/share/licenses/asterisk-opus/README" <<EOF
+codec_opus_open_source.so is built from
+https://github.com/traud/asterisk-opus/tree/$OPUS_CODEC_COMMIT
+Copyright (C) 2014, Lorenzo Miniero. GPL-2.0, see ../asterisk/COPYING.
+EOF
+
+echo "build: asterisk $ASTERISK_VERSION with $(echo "$wanted" | wc -l) modules in $root"

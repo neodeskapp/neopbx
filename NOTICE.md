@@ -23,11 +23,31 @@ NeoDesk is a modified version of BetterDesk by UNITRONIX
 Every folder that holds copied code has an `UPSTREAM.md` that names the NeoDesk
 commit it was copied from and what was changed.
 
+## Third-party material
+
+Fonts, images and the npm packages the web console bundles are listed with their
+licences in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## Asterisk
 
 NeoPBX runs Asterisk (https://www.asterisk.org, GPL-2.0) as a separate program
 and talks to it over its network interfaces. Asterisk is not part of the
 NeoPBX server binary.
+
+NeoPBX builds and distributes its own Asterisk binaries (the tarballs and the
+neopbx-asterisk container image, recipe in `docker/asterisk/`). They are under
+the GPL-2.0 and carry these parts, each with its licence under
+`share/licenses/` in the tarball:
+
+- pjproject (GPL-2.0), bundled by Asterisk
+- the open-source Opus codec module from traud/asterisk-opus (GPL-2.0)
+- libsrtp (BSD-3-Clause)
+- the shared libraries of Ubuntu 22.04 that Asterisk links, listed with their
+  packages in `share/neopbx/libraries.txt`; among them OpenSSL (Apache-2.0),
+  spandsp (LGPL-2.1), libxcrypt (LGPL-2.1), libxml2 and Jansson (MIT), ICU
+  (Unicode), and libjbig (GPL-2.0)
+
+`docs/asterisk-build.md` says where the corresponding source is.
 
 ## Libraries
 

@@ -2,14 +2,20 @@
 // forgery with a double-submit token.
 //
 // The server makes a token of 32 random bytes and its HMAC-SHA256 under
-// the server's secret, and sets both in one cookie:
+// the server's secret over the token and the request's binding (a value
+// only the signed-in session has, "" without one), and sets both in one
+// cookie:
 //
 //	neopbx_csrf=<token hex>.<mac hex>      Path=/, HttpOnly, SameSite=Lax
 //
 // Secure when the request came over HTTPS. The page cannot read the cookie;
 // it gets the token from the API (Token, in the answer of a GET) and sends
 // it back in the X-CSRF-Token header with every write. A write passes when
-// the header holds the cookie's token and the cookie's MAC fits it.
+// the header holds the cookie's token and the cookie's MAC fits it and the
+// request's binding. A token made for one session therefore fails in
+// another and after sign-in or sign-out: a page that can plant cookies
+// for the server's host cannot plant a pair that works for someone's
+// session. A GET after the binding changed gets a new token.
 //
 // A request that no cookie authenticates (CookieAuth) and that carries a
 // bearer token passes the gate unchecked: scripts and apps with an API
@@ -53,6 +59,9 @@ type Options struct {
 	// OnError answers a refused request. nil answers 403 with the answer
 	// envelope and the code csrf_invalid.
 	OnError func(w http.ResponseWriter, r *http.Request)
+	// Binding is the value a request's token is bound to: one only its
+	// session has. nil binds every token to "".
+	Binding func(r *http.Request) string
 }
 
 // Protector hands out and checks tokens.
@@ -61,6 +70,7 @@ type Protector struct {
 	secure     func(r *http.Request) bool
 	cookieAuth func(r *http.Request) bool
 	onError    func(w http.ResponseWriter, r *http.Request)
+	binding    func(r *http.Request) string
 }
 
 // New returns a Protector.
@@ -68,7 +78,10 @@ func New(opts Options) (*Protector, error) {
 	if len(opts.Secret) < 16 {
 		return nil, errors.New("csrf: the secret is shorter than 16 characters")
 	}
-	p := &Protector{secret: []byte(opts.Secret), secure: opts.Secure, cookieAuth: opts.CookieAuth, onError: opts.OnError}
+	p := &Protector{secret: []byte(opts.Secret), secure: opts.Secure, cookieAuth: opts.CookieAuth, onError: opts.OnError, binding: opts.Binding}
+	if p.binding == nil {
+		p.binding = func(*http.Request) string { return "" }
+	}
 	if p.secure == nil {
 		p.secure = func(r *http.Request) bool { return r.TLS != nil }
 	}
@@ -100,10 +113,12 @@ func safeMethod(method string) bool {
 
 // Provider gives GET, HEAD and OPTIONS requests a token: the one in the
 // cookie when it is good, else a new one, whose cookie it sets. Other
-// methods pass untouched.
+// methods, and requests that a bearer token signs without a cookie
+// session, pass untouched.
 func (p *Protector) Provider(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !safeMethod(r.Method) {
+		if !safeMethod(r.Method) || (bearer(r) && !p.cookieAuth(r)) {
+			// A script with a bearer token needs no token and gets no cookie
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -116,7 +131,7 @@ func (p *Protector) Provider(next http.Handler) http.Handler {
 			}
 			token = hex.EncodeToString(raw)
 			http.SetCookie(w, &http.Cookie{
-				Name: CookieName, Value: token + "." + p.mac(token), Path: "/",
+				Name: CookieName, Value: token + "." + p.mac(p.binding(r), token), Path: "/",
 				HttpOnly: true, Secure: p.secure(r), SameSite: http.SameSiteLaxMode,
 			})
 		}
@@ -157,21 +172,24 @@ func (p *Protector) Check(r *http.Request) error {
 	return nil
 }
 
-// cookieToken is the token of the request's cookie when its MAC fits.
+// cookieToken is the token of the request's cookie when its MAC fits the
+// token and the request's binding.
 func (p *Protector) cookieToken(r *http.Request) (string, bool) {
 	c, err := r.Cookie(CookieName)
 	if err != nil {
 		return "", false
 	}
 	token, mac, ok := strings.Cut(c.Value, ".")
-	if !ok || len(token) != 64 || !hmac.Equal([]byte(mac), []byte(p.mac(token))) {
+	if !ok || len(token) != 64 || !hmac.Equal([]byte(mac), []byte(p.mac(p.binding(r), token))) {
 		return "", false
 	}
 	return token, true
 }
 
-func (p *Protector) mac(token string) string {
+func (p *Protector) mac(binding, token string) string {
 	m := hmac.New(sha256.New, p.secret)
+	m.Write([]byte(binding))
+	m.Write([]byte{0})
 	m.Write([]byte(token))
 	return hex.EncodeToString(m.Sum(nil))
 }

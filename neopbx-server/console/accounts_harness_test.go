@@ -1,0 +1,275 @@
+package console
+
+import (
+	"bytes"
+	"compress/gzip"
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"sync"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+)
+
+func init() { auth.UseTestCost() }
+
+// clock is a clock the tests move.
+type clock struct {
+	mu sync.Mutex
+	t  time.Time
+}
+
+func (c *clock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.t
+}
+
+func (c *clock) Add(d time.Duration) {
+	c.mu.Lock()
+	c.t = c.t.Add(d)
+	c.mu.Unlock()
+}
+
+// server is the console with the sign-in part on a migrated database,
+// the real language files and a clock the test moves.
+type server struct {
+	t     *testing.T
+	srv   *Server
+	db    *store.DB
+	clock *clock
+}
+
+// eachDB runs fn on SQLite and, with NEOPBX_TEST_POSTGRES_DSN, PostgreSQL.
+func eachDB(t *testing.T, fn func(t *testing.T, db *store.DB)) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		if _, err := db.Migrate(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		fn(t, db)
+	})
+}
+
+func newServer(t *testing.T, db *store.DB, env map[string]string) *server {
+	t.Helper()
+	all := map[string]string{
+		"NEOPBX_DATA_DIR":         t.TempDir(),
+		"NEOPBX_RATE_LIMIT_API":   "100000",
+		"NEOPBX_RATE_LIMIT_READ":  "100000",
+		"NEOPBX_RATE_LIMIT_WRITE": "100000",
+		"NEOPBX_RATE_LIMIT_LOGIN": "100000",
+		"NEOPBX_METRICS":          "off",
+	}
+	for k, v := range env {
+		all[k] = v
+	}
+	cfg, err := config.Load(func(k string) string { return all[k] }, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bundle := i18n.New(os.DirFS("static/files/lang"))
+	if err := bundle.Load(); err != nil {
+		t.Fatal(err)
+	}
+	c := &clock{t: time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)}
+	srv, err := New(Options{
+		Config: cfg, Store: db, Bus: events.NewBus(), I18n: bundle,
+		WebUI: webui.NewFS(fstest.MapFS{"index.html": {Data: []byte("<html>app</html>")}}, false),
+		Jobs:  jobs.New(), Secret: "a-test-secret-of-length", Version: "9.9.9", Now: c.Now,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &server{t: t, srv: srv, db: db, clock: c}
+}
+
+// client is a browser or a script: it keeps cookies, fetches the CSRF
+// token before each write, and comes from its own address.
+type client struct {
+	s       *server
+	t       *testing.T
+	cookies map[string]*http.Cookie
+	ip      string
+	bearer  string
+	headers map[string]string
+	// noCSRF sends writes without fetching a token
+	noCSRF bool
+	https  bool
+}
+
+func (s *server) client(ip string) *client {
+	return &client{s: s, t: s.t, cookies: map[string]*http.Cookie{}, ip: ip, headers: map[string]string{}}
+}
+
+// answer is a decoded answer.
+type answer struct {
+	status int
+	header http.Header
+	body   map[string]any
+	raw    []byte
+}
+
+func (a answer) code() string {
+	c, _ := a.body["code"].(string)
+	return c
+}
+
+func (a answer) data() map[string]any {
+	d, _ := a.body["data"].(map[string]any)
+	return d
+}
+
+func (a answer) items() []any {
+	l, _ := a.data()["items"].([]any)
+	return l
+}
+
+func (c *client) send(method, path string, body any, csrfToken string) answer {
+	c.t.Helper()
+	var rd io.Reader
+	if body != nil {
+		b, err := json.Marshal(body)
+		if err != nil {
+			c.t.Fatal(err)
+		}
+		rd = bytes.NewReader(b)
+	}
+	target := path
+	if c.https {
+		target = "https://pbx.example" + path
+	}
+	r := httptest.NewRequest(method, target, rd)
+	r.RemoteAddr = c.ip + ":40000"
+	if body != nil {
+		r.Header.Set("Content-Type", "application/json")
+	}
+	for _, ck := range c.cookies {
+		r.AddCookie(ck)
+	}
+	if csrfToken != "" {
+		r.Header.Set("X-CSRF-Token", csrfToken)
+	}
+	if c.bearer != "" {
+		r.Header.Set("Authorization", "Bearer "+c.bearer)
+	}
+	for k, v := range c.headers {
+		r.Header.Set(k, v)
+	}
+	rec := httptest.NewRecorder()
+	c.s.srv.ServeHTTP(rec, r)
+	res := rec.Result()
+	for _, ck := range res.Cookies() {
+		if ck.MaxAge < 0 || ck.Value == "" {
+			delete(c.cookies, ck.Name)
+		} else {
+			c.cookies[ck.Name] = ck
+		}
+	}
+	raw, _ := io.ReadAll(res.Body)
+	if res.Header.Get("Content-Encoding") == "gzip" {
+		zr, err := gzip.NewReader(bytes.NewReader(raw))
+		if err == nil {
+			raw, _ = io.ReadAll(zr)
+		}
+	}
+	out := answer{status: res.StatusCode, header: res.Header, raw: raw}
+	_ = json.Unmarshal(raw, &out.body)
+	return out
+}
+
+// token fetches the CSRF token for the next write.
+func (c *client) token() string {
+	a := c.send("GET", "/api/auth/state", nil, "")
+	tok, _ := a.data()["csrf_token"].(string)
+	return tok
+}
+
+// do sends a request; a write gets the CSRF token first unless the client
+// uses a bearer token.
+func (c *client) do(method, path string, body any) answer {
+	c.t.Helper()
+	tok := ""
+	if method != "GET" && method != "HEAD" && c.bearer == "" && !c.noCSRF {
+		tok = c.token()
+	}
+	return c.send(method, path, body, tok)
+}
+
+// want fails the test when the answer's status is not status.
+func (a answer) want(t *testing.T, status int, what string) answer {
+	t.Helper()
+	if a.status != status {
+		t.Fatalf("%s: %d %s, want %d", what, a.status, a.raw, status)
+	}
+	return a
+}
+
+const ownerPassword = "owner-password-1"
+
+// setup runs the first-run setup and returns the owner's signed-in client.
+func (s *server) setup() *client {
+	s.t.Helper()
+	c := s.client("192.0.2.10")
+	c.do("POST", "/api/setup", map[string]any{"username": "olivia", "password": ownerPassword, "first_name": "Olivia", "department_name": "Head office"}).
+		want(s.t, 201, "setup")
+	return c
+}
+
+// addUser makes an account through the API and returns its id.
+func (s *server) addUser(by *client, username, department, role string) string {
+	s.t.Helper()
+	body := map[string]any{"username": username, "password": username + "-password", "role": role}
+	if department != "" {
+		body["department_id"] = department
+	}
+	a := by.do("POST", "/api/users", body).want(s.t, 201, "add "+username)
+	return a.data()["user"].(map[string]any)["id"].(string)
+}
+
+// login signs in from a new client.
+func (s *server) login(username, password, ip string) *client {
+	s.t.Helper()
+	c := s.client(ip)
+	c.do("POST", "/api/auth/login", map[string]any{"username": username, "password": password}).want(s.t, 200, "login "+username)
+	return c
+}
+
+// department makes a department and returns its id.
+func (s *server) department(by *client, name string) string {
+	s.t.Helper()
+	return by.do("POST", "/api/departments", map[string]any{"name": name}).want(s.t, 201, "department "+name).data()["id"].(string)
+}
+
+// stepUp proves the password again.
+func (c *client) stepUp(password string) {
+	c.t.Helper()
+	c.do("POST", "/api/auth/step-up", map[string]any{"password": password}).want(c.t, 200, "step-up")
+}
+
+func defaultDepartment(t *testing.T, owner *client) string {
+	t.Helper()
+	for _, d := range owner.do("GET", "/api/departments", nil).want(t, 200, "departments").items() {
+		m := d.(map[string]any)
+		if m["is_default"] == true {
+			return m["id"].(string)
+		}
+	}
+	t.Fatal("no default department")
+	return ""
+}
+
+func hasPrefix(s, p string) bool { return strings.HasPrefix(s, p) }

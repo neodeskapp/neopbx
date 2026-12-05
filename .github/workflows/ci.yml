@@ -169,8 +169,124 @@ jobs:
             exit 1
           fi
 
+  asterisk:
+    name: asterisk build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The merge commit and its first parent, the base it is tested on
+          fetch-depth: 2
+
+      # A pull request builds only when it changes the recipe. The nightly
+      # run and a run by hand always build, so a download that disappeared
+      # shows up there.
+      - name: Did the recipe change?
+        id: changed
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git diff --quiet HEAD^1 HEAD -- docker/asterisk .github/workflows/asterisk-build.yml; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "The Asterisk recipe is unchanged; nothing to build."
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            . docker/asterisk/versions.env
+            echo "ref=$(docker/asterisk/ref.sh)" >> "$GITHUB_OUTPUT"
+            echo "version=$ASTERISK_VERSION" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.changed.outputs.build == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      # Read access to the layer cache the Asterisk build workflow keeps
+      - if: steps.changed.outputs.build == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build the tarball
+        if: steps.changed.outputs.build == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: tarball
+          platforms: linux/amd64
+          outputs: type=local,dest=dist
+          build-args: |
+            RECIPE_REF=${{ steps.changed.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.changed.outputs.version }}
+          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
+
+      - name: Run the tarball on Debian 12 and 13, Ubuntu 22.04 and 24.04
+        if: steps.changed.outputs.build == 'true'
+        run: docker/asterisk/test/distro-check.sh dist/neopbx-asterisk-${{ steps.changed.outputs.version }}-linux-amd64.tar.gz
+
+      - name: Build the image
+        if: steps.changed.outputs.build == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: image
+          platforms: linux/amd64
+          load: true
+          tags: neopbx-asterisk:dev
+          build-args: |
+            RECIPE_REF=${{ steps.changed.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.changed.outputs.version }}
+          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
+
+      - name: Smoke-test the image
+        if: steps.changed.outputs.build == 'true'
+        run: docker/asterisk/test/smoke.sh neopbx-asterisk:dev
+
+  # The web console: lint and formatting, the npm audit, svelte-check and
+  # the build in one leg, the unit tests (which read the server's language
+  # files too) in the other
+  web:
+    name: web ${{ matrix.check.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        check:
+          - name: lint, audit, type check and build
+            run: npm run lint && npx -y npm@11.6.2 audit --audit-level=high && npm run check && npm run build
+          - name: unit tests
+            run: npx vitest run
+    defaults:
+      run:
+        working-directory: web-ui
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: web-ui/package-lock.json
+
+      # npm 10 (bundled with Node 22) fails to resolve this dependency tree
+      - name: Install dependencies
+        run: npx -y npm@11.6.2 ci --no-audit --no-fund
+
+      - name: ${{ matrix.check.name }}
+        env:
+          CHECK: ${{ matrix.check.run }}
+        run: eval "$CHECK"
+
   passed:
-    needs: [checks, go, phonefarm, go-foundation]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest
