@@ -1,8 +1,8 @@
 {
- "id": "HEAD /branding/logo-dark",
+ "id": "GET /provisioning/mac/{file}",
  "request": {
-  "method": "HEAD",
-  "path": "/branding/logo-dark"
+  "method": "GET",
+  "path": "/provisioning/mac/999999999"
  },
  "answers": [
   {
@@ -17,7 +17,7 @@
    ],
    "status": 404,
    "headers": {
-    "cache-control": "no-cache",
+    "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "text/plain; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -28,7 +28,11 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "bytes",
+    "type": "text/plain",
+    "length": 19,
+    "sha256": "b16e15764b8bc06c5c3f9f19bc8b99fa48e7894aa5a6ccdad65da49bbf564793",
+    "head": "404 page not found\n"
    }
   }
  ]
