@@ -304,9 +304,12 @@ Check that each new test fails when the behaviour it covers is broken, then rest
 
 ## Integration tests
 
-`asterisk/ari/integration_test.go` runs against a real Asterisk behind the build tag `asterisk`:
+`asterisk/ari/integration_test.go` runs against a real Asterisk behind the build tag `asterisk`.
+Without settings it starts NeoPBX's Asterisk image in the sandbox (see
+[call-tests.md](call-tests.md)); with `NEOPBX_TEST_ARI_URL` it runs against an Asterisk of your own:
 
 ```sh
+go test -tags asterisk ./asterisk/ari/
 NEOPBX_TEST_ARI_URL=http://127.0.0.1:8088/ari \
 NEOPBX_TEST_ARI_USER=neopbx NEOPBX_TEST_ARI_PASSWORD=example-secret \
 go test -tags asterisk ./asterisk/ari/
@@ -314,4 +317,6 @@ go test -tags asterisk ./asterisk/ari/
 
 They need only an ARI user, no dialplan and no phones: they use external media channels, which
 enter the application without SIP, to check the wire format, the order of events, bridges, playback
-and hang-up causes. Calls between phones are tested by the phone farm.
+and hang-up causes. Calls between phones through the engine are the call tests in
+`neopbx-server/calls` ([call-tests.md](call-tests.md)); CI runs both in the job "calls through
+Asterisk".
