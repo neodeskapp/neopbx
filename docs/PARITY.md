@@ -112,19 +112,19 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| PHN-01 | Auto-provisioning | planned | 5 | `go:TestGoldenFiles`<br>`go:TestAPhoneGetsItsFilesInTheVendorsOrder`<br>`go:TestASnomPhoneProvisionsRegistersAndResyncs` | Engine, API and goldens for Yealink and Snom (docs/provisioning.md); console page and user docs to come. |
-| PHN-02 | Provisioning through vendor redirect services | planned | 5 | `go:TestTheYealinkRPSClient`<br>`go:TestRedirectGivesTheServiceThePhonesOwnURL` | Yealink RPS client built; Snom SRAPS waits for its API reference and an account. |
+| PHN-01 | Auto-provisioning | planned | 5 | `go:TestGoldenFiles`<br>`go:TestAPhoneGetsItsFilesInTheVendorsOrder`<br>`go:TestASnomPhoneProvisionsRegistersAndResyncs`<br>`go:TestPhonesAreStoredWithTheirDepartmentAndSealedAdminPassword`<br>`go:TestASnomPhoneProvisionsFromTheDatabaseThroughThePhonesListener`<br>`e2e:adds a phone with a scanned MAC address on a new desk phone device, then deletes it` | Engine, store, phones' listener, console pages and goldens for four vendors (docs/provisioning.md); website docs page missing. |
+| PHN-02 | Provisioning through vendor redirect services | planned | 5 | `go:TestTheYealinkRPSClient`<br>`go:TestRedirectGivesTheServiceThePhonesOwnURL`<br>`go:TestTheRedirectServiceFollowsANewURLAMoveAndADelete` | Yealink RPS client built and kept in step on rotate, move and delete (#247); Snom SRAPS has no public API reference (#222). |
 | PHN-03 | Plug and play discovery | planned | 5 | `go:TestPnPAnswersASubscribeWithTheURL` | SIP PnP answered by the server, list at GET /api/provisioning/discovered; not tried next to Asterisk on port 5060. |
 | PHN-04 | DHCP option 66 | planned | 5 | `go:TestTheMACPath` | The MAC path /provisioning/mac/ serves under the first-contact rules. |
 | PHN-05 | Manual configuration | planned | 5 |  | The manual member of GET /api/phones/{id}/provisioning. |
 | PHN-06 | Connection path | planned | 5 |  |  |
-| PHN-07 | Secure provisioning | planned | 5 | `go:TestRefusalsLookAlike`<br>`go:TestDeviceCertificates`<br>`go:TestTheFirstContactRules` | Per-phone tokens, device certificates, first-contact rules, lockout; threat model in docs/provisioning.md. |
-| PHN-08 | Phones page | planned | 5 |  |  |
+| PHN-07 | Secure provisioning | planned | 5 | `go:TestRefusalsLookAlike`<br>`go:TestDeviceCertificates`<br>`go:TestTheFirstContactRules`<br>`go:TestAResyncOpensAShortWindowForThePhonesAddressOnly`<br>`go:TestBehindAnUntrustedProxyTheAddressRulesFailClosed`<br>`go:TestThePhonesListenersServeOnlyProvisioningAndAskForACertificate` | Per-phone tokens, device certificates on the phones' own HTTPS port, address-bound resync windows, fail closed behind untrusted proxies. |
+| PHN-08 | Phones page | planned | 5 | `e2e:lists Fernhill's desk phones with their extension, last fetch and state, and axe finds nothing`<br>`web:adds a phone with a scanned MAC address on the extension's desk phone` | Console page /phones: list, add sheet with capabilities, phone page, fetch log; website docs page missing. |
 | PHN-09 | Bulk phone actions | planned | 5 |  |  |
 | PHN-10 | Move phone | planned | 5 |  |  |
 | PHN-11 | Switch template | planned | 5 |  |  |
-| PHN-12 | View configuration | planned | 5 |  | GET /api/phones/{id}/config renders the files with passwords replaced. |
-| PHN-13 | Phone web console access | planned | 5 |  | A unique admin password per phone in GET /api/phones/{id}/provisioning. |
+| PHN-12 | View configuration | planned | 5 |  | GET /api/phones/{id}/config renders the files with passwords replaced; shown on the phone's console page. |
+| PHN-13 | Phone web console access | planned | 5 | `e2e:shows a phone's facts and keys, and its URL only after the password again` | A unique admin password per phone in GET /api/phones/{id}/provisioning, behind a step-up in the console. |
 | PHN-14 | Per-phone settings | planned | 5 |  |  |
 | PHN-15 | Firmware library | planned | 5 |  |  |
 | PHN-16 | Per-phone firmware exception | planned | 5 |  |  |
@@ -142,7 +142,7 @@ it names exist and pass.
 | PHN-28 | ATAs (FXS) | planned | 5 |  |  |
 | PHN-29 | Door phones, PA, conference phones | planned | 5 |  |  |
 | PHN-30 | Router phones | planned | 14 |  |  |
-| PHN-31 | Supported vendors | planned | 5 |  | Yealink and Snom built; Fanvil and Grandstream follow on the same engine. |
+| PHN-31 | Supported vendors | planned | 5 | `e2e:lists the supported phones with their capabilities and what each vendor leaves unconfirmed` | Yealink, Snom, Fanvil and Grandstream built; the console lists what each still has to confirm on a real phone. |
 | PHN-32 | Hotel phones | deferred by owner | none |  | The hotel and PMS module is left out for now. |
 | PHN-33 | Multicast paging config | planned | 5 |  |  |
 | PHN-34 | Headset integration | planned | 12 |  |  |

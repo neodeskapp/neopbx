@@ -169,7 +169,7 @@
 </script>
 
 {#snippet modelCell(p: Phone)}<span class="phone-model">{modelName(p.model, models)}</span>{/snippet}
-{#snippet macCell(p: Phone)}<span class="mono">{p.mac}</span>{/snippet}
+{#snippet macCell(p: Phone)}<span class="mono" dir="ltr">{p.mac}</span>{/snippet}
 {#snippet deviceCell(p: Phone)}
 	{#if p.device_id}
 		<span class="cell-line"

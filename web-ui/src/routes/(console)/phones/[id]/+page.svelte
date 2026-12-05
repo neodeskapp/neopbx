@@ -223,7 +223,7 @@
 		return [
 			{ label: t('phones.col_state'), value: stateValue },
 			{ label: t('phones.model'), value: modelName(p.model, models) },
-			{ label: t('phones.mac'), value: p.mac },
+			{ label: t('phones.mac'), value: macValue },
 			{
 				label: t('phones.extension'),
 				value: p.device_id
@@ -233,7 +233,7 @@
 			},
 			{ label: t('phones.device'), value: p.device_name, empty: t('phones.no_device') },
 			{ label: t('phones.col_last_fetch'), value: lastValue },
-			{ label: t('phones.last_address'), value: p.last_fetch?.address ?? '' },
+			{ label: t('phones.last_address'), value: p.last_fetch?.address ? addressValue : '' },
 			{ label: t('phones.firmware'), value: p.last_fetch?.firmware ?? '' },
 			{ label: t('phones.window'), value: windowValue },
 			{
@@ -255,6 +255,8 @@
 </script>
 
 {#snippet stateValue()}{#if current}<Status tone={current.tone} label={t(current.key)} />{/if}{/snippet}
+{#snippet macValue()}<span class="mono" dir="ltr">{phone?.mac}</span>{/snippet}
+{#snippet addressValue()}<span class="mono" dir="ltr">{phone?.last_fetch?.address}</span>{/snippet}
 {#snippet lastValue()}<Time value={phone?.last_fetch?.at ?? null} empty={t('phones.never')} />{/snippet}
 {#snippet windowValue()}
 	{#if phone?.window_until && Date.parse(phone.window_until) > Date.now()}
@@ -347,7 +349,7 @@
 						: t('phones.keys_none')}
 				</p>
 				{#if keys.keys.length}
-					<ol class="key-list">
+					<ul class="key-list">
 						{#each keys.keys as k (k.position)}
 							<li>
 								{t('phones.key_line', {
@@ -356,7 +358,7 @@
 								})}
 							</li>
 						{/each}
-					</ol>
+					</ul>
 				{/if}
 				<a class="keys-link" href={link(`/devices/${encodeURIComponent(phone.device_id)}/keys`)}
 					>{t('phones.keys_edit')}</a

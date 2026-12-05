@@ -96,7 +96,11 @@ attended transfer of Ben to Clara with its consultation call, and Jonas's confer
 call handling settings have a transfer ring time of 25 seconds. Four people have a status
 other than available (Mira Novak is on do not disturb, Ben Schulz at lunch until two hours after
 the seed), and extension 200 has forwarding rules, a mobile number from +49 30 23125, two
-exceptions and a status schedule (forwarding.md).
+exceptions and a status schedule (forwarding.md). Desk phones (provisioning.md): a Yealink T54W on
+Lea's desk phone and a Snom D385 on Clara's that fetched their files, a Fanvil X303 on Lukas's
+waiting for its first fetch with its window open, and a Grandstream GRP2624 without a device; the
+fetch log has their requests, one refusal and a scanner's guess, and the address for phones is
+`https://pbx.fernhill.example`.
 
 The secrets folder holds:
 

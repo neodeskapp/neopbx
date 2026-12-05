@@ -64,10 +64,11 @@
 </script>
 
 {#snippet atCell(f: PhoneFetch)}<Time value={f.at} seconds />{/snippet}
-{#snippet macCell(f: PhoneFetch)}{#if f.mac}<span class="mono">{f.mac}</span>{:else}<Empty />{/if}{/snippet}
-{#snippet fileCell(f: PhoneFetch)}<span class="mono">{f.file}</span>
+{#snippet macCell(f: PhoneFetch)}{#if f.mac}<span class="mono" dir="ltr">{f.mac}</span>{:else}<Empty
+		/>{/if}{/snippet}
+{#snippet fileCell(f: PhoneFetch)}<span class="mono" dir="ltr">{f.file}</span>
 	<span class="cell-sub">{f.secure ? t('phones.over_https') : t('phones.over_http')}</span>{/snippet}
-{#snippet addressCell(f: PhoneFetch)}<span class="mono">{f.address}</span>{/snippet}
+{#snippet addressCell(f: PhoneFetch)}<span class="mono" dir="ltr">{f.address}</span>{/snippet}
 {#snippet answerCell(f: PhoneFetch)}<Status
 		tone={f.result === 'served' ? 'good' : 'danger'}
 		label={f.result === 'served' ? t('phones.served') : t('phones.refused')}
