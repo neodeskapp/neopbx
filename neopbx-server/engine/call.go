@@ -213,6 +213,11 @@ type Call struct {
 	// fired.
 	forget    *timer
 	forgetDue bool
+	// hold is the holding bridge a caller waits in (WaitWithMusic).
+	hold      asterisk.BridgeID
+	holdAlive bool
+	// onEnd runs once when the call ends (OnEnd).
+	onEnd []func(*Call)
 }
 
 // newCall starts a call for a channel that entered the application.
@@ -705,8 +710,13 @@ func (c *Call) ensureBridge() error {
 	return nil
 }
 
-func (c *Call) bridgeGone() {
-	c.bridgeAlive = false
+func (c *Call) bridgeGone(id asterisk.BridgeID) {
+	switch id {
+	case c.bridge:
+		c.bridgeAlive = false
+	case c.hold:
+		c.holdAlive = false
+	}
 	c.e.maybeRemove(c)
 }
 
@@ -749,6 +759,7 @@ func (c *Call) End(outcome Outcome, by EndedBy, cause asterisk.Cause) {
 	c.cleanup()
 	c.save()
 	c.publish(LiveCallEnded)
+	c.runOnEnd()
 	c.e.maybeRemove(c)
 }
 
@@ -792,6 +803,7 @@ func (c *Call) cleanup() {
 			c.bridgeAlive = false
 		}
 	}
+	c.ReleaseHold()
 }
 
 func (c *Call) openSegment(kind, userID, deviceID string) {

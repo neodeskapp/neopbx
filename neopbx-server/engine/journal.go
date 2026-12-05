@@ -148,7 +148,10 @@ type LegRecord struct {
 // Segment is one stretch of a call: ringing a user, talking to a device,
 // and later waiting in a queue or listening to a menu.
 type Segment struct {
-	Kind      string // ring, talk, dial (an outside number)
+	Kind string // ring, talk, dial (an outside number), queue, queue_offer
+	// Target is the destination the stretch belongs to, such as the queue
+	// a caller waits in; zero for ring and talk.
+	Target    Ref
 	UserID    string
 	DeviceID  string
 	TrunkID   string
@@ -243,13 +246,19 @@ type legJSON struct {
 }
 
 type segmentJSON struct {
-	Kind      string  `json:"kind"`
-	UserID    string  `json:"user_id,omitempty"`
-	DeviceID  string  `json:"device_id,omitempty"`
-	TrunkID   string  `json:"trunk_id,omitempty"`
-	StartedAt string  `json:"started_at"`
-	EndedAt   *string `json:"ended_at"`
-	Result    string  `json:"result,omitempty"`
+	Kind      string   `json:"kind"`
+	Target    *refJSON `json:"target,omitempty"`
+	UserID    string   `json:"user_id,omitempty"`
+	DeviceID  string   `json:"device_id,omitempty"`
+	TrunkID   string   `json:"trunk_id,omitempty"`
+	StartedAt string   `json:"started_at"`
+	EndedAt   *string  `json:"ended_at"`
+	Result    string   `json:"result,omitempty"`
+}
+
+type refJSON struct {
+	Kind string `json:"kind"`
+	ID   string `json:"id"`
 }
 
 func optTime(t time.Time) *string {
@@ -305,10 +314,14 @@ func (r CallRecord) MarshalJSON() ([]byte, error) {
 		})
 	}
 	for _, s := range r.Segments {
-		j.Segments = append(j.Segments, segmentJSON{
+		sj := segmentJSON{
 			Kind: s.Kind, UserID: s.UserID, DeviceID: s.DeviceID, TrunkID: s.TrunkID,
 			StartedAt: FormatTime(s.StartedAt), EndedAt: optTime(s.EndedAt), Result: s.Result,
-		})
+		}
+		if !s.Target.IsZero() {
+			sj.Target = &refJSON{Kind: string(s.Target.Kind), ID: s.Target.ID}
+		}
+		j.Segments = append(j.Segments, sj)
 	}
 	return json.Marshal(j)
 }

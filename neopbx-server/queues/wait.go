@@ -1,0 +1,432 @@
+package queues
+
+import (
+	"context"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+)
+
+const causeNoAnswer = asterisk.CauseNoAnswer
+
+// The timers of a waiting caller (offer timers are offerTimer+extension).
+const (
+	timerMaxWait  = "max_wait"
+	timerSLA      = "sla"
+	timerPosition = "position"
+	timerComfort  = "comfort"
+	timerCallback = "callback_offer"
+)
+
+// waitApp is a caller in a queue: the call's application from the moment
+// it enters the queue until an agent answers, the caller leaves or the
+// queue sends them on.
+type waitApp struct {
+	m       *Manager
+	queueID string
+	cl      *caller
+
+	// winner is the agent's leg that answered.
+	winner *engine.Leg
+	// why says why the caller left, for the journal and the counters.
+	why string
+	// playback is the prompt that plays to the caller now.
+	playback asterisk.PlaybackID
+	intro    bool
+	comfort  int
+	// offered is set once the callback was offered.
+	offered bool
+	// booked is set when the caller booked a callback; the call ends
+	// after the confirmation.
+	booked bool
+}
+
+func (a *waitApp) Name() string { return "queue" }
+
+func (a *waitApp) Enter(c *engine.Call) {
+	m := a.m
+	q := m.queues[a.queueID]
+	if q == nil {
+		c.GiveUp(engine.OutcomeNoRoute, asterisk.CauseNoRoute)
+		return
+	}
+	now := c.Now()
+	q.stats.Calls++
+	rec := c.Record()
+	number := rec.From.Extension
+	if number == "" {
+		number = rec.From.Number
+	}
+	m.seq++
+	cl := &caller{
+		seq: m.seq, q: q, call: c, app: a, arrived: now,
+		number: number, name: rec.From.Name,
+		ringers: map[string]*engine.Ringer{}, tried: map[string]bool{},
+		start: m.opts.Rand.IntN(max(1, len(q.members))),
+	}
+	if rec.Anonymous {
+		cl.number = ""
+	}
+	if MatchCaller(q.cfg.PriorityCallers, cl.number) {
+		cl.priority = 1
+	}
+	a.cl = cl
+	switch {
+	case q.cfg.MaxCallers > 0 && m.waitingIn(q) >= q.cfg.MaxCallers:
+		q.stats.Full++
+		a.leaveAt(c, q.cfg.Full, "full")
+		return
+	case !q.cfg.NoAgents.IsZero() && m.loggedIn(q) == 0:
+		q.stats.NoAgents++
+		a.leaveAt(c, q.cfg.NoAgents, "no_agents")
+		return
+	}
+	if err := c.WaitWithMusic(q.cfg.Music); err != nil {
+		c.End(engine.OutcomeFailed, engine.EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	m.insert(cl)
+	if q.cfg.MaxWait > 0 {
+		c.After(timerMaxWait, q.cfg.MaxWait)
+	}
+	if q.cfg.SLA > 0 {
+		c.After(timerSLA, q.cfg.SLA)
+	}
+	if q.cfg.PositionEvery > 0 {
+		c.After(timerPosition, q.cfg.PositionEvery)
+	}
+	if q.cfg.ComfortEvery > 0 && len(q.cfg.Comfort) > 0 {
+		c.After(timerComfort, q.cfg.ComfortEvery)
+	}
+	if q.cfg.Callback == CallbackOffer && cl.number != "" {
+		c.After(timerCallback, q.cfg.CallbackAfter)
+	}
+	if skills, _ := q.cfg.Strategy.skills(); skills && q.cfg.Escalation != EscalateAvailability && q.cfg.Escalation != "" && q.cfg.EscalationAfter > 0 {
+		a.escalate(cl)
+	}
+	if q.cfg.Intro != "" {
+		a.intro = true
+		cl.holdOffers = q.cfg.IntroFull
+		a.play(c, Prompt{ID: q.cfg.Intro})
+		if a.playback == "" {
+			cl.holdOffers = false
+		}
+	}
+	m.dispatch()
+	if !cl.gone && cl.call != nil && c.SegmentKind() != SegmentOffer {
+		c.OpenSegment(SegmentWait, q.ref(), "", "")
+	}
+	m.publish(q)
+}
+
+// escalate looks for agents of the next skill level each time the
+// escalation interval passes.
+func (a *waitApp) escalate(cl *caller) {
+	cl.escalate = a.m.eng.AfterFunc(cl.q.cfg.EscalationAfter, func() {
+		cl.escalate = nil
+		if cl.gone {
+			return
+		}
+		a.escalate(cl)
+		a.m.dispatch()
+	})
+}
+
+// leaveAt sends a caller who never waited to a destination.
+func (a *waitApp) leaveAt(c *engine.Call, ref engine.Ref, why string) {
+	a.why = why
+	a.cl.gone = true
+	c.OpenSegment(SegmentWait, a.cl.q.ref(), "", "")
+	c.CloseSegment(why)
+	a.m.publish(a.cl.q)
+	if ref.IsZero() || a.m.dests == nil {
+		c.GiveUp(engine.OutcomeNoAnswer, causeNoAnswer)
+		return
+	}
+	app, err := a.m.dests.Application(c, ref)
+	if err != nil || app == nil {
+		c.GiveUp(engine.OutcomeNoAnswer, causeNoAnswer)
+		return
+	}
+	c.Enter(app)
+}
+
+// play plays prompts to the caller unless another prompt plays.
+func (a *waitApp) play(c *engine.Call, prompts ...Prompt) bool {
+	if a.playback != "" {
+		return false
+	}
+	id, err := a.m.opts.Announcer.Play(c, c.Caller(), a.cl.q.cfg.Language, prompts...)
+	if err != nil {
+		a.m.log.Warn("queue prompt did not play", "queue", a.queueID, "err", err)
+		return false
+	}
+	a.playback = id
+	return true
+}
+
+// segment opens the journal segment that fits: an offer while agents ring
+// for the caller, waiting otherwise.
+func (a *waitApp) segment(c *engine.Call) {
+	cl := a.cl
+	want, user := SegmentWait, ""
+	if len(cl.ringers) > 0 {
+		want = SegmentOffer
+		if len(cl.ringers) == 1 {
+			for ext := range cl.ringers {
+				user = ext
+			}
+		}
+	}
+	if c.SegmentKind() == want && want == SegmentWait {
+		return
+	}
+	if c.SegmentKind() == SegmentOffer && want == SegmentOffer {
+		// More agents joined a ring-all offer: one segment for all of them.
+		if len(cl.ringers) > 1 {
+			return
+		}
+	}
+	c.OpenSegment(want, cl.q.ref(), user, "")
+}
+
+// segmentEnded closes an offer segment once no agent rings any more.
+func (a *waitApp) segmentEnded(c *engine.Call, result string) {
+	if len(a.cl.ringers) > 0 || c.SegmentKind() != SegmentOffer {
+		return
+	}
+	c.CloseSegment(result)
+	c.OpenSegment(SegmentWait, a.cl.q.ref(), "", "")
+}
+
+func (a *waitApp) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
+	m := a.m
+	cl := a.cl
+	if f, ok := ev.(asterisk.PlaybackFinished); ok {
+		if f.Playback.ID == a.playback {
+			a.playbackDone(c)
+		}
+		return
+	}
+	if leg != nil && leg == c.Caller() {
+		if leg.Gone {
+			if !a.booked {
+				cl.q.stats.Abandoned++
+				a.why = "abandoned"
+			}
+			c.End(engine.OutcomeCancelled, engine.EndedByCaller, asterisk.CauseNormal)
+			return
+		}
+		if d, ok := ev.(asterisk.ChannelDTMF); ok {
+			a.dtmf(c, d.Digit)
+		}
+		return
+	}
+	if leg == nil || a.booked {
+		return
+	}
+	for ext, r := range cl.ringers {
+		if !r.Owns(leg) {
+			continue
+		}
+		switch out, won, result := r.Update(c); out {
+		case engine.RingAnswered:
+			m.answered(cl, ext, won)
+		case engine.RingFailed:
+			m.offerEnded(cl, ext, result)
+		}
+		return
+	}
+}
+
+// playbackDone goes on after the prompt that played: the call ends after
+// a callback's confirmation, offers start after an intro.
+func (a *waitApp) playbackDone(c *engine.Call) {
+	a.playback = ""
+	if a.booked {
+		c.End(engine.OutcomeCancelled, engine.EndedBySystem, asterisk.CauseNormal)
+		return
+	}
+	if a.intro {
+		a.intro = false
+		if a.cl.holdOffers {
+			a.cl.holdOffers = false
+			a.m.dispatch()
+		}
+	}
+}
+
+// dtmf books a callback when the caller presses the queue's key after the
+// offer.
+func (a *waitApp) dtmf(c *engine.Call, digit string) {
+	q := a.cl.q
+	if q.cfg.Callback != CallbackOffer || !a.offered || digit != q.cfg.CallbackKey || a.booked {
+		return
+	}
+	a.book(c)
+}
+
+// book turns the caller into a booked callback that keeps their place,
+// confirms it and ends the call.
+func (a *waitApp) book(c *engine.Call) {
+	m := a.m
+	cl := a.cl
+	q := cl.q
+	a.booked = true
+	a.why = "callback"
+	q.stats.CallbacksBooked++
+	for ext, r := range cl.ringers {
+		r.Stop(c, nil, asterisk.CauseNormal, engine.LegCancelled)
+		c.Cancel(offerTimer + ext)
+		if ag := m.agents[ext]; ag != nil && ag.offer == cl {
+			ag.offer = nil
+		}
+	}
+	clear(cl.ringers)
+	clear(cl.tried)
+	cl.call = nil
+	cl.callback = &callbackState{number: cl.number, booked: c.Now()}
+	c.CloseSegment("callback")
+	for _, t := range []string{timerMaxWait, timerSLA, timerPosition, timerComfort, timerCallback} {
+		c.Cancel(t)
+	}
+	if a.playback != "" {
+		pb := a.playback
+		_ = c.Do("stop playback", func(ctx context.Context, p asterisk.Port) error { return p.StopPlayback(ctx, pb) })
+		a.playback = ""
+	}
+	m.publish(q)
+	if !a.play(c, Prompt{ID: PromptCallbackBooked}) {
+		c.End(engine.OutcomeCancelled, engine.EndedBySystem, asterisk.CauseNormal)
+		return
+	}
+	m.dispatch()
+}
+
+func (a *waitApp) Timer(c *engine.Call, name string) {
+	m := a.m
+	cl := a.cl
+	q := cl.q
+	if len(name) > len(offerTimer) && name[:len(offerTimer)] == offerTimer {
+		ext := name[len(offerTimer):]
+		r := cl.ringers[ext]
+		if r == nil {
+			return
+		}
+		r.Stop(c, nil, asterisk.CauseNormal, engine.LegNoAnswer)
+		m.offerEnded(cl, ext, engine.LegNoAnswer)
+		return
+	}
+	switch name {
+	case timerMaxWait:
+		if q.cfg.CallbackOnTimeout && cl.number != "" {
+			q.stats.TimedOut++
+			a.book(c)
+			return
+		}
+		q.stats.TimedOut++
+		m.overflow(cl, q.cfg.Timeout, "timeout")
+	case timerSLA:
+		cl.slaBreached = true
+		q.stats.SLABreached++
+		m.publish(q)
+	case timerPosition:
+		a.announcePosition(c)
+		c.After(timerPosition, q.cfg.PositionEvery)
+	case timerComfort:
+		a.playComfort(c)
+		c.After(timerComfort, q.cfg.ComfortEvery)
+	case timerCallback:
+		key := q.cfg.CallbackKey
+		if a.play(c, Prompt{ID: PromptCallbackOffer, Key: key}) {
+			a.offered = true
+		} else {
+			// Another prompt plays: offer it a little later.
+			c.After(timerCallback, 5*time.Second)
+		}
+	}
+}
+
+// announcePosition says the caller's place and, when the queue says so,
+// the expected wait.
+func (a *waitApp) announcePosition(c *engine.Call) {
+	m := a.m
+	cl := a.cl
+	pos := m.position(cl)
+	var prompts []Prompt
+	if pos <= 1 {
+		prompts = append(prompts, Prompt{ID: PromptPositionNext})
+	} else {
+		prompts = append(prompts, Prompt{ID: PromptPosition, Vars: map[string]int64{"position": int64(pos)}})
+	}
+	if cl.q.cfg.AnnounceWait {
+		if ewt, ok := m.estimatedWait(cl.q, pos); ok {
+			if ewt < time.Minute {
+				prompts = append(prompts, Prompt{ID: PromptWaitUnderMinute})
+			} else {
+				minutes := int64((ewt + time.Minute - 1) / time.Minute)
+				prompts = append(prompts, Prompt{ID: PromptWaitMinutes, Vars: map[string]int64{"minutes": minutes}})
+			}
+		}
+	}
+	a.play(c, prompts...)
+}
+
+// playComfort plays the next comfort prompt, in order or at random.
+func (a *waitApp) playComfort(c *engine.Call) {
+	list := a.cl.q.cfg.Comfort
+	if len(list) == 0 {
+		return
+	}
+	i := a.comfort % len(list)
+	if a.cl.q.cfg.ComfortRandom {
+		i = a.m.opts.Rand.IntN(len(list))
+	}
+	if a.play(c, Prompt{ID: list[i]}) {
+		a.comfort++
+	}
+}
+
+// Leave stops the offers; a caller who did not book a callback leaves the
+// queue.
+func (a *waitApp) Leave(c *engine.Call) {
+	m := a.m
+	cl := a.cl
+	if cl == nil {
+		return
+	}
+	for ext, r := range cl.ringers {
+		if a.winner != nil {
+			r.Stop(c, a.winner, asterisk.CauseAnsweredElsewhere, engine.LegAnsweredElsewhere)
+		} else {
+			r.Stop(c, nil, asterisk.CauseNormal, engine.LegCancelled)
+		}
+		if ag := m.agents[ext]; ag != nil && ag.offer == cl {
+			ag.offer = nil
+		}
+	}
+	clear(cl.ringers)
+	if a.playback != "" {
+		pb := a.playback
+		_ = c.Do("stop playback", func(ctx context.Context, p asterisk.Port) error { return p.StopPlayback(ctx, pb) })
+		a.playback = ""
+	}
+	if a.booked {
+		m.dispatch()
+		return
+	}
+	if !cl.gone {
+		if a.why == "" {
+			a.why = "left"
+		}
+		if c.SegmentKind() == SegmentWait || c.SegmentKind() == SegmentOffer {
+			c.CloseSegment(a.why)
+		}
+		m.remove(cl, a.why)
+	}
+	if a.winner == nil {
+		c.ReleaseHold()
+	}
+	m.dispatch()
+}
