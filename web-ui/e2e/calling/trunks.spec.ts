@@ -89,6 +89,26 @@ test.describe('Trunks', () => {
 		}
 	});
 
+	test('the steps of Add trunk go on at the next field with the keyboard', async ({ page }) => {
+		await open(page, '/trunks', 'Trunks');
+		await page.getByRole('button', { name: 'Add trunk' }).focus();
+		await page.keyboard.press('Enter');
+		const sheet = dialog(page, 'Add trunk');
+		const search = sheet.getByRole('searchbox', { name: 'Search providers' });
+		await expect(search).toBeFocused();
+		await page.keyboard.type('plusnet basic');
+		await page.keyboard.press('Tab');
+		await expect(sheet.getByRole('button', { name: /IPfonie Basic/ })).toBeFocused();
+		await page.keyboard.press('Enter');
+		// The chosen row is gone; the keyboard goes on in the template's first field
+		await expect(sheet.getByLabel('Name', { exact: true })).toBeFocused();
+		await sheet.getByRole('button', { name: 'Back' }).focus();
+		await page.keyboard.press('Enter');
+		await expect(search).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('button', { name: 'Add trunk' })).toBeFocused();
+	});
+
 	test('adds a generic trunk by hand and refuses a port that is none', async ({ page, baseURL }) => {
 		const name = 'Generic e2e';
 		const api = await ownerApi(baseURL!);

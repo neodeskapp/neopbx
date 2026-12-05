@@ -9,7 +9,7 @@
   trunk against Asterisk before it saves it (trunk_invalid).
 -->
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import {
 		createTrunk,
 		getProvider,
@@ -75,6 +75,12 @@
 	let loadingTemplate = $state(false);
 	let templateError = $state<string | null>(null);
 
+	/** The row or button that changed the step is gone: the keyboard goes on at the new step's first field */
+	async function focusStep() {
+		await tick();
+		document.querySelector<HTMLElement>('.trunk-create-sheet .sheet-body [data-autofocus]')?.focus();
+	}
+
 	async function pick(p: Provider) {
 		chosen = p;
 		step = 'template';
@@ -91,17 +97,20 @@
 		} finally {
 			loadingTemplate = false;
 		}
+		void focusStep();
 	}
 
 	function pickGeneric() {
 		chosen = null;
 		step = 'generic';
+		void focusStep();
 	}
 
 	function back() {
 		step = 'provider';
 		tpl.status.message = '';
 		gen.status.message = '';
+		void focusStep();
 	}
 
 	/* ── Step 2: a template's fields ── */
@@ -290,7 +299,7 @@
 		{:else if chosen && variant}
 			<form id={tpl.id} onsubmit={tpl.onsubmit} novalidate>
 				<Field label={t('trunks.name')} error={tpl.errors.name} required>
-					{#snippet children(f)}<Input {...f} bind:value={tpl.values.name} />{/snippet}
+					{#snippet children(f)}<Input {...f} data-autofocus bind:value={tpl.values.name} />{/snippet}
 				</Field>
 				{#if chosen.variants.length > 1}
 					<FormSection title={t('trunks.variant')}>
