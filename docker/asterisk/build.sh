@@ -19,24 +19,28 @@ cd /build
 # libsrtp with OpenSSL as its crypto backend, as a shared library in
 # /usr/local. bundle.sh carries it along like the other libraries.
 tar -xzf "/src/libsrtp-$LIBSRTP_VERSION.tar.gz"
+# set -e does not apply inside a subshell followed by ||, hence the &&.
 (
-	cd "libsrtp-$LIBSRTP_VERSION"
-	./configure --prefix=/usr/local --enable-openssl > /build/libsrtp.log 2>&1
-	make -j"$(nproc)" shared_library >> /build/libsrtp.log 2>&1
-	make install >> /build/libsrtp.log 2>&1
+	cd "libsrtp-$LIBSRTP_VERSION" &&
+		./configure --prefix=/usr/local --enable-openssl > /build/libsrtp.log 2>&1 &&
+		make -j"$(nproc)" shared_library >> /build/libsrtp.log 2>&1 &&
+		make install >> /build/libsrtp.log 2>&1
 ) || {
 	tail -40 /build/libsrtp.log
 	exit 1
 }
 rm -f /usr/local/lib/libsrtp2.a
 # SpanDSP reads and writes G3/G4 TIFFs. Keep Ubuntu's patches and libtiff5
-# ABI, and omit the JBIG codec that pulls libjbig into the bundle.
+# ABI, including the symbol versions Ubuntu's libspandsp asks for
+# (LIBTIFF_4.0), and omit the JBIG codec that pulls libjbig into the bundle.
 dpkg-source -x "/src/tiff/tiff_$TIFF_VERSION.dsc" /build/tiff > /build/tiff.log 2>&1
+# Only the library: the helper programs in libtiff/ need port/ as well.
 (
-	cd /build/tiff
-	./configure --prefix=/usr/local --disable-jbig --disable-cxx --disable-static >> /build/tiff.log 2>&1
-	make -j"$(nproc)" -C libtiff >> /build/tiff.log 2>&1
-	make -C libtiff install-libLTLIBRARIES >> /build/tiff.log 2>&1
+	cd /build/tiff &&
+		./configure --prefix=/usr/local --enable-ld-version-script --disable-jbig --disable-cxx \
+			--disable-static >> /build/tiff.log 2>&1 &&
+		make -j"$(nproc)" -C libtiff libtiff.la >> /build/tiff.log 2>&1 &&
+		make -C libtiff install-libLTLIBRARIES >> /build/tiff.log 2>&1
 ) || {
 	tail -40 /build/tiff.log
 	exit 1

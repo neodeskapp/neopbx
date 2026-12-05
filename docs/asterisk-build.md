@@ -77,7 +77,8 @@ in both copies of `core-en_US.xml` when the generator used the filesystem's dire
 4. `bundle.sh` copies every shared library the tree needs, except glibc's own, into `lib/deps`,
    sets an `$ORIGIN`-relative RPATH on every binary, strips debug information and checks that every
    library resolves inside the tree or to glibc. It checks that the rebuilt libtiff is present and
-   that no libjbig is bundled. It collects each library's licence file.
+   defines the `LIBTIFF_4.0` symbol versions Ubuntu's libspandsp asks for, and that no libjbig is
+   bundled. It collects each library's licence file.
 5. `pack.sh` writes `buildinfo.txt` and packs the tarball.
 
 ## The tarball

@@ -81,6 +81,11 @@ if ! grep -Eq '^libtiff\.so\.[^ ]+ /usr/local/lib/' /build/bundled; then
 	echo "bundle: the rebuilt libtiff is missing" >&2
 	exit 1
 fi
+# grep without -q reads all of readelf's output, so pipefail sees no SIGPIPE.
+if ! readelf -V "$deps"/libtiff.so.* | grep 'Name: LIBTIFF_4\.0$' > /dev/null; then
+	echo "bundle: libtiff does not define LIBTIFF_4.0, which libspandsp asks for" >&2
+	exit 1
+fi
 if compgen -G "$deps/libjbig.so*" > /dev/null; then
 	echo "bundle: libjbig must not be shipped" >&2
 	exit 1
