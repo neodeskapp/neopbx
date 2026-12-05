@@ -1,0 +1,74 @@
+{
+	"success": true,
+	"data": {
+		"id": "log0045",
+		"department_id": "4",
+		"direction": "outbound",
+		"from_number": "500",
+		"from_name": "Nora Wagner",
+		"from_extension_id": "9",
+		"from_device_id": "13",
+		"to_number": "+493023125066",
+		"to_name": "",
+		"to_extension_id": "",
+		"answered_extension_id": "",
+		"answered_device_id": "",
+		"trunk_id": "1",
+		"did": "",
+		"outbound_rule_id": "",
+		"caller_id_received": "",
+		"caller_id_presented": "+493023125000",
+		"anonymous": false,
+		"emergency": false,
+		"started_at": "2026-12-04T17:57:13.000Z",
+		"answered_at": null,
+		"ended_at": "2026-12-04T17:57:15.000Z",
+		"ring_ms": 2000,
+		"talk_ms": 0,
+		"outcome": "trunks_failed",
+		"ended_by": "system",
+		"cause": 34,
+		"legs": [
+			{
+				"channel_id": "log0045-1",
+				"role": "caller",
+				"extension_id": "9",
+				"device_id": "13",
+				"trunk_id": "",
+				"number": "500",
+				"started_at": "2026-12-04T17:57:13.000Z",
+				"ringing_at": null,
+				"answered_at": null,
+				"ended_at": "2026-12-04T17:57:15.000Z",
+				"result": "failed",
+				"cause": 34
+			},
+			{
+				"channel_id": "log0045-2",
+				"role": "callee",
+				"extension_id": "",
+				"device_id": "",
+				"trunk_id": "1",
+				"number": "+493023125066",
+				"started_at": "2026-12-04T17:57:13.200Z",
+				"ringing_at": null,
+				"answered_at": null,
+				"ended_at": "2026-12-04T17:57:15.000Z",
+				"result": "failed",
+				"cause": 34
+			}
+		],
+		"segments": [
+			{
+				"kind": "dial",
+				"extension_id": "",
+				"device_id": "",
+				"trunk_id": "1",
+				"started_at": "2026-12-04T17:57:13.000Z",
+				"ended_at": "2026-12-04T17:57:15.000Z",
+				"duration_ms": 2000,
+				"result": "failed"
+			}
+		]
+	}
+}

@@ -1,0 +1,84 @@
+{
+	"success": true,
+	"data": {
+		"id": "log0037",
+		"department_id": "1",
+		"direction": "inbound",
+		"from_number": "+493023125010",
+		"from_name": "",
+		"from_extension_id": "",
+		"from_device_id": "",
+		"to_number": "+493023125000",
+		"to_name": "Lea Brandt",
+		"to_extension_id": "3",
+		"answered_extension_id": "3",
+		"answered_device_id": "4",
+		"trunk_id": "1",
+		"did": "+493023125000",
+		"outbound_rule_id": "",
+		"caller_id_received": "03023125010",
+		"caller_id_presented": "",
+		"anonymous": false,
+		"emergency": false,
+		"started_at": "2026-12-04T08:01:13.000Z",
+		"answered_at": "2026-12-04T08:01:17.000Z",
+		"ended_at": "2026-12-04T08:05:29.000Z",
+		"ring_ms": 4000,
+		"talk_ms": 252000,
+		"outcome": "answered",
+		"ended_by": "caller",
+		"cause": 16,
+		"legs": [
+			{
+				"channel_id": "log0037-1",
+				"role": "caller",
+				"extension_id": "",
+				"device_id": "",
+				"trunk_id": "1",
+				"number": "+493023125010",
+				"started_at": "2026-12-04T08:01:13.000Z",
+				"ringing_at": null,
+				"answered_at": "2026-12-04T08:01:17.000Z",
+				"ended_at": "2026-12-04T08:05:29.000Z",
+				"result": "hung_up",
+				"cause": 0
+			},
+			{
+				"channel_id": "log0037-2",
+				"role": "callee",
+				"extension_id": "3",
+				"device_id": "4",
+				"trunk_id": "",
+				"number": "202",
+				"started_at": "2026-12-04T08:01:13.000Z",
+				"ringing_at": "2026-12-04T08:01:13.300Z",
+				"answered_at": "2026-12-04T08:01:17.000Z",
+				"ended_at": "2026-12-04T08:05:29.000Z",
+				"result": "answered",
+				"cause": 0
+			}
+		],
+		"segments": [
+			{
+				"kind": "ring",
+				"extension_id": "3",
+				"device_id": "",
+				"trunk_id": "",
+				"started_at": "2026-12-04T08:01:13.000Z",
+				"ended_at": "2026-12-04T08:01:17.000Z",
+				"duration_ms": 4000,
+				"result": "answered"
+			},
+			{
+				"kind": "talk",
+				"extension_id": "3",
+				"device_id": "4",
+				"trunk_id": "",
+				"started_at": "2026-12-04T08:01:17.000Z",
+				"ended_at": "2026-12-04T08:05:29.000Z",
+				"duration_ms": 252000,
+				"result": "answered"
+			}
+		]
+	}
+}

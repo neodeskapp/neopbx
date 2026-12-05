@@ -16675,7 +16675,7 @@
             "description": "The calls up now the person may see."
           },
           "devices": {
-            "anyOf": [
+            "oneOf": [
               {
                 "$ref": "#/components/schemas/OverviewDevices"
               },
@@ -16686,7 +16686,7 @@
             "description": "null when the person may see no device."
           },
           "trunks": {
-            "anyOf": [
+            "oneOf": [
               {
                 "type": "array",
                 "items": {
@@ -16868,7 +16868,7 @@
             "$ref": "#/components/schemas/LiveParty"
           },
           "answered_by": {
-            "anyOf": [
+            "oneOf": [
               {
                 "$ref": "#/components/schemas/LiveParty"
               },

@@ -1,0 +1,24 @@
+{
+	"success": true,
+	"data": {
+		"asterisk": "connected",
+		"calls_now": 1,
+		"devices": {
+			"registered": 1,
+			"total": 1,
+			"items": [
+				{
+					"id": "10",
+					"name": "Desk phone",
+					"kind": "desk_phone",
+					"enabled": true,
+					"extension_id": "6",
+					"extension": "301",
+					"extension_name": "Ben Schulz",
+					"registered": true
+				}
+			]
+		},
+		"trunks": null
+	}
+}

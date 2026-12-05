@@ -1,0 +1,90 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "501a0a25573f0fb1",
+				"state": "talking",
+				"direction": "internal",
+				"department_id": "1",
+				"trunk_id": "",
+				"trunk_name": "",
+				"emergency": false,
+				"on_hold": false,
+				"from": {
+					"extension_id": "1",
+					"extension": "200",
+					"name": "Clara Fernhill",
+					"device_id": "1",
+					"number": "",
+					"trunk_id": ""
+				},
+				"to": {
+					"extension_id": "6",
+					"extension": "301",
+					"name": "Ben Schulz",
+					"device_id": "",
+					"number": "301",
+					"trunk_id": ""
+				},
+				"answered_by": {
+					"extension_id": "6",
+					"extension": "301",
+					"name": "Ben Schulz",
+					"device_id": "10",
+					"number": "",
+					"trunk_id": ""
+				},
+				"ringing_device_ids": [],
+				"started_at": "2026-12-05T18:00:12.143Z",
+				"answered_at": "2026-12-05T18:00:18.546Z",
+				"ended_at": null,
+				"outcome": "",
+				"ended_by": ""
+			},
+			{
+				"id": "9cad9b1e1f41b613",
+				"state": "talking",
+				"direction": "internal",
+				"department_id": "1",
+				"trunk_id": "",
+				"trunk_name": "",
+				"emergency": false,
+				"on_hold": false,
+				"from": {
+					"extension_id": "1",
+					"extension": "200",
+					"name": "Clara Fernhill",
+					"device_id": "1",
+					"number": "",
+					"trunk_id": ""
+				},
+				"to": {
+					"extension_id": "3",
+					"extension": "202",
+					"name": "Lea Brandt",
+					"device_id": "",
+					"number": "202",
+					"trunk_id": ""
+				},
+				"answered_by": {
+					"extension_id": "3",
+					"extension": "202",
+					"name": "Lea Brandt",
+					"device_id": "4",
+					"number": "",
+					"trunk_id": ""
+				},
+				"ringing_device_ids": [],
+				"started_at": "2026-12-05T18:00:12.235Z",
+				"answered_at": "2026-12-05T18:00:18.637Z",
+				"ended_at": null,
+				"outcome": "",
+				"ended_by": ""
+			}
+		],
+		"total": 2,
+		"limit": 2,
+		"offset": 0
+	}
+}
