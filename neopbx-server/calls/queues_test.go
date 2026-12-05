@@ -62,7 +62,7 @@ func support(change func(*queues.Queue)) queues.Queue {
 func TestQueueCallerHearsMusicUntilTheNextAgentAnswers(t *testing.T) {
 	t.Parallel()
 	m, hook := withQueues(t, support(nil))
-	pbx := calls.Start(t, calls.Setup{Extensions: queueUsers(), Engine: hook})
+	pbx := calls.Start(t, calls.Setup{Extensions: queueUsers(), RunInEngine: hook})
 	ctx := pbx.Context()
 
 	out, err := pbx.Phone("a1").Dial(ctx, "801")
@@ -119,7 +119,7 @@ func TestQueueCallerHearsTheirPosition(t *testing.T) {
 			q.Agents[i].LoggedIn = false
 		}
 	}))
-	pbx := calls.Start(t, calls.Setup{Extensions: queueUsers(), Engine: hook})
+	pbx := calls.Start(t, calls.Setup{Extensions: queueUsers(), RunInEngine: hook})
 	ctx := pbx.Context()
 	out, err := pbx.Phone("a1").Dial(ctx, "801")
 	must(t, err)
@@ -141,7 +141,7 @@ func TestQueueCallbackRingsTheAgentAndThenTheCaller(t *testing.T) {
 		q.Agents = q.Agents[:1]
 		q.Agents[0].LoggedIn = false
 	}))
-	pbx := calls.Start(t, calls.Setup{Extensions: queueUsers(), Engine: hook})
+	pbx := calls.Start(t, calls.Setup{Extensions: queueUsers(), RunInEngine: hook})
 	ctx := pbx.Context()
 
 	// Alice waits, hears the offer and books the callback.

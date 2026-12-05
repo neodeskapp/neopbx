@@ -20,6 +20,9 @@ var update = flag.Bool("update", false, "write the golden files from this run")
 var goldenModels = []string{
 	"yealink-t54w", "yealink-t46u", "yealink-t31g",
 	"snom-d385", "snom-d735", "snom-d140",
+	"fanvil-x303", "fanvil-v64", "fanvil-i63", "fanvil-h5w",
+	"grandstream-grp2602", "grandstream-grp2624", "grandstream-gxp2130",
+	"grandstream-dp752", "grandstream-ht802v2", "grandstream-ht818v2", "grandstream-gds3725",
 }
 
 func testDrivers(t *testing.T) (*Catalog, Drivers) {
@@ -74,10 +77,16 @@ func sampleProfile(model, mac string, lines int) Profile {
 }
 
 func macFor(vendor string) string {
-	if vendor == "snom" {
+	switch vendor {
+	case "snom":
 		return "000413aabb01"
+	case "fanvil":
+		return "00005e005301"
+	case "grandstream":
+		return "00005e005302"
+	default:
+		return "001565aabb01"
 	}
-	return "001565aabb01"
 }
 
 func TestGoldenFiles(t *testing.T) {
@@ -85,6 +94,9 @@ func TestGoldenFiles(t *testing.T) {
 	for _, id := range goldenModels {
 		t.Run(id, func(t *testing.T) {
 			m := c.Model(id)
+			if m == nil {
+				t.Fatalf("missing model %s", id)
+			}
 			d := drivers[m.VendorID]
 			mac := macFor(m.VendorID)
 			p := sampleProfile(id, mac, 2)
@@ -96,6 +108,17 @@ func TestGoldenFiles(t *testing.T) {
 			} else {
 				p.Keys = []Key{{Index: 2, Kind: KeyLine, Line: 2}}
 			}
+			if m.KeyCapacity() == 0 {
+				p.Keys = nil
+			} else if m.KeyCapacity() == 1 {
+				p.Keys = []Key{{Index: 1, Kind: KeySpeedDial, Value: "202", Label: "Reception"}}
+			}
+			if m.VendorID == "grandstream" {
+				p.AdminPassword = "ExampleAdminPassword17"
+				if name := m.Vars["firmware_file"]; name != "" {
+					p.Firmware.URL = "https://pbx.example.com/firmware/" + name
+				}
+			}
 			if m.VendorID == "snom" {
 				p.ProvisioningURL = "https://pbx.example.com/provisioning/7/TOKEN/snom-{mac}.xml"
 			}
@@ -104,7 +127,14 @@ func TestGoldenFiles(t *testing.T) {
 				if err != nil {
 					t.Fatalf("%s: %v", spec.Name, err)
 				}
-				compareGolden(t, filepath.Join("testdata", "golden", id, spec.Name), r.Body)
+				body := r.Body
+				if m.VendorID == "fanvil" {
+					// Git stores text fixtures with LF. Check the on-wire
+					// CRLF structure before comparing the fixture.
+					fanvilParameters(t, body)
+					body = bytes.ReplaceAll(body, []byte("\r\n"), []byte("\n"))
+				}
+				compareGolden(t, filepath.Join("testdata", "golden", id, spec.Name), body)
 				compareGolden(t, filepath.Join("testdata", "golden", id, spec.Name+".warnings"), []byte(strings.Join(r.Warnings, "\n")+"\n"))
 			}
 		})
@@ -118,6 +148,8 @@ func TestGoldenBootstrapAndPlaceholders(t *testing.T) {
 		{"yealink", "y000000000096.cfg", "yealink-t54w"},
 		{"snom", "snomD385-000413AABB01.htm", "snom-d385"},
 		{"snom", "snomD385.htm", "snom-d385"},
+		{"grandstream", "cfg00005e005302.xml", "grandstream-grp2602"},
+		{"grandstream", "cfg00005e005303.xml", "grandstream-ht802v2"},
 	} {
 		d := drivers[tc.vendor]
 		spec, mac, ok := d.BootstrapFile(tc.name)

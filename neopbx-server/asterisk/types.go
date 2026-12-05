@@ -1,6 +1,7 @@
 package asterisk
 
 import (
+	"context"
 	"strconv"
 	"strings"
 	"time"
@@ -331,6 +332,38 @@ const (
 	DeviceRingInUse   DeviceState = "RINGINUSE"
 	DeviceOnHold      DeviceState = "ONHOLD"
 )
+
+// PresenceState is a presence of Asterisk's presence states, as the
+// function PRESENCE_STATE takes it.
+type PresenceState string
+
+// The presence states.
+const (
+	PresenceNotSet      PresenceState = "not_set"
+	PresenceUnavailable PresenceState = "unavailable"
+	PresenceAvailable   PresenceState = "available"
+	PresenceAway        PresenceState = "away"
+	PresenceXA          PresenceState = "xa"
+	PresenceChat        PresenceState = "chat"
+	PresenceDND         PresenceState = "dnd"
+)
+
+// Presence is the custom presence of a name (CustomPresence:<name>): a
+// state, a subtype and a message, all shown to phones that subscribe to
+// presence.
+type Presence struct {
+	State   PresenceState
+	Subtype string
+	Message string
+}
+
+// PresenceSetter is implemented by ports that can set a custom presence.
+// It is not part of Port: Asterisk sets it through the dialplan function
+// PRESENCE_STATE, not through a resource of its own.
+type PresenceSetter interface {
+	// SetPresence sets CustomPresence:<name>.
+	SetPresence(ctx context.Context, name string, p Presence) error
+}
 
 // MailboxState is the message count of a mailbox.
 type MailboxState struct {

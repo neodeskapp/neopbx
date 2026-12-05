@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/emiago/sipgo"
@@ -91,6 +92,10 @@ type Config struct {
 	// RejectTransfers makes the phone refuse REFER requests with 603.
 	// By default it follows them like a desk phone does.
 	RejectTransfers bool
+	// PendingReInvites makes the phone answer that many re-INVITEs with
+	// 491 Request Pending, as a far side does whose own re-INVITE crossed
+	// this one's.
+	PendingReInvites int
 	// KeepCallAfterTransfer keeps a call up after this phone transferred
 	// it and the transfer succeeded. By default the phone hangs up, as a
 	// desk phone does.
@@ -98,6 +103,9 @@ type Config struct {
 	// Logf receives every log line of the phone as it is written, in
 	// addition to the phone's own log (see Log). It may be nil.
 	Logf func(line string)
+	// UserAgent is the User-Agent header of every request. Empty means
+	// "phonefarm". Asterisk adds vendor parts to presence bodies by it.
+	UserAgent string
 }
 
 // StatusError is a SIP request that ended with a failure response.
@@ -139,6 +147,10 @@ type Phone struct {
 	// the running ones.
 	handlers sync.WaitGroup
 	stopping bool
+
+	// pending counts the re-INVITEs still to answer with 491
+	// (Config.PendingReInvites).
+	pending atomic.Int32
 
 	mu        sync.Mutex
 	changed   chan struct{}
@@ -206,6 +218,7 @@ func NewPhone(cfg Config) (*Phone, error) {
 		p.shutdown()
 		return nil, err
 	}
+	p.pending.Store(int32(cfg.PendingReInvites))
 	return p, nil
 }
 
@@ -213,7 +226,7 @@ func (p *Phone) start() error {
 	cfg := p.cfg
 	logger := slog.New(logHandler{p: p})
 	uaOpts := []sipgo.UserAgentOption{
-		sipgo.WithUserAgent("phonefarm"),
+		sipgo.WithUserAgent(p.userAgent()),
 		sipgo.WithUserAgentTransportLayerOptions(sip.WithTransportLayerLogger(logger)),
 		sipgo.WithUserAgentTransactionLayerOptions(sip.WithTransactionLayerLogger(logger)),
 	}
@@ -569,10 +582,17 @@ func (p *Phone) targetURI(target string) (sip.Uri, error) {
 	return r, nil
 }
 
+func (p *Phone) userAgent() string {
+	if p.cfg.UserAgent != "" {
+		return p.cfg.UserAgent
+	}
+	return "phonefarm"
+}
+
 // prepare sets the transport and the outbound proxy of a new request.
 func (p *Phone) prepare(req *sip.Request) {
 	if req.GetHeader("User-Agent") == nil {
-		req.AppendHeader(sip.NewHeader("User-Agent", "phonefarm"))
+		req.AppendHeader(sip.NewHeader("User-Agent", p.userAgent()))
 	}
 	req.SetTransport(strings.ToUpper(p.network))
 	if p.cfg.Registrar != "" {

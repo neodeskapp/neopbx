@@ -166,11 +166,19 @@
         "name": "Ada Kim",
         "number": "302",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "ring_group",
+        "name": "Support line",
+        "number": "600",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 3
+      "total": 4
      },
      "success": true
     }
@@ -280,31 +288,76 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
+<<<<<<< HEAD
         "kind": "queue",
         "name": "",
+=======
+        "kind": "ring_group",
+        "name": "Support line",
+        "number": "600",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "ring_group",
+        "name": "Front desk",
+        "number": "601",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "paging_group",
+        "name": "Workshop speakers",
+        "number": "650",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "ivr_menu",
+        "name": "Main menu",
+>>>>>>> origin/main
         "number": "800",
         "owner_id": "<id>"
        },
        {
         "created_at": "<time>",
         "department_id": "<id>",
+<<<<<<< HEAD
         "kind": "queue",
         "name": "",
         "number": "810",
+=======
+        "kind": "ivr_menu",
+        "name": "Support menu",
+        "number": "801",
+>>>>>>> origin/main
         "owner_id": "<id>"
        },
        {
         "created_at": "<time>",
         "department_id": "<id>",
+<<<<<<< HEAD
         "kind": "queue",
         "name": "",
         "number": "820",
+=======
+        "kind": "ivr_menu",
+        "name": "After hours",
+        "number": "802",
+>>>>>>> origin/main
         "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
+<<<<<<< HEAD
       "total": 12
+=======
+      "total": 15
+>>>>>>> origin/main
      },
      "success": true
     }

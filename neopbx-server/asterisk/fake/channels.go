@@ -199,6 +199,22 @@ func (f *Fake) Progress(ctx context.Context, id asterisk.ChannelID) error {
 	return f.channelOp(ctx, "send progress", id, "progress %s", func(*channel) {})
 }
 
+// TransferProgress records what the engine told a phone about its
+// transfer; Phone.TransferStates lists it.
+func (f *Fake) TransferProgress(ctx context.Context, id asterisk.ChannelID, state asterisk.TransferState) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c, err := f.controlLocked(ctx, "transfer progress", id)
+	if err != nil {
+		return err
+	}
+	f.recordLocked("transfer progress %s %s", id, state)
+	if c.phone != nil {
+		c.phone.transferStates = append(c.phone.transferStates, state)
+	}
+	return nil
+}
+
 // Hold puts the far end on hold.
 func (f *Fake) Hold(ctx context.Context, id asterisk.ChannelID) error {
 	return f.channelOp(ctx, "hold channel", id, "hold %s", func(c *channel) { c.held = true })

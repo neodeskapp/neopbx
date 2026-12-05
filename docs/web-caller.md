@@ -97,9 +97,10 @@ more than half of the password's time (12 hours) is left the same password comes
 the server makes a new one, writes the audit entry `webcaller.credentials_issued` and the old one
 stops working. The softphone asks again when 40 % of the time is left.
 
-The route and the socket get web devices from the interface `sipws.Devices`. Until the phase 1
-store implements it, the server uses `MemoryDevices`, which has no devices: every account gets
-409 `no_extension`. What the store must do (#214):
+The route and the socket get web devices from the interface `sipws.Devices`. The server gives
+them core calling's store (`calling.Store.IssueWebCredential` and `WebDevice`, wired in
+`console.New`); `MemoryDevices` stands in for the browser call tests, which write Asterisk's
+configuration themselves. What the store does (#214):
 
 - `Issue(ctx, accountID)`: find the account's extension and its web device (kind `web`,
   transport `ws`), and make one named "Web caller" when there is none. With more than

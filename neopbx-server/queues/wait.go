@@ -116,7 +116,7 @@ func (a *waitApp) Enter(c *engine.Call) {
 	}
 	m.dispatch()
 	if !cl.gone && cl.call != nil && c.SegmentKind() != SegmentOffer {
-		c.OpenSegment(SegmentWait, q.ref(), "", "")
+		c.OpenSegmentFor(SegmentWait, q.ref(), "", "")
 	}
 	m.publish(q)
 }
@@ -138,7 +138,7 @@ func (a *waitApp) escalate(cl *caller) {
 func (a *waitApp) leaveAt(c *engine.Call, ref engine.Ref, why string) {
 	a.why = why
 	a.cl.gone = true
-	c.OpenSegment(SegmentWait, a.cl.q.ref(), "", "")
+	c.OpenSegmentFor(SegmentWait, a.cl.q.ref(), "", "")
 	c.CloseSegment(why)
 	a.m.publish(a.cl.q)
 	if ref.IsZero() || a.m.dests == nil {
@@ -200,7 +200,7 @@ func (a *waitApp) segment(c *engine.Call) {
 			return
 		}
 	}
-	c.OpenSegment(want, cl.q.ref(), user, "")
+	c.OpenSegmentFor(want, cl.q.ref(), user, "")
 }
 
 // segmentEnded closes an offer segment once no agent rings any more.
@@ -209,7 +209,7 @@ func (a *waitApp) segmentEnded(c *engine.Call, result string) {
 		return
 	}
 	c.CloseSegment(result)
-	c.OpenSegment(SegmentWait, a.cl.q.ref(), "", "")
+	c.OpenSegmentFor(SegmentWait, a.cl.q.ref(), "", "")
 }
 
 func (a *waitApp) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {

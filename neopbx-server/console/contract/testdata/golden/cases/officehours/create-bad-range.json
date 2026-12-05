@@ -1,0 +1,49 @@
+{
+ "id": "officehours/create-bad-range",
+ "request": {
+  "method": "POST",
+  "path": "/api/schedules",
+  "body": {
+   "hours": [
+    {
+     "day": "monday",
+     "end": "08:00",
+     "start": "17:00"
+    }
+   ],
+   "name": "Bad"
+  }
+ },
+ "answers": [
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "schedule_range_invalid",
+     "error": "Each range has a weekday and a start before its end as HH:MM, and the ranges of one day do not overlap.",
+     "success": false
+    }
+   }
+  }
+ ]
+}

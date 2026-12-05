@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/call_rules/HEAD_api_outbound-rules.json
  "id": "HEAD /api/outbound-rules",
  "request": {
   "method": "HEAD",
   "path": "/api/outbound-rules"
+========
+ "id": "HEAD /api/numbers/{number}",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/numbers/999999999"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/extensions/HEAD_api_numbers__number.json
  },
  "answers": [
   {

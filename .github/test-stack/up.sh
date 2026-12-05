@@ -123,6 +123,8 @@ case "$cmd" in
             if grep -q '^#\? *NEOPBX_ASTERISK=' <<<"$template"; then
                 echo "NEOPBX_ASTERISK=off"
             fi
+            # Uploaded greetings go where Asterisk would read them
+            echo "NEOPBX_ASTERISK_SPOOL_DIR=$dir/spool"
             # Mails go into a folder the tests read, never to a mail server
             if grep -q '^#\? *NEOPBX_MAIL_SINK_DIR=' <<<"$template"; then
                 echo "NEOPBX_MAIL_SINK_DIR=$dir/mail"
@@ -133,7 +135,7 @@ case "$cmd" in
             fi
             # No sound packs: every stack hears the same, whatever the
             # machine has installed
-            if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_SOUND_PACKS_DIR='; then
+            if grep -q '^#\? *NEOPBX_SOUND_PACKS_DIR=' <<<"$template"; then
                 echo "NEOPBX_SOUND_PACKS_DIR=$dir/sound-packs"
             fi
         } >"$dir/env"

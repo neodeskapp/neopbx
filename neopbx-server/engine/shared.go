@@ -103,10 +103,10 @@ func (c *Call) runOnEnd() {
 	}
 }
 
-// OpenSegment starts a stretch of the call in the journal, such as
-// "queue" while the caller waits in the queue target; it closes the one
-// that was open.
-func (c *Call) OpenSegment(kind string, target Ref, userID, deviceID string) {
+// OpenSegmentFor starts a stretch of the call in the journal for an
+// extension and device, such as "queue" while the caller waits in the
+// queue target; it closes the one that was open.
+func (c *Call) OpenSegmentFor(kind string, target Ref, userID, deviceID string) {
 	c.openSegment(kind, userID, deviceID)
 	c.rec.Segments[c.segment].Target = target
 }
@@ -125,15 +125,12 @@ func (e *Engine) OnCallEnd(fn func(*Call)) {
 	e.endWatchers = append(e.endWatchers, fn)
 }
 
-// CloseSegment closes the open segment with a result.
-func (c *Call) CloseSegment(result string) { c.closeSegment(result) }
-
 // HoldID returns the id of the call's holding bridge, "" when it has none.
 func (c *Call) HoldID() asterisk.BridgeID {
-	if !c.holdAlive {
+	if !c.holdBridgeAlive {
 		return ""
 	}
-	return c.hold
+	return c.holdBridge
 }
 
 // WaitWithMusic answers the caller and puts them into a holding bridge of
@@ -145,7 +142,7 @@ func (c *Call) WaitWithMusic(class string) error {
 	if err := c.Answer(); err != nil {
 		return err
 	}
-	if !c.holdAlive {
+	if !c.holdBridgeAlive {
 		// A call that goes from one queue to the next waits in a new
 		// bridge each time, while the last one's BridgeDestroyed may still
 		// be on its way.
@@ -160,17 +157,17 @@ func (c *Call) WaitWithMusic(class string) error {
 		}); err != nil {
 			return err
 		}
-		c.hold, c.holdAlive = id, true
+		c.holdBridge, c.holdBridgeAlive = id, true
 		c.e.bridges[id] = c
 	}
 	caller := c.caller.Channel
 	if err := c.Do("add to holding bridge", func(ctx context.Context, p asterisk.Port) error {
-		return p.AddToBridge(ctx, c.hold, caller, asterisk.BridgeOptions{Role: "participant"})
+		return p.AddToBridge(ctx, c.holdBridge, caller, asterisk.BridgeOptions{Role: "participant"})
 	}); err != nil {
 		return err
 	}
 	return c.Do("start bridge music on hold", func(ctx context.Context, p asterisk.Port) error {
-		return p.StartBridgeMOH(ctx, c.hold, class)
+		return p.StartBridgeMOH(ctx, c.holdBridge, class)
 	})
 }
 
@@ -178,14 +175,14 @@ func (c *Call) WaitWithMusic(class string) error {
 // call without music. A call that moves on to another destination calls
 // it first.
 func (c *Call) ReleaseHold() {
-	if !c.holdAlive {
+	if !c.holdBridgeAlive {
 		return
 	}
 	err := c.Do("destroy holding bridge", func(ctx context.Context, p asterisk.Port) error {
-		return p.DestroyBridge(ctx, c.hold)
+		return p.DestroyBridge(ctx, c.holdBridge)
 	})
 	if err == nil || errors.Is(err, asterisk.ErrNotFound) {
-		c.holdAlive = false
+		c.holdBridgeAlive = false
 	}
 }
 

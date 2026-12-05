@@ -30,8 +30,10 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
 )
@@ -53,6 +55,11 @@ type Options struct {
 	// Queues is the call queues' service; nil makes one on Store, without
 	// an engine.
 	Queues *queuestore.Service
+	// Forwarding is the store of statuses and forwarding rules; nil makes
+	// one on Store.
+	Forwarding *forwarding.Store
+	// Presence follows BLF and presence; nil makes one on Store.
+	Presence *presence.Service
 	// Certs holds the server's certificate. Nil makes a manager without
 	// Asterisk and background work, for tests.
 	Certs *certs.Manager
@@ -203,6 +210,10 @@ func New(o Options) (*Server, error) {
 		if o.Queues == nil {
 			o.Queues = queuestore.NewService(o.Store, o.Bus, nil, nil)
 		}
+		if o.Presence == nil {
+			o.Presence = presence.New(presence.Options{DB: o.Store, Bus: o.Bus})
+			o.Calling.OnChange(o.Presence.Invalidate)
+		}
 		house = housekeeping.New(o.Store)
 		if auth != nil {
 			auth.Housekeeping(house)
@@ -215,7 +226,14 @@ func New(o Options) (*Server, error) {
 			mailer.Housekeeping(house)
 			o.Jobs.Add("mail", mailer.Run)
 		}
+		if o.Forwarding == nil {
+			o.Forwarding = forwarding.New(o.Store, o.Bus)
+			o.Calling.OnChange(o.Forwarding.Changed)
+		}
+		fw := o.Forwarding
+		o.Jobs.Add("status schedule", func(ctx context.Context) { fw.Run(ctx, 0) })
 		house.Add(calling.JournalRule(o.Store))
+		o.Jobs.Add("device credentials", o.Calling.RunCredentialExpiry)
 		house.Register(o.Jobs)
 	}
 	if o.Metrics != nil {
@@ -246,7 +264,10 @@ func New(o Options) (*Server, error) {
 		PBX:          o.PBX,
 		Calling:      o.Calling,
 		Queues:       o.Queues,
+		Forwarding:   o.Forwarding,
+		Presence:     o.Presence,
 		Certs:        o.Certs,
+		HasPage:      o.WebUI.HasPage,
 		Media:        mediaFolder,
 		Version:      o.Version,
 		Commit:       o.Commit,
@@ -266,6 +287,10 @@ func New(o Options) (*Server, error) {
 	}
 	registerRoutes(d, auth, phones)
 	s := &Server{deps: d, auth: auth, sockets: sockets}
+	if o.WebCaller.Devices == nil && o.Calling != nil {
+		// The web caller's devices are core calling's (#214).
+		o.WebCaller.Devices = webDevices{s: o.Calling}
+	}
 	if auth != nil || o.WebCaller.Sessions != nil {
 		s.webCaller = sipws.Register(d, auth, o.WebCaller)
 	}

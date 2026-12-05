@@ -1,0 +1,207 @@
+{
+ "id": "statuses/own-exceptions",
+ "request": {
+  "method": "GET",
+  "path": "/api/extensions/{own}/forwarding/exceptions"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager",
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "caller_pattern": "anonymous",
+        "created_at": "<time>",
+        "destination": {
+         "id": "{own}",
+         "kind": "my_mobile"
+        },
+        "did": "",
+        "extension_id": "{own}",
+        "hours": {
+         "days": [
+          1,
+          2,
+          3,
+          4,
+          5
+         ],
+         "from": "09:00",
+         "to": "17:00"
+        },
+        "id": "{exc}",
+        "name": "Hidden numbers",
+        "position": 1,
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 1
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "caller_pattern": "+4940*",
+        "created_at": "<time>",
+        "destination": {
+         "id": "<id>",
+         "kind": "extension"
+        },
+        "did": "",
+        "extension_id": "{ext200}",
+        "hours": {
+         "days": [
+          1,
+          2,
+          3,
+          4,
+          5
+         ],
+         "from": "09:00",
+         "to": "17:00"
+        },
+        "id": "{ext200}",
+        "name": "Hamburg office",
+        "position": 1,
+        "updated_at": "<time>"
+       },
+       {
+        "caller_pattern": "anonymous",
+        "created_at": "<time>",
+        "destination": {
+         "id": "{ext200}",
+         "kind": "my_mobile"
+        },
+        "did": "",
+        "extension_id": "{ext200}",
+        "hours": {
+         "days": [],
+         "from": "",
+         "to": ""
+        },
+        "id": "<id>",
+        "name": "Hidden numbers",
+        "position": 2,
+        "updated_at": "<time>"
+       },
+       {
+        "caller_pattern": "anonymous",
+        "created_at": "<time>",
+        "destination": {
+         "id": "{ext200}",
+         "kind": "my_mobile"
+        },
+        "did": "",
+        "extension_id": "{ext200}",
+        "hours": {
+         "days": [
+          1,
+          2,
+          3,
+          4,
+          5
+         ],
+         "from": "09:00",
+         "to": "17:00"
+        },
+        "id": "{exc}",
+        "name": "Hidden numbers",
+        "position": 3,
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 3
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

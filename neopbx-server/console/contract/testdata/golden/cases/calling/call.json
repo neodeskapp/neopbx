@@ -117,6 +117,7 @@
       "ring_ms": 4200,
       "segments": [
        {
+        "detail": "",
         "device_id": "",
         "duration_ms": 4200,
         "ended_at": "<time>",
@@ -124,10 +125,16 @@
         "kind": "ring",
         "result": "answered",
         "started_at": "<time>",
+<<<<<<< HEAD
         "target": null,
+=======
+        "target_id": "",
+        "target_kind": "",
+>>>>>>> origin/main
         "trunk_id": ""
        },
        {
+        "detail": "",
         "device_id": "",
         "duration_ms": 192500,
         "ended_at": "<time>",
@@ -135,7 +142,12 @@
         "kind": "talk",
         "result": "answered",
         "started_at": "<time>",
+<<<<<<< HEAD
         "target": null,
+=======
+        "target_id": "",
+        "target_kind": "",
+>>>>>>> origin/main
         "trunk_id": ""
        }
       ],
@@ -200,6 +212,7 @@
       "ring_ms": 4200,
       "segments": [
        {
+        "detail": "",
         "device_id": "",
         "duration_ms": 4200,
         "ended_at": "<time>",
@@ -207,10 +220,16 @@
         "kind": "ring",
         "result": "answered",
         "started_at": "<time>",
+<<<<<<< HEAD
         "target": null,
+=======
+        "target_id": "",
+        "target_kind": "",
+>>>>>>> origin/main
         "trunk_id": ""
        },
        {
+        "detail": "",
         "device_id": "",
         "duration_ms": 192500,
         "ended_at": "<time>",
@@ -218,7 +237,12 @@
         "kind": "talk",
         "result": "answered",
         "started_at": "<time>",
+<<<<<<< HEAD
         "target": null,
+=======
+        "target_id": "",
+        "target_kind": "",
+>>>>>>> origin/main
         "trunk_id": ""
        }
       ],
@@ -283,6 +307,7 @@
       "ring_ms": 4200,
       "segments": [
        {
+        "detail": "",
         "device_id": "",
         "duration_ms": 4200,
         "ended_at": "<time>",
@@ -290,10 +315,16 @@
         "kind": "ring",
         "result": "answered",
         "started_at": "<time>",
+<<<<<<< HEAD
         "target": null,
+=======
+        "target_id": "",
+        "target_kind": "",
+>>>>>>> origin/main
         "trunk_id": ""
        },
        {
+        "detail": "",
         "device_id": "",
         "duration_ms": 192500,
         "ended_at": "<time>",
@@ -301,7 +332,12 @@
         "kind": "talk",
         "result": "answered",
         "started_at": "<time>",
+<<<<<<< HEAD
         "target": null,
+=======
+        "target_id": "",
+        "target_kind": "",
+>>>>>>> origin/main
         "trunk_id": ""
        }
       ],

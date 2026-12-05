@@ -1,0 +1,269 @@
+package provisioning
+
+import (
+	"fmt"
+	"net"
+	"strconv"
+	"strings"
+)
+
+// These are the account and codec tables in the HT80x V2 1.0.15.3 and
+// GDS372x 1.0.3.9 numbered templates. Account two is not an offset from
+// account one, and an FXS port is not a GDS SIP account.
+type grandstreamAccount struct {
+	active, label, server, user, auth, password, display, register int
+	transport, expiry, domain, chain, srtp, autoAnswer             int
+	codec                                                          []int
+}
+
+var grandstreamFXS = []grandstreamAccount{
+	{active: 271, server: 47, user: 35, auth: 36, password: 34, display: 3, register: 31, transport: 130,
+		expiry: 32, domain: 2311, chain: 2367, srtp: 183, codec: []int{57, 58, 59, 60, 61, 62, 46, 98}},
+	{active: 401, server: 747, user: 735, auth: 736, password: 734, display: 703, register: 731, transport: 830,
+		expiry: 732, domain: 2411, chain: 2467, srtp: 443, codec: []int{757, 758, 759, 760, 761, 762, 814, 815}},
+}
+
+var grandstreamDoorAccounts = []grandstreamAccount{
+	{active: 271, label: 270, server: 47, user: 35, auth: 36, password: 34, display: 3, register: 31,
+		transport: 130, expiry: 32, domain: 2311, chain: 2367, srtp: 183, autoAnswer: 90, codec: []int{57, 58, 59, 60, 61, 62, 46, 98}},
+	{active: 401, label: 417, server: 402, user: 404, auth: 405, password: 406, display: 407, register: 410,
+		transport: 448, expiry: 412, domain: 2411, chain: 2467, srtp: 443, autoAnswer: 425, codec: []int{451, 452, 453, 454, 455, 456, 457, 458}},
+	{active: 501, label: 517, server: 502, user: 504, auth: 505, password: 506, display: 507, register: 510,
+		transport: 548, expiry: 512, domain: 2511, chain: 2567, srtp: 543, autoAnswer: 525, codec: []int{551, 552, 553, 554, 555, 556, 557, 558}},
+}
+
+func (c *grandstreamConfig) number(n int, value string) {
+	c.set("P"+strconv.Itoa(n), value)
+}
+
+func (c *grandstreamConfig) integer(n, value int) {
+	c.number(n, strconv.Itoa(value))
+}
+
+func gsBit(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func (c *grandstreamConfig) configServer(m *Model, url string) {
+	if c.Numbered {
+		// HT80x V2 1.0.15.3, DP75x 1.0.21.33 and GDS372x 1.0.3.9,
+		// Upgrade and Provisioning. The GDS P8463 polarity is reversed.
+		c.integer(212, 2)
+		c.number(237, strings.TrimPrefix(url, "https://"))
+		c.integer(145, 0)
+		c.integer(22030, 1)
+		c.integer(8463, gsBit(m.Family != "GDS372x"))
+		return
+	}
+	c.set("provisioning.config.protocol", "HTTPS")
+	c.set("provisioning.config.serverPath", url)
+	c.set("provisioning.override.dhcp.allowCommonOptions", "No")
+	c.set("provisioning.config.processAll.enable", "No")
+	c.set("provisioning.validateHostnameInCertificate", "Yes")
+	c.set("security.validate.serverCertificate", "Yes")
+}
+
+func (c *grandstreamConfig) numbered(v *Vendor, m *Model, p *Profile, warn func(string, ...any)) error {
+	codecs := codecsFor(p, m, warn)
+	if len(codecs) == 0 {
+		return invalid("codecs", "none of the requested codecs are available on the %s", m.Name)
+	}
+	if len(p.Keys) > 0 {
+		return invalid("keys", "%s has no keys this driver provisions", m.Name)
+	}
+	if p.Server.RegisterSeconds%60 != 0 {
+		warn("Grandstream SIP registration expiry is rounded up to whole minutes")
+	}
+	switch m.Family {
+	case "DP75x", "HT81x V2":
+		c.sharedAccounts(m, p, codecs, warn)
+	case "HT80x V2":
+		c.numberedAccounts(p, codecs, grandstreamFXS[:m.Lines], warn)
+	case "GDS372x":
+		c.numberedAccounts(p, codecs, grandstreamDoorAccounts[:m.Lines], warn)
+	default:
+		return fmt.Errorf("provisioning: unknown Grandstream parameter layout for %s", m.Name)
+	}
+	c.numberedSystem(v, m, p, warn)
+	return nil
+}
+
+func (c *grandstreamConfig) numberedAccounts(p *Profile, codecs []string, accounts []grandstreamAccount, warn func(string, ...any)) {
+	for i, a := range accounts {
+		c.integer(a.active, gsBit(i < len(p.Lines)))
+		if i >= len(p.Lines) {
+			c.number(a.password, "")
+			continue
+		}
+		line := p.Lines[i]
+		c.number(a.server, net.JoinHostPort(p.Server.Host, strconv.Itoa(p.Server.Port)))
+		c.number(a.user, line.User)
+		c.number(a.auth, line.User)
+		c.number(a.password, line.Password)
+		c.number(a.display, line.DisplayName)
+		c.integer(a.register, 1)
+		if a.label != 0 {
+			c.number(a.label, firstString(line.Label, line.Extension))
+		}
+		if a.autoAnswer != 0 {
+			c.integer(a.autoAnswer, gsBit(line.AutoAnswer))
+		} else if line.AutoAnswer {
+			warn("line %d needs an analogue phone that handles auto answer", i+1)
+		}
+		if line.VoicemailNumber != "" {
+			warn("line %d has no provisioned voicemail key", i+1)
+		}
+		c.numberedSIP(p.Server, a, false)
+		c.numberedCodecs(codecs, a.codec, false)
+	}
+}
+
+func (c *grandstreamConfig) numberedSIP(s Server, a grandstreamAccount, dect bool) {
+	transport := map[string]int{TransportUDP: 0, TransportTCP: 1, TransportTLS: 2}[s.Transport]
+	srtp := map[string]int{SRTPOff: 0, SRTPOptional: 1, SRTPRequired: 2}[s.SRTP]
+	if dect && s.SRTP == SRTPOptional {
+		srtp = 3
+	}
+	c.integer(a.transport, transport)
+	c.integer(a.expiry, (s.RegisterSeconds+59)/60)
+	c.integer(a.domain, gsBit(s.Transport == TransportTLS))
+	c.integer(a.chain, gsBit(s.Transport == TransportTLS))
+	c.integer(a.srtp, srtp)
+}
+
+func (c *grandstreamConfig) numberedCodecs(codecs []string, params []int, dect bool) {
+	numbers := map[string]int{CodecPCMU: 0, CodecPCMA: 8, CodecG722: 9, CodecG729: 18, CodecOpus: 123}
+	if dect {
+		numbers[CodecOpus] = 125
+	}
+	for i, param := range params {
+		value := numbers[codecs[min(i, len(codecs)-1)]]
+		if dect && i >= len(codecs) {
+			value = 999
+		}
+		c.integer(param, value)
+	}
+}
+
+func (c *grandstreamConfig) sharedAccounts(m *Model, p *Profile, codecs []string, warn func(string, ...any)) {
+	// DP75x 1.0.21.33 DECT and HT81x V2 1.0.15.3 Ports assign accounts
+	// to a shared SIP profile. DP handset assignments stay on the base.
+	dect := m.Family == "DP75x"
+	for i := range m.Lines {
+		c.integer(4595+i, gsBit(i < len(p.Lines)))
+		if i >= len(p.Lines) {
+			c.number(4120+i, "")
+			continue
+		}
+		line := p.Lines[i]
+		c.number(4060+i, line.User)
+		c.number(4090+i, line.User)
+		c.number(4120+i, line.Password)
+		c.integer(4150+i, 0)
+		c.number(4180+i, firstString(line.DisplayName, line.Label, line.Extension))
+		if line.AutoAnswer || line.VoicemailNumber != "" {
+			warn("line %d needs handset or analogue phone settings for auto answer and voicemail", i+1)
+		}
+	}
+	c.number(47, net.JoinHostPort(p.Server.Host, strconv.Itoa(p.Server.Port)))
+	c.integer(31, 1)
+	c.numberedSIP(p.Server, grandstreamFXS[0], dect)
+	c.numberedCodecs(codecs, grandstreamFXS[0].codec, dect)
+	if dect {
+		warn("DECT handset pairing and line assignment are managed on the base")
+	} else {
+		c.integer(271, 1)
+	}
+}
+
+func (c *grandstreamConfig) numberedSystem(v *Vendor, m *Model, p *Profile, warn func(string, ...any)) {
+	// HT80x V2 1.0.15.3, DP75x 1.0.21.33 and GDS372x 1.0.3.9, the
+	// system, date/time, security, diagnostics and upgrade sections.
+	if p.ProvisioningURL != "" {
+		c.configServer(m, p.ProvisioningURL)
+	}
+	c.number(22293, strings.ReplaceAll(p.Server.TLSMinVersion, ".", ""))
+	isATA := m.Family == "HT80x V2" || m.Family == "HT81x V2"
+	if p.AdminPassword != "" {
+		if isATA && (len(p.AdminPassword) < 4 || len(p.AdminPassword) > 30) {
+			warn("Grandstream HT8xx V2 admin passwords require 4 to 30 characters")
+		} else {
+			c.number(2, p.AdminPassword)
+		}
+	}
+	if m.Family == "GDS372x" {
+		if p.TimeZone != "" {
+			warn("configure the Grandstream GDS372x time zone on the device")
+		}
+	} else if zone := lookup(v, "timezone", p.TimeZone, "time zone", warn); zone != "" {
+		c.number(64, zone)
+		c.integer(143, 0)
+	}
+	if len(p.NTPServers) > 0 {
+		c.number(30, p.NTPServers[0])
+		c.integer(144, 0)
+	}
+	if isATA && len(p.NTPServers) > 1 {
+		c.number(8333, p.NTPServers[1])
+	}
+	if len(p.NTPServers) > 2 || (!isATA && len(p.NTPServers) > 1) {
+		warn("Grandstream %s has fewer time server settings than requested", m.Family)
+	}
+	if p.NTPIntervalSeconds > 0 && (m.Family != "DP75x" || p.NTPIntervalSeconds < 300) {
+		warn("Grandstream %s keeps its own NTP update interval", m.Family)
+	}
+	if m.Family == "DP75x" {
+		if p.NTPIntervalSeconds >= 300 {
+			c.integer(5005, (p.NTPIntervalSeconds+59)/60)
+		}
+		c.integer(27004, gsBit(p.Network.VLANID != 0))
+		c.integer(5038, p.Network.VLANPriority)
+		c.integer(5042, p.Network.VLANPriority)
+	}
+	if isATA {
+		c.integer(22174, gsBit(p.Network.VLANID != 0))
+		c.integer(8601, 46)
+	}
+	if m.Family != "DP75x" {
+		c.integer(87, p.Network.VLANPriority)
+	}
+	c.integer(1684, gsBit(p.Network.LLDP))
+	c.integer(51, p.Network.VLANID)
+	if sl := p.Syslog; sl != nil {
+		if sl.Transport == TransportTCP || sl.Port != 514 {
+			warn("Grandstream %s syslog uses a documented UDP or TLS server with the default port", m.Family)
+		} else {
+			levels := []int{4, 4, 4, 4, 3, 3, 2, 1}
+			c.integer(8402, gsBit(sl.Transport == TransportTLS))
+			c.number(207, sl.Host)
+			c.integer(208, levels[sl.Level])
+		}
+	}
+	mode, minimum := 194, 60
+	if isATA {
+		mode, minimum = 22296, 30
+	}
+	switch {
+	case p.ResyncMinutes == 0:
+		c.integer(mode, 0)
+	case p.ResyncMinutes < minimum:
+		warn("Grandstream %s periodic provisioning requires at least %d minutes", m.Family, minimum)
+	default:
+		periodicMode := 3
+		if isATA {
+			periodicMode = 1
+		}
+		c.integer(mode, periodicMode)
+		c.integer(193, p.ResyncMinutes)
+	}
+	if p.Language != "" || p.Country != "" {
+		warn("Grandstream %s display language and tones are left to the device", m.Family)
+	}
+	if p.Phonebook != nil || len(p.Paging) != 0 {
+		warn("Grandstream %s phonebook and multicast groups are left to the device", m.Family)
+	}
+	c.firmware(m, p.Firmware, warn)
+}

@@ -73,6 +73,8 @@ type Model struct {
 	LineKeys int `json:"line_keys"`
 	// Expansion describes the expansion modules, nil for none.
 	Expansion *Expansion `json:"expansion"`
+	// DECTHandsets is the number of handsets a DECT base can pair.
+	DECTHandsets int `json:"dect_handsets,omitempty"`
 	// Codecs are the generic codec names the model supports.
 	Codecs []string `json:"codecs"`
 	// TLSVersions are the TLS versions the model speaks ("1.2", "1.3").

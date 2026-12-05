@@ -1,0 +1,58 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"extension_id": "1",
+				"number": "200",
+				"name": "Clara Fernhill",
+				"department_id": "1",
+				"status": "available",
+				"status_message": "",
+				"line": "offline",
+				"ringing": false,
+				"devices_online": 0,
+				"changed_at": "2026-12-05T18:12:19.066Z"
+			},
+			{
+				"extension_id": "2",
+				"number": "201",
+				"name": "Jonas Weber",
+				"department_id": "1",
+				"status": "available",
+				"status_message": "",
+				"line": "offline",
+				"ringing": false,
+				"devices_online": 0,
+				"changed_at": "2026-12-05T18:12:19.066Z"
+			},
+			{
+				"extension_id": "3",
+				"number": "202",
+				"name": "Lea Brandt",
+				"department_id": "1",
+				"status": "available",
+				"status_message": "",
+				"line": "offline",
+				"ringing": false,
+				"devices_online": 0,
+				"changed_at": "2026-12-05T18:12:19.066Z"
+			},
+			{
+				"extension_id": "4",
+				"number": "203",
+				"name": "Lukas Meyer",
+				"department_id": "1",
+				"status": "available",
+				"status_message": "",
+				"line": "offline",
+				"ringing": false,
+				"devices_online": 0,
+				"changed_at": "2026-12-05T18:12:19.066Z"
+			}
+		],
+		"total": 9,
+		"limit": 4,
+		"offset": 0
+	}
+}

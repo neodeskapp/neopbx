@@ -16,8 +16,10 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 )
 
@@ -54,6 +56,17 @@ type Deps struct {
 	// Queues is the store and engine side of the call queues. Nil without
 	// a store.
 	Queues *queuestore.Service
+	// Forwarding is the store of statuses and forwarding rules. Nil
+	// without a store.
+	Forwarding *forwarding.Store
+	// Presence follows BLF and presence (package presence). Nil without
+	// a store.
+	Presence *presence.Service
+
+	// HasPage reports whether the web app's build has a page at a path;
+	// known is false when it cannot tell (webui.Host.HasPage). nil in
+	// tests without a web app.
+	HasPage func(path string) (has, known bool)
 
 	// Certs holds the server's certificate (package certs). nil in tests
 	// that do not need it.

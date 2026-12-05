@@ -29,7 +29,7 @@ func (m *Manager) placeCallback(cl *caller, mb *member) bool {
 	cb.placing = call
 	cb.agent = ext
 	m.agents[ext].offer = cl
-	call.OpenSegment(SegmentCallback, q.ref(), ext, "")
+	call.OpenSegmentFor(SegmentCallback, q.ref(), ext, "")
 	m.publish(q)
 	return true
 }
