@@ -1,0 +1,74 @@
+{
+  "id": "snom",
+  "name": "Snom",
+  "sources": [
+    {"title": "Snom Service Hub: Auto Provisioning", "version": "page of 2024-11-20", "url": "https://service.snom.com/display/wiki/Auto+Provisioning"},
+    {"title": "Snom Service Hub: Desk Phone Configuration Files and the tag pages", "version": "firmware 10.1", "url": "https://service.snom.com/spaces/wiki/pages/234339806/Desk+Phone+Configuration+Files"},
+    {"title": "Snom Service Hub: setting pages (setting_server, user_*, codec_priority_list and the rest)", "version": "firmware 10.1", "url": "https://service.snom.com/display/wiki/setting_server"},
+    {"title": "Snom Service Hub: Function Key Index Ranges and Function Key Types", "version": "firmware 10.1", "url": "https://service.snom.com/spaces/wiki/pages/234339798/Function+Key+Index+Ranges"},
+    {"title": "Snom Service Hub: Supported Codecs on Snom Desk Phones", "version": "10.1.226.13", "url": "https://service.snom.com/spaces/wiki/pages/392464129/Codecs+-+10.1.226.13"},
+    {"title": "Snom Service Hub: Deskphone Comparison List", "version": "page as of 2026-12-05", "url": "https://service.snom.com/spaces/wiki/pages/234329288/Deskphone+Comparison+List"},
+    {"title": "Snom Service Hub: TLS Support (device certificates and the Snom CA)", "version": "page of 2024-11-20", "url": "https://service.snom.com/display/wiki/TLS+Support"},
+    {"title": "Snom Service Hub: Overview SIP Plug & Play", "version": "firmware 10.1", "url": "https://service.snom.com/spaces/wiki/pages/234339774/Overview+SIP+Plug+Play"},
+    {"title": "Snom Service Hub: How to trigger the phone to reset or synchronize its settings via provisioning", "version": "firmware 10.1", "url": "https://service.snom.com/display/wiki/How+to+trigger+the+phone+to+reset+or+synchronize+its+settings+via+provisioning+-+mass+deployment"}
+  ],
+  "client_ca": ["snom-sha256-ca.crt", "snom-sha256-phone1.crt"],
+  "check_sync": {"resync": "check-sync;reboot=false", "reboot": "check-sync;reboot=true"},
+  "redirect": "snom-sraps",
+  "pnp": true,
+  "maps": {
+    "language": {
+      "cs": "Čeština", "da": "Dansk", "de": "Deutsch", "en": "English", "es": "Español", "fi": "Suomi",
+      "fr": "Français", "hu": "Magyar", "it": "Italiano", "nb": "Norsk", "nl": "Nederlands", "pl": "Polski",
+      "pt": "Português", "ro": "Românã", "sv": "Svenska", "tr": "Türkçe"
+    },
+    "web_language": {
+      "cs": "Čeština", "da": "Dansk", "de": "Deutsch", "en": "English", "es": "Español", "fr": "Français",
+      "hu": "Magyar", "it": "Italiano", "nl": "Nederlands", "nb": "Norsk"
+    },
+    "tones": {
+      "AT": "AUT", "CH": "SWI", "DE": "GER", "DK": "DNK", "ES": "ESP", "FR": "FRA", "GB": "GBR",
+      "IT": "ITA", "NL": "NLD", "NO": "NOR", "SE": "SWE", "US": "USA"
+    },
+    "time_zone": {
+      "Europe/Amsterdam": "NLD+1", "Europe/Athens": "GRC+2", "Europe/Berlin": "GER+1", "Europe/Brussels": "BEL+1",
+      "Europe/Budapest": "HUN+1", "Europe/Copenhagen": "DNK+1", "Europe/Dublin": "IRL-0", "Europe/Helsinki": "FIN+2",
+      "Europe/Lisbon": "PRT-0", "Europe/London": "GBR-0", "Europe/Luxembourg": "LUX+1", "Europe/Madrid": "ESP+1",
+      "Europe/Paris": "FRA+1", "Europe/Prague": "CZE+1", "Europe/Rome": "ITA+1", "Europe/Stockholm": "SWE+1",
+      "Europe/Vienna": "AUT+1", "Europe/Warsaw": "POL+1", "Europe/Zurich": "CHE+1", "America/New_York": "USA-5"
+    },
+    "codecs": {
+      "opus": "opus", "g722": "g722", "pcma": "pcma", "pcmu": "pcmu", "g729": "g729"
+    }
+  },
+  "models": [
+    {"id": "snom-d385", "name": "D385", "family": "D3", "user_agent_model": "D385", "lines": 12, "line_keys": 48,
+     "expansion": {"name": "D3 USB expansion module (UXM)", "modules": 3, "keys": 18, "first_index": 174},
+     "codecs": ["opus", "g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2"], "srtp": true,
+     "vars": {"phone_type": "snomD385", "web_login": "http"}},
+    {"id": "snom-d735", "name": "D735", "family": "D7", "user_agent_model": "D735", "lines": 12, "line_keys": 32,
+     "expansion": {"name": "D7 expansion module (UXM)", "modules": 3, "keys": 18, "first_index": 32},
+     "codecs": ["opus", "g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2"], "srtp": true,
+     "vars": {"phone_type": "snomD735", "web_login": "http"}},
+    {"id": "snom-d717", "name": "D717", "family": "D7", "user_agent_model": "D717", "lines": 6, "line_keys": 3,
+     "expansion": {"name": "D7 expansion module (UXM)", "modules": 3, "keys": 18, "first_index": 3},
+     "codecs": ["opus", "g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2"], "srtp": true,
+     "vars": {"phone_type": "snomD717", "web_login": "http"}},
+    {"id": "snom-d713", "name": "D713", "family": "D7", "user_agent_model": "D713", "lines": 6, "line_keys": 4,
+     "expansion": null,
+     "codecs": ["opus", "g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2"], "srtp": true,
+     "vars": {"phone_type": "snomD713", "web_login": "http"}},
+    {"id": "snom-d150", "name": "D150", "family": "D1", "user_agent_model": "D150", "lines": 2, "line_keys": 2,
+     "expansion": null,
+     "codecs": ["opus", "g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2"], "srtp": true,
+     "vars": {"phone_type": "snomD150", "web_login": "http"}},
+    {"id": "snom-d140", "name": "D140", "family": "D1", "user_agent_model": "D140", "lines": 2, "line_keys": 2,
+     "expansion": null,
+     "codecs": ["opus", "g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2"], "srtp": true,
+     "vars": {"phone_type": "snomD140", "web_login": "http"}},
+    {"id": "snom-d865", "name": "D865", "family": "D8", "user_agent_model": "D865", "lines": 12, "line_keys": 40,
+     "expansion": {"name": "D8C color expansion module (UXMC)", "modules": 3, "keys": 60, "first_index": 40},
+     "codecs": ["opus", "g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2"], "srtp": true,
+     "vars": {"phone_type": "snomD865", "web_login": "webserver"}}
+  ]
+}

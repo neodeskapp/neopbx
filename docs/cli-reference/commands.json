@@ -2243,454 +2243,6 @@
       ]
     },
     {
-      "name": "prompt-sets",
-      "summary": "Prompt sets: recordings admins upload that take the place of the sound packs' prompts.",
-      "commands": [
-        {
-          "name": "prompt-sets create",
-          "action": "create",
-          "summary": "Add a prompt set.",
-          "usage": "neopbx prompt-sets create --name NAME [flags]",
-          "method": "POST",
-          "path": "/api/prompts/sets",
-          "args": [],
-          "flags": [
-            {
-              "name": "name",
-              "in": "body",
-              "type": "string",
-              "help": "the set's name, unique in its department",
-              "required": true
-            },
-            {
-              "name": "department-id",
-              "in": "body",
-              "type": "string",
-              "help": "its department; default the default department",
-              "field": "department_id"
-            }
-          ],
-          "permission": "prompt.edit",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx prompt-sets create --name \"Christmas\""
-          ]
-        },
-        {
-          "name": "prompt-sets delete",
-          "action": "delete",
-          "summary": "Delete a prompt set and its recordings.",
-          "description": "The default set stays.",
-          "usage": "neopbx prompt-sets delete \u003cid\u003e [flags]",
-          "method": "DELETE",
-          "path": "/api/prompts/sets/{id}",
-          "args": [
-            {
-              "name": "id",
-              "help": "the prompt set's id, from neopbx prompt-sets list"
-            }
-          ],
-          "flags": [],
-          "permission": "prompt.edit",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": true,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": true,
-          "examples": [
-            "neopbx prompt-sets delete 2 --yes"
-          ]
-        },
-        {
-          "name": "prompt-sets list",
-          "action": "list",
-          "summary": "List the prompt sets, the default set first.",
-          "usage": "neopbx prompt-sets list [flags]",
-          "method": "GET",
-          "path": "/api/prompts/sets",
-          "args": [],
-          "flags": [],
-          "permission": "prompt.view",
-          "public": false,
-          "list": true,
-          "read_only": true,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx prompt-sets list"
-          ]
-        },
-        {
-          "name": "prompt-sets rename",
-          "action": "rename",
-          "summary": "Rename a prompt set.",
-          "usage": "neopbx prompt-sets rename \u003cid\u003e --name NAME [flags]",
-          "method": "PATCH",
-          "path": "/api/prompts/sets/{id}",
-          "args": [
-            {
-              "name": "id",
-              "help": "the prompt set's id, from neopbx prompt-sets list"
-            }
-          ],
-          "flags": [
-            {
-              "name": "name",
-              "in": "body",
-              "type": "string",
-              "help": "the new name",
-              "required": true
-            }
-          ],
-          "permission": "prompt.edit",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx prompt-sets rename 2 --name \"Christmas 2026\""
-          ]
-        },
-        {
-          "name": "prompt-sets show",
-          "action": "show",
-          "summary": "Show one prompt set.",
-          "usage": "neopbx prompt-sets show \u003cid\u003e [flags]",
-          "method": "GET",
-          "path": "/api/prompts/sets/{id}",
-          "args": [
-            {
-              "name": "id",
-              "help": "the prompt set's id, from neopbx prompt-sets list"
-            }
-          ],
-          "flags": [],
-          "permission": "prompt.view",
-          "public": false,
-          "list": false,
-          "read_only": true,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx prompt-sets show 1"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "prompts",
-      "summary": "What the phone system says: the prompt catalogue, the sound packs and the recordings of each prompt set.",
-      "commands": [
-        {
-          "name": "prompts groups",
-          "action": "groups",
-          "summary": "List the groups of the prompt catalogue.",
-          "usage": "neopbx prompts groups [flags]",
-          "method": "GET",
-          "path": "/api/prompts/groups",
-          "args": [],
-          "flags": [],
-          "permission": "prompt.view",
-          "public": false,
-          "list": true,
-          "read_only": true,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx prompts groups"
-          ]
-        },
-        {
-          "name": "prompts languages",
-          "action": "languages",
-          "summary": "List the prompt languages with their sound packs.",
-          "description": "missing_sounds counts the sounds of the catalogue the language's pack lacks.",
-          "usage": "neopbx prompts languages [flags]",
-          "method": "GET",
-          "path": "/api/prompts/languages",
-          "args": [],
-          "flags": [],
-          "permission": "prompt.view",
-          "public": false,
-          "list": true,
-          "read_only": true,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx prompts languages",
-            "neopbx prompts languages --json"
-          ]
-        },
-        {
-          "name": "prompts list",
-          "action": "list",
-          "summary": "List the prompts of a language with their texts and where each sound plays from.",
-          "description": "A sound plays from the set's recording (custom), the language's pack (pack), or is missing.",
-          "usage": "neopbx prompts list [flags]",
-          "method": "GET",
-          "path": "/api/prompts",
-          "args": [],
-          "flags": [
-            {
-              "name": "language",
-              "in": "query",
-              "type": "string",
-              "help": "the prompts' language (en, de); default the server's"
-            },
-            {
-              "name": "set-id",
-              "in": "query",
-              "type": "string",
-              "help": "a prompt set whose recordings win over the packs",
-              "field": "set_id"
-            },
-            {
-              "name": "group",
-              "in": "query",
-              "type": "string",
-              "help": "only this group, from neopbx prompts groups"
-            },
-            {
-              "name": "search",
-              "in": "query",
-              "type": "string",
-              "help": "only prompts whose key or text holds this"
-            },
-            {
-              "name": "source",
-              "in": "query",
-              "type": "string",
-              "help": "only prompts with a sound from this source",
-              "enum": [
-                "custom",
-                "pack",
-                "missing"
-              ]
-            }
-          ],
-          "permission": "prompt.view",
-          "public": false,
-          "list": true,
-          "read_only": true,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx prompts list --language de --group queue",
-            "neopbx prompts list --set-id 1 --source custom --all"
-          ]
-        },
-        {
-          "name": "prompts listen",
-          "action": "listen",
-          "summary": "Save a sound as a WAV file to listen to.",
-          "description": "The set's recording when it has one, else the pack's. Write it to a file with -o.",
-          "usage": "neopbx prompts listen \u003csound\u003e [flags]",
-          "method": "GET",
-          "path": "/api/prompts/sounds/{sound}/audio",
-          "args": [
-            {
-              "name": "sound",
-              "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
-            }
-          ],
-          "flags": [
-            {
-              "name": "language",
-              "in": "query",
-              "type": "string",
-              "help": "the prompts' language (en, de); default the server's"
-            },
-            {
-              "name": "set-id",
-              "in": "query",
-              "type": "string",
-              "help": "a prompt set whose recordings win over the packs",
-              "field": "set_id"
-            }
-          ],
-          "permission": "prompt.view",
-          "public": false,
-          "list": false,
-          "read_only": true,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx prompts listen queue.welcome --language de -o queue-welcome.wav"
-          ]
-        },
-        {
-          "name": "prompts original",
-          "action": "original",
-          "summary": "Download the file a recording was made from, as it was uploaded.",
-          "usage": "neopbx prompts original \u003cid\u003e \u003csound\u003e [flags]",
-          "method": "GET",
-          "path": "/api/prompts/sets/{id}/sounds/{sound}/original",
-          "args": [
-            {
-              "name": "id",
-              "help": "the prompt set's id, from neopbx prompt-sets list"
-            },
-            {
-              "name": "sound",
-              "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
-            }
-          ],
-          "flags": [
-            {
-              "name": "language",
-              "in": "query",
-              "type": "string",
-              "help": "the prompts' language (en, de); default the server's"
-            }
-          ],
-          "permission": "prompt.view",
-          "public": false,
-          "list": false,
-          "read_only": true,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx prompts original 1 queue.welcome --language de -o original.wav"
-          ]
-        },
-        {
-          "name": "prompts packs",
-          "action": "packs",
-          "summary": "List the installed sound packs with their voices and licences.",
-          "usage": "neopbx prompts packs [flags]",
-          "method": "GET",
-          "path": "/api/prompts/packs",
-          "args": [],
-          "flags": [],
-          "permission": "prompt.view",
-          "public": false,
-          "list": true,
-          "read_only": true,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "examples": [
-            "neopbx prompts packs"
-          ]
-        },
-        {
-          "name": "prompts revert",
-          "action": "revert",
-          "summary": "Remove a prompt set's recording of a sound, so the pack's plays again.",
-          "usage": "neopbx prompts revert \u003cid\u003e \u003csound\u003e [flags]",
-          "method": "DELETE",
-          "path": "/api/prompts/sets/{id}/sounds/{sound}",
-          "args": [
-            {
-              "name": "id",
-              "help": "the prompt set's id, from neopbx prompt-sets list"
-            },
-            {
-              "name": "sound",
-              "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
-            }
-          ],
-          "flags": [
-            {
-              "name": "language",
-              "in": "query",
-              "type": "string",
-              "help": "the prompts' language (en, de); default the server's"
-            }
-          ],
-          "permission": "prompt.edit",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": true,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": true,
-          "examples": [
-            "neopbx prompts revert 1 queue.welcome --language de --yes"
-          ]
-        },
-        {
-          "name": "prompts upload",
-          "action": "upload",
-          "summary": "Upload a WAV or MP3 recording of a sound into a prompt set.",
-          "description": "The server trims the silence at both ends, levels it to the prompts' loudness and keeps the original. It replaces an earlier recording of the sound.",
-          "usage": "neopbx prompts upload \u003cid\u003e \u003csound\u003e --file PATH [flags]",
-          "method": "PUT",
-          "path": "/api/prompts/sets/{id}/sounds/{sound}",
-          "args": [
-            {
-              "name": "id",
-              "help": "the prompt set's id, from neopbx prompt-sets list"
-            },
-            {
-              "name": "sound",
-              "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
-            }
-          ],
-          "flags": [
-            {
-              "name": "language",
-              "in": "query",
-              "type": "string",
-              "help": "the prompts' language (en, de); default the server's"
-            }
-          ],
-          "permission": "prompt.edit",
-          "public": false,
-          "list": false,
-          "read_only": false,
-          "destructive": false,
-          "exec": false,
-          "secrets": false,
-          "changes_access": false,
-          "asks_first": false,
-          "upload": "file",
-          "examples": [
-            "neopbx prompts upload 1 queue.welcome --language de --file welcome.wav"
-          ]
-        }
-      ]
-    },
-    {
       "name": "roles",
       "summary": "Built-in and custom roles with their permissions.",
       "commands": [
@@ -4162,6 +3714,1216 @@
           "examples": [
             "neopbx users update 15 --last-name Meyer",
             "neopbx users update 15 --language de --time-zone Europe/Berlin"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "phones",
+      "summary": "Desk phones: provisioning, keys, resync and reboot, the fetch log, models and vendors.",
+      "commands": [
+        {
+          "name": "phones config",
+          "action": "config",
+          "summary": "Show the files the phone gets next, with its passwords replaced.",
+          "usage": "neopbx phones config \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/phones/{id}/config",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx phones config 7 --json"
+          ]
+        },
+        {
+          "name": "phones create",
+          "action": "create",
+          "summary": "Add a desk phone: its MAC address, its model and the device it uses.",
+          "description": "The server makes the phone's admin password and opens its provisioning window. neopbx phones provisioning shows the URL to give the phone.",
+          "usage": "neopbx phones create --mac MAC --model MODEL [flags]",
+          "method": "POST",
+          "path": "/api/phones",
+          "args": [],
+          "flags": [
+            {
+              "name": "mac",
+              "in": "body",
+              "type": "string",
+              "help": "the phone's MAC address, 12 hex digits with or without separators",
+              "required": true
+            },
+            {
+              "name": "model",
+              "in": "body",
+              "type": "string",
+              "help": "a model id from neopbx phones models, such as yealink-t54w",
+              "required": true
+            },
+            {
+              "name": "device-id",
+              "in": "body",
+              "type": "string",
+              "help": "the device whose SIP identity the phone uses",
+              "field": "device_id"
+            },
+            {
+              "name": "keys",
+              "in": "body",
+              "type": "json",
+              "help": "the programmable keys as a JSON list of {index, kind, value, label, line}"
+            },
+            {
+              "name": "settings",
+              "in": "body",
+              "type": "json",
+              "help": "the phone's own settings as a JSON object (language, time_zone, codecs, firmware, syslog, ...)"
+            }
+          ],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx phones create --mac 00:15:65:aa:bb:01 --model yealink-t54w --device-id 17",
+            "neopbx phones create --mac 000413aabb01 --model snom-d385 --device-id 18 --keys '[{\"index\":3,\"kind\":\"blf\",\"value\":\"202\"}]'"
+          ]
+        },
+        {
+          "name": "phones delete",
+          "action": "delete",
+          "summary": "Remove a desk phone; its URL stops working at once.",
+          "usage": "neopbx phones delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/phones/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "phones discovered",
+          "action": "discovered",
+          "summary": "List the phones that asked for their address over SIP PnP.",
+          "description": "Only for a system role. A phone NeoPBX has shows its id; add the others with neopbx phones create.",
+          "usage": "neopbx phones discovered [flags]",
+          "method": "GET",
+          "path": "/api/provisioning/discovered",
+          "args": [],
+          "flags": [],
+          "permission": "device.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "phones fetch-log",
+          "action": "fetch-log",
+          "summary": "Show the fetch log of every phone, newest first.",
+          "usage": "neopbx phones fetch-log [flags]",
+          "method": "GET",
+          "path": "/api/provisioning/fetches",
+          "args": [],
+          "flags": [
+            {
+              "name": "since",
+              "in": "query",
+              "type": "string",
+              "help": "only lines from this time on, RFC 3339"
+            }
+          ],
+          "permission": "device.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "phones fetches",
+          "action": "fetches",
+          "summary": "Show the fetch log of one phone, newest first.",
+          "usage": "neopbx phones fetches \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/phones/{id}/fetches",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "phones get",
+          "action": "get",
+          "summary": "Show one desk phone.",
+          "usage": "neopbx phones get \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/phones/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "phones list",
+          "action": "list",
+          "summary": "List the desk phones.",
+          "usage": "neopbx phones list [flags]",
+          "method": "GET",
+          "path": "/api/phones",
+          "args": [],
+          "flags": [
+            {
+              "name": "vendor",
+              "in": "query",
+              "type": "string",
+              "help": "only this vendor's phones"
+            },
+            {
+              "name": "model",
+              "in": "query",
+              "type": "string",
+              "help": "only this model"
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only MAC addresses that hold this"
+            }
+          ],
+          "permission": "device.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx phones list",
+            "neopbx phones list --vendor snom --all --value mac"
+          ]
+        },
+        {
+          "name": "phones model",
+          "action": "model",
+          "summary": "Show one phone model with what it can do.",
+          "usage": "neopbx phones model \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/provisioning/models/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the model's id, such as yealink-t54w"
+            }
+          ],
+          "flags": [],
+          "permission": "device.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "phones models",
+          "action": "models",
+          "summary": "List the phone models with what they can do.",
+          "usage": "neopbx phones models [flags]",
+          "method": "GET",
+          "path": "/api/provisioning/models",
+          "args": [],
+          "flags": [
+            {
+              "name": "vendor",
+              "in": "query",
+              "type": "string",
+              "help": "only this vendor's models"
+            }
+          ],
+          "permission": "device.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx phones models --vendor yealink"
+          ]
+        },
+        {
+          "name": "phones open-window",
+          "action": "open-window",
+          "summary": "Open the phone's provisioning window, so it gets its files from a new address.",
+          "usage": "neopbx phones open-window \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/phones/{id}/provisioning/window",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "phones provisioning",
+          "action": "provisioning",
+          "summary": "Show how the phone finds its files: its URL, the DHCP option 66 address and its admin login.",
+          "description": "The URL opens the phone's files and the answer holds the phone's passwords. Reading it is written to the audit log.",
+          "usage": "neopbx phones provisioning \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/phones/{id}/provisioning",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx phones provisioning 7 --value url"
+          ]
+        },
+        {
+          "name": "phones qr",
+          "action": "qr",
+          "summary": "Write the phone's URL as a QR code in SVG.",
+          "usage": "neopbx phones qr \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/phones/{id}/provisioning/qr",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx phones qr 7 -o phone-7.svg"
+          ]
+        },
+        {
+          "name": "phones reboot",
+          "action": "reboot",
+          "summary": "Reboot the phone through a SIP NOTIFY; a call on it ends.",
+          "usage": "neopbx phones reboot \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/phones/{id}/reboot",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "phones redirect",
+          "action": "redirect",
+          "summary": "Point the phone here through its vendor's redirect service.",
+          "description": "Needs the service's account in the provisioning settings. Yealink RPS works; Snom SRAPS waits for its client.",
+          "usage": "neopbx phones redirect \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/phones/{id}/redirect",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "phones resync",
+          "action": "resync",
+          "summary": "Make the phone fetch its files now, through a SIP NOTIFY.",
+          "usage": "neopbx phones resync \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/phones/{id}/resync",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "phones rotate-url",
+          "action": "rotate-url",
+          "summary": "Give the phone a new URL; the old one stops working at once.",
+          "usage": "neopbx phones rotate-url \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/phones/{id}/provisioning/rotate",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "phones settings",
+          "action": "settings",
+          "summary": "Show the provisioning settings.",
+          "usage": "neopbx phones settings [flags]",
+          "method": "GET",
+          "path": "/api/provisioning/settings",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "phones settings-set",
+          "action": "settings-set",
+          "summary": "Change the provisioning settings. Give only what changes.",
+          "description": "base_url is the server's address as phones reach it; phones get no URL until it is set.",
+          "usage": "neopbx phones settings-set [flags]",
+          "method": "PATCH",
+          "path": "/api/provisioning/settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "base-url",
+              "in": "body",
+              "type": "string",
+              "help": "the server's address as phones reach it, such as https://pbx.example.com",
+              "field": "base_url"
+            },
+            {
+              "name": "sip-host",
+              "in": "body",
+              "type": "string",
+              "help": "the name phones register to; empty takes the base URL's host",
+              "field": "sip_host"
+            },
+            {
+              "name": "transport",
+              "in": "body",
+              "type": "string",
+              "help": "the phones' SIP transport",
+              "enum": [
+                "udp",
+                "tcp",
+                "tls"
+              ]
+            },
+            {
+              "name": "srtp",
+              "in": "body",
+              "type": "string",
+              "help": "audio encryption, needs TLS",
+              "enum": [
+                "off",
+                "optional",
+                "required"
+              ]
+            },
+            {
+              "name": "tls-min-version",
+              "in": "body",
+              "type": "string",
+              "help": "the lowest TLS version",
+              "enum": [
+                "1.2",
+                "1.3"
+              ],
+              "field": "tls_min_version"
+            },
+            {
+              "name": "register-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "the registration's expiry",
+              "field": "register_seconds"
+            },
+            {
+              "name": "country",
+              "in": "body",
+              "type": "string",
+              "help": "the country of the call progress tones, such as DE"
+            },
+            {
+              "name": "codecs",
+              "in": "body",
+              "type": "list",
+              "help": "codecs in order: opus, g722, pcma, pcmu, g729"
+            },
+            {
+              "name": "first-contact",
+              "in": "body",
+              "type": "string",
+              "help": "who gets a phone's files after its window",
+              "enum": [
+                "window",
+                "open"
+              ],
+              "field": "first_contact"
+            },
+            {
+              "name": "window-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how long a provisioning window stays open",
+              "field": "window_seconds"
+            },
+            {
+              "name": "client-certificates",
+              "in": "body",
+              "type": "string",
+              "help": "require a valid device certificate where the vendor's authority is known",
+              "enum": [
+                "verify",
+                "require"
+              ],
+              "field": "client_certificates"
+            },
+            {
+              "name": "resync-minutes",
+              "in": "body",
+              "type": "int",
+              "help": "make phones fetch their files at this interval, 0 for never",
+              "field": "resync_minutes"
+            },
+            {
+              "name": "pnp",
+              "in": "body",
+              "type": "bool",
+              "help": "answer SIP PnP, so starting phones find the MAC path"
+            },
+            {
+              "name": "pnp-interface",
+              "in": "body",
+              "type": "string",
+              "help": "the network interface for SIP PnP; empty for the system's choice",
+              "field": "pnp_interface"
+            },
+            {
+              "name": "yealink-rps",
+              "in": "body",
+              "type": "json",
+              "help": "the Yealink RPS account: {\"access_key_id\":...,\"access_key_secret\":...}",
+              "field": "yealink_rps"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": [
+            "neopbx phones settings-set --base-url https://pbx.example.com --transport tls --srtp optional"
+          ]
+        },
+        {
+          "name": "phones unredirect",
+          "action": "unredirect",
+          "summary": "Take the phone off its vendor's redirect service.",
+          "usage": "neopbx phones unredirect \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/phones/{id}/redirect",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "phones update",
+          "action": "update",
+          "summary": "Change a desk phone. Give only what changes.",
+          "description": "Moving the phone to another device gives it a new URL.",
+          "usage": "neopbx phones update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/phones/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the phone's id, from neopbx phones list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "mac",
+              "in": "body",
+              "type": "string",
+              "help": "the phone's MAC address, 12 hex digits with or without separators"
+            },
+            {
+              "name": "model",
+              "in": "body",
+              "type": "string",
+              "help": "a model id from neopbx phones models, such as yealink-t54w"
+            },
+            {
+              "name": "device-id",
+              "in": "body",
+              "type": "string",
+              "help": "the device whose SIP identity the phone uses",
+              "field": "device_id"
+            },
+            {
+              "name": "keys",
+              "in": "body",
+              "type": "json",
+              "help": "the programmable keys as a JSON list of {index, kind, value, label, line}"
+            },
+            {
+              "name": "settings",
+              "in": "body",
+              "type": "json",
+              "help": "the phone's own settings as a JSON object (language, time_zone, codecs, firmware, syslog, ...)"
+            }
+          ],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx phones update 7 --model yealink-t46u"
+          ]
+        },
+        {
+          "name": "phones vendors",
+          "action": "vendors",
+          "summary": "List the phone vendors NeoPBX provisions.",
+          "usage": "neopbx phones vendors [flags]",
+          "method": "GET",
+          "path": "/api/provisioning/vendors",
+          "args": [],
+          "flags": [],
+          "permission": "device.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        }
+      ]
+    },
+    {
+      "name": "prompt-sets",
+      "summary": "Prompt sets: recordings admins upload that take the place of the sound packs' prompts.",
+      "commands": [
+        {
+          "name": "prompt-sets create",
+          "action": "create",
+          "summary": "Add a prompt set.",
+          "usage": "neopbx prompt-sets create --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/prompts/sets",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the set's name, unique in its department",
+              "required": true
+            },
+            {
+              "name": "department-id",
+              "in": "body",
+              "type": "string",
+              "help": "its department; default the default department",
+              "field": "department_id"
+            }
+          ],
+          "permission": "prompt.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompt-sets create --name \"Christmas\""
+          ]
+        },
+        {
+          "name": "prompt-sets delete",
+          "action": "delete",
+          "summary": "Delete a prompt set and its recordings.",
+          "description": "The default set stays.",
+          "usage": "neopbx prompt-sets delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/prompts/sets/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            }
+          ],
+          "flags": [],
+          "permission": "prompt.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx prompt-sets delete 2 --yes"
+          ]
+        },
+        {
+          "name": "prompt-sets list",
+          "action": "list",
+          "summary": "List the prompt sets, the default set first.",
+          "usage": "neopbx prompt-sets list [flags]",
+          "method": "GET",
+          "path": "/api/prompts/sets",
+          "args": [],
+          "flags": [],
+          "permission": "prompt.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompt-sets list"
+          ]
+        },
+        {
+          "name": "prompt-sets rename",
+          "action": "rename",
+          "summary": "Rename a prompt set.",
+          "usage": "neopbx prompt-sets rename \u003cid\u003e --name NAME [flags]",
+          "method": "PATCH",
+          "path": "/api/prompts/sets/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the new name",
+              "required": true
+            }
+          ],
+          "permission": "prompt.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompt-sets rename 2 --name \"Christmas 2026\""
+          ]
+        },
+        {
+          "name": "prompt-sets show",
+          "action": "show",
+          "summary": "Show one prompt set.",
+          "usage": "neopbx prompt-sets show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/prompts/sets/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            }
+          ],
+          "flags": [],
+          "permission": "prompt.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompt-sets show 1"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "prompts",
+      "summary": "What the phone system says: the prompt catalogue, the sound packs and the recordings of each prompt set.",
+      "commands": [
+        {
+          "name": "prompts groups",
+          "action": "groups",
+          "summary": "List the groups of the prompt catalogue.",
+          "usage": "neopbx prompts groups [flags]",
+          "method": "GET",
+          "path": "/api/prompts/groups",
+          "args": [],
+          "flags": [],
+          "permission": "prompt.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts groups"
+          ]
+        },
+        {
+          "name": "prompts languages",
+          "action": "languages",
+          "summary": "List the prompt languages with their sound packs.",
+          "description": "missing_sounds counts the sounds of the catalogue the language's pack lacks.",
+          "usage": "neopbx prompts languages [flags]",
+          "method": "GET",
+          "path": "/api/prompts/languages",
+          "args": [],
+          "flags": [],
+          "permission": "prompt.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts languages",
+            "neopbx prompts languages --json"
+          ]
+        },
+        {
+          "name": "prompts list",
+          "action": "list",
+          "summary": "List the prompts of a language with their texts and where each sound plays from.",
+          "description": "A sound plays from the set's recording (custom), the language's pack (pack), or is missing.",
+          "usage": "neopbx prompts list [flags]",
+          "method": "GET",
+          "path": "/api/prompts",
+          "args": [],
+          "flags": [
+            {
+              "name": "language",
+              "in": "query",
+              "type": "string",
+              "help": "the prompts' language (en, de); default the server's"
+            },
+            {
+              "name": "set-id",
+              "in": "query",
+              "type": "string",
+              "help": "a prompt set whose recordings win over the packs",
+              "field": "set_id"
+            },
+            {
+              "name": "group",
+              "in": "query",
+              "type": "string",
+              "help": "only this group, from neopbx prompts groups"
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only prompts whose key or text holds this"
+            },
+            {
+              "name": "source",
+              "in": "query",
+              "type": "string",
+              "help": "only prompts with a sound from this source",
+              "enum": [
+                "custom",
+                "pack",
+                "missing"
+              ]
+            }
+          ],
+          "permission": "prompt.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts list --language de --group queue",
+            "neopbx prompts list --set-id 1 --source custom --all"
+          ]
+        },
+        {
+          "name": "prompts listen",
+          "action": "listen",
+          "summary": "Save a sound as a WAV file to listen to.",
+          "description": "The set's recording when it has one, else the pack's. Write it to a file with -o.",
+          "usage": "neopbx prompts listen \u003csound\u003e [flags]",
+          "method": "GET",
+          "path": "/api/prompts/sounds/{sound}/audio",
+          "args": [
+            {
+              "name": "sound",
+              "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+            }
+          ],
+          "flags": [
+            {
+              "name": "language",
+              "in": "query",
+              "type": "string",
+              "help": "the prompts' language (en, de); default the server's"
+            },
+            {
+              "name": "set-id",
+              "in": "query",
+              "type": "string",
+              "help": "a prompt set whose recordings win over the packs",
+              "field": "set_id"
+            }
+          ],
+          "permission": "prompt.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts listen queue.welcome --language de -o queue-welcome.wav"
+          ]
+        },
+        {
+          "name": "prompts original",
+          "action": "original",
+          "summary": "Download the file a recording was made from, as it was uploaded.",
+          "usage": "neopbx prompts original \u003cid\u003e \u003csound\u003e [flags]",
+          "method": "GET",
+          "path": "/api/prompts/sets/{id}/sounds/{sound}/original",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            },
+            {
+              "name": "sound",
+              "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+            }
+          ],
+          "flags": [
+            {
+              "name": "language",
+              "in": "query",
+              "type": "string",
+              "help": "the prompts' language (en, de); default the server's"
+            }
+          ],
+          "permission": "prompt.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts original 1 queue.welcome --language de -o original.wav"
+          ]
+        },
+        {
+          "name": "prompts packs",
+          "action": "packs",
+          "summary": "List the installed sound packs with their voices and licences.",
+          "usage": "neopbx prompts packs [flags]",
+          "method": "GET",
+          "path": "/api/prompts/packs",
+          "args": [],
+          "flags": [],
+          "permission": "prompt.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts packs"
+          ]
+        },
+        {
+          "name": "prompts revert",
+          "action": "revert",
+          "summary": "Remove a prompt set's recording of a sound, so the pack's plays again.",
+          "usage": "neopbx prompts revert \u003cid\u003e \u003csound\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/prompts/sets/{id}/sounds/{sound}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            },
+            {
+              "name": "sound",
+              "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+            }
+          ],
+          "flags": [
+            {
+              "name": "language",
+              "in": "query",
+              "type": "string",
+              "help": "the prompts' language (en, de); default the server's"
+            }
+          ],
+          "permission": "prompt.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx prompts revert 1 queue.welcome --language de --yes"
+          ]
+        },
+        {
+          "name": "prompts upload",
+          "action": "upload",
+          "summary": "Upload a WAV or MP3 recording of a sound into a prompt set.",
+          "description": "The server trims the silence at both ends, levels it to the prompts' loudness and keeps the original. It replaces an earlier recording of the sound.",
+          "usage": "neopbx prompts upload \u003cid\u003e \u003csound\u003e --file PATH [flags]",
+          "method": "PUT",
+          "path": "/api/prompts/sets/{id}/sounds/{sound}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            },
+            {
+              "name": "sound",
+              "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+            }
+          ],
+          "flags": [
+            {
+              "name": "language",
+              "in": "query",
+              "type": "string",
+              "help": "the prompts' language (en, de); default the server's"
+            }
+          ],
+          "permission": "prompt.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "upload": "file",
+          "examples": [
+            "neopbx prompts upload 1 queue.welcome --language de --file welcome.wav"
           ]
         }
       ]
@@ -6951,11 +7713,19 @@
     {
       "route": "GET /api/auth/oidc/step-up",
       "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
+    },
+    {
+      "route": "GET /provisioning/{id}/{token}/{file}",
+      "reason": "What desk phones fetch, with their own URL, user agent and certificate; neopbx phones config shows the files."
+    },
+    {
+      "route": "GET /provisioning/mac/{file}",
+      "reason": "What desk phones fetch through DHCP option 66 and SIP PnP; neopbx phones provisioning shows the address."
     }
   ],
   "counts": {
-    "commands": 153,
-    "excluded": 48,
-    "groups": 25
+    "commands": 175,
+    "excluded": 50,
+    "groups": 26
   }
 }

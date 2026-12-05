@@ -215,9 +215,10 @@ func (c *Call) notifyRefer(ctx context.Context, code int, reason string, final b
 // handleNotify takes NOTIFY for a transfer this phone started, for its
 // subscriptions, and unsolicited ones (message waiting).
 func (p *Phone) handleNotify(req *sip.Request, tx sip.ServerTransaction) {
-	event := ""
+	event, header := "", ""
 	if h := req.GetHeader("Event"); h != nil {
-		event = strings.TrimSpace(strings.SplitN(h.Value(), ";", 2)[0])
+		header = strings.TrimSpace(h.Value())
+		event = strings.TrimSpace(strings.SplitN(header, ";", 2)[0])
 	}
 	if strings.EqualFold(event, "refer") {
 		c := p.findCall(req)
@@ -243,9 +244,10 @@ func (p *Phone) handleNotify(req *sip.Request, tx sip.ServerTransaction) {
 		return
 	}
 	n := Notification{
-		Event: event,
-		Body:  append([]byte(nil), req.Body()...),
-		At:    time.Now().UTC(),
+		Event:       event,
+		EventHeader: header,
+		Body:        append([]byte(nil), req.Body()...),
+		At:          time.Now().UTC(),
 	}
 	if ct := req.ContentType(); ct != nil {
 		n.ContentType = ct.Value()
