@@ -1,0 +1,183 @@
+# Asterisk's configuration
+
+NeoPBX writes all of Asterisk's configuration itself, from its own settings. The package that does
+it is `neopbx-server/asterisk/astconf`. Nobody edits the files by hand: the next write replaces
+them. For the rare case that needs something NeoPBX does not write, the files include a `custom/`
+folder at fixed places.
+
+## How a change reaches Asterisk
+
+1. The store fills an `astconf.Config`: system settings, devices, trunks, emergency numbers, the
+   inbound fallback, hints, music on hold classes and the module list.
+2. `astconf.Render` checks every field (`astconf.Validate`) and writes the files in memory. The
+   output depends only on the settings: no timestamps, and every list comes out sorted, so the same
+   settings always give the same bytes.
+3. `astconf.Apply` compares each file with the one on disk. Changed files are written next to their
+   targets (`.<name>.neopbx-tmp`, mode 0640), flushed to disk, and renamed into place. If a write
+   fails, nothing has been renamed and the old set stays. If a rename fails, the files already
+   replaced get their old content back.
+4. Then Apply reloads each module whose files changed, once, in a fixed order, through the
+   `Reloader` the port to Asterisk provides. Files that Asterisk reads only at start set
+   `RestartNeeded` instead; the server restarts Asterisk when it suits.
+
+`astconf.Plan` (or `Apply` with `DryRun`) reports what would change and what would reload, without
+writing anything. The result names files, never their content, because the files hold passwords.
+
+## The files
+
+All files are written with mode 0640. Asterisk reads them through its group; give the configuration
+folder the group Asterisk runs with and the setgid bit, so new files get that group.
+
+| File | What it holds | Who reads it | A change takes |
+|---|---|---|---|
+| `asterisk.conf` | folders, the user Asterisk runs as, no shell from the remote console | Asterisk at start | restart |
+| `modules.conf` | autoload off and the exact module list; the modules the files need are `require` | Asterisk at start | restart |
+| `logger.conf` | log format and log files: `messages.log`, `security.log` | `logger` | reload |
+| `pjsip.conf` | global PJSIP settings and the includes below | `res_pjsip.so` | reload |
+| `pjsip_transports.conf` | the UDP, TCP, TLS and WebSocket transports, NAT settings, TLS files | `res_pjsip.so` at start | restart |
+| `pjsip_devices.conf` | one endpoint, aor and auth per device (`dev-<id>`) | `res_pjsip.so` | reload |
+| `pjsip_trunks.conf` | endpoint, aor, auth, registration and identify per trunk (`trk-<id>`) | `res_pjsip.so` | reload |
+| `rtp.conf` | RTP port range, ICE, STUN | `res_rtp_asterisk.so` | reload |
+| `http.conf` | Asterisk's HTTP server for ARI and the WebSocket transport, on 127.0.0.1:8088 | `http` | reload |
+| `ari.conf` | the ARI user `neopbx` and its password | `res_ari.so` | reload |
+| `extensions.conf` | the dialplan: entry into Stasis, hints, failsafe | `pbx_config.so` | reload |
+| `musiconhold.conf` | music on hold classes | `res_musiconhold.so` | reload |
+| `cdr.conf`, `cel.conf` | Asterisk's own call records, turned off | `cdr`, `cel` | reload |
+| `indications.conf` | call progress tones (dial tone, busy, ringing) of the server's tone zone | `indications` | reload |
+| `manager.conf` | the manager interface (AMI), turned off | Asterisk at start | restart |
+| `acl.conf`, `ccss.conf`, `chan_websocket.conf`, `features.conf`, `pjproject.conf`, `pjsip_notify.conf`, `res_fax.conf`, `res_stun_monitor.conf`, `stasis.conf`, `udptl.conf`, `websocket_client.conf` | Asterisk's defaults (T.38 on UDP 4000 to 4999) | their modules | restart |
+
+The last row and `manager.conf` do not depend on the settings. They exist because every module the
+NeoPBX build loads looks for its file, and Asterisk logs a warning or an error, or refuses to load
+the module, when the file is missing. They change only with a new NeoPBX version.
+
+A music on hold class plays the files in its folder. Asterisk skips a class whose folder is empty,
+and warns when no class is left, so every folder needs at least one sound file.
+
+Passwords appear only where Asterisk needs them: device and trunk passwords in
+`pjsip_devices.conf` and `pjsip_trunks.conf`, the ARI password in `ari.conf`.
+
+Asterisk writes local time into its logs. It runs with `TZ=UTC`, so the timestamps in the log files
+are RFC 3339 UTC with milliseconds, like every other timestamp in NeoPBX.
+
+### Names
+
+The names the call engine relies on (decision P8):
+
+| What | Name |
+|---|---|
+| A device's endpoint, aor and auth | `dev-<device id>`; this is also the SIP user name the device registers with |
+| A trunk's endpoint, aor, auth, registration and identify | `trk-<trunk id>` |
+| Transports | `transport-udp`, `transport-tcp`, `transport-tls`, `transport-ws` |
+| Context of device endpoints | `neopbx-devices`, which runs `Stasis(neopbx,device)` |
+| Context of trunk endpoints | `neopbx-trunks`, which runs `Stasis(neopbx,trunk)` |
+| Context phones subscribe to for BLF | `neopbx-hints` |
+| ARI application and ARI user | `neopbx` |
+| Mailboxes for the message lamp | `<extension>@neopbx` |
+| Presence the engine sets | `CustomPresence:<extension>` |
+
+### Devices and trunks
+
+- Every device is its own endpoint with its own password. Devices are found by the user name in the
+  From header (`identify_by = username`). Media always runs through Asterisk (`direct_media = no`),
+  so the engine can record, listen in and move calls.
+- WebRTC devices use the WebSocket transport with `webrtc = yes` (ICE, DTLS-SRTP, AVPF, RTCP
+  multiplexing). The server proxies the browser's secure WebSocket to Asterisk's plain one on the
+  loopback address. Other devices can use SDES-SRTP, but only over TLS, because the keys travel in
+  the SDP.
+- A device holds one registration by default; a newer one replaces it.
+- Trunks are found only by address (`identify_by = ip`, with an identify section for the host and
+  any extra addresses) or, for registration trunks, by the line parameter in the contact. A From
+  header that names a trunk is not enough, so nobody can call in as a trunk. Registration trunks
+  keep retrying for good, also after the provider refused the login.
+
+## The dialplan
+
+The dialplan is small. The call engine decides what happens to every call; the dialplan only hands
+calls to it.
+
+- `neopbx-devices` and `neopbx-trunks` match every dialled string that starts with a digit, `*`, `#`
+  or `+` (and `s` for trunks) and run `Stasis(neopbx,device)` or `Stasis(neopbx,trunk)`. The
+  pattern does not match Asterisk's special extensions such as `h`.
+- `neopbx-hints` holds one hint per extension that has BLF: the state of its devices, plus
+  `CustomPresence:<extension>` when the engine publishes presence.
+- When the engine hands a call back without sending it somewhere, the call ends.
+
+### Failsafe
+
+When the server is down, no application is connected to ARI. `Stasis` then fails at once and sets
+`STASISSTATUS` to `FAILED`, and the call goes to the failsafe contexts:
+
+- From a device (`neopbx-failsafe-devices`): an emergency number goes to
+  `neopbx-failsafe-emergency`, which sets the caller ID, makes it visible, and dials the number as it
+  was dialled through the emergency trunk. The caller ID is the device's own emergency caller ID
+  (the endpoint sets it in the channel variable `NEOPBX_EMERGENCY_CALLERID`) or else the server's.
+  Every other number is refused with cause 34 (no circuit available).
+- From a trunk (`neopbx-failsafe-inbound`): the call rings the fallback destination, the listed
+  devices together and an outside number through a trunk, for the set time. Without a fallback the
+  call is refused with cause 34.
+
+The tones are data too, per zone, in `astconf/tone_zones.json` (Germany first, values from
+Asterisk's sample file).
+
+The emergency numbers are data, per country, in `astconf/emergency_numbers.json`. Germany's 110 and
+112 are the first set. A config names its countries and can add more numbers. Without an emergency
+trunk the failsafe has no emergency route.
+
+Caller IDs are written in the format the trunk expects; the store converts them before they reach
+the config writer.
+
+## Checks against injection
+
+Every value is either refused or written so that Asterisk reads it back unchanged:
+
+- Names, numbers, addresses, paths and codecs must match a strict pattern.
+- Free text (passwords, display names) may not hold line breaks or other control characters, or
+  start or end with white space, which Asterisk would strip. Display names may not hold `"`, `<`,
+  `>` or `\`, because they go between quotes in the caller ID.
+- Every `;` is written as `\;`, so it cannot start a comment.
+- The writer checks again: section names, option names, include targets and dialplan lines that do
+  not fit refuse the whole file.
+
+The tests set every text field to a list of injection attempts and check that each one is refused
+or comes back intact with the files' structure unchanged.
+
+## The custom folder
+
+`custom/` sits next to the files. Apply creates it with a README when it is missing and never
+writes to it otherwise. Its files are included with `#tryinclude`, so a missing file is not an error:
+
+| Files | Included | What they may hold |
+|---|---|---|
+| `custom/modules*.conf` | at the end of `modules.conf`, inside `[modules]` | `load`, `noload` and `require` lines |
+| `custom/logger*.conf` | at the end of `logger.conf`, inside `[logfiles]` | more log files |
+| `custom/pjsip*.conf` | at the end of `pjsip.conf` | new PJSIP objects |
+| `custom/extensions*.conf` | at the end of `extensions.conf` | new contexts |
+| `custom/musiconhold*.conf` | at the end of `musiconhold.conf` | new classes |
+
+A section in `custom/` cannot change one NeoPBX wrote. The other files take no additions:
+`asterisk.conf`, `rtp.conf`, `http.conf` and `ari.conf` guard the server's own access to Asterisk,
+and the rest only keep Asterisk's defaults. NeoPBX reloads a module only when one of its own files changed; after changing
+a file in `custom/`, reload its module by hand (`asterisk -rx "module reload res_pjsip.so"`).
+
+## Tests
+
+```sh
+cd neopbx-server
+go test ./asterisk/astconf/
+go test ./asterisk/astconf/ -run TestRenderMatchesGolden -update   # after a deliberate change
+go test -tags asterisk -run TestRealAsterisk ./asterisk/astconf/   # needs Docker and neopbx-asterisk:dev
+```
+
+The golden files in `astconf/testdata/golden` are rendered from a sample with every kind of device
+and trunk, and were reviewed line by line against Asterisk 24's documentation. The test behind the
+`asterisk` tag loads the files into the real Asterisk image and checks that:
+
+- Asterisk starts without a warning or an error, and every module of the image's list runs;
+- the endpoints, transports, registration, identifies, hints, contexts and music on hold classes
+  exist, and the ARI user signs in with its password and not with another;
+- with no application on ARI, 110 from a device goes out through the emergency trunk with the
+  emergency caller ID, and an inbound call rings the fallback (the trunks point at a loopback port
+  where nothing answers, so no call leaves the container);
+- a change reloads only the modules it touches, without a warning, and takes effect: after a
+  reload only the new ARI password works.
