@@ -60,7 +60,7 @@ const (
 // Auth runs the checks of a console socket; *authn.Service is one.
 type Auth interface {
 	OpenConsoleSocket(r *http.Request) (authn.ConsoleSocket, string, bool)
-	CheckConsoleSocket(ctx context.Context, cs authn.ConsoleSocket) (string, bool)
+	CheckConsoleSocket(ctx context.Context, cs authn.ConsoleSocket) (authn.ConsoleSocket, string, bool)
 	ConsoleSocketGrants(ctx context.Context, cs authn.ConsoleSocket) (*access.Grants, error)
 }
 
@@ -313,10 +313,11 @@ func (s *Service) watch(conn *ws.Conn, c *client, cs authn.ConsoleSocket) (stop 
 func (s *Service) check(parent context.Context, c *client, cs authn.ConsoleSocket) bool {
 	ctx, cancel := context.WithTimeout(parent, 5*time.Second)
 	defer cancel()
-	reason, ok := s.o.Auth.CheckConsoleSocket(ctx, cs)
+	now, reason, ok := s.o.Auth.CheckConsoleSocket(ctx, cs)
 	if !ok {
 		return reason == authn.SocketRefusedNoAnswer
 	}
+	cs = now
 	g, err := s.o.Auth.ConsoleSocketGrants(ctx, cs)
 	if err != nil {
 		return true

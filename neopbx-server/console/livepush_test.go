@@ -24,12 +24,16 @@ type liveServer struct {
 	url string
 }
 
-func newLiveServer(t *testing.T, db *store.DB) *liveServer {
+func newLiveServer(t *testing.T, db *store.DB, env ...map[string]string) *liveServer {
 	t.Helper()
 	old := livePushCheckEvery
 	livePushCheckEvery = 50 * time.Millisecond
 	t.Cleanup(func() { livePushCheckEvery = old })
-	s := newServer(t, db, nil)
+	var settings map[string]string
+	if len(env) > 0 {
+		settings = env[0]
+	}
+	s := newServer(t, db, settings)
 	ts := httptest.NewServer(s.srv)
 	ctx, cancel := context.WithCancel(context.Background())
 	s.srv.Deps().Jobs.Start(ctx)
@@ -245,5 +249,57 @@ func TestConsoleEventsSocketFollowsThePermissions(t *testing.T) {
 		}
 		ls.publishCall("c-after", dept(support))
 		none(t, conn, "c-after")
+	})
+}
+
+// An idle session closes its socket, and the browser's next request still
+// learns that the session ended for being idle: the socket's checks do
+// not use up the reason.
+func TestConsoleEventsSocketLeavesTheIdleReasonToTheBrowser(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		ls := newLiveServer(t, db, map[string]string{"NEOPBX_SESSION_IDLE_SECONDS": "600"})
+		ls.setup()
+		owner := ls.login("olivia", ownerPassword, "192.0.2.41")
+		conn, status := ls.dial(owner)
+		if conn == nil {
+			t.Fatalf("socket refused with %d", status)
+		}
+		// The socket counts once its handshake is through and it is tracked
+		deadline := time.Now().Add(20 * time.Second)
+		for ls.srv.Sockets().Count() == 0 && time.Now().Before(deadline) {
+			time.Sleep(20 * time.Millisecond)
+		}
+		ls.clock.Add(11 * time.Minute)
+		waitClosed(t, conn, "after the session went idle")
+		if a := owner.do("GET", "/api/auth/verify", nil); a.status != 401 || a.code() != "session_idle" {
+			t.Errorf("the next request: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+// A session that must enrol a second factor first opens the socket, as the
+// console's shell does, but gets nothing that needs a permission.
+func TestConsoleEventsSocketOfAnEnrollingSessionGetsNoCalls(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		ls := newLiveServer(t, db)
+		owner := ls.setup()
+		support := ls.department(owner, "Support")
+		ls.addUser(owner, "mira", support, "manager")
+		owner.stepUp(ownerPassword)
+		owner.do("PATCH", "/api/settings/accounts", map[string]any{"require_second_factor": true}).want(t, 200, "require")
+		mira := ls.client("192.0.2.22")
+		if a := mira.do("POST", "/api/auth/login", map[string]any{"username": "mira", "password": "mira-password"}).want(t, 200, "login"); a.data()["must_enrol"] != true {
+			t.Fatalf("no enrolment asked: %s", a.raw)
+		}
+		conn, status := ls.dial(mira)
+		if conn == nil {
+			t.Fatalf("socket refused with %d", status)
+		}
+		var dept int64
+		_ = json.Unmarshal([]byte(support), &dept)
+		for range 5 {
+			ls.publishCall("c-enrolling", dept)
+			none(t, conn, "c-enrolling")
+		}
 	})
 }

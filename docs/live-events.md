@@ -29,13 +29,14 @@ Asterisk --ARI--> call engine --live events--> live.Hub --bus "live"--> livepush
 (`web-ui/src/lib/shell/live-events.svelte.ts`); pages listen with `onConsoleEvents()`.
 
 Opening it takes a session cookie of an active session of an active account, from an address the
-console's allow list takes, that does not have to enrol a second factor first. It answers 401
-without one, 403 outside the allow list or from a page of another origin, and 503 when the store
-does not answer. API tokens do not open it.
+console's allow list takes. It answers 401 without one, 403 outside the allow list or from a page
+of another origin, and 503 when the store does not answer. API tokens do not open it. A session
+that must enrol a second factor first gets the socket but no message that needs a permission.
 
 While it is open, the server checks its holder again every 10 seconds, and at once after a change
 of the sign-in settings: the allow list, the session (signed out, ended, idle), the account's
-status and the start or end of "sign in as". A check that fails closes the socket with 1008 and
+status and the start or end of "sign in as". The check reads the session without ending it, so
+the browser's next request still learns why it ended (idle, expired). A check that fails closes the socket with 1008 and
 the reason `session ended`. The same check reloads the account's permissions and extension, so a
 changed role changes what the socket gets from then on. The browser ignores what it sends.
 
