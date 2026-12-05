@@ -73,6 +73,12 @@
 //	                                                 must see it under this path.
 //	NEOPBX_ASTERISK_CONTROL      /run/asterisk/...   Asterisk's control socket (asterisk.ctl). The server restarts
 //	                                                 Asterisk through it when a change needs a restart.
+//	NEOPBX_ASTERISK_SIMULATED    off                 On runs the call engine against an Asterisk simulated in memory
+//	                                                 (asterisk/simulated): every device and trunk is a phone that
+//	                                                 answers after a few seconds, nothing reaches the network. For
+//	                                                 the test stack, screenshots and demos, never for real calls.
+//	                                                 Needs NEOPBX_ASTERISK on; the configuration files go into the
+//	                                                 data folder instead of Asterisk's.
 //	NEOPBX_SIP_PORT              5060                Port of SIP over UDP and TCP. Saved: sip.port.
 //	NEOPBX_SIP_TLS_PORT          5061                Port of SIP over TLS. Saved: sip.tls_port.
 //	NEOPBX_RTP_PORT_START        10000               First UDP port for audio and video. Saved: rtp.port_start.

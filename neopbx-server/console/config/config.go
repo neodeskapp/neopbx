@@ -79,6 +79,7 @@ var Settings = []Setting{
 	{Env: "NEOPBX_ASTERISK_ARI_URL", Default: "http://127.0.0.1:8088", About: "Asterisk's HTTP server for ARI; Asterisk is set to listen there."},
 	{Env: "NEOPBX_ASTERISK_SPOOL_DIR", Default: "/var/spool/asterisk", About: "Asterisk's spool folder (recordings, fax), shared with the server."},
 	{Env: "NEOPBX_ASTERISK_CONTROL", Default: "/run/asterisk/asterisk.ctl", About: "Asterisk's control socket, for reloads and restarts."},
+	{Env: "NEOPBX_ASTERISK_SIMULATED", Default: "off", About: "On runs the call engine against an Asterisk simulated in memory, for the test stack and demos; never for real calls."},
 	{Env: "NEOPBX_SIP_PORT", Default: "5060", About: "Port of SIP over UDP and TCP.", Saved: "sip.port"},
 	{Env: "NEOPBX_SIP_TLS_PORT", Default: "5061", About: "Port of SIP over TLS.", Saved: "sip.tls_port"},
 	{Env: "NEOPBX_RTP_PORT_START", Default: "10000", About: "First UDP port for audio and video.", Saved: "rtp.port_start"},
@@ -162,6 +163,9 @@ type Config struct {
 	// Asterisk is false when NEOPBX_ASTERISK is off: the server then runs
 	// without any link to Asterisk.
 	Asterisk bool
+	// AsteriskSimulated replaces Asterisk with a simulation in memory
+	// (asterisk/simulated) while Asterisk is on.
+	AsteriskSimulated bool
 	// AsteriskConfigDir, AsteriskSpoolDir and AsteriskControl are paths
 	// the server and Asterisk share; both see them under the same names.
 	AsteriskConfigDir string
@@ -465,6 +469,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		RateLimitLogin:   r.number("NEOPBX_RATE_LIMIT_LOGIN", 1, 1_000_000),
 
 		Asterisk:          r.on("NEOPBX_ASTERISK"),
+		AsteriskSimulated: r.on("NEOPBX_ASTERISK_SIMULATED"),
 		AsteriskConfigDir: r.absPath("NEOPBX_ASTERISK_CONFIG_DIR"),
 		AsteriskSpoolDir:  r.absPath("NEOPBX_ASTERISK_SPOOL_DIR"),
 		AsteriskControl:   r.absPath("NEOPBX_ASTERISK_CONTROL"),

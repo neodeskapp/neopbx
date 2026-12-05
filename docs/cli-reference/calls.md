@@ -2,6 +2,48 @@
 
 The call journal, the calls up now, and making and ending calls.
 
+### neopbx calls export
+
+Export the call journal as a CSV file, newest first.
+
+Takes the filters of neopbx calls list and writes at most 100000 calls. Use -o to save the file. The export is written to the audit log.
+
+```sh
+neopbx calls export [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--extension EXTENSION` | calls of this extension |
+| `--direction DIRECTION` | internal, inbound, outbound or emergency |
+| `--outcome OUTCOME` | answered, no_answer, busy |
+| `--trunk TRUNK` | calls on this trunk |
+| `--number NUMBER` | part of a number |
+| `--department DEPARTMENT` | calls of this department |
+| `--ended-by ENDED_BY` | caller, callee or system |
+| `--from FROM` | started at or after, RFC 3339 |
+| `--to TO` | started before, RFC 3339 |
+
+Needs a signed-in account; only reads. Calls `GET /api/calls/export`.
+
+```sh
+neopbx calls export --direction inbound --from 2026-12-01T00:00:00.000Z -o calls.csv
+```
+
+### neopbx calls filters
+
+List the departments, extensions and trunks the call log can filter by.
+
+```sh
+neopbx calls filters [flags]
+```
+
+Needs a signed-in account; only reads. Calls `GET /api/calls/filters`.
+
+```sh
+neopbx calls filters --json
+```
+
 ### neopbx calls hangup
 
 End a live call.
@@ -35,6 +77,8 @@ neopbx calls list [flags]
 | `--outcome OUTCOME` | answered, no_answer, busy |
 | `--trunk TRUNK` | calls on this trunk |
 | `--number NUMBER` | part of a number |
+| `--department DEPARTMENT` | calls of this department |
+| `--ended-by ENDED_BY` | caller, callee or system |
 | `--from FROM` | started at or after, RFC 3339 |
 | `--to TO` | started before, RFC 3339 |
 | `--limit N` | how many rows one page holds (the server has a default and a maximum) |

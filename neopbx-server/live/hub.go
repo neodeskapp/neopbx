@@ -1,0 +1,459 @@
+package live
+
+import (
+	"context"
+	"sort"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+)
+
+// Lookup answers who a device, an extension and a trunk are.
+// calling.Directory is one.
+type Lookup interface {
+	DeviceByResource(ctx context.Context, resource string) (engine.Device, error)
+	User(ctx context.Context, id string) (engine.User, error)
+	Routing(ctx context.Context) (*engine.Routing, error)
+}
+
+// Registration is what Asterisk says about a trunk's registration.
+type Registration struct {
+	// Status is Asterisk's word ("Registered", "Unregistered",
+	// "Rejected"), "" for a trunk that does not register.
+	Status string
+	// Reachable is nil when Asterisk does not check the provider.
+	Reachable *bool
+}
+
+// QueueSize is how many changes wait for the hub's goroutine. A change
+// that finds the queue full is dropped and counted; the push service
+// then tells the browsers to load the state again.
+const QueueSize = 8192
+
+// Hub keeps the live state and publishes its changes. Its inputs never
+// block: the call engine calls Publish from its loop.
+type Hub struct {
+	bus  *events.Bus
+	look Lookup
+	now  func() time.Time
+	in   chan func()
+
+	mu        sync.Mutex
+	calls     map[string]Call
+	devices   map[string]Device // by device id
+	trunks    map[string]Trunk
+	presence  map[string]Presence
+	connected *bool
+
+	dropped atomic.Int64
+}
+
+// Options configure a Hub.
+type Options struct {
+	Bus    *events.Bus
+	Lookup Lookup
+	// Now stands in for the clock in tests; nil is time.Now.
+	Now func() time.Time
+}
+
+// NewHub returns a hub without state. Run starts it.
+func NewHub(o Options) *Hub {
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	return &Hub{
+		bus: o.Bus, look: o.Lookup, now: o.Now, in: make(chan func(), QueueSize),
+		calls: map[string]Call{}, devices: map[string]Device{}, trunks: map[string]Trunk{}, presence: map[string]Presence{},
+	}
+}
+
+var _ engine.Sink = (*Hub)(nil)
+
+// enqueue hands a change to Run without waiting.
+func (h *Hub) enqueue(fn func()) {
+	if h == nil {
+		return
+	}
+	select {
+	case h.in <- fn:
+	default:
+		if h.dropped.Add(1)%1000 == 1 {
+			logging.Logf("live", "WARN: the live state falls behind; %d changes dropped", h.dropped.Load())
+		}
+	}
+}
+
+// Dropped counts the changes the hub could not take. A nil hub dropped
+// none.
+func (h *Hub) Dropped() int64 {
+	if h == nil {
+		return 0
+	}
+	return h.dropped.Load()
+}
+
+// Run works through the changes until ctx ends.
+func (h *Hub) Run(ctx context.Context) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case fn := <-h.in:
+			fn()
+		}
+	}
+}
+
+// Sync returns once every change queued before it has been handled, for
+// tests.
+func (h *Hub) Sync(ctx context.Context) error {
+	done := make(chan struct{})
+	select {
+	case h.in <- func() { close(done) }:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// lookupTimeout bounds the directory questions of one change.
+const lookupTimeout = 5 * time.Second
+
+// Publish takes a live event of the call engine.
+func (h *Hub) Publish(ev engine.LiveEvent) {
+	h.enqueue(func() { h.engineEvent(ev) })
+}
+
+// DeviceRegistered takes a device's registration: resource is its PJSIP
+// endpoint (dev-<id>). Other endpoints are left alone.
+func (h *Hub) DeviceRegistered(resource string, online bool) {
+	h.enqueue(func() { h.device(resource, online) })
+}
+
+// DevicesRegistered takes every device's registration at once, after a
+// connect: online holds the endpoints that are registered, and every
+// device known before and not in it counts as not registered.
+func (h *Hub) DevicesRegistered(online map[string]bool) {
+	copied := make(map[string]bool, len(online))
+	for k, v := range online {
+		copied[k] = v
+	}
+	h.enqueue(func() {
+		h.mu.Lock()
+		known := make([]string, 0, len(h.devices))
+		for id := range h.devices {
+			known = append(known, engine.EndpointPrefix+id)
+		}
+		h.mu.Unlock()
+		for _, r := range known {
+			if !copied[r] {
+				h.device(r, false)
+			}
+		}
+		for r, on := range copied {
+			h.device(r, on)
+		}
+	})
+}
+
+// TrunksRegistered takes the registrations of trunks by endpoint name
+// (trk-<id>), as the link polls them.
+func (h *Hub) TrunksRegistered(regs map[string]Registration) {
+	copied := make(map[string]Registration, len(regs))
+	for k, v := range regs {
+		copied[k] = v
+	}
+	h.enqueue(func() {
+		for r, reg := range copied {
+			h.trunk(r, reg)
+		}
+	})
+}
+
+func (h *Hub) publish(m *Message) {
+	m.At = httpx.TimeOf(h.now())
+	h.bus.Publish(events.Event{Type: BusType, Payload: m})
+}
+
+func (h *Hub) engineEvent(ev engine.LiveEvent) {
+	switch ev.Type {
+	case engine.LiveAsteriskLost, engine.LiveAsteriskRestored:
+		up := ev.Type == engine.LiveAsteriskRestored
+		h.mu.Lock()
+		same := h.connected != nil && *h.connected == up
+		h.connected = &up
+		h.mu.Unlock()
+		if !same {
+			h.publish(&Message{Type: TypeLink, Link: &LinkState{Connected: up}})
+		}
+		return
+	}
+	if ev.Call == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), lookupTimeout)
+	defer cancel()
+	c := CallOf(*ev.Call, func(id string) string { return h.trunkName(ctx, id) })
+	h.fillAnswered(ctx, &c)
+	h.mu.Lock()
+	before, had := h.calls[c.ID]
+	if ev.Type == engine.LiveCallEnded {
+		delete(h.calls, c.ID)
+	} else {
+		h.calls[c.ID] = c
+	}
+	h.mu.Unlock()
+	dept := c.Department()
+	h.publish(&Message{Type: string(ev.Type), Call: &c,
+		Audience: Audience{Permission: "call.view", Department: dept, Extensions: c.Extensions()}})
+	exts := c.Extensions()
+	if had {
+		exts = append(exts, before.Extensions()...)
+	}
+	for _, x := range exts {
+		h.presenceOf(ctx, x)
+	}
+}
+
+// fillAnswered names the extension that answered: the engine knows only
+// its id and the device.
+func (h *Hub) fillAnswered(ctx context.Context, c *Call) {
+	if c.AnsweredBy == nil || c.AnsweredBy.ExtensionID == "" || h.look == nil {
+		return
+	}
+	if c.AnsweredBy.ExtensionID == c.To.ExtensionID {
+		c.AnsweredBy.Extension, c.AnsweredBy.Name = c.To.Extension, c.To.Name
+		return
+	}
+	if u, err := h.look.User(ctx, c.AnsweredBy.ExtensionID); err == nil {
+		c.AnsweredBy.Extension, c.AnsweredBy.Name = u.Extension, u.Name
+	}
+}
+
+func (h *Hub) trunkName(ctx context.Context, id string) string {
+	h.mu.Lock()
+	t, ok := h.trunks[id]
+	h.mu.Unlock()
+	if ok && t.Name != "" {
+		return t.Name
+	}
+	if h.look == nil {
+		return ""
+	}
+	r, err := h.look.Routing(ctx)
+	if err != nil || r == nil {
+		return ""
+	}
+	return r.Trunks[id].Name
+}
+
+func (h *Hub) device(resource string, online bool) {
+	id, ok := strings.CutPrefix(resource, engine.EndpointPrefix)
+	if !ok || h.look == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), lookupTimeout)
+	defer cancel()
+	dev, err := h.look.DeviceByResource(ctx, resource)
+	if err != nil {
+		return
+	}
+	u, err := h.look.User(ctx, dev.UserID)
+	if err != nil {
+		return
+	}
+	d := Device{ID: id, ExtensionID: dev.UserID, DepartmentID: u.DepartmentID, Registered: online}
+	h.mu.Lock()
+	before, had := h.devices[id]
+	h.devices[id] = d
+	h.mu.Unlock()
+	if had && before == d {
+		return
+	}
+	if !had && !online {
+		// Not registered, and nobody was told otherwise: nothing changed.
+		return
+	}
+	h.publish(&Message{Type: TypeDevice, Device: &d,
+		Audience: Audience{Permission: "device.view", Department: parseID(u.DepartmentID), Extensions: []string{dev.UserID}}})
+	h.presenceOf(ctx, dev.UserID)
+}
+
+func (h *Hub) trunk(resource string, reg Registration) {
+	id, ok := strings.CutPrefix(resource, engine.TrunkEndpointPrefix)
+	if !ok {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), lookupTimeout)
+	defer cancel()
+	t := Trunk{ID: id, State: trunkState(reg), Registration: reg.Status, Reachable: reg.Reachable}
+	if h.look != nil {
+		if r, err := h.look.Routing(ctx); err == nil && r != nil {
+			t.Name = r.Trunks[id].Name
+		}
+	}
+	h.mu.Lock()
+	before, had := h.trunks[id]
+	h.trunks[id] = t
+	h.mu.Unlock()
+	if had && sameTrunk(before, t) {
+		return
+	}
+	h.publish(&Message{Type: TypeTrunk, Trunk: &t, Audience: Audience{Permission: "trunk.view", Anywhere: true}})
+}
+
+func trunkState(reg Registration) string {
+	switch reg.Status {
+	case "Registered":
+		return TrunkUp
+	case "Rejected", "Unregistered":
+		return TrunkDown
+	}
+	if reg.Reachable != nil {
+		if *reg.Reachable {
+			return TrunkUp
+		}
+		return TrunkDown
+	}
+	return TrunkUnknown
+}
+
+func sameTrunk(a, b Trunk) bool {
+	if a.Name != b.Name || a.State != b.State || a.Registration != b.Registration {
+		return false
+	}
+	if (a.Reachable == nil) != (b.Reachable == nil) {
+		return false
+	}
+	return a.Reachable == nil || *a.Reachable == *b.Reachable
+}
+
+// presenceOf works an extension's presence out again and publishes it
+// when it changed.
+func (h *Hub) presenceOf(ctx context.Context, ext string) {
+	if ext == "" {
+		return
+	}
+	p := Presence{ID: ext}
+	if h.look != nil {
+		if u, err := h.look.User(ctx, ext); err == nil {
+			p.Extension, p.DepartmentID = u.Extension, u.DepartmentID
+		}
+	}
+	h.mu.Lock()
+	for _, d := range h.devices {
+		if d.ExtensionID == ext && d.Registered {
+			p.RegisteredDevices++
+		}
+	}
+	ringing, talking, held := false, false, false
+	for _, c := range h.calls {
+		answered := c.AnsweredBy != nil && c.AnsweredBy.ExtensionID == ext
+		switch {
+		case c.From.ExtensionID == ext || answered:
+			// Calling out counts as busy from the first moment.
+			p.Calls++
+			if c.OnHold {
+				held = true
+			} else {
+				talking = true
+			}
+		case c.To.ExtensionID == ext && c.State != string(engine.CallTalking):
+			p.Calls++
+			ringing = true
+		}
+	}
+	switch {
+	case talking:
+		p.State = PresenceOnCall
+	case held:
+		p.State = PresenceOnHold
+	case ringing:
+		p.State = PresenceRinging
+	case p.RegisteredDevices > 0 || p.Calls > 0:
+		p.State = PresenceIdle
+	default:
+		p.State = PresenceOffline
+	}
+	before, had := h.presence[ext]
+	h.presence[ext] = p
+	h.mu.Unlock()
+	if (had && before == p) || (!had && p.State == PresenceOffline) {
+		return
+	}
+	h.publish(&Message{Type: TypePresence, Extension: &p,
+		Audience: Audience{Permission: "presence.view", Department: parseID(p.DepartmentID), Extensions: []string{ext}}})
+}
+
+// State is the live state at one moment.
+type State struct {
+	Calls     []Call
+	Devices   []Device
+	Trunks    []Trunk
+	Presence  []Presence
+	Connected *bool
+}
+
+// Snapshot returns the current state, sorted by id. A nil hub has none.
+func (h *Hub) Snapshot() State {
+	var s State
+	if h == nil {
+		return s
+	}
+	h.mu.Lock()
+	for _, c := range h.calls {
+		s.Calls = append(s.Calls, c)
+	}
+	for _, d := range h.devices {
+		s.Devices = append(s.Devices, d)
+	}
+	for _, t := range h.trunks {
+		s.Trunks = append(s.Trunks, t)
+	}
+	for _, p := range h.presence {
+		s.Presence = append(s.Presence, p)
+	}
+	if h.connected != nil {
+		up := *h.connected
+		s.Connected = &up
+	}
+	h.mu.Unlock()
+	sort.Slice(s.Calls, func(i, j int) bool { return s.Calls[i].ID < s.Calls[j].ID })
+	sort.Slice(s.Devices, func(i, j int) bool { return s.Devices[i].ID < s.Devices[j].ID })
+	sort.Slice(s.Trunks, func(i, j int) bool { return s.Trunks[i].ID < s.Trunks[j].ID })
+	sort.Slice(s.Presence, func(i, j int) bool { return s.Presence[i].ID < s.Presence[j].ID })
+	return s
+}
+
+// Registered reports whether a device (by id) is registered now.
+func (h *Hub) Registered(deviceID string) bool {
+	if h == nil {
+		return false
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.devices[deviceID].Registered
+}
+
+// TrunkOf returns a trunk's state, and false when Asterisk said nothing
+// about it yet.
+func (h *Hub) TrunkOf(id string) (Trunk, bool) {
+	if h == nil {
+		return Trunk{}, false
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	t, ok := h.trunks[id]
+	return t, ok
+}

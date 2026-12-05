@@ -1,0 +1,244 @@
+// Package live is the live state of the phone system: the calls that are
+// up, which devices are registered, whether the trunks are up, and the
+// presence of each extension as far as the engine knows it. The Hub
+// takes the call engine's live events and the link's registration and
+// trunk changes, keeps the current state and publishes every change on
+// the event bus as a Message. The console's push service
+// (console/livepush) sends the messages to the browsers that may see
+// them; docs/live-events.md is the contract.
+package live
+
+import (
+	"strconv"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+)
+
+// BusType is the bus type of every live message; its Payload is a
+// *Message.
+const BusType events.Type = "live"
+
+// The types of a Message.
+const (
+	TypeCallStarted     = "call.started"
+	TypeCallRinging     = "call.ringing"
+	TypeCallAnswered    = "call.answered"
+	TypeCallHeld        = "call.held"
+	TypeCallResumed     = "call.resumed"
+	TypeCallTransferred = "call.transferred"
+	TypeCallEnded       = "call.ended"
+	TypeDevice          = "device.registration"
+	TypeTrunk           = "trunk.state"
+	TypePresence        = "extension.presence"
+	TypeLink            = "pbx.link"
+)
+
+// Message is one change of the live state, as the browsers get it. Only
+// the member its type names is set.
+type Message struct {
+	Type      string     `json:"type"`
+	At        httpx.Time `json:"at"`
+	Call      *Call      `json:"call,omitempty"`
+	Device    *Device    `json:"device,omitempty"`
+	Trunk     *Trunk     `json:"trunk,omitempty"`
+	Extension *Presence  `json:"extension,omitempty"`
+	Link      *LinkState `json:"link,omitempty"`
+	Audience  Audience   `json:"-"`
+}
+
+// Key names what the message is about. A later message with the same key
+// replaces an earlier one that has not gone out yet.
+func (m *Message) Key() string {
+	switch {
+	case m.Call != nil:
+		return "call:" + m.Call.ID
+	case m.Device != nil:
+		return "device:" + m.Device.ID
+	case m.Trunk != nil:
+		return "trunk:" + m.Trunk.ID
+	case m.Extension != nil:
+		return "extension:" + m.Extension.ID
+	}
+	return m.Type
+}
+
+// Audience says who may get a message. A person gets it when they hold
+// Permission in Department (in any department when Anywhere is set), or
+// their own extension is one of Extensions. An empty Permission is for
+// everyone signed in.
+type Audience struct {
+	Permission string
+	// Department 0 is reached only by a permission of a system role.
+	Department int64
+	Anywhere   bool
+	Extensions []string
+}
+
+// Party is one side of a live call.
+type Party struct {
+	ExtensionID string `json:"extension_id"`
+	Extension   string `json:"extension"`
+	Name        string `json:"name"`
+	DeviceID    string `json:"device_id"`
+	Number      string `json:"number"`
+	TrunkID     string `json:"trunk_id"`
+}
+
+// Call is a live call. GET /api/calls/live answers the same shape.
+type Call struct {
+	ID           string      `json:"id"`
+	State        string      `json:"state"`
+	Direction    string      `json:"direction"`
+	DepartmentID string      `json:"department_id"`
+	TrunkID      string      `json:"trunk_id"`
+	TrunkName    string      `json:"trunk_name"`
+	Emergency    bool        `json:"emergency"`
+	OnHold       bool        `json:"on_hold"`
+	From         Party       `json:"from"`
+	To           Party       `json:"to"`
+	AnsweredBy   *Party      `json:"answered_by"`
+	Ringing      []string    `json:"ringing_device_ids"`
+	StartedAt    httpx.Time  `json:"started_at"`
+	AnsweredAt   *httpx.Time `json:"answered_at"`
+	EndedAt      *httpx.Time `json:"ended_at"`
+	Outcome      string      `json:"outcome"`
+	EndedBy      string      `json:"ended_by"`
+}
+
+// Extensions are the extensions taking part in the call.
+func (c *Call) Extensions() []string {
+	var out []string
+	add := func(id string) {
+		for _, have := range out {
+			if have == id {
+				return
+			}
+		}
+		if id != "" {
+			out = append(out, id)
+		}
+	}
+	add(c.From.ExtensionID)
+	add(c.To.ExtensionID)
+	if c.AnsweredBy != nil {
+		add(c.AnsweredBy.ExtensionID)
+	}
+	return out
+}
+
+// Department is the call's department as a number, 0 for none.
+func (c *Call) Department() int64 { return parseID(c.DepartmentID) }
+
+// Device is a device's registration.
+type Device struct {
+	ID           string `json:"id"`
+	ExtensionID  string `json:"extension_id"`
+	DepartmentID string `json:"department_id"`
+	Registered   bool   `json:"registered"`
+}
+
+// The states of a trunk.
+const (
+	TrunkUp      = "up"
+	TrunkDown    = "down"
+	TrunkUnknown = "unknown"
+)
+
+// Trunk is a trunk's state: up when its registration holds (or, for a
+// trunk that does not register, when Asterisk reaches the provider), down
+// when the registration failed or the provider is not reached, unknown
+// before Asterisk said anything.
+type Trunk struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	State string `json:"state"`
+	// Registration is Asterisk's word for the registration
+	// ("Registered", "Unregistered", "Rejected"), "" for a trunk that does
+	// not register.
+	Registration string `json:"registration"`
+	// Reachable is whether Asterisk reaches the provider, nil when it does
+	// not check.
+	Reachable *bool `json:"reachable"`
+}
+
+// The presence states of an extension.
+const (
+	PresenceOffline = "offline"
+	PresenceIdle    = "idle"
+	PresenceRinging = "ringing"
+	PresenceOnCall  = "on_call"
+	PresenceOnHold  = "on_hold"
+)
+
+// Presence is what the engine knows of an extension: offline when none of
+// its devices is registered and it has no call, ringing while a call for
+// it rings, on a call (on hold) while it talks, else idle. Statuses such as
+// "away" come with the statuses part.
+type Presence struct {
+	ID                string `json:"id"`
+	Extension         string `json:"extension"`
+	DepartmentID      string `json:"department_id"`
+	State             string `json:"state"`
+	RegisteredDevices int    `json:"registered_devices"`
+	Calls             int    `json:"calls"`
+}
+
+// LinkState is the link to Asterisk.
+type LinkState struct {
+	Connected bool `json:"connected"`
+}
+
+// CallOf is a live call from the engine's snapshot. trunkName names a
+// trunk; it may be nil.
+func CallOf(s engine.CallSnapshot, trunkName func(id string) string) Call {
+	c := Call{
+		ID: s.ID, State: string(s.State), Direction: string(s.Direction), DepartmentID: s.DepartmentID,
+		TrunkID: s.TrunkID, Emergency: s.Emergency, OnHold: s.OnHold, From: partyOf(s.From), To: partyOf(s.To),
+		Ringing: s.Ringing, StartedAt: httpx.TimeOf(s.StartedAt), AnsweredAt: timeOrNil(s), EndedAt: endOrNil(s),
+		Outcome: string(s.Outcome), EndedBy: string(s.EndedBy),
+	}
+	if s.State != engine.CallEnded {
+		c.Outcome, c.EndedBy = "", ""
+	}
+	if c.Ringing == nil {
+		c.Ringing = []string{}
+	}
+	if s.AnsweredBy != nil {
+		p := partyOf(*s.AnsweredBy)
+		c.AnsweredBy = &p
+	}
+	if c.TrunkID != "" && trunkName != nil {
+		c.TrunkName = trunkName(c.TrunkID)
+	}
+	return c
+}
+
+func partyOf(p engine.Party) Party {
+	return Party{ExtensionID: p.UserID, Extension: p.Extension, Name: p.Name, DeviceID: p.DeviceID, Number: p.Number, TrunkID: p.TrunkID}
+}
+
+func timeOrNil(s engine.CallSnapshot) *httpx.Time {
+	if s.AnsweredAt.IsZero() {
+		return nil
+	}
+	t := httpx.TimeOf(s.AnsweredAt)
+	return &t
+}
+
+func endOrNil(s engine.CallSnapshot) *httpx.Time {
+	if s.EndedAt.IsZero() {
+		return nil
+	}
+	t := httpx.TimeOf(s.EndedAt)
+	return &t
+}
+
+func parseID(s string) int64 {
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil || n < 0 {
+		return 0
+	}
+	return n
+}

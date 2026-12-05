@@ -38,6 +38,10 @@ type CallSnapshot struct {
 	AnsweredAt time.Time
 	EndedAt    time.Time
 	Outcome    Outcome
+	// EndedBy says who ended the call, once it ended.
+	EndedBy EndedBy
+	// OnHold is set while a phone of the answered call holds it.
+	OnHold bool
 }
 
 // LiveEventType names a live event.
@@ -48,7 +52,14 @@ const (
 	LiveCallStarted  LiveEventType = "call.started"
 	LiveCallRinging  LiveEventType = "call.ringing"
 	LiveCallAnswered LiveEventType = "call.answered"
-	LiveCallEnded    LiveEventType = "call.ended"
+	// LiveCallHeld and LiveCallResumed: a phone of the answered call put
+	// it on hold or took it off hold.
+	LiveCallHeld    LiveEventType = "call.held"
+	LiveCallResumed LiveEventType = "call.resumed"
+	// LiveCallTransferred: a phone transferred the call. The engine does
+	// not carry transfers out yet, so call.ended follows at once.
+	LiveCallTransferred LiveEventType = "call.transferred"
+	LiveCallEnded       LiveEventType = "call.ended"
 	// LiveAsteriskLost and LiveAsteriskRestored carry no call.
 	LiveAsteriskLost     LiveEventType = "asterisk.lost"
 	LiveAsteriskRestored LiveEventType = "asterisk.restored"

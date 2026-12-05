@@ -23,7 +23,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [notifications](notifications.md) | The notifications of the account the token acts as. | 3 |
 | [oidc](oidc.md) | Sign-in through OpenID Connect identity providers: the providers and their settings. | 7 |
 | [panel-access](panel-access.md) | Which console sections a role or an account may read or change. | 4 |
-| [pbx](pbx.md) | Asterisk under the server: the link's state, writing its configuration and restarting it. | 3 |
+| [pbx](pbx.md) | Asterisk under the server: the link's state, writing its configuration and restarting it. | 4 |
 | [roles](roles.md) | Built-in and custom roles with their permissions. | 7 |
 | [server](server.md) | The server itself: whether it runs, its version, its API description, its languages and its metrics. | 4 |
 | [sessions](sessions.md) | Console sign-ins: the browsers an account is signed in on. | 3 |
@@ -36,7 +36,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [dids](dids.md) | DIDs: the providers' numbers that reach the server, and where their calls go. | 5 |
 | [call-rules](call-rules.md) | Inbound and outbound rules, blocked numbers and refused ranges, with the dry run of a number. | 17 |
 | [emergency](emergency.md) | The emergency route and the calling settings: country, area code, journal retention. | 6 |
-| [calls](calls.md) | The call journal, the calls up now, and making and ending calls. | 5 |
+| [calls](calls.md) | The call journal, the calls up now, and making and ending calls. | 7 |
 
 ## Commands of the command line itself
 

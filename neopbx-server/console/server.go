@@ -26,6 +26,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 )
@@ -42,6 +43,9 @@ type Options struct {
 	Jobs    *jobs.Registry
 	// PBX is the link to Asterisk, nil when NEOPBX_ASTERISK is off.
 	PBX *pbx.Service
+	// Live is the live state the push service sends (package live); nil
+	// sends nothing.
+	Live *live.Hub
 	// Calling is the store of core calling; nil makes one on Store.
 	Calling *calling.Store
 	// Certs holds the server's certificate. Nil makes a manager without
@@ -208,6 +212,7 @@ func New(o Options) (*Server, error) {
 		Metrics:      o.Metrics,
 		Mail:         mailer,
 		PBX:          o.PBX,
+		Live:         o.Live,
 		Calling:      o.Calling,
 		Certs:        o.Certs,
 		Version:      o.Version,
@@ -217,6 +222,9 @@ func New(o Options) (*Server, error) {
 		Restart:      o.Restart,
 	}
 	registerRoutes(d, auth)
+	if auth != nil {
+		startLivePush(d, auth)
+	}
 	s := &Server{deps: d, auth: auth, sockets: sockets}
 	s.pipeline = s.buildPipeline(o, protector)
 	s.handler = s.measured(o.Metrics)

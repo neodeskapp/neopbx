@@ -58,6 +58,8 @@ type Leg struct {
 	// Cause is the hangup cause once the leg is gone.
 	Cause  asterisk.Cause
 	Result LegResult
+	// Held is set while the phone behind the leg holds the call.
+	Held bool
 
 	StartedAt  time.Time
 	RingingAt  time.Time
@@ -833,6 +835,7 @@ func (c *Call) snapshot() CallSnapshot {
 		ID: c.ID, State: c.state, From: c.rec.From, To: c.rec.To, Direction: c.rec.Direction,
 		DepartmentID: c.rec.DepartmentID, TrunkID: c.rec.TrunkID, Emergency: c.rec.Emergency,
 		StartedAt: c.rec.StartedAt, AnsweredAt: c.rec.AnsweredAt, EndedAt: c.rec.EndedAt, Outcome: c.rec.Outcome,
+		OnHold: c.state == CallTalking && c.onHold(), EndedBy: c.rec.EndedBy,
 	}
 	if c.rec.AnsweredBy != nil {
 		p := *c.rec.AnsweredBy

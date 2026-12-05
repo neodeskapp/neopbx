@@ -1,8 +1,8 @@
 // Package shell holds what the console's shell asks before and around
 // every page (web-ui/API-NEEDS.md): the boot script, the bootstrap with
 // the server-built navigation, the strings, the language and
-// accessibility settings, notifications, search, avatars and the live
-// events socket.
+// accessibility settings, notifications, search and avatars. The live
+// events socket is console/livepush's.
 package shell
 
 import (
@@ -22,8 +22,6 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/serversettings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
-	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
-	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
 )
 
@@ -60,9 +58,6 @@ func Register(d *kit.Deps, a *authn.Service, brand *branding.Service) {
 	d.Router.Get("/api/search", h.search, d.RequireAuth)
 	d.Router.Get("/api/users/avatars", h.avatars, d.RequireAuth)
 	d.Router.Get("/api/users/{id}/avatar", h.avatar, d.RequireAuth)
-	if d.Sockets != nil {
-		d.Sockets.Handle("/ws/console-events", consoleEvents)
-	}
 }
 
 // themeMode is the theme a request shows: the signed-in account's own,
@@ -503,25 +498,4 @@ func (h *handlers) avatars(w http.ResponseWriter, r *http.Request) {
 
 func (h *handlers) avatar(w http.ResponseWriter, r *http.Request) {
 	routeutil.Fail(w, r, http.StatusNotFound, "api_errors.avatar_not_found", "avatar_not_found")
-}
-
-// consoleEvents is the console's live events socket: one per tab for a
-// signed-in person. No feature sends events yet; the socket stays open and
-// is pinged.
-func consoleEvents(u *ws.Upgrade) {
-	if !u.CheckOrigin() {
-		return
-	}
-	if u.Subject() == "" {
-		u.Refuse(http.StatusUnauthorized)
-		return
-	}
-	conn, ok := u.Accept(ws.AcceptOptions{Kind: "console-events"})
-	if !ok {
-		return
-	}
-	defer conn.Wait()
-	if err := conn.Discard(); err != nil {
-		logging.Logf("ws", "console events: %v", err)
-	}
 }

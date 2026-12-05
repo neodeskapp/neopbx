@@ -463,6 +463,7 @@ func (e *Engine) dispatch(leg *Leg, ev asterisk.Event) {
 		e.maybeRemove(c)
 		return
 	}
+	c.holdEvent(leg, ev)
 	if c.app != nil {
 		c.app.Event(c, leg, ev)
 	}
