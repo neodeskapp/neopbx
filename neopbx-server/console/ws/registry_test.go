@@ -1,0 +1,199 @@
+package ws
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/coder/websocket"
+)
+
+func server(t *testing.T, reg *Registry) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if reg.Serves(r) {
+			reg.ServeHTTP(w, r)
+			return
+		}
+		http.Error(w, "pipeline", http.StatusTeapot)
+	}))
+	t.Cleanup(func() {
+		reg.Close(5 * time.Second)
+		srv.Close()
+	})
+	return srv
+}
+
+func echo(u *Upgrade) {
+	if !u.CheckOrigin() {
+		return
+	}
+	if u.Subject() == "" {
+		u.Refuse(http.StatusUnauthorized)
+		return
+	}
+	conn, ok := u.Accept(AcceptOptions{Kind: "echo"})
+	if !ok {
+		return
+	}
+	defer conn.Wait()
+	for {
+		binary, data, err := conn.Read()
+		if err != nil {
+			return
+		}
+		conn.Send(binary, data)
+	}
+}
+
+func dial(t *testing.T, srv *httptest.Server, path string, header http.Header) (*websocket.Conn, *http.Response, error) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	return websocket.Dial(ctx, "ws"+strings.TrimPrefix(srv.URL, "http")+path, &websocket.DialOptions{HTTPHeader: header})
+}
+
+func TestARegisteredSocketEchoesForASignedInPerson(t *testing.T) {
+	reg := New(Options{Subject: func(r *http.Request) string { return r.Header.Get("X-Who") }})
+	reg.Handle("/ws/echo/{id}", echo)
+	srv := server(t, reg)
+
+	c, _, err := dial(t, srv, "/ws/echo/1", http.Header{"X-Who": {"ada"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.CloseNow()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := c.Write(ctx, websocket.MessageText, []byte("hello")); err != nil {
+		t.Fatal(err)
+	}
+	_, got, err := c.Read(ctx)
+	if err != nil || string(got) != "hello" {
+		t.Fatalf("read %q, %v", got, err)
+	}
+	if reg.Count() != 1 {
+		t.Errorf("Count = %d", reg.Count())
+	}
+}
+
+func TestRefusals(t *testing.T) {
+	reg := New(Options{
+		Subject: func(r *http.Request) string { return r.Header.Get("X-Who") },
+		Origins: OriginPolicy{Allowed: []string{"https://wallboard.example.com"}},
+	})
+	reg.Handle("/ws/echo/{id}", echo)
+	srv := server(t, reg)
+
+	if _, res, err := dial(t, srv, "/ws/echo/1", nil); err == nil || res == nil || res.StatusCode != http.StatusUnauthorized {
+		t.Errorf("nobody signed in: %v, %v", res, err)
+	}
+	bad := http.Header{"X-Who": {"ada"}, "Origin": {"https://evil.example.com"}}
+	if _, res, err := dial(t, srv, "/ws/echo/1", bad); err == nil || res == nil || res.StatusCode != http.StatusForbidden {
+		t.Errorf("another site's page: %v, %v", res, err)
+	}
+	good := http.Header{"X-Who": {"ada"}, "Origin": {"https://wallboard.example.com"}}
+	if c, _, err := dial(t, srv, "/ws/echo/1", good); err != nil {
+		t.Errorf("an allowed origin: %v", err)
+	} else {
+		c.CloseNow()
+	}
+	// A path nobody registered goes on to the pipeline
+	if _, res, err := dial(t, srv, "/ws/other", nil); err == nil || res == nil || res.StatusCode != http.StatusTeapot {
+		t.Errorf("unregistered path: %v, %v", res, err)
+	}
+}
+
+func TestOriginPolicy(t *testing.T) {
+	p := OriginPolicy{Allowed: []string{"https://a.example.com/"}}
+	for origin, want := range map[string]bool{
+		"":                         true,
+		"https://pbx.example.com":  true,
+		"http://PBX.example.com":   true,
+		"https://a.example.com":    true,
+		"https://evil.example.com": false,
+		"null":                     false,
+	} {
+		r := httptest.NewRequest("GET", "http://pbx.example.com/ws/live", nil)
+		if origin != "" {
+			r.Header.Set("Origin", origin)
+		}
+		if got, _ := p.Allow(r); got != want {
+			t.Errorf("origin %q: %v, want %v", origin, got, want)
+		}
+	}
+}
+
+func TestAPersonsOldestSocketOfAKindIsClosedOverTheLimit(t *testing.T) {
+	reg := New(Options{Subject: func(r *http.Request) string { return "ada" }})
+	reg.Handle("/ws/echo", echo)
+	srv := server(t, reg)
+	var conns []*websocket.Conn
+	for i := 0; i <= MaxPerSubject; i++ {
+		c, _, err := dial(t, srv, "/ws/echo", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer c.CloseNow()
+		conns = append(conns, c)
+		// The handler has to have taken the socket before the next one
+		deadline := time.Now().Add(5 * time.Second)
+		for reg.Count() < min(i+1, MaxPerSubject) && time.Now().Before(deadline) {
+			time.Sleep(5 * time.Millisecond)
+		}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_, _, err := conns[0].Read(ctx)
+	if websocket.CloseStatus(err) != CloseReplaced {
+		t.Errorf("the oldest socket ended with %v, want close %d", err, CloseReplaced)
+	}
+}
+
+func TestAPeerThatStopsAnsweringPingsIsDropped(t *testing.T) {
+	ended := make(chan struct{})
+	reg := New(Options{Subject: func(*http.Request) string { return "ada" }, Heartbeat: 50 * time.Millisecond})
+	reg.Handle("/ws/quiet", func(u *Upgrade) {
+		conn, ok := u.Accept(AcceptOptions{Kind: "quiet"})
+		if !ok {
+			return
+		}
+		_ = conn.Discard()
+		conn.Wait()
+		close(ended)
+	})
+	srv := server(t, reg)
+	// The client never reads, so it never answers a ping
+	c, _, err := dial(t, srv, "/ws/quiet", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.CloseNow()
+	select {
+	case <-ended:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the socket of a silent peer stayed open")
+	}
+}
+
+func TestCloseEndsTheSockets(t *testing.T) {
+	reg := New(Options{Subject: func(*http.Request) string { return "ada" }})
+	reg.Handle("/ws/echo", echo)
+	srv := httptest.NewServer(reg)
+	defer srv.Close()
+	c, _, err := dial(t, srv, "/ws/echo", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.CloseNow()
+	time.Sleep(50 * time.Millisecond)
+	if !reg.Close(5 * time.Second) {
+		t.Fatal("Close did not end the handler")
+	}
+	if _, res, err := dial(t, srv, "/ws/echo", nil); err == nil || res == nil || res.StatusCode != http.StatusServiceUnavailable {
+		t.Errorf("after Close: %v, %v", res, err)
+	}
+}
