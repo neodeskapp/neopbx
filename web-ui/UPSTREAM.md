@@ -30,3 +30,21 @@ Changed:
   (replaces NeoDesk's i18n checks in Go and its `i18n-keys` test),
   `tests/unit/lint-no-literal-ui-text.test.ts`.
 - The unit tests of everything kept were adapted to the NeoPBX shapes and sample data.
+
+## The people pages
+
+Users, one account, Departments, Roles, API tokens, Audit log, Your account and Settings ›
+Sign-in were written for NeoPBX after NeoDesk's pages at the same commit: `routes/(console)/users`
+(list, account page, `UserSheet`, `SignInAsDialog`), `routes/(console)/permissions` (roles and
+panel access), `lib/account` (`PasswordAndTwoFactor`, `Sessions`, `ApiTokens`) and the audit log.
+They keep NeoDesk's look and behaviour: the same table, row menus, sheets for editing, centred
+dialogs for questions, a save bar per form and the danger zone at the end. No file was copied
+as it is; the NeoPBX model (departments with a role per membership, system roles, ranks, panel
+access per section, `npt_` tokens, step-up) differs too much.
+
+Left out against NeoDesk: organizations and device groups, invitations by mail and pending
+invites, CSV import and export, bulk actions, temporary passwords and "change at next sign-in",
+passkeys and security keys, personal data export and erase, email confirmation, the role
+filter of the users list, user groups, client features in panel access, and the security
+events list on Your account. They come back as the NeoPBX parts they belong to exist (mail,
+passkeys, LDAP and OIDC).
