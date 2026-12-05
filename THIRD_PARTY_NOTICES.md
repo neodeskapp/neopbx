@@ -23,6 +23,7 @@ with its licence, and [NOTICE.md](NOTICE.md#asterisk) says where their source bu
 | github.com/dustin/go-humanize, github.com/mattn/go-isatty, github.com/ncruces/go-strftime | MIT | Parts of modernc.org/sqlite |
 | github.com/google/uuid, github.com/remyoudompheng/bigfft | BSD-3-Clause | Parts of modernc.org/sqlite |
 | golang.org/x/sync, golang.org/x/sys, golang.org/x/term, golang.org/x/text | BSD-3-Clause | Go's extended packages; x/term reads a token from the terminal without showing it |
+| rsc.io/qr | BSD-3-Clause | The QR code of a desk phone's provisioning URL |
 
 ## Go modules of the phone farm
 
@@ -39,6 +40,7 @@ The phone farm (`neopbx-server/phonefarm`) is a test harness and is not part of 
 | Data | Licence | Where |
 |---|---|---|
 | Unicode CLDR 48.2 (number, date and plural data) | Unicode License v3 | `neopbx-server/humanize/cldr.json`, `locales.json` |
+| Snom's certificate authority (the SHA-256 root and intermediate), public certificates downloaded from Snom | Published by Snom for servers to check its phones | `neopbx-server/provisioning/vendors/snom/ca/` with `SOURCE.md` |
 
 ## Web console code
 
