@@ -397,6 +397,21 @@ func TestAppearanceThemes(t *testing.T) {
 		if a := owner.do("PATCH", "/api/settings/appearance/themes/"+id, map[string]any{"light": pale}); a.status != 422 {
 			t.Errorf("a pale change: %d %s", a.status, a.raw)
 		}
+		// The theme in use is checked with the console's accent laid over:
+		// a surface its own light accent reads on, the accent in use does not
+		owner.do("PATCH", "/api/settings/appearance", map[string]any{"accent_dark": "#58a6ff"}).want(t, 200, "accent")
+		lifted := map[string]any{}
+		for k, v := range dark2 {
+			lifted[k] = v
+		}
+		lifted["bgElevated"], lifted["accentBlue"], lifted["borderPrimary"] = "#3a4040", "#9ecbff", "#8a9494"
+		if a := owner.do("POST", "/api/settings/appearance/themes", map[string]any{"name": "Lifted", "light": light, "dark": lifted}); a.status != 201 {
+			t.Fatalf("the lifted palette alone: %d %s", a.status, a.raw)
+		}
+		if a := owner.do("PATCH", "/api/settings/appearance/themes/"+id, map[string]any{"dark": lifted}); a.status != 422 || a.code() != "contrast_too_low" {
+			t.Errorf("a change that breaks the accent in use: %d %s", a.status, a.raw)
+		}
+		owner.do("PATCH", "/api/settings/appearance", map[string]any{"accent_dark": ""}).want(t, 200, "no accent")
 		if a := owner.do("DELETE", "/api/settings/appearance/themes/"+id, nil); a.status != 409 || a.code() != "theme_in_use" {
 			t.Errorf("delete in use: %d %s", a.status, a.raw)
 		}
