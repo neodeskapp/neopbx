@@ -6,8 +6,10 @@
   - Language and formats (#preferences): console language, Formats, Clock,
     Time zone
   - Password (#password)
-  - Second factor (#second-factor): set up with a QR code, recovery codes,
-    replace and remove (step-up first)
+  - Second factor (#second-factor): the authenticator app, set up with a
+    QR code, recovery codes, replace and remove (step-up first)
+  - Passkeys (#passkeys): add, rename and remove passkeys and security
+    keys (step-up first)
   - Sessions (#sessions): this browser and the others, end one, sign out
     everywhere
 
@@ -22,6 +24,7 @@
 	import Password from '#lib/account/Password.svelte';
 	import Preferences from '#lib/account/Preferences.svelte';
 	import Profile from '#lib/account/Profile.svelte';
+	import Passkeys from '#lib/account/Passkeys.svelte';
 	import SecondFactor from '#lib/account/SecondFactor.svelte';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
@@ -53,6 +56,7 @@
 		{ id: 'preferences', label: t('account.preferences') },
 		{ id: 'password', label: t('account.password') },
 		{ id: 'second-factor', label: t('account.factor') },
+		{ id: 'passkeys', label: t('account.passkeys') },
 		{ id: 'sessions', label: t('sessions.title') }
 	]);
 </script>
@@ -77,6 +81,7 @@
 			<Preferences {me} onchange={(m) => (me = m)} />
 			<Password {me} />
 			<SecondFactor {me} reload={load} />
+			<Passkeys {me} reload={load} />
 			<section class="section account-part" id="sessions" aria-labelledby="sessions-title">
 				<h2 id="sessions-title">{t('sessions.title')}</h2>
 				<p class="note">{t('sessions.own_note')}</p>

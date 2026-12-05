@@ -1,0 +1,85 @@
+// Package identity signs people in through an OpenID Connect provider or
+// an LDAP directory, and keeps the settings of both: the providers in
+// oidc_providers, the directory in server_config (DirectoryKey).
+//
+// Accounts: a person a provider or the directory signed in gets the
+// account of that source (identity_source oidc or ldap, external_id the
+// provider's sub or the entry's DN). Account says when one is linked or
+// made. A group map, when it has rules, decides the person's roles at
+// each sign-in; without rules a new account gets the default department
+// and role and an existing one keeps what an admin gave it.
+//
+// Secrets (a provider's client secret, the directory's bind password) are
+// sealed with the server's secret and never leave the server.
+//
+// Every request to a provider or the directory goes through
+// console/ssrfguard: public addresses, and private ones only inside the
+// networks an admin allowed for that target.
+package identity
+
+import (
+	"context"
+	"strconv"
+	"sync"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/auth/oidc"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+)
+
+// Service holds the clients of the providers and plugs the directory into
+// the sign-in.
+type Service struct {
+	db     *store.DB
+	sealer *auth.Sealer
+	now    func() time.Time
+
+	mu      sync.Mutex
+	clients map[int64]cachedClient
+}
+
+type cachedClient struct {
+	updated string
+	client  *oidc.Client
+	at      time.Time
+}
+
+// clientLife is how long a provider's discovery is kept.
+const clientLife = time.Hour
+
+// New builds the service and plugs the directory into a's password
+// sign-in.
+func New(a *authn.Service) *Service {
+	s := &Service{db: a.Store(), sealer: a.Sealer(), now: a.Now, clients: map[int64]cachedClient{}}
+	a.SetDirectory(directory{s: s})
+	return s
+}
+
+// Sealer seals the secrets of the settings.
+func (s *Service) Sealer() *auth.Sealer { return s.sealer }
+
+// Now is the service's clock.
+func (s *Service) Now() time.Time { return s.now() }
+
+// Housekeeping deletes sign-ins that did not come back.
+func (s *Service) Housekeeping(h *housekeeping.Service) {
+	h.Add(housekeeping.Rule{Name: "provider sign-ins", Table: "oidc_sign_ins", Column: "expires_at",
+		Keep: func(context.Context) time.Duration { return time.Millisecond }})
+}
+
+// Forget drops a provider's client, after its settings changed.
+func (s *Service) Forget(id int64) {
+	s.mu.Lock()
+	delete(s.clients, id)
+	s.mu.Unlock()
+}
+
+func (s *Service) log(format string, args ...any) {
+	logging.Logf("identity", format, args...)
+}
+
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }

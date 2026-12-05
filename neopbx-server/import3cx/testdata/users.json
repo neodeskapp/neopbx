@@ -1,0 +1,38 @@
+{
+  "@odata.context": "https://pbx.fernhill.example/xapi/v1/$metadata#Users",
+  "@odata.count": 3,
+  "@odata.nextLink": "https://pbx.fernhill.example/xapi/v1/Users?$skip=2",
+  "value": [
+    {
+      "Id": 12,
+      "Number": "0201",
+      "FirstName": "Fernhill",
+      "LastName": "Switchboard",
+      "EmailAddress": "switchboard@fernhill.example",
+      "Mobile": "+49 30 23125001",
+      "OutboundCallerID": "+49 30 23125002",
+      "AuthPassword": "synthetic-user-marker",
+      "PrimaryGroupId": 4,
+      "Groups": [{"GroupId": 4, "Name": "Fernhill IT", "Rights": {"RoleName": "receptionists", "CanSeeGroupCalls": false}}],
+      "CurrentProfileName": "Available",
+      "ForwardingProfiles": [
+        {
+          "Name": "Available",
+          "NoAnswerTimeout": 20,
+          "AvailableRoute": {
+            "BusyInternal": {"To": "VoiceMail", "Number": "0201"},
+            "NoAnswerExternal": {"To": "Extension", "Number": "0202", "Future/Rule~Flag": "synthetic-raw-marker"}
+          }
+        },
+        {"Name": "Away", "AwayRoute": {"Internal": {"To": "VoiceMail", "Number": "0201"}}}
+      ],
+      "ForwardingExceptions": [{"Condition": "BasedOnCallerID", "Data": "+49 30 23125005", "Destination": {"To": "Extension", "Number": "0202"}}],
+      "Phones": [{"MacAddress": "020000000201", "Name": "Fernhill Desk 1", "TemplateName": "fernhill.ph.xml", "Settings": {"PhoneLanguage": "de"}}],
+      "Blfs": "<PhoneDevice><BLFS><BLF ID=\"-1\" BLFNo=\"1\" BLFType=\"BLF\" BLFTypeID=\"0\">0202</BLF></BLFS></PhoneDevice>",
+      "VMEnabled": true,
+      "VMEmailOptions": "Attachment",
+      "Greetings": [{"DisplayName": "Switchboard", "Filename": "switchboard.wav", "Type": "Default"}]
+    },
+    {"FutureUser": {"ExperimentalNumber": "0202"}}
+  ]
+}

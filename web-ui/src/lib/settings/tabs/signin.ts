@@ -16,6 +16,7 @@ export interface SignInValues {
 	lockout_minutes: number;
 	address_max_failures: number;
 	require_second_factor: boolean;
+	passkey_sign_in: boolean;
 	console_allow_from: string[];
 }
 
@@ -44,6 +45,7 @@ export function toValues(s: AccountSettings | null): SignInValues {
 		lockout_minutes: Math.round((s?.login_lockout_seconds ?? 900) / MINUTE),
 		address_max_failures: s?.address_max_failures ?? 30,
 		require_second_factor: s?.require_second_factor ?? false,
+		passkey_sign_in: s?.passkey_sign_in ?? true,
 		console_allow_from: [...(s?.console_allow_from ?? [])]
 	};
 }
@@ -60,6 +62,7 @@ export function toSettings(v: SignInValues, changed: readonly string[]): Account
 	if (has('lockout_minutes')) out.login_lockout_seconds = Math.round(v.lockout_minutes * MINUTE);
 	if (has('address_max_failures')) out.address_max_failures = Math.round(v.address_max_failures);
 	if (has('require_second_factor')) out.require_second_factor = v.require_second_factor;
+	if (has('passkey_sign_in')) out.passkey_sign_in = v.passkey_sign_in;
 	if (has('console_allow_from'))
 		out.console_allow_from = v.console_allow_from.map((e) => e.trim()).filter(Boolean);
 	return out;

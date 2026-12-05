@@ -12,6 +12,7 @@
 	import SaveBar from '#lib/ui/SaveBar.svelte';
 	import { createForm, FormError } from '#lib/ui/form.svelte.ts';
 	import { ApiError } from '#lib/api/client.ts';
+	import { signInMethod } from '#lib/identity/identity.ts';
 
 	let { me }: { me: Me } = $props();
 
@@ -47,7 +48,10 @@
 <section class="section account-part" id="password" aria-labelledby="password-title">
 	<h2 id="password-title">{t('account.password')}</h2>
 	{#if !local}
-		<p class="note">{t('account.password_external')}</p>
+		<p class="note">
+			{t(signInMethod(me).key, signInMethod(me).values)}
+			{t('account.password_external')}
+		</p>
 	{:else}
 		<form id={form.id} class="part-form" onsubmit={form.onsubmit} novalidate>
 			<Field id="current-password" label={t('account.password_current')} error={form.errors.current}>

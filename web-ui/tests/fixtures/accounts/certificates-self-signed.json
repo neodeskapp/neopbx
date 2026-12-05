@@ -1,0 +1,72 @@
+{
+	"success": true,
+	"data": {
+		"source": "self_signed",
+		"active_source": "self_signed",
+		"active": {
+			"names": ["localhost", "127.0.0.1"],
+			"subject": "CN=localhost,O=NeoPBX",
+			"issuer": "CN=localhost,O=NeoPBX",
+			"not_before": "2026-12-05T11:50:58.000Z",
+			"not_after": "2027-12-05T12:50:58.000Z",
+			"days_left": 364,
+			"serial": "1c4049ccf0e09e6f4612a11a1fbd1b18",
+			"fingerprint_sha256": "1cfad721b4cda7686fcdf7d5d2ec4a947fd9b9b98962d244c5b8703ddb34cd80",
+			"key_type": "ECDSA P-256",
+			"self_signed": true,
+			"trusted": false,
+			"chain_length": 1
+		},
+		"public_host": null,
+		"warning": "self_signed",
+		"warning_text": "The certificate is self-signed, so browsers and phones warn about it.",
+		"warn_days": 21,
+		"sources": [
+			{ "source": "acme", "certificate": null, "error_code": null, "error": null, "detail": null },
+			{ "source": "uploaded", "certificate": null, "error_code": null, "error": null, "detail": null },
+			{ "source": "files", "certificate": null, "error_code": null, "error": null, "detail": null },
+			{
+				"source": "self_signed",
+				"certificate": {
+					"names": ["localhost", "127.0.0.1"],
+					"subject": "CN=localhost,O=NeoPBX",
+					"issuer": "CN=localhost,O=NeoPBX",
+					"not_before": "2026-12-05T11:50:58.000Z",
+					"not_after": "2027-12-05T12:50:58.000Z",
+					"days_left": 364,
+					"serial": "1c4049ccf0e09e6f4612a11a1fbd1b18",
+					"fingerprint_sha256": "1cfad721b4cda7686fcdf7d5d2ec4a947fd9b9b98962d244c5b8703ddb34cd80",
+					"key_type": "ECDSA P-256",
+					"self_signed": true,
+					"trusted": false,
+					"chain_length": 1
+				},
+				"error_code": null,
+				"error": null,
+				"detail": null
+			}
+		],
+		"cert_file": null,
+		"key_file": null,
+		"acme": {
+			"directory": "https://acme-v02.api.letsencrypt.org/directory",
+			"directory_name": "letsencrypt",
+			"email": null,
+			"challenge": "auto",
+			"http_challenges": false,
+			"tls_alpn_challenges": false,
+			"ordering": false,
+			"last_attempt_at": null,
+			"last_success_at": null,
+			"last_error_code": null,
+			"last_error": null,
+			"last_error_detail": null,
+			"failures": 0,
+			"rate_limited": false,
+			"next_attempt_at": null,
+			"renew_at": null
+		},
+		"https": { "enabled": false, "port": 443, "http_port": 80 },
+		"sip_tls": { "enabled": true, "port": 5061, "asterisk": false, "asterisk_file": null, "error": null }
+	}
+}

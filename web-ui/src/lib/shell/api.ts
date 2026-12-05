@@ -5,6 +5,7 @@
  */
 
 import * as v from 'valibot';
+import { SignedOut } from '#lib/api/identity.ts';
 import { Ok, api, wrapped, TimeMs } from '#lib/api/client.ts';
 import type { Bootstrap } from '#lib/api/console.ts';
 
@@ -57,8 +58,9 @@ export function markAllNotificationsRead(): Promise<unknown> {
 
 /* ── Session: POST /api/auth/logout, GET /api/auth/verify ── */
 
-export function logout(): Promise<unknown> {
-	return api(Ok, '/api/auth/logout', { method: 'POST' });
+/** Ends the session; a session that came through a provider names where its sign-out continues */
+export function logout(): Promise<SignedOut> {
+	return api(wrapped(SignedOut), '/api/auth/logout', { method: 'POST' });
 }
 
 export const SessionInfo = v.object({

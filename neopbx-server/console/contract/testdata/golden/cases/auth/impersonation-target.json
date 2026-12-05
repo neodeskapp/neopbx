@@ -41,6 +41,8 @@
         "formats": "",
         "has_password": true,
         "id": "{target}",
+        "identity_provider_id": "",
+        "identity_provider_name": "",
         "identity_source": "local",
         "language": "",
         "last_name": "Schulz",

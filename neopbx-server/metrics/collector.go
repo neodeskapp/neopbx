@@ -29,6 +29,9 @@ type Settings struct {
 	Jobs    bool // neopbx_job_*
 	// Asterisk is neopbx_asterisk_*: the link to Asterisk.
 	Asterisk bool
+	// TLS is neopbx_tls_* and neopbx_acme_*: the certificate in use and
+	// the ACME orders.
+	TLS bool
 	// HTTPBuckets are the bounds of the HTTP latency histogram (seconds);
 	// nil is DefaultHTTPBuckets.
 	HTTPBuckets []float64
@@ -41,7 +44,7 @@ var DefaultHTTPBuckets = prometheus.DefBuckets
 
 // AllOn are Settings with every group on: the default.
 func AllOn() Settings {
-	return Settings{Runtime: true, HTTP: true, DB: true, Auth: true, Events: true, Jobs: true, Asterisk: true}
+	return Settings{Runtime: true, HTTP: true, DB: true, Auth: true, Events: true, Jobs: true, Asterisk: true, TLS: true}
 }
 
 // Collector is the metrics of one target.
@@ -57,6 +60,7 @@ type Collector struct {
 	jobs *JobMetrics
 	ast  *AsteriskMetrics
 	sip  *SIPSocketMetrics
+	tls  *TLSMetrics
 }
 
 // New returns a Collector with the groups that s switches on.
@@ -98,6 +102,9 @@ func New(s Settings) *Collector {
 	if s.Asterisk {
 		c.ast = newAsteriskMetrics(c.reg)
 		c.sip = newSIPSocketMetrics(c.reg)
+	}
+	if s.TLS {
+		c.tls = newTLSMetrics(c.reg)
 	}
 	return c
 }

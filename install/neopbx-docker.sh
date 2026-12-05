@@ -18,7 +18,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.28"
+VERSION="0.0.34"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -206,13 +206,14 @@ version_at_least() {
 # ---- The settings file ----
 
 # env_template prints the settings file a new install starts with. Every
-# key here is added to an existing file that lacks it.
+# key here is added to an existing file that lacks it, commented out.
 env_template() {
 	cat <<'EOF'
 # NeoPBX on Docker: settings for compose.yml and the server.
 #
 # neopbx-docker.sh wrote this file and never overwrites it; an update adds
-# the settings it lacks at the end. After a change: neopbx-docker.sh update
+# the settings it lacks at the end, commented out, so an update never
+# changes how the server runs. After a change: neopbx-docker.sh update
 # (or docker compose up -d in this folder). A value saved in the console wins
 # over the variable here. docs/install.md lists every setting.
 
@@ -226,9 +227,20 @@ env_template() {
 # Where the data folders are, relative to this folder or absolute.
 # DATA_ROOT=./data
 
-# The console, the API and the web caller: plain HTTP on this port. Put a
-# reverse proxy with HTTPS in front of it (docs/install.md).
+# The console, the API and the web caller: plain HTTP on this port, for a
+# reverse proxy or the machine itself (docs/install.md).
 NEOPBX_PORT=3376
+
+# HTTPS on 443 with the server's certificate, and port 80 for Let's
+# Encrypt's challenges and the redirect to HTTPS. Set the host name that
+# points at this machine, then choose Let's Encrypt in the console
+# (Settings, Certificates) or with: neopbx certificates use --source acme
+# Until then the server uses a self-signed certificate. Behind your own
+# reverse proxy set NEOPBX_HTTPS=off.
+NEOPBX_HTTPS=on
+NEOPBX_HTTPS_PORT=443
+NEOPBX_HTTP_PORT=80
+# NEOPBX_PUBLIC_HOST=pbx.example.com
 
 # SIP over UDP and TCP, SIP over TLS, and the UDP ports for audio and video.
 NEOPBX_SIP_PORT=5060
@@ -280,7 +292,9 @@ env_get() {
 	printf '%s\n' "${value:-${2:-}}"
 }
 
-# write_env: a new settings file, or the keys an existing one lacks
+# write_env: a new settings file, or the keys an existing one lacks,
+# commented out: a key a new install sets (NEOPBX_HTTPS=on) would change
+# how an older install runs and which ports it takes
 write_env() {
 	local file="$DIR/.env"
 	if [ ! -f "$file" ]; then
@@ -299,8 +313,13 @@ write_env() {
 	fi
 	{
 		printf '\n# Added by neopbx-docker.sh %s on %s\n' "$VERSION" "$(date -u +%Y-%m-%d)"
+		local line
 		for key in "${missing[@]}"; do
-			env_template | grep -E "^#? ?$key=" | head -n 1
+			line=$(env_template | grep -E "^#? ?$key=" | head -n 1)
+			case "$line" in
+			\#*) printf '%s\n' "$line" ;;
+			*) printf '# %s\n' "$line" ;;
+			esac
 		done
 	} >>"$file"
 	ok "Kept $file and added ${missing[*]}"
@@ -451,8 +470,27 @@ console_url() {
 		# The address of the route out; a lookup only, nothing is sent
 		host=$(ip -o route get 192.0.2.1 2>/dev/null | sed -n 's/.* src \([^ ]*\).*/\1/p')
 	fi
+	host=$(env_get NEOPBX_PUBLIC_HOST "$host")
 	case "$host" in *:*) host="[$host]" ;; esac
+	if https_on; then
+		local port
+		port=$(env_get NEOPBX_HTTPS_PORT 443)
+		if [ "$port" = 443 ]; then
+			printf 'https://%s/\n' "${host:-<this server>}"
+		else
+			printf 'https://%s:%s/\n' "${host:-<this server>}" "$port"
+		fi
+		return
+	fi
 	printf 'http://%s:%s/\n' "${host:-<this server>}" "$(server_port)"
+}
+
+# https_on: the server serves HTTPS (NEOPBX_HTTPS)
+https_on() {
+	case "$(env_get NEOPBX_HTTPS off | tr '[:upper:]' '[:lower:]')" in
+	1 | true | yes | y | on) return 0 ;;
+	esac
+	return 1
 }
 
 # ---- Checks before an install ----
@@ -468,8 +506,12 @@ check_ports() {
 		warn "ss is missing (package iproute2), so the ports are not checked."
 		return
 	fi
-	local port sip tls ari rtp_start rtp_end busy=()
+	local port sip tls ari rtp_start rtp_end web=() busy=()
 	port=$(env_get NEOPBX_PORT 3376)
+	if https_on; then
+		web+=("$(env_get NEOPBX_HTTPS_PORT 443)")
+		[ "$(env_get NEOPBX_HTTP_PORT 80)" = 0 ] || web+=("$(env_get NEOPBX_HTTP_PORT 80)")
+	fi
 	sip=$(env_get NEOPBX_SIP_PORT 5060)
 	tls=$(env_get NEOPBX_SIP_TLS_PORT 5061)
 	ari=$(env_get NEOPBX_ASTERISK_ARI_URL http://127.0.0.1:8088)
@@ -480,7 +522,7 @@ check_ports() {
 	local tcp udp p
 	tcp=$(ss -Hltn 2>/dev/null | awk '{n = split($4, a, ":"); print a[n]}' | sort -u)
 	udp=$(ss -Hlun 2>/dev/null | awk '{n = split($4, a, ":"); print a[n]}' | sort -u)
-	for p in "$port" "$sip" "$tls" "$ari"; do
+	for p in "$port" "${web[@]}" "$sip" "$tls" "$ari"; do
 		grep -qx "$p" <<<"$tcp" && busy+=("TCP $p")
 	done
 	grep -qx "$sip" <<<"$udp" && busy+=("UDP $sip")
@@ -495,7 +537,9 @@ check_ports() {
 			"See which: ss -ltnup" \
 			"Or give NeoPBX other ports in $DIR/.env and run the install again."
 	fi
-	ok "Ports free: TCP $port, $sip, $tls, $ari (loopback); UDP $sip, $rtp_start-$rtp_end"
+	local list=$port
+	for p in "${web[@]}"; do list+=", $p"; done
+	ok "Ports free: TCP $list, $sip, $tls, $ari (loopback); UDP $sip, $rtp_start-$rtp_end"
 }
 
 # ---- The owner account ----

@@ -142,6 +142,13 @@ type System struct {
 	TLSCertFile string
 	TLSKeyFile  string
 	TLSCAFile   string
+	// TLSCertID names the certificate in TLSCertFile, the SHA-256 of the
+	// leaf in lowercase hex, empty for none. It goes into pjsip.conf, so a
+	// new certificate under the same file names changes that file and
+	// res_pjsip.so reloads: Asterisk then reads the certificate and key of
+	// the TLS transport again without a restart (it does that only while
+	// the file names stay the same).
+	TLSCertID string
 
 	// ARIPassword is the password of the ARI user "neopbx".
 	ARIPassword string

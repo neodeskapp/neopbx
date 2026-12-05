@@ -27,8 +27,10 @@ package authn
 
 import (
 	"context"
+	"net/http"
 	"net/netip"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -61,6 +63,12 @@ type Service struct {
 	tokens   *admintoken.Store
 	sealer   *auth.Sealer
 	factors  map[string]Factor
+	// directory checks the passwords of directory accounts, nil when no
+	// directory is plugged in
+	directory Directory
+	// providerSignOut names a provider's sign-out address, nil without
+	// providers
+	providerSignOut func(r *http.Request, sessionID int64) string
 
 	mu       sync.Mutex
 	cached   Settings
@@ -121,6 +129,12 @@ type Settings struct {
 	RequireSecondFactor bool
 	// AllowFrom is the console's network allow list (console.allow_from).
 	AllowFrom []netip.Prefix
+	// PublicURL is the console's address as people reach it
+	// (server.public_url over NEOPBX_PUBLIC_URL); "" is each request's.
+	PublicURL string
+	// PasskeySignIn lets a passkey sign in without a password
+	// (auth.passkey_sign_in, on unless saved as "0").
+	PasskeySignIn bool
 }
 
 // The saved settings' keys.
@@ -133,6 +147,11 @@ const (
 	KeyLoginLockout       = "login.lockout_seconds"
 	KeyAddressMaxFailures = "login.address_max_failures"
 	KeyRequireSecond      = "auth.require_second_factor"
+	KeyPublicURL          = "server.public_url"
+	// KeyPublicHost is the certificate's host name, which the console
+	// address follows with HTTPS on when no address of its own is set.
+	KeyPublicHost    = "server.public_host"
+	KeyPasskeySignIn = "auth.passkey_sign_in"
 )
 
 // settingsTTL is how long the settings are read from memory.
@@ -171,6 +190,22 @@ func (s *Service) Settings(ctx context.Context) (Settings, error) {
 		Lockout:             time.Duration(num(KeyLoginLockout, c.LoginLockoutSeconds)) * time.Second,
 		AddressMaxFailures:  int(num(KeyAddressMaxFailures, c.LoginAddressMaxFailures)),
 		RequireSecondFactor: saved[KeyRequireSecond] == "1",
+		PublicURL:           c.PublicURL,
+		PasskeySignIn:       saved[KeyPasskeySignIn] != "0",
+	}
+	if v, ok := saved[KeyPublicURL]; ok && strings.TrimSpace(v) != "" {
+		if u, err := config.ParsePublicURL(v); err == nil {
+			out.PublicURL = u
+		}
+	} else if v, ok := saved[KeyPublicHost]; ok && c.HTTPS && (c.PublicURL == "" || c.PublicURLDerived) {
+		// No console address of its own: with HTTPS on it follows the
+		// certificate's host name, as config.Load makes it at the start
+		if h, err := config.CheckPublicHost(v); err == nil {
+			out.PublicURL = ""
+			if h != "" {
+				out.PublicURL = config.HTTPSURL(h, c.HTTPSPort)
+			}
+		}
 	}
 	if list, err := allowfrom.Parse(saved[allowfrom.Key]); err == nil {
 		out.AllowFrom = list
@@ -197,6 +232,7 @@ func (s *Service) Housekeeping(h *housekeeping.Service) {
 	gone := func(context.Context) time.Duration { return time.Millisecond }
 	h.Add(housekeeping.Rule{Name: "ended sessions", Table: "sessions", Column: "expires_at", Keep: gone})
 	h.Add(housekeeping.Rule{Name: "sign-in challenges", Table: "sign_in_challenges", Column: "expires_at", Keep: gone})
+	h.Add(housekeeping.Rule{Name: "passkey ceremonies", Table: "passkey_ceremonies", Column: "expires_at", Keep: gone})
 	h.Add(housekeeping.Rule{Name: "password links", Table: "password_links", Column: "expires_at",
 		Keep: func(context.Context) time.Duration { return 30 * 24 * time.Hour }})
 	h.Add(housekeeping.Rule{Name: "sign-in attempts", Table: "sign_in_attempts", Column: "at", Keep: func(ctx context.Context) time.Duration {

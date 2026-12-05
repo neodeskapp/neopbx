@@ -543,7 +543,7 @@ it names exist and pass.
 | SEC-02 | Anti-hacking tuning | planned | 7 |  |  |
 | SEC-03 | Shared list of attacker addresses | planned | 7 |  |  |
 | SEC-04 | Console restrictions | planned | 7 |  |  |
-| SEC-05 | 2FA | planned | 0 |  |  |
+| SEC-05 | 2FA | planned | 0 | `e2e:a passkey is added on Your account and then signs in alone, after the password and at a step-up`<br>`go:TestPasskeySignsInWithAndWithoutAPassword`<br>`go:TestTheMandatorySecondFactorCountsAPasskey` | TOTP and passkeys are built: second factor, sign-in without a password, step-up; the docs page is open. |
 | SEC-06 | SSO | planned | 0 |  | Sign-in through any OIDC provider. |
 | SEC-07 | Password policy | planned | 7 |  |  |
 | SEC-08 | Credential reset | planned | 7 |  |  |
@@ -578,7 +578,7 @@ it names exist and pass.
 | SYS-14 | Maintenance purge | planned | 7 |  |  |
 | SYS-15 | Updates | planned | 7 |  |  |
 | SYS-16 | Alerts | planned | 7 |  |  |
-| SYS-17 | Email server | planned | 7 |  |  |
+| SYS-17 | Email server | planned | 7 | `e2e:shows the seeded mail server and outbox, and a test mail arrives`<br>`go:TestMailQueueRetriesAndSurvivesARestart`<br>`go:TestMailSettingsKeepThePasswordAndSendATestMail` | SMTP settings, a queue with retries, the test mail and the security notices are built; the docs page is open. |
 | SYS-18 | Email templates | planned | 7 |  |  |
 | SYS-19 | Language and time zone | planned | 0 |  |  |
 | SYS-20 | Prompt sets | planned | 7 |  |  |

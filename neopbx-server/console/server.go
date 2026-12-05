@@ -5,11 +5,14 @@
 package console
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/certs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/brandmail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/csrf"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
@@ -17,6 +20,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/sipws"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
@@ -38,6 +42,9 @@ type Options struct {
 	Jobs    *jobs.Registry
 	// PBX is the link to Asterisk, nil when NEOPBX_ASTERISK is off.
 	PBX *pbx.Service
+	// Certs holds the server's certificate. Nil makes a manager without
+	// Asterisk and background work, for tests.
+	Certs *certs.Manager
 	// Secret signs the CSRF tokens (config.LoadSecret).
 	Secret string
 
@@ -48,6 +55,10 @@ type Options struct {
 
 	// Now is the clock of sign-in and sessions; nil is time.Now.
 	Now func() time.Time
+
+	// MailTransport sends the mails; nil is SMTP, or the sink when
+	// NEOPBX_MAIL_SINK_DIR is set. Tests set their own.
+	MailTransport mail.Transport
 
 	// WebCaller configures the web caller's credentials and SIP socket;
 	// the zero value is the server's own (console/sipws).
@@ -104,6 +115,33 @@ func New(o Options) (*Server, error) {
 	if cfg == nil || o.I18n == nil || o.WebUI == nil || o.Jobs == nil {
 		return nil, fmt.Errorf("console: Config, I18n, WebUI and Jobs are required")
 	}
+	if o.Certs == nil {
+		// A console without the start's manager (a test) gets one of its
+		// own in the data folder, from the settings it was given.
+		db := o.Store
+		m, err := certs.NewManager(certs.Options{DataDir: cfg.DataDir,
+			Load: func(ctx context.Context) (certs.Settings, error) {
+				if db == nil {
+					return cfg.CertSettings(), nil
+				}
+				saved, err := db.AllConfig(ctx)
+				if err != nil {
+					return certs.Settings{}, err
+				}
+				c, err := cfg.Reload(saved)
+				if err != nil {
+					return certs.Settings{}, err
+				}
+				return c.CertSettings(), nil
+			}})
+		if err != nil {
+			return nil, err
+		}
+		if err := m.Load(context.Background()); err != nil {
+			return nil, err
+		}
+		o.Certs = m
+	}
 	var auth *authn.Service
 	if o.Store != nil {
 		var err error
@@ -136,10 +174,19 @@ func New(o Options) (*Server, error) {
 		API:      cfg.RateLimitAPI, Read: cfg.RateLimitRead, Write: cfg.RateLimitWrite, Login: cfg.RateLimitLogin,
 	})
 	var house *housekeeping.Service
+	var mailer *mail.Service
 	if o.Store != nil {
 		house = housekeeping.New(o.Store)
 		if auth != nil {
 			auth.Housekeeping(house)
+			tr := o.MailTransport
+			if tr == nil && cfg.MailSinkDir != "" {
+				tr = &mail.Sink{Dir: cfg.MailSinkDir}
+			}
+			mailer = mail.New(mail.Options{Store: o.Store, Sealer: auth.Sealer(), Transport: tr,
+				Inline: []mail.Inline{brandmail.Logo()}, Now: o.Now})
+			mailer.Housekeeping(house)
+			o.Jobs.Add("mail", mailer.Run)
 		}
 		house.Register(o.Jobs)
 	}
@@ -157,7 +204,9 @@ func New(o Options) (*Server, error) {
 		Jobs:         o.Jobs,
 		Housekeeping: house,
 		Metrics:      o.Metrics,
+		Mail:         mailer,
 		PBX:          o.PBX,
+		Certs:        o.Certs,
 		Version:      o.Version,
 		Commit:       o.Commit,
 		BuildDate:    o.BuildDate,
