@@ -181,12 +181,19 @@ When the server is down, no application is connected to ARI. `Stasis` then fails
 `STASISSTATUS` to `FAILED`, and the call goes to the failsafe contexts:
 
 - From a device (`neopbx-failsafe-devices`): an emergency number goes to
-  `neopbx-failsafe-emergency`, which sets the caller ID, makes it visible, and dials the number
-  through the emergency trunk. The caller ID is the device's own emergency caller ID (the endpoint
-  sets it in the channel variable `NPBX_EMERGENCY_CALLERID`) or else the server's. The trunk is the
-  one the endpoint names in `NPBX_EMERGENCY_TRUNK` (its department's own) or else the server's.
-  The other forms of an emergency number in `Emergency.Aliases` (`0112`, with an outside-line 0)
-  go out as the number itself. Every other number is refused with cause 34 (no circuit available).
+  `neopbx-failsafe-emergency`, which tries the trunks of an emergency route in turn and moves on
+  to the next after any failure, busy and refused included. Each trunk of the route has the caller
+  ID that goes out on it, in that trunk's format, made visible. A device with a route of its own
+  (`Device.EmergencyRoute`: its department's emergency trunk first, or its own emergency caller
+  ID) names it on its endpoint in the channel variables `NPBX_EMERGENCY_TRUNK_1`,
+  `NPBX_EMERGENCY_CALLERID_1`, `NPBX_EMERGENCY_TRUNK_2` and so on; the others take the server's
+  route (`Emergency.Route`), which the dialplan sets. A route names at most 16 trunks. When no
+  trunk answers the call is refused with cause 34. The other forms of an emergency number in
+  `Emergency.Aliases` (`0112`, with an outside-line 0) go out as the number itself. Every other
+  number is refused with cause 34 (no circuit available).
+- From a device while the engine is connected but has no directory to route with (the store
+  could not be read since the start): the engine sends the call to `neopbx-failsafe-devices`
+  itself, so emergency calls go out the same way.
 - From a trunk (`neopbx-failsafe-inbound`): the call rings the fallback destination, the listed
   devices together and an outside number through a trunk, for the set time. Without a fallback the
   call is refused with cause 34.
@@ -201,9 +208,10 @@ What Validate refuses so the failsafe keeps working:
   failsafe would dial out again until the channels run out. A number that forwards back to the
   server, such as a mobile phone with call forwarding, loops the same way, and Validate cannot see
   that.
-- An emergency trunk that sets `from_user` without `send_pai`. With `from_user`, the From header
-  carries the account's user instead of the caller ID, so the emergency caller ID reaches the
-  provider only in P-Asserted-Identity.
+- A first trunk of an emergency route that sets `from_user` without `send_pai`. With `from_user`,
+  the From header carries the account's user instead of the caller ID, so the emergency caller ID
+  reaches the provider only in P-Asserted-Identity. Later trunks of the route are tried anyway.
+- A route that names an unknown trunk, a trunk twice or more than 16 trunks.
 - A trunk contact user that starts with `_`, is only dashes, or is one of Asterisk's special
   extensions `a e h i o t T`. Calls to the registered contact carry it as the extension, and
   `neopbx-trunks` gets an entry for each contact user its number pattern does not match.
@@ -212,8 +220,8 @@ The tones are data too, per zone, in `astconf/tone_zones.json` (Germany first, v
 Asterisk's sample file).
 
 The emergency numbers are data, per country, in `astconf/emergency_numbers.json`. Germany's 110 and
-112 are the first set. A config names its countries and can add more numbers. Without an emergency
-trunk the failsafe has no emergency route.
+112 are the first set. A config names its countries and can add more numbers. Without a route,
+neither the server's nor a device's, the failsafe has no emergency route.
 
 Caller IDs are written in the format the trunk expects; the store converts them before they reach
 the config writer.

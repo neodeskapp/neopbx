@@ -192,9 +192,12 @@ A number of the emergency list, dialled from any device in any state:
 - is never queued behind anything, and is journalled with `emergency: true` and the direction
   `emergency`.
 
-The same data generates the failsafe (asterisk-config.md): each device's endpoint names its
-emergency caller ID and, when its department has a trunk of its own, that trunk
-(`NPBX_EMERGENCY_TRUNK`); the dialled forms with a prefix go out as the number itself.
+The same data generates the failsafe (asterisk-config.md): the server's emergency route and, for a
+device whose route differs (its department's trunk first, or a caller ID of its own), a route of
+its own on its endpoint. Both list the trunks in the engine's order, each with the caller ID in
+that trunk's format, and the failsafe tries them in turn after any failure, as the engine does. A
+department's own trunk works without a server trunk. The dialled forms with a prefix go out as the
+number itself.
 `POST /api/emergency/dry-run` shows where an emergency call would go without dialling.
 
 ### Inbound calls
