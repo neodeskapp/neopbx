@@ -70,13 +70,19 @@ func (s *Service) ContactHosts(ctx context.Context, endpoint string) ([]string, 
 	if err != nil {
 		return nil, err
 	}
+	return ParseContactHosts(out), nil
+}
+
+// ParseContactHosts reads the hosts of the contacts in the output of
+// Asterisk's "pjsip show aor", each once, in their order.
+func ParseContactHosts(out string) []string {
 	var hosts []string
 	for _, m := range contactURI.FindAllStringSubmatch(out, -1) {
 		if h := uriHost(m[1]); h != "" && !slices.Contains(hosts, h) {
 			hosts = append(hosts, h)
 		}
 	}
-	return hosts, nil
+	return hosts
 }
 
 // uriHost is the host of a SIP URI: sip:user@host:port;params, with an

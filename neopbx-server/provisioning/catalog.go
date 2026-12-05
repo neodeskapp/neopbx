@@ -228,6 +228,11 @@ func (c *Catalog) Model(id string) *Model { return c.models[id] }
 
 // HasClientCA reports whether the vendor's phones can prove who they are
 // with a certificate NeoPBX can check.
+// UseClientCA replaces the vendor's certificate authority for device
+// certificates. The end-to-end tests use it to let a test CA stand in for
+// the vendor's, which signs real phones only.
+func (v *Vendor) UseClientCA(pool *x509.CertPool) { v.pool = pool }
+
 func (v *Vendor) HasClientCA() bool { return v.pool != nil }
 
 // Map looks a generic value up in one of the vendor's maps.
