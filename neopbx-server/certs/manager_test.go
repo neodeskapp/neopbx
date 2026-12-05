@@ -301,7 +301,7 @@ func TestFilesAreReadAgainWhenTheyChange(t *testing.T) {
 // the warning days, and never of a self-signed one.
 func TestWarnsOnceADayBeforeTheEnd(t *testing.T) {
 	f := newFixture(t, func(s *Settings) { s.PublicHost = host; s.WarnDays = 10 })
-	f.upload(t, []string{host}, leafOpts{notAfter: time.Now().Add(20 * 24 * time.Hour)})
+	f.upload(t, []string{host}, leafOpts{notAfter: f.clock.Now().Add(20*24*time.Hour + 12*time.Hour)})
 	f.use(SourceUploaded)
 	if f.notes.count() != 0 {
 		t.Fatal("warned 20 days before the end")
@@ -312,7 +312,7 @@ func TestWarnsOnceADayBeforeTheEnd(t *testing.T) {
 	if f.notes.count() != 1 {
 		t.Fatalf("%d warnings on the first day", f.notes.count())
 	}
-	if w := f.notes.seen[0]; w.DaysLeft != 8 || w.Source != SourceUploaded {
+	if w := f.notes.seen[0]; w.DaysLeft != 9 || w.Source != SourceUploaded {
 		t.Errorf("warning %+v", w)
 	}
 	if st := f.m.Status(); st.Warning != WarningExpiring {

@@ -203,6 +203,20 @@ type Config struct {
 	LoginMaxFailures        int64
 	LoginLockoutSeconds     int64
 	LoginAddressMaxFailures int64
+
+	// getenv is the environment Load read, for Reload.
+	getenv func(string) string
+}
+
+// Reload reads the configuration again from the same environment with
+// other saved settings: what the server runs with after a change in the
+// console.
+func (c *Config) Reload(saved map[string]string) (*Config, error) {
+	getenv := c.getenv
+	if getenv == nil {
+		getenv = func(string) string { return "" }
+	}
+	return Load(getenv, saved)
 }
 
 // reader reads settings: a saved value first, where the setting can be
@@ -393,6 +407,7 @@ func list(v string) []string {
 func Load(getenv func(string) string, saved map[string]string) (*Config, error) {
 	r := &reader{getenv: getenv, saved: saved}
 	c := &Config{
+		getenv:           getenv,
 		Host:             r.text("NEOPBX_HOST"),
 		Port:             int(r.number("NEOPBX_PORT", 1, 65535)),
 		DataDir:          r.text("NEOPBX_DATA_DIR"),

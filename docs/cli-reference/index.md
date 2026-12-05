@@ -17,6 +17,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [account](account.md) | You: the account the token acts as. | 1 |
 | [api-tokens](api-tokens.md) | API tokens for scripts, this command line and AI agents. | 3 |
 | [audit](audit.md) | The audit log: who changed what, when and from where. | 1 |
+| [certificates](certificates.md) | The server's certificate for HTTPS and SIP over TLS: its source, uploads and Let's Encrypt. | 6 |
 | [departments](departments.md) | Departments and their members, with each member's role. | 8 |
 | [notifications](notifications.md) | The notifications of the account the token acts as. | 3 |
 | [panel-access](panel-access.md) | Which console sections a role or an account may read or change. | 4 |

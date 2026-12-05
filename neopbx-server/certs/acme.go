@@ -208,7 +208,6 @@ func (m *Manager) finishOrder(ctx context.Context, s Settings, b *Bundle, err er
 		}
 	}
 	m.mu.Lock()
-	m.ordering = false
 	if err != nil {
 		oe := classify(err, now)
 		m.acme.Failures++
@@ -243,6 +242,13 @@ func (m *Manager) finishOrder(ctx context.Context, s Settings, b *Bundle, err er
 		}
 		m.o.Metrics.Order(result)
 	}
+	// The order counts as running until its outcome is recorded and in
+	// use, so the status never shows a finished order without it.
+	defer func() {
+		m.mu.Lock()
+		m.ordering = false
+		m.mu.Unlock()
+	}()
 	if err != nil {
 		log.Printf("WARN: certificates: the ACME order for %s failed (%s): %s; next try after %s", s.PublicHost,
 			state.LastErrorCode, state.LastError, state.NotBefore.UTC().Format("2006-01-02T15:04:05.000Z"))
