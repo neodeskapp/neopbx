@@ -1,0 +1,206 @@
+/**
+ * /api/users: accounts, their memberships, system role, password links,
+ * second factor, sessions and panel access. The shapes are those of
+ * neopbx-server/openapi/openapi.json (User, UserPage, UserCreated,
+ * PasswordLink, SessionPage, PanelAccess); docs/accounts.md describes the
+ * model. The server checks every permission and answers 404 for an account
+ * the permission does not reach.
+ */
+
+import * as v from 'valibot';
+import { Ok, api, wrapped } from './client.ts';
+
+/** A time from the API: RFC 3339 UTC with milliseconds */
+const Time = v.string();
+const TimeOrNull = v.nullable(v.string());
+
+export const Membership = v.object({
+	department_id: v.string(),
+	department_name: v.string(),
+	/** The role's key in the department */
+	role: v.string(),
+	/** The role's name in the console language */
+	role_label: v.string()
+});
+export type Membership = v.InferOutput<typeof Membership>;
+
+export const User = v.object({
+	id: v.string(),
+	username: v.string(),
+	display_name: v.string(),
+	email: v.string(),
+	first_name: v.string(),
+	last_name: v.string(),
+	language: v.string(),
+	time_zone: v.string(),
+	formats: v.string(),
+	clock: v.picklist(['', '12h', '24h']),
+	status: v.picklist(['active', 'disabled']),
+	/** local, or the directory or provider the account comes from */
+	identity_source: v.string(),
+	/** '' for none */
+	system_role: v.string(),
+	system_role_label: v.string(),
+	second_factor: v.picklist(['', 'totp']),
+	has_password: v.boolean(),
+	memberships: v.array(Membership),
+	last_sign_in_at: TimeOrNull,
+	password_changed_at: TimeOrNull,
+	disabled_at: TimeOrNull,
+	created_at: Time,
+	updated_at: Time
+});
+export type User = v.InferOutput<typeof User>;
+
+/** A list page of the API: the items, all that match, and the window asked for */
+export function pageOf<S extends v.GenericSchema>(item: S) {
+	return v.object({ items: v.array(item), total: v.number(), limit: v.number(), offset: v.number() });
+}
+
+export const UserPage = pageOf(User);
+export type UserPage = v.InferOutput<typeof UserPage>;
+
+export const PasswordLink = v.object({
+	/** The console's /set-password address with the token after # */
+	url: v.string(),
+	expires_at: Time
+});
+export type PasswordLink = v.InferOutput<typeof PasswordLink>;
+
+export const UserCreated = v.object({ user: User, password_link: v.nullable(PasswordLink) });
+export type UserCreated = v.InferOutput<typeof UserCreated>;
+
+export const Session = v.object({
+	id: v.string(),
+	created_at: Time,
+	last_seen_at: Time,
+	/** null: no fixed end */
+	expires_at: TimeOrNull,
+	remember: v.boolean(),
+	ip: v.string(),
+	user_agent: v.string(),
+	/** The session this request came with */
+	current: v.boolean(),
+	/** The account an admin views the console as in this session */
+	impersonating_id: v.nullable(v.string())
+});
+export type Session = v.InferOutput<typeof Session>;
+
+export const SessionPage = pageOf(Session);
+
+export const Ended = v.object({ ended: v.number() });
+
+export const LEVELS = ['none', 'read', 'write'] as const;
+export type Level = (typeof LEVELS)[number];
+
+/** Panel access rows of a role or an account: section to level; a section without a row is not capped */
+export const PanelAccessRows = v.object({ sections: v.record(v.string(), v.picklist(LEVELS)) });
+export type PanelAccessRows = v.InferOutput<typeof PanelAccessRows>;
+
+export interface UserQuery {
+	q?: string;
+	status?: '' | 'active' | 'disabled';
+	department_id?: string;
+	limit: number;
+	offset: number;
+}
+
+export function listUsers(query: UserQuery, signal?: AbortSignal): Promise<UserPage> {
+	return api(wrapped(UserPage), '/api/users', { query: { ...query }, signal });
+}
+
+export function getUser(id: string, signal?: AbortSignal): Promise<User> {
+	return api(wrapped(User), `/api/users/${encodeURIComponent(id)}`, { signal });
+}
+
+export interface NewUser {
+	username: string;
+	email?: string;
+	first_name?: string;
+	last_name?: string;
+	language?: string;
+	time_zone?: string;
+	department_id: string;
+	role: string;
+	/** Left out: the answer carries a one-time password link */
+	password?: string;
+}
+
+export function createUser(body: NewUser): Promise<UserCreated> {
+	return api(wrapped(UserCreated), '/api/users', { method: 'POST', body });
+}
+
+export interface UserChange {
+	email?: string;
+	first_name?: string;
+	last_name?: string;
+	language?: string;
+	time_zone?: string;
+	formats?: string;
+	clock?: string;
+}
+
+export function updateUser(id: string, body: UserChange): Promise<User> {
+	return api(wrapped(User), `/api/users/${encodeURIComponent(id)}`, { method: 'PATCH', body });
+}
+
+export function deleteUser(id: string): Promise<unknown> {
+	return api(Ok, `/api/users/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function disableUser(id: string): Promise<User> {
+	return api(wrapped(User), `/api/users/${encodeURIComponent(id)}/disable`, { method: 'POST' });
+}
+
+export function enableUser(id: string): Promise<User> {
+	return api(wrapped(User), `/api/users/${encodeURIComponent(id)}/enable`, { method: 'POST' });
+}
+
+/** '' takes the system role away */
+export function setSystemRole(id: string, role: string): Promise<User> {
+	return api(wrapped(User), `/api/users/${encodeURIComponent(id)}/system-role`, {
+		method: 'PUT',
+		body: { role }
+	});
+}
+
+export function createPasswordLink(id: string): Promise<PasswordLink> {
+	return api(wrapped(PasswordLink), `/api/users/${encodeURIComponent(id)}/password-link`, {
+		method: 'POST'
+	});
+}
+
+/** Needs a step-up (the admin's own password) within five minutes */
+export function removeSecondFactor(id: string): Promise<User> {
+	return api(wrapped(User), `/api/users/${encodeURIComponent(id)}/second-factor`, { method: 'DELETE' });
+}
+
+export function listUserSessions(id: string, signal?: AbortSignal): Promise<Session[]> {
+	return api(wrapped(SessionPage), `/api/users/${encodeURIComponent(id)}/sessions`, { signal }).then(
+		(p) => p.items
+	);
+}
+
+export function endUserSessions(id: string): Promise<number> {
+	return api(wrapped(Ended), `/api/users/${encodeURIComponent(id)}/sessions`, { method: 'DELETE' }).then(
+		(e) => e.ended
+	);
+}
+
+export function endUserSession(id: string, sessionId: string): Promise<unknown> {
+	return api(Ok, `/api/users/${encodeURIComponent(id)}/sessions/${encodeURIComponent(sessionId)}`, {
+		method: 'DELETE'
+	});
+}
+
+export function getUserPanelAccess(id: string, signal?: AbortSignal): Promise<PanelAccessRows> {
+	return api(wrapped(PanelAccessRows), `/api/users/${encodeURIComponent(id)}/panel-access`, { signal });
+}
+
+/** Replaces the account's rows: a section left out is not capped */
+export function setUserPanelAccess(id: string, sections: Record<string, Level>): Promise<PanelAccessRows> {
+	return api(wrapped(PanelAccessRows), `/api/users/${encodeURIComponent(id)}/panel-access`, {
+		method: 'PUT',
+		body: { sections }
+	});
+}

@@ -1,0 +1,268 @@
+/**
+ * Words for the account model's names: roles, permissions, panel sections
+ * and audit areas, as keys of the language files. The server's catalog
+ * names permissions and sections by key; the console shows these words.
+ *
+ * Built-in role names and section names are the server's own texts
+ * (server.roles.*, server.nav.*), which the language files hold for the
+ * bootstrap's navigation.
+ */
+
+/** The built-in roles, from the highest rank down (auth/roles.go) */
+export const BUILT_IN_ROLES = [
+	'owner',
+	'system_admin',
+	'manager',
+	'group_admin',
+	'receptionist',
+	'user'
+] as const;
+
+export const SYSTEM_ROLES = ['owner', 'system_admin'] as const;
+export const DEPARTMENT_ROLES = ['manager', 'group_admin', 'receptionist', 'user'] as const;
+
+const ROLE_KEY: Readonly<Record<string, string>> = {
+	owner: 'server.roles.owner',
+	system_admin: 'server.roles.system_admin',
+	manager: 'server.roles.manager',
+	group_admin: 'server.roles.group_admin',
+	receptionist: 'server.roles.receptionist',
+	user: 'server.roles.user'
+};
+
+/** The language key of a built-in role's name, or null for a custom role */
+export function roleKey(role: string): string | null {
+	return ROLE_KEY[role] ?? null;
+}
+
+/** What each built-in role is for, one sentence */
+export const ROLE_ABOUT_KEY: Readonly<Record<string, string>> = {
+	owner: 'roles.about_owner',
+	system_admin: 'roles.about_system_admin',
+	manager: 'roles.about_manager',
+	group_admin: 'roles.about_group_admin',
+	receptionist: 'roles.about_receptionist',
+	user: 'roles.about_user'
+};
+
+/**
+ * The panel sections (console/access/nav.go), each named like its page in
+ * the navigation
+ */
+export const SECTION_KEY: Readonly<Record<string, string>> = {
+	users: 'server.nav.users',
+	departments: 'server.nav.departments',
+	roles: 'server.nav.roles',
+	extensions: 'server.nav.extensions',
+	phones: 'server.nav.phones',
+	office_hours: 'server.nav.office_hours',
+	ring_groups: 'server.nav.ring_groups',
+	queues: 'server.nav.queues',
+	receptionists: 'server.nav.receptionists',
+	call_flows: 'server.nav.call_flows',
+	prompts: 'server.nav.prompts',
+	phonebook: 'server.nav.phonebook',
+	trunks: 'server.nav.trunks',
+	numbers: 'server.nav.numbers',
+	call_rules: 'server.nav.call_rules',
+	live_calls: 'server.nav.live_calls',
+	recordings: 'server.nav.recordings',
+	voicemail: 'server.nav.voicemail',
+	fax: 'server.nav.fax',
+	reports: 'server.nav.reports',
+	chat: 'server.nav.chat',
+	meetings: 'server.nav.meetings',
+	integrations: 'server.nav.integrations',
+	tokens: 'server.nav.tokens',
+	audit: 'server.nav.audit',
+	logs: 'server.nav.logs',
+	backup: 'server.nav.backup',
+	settings: 'server.nav.settings'
+};
+
+/** Permissions without a panel section ('' in the catalog) group under this */
+export const NO_SECTION = '';
+export const NO_SECTION_KEY = 'roles.area_other';
+
+/** One short sentence per permission (auth/permissions.go) */
+export const PERMISSION_KEY: Readonly<Record<string, string>> = {
+	'account.view': 'perm.account_view',
+	'account.create': 'perm.account_create',
+	'account.edit': 'perm.account_edit',
+	'account.delete': 'perm.account_delete',
+	'account.sessions': 'perm.account_sessions',
+	'account.impersonate': 'perm.account_impersonate',
+	'department.view': 'perm.department_view',
+	'department.create': 'perm.department_create',
+	'department.edit': 'perm.department_edit',
+	'department.delete': 'perm.department_delete',
+	'department.members': 'perm.department_members',
+	'role.view': 'perm.role_view',
+	'role.assign': 'perm.role_assign',
+	'role.edit': 'perm.role_edit',
+	'extension.view': 'perm.extension_view',
+	'extension.edit': 'perm.extension_edit',
+	'extension.delete': 'perm.extension_delete',
+	'device.view': 'perm.device_view',
+	'device.edit': 'perm.device_edit',
+	'presence.view': 'perm.presence_view',
+	'status.edit': 'perm.status_edit',
+	'officehours.view': 'perm.officehours_view',
+	'officehours.edit': 'perm.officehours_edit',
+	'officehours.override': 'perm.officehours_override',
+	'ringgroup.view': 'perm.ringgroup_view',
+	'ringgroup.edit': 'perm.ringgroup_edit',
+	'queue.view': 'perm.queue_view',
+	'queue.edit': 'perm.queue_edit',
+	'queue.agents': 'perm.queue_agents',
+	'ivr.view': 'perm.ivr_view',
+	'ivr.edit': 'perm.ivr_edit',
+	'callflow.view': 'perm.callflow_view',
+	'callflow.edit': 'perm.callflow_edit',
+	'prompt.view': 'perm.prompt_view',
+	'prompt.edit': 'perm.prompt_edit',
+	'phonebook.view': 'perm.phonebook_view',
+	'phonebook.edit': 'perm.phonebook_edit',
+	'trunk.view': 'perm.trunk_view',
+	'trunk.edit': 'perm.trunk_edit',
+	'number.view': 'perm.number_view',
+	'number.edit': 'perm.number_edit',
+	'route.view': 'perm.route_view',
+	'route.edit': 'perm.route_edit',
+	'call.view': 'perm.call_view',
+	'call.control': 'perm.call_control',
+	'call.listen': 'perm.call_listen',
+	'recording.view': 'perm.recording_view',
+	'recording.delete': 'perm.recording_delete',
+	'voicemail.view': 'perm.voicemail_view',
+	'voicemail.edit': 'perm.voicemail_edit',
+	'fax.view': 'perm.fax_view',
+	'fax.send': 'perm.fax_send',
+	'report.view': 'perm.report_view',
+	'report.schedule': 'perm.report_schedule',
+	'chat.view': 'perm.chat_view',
+	'chat.edit': 'perm.chat_edit',
+	'meeting.view': 'perm.meeting_view',
+	'meeting.edit': 'perm.meeting_edit',
+	'integration.view': 'perm.integration_view',
+	'integration.edit': 'perm.integration_edit',
+	'token.create': 'perm.token_create',
+	'token.manage': 'perm.token_manage',
+	'audit.view': 'perm.audit_view',
+	'log.view': 'perm.log_view',
+	'backup.view': 'perm.backup_view',
+	'backup.run': 'perm.backup_run',
+	'server.config': 'perm.server_config',
+	'metrics.view': 'perm.metrics_view'
+};
+
+/** The areas of the audit log: the part of an action before its dot */
+export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
+	account: 'audit.area_account',
+	auth: 'audit.area_auth',
+	department: 'audit.area_department',
+	impersonation: 'audit.area_impersonation',
+	profile: 'audit.area_profile',
+	role: 'audit.area_role',
+	session: 'audit.area_session',
+	settings: 'audit.area_settings',
+	setup: 'audit.area_setup',
+	token: 'audit.area_token'
+};
+
+/** How an audit entry came in */
+export const VIA_KEY: Readonly<Record<string, string>> = {
+	session: 'audit.via_session',
+	token: 'audit.via_token',
+	local: 'audit.via_local',
+	system: 'audit.via_system'
+};
+
+/** Panel access levels */
+export const LEVEL_KEY: Readonly<Record<string, string>> = {
+	none: 'access.level_none',
+	read: 'access.level_read',
+	write: 'access.level_write'
+};
+
+/** The panel section of each permission ('' for none), as auth/permissions.go has it */
+export const PERMISSION_SECTION: Readonly<Record<string, string>> = {
+	'account.view': 'users',
+	'account.create': 'users',
+	'account.edit': 'users',
+	'account.delete': 'users',
+	'account.sessions': 'users',
+	'account.impersonate': 'users',
+	'department.view': 'departments',
+	'department.create': 'departments',
+	'department.edit': 'departments',
+	'department.delete': 'departments',
+	'department.members': 'departments',
+	'role.view': 'roles',
+	'role.assign': 'roles',
+	'role.edit': 'roles',
+	'extension.view': 'extensions',
+	'extension.edit': 'extensions',
+	'extension.delete': 'extensions',
+	'device.view': 'phones',
+	'device.edit': 'phones',
+	'presence.view': '',
+	'status.edit': '',
+	'officehours.view': 'office_hours',
+	'officehours.edit': 'office_hours',
+	'officehours.override': 'office_hours',
+	'ringgroup.view': 'ring_groups',
+	'ringgroup.edit': 'ring_groups',
+	'queue.view': 'queues',
+	'queue.edit': 'queues',
+	'queue.agents': 'queues',
+	'ivr.view': 'receptionists',
+	'ivr.edit': 'receptionists',
+	'callflow.view': 'call_flows',
+	'callflow.edit': 'call_flows',
+	'prompt.view': 'prompts',
+	'prompt.edit': 'prompts',
+	'phonebook.view': 'phonebook',
+	'phonebook.edit': 'phonebook',
+	'trunk.view': 'trunks',
+	'trunk.edit': 'trunks',
+	'number.view': 'numbers',
+	'number.edit': 'numbers',
+	'route.view': 'call_rules',
+	'route.edit': 'call_rules',
+	'call.view': 'live_calls',
+	'call.control': 'live_calls',
+	'call.listen': 'live_calls',
+	'recording.view': 'recordings',
+	'recording.delete': 'recordings',
+	'voicemail.view': 'voicemail',
+	'voicemail.edit': 'voicemail',
+	'fax.view': 'fax',
+	'fax.send': 'fax',
+	'report.view': 'reports',
+	'report.schedule': 'reports',
+	'chat.view': 'chat',
+	'chat.edit': 'chat',
+	'meeting.view': 'meetings',
+	'meeting.edit': 'meetings',
+	'integration.view': 'integrations',
+	'integration.edit': 'integrations',
+	'token.create': 'tokens',
+	'token.manage': 'tokens',
+	'audit.view': 'audit',
+	'log.view': 'logs',
+	'backup.view': 'backup',
+	'backup.run': 'backup',
+	'server.config': 'settings',
+	'metrics.view': ''
+};
+
+/** What an audit entry is about */
+export const TARGET_KEY: Readonly<Record<string, string>> = {
+	account: 'audit.target_account',
+	department: 'audit.target_department',
+	role: 'audit.target_role',
+	session: 'audit.target_session',
+	settings: 'audit.target_settings',
+	token: 'audit.target_token'
+};

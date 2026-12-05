@@ -19,7 +19,81 @@ export type IndexRow = readonly [
 	need: string
 ];
 
-export const SEARCH_INDEX: readonly IndexRow[] = [];
+export const SEARCH_INDEX: readonly IndexRow[] = [
+	[
+		'general',
+		'multi-company',
+		'settings.multi_company',
+		'settings.companies',
+		['settings.multi_company_help'],
+		'server.config'
+	],
+	['signin', 'session-idle', 'settings.idle', 'settings.sessions', ['settings.idle_help'], 'server.config'],
+	[
+		'signin',
+		'session-max-age',
+		'settings.max_age',
+		'settings.sessions',
+		['settings.max_age_help'],
+		'server.config'
+	],
+	[
+		'signin',
+		'session-remember',
+		'settings.remember',
+		'settings.sessions',
+		['settings.remember_help'],
+		'server.config'
+	],
+	[
+		'signin',
+		'sessions-per-account',
+		'settings.per_account',
+		'settings.sessions',
+		['settings.per_account_help'],
+		'server.config'
+	],
+	[
+		'signin',
+		'login-max-failures',
+		'settings.max_failures',
+		'settings.lockout_title',
+		['settings.max_failures_help'],
+		'server.config'
+	],
+	[
+		'signin',
+		'login-lockout',
+		'settings.lockout',
+		'settings.lockout_title',
+		['settings.lockout_help'],
+		'server.config'
+	],
+	[
+		'signin',
+		'address-max-failures',
+		'settings.address_failures',
+		'settings.lockout_title',
+		['settings.address_failures_help'],
+		'server.config'
+	],
+	[
+		'signin',
+		'require-second-factor',
+		'settings.require_factor',
+		'settings.factor_title',
+		['settings.require_factor_help'],
+		'server.config'
+	],
+	[
+		'signin',
+		'console-allow-from',
+		'settings.allow_from',
+		'settings.network_title',
+		['settings.network_desc'],
+		'server.config'
+	]
+];
 
 /**
  * Element ids of a place that are no settings of their own (forms, section

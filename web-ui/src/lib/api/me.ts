@@ -1,0 +1,91 @@
+/**
+ * /api/me and /api/auth/*: the signed-in person's own account: profile,
+ * language and formats, password, second factor, sessions, sign out
+ * everywhere, and the step-up that sensitive changes ask for. Shapes as
+ * in openapi.json (Me, PasswordChanged, TOTPStart, RecoveryCodes,
+ * SessionPage, Ended, StepUp).
+ */
+
+import * as v from 'valibot';
+import { Ok, api, wrapped } from './client.ts';
+import { Ended, SessionPage, User, type Session, type UserChange } from './users.ts';
+
+export const Me = v.object({
+	...User.entries,
+	/** Recovery codes not used yet */
+	recovery_codes_left: v.number(),
+	/** The server asks for a second factor and the account has none yet */
+	must_enrol: v.boolean()
+});
+export type Me = v.InferOutput<typeof Me>;
+
+export const TotpStart = v.object({ secret: v.string(), otpauth_uri: v.string() });
+export type TotpStart = v.InferOutput<typeof TotpStart>;
+
+export const RecoveryCodes = v.object({ recovery_codes: v.array(v.string()) });
+
+export const PasswordChanged = v.object({ sessions_ended: v.number() });
+
+export const StepUp = v.object({ step_up_until: v.string() });
+
+export function getMe(signal?: AbortSignal): Promise<Me> {
+	return api(wrapped(Me), '/api/me', { signal });
+}
+
+export function updateMe(body: UserChange): Promise<Me> {
+	return api(wrapped(Me), '/api/me', { method: 'PATCH', body });
+}
+
+/** Ends the account's other sessions; answers how many */
+export function changePassword(current: string, next: string): Promise<number> {
+	return api(wrapped(PasswordChanged), '/api/me/password', {
+		method: 'PUT',
+		body: { current_password: current, new_password: next }
+	}).then((r) => r.sessions_ended);
+}
+
+export function listMySessions(signal?: AbortSignal): Promise<Session[]> {
+	return api(wrapped(SessionPage), '/api/me/sessions', { signal }).then((p) => p.items);
+}
+
+export function endMySession(id: string): Promise<unknown> {
+	return api(Ok, `/api/me/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+/** Ends every session of the account, this one too; answers how many */
+export function signOutEverywhere(): Promise<number> {
+	return api(wrapped(Ended), '/api/auth/logout-everywhere', { method: 'POST' }).then((e) => e.ended);
+}
+
+/** A new TOTP secret to confirm; replacing a factor needs a step-up first */
+export function startTotp(): Promise<TotpStart> {
+	return api(wrapped(TotpStart), '/api/me/second-factor/totp', { method: 'POST' });
+}
+
+/** Turns the factor on; answers the recovery codes, shown once */
+export function confirmTotp(code: string): Promise<string[]> {
+	return api(wrapped(RecoveryCodes), '/api/me/second-factor/totp/confirm', {
+		method: 'POST',
+		body: { code }
+	}).then((r) => r.recovery_codes);
+}
+
+/** Needs a step-up */
+export function removeMySecondFactor(): Promise<unknown> {
+	return api(Ok, '/api/me/second-factor', { method: 'DELETE' });
+}
+
+/** New recovery codes, the old ones stop working; needs a step-up */
+export function newRecoveryCodes(): Promise<string[]> {
+	return api(wrapped(RecoveryCodes), '/api/me/second-factor/recovery-codes', { method: 'POST' }).then(
+		(r) => r.recovery_codes
+	);
+}
+
+/** Proves the password (and the second factor, when the account has one) again for five minutes */
+export function stepUp(password: string, code?: string): Promise<string> {
+	return api(wrapped(StepUp), '/api/auth/step-up', {
+		method: 'POST',
+		body: code ? { password, code } : { password }
+	}).then((r) => r.step_up_until);
+}

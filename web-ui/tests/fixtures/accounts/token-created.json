@@ -1,0 +1,20 @@
+{
+	"success": true,
+	"data": {
+		"token": "npt_9nwgttgvh6y3_example-token-not-real",
+		"item": {
+			"id": "9nwgttgvh6y3",
+			"name": "Reports export",
+			"user_id": "1",
+			"username": "erika",
+			"full": false,
+			"permissions": ["report.view"],
+			"read_only": true,
+			"created_at": "2026-12-05T02:51:46.250Z",
+			"expires_at": "2027-06-01T00:00:00.000Z",
+			"last_used_at": null,
+			"last_used_ip": "",
+			"revoked_at": null
+		}
+	}
+}
