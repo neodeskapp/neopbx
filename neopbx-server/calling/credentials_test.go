@@ -132,26 +132,54 @@ func TestWebCredentialsExpireAndAreRenewed(t *testing.T) {
 	})
 }
 
-// A web or app device an admin makes gets an expiring password too.
-func TestAppDevicesGetShortLivedPasswords(t *testing.T) {
-	f := newFixture(t, storetest.SQLite(t))
-	now := time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
-	f.s.now = func() time.Time { return now }
-	x := f.extension("201", f.main)
-	var app int64
-	f.tx(func(tx *store.Tx) error {
-		var err error
-		app, _, err = f.s.CreateDevice(f.ctx, tx, Device{ExtensionID: x, Name: "Phone app", Kind: DeviceApp, Enabled: true})
-		return err
+// A web or app device an admin makes, or gives a new password, keeps it
+// without an end: only the web caller's credentials expire (decision
+// P42), and the expiry job leaves the admin's password alone.
+func TestPasswordsAnAdminSetsDoNotExpire(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		now := time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
+		f.s.now = func() time.Time { return now }
+		ben := f.account("ben", f.main)
+		var x int64
+		f.tx(func(tx *store.Tx) error {
+			var err error
+			x, err = f.s.CreateExtension(f.ctx, tx, Extension{Number: "201", DepartmentID: f.main, AccountID: &ben, Name: "Ben", Enabled: true})
+			return err
+		})
+		var app, web int64
+		f.tx(func(tx *store.Tx) error {
+			var err error
+			if app, _, err = f.s.CreateDevice(f.ctx, tx, Device{ExtensionID: x, Name: "Phone app", Kind: DeviceApp, Enabled: true}); err != nil {
+				return err
+			}
+			web, _, err = f.s.CreateDevice(f.ctx, tx, Device{ExtensionID: x, Name: "Browser", Kind: DeviceWeb, Enabled: true})
+			return err
+		})
+		for _, id := range []int64{app, web} {
+			if d, _ := GetDevice(f.ctx, db, id); d.CredentialExpiresAt != nil {
+				t.Fatalf("device %d made by an admin expires %v", id, d.CredentialExpiresAt)
+			}
+		}
+		// The web caller's credentials expire; a new password from an
+		// admin takes the expiry away again.
+		c, err := f.s.IssueWebCredential(f.ctx, ben, nil)
+		if err != nil || c.DeviceID != idText(web) || !c.ExpiresAt.Equal(now.Add(CredentialTTL)) {
+			t.Fatalf("issue %+v %v", c, err)
+		}
+		f.tx(func(tx *store.Tx) error { _, err := f.s.RegeneratePassword(f.ctx, tx, web); return err })
+		if d, _ := GetDevice(f.ctx, db, web); d.CredentialExpiresAt != nil {
+			t.Fatalf("a password an admin set expires %v", d.CredentialExpiresAt)
+		}
+		now = now.Add(48 * time.Hour)
+		if n, err := f.s.ExpireCredentials(f.ctx); err != nil || n != 0 {
+			t.Fatalf("the job replaced %d passwords an admin set: %v", n, err)
+		}
+		if d, _ := GetDevice(f.ctx, db, app); d.CredentialExpiresAt != nil {
+			t.Fatalf("app device expires %v", d.CredentialExpiresAt)
+		}
+		if err := f.try(func(tx *store.Tx) error { _, err := f.s.RegeneratePassword(f.ctx, tx, 999999); return err }); !errors.Is(err, ErrDeviceNotFound) {
+			t.Fatalf("a new password for a device that does not exist: %v", err)
+		}
 	})
-	d, _ := GetDevice(f.ctx, f.db, app)
-	if d.CredentialExpiresAt == nil || !d.CredentialExpiresAt.Equal(now.Add(CredentialTTL)) {
-		t.Fatalf("app device expires %v", d.CredentialExpiresAt)
-	}
-	now = now.Add(time.Hour)
-	f.tx(func(tx *store.Tx) error { _, err := f.s.RegeneratePassword(f.ctx, tx, app); return err })
-	d, _ = GetDevice(f.ctx, f.db, app)
-	if !d.CredentialExpiresAt.Equal(now.Add(CredentialTTL)) {
-		t.Fatalf("after a new password the app device expires %v", d.CredentialExpiresAt)
-	}
 }

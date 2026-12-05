@@ -236,8 +236,10 @@ func presentedNumber(t Trunk, u Extension) string {
 
 // emergencyDecision routes an emergency number: the department's
 // emergency trunk, then the server's, then every other trunk that is on,
-// with the emergency caller ID of the device, else the extension, else the
-// department, else the server. It is never anonymous.
+// those that can carry the caller ID before those that cannot
+// (Trunk.HidesCallerID, decision P42), with the emergency caller ID of
+// the device, else the extension, else the department, else the server.
+// It is never anonymous.
 func emergencyDecision(r *Routing, u Extension, dev Device, d Decision, number string) Decision {
 	d.Kind, d.Number, d.Anonymous = DecideEmergency, number, false
 	route := r.emergencyRoute(u.DepartmentID)
@@ -263,7 +265,13 @@ func emergencyDecision(r *Routing, u Extension, dev Device, d Decision, number s
 	}
 	add(route.TrunkID)
 	add(r.Emergency.TrunkID)
-	for _, id := range sortedKeys(r.Trunks) {
+	ids := sortedKeys(r.Trunks)
+	for _, id := range ids {
+		if !r.Trunks[id].HidesCallerID {
+			add(id)
+		}
+	}
+	for _, id := range ids {
 		add(id)
 	}
 	return d

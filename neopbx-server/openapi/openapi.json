@@ -13766,7 +13766,7 @@
       "PBXStatus": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["enabled", "link", "asterisk", "config", "restart", "registered_devices", "active_calls"],
+        "required": ["enabled", "link", "asterisk", "config", "restart", "registered_devices", "active_calls", "emergency"],
         "properties": {
           "enabled": {
             "type": "boolean",
@@ -13938,7 +13938,28 @@
             ]
           },
           "registered_devices": { "type": "integer", "description": "Devices whose endpoint is online in Asterisk." },
-          "active_calls": { "type": "integer", "description": "Calls the call engine handles now." }
+          "active_calls": { "type": "integer", "description": "Calls the call engine handles now." },
+          "emergency": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["trunk_id", "carries_caller_id"],
+                "properties": {
+                  "trunk_id": {
+                    "type": ["string", "null"],
+                    "description": "The trunk the failsafe tries first for an emergency call of a device without a route of its own; null when no trunk is on."
+                  },
+                  "carries_caller_id": {
+                    "type": "boolean",
+                    "description": "False when that trunk cannot send the emergency caller ID (it sets the From user and sends no P-Asserted-Identity): emergency calls go out with the trunk's own number."
+                  }
+                }
+              }
+            ],
+            "description": "The failsafe's emergency route as the last apply wrote it; null before the first."
+          }
         }
       },
       "PBXApply": {
@@ -16728,7 +16749,7 @@
       },
       "DryRunTrunk": {
         "type": "object",
-        "required": ["trunk_id", "trunk_name", "number", "caller_id", "caller_id_e164", "skipped"],
+        "required": ["trunk_id", "trunk_name", "number", "caller_id", "caller_id_e164", "skipped", "carries_caller_id"],
         "additionalProperties": false,
         "properties": {
           "trunk_id": { "type": "string", "description": "An id: digits as text." },
@@ -16736,7 +16757,11 @@
           "number": { "type": "string", "description": "As the provider gets it." },
           "caller_id": { "type": "string", "description": "As the provider gets it." },
           "caller_id_e164": { "type": "string" },
-          "skipped": { "type": "string", "description": "Why it is not tried; empty when it is." }
+          "skipped": { "type": "string", "description": "Why it is not tried; empty when it is." },
+          "carries_caller_id": {
+            "type": "boolean",
+            "description": "False when the trunk sends its own number whatever caller ID the call asks for (it sets the From user and sends no P-Asserted-Identity)."
+          }
         }
       },
       "DryRunDestination": {
@@ -16752,7 +16777,7 @@
       },
       "DryRun": {
         "type": "object",
-        "required": ["kind", "dialled", "number", "emergency", "anonymous", "rule_id", "destination", "trunks"],
+        "required": ["kind", "dialled", "number", "emergency", "anonymous", "rule_id", "destination", "trunks", "caller_id_warning"],
         "additionalProperties": false,
         "properties": {
           "kind": {
@@ -16773,6 +16798,10 @@
           "trunks": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/DryRunTrunk" }
+          },
+          "caller_id_warning": {
+            "type": "boolean",
+            "description": "True for an emergency number whose first trunk that is tried cannot carry the emergency caller ID: the call goes out with the trunk's own number. Trunks that can carry it are tried first, so this means none of them is usable."
           }
         },
         "description": "What a number dialled by an extension would do. Nothing is dialled."

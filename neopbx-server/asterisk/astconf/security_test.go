@@ -341,24 +341,41 @@ func TestContactUserReachesTheEngine(t *testing.T) {
 	}
 }
 
-// TestEmergencyTrunkCarriesTheCallerID checks #35: an emergency trunk that
-// replaces the From user needs P-Asserted-Identity for the caller ID.
+// TestEmergencyTrunkCarriesTheCallerID checks #35 as decision P42 has
+// it: an emergency trunk an admin chose that replaces the From user needs
+// P-Asserted-Identity for the caller ID; a trunk the route adds by itself
+// never makes the configuration invalid, wherever it stands.
 func TestEmergencyTrunkCarriesTheCallerID(t *testing.T) {
 	cfg := sampleConfig()
-	cfg.Trunks[1].SendPAI = false // t1, the emergency trunk, sets from_user
+	cfg.Trunks[1].SendPAI = false // t1, the chosen emergency trunk, sets from_user
 	if _, ok := fieldErrors(t, cfg)["emergency.route[0].trunk_id"]; !ok {
-		t.Error("an emergency trunk with from_user and without send_pai was accepted")
+		t.Error("a chosen emergency trunk with from_user and without send_pai was accepted")
+	}
+	cfg.Emergency.Route = []EmergencyHop{{TrunkID: "t2"}, {TrunkID: "t1", CallerID: "+49305550100", Chosen: true}}
+	if _, ok := fieldErrors(t, cfg)["emergency.route[1].trunk_id"]; !ok {
+		t.Error("a chosen emergency trunk later in the route with from_user and without send_pai was accepted")
+	}
+	cfg.Devices[2].EmergencyRoute = []EmergencyHop{{TrunkID: "t1", Chosen: true}}
+	if _, ok := fieldErrors(t, cfg)["devices[2].emergency_route[0].trunk_id"]; !ok {
+		t.Error("a department's chosen emergency trunk with from_user and without send_pai was accepted")
 	}
 	cfg.Trunks[1].FromUser = ""
 	if errs := fieldErrors(t, cfg); len(errs) > 0 {
 		t.Errorf("an emergency trunk without from_user was refused: %v", errs)
 	}
+
+	// The automatic route: the same trunk first and nothing chosen.
 	cfg = sampleConfig()
-	cfg.Emergency.Route = []EmergencyHop{{TrunkID: "t2"}, {TrunkID: "t1"}}
-	cfg.Devices[0].EmergencyRoute, cfg.Devices[1].EmergencyRoute = nil, nil
-	cfg.Devices[2].EmergencyRoute = cfg.Devices[2].EmergencyRoute[:1]
-	cfg.Trunks[1].SendPAI = false // t1 is no longer the first emergency trunk
+	cfg.Trunks[1].SendPAI = false
+	cfg.Emergency.Route = []EmergencyHop{{TrunkID: "t1", CallerID: "+49305550100"}, {TrunkID: "t2"}}
+	cfg.Devices[2].EmergencyRoute = []EmergencyHop{{TrunkID: "t1"}}
 	if errs := fieldErrors(t, cfg); len(errs) > 0 {
-		t.Errorf("a trunk with from_user that is not the emergency trunk was refused: %v", errs)
+		t.Errorf("an automatic route through a trunk with from_user was refused: %v", errs)
+	}
+	if got := FirstHopWithoutCallerID(cfg.Emergency.Route, cfg.Trunks); got != "t1" {
+		t.Errorf("the first trunk without the caller ID is %q, want t1", got)
+	}
+	if got := FirstHopWithoutCallerID(cfg.Emergency.Route[1:], cfg.Trunks); got != "" {
+		t.Errorf("a route whose first trunk carries the caller ID warns about %q", got)
 	}
 }

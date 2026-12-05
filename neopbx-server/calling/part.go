@@ -45,13 +45,13 @@ func (p Part) Fill(ctx context.Context, m *pbx.Model) error {
 	// A device or trunk on a transport the server does not offer (TLS
 	// before a certificate is there) stays out, so the rest still
 	// applies.
-	trunks := map[string]bool{}
+	trunks := map[string]astconf.Trunk{}
 	for _, t := range pm.trunks {
 		if !offered(t.Transport) {
 			logging.Logf("calling", "WARN: trunk %s is left out of Asterisk: the server does not offer %s", t.ID, t.Transport)
 			continue
 		}
-		trunks[t.ID] = true
+		trunks[t.ID] = t
 		m.Asterisk.Trunks = append(m.Asterisk.Trunks, t)
 	}
 	devices := map[string]bool{}
@@ -92,13 +92,28 @@ func (p Part) Fill(ctx context.Context, m *pbx.Model) error {
 }
 
 // offeredHops keeps the hops of an emergency route whose trunk went into
-// the configuration.
-func offeredHops(route []astconf.EmergencyHop, trunks map[string]bool) []astconf.EmergencyHop {
-	var out []astconf.EmergencyHop
+// the configuration and puts them in the order the failsafe tries them
+// (decision P42): the trunks an admin chose first, as they come, then the
+// trunks that can carry the caller ID, then those that cannot (from_user
+// without send_pai), which are still tried because a call with the
+// trunk's own number beats none. At most astconf.MaxEmergencyHops stay.
+func offeredHops(route []astconf.EmergencyHop, trunks map[string]astconf.Trunk) []astconf.EmergencyHop {
+	var chosen, carrying, rest []astconf.EmergencyHop
 	for _, hop := range route {
-		if trunks[hop.TrunkID] {
-			out = append(out, hop)
+		t, ok := trunks[hop.TrunkID]
+		switch {
+		case !ok:
+		case hop.Chosen:
+			chosen = append(chosen, hop)
+		case t.CarriesCallerID():
+			carrying = append(carrying, hop)
+		default:
+			rest = append(rest, hop)
 		}
+	}
+	out := append(append(chosen, carrying...), rest...)
+	if len(out) > astconf.MaxEmergencyHops {
+		out = out[:astconf.MaxEmergencyHops]
 	}
 	return out
 }

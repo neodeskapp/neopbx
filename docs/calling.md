@@ -58,15 +58,17 @@ department's range, else 100 to 999), `GET /api/numbers/{number}` says who owns 
   /api/devices/{id}/password` made a new one, and on `POST /api/devices/{id}/password/reveal`.
   A browser session needs a step-up for the reveal; an API token does not (the pattern of
   decision P26). Lists, logs and audit details never hold it.
-- Web and app devices work with short-lived credentials: their password stops working at
-  `devices.credential_expires_at`, 12 hours (`calling.CredentialTTL`) after it was made, also when
-  an admin makes the device or a new password. `Store.IssueWebCredential` gives an account's web
+- The web caller works with short-lived credentials: the password it is issued stops working at
+  `devices.credential_expires_at`, 12 hours (`calling.CredentialTTL`) later. A password an admin
+  makes (a new device, `POST /api/devices/{id}/password`) has no end, also on a web or app device,
+  until the apps can renew theirs (decision P42); a new password from an admin empties
+  `credential_expires_at`. `Store.IssueWebCredential` gives an account's web
   device its credentials and makes the device ("Web caller", transport `ws`) when the extension has
   none; it hands out the current password again while more than 6 hours are left
   (`calling.ReuseAbove`), else makes a new one and returns once Asterisk has it
   (`Store.SetApply`, the link's `Apply`). `Store.WebDevice` is the web caller socket's check: a web
   device of the account's own extension, on, with credentials that have not run out. The job
-  "device credentials" gives every web and app device whose credentials ran out a new random
+  "device credentials" gives every web and app device whose issued credentials ran out a new random
   password nobody receives, empties its `credential_expires_at` and writes the audit entry
   `device.credentials_expired`. These are the store's side of the web caller's `sipws.Devices`;
   the errors `ErrNoExtension`, `ErrNotYourWebDevice`, `ErrWebDeviceDisabled` and

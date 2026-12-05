@@ -432,6 +432,7 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 			Domain: orDefault(at.FromDomain, at.Host), NetworkHeader: profile.NetworkHeader,
 			CallerIDFormat: profile.CallerIDFormat, DialFormat: profile.DialFormat, InboundFormat: profile.InboundFormat,
 			InboundSource: profile.InboundSource, InboundHeader: profile.InboundHeader,
+			HidesCallerID: !at.CarriesCallerID(),
 		}
 		if et.CallLimit == 0 {
 			et.CallLimit = profile.CallLimit
@@ -454,7 +455,10 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 	// The failsafe's emergency routes follow the engine's: the
 	// department's emergency trunk, the server's, then every other trunk
 	// that is on, in the order of their ids as text (engine.Decide), each
-	// with the caller ID in that trunk's format.
+	// with the caller ID in that trunk's format. The trunks an admin
+	// chose are marked; Part leaves out the trunks the server does not
+	// offer and then puts the trunks that cannot carry the caller ID
+	// after the others (orderHops).
 	var enabled []string
 	for _, id := range sortedKeys(r.Trunks) {
 		if r.Trunks[id].Enabled {
@@ -464,9 +468,9 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 	route := func(first, callerID string) []astconf.EmergencyHop {
 		var out []astconf.EmergencyHop
 		seen := map[string]bool{}
-		add := func(id string) {
+		add := func(id string, chosen bool) {
 			t, ok := r.Trunks[id]
-			if !ok || !t.Enabled || seen[id] || len(out) == astconf.MaxEmergencyHops {
+			if !ok || !t.Enabled || seen[id] {
 				return
 			}
 			seen[id] = true
@@ -474,16 +478,16 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 			if cid == "" {
 				cid = t.MainNumber
 			}
-			hop := astconf.EmergencyHop{TrunkID: id}
+			hop := astconf.EmergencyHop{TrunkID: id, Chosen: chosen}
 			if cid != "" {
 				hop.CallerID = plan.Format(cid, formats[id])
 			}
 			out = append(out, hop)
 		}
-		add(first)
-		add(emergency.TrunkID)
+		add(first, true)
+		add(emergency.TrunkID, true)
 		for _, id := range enabled {
-			add(id)
+			add(id, false)
 		}
 		return out
 	}

@@ -120,7 +120,7 @@ func sampleConfig() Config {
 	}
 	cfg.Emergency = Emergency{
 		Countries: []string{"DE"},
-		Route:     []EmergencyHop{{TrunkID: "t1", CallerID: "+49305550100"}, {TrunkID: "t2"}},
+		Route:     []EmergencyHop{{TrunkID: "t1", CallerID: "+49305550100", Chosen: true}, {TrunkID: "t2"}},
 		Aliases:   map[string]string{"0110": "110", "0112": "112"},
 	}
 	cfg.InboundFallback = InboundFallback{

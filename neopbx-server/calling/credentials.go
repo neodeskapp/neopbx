@@ -12,15 +12,16 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 )
 
-// Web and app devices work with short-lived SIP credentials: a password
-// that stops working at credential_expires_at. The web caller asks for
-// new ones before they run out (IssueWebCredential); a device whose
-// credentials ran out gets a random password nobody receives
-// (ExpireCredentials). This is the store's side of the web caller's
-// sipws.Devices (docs/web-caller.md).
+// The web caller works with short-lived SIP credentials: a password that
+// stops working at credential_expires_at. It asks for new ones before
+// they run out (IssueWebCredential); a device whose credentials ran out
+// gets a random password nobody receives (ExpireCredentials). A password
+// an admin made (CreateDevice, RegeneratePassword) has no end, also on a
+// web or app device, until the apps can renew theirs (decision P42).
+// This is the store's side of the web caller's sipws.Devices
+// (docs/web-caller.md).
 
-// CredentialTTL is how long the credentials of a web or app device work
-// after they were issued.
+// CredentialTTL is how long the credentials the web caller issues work.
 const CredentialTTL = 12 * time.Hour
 
 // ReuseAbove is how much time a credential must have left to be handed out
@@ -45,10 +46,6 @@ var (
 	// ErrCredentialExpired: the device's credentials ran out.
 	ErrCredentialExpired = errors.New("calling: the web device's credentials have expired")
 )
-
-// shortLived reports whether a device kind works with short-lived
-// credentials.
-func shortLived(kind string) bool { return kind == DeviceWeb || kind == DeviceApp }
 
 // WebCredential is what the web caller registers with.
 type WebCredential struct {

@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
@@ -92,4 +93,39 @@ func TestAnE164NumberMatchesRulesWrittenAsDialled(t *testing.T) {
 		}
 	}
 	h.assertClean()
+}
+
+// Without an emergency trunk chosen, an emergency call tries the trunks
+// that can carry the caller ID before those that cannot, whatever their
+// ids; a chosen trunk still comes first (decision P42).
+func TestEmergencyCallsTryTrunksThatHideTheCallerIDLast(t *testing.T) {
+	r := &Routing{
+		Plan: germany(t),
+		Trunks: map[string]Trunk{
+			"1": {ID: "1", Enabled: true, Outbound: true, MainNumber: "+493023125000", HidesCallerID: true},
+			"2": {ID: "2", Enabled: true, Outbound: true, MainNumber: "+493023125000"},
+			"3": {ID: "3", Enabled: true, Outbound: true, MainNumber: "+493023125000", HidesCallerID: true},
+			"4": {ID: "4", Enabled: false, Outbound: true, MainNumber: "+493023125000"},
+		},
+	}
+	u := Extension{ID: "alice", Number: "201", DepartmentID: "d1"}
+	order := func() string {
+		t.Helper()
+		d, err := Decide(context.Background(), NewMemoryDirectory(), r, u, Device{}, "112", false)
+		if err != nil || d.Kind != DecideEmergency {
+			t.Fatalf("decide %+v %v", d, err)
+		}
+		var ids []string
+		for _, c := range d.Trunks {
+			ids = append(ids, c.TrunkID)
+		}
+		return strings.Join(ids, ",")
+	}
+	if got := order(); got != "2,1,3" {
+		t.Errorf("order %q, want 2,1,3", got)
+	}
+	r.Emergency = EmergencyRoute{TrunkID: "3"}
+	if got := order(); got != "3,2,1" {
+		t.Errorf("order with trunk 3 chosen %q, want 3,2,1", got)
+	}
 }

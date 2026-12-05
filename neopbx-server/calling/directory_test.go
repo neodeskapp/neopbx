@@ -266,6 +266,138 @@ func TestPartRoutesEmergencyCallsWithoutAServerTrunk(t *testing.T) {
 	})
 }
 
+// With no emergency trunk chosen, a trunk that cannot carry the emergency
+// caller ID (from_user without send_pai, as sipgate's templates send PPI)
+// keeps Asterisk's configuration valid and is tried after the trunks that
+// can carry it, in the failsafe and in the engine (decision P42).
+func TestEmergencyRoutesTryTrunksThatHideTheCallerIDLast(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		ppi := func(name string) int64 {
+			var id int64
+			f.tx(func(tx *store.Tx) error {
+				var err error
+				id, err = f.s.CreateTrunk(f.ctx, tx, Trunk{
+					Name: name, TemplateID: GenericTemplate, Transport: "udp", Enabled: true, Inbound: true, Outbound: true,
+					MainNumber: "+493023125000",
+					Settings:   GenericSettings{Mode: "address", Host: "192.0.2.20", Port: 5060, FromUser: "3023125", CallerIDMode: "ppi"},
+				}, "")
+				return err
+			})
+			return id
+		}
+		hidden := ppi("PPI line")
+		x := f.extension("201", f.main)
+		var dev int64
+		f.tx(func(tx *store.Tx) error {
+			var err error
+			dev, _, err = f.s.CreateDevice(f.ctx, tx, Device{ExtensionID: x, Name: "Desk", Kind: DeviceDeskPhone, Enabled: true})
+			return err
+		})
+		fill := func() pbx.Model {
+			t.Helper()
+			m := pbx.Model{Asterisk: astconf.Defaults()}
+			m.Asterisk.System.ARIPassword = "test-only-ari-password"
+			m.Asterisk.Modules = pbx.Modules()
+			if err := f.s.Part().Fill(f.ctx, &m); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := astconf.Render(m.Asterisk); err != nil {
+				t.Fatalf("the configuration is refused: %v", err)
+			}
+			return m
+		}
+		ids := func(route []astconf.EmergencyHop) string {
+			var out []string
+			for _, h := range route {
+				out = append(out, h.TrunkID)
+			}
+			return strings.Join(out, ",")
+		}
+		decide := func() string {
+			t.Helper()
+			view, err := f.s.Directory().Fresh(f.ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r, err := view.Routing(f.ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			u, err := view.Extension(f.ctx, idText(x))
+			if err != nil {
+				t.Fatal(err)
+			}
+			d, err := engine.Decide(f.ctx, view, r, u, engine.Device{ID: idText(dev), ExtensionID: idText(x)}, "112", false)
+			if err != nil || d.Kind != engine.DecideEmergency {
+				t.Fatalf("decide %+v %v", d, err)
+			}
+			var out []string
+			for _, c := range d.Trunks {
+				out = append(out, c.TrunkID)
+			}
+			return strings.Join(out, ",")
+		}
+
+		// The PPI trunk alone: the failsafe dials it.
+		m := fill()
+		if got := ids(m.Asterisk.Emergency.Route); got != idText(hidden) {
+			t.Fatalf("route with only the PPI trunk: %q", got)
+		}
+		if got := astconf.FirstHopWithoutCallerID(m.Asterisk.Emergency.Route, m.Asterisk.Trunks); got != idText(hidden) {
+			t.Errorf("the first trunk is not reported as hiding the caller ID: %q", got)
+		}
+		if got := decide(); got != idText(hidden) {
+			t.Errorf("engine order with only the PPI trunk: %q", got)
+		}
+
+		// A trunk that carries the caller ID comes first, though its id
+		// sorts after the PPI trunk's.
+		carrying := f.genericTrunk("PAI line")
+		f.s.Changed()
+		m = fill()
+		want := idText(carrying) + "," + idText(hidden)
+		if got := ids(m.Asterisk.Emergency.Route); got != want {
+			t.Errorf("failsafe route %q, want %q", got, want)
+		}
+		if got := astconf.FirstHopWithoutCallerID(m.Asterisk.Emergency.Route, m.Asterisk.Trunks); got != "" {
+			t.Errorf("a route led by a PAI trunk warns about %q", got)
+		}
+		if got := decide(); got != want {
+			t.Errorf("engine order %q, want %q", got, want)
+		}
+
+		// A trunk switched off is left out before the order is made.
+		f.tx(func(tx *store.Tx) error {
+			tr, err := GetTrunk(f.ctx, tx, carrying)
+			if err != nil {
+				return err
+			}
+			tr.Enabled = false
+			return f.s.UpdateTrunk(f.ctx, tx, tr, nil)
+		})
+		f.s.Changed()
+		if got := ids(fill().Asterisk.Emergency.Route); got != idText(hidden) {
+			t.Errorf("route with the PAI trunk off: %q", got)
+		}
+
+		// The PPI trunk chosen as the emergency trunk is refused.
+		f.tx(func(tx *store.Tx) error {
+			return f.s.SetServerEmergency(f.ctx, tx, "DE", "30", idText(hidden), "+493023125000")
+		})
+		f.s.Changed()
+		m = pbx.Model{Asterisk: astconf.Defaults()}
+		m.Asterisk.System.ARIPassword = "test-only-ari-password"
+		m.Asterisk.Modules = pbx.Modules()
+		if err := f.s.Part().Fill(f.ctx, &m); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := astconf.Render(m.Asterisk); err == nil || !strings.Contains(err.Error(), "send_pai") {
+			t.Errorf("a chosen emergency trunk that hides the caller ID was accepted: %v", err)
+		}
+	})
+}
+
 func TestJournalWritesInBatchesAndKeepsTheNewestVersion(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		f := newFixture(t, db)

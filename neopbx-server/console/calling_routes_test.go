@@ -189,6 +189,29 @@ func TestDryRunShowsTheRuleTrunkAndCallerID(t *testing.T) {
 		if a := owner.do("POST", "/api/emergency/dry-run", map[string]any{"extension_id": ext, "number": "202"}); a.code() != "not_emergency_number" {
 			t.Fatalf("a non-emergency number: %s", a.raw)
 		}
+		if emTrunk["carries_caller_id"] != true || em["caller_id_warning"] != false {
+			t.Fatalf("emergency dry run through a PAI trunk warns: %v", em)
+		}
+
+		// A PPI trunk that sets the From user cannot carry the emergency
+		// caller ID: without a chosen trunk it comes after the PAI trunk,
+		// and alone it is tried with a warning (decision P42).
+		ppi := owner.do("POST", "/api/trunks", map[string]any{"name": "PPI line", "template_id": "generic", "transport": "udp",
+			"main_number": "+493023125100", "numbers": []string{"+493023125100"},
+			"settings": map[string]any{"mode": "address", "host": "192.0.2.20", "from_user": "3023125", "caller_id_mode": "ppi"}}).
+			want(t, 201, "PPI trunk").data()["id"].(string)
+		owner.do("PUT", "/api/emergency", map[string]any{"trunk_id": "", "caller_id": "+493023125000"}).want(t, 200, "no emergency trunk")
+		em = owner.do("POST", "/api/emergency/dry-run", map[string]any{"extension_id": ext, "number": "112"}).want(t, 200, "automatic route").data()
+		hops := em["trunks"].([]any)
+		if len(hops) != 2 || hops[0].(map[string]any)["trunk_id"] != trunk || hops[1].(map[string]any)["trunk_id"] != ppi ||
+			hops[1].(map[string]any)["carries_caller_id"] != false || em["caller_id_warning"] != false {
+			t.Fatalf("automatic emergency route %v", em)
+		}
+		owner.do("PATCH", "/api/trunks/"+trunk, map[string]any{"enabled": false}).want(t, 200, "PAI trunk off")
+		em = owner.do("POST", "/api/emergency/dry-run", map[string]any{"extension_id": ext, "number": "112"}).want(t, 200, "PPI trunk alone").data()
+		if hops := em["trunks"].([]any); len(hops) != 1 || hops[0].(map[string]any)["trunk_id"] != ppi || em["caller_id_warning"] != true {
+			t.Fatalf("emergency route through the PPI trunk alone %v", em)
+		}
 	})
 }
 

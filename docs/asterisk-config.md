@@ -231,9 +231,12 @@ What Validate refuses so the failsafe keeps working:
   failsafe would dial out again until the channels run out. A number that forwards back to the
   server, such as a mobile phone with call forwarding, loops the same way, and Validate cannot see
   that.
-- A first trunk of an emergency route that sets `from_user` without `send_pai`. With `from_user`,
-  the From header carries the account's user instead of the caller ID, so the emergency caller ID
-  reaches the provider only in P-Asserted-Identity. Later trunks of the route are tried anyway.
+- An emergency trunk an admin chose (`EmergencyHop.Chosen`: the server's or a department's) that
+  sets `from_user` without `send_pai`. With `from_user`, the From header carries the account's
+  user instead of the caller ID, so the emergency caller ID reaches the provider only in
+  P-Asserted-Identity. A trunk the route adds by itself is never refused: `calling.Part` puts such
+  trunks after those that carry the caller ID, and they are tried last (decision P42).
+  `astconf.FirstHopWithoutCallerID` tells the status when the first trunk of a route is one.
 - A route that names an unknown trunk, a trunk twice or more than 16 trunks.
 - A trunk contact user that starts with `_`, is only dashes, or is one of Asterisk's special
   extensions `a e h i o t T`. Calls to the registered contact carry it as the extension, and

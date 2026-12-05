@@ -387,6 +387,33 @@ type Emergency struct {
 type EmergencyHop struct {
 	TrunkID  string
 	CallerID string
+	// Chosen marks a trunk an admin picked as an emergency trunk (the
+	// server's or a department's). Validate refuses a chosen trunk that
+	// cannot carry the caller ID; the trunks a route adds by itself may
+	// (decision P42).
+	Chosen bool
+}
+
+// CarriesCallerID reports whether the trunk can send the caller ID a call
+// asks for: from_user replaces the user of From with the trunk's own,
+// so without send_pai the provider sees the trunk's number whatever the
+// call sends.
+func (t Trunk) CarriesCallerID() bool { return t.FromUser == "" || t.SendPAI }
+
+// FirstHopWithoutCallerID returns the first trunk of an emergency route
+// when it cannot carry the caller ID (CarriesCallerID), so the status
+// can warn that emergency calls go out with the trunk's own number. It
+// returns "" when the route is empty or its first trunk carries it.
+func FirstHopWithoutCallerID(route []EmergencyHop, trunks []Trunk) string {
+	if len(route) == 0 {
+		return ""
+	}
+	for _, t := range trunks {
+		if t.ID == route[0].TrunkID && !t.CarriesCallerID() {
+			return t.ID
+		}
+	}
+	return ""
 }
 
 // InboundFallback is where inbound calls ring when the call engine is down.

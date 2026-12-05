@@ -747,10 +747,14 @@ func sortedKeys(m map[string]string) []string {
 }
 
 // checkRoute checks an emergency route: known trunks, each once, caller
-// IDs that are numbers, and a first trunk that can carry the caller ID.
+// IDs that are numbers, and chosen trunks that can carry the caller ID.
 func checkRoute(c *checker, field string, route []EmergencyHop, trunks map[string]bool, all []Trunk) {
 	if len(route) > MaxEmergencyHops {
 		c.add(field, "names at most %d trunks", MaxEmergencyHops)
+	}
+	byID := map[string]Trunk{}
+	for _, t := range all {
+		byID[t.ID] = t
 	}
 	seen := map[string]bool{}
 	for i, hop := range route {
@@ -764,17 +768,13 @@ func checkRoute(c *checker, field string, route []EmergencyHop, trunks map[strin
 		if hop.CallerID != "" && !reNumber.MatchString(hop.CallerID) {
 			c.add(f+".caller_id", "must be digits with an optional leading +")
 		}
-	}
-	if len(route) == 0 {
-		return
-	}
-	for _, t := range all {
-		if t.ID == route[0].TrunkID && t.FromUser != "" && !t.SendPAI {
-			// from_user replaces the caller ID in From, so the emergency
-			// caller ID would reach the provider nowhere. The trunks after
-			// the first are tried anyway: a call without the right caller
-			// ID beats none.
-			c.add(field+"[0].trunk_id", "the trunk sets from_user, so it needs send_pai to carry the emergency caller ID")
+		// from_user replaces the caller ID in From, so the emergency
+		// caller ID would reach the provider nowhere. Only a trunk an
+		// admin chose is refused: the trunks a route adds by itself are
+		// tried anyway, last, because a call with the trunk's own number
+		// beats none (decision P42).
+		if t, ok := byID[hop.TrunkID]; ok && hop.Chosen && !t.CarriesCallerID() {
+			c.add(f+".trunk_id", "the trunk sets from_user, so it needs send_pai to carry the emergency caller ID")
 		}
 	}
 }
