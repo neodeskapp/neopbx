@@ -25,7 +25,34 @@ const (
 	FileMusicOnHold    = "musiconhold.conf"
 	FileCDR            = "cdr.conf"
 	FileCEL            = "cel.conf"
+	FileIndications    = "indications.conf"
 )
+
+// staticFiles are written so that every module NeoPBX's Asterisk build
+// loads finds its file and starts without a warning. Their content does not
+// depend on the config; most of them only keep Asterisk's defaults.
+var staticFiles = map[string]struct {
+	comment  string
+	sections []staticSection
+}{
+	"acl.conf":              {comment: "No named ACLs. Endpoints and ARI carry their own rules."},
+	"ccss.conf":             {comment: "Call completion keeps Asterisk's defaults.", sections: []staticSection{{name: "general"}}},
+	"chan_websocket.conf":   {comment: "No WebSocket media channels are configured."},
+	"features.conf":         {comment: "The call engine does transfers, parking and pickup; Asterisk's feature codes keep their defaults.", sections: []staticSection{{name: "general"}}},
+	"manager.conf":          {comment: "The manager interface (AMI) is off. NeoPBX uses ARI.", sections: []staticSection{{name: "general", options: [][2]string{{"enabled", "no"}, {"webenabled", "no"}}}}},
+	"pjproject.conf":        {comment: "PJPROJECT keeps its defaults."},
+	"pjsip_notify.conf":     {comment: "No NOTIFY types yet. Phone provisioning adds them."},
+	"res_fax.conf":          {comment: "Fax keeps Asterisk's defaults.", sections: []staticSection{{name: "general"}}},
+	"res_stun_monitor.conf": {comment: "No STUN monitor. The STUN server for ICE is in rtp.conf.", sections: []staticSection{{name: "general"}}},
+	"stasis.conf":           {comment: "Stasis keeps Asterisk's defaults."},
+	"udptl.conf":            {comment: "T.38 fax ports.", sections: []staticSection{{name: "general", options: [][2]string{{"udptlstart", "4000"}, {"udptlend", "4999"}}}}},
+	"websocket_client.conf": {comment: "No outbound WebSocket connections. The server connects to ARI itself."},
+}
+
+type staticSection struct {
+	name    string
+	options [][2]string
+}
 
 // CustomDir is the folder for hand-written additions, relative to the
 // configuration folder. Apply creates it when it is missing and never
@@ -68,6 +95,7 @@ func Render(cfg Config) (Files, error) {
 		FileMusicOnHold:    renderMusicOnHold,
 		FileCDR:            renderCDR,
 		FileCEL:            renderCEL,
+		FileIndications:    renderIndications,
 	} {
 		b, err := fn(cfg).bytes()
 		if err != nil {
@@ -75,7 +103,38 @@ func Render(cfg Config) (Files, error) {
 		}
 		out[name] = b
 	}
+	for name, f := range staticFiles {
+		w := newConfWriter(name)
+		w.comment("", f.comment)
+		for _, s := range f.sections {
+			w.section(s.name)
+			for _, o := range s.options {
+				w.set(o[0], o[1])
+			}
+		}
+		b, err := w.bytes()
+		if err != nil {
+			return nil, err
+		}
+		out[name] = b
+	}
 	return out, nil
+}
+
+// renderIndications writes the call progress tones of the server's zone.
+func renderIndications(cfg Config) *confWriter {
+	w := newConfWriter(FileIndications)
+	zone := cfg.System.ToneZone
+	w.section("general")
+	w.set("country", zone)
+	w.section(zone)
+	tones := toneZones[zone]
+	for _, k := range toneKeys {
+		if v := tones[k]; v != "" {
+			w.set(k, v)
+		}
+	}
+	return w
 }
 
 func renderAsterisk(cfg Config) *confWriter {

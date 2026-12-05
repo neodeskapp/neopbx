@@ -42,13 +42,22 @@ var fileOwners = map[string]owner{
 	FileMusicOnHold:    {module: "res_musiconhold.so"},
 	FileCDR:            {module: "cdr"},
 	FileCEL:            {module: "cel"},
+	FileIndications:    {module: "indications"},
+}
+
+// The static files change only with a new NeoPBX version, which restarts
+// Asterisk anyway.
+func init() {
+	for name := range staticFiles {
+		fileOwners[name] = owner{restart: true}
+	}
 }
 
 // reloadOrder is the order modules reload in: logging and the HTTP server
 // first, then what calls use, the dialplan last so it never points at an
 // endpoint that is not there yet.
 var reloadOrder = []string{
-	"logger", "cdr", "cel", "http", "res_ari.so", "res_rtp_asterisk.so",
+	"logger", "cdr", "cel", "indications", "http", "res_ari.so", "res_rtp_asterisk.so",
 	"res_musiconhold.so", "res_pjsip.so", "pbx_config.so",
 }
 
@@ -67,7 +76,8 @@ type Change struct {
 // files only, never their content, so it can be logged and shown.
 type Result struct {
 	Changes []Change `json:"changes"`
-	// Reloaded lists the modules reloaded (or to reload), in order.
+	// Reloaded lists the modules reloaded, in order: in a dry run or with a
+	// nil Reloader, the ones that would be.
 	Reloaded []string `json:"reloaded"`
 	// RestartNeeded is true when a changed file is read only when Asterisk
 	// starts. The files are written; the caller restarts Asterisk when it
@@ -154,6 +164,9 @@ const tmpSuffix = ".neopbx-tmp"
 // Only after every file is in place are the modules that read them
 // reloaded, each once, in a fixed order. A file read only at start sets
 // RestartNeeded instead.
+//
+// With a nil Reloader, as before Asterisk's first start, nothing reloads;
+// Reloaded still lists what a running Asterisk would reload.
 //
 // Apply never touches dir/custom/ except to create it, with a README, when
 // it is missing.
@@ -309,8 +322,6 @@ func applyWith(ctx context.Context, fsys fileSystem, dir string, files Files, r 
 				reloadErrs = append(reloadErrs, fmt.Errorf("reload %s: %w", m, err))
 			}
 		}
-	} else if len(res.Reloaded) > 0 {
-		reloadErrs = append(reloadErrs, errors.New("no reloader"))
 	}
 	if len(reloadErrs) > 0 {
 		return res, fmt.Errorf("astconf: files written, %w", errors.Join(reloadErrs...))
@@ -362,8 +373,7 @@ Files here are included at fixed places:
   musiconhold*.conf   at the end of musiconhold.conf: new classes
 
 A section here cannot change one NeoPBX wrote: a second section with the
-same name and type is an error. asterisk.conf, rtp.conf, http.conf, ari.conf,
-cdr.conf and cel.conf take no additions.
+same name and type is an error. The other files take no additions.
 
 Asterisk reads these files when the module that owns them reloads, for
 example "module reload res_pjsip.so" for pjsip*.conf. NeoPBX reloads a

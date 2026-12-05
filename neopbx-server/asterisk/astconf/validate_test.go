@@ -69,6 +69,8 @@ func TestValidateRefuses(t *testing.T) {
 		{"listener on a host name", "system.udp.address", func(c *Config) { c.System.UDP.Address = "pbx.example.com" }},
 		{"HTTP port zero", "system.http.port", func(c *Config) { c.System.HTTP.Port = 0 }},
 		{"STUN with a bad port", "system.stun_server", func(c *Config) { c.System.STUNServer = "stun.example.com:99999" }},
+		{"unknown tone zone", "system.tone_zone", func(c *Config) { c.System.ToneZone = "xx" }},
+		{"no tone zone", "system.tone_zone", func(c *Config) { c.System.ToneZone = "" }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := sampleConfig()
@@ -148,6 +150,22 @@ func TestEmergencyNumbers(t *testing.T) {
 	}
 	for _, bad := range []string{`{"de": ["112"]}`, `{"DE": []}`, `{"DE": ["11a"]}`, `[`} {
 		if _, err := parseEmergencyNumbers([]byte(bad)); err == nil {
+			t.Errorf("%s was accepted", bad)
+		}
+	}
+}
+
+func TestToneZones(t *testing.T) {
+	if got := ToneZones(); !reflect.DeepEqual(got, []string{"de"}) {
+		t.Fatalf("zones: %v", got)
+	}
+	for _, bad := range []string{
+		`{"DE": {"description": "Germany", "ringcadence": "1", "dial": "1", "busy": "1", "ring": "1", "congestion": "1"}}`,
+		`{"de": {"description": "Germany", "ringcadence": "1", "dial": "1", "busy": "1", "ring": "1"}}`,
+		`{"de": {"description": "Germany", "ringcadence": "1", "dial": "1", "busy": "1", "ring": "1", "congestion": "1", "loud": "1"}}`,
+		`{"de": {"description": "Germany", "ringcadence": "1", "dial": "1;x", "busy": "1", "ring": "1", "congestion": "1"}}`,
+	} {
+		if _, err := parseToneZones([]byte(bad)); err == nil {
 			t.Errorf("%s was accepted", bad)
 		}
 	}

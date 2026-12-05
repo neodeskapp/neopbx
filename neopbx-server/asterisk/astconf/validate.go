@@ -369,6 +369,9 @@ func (c *checker) system(s System) {
 	if s.UserAgent != "" && !reUserAgent.MatchString(s.UserAgent) {
 		c.add("system.user_agent", "must be 1 to 64 of A-Z a-z 0-9 space . _ / ( ) -, without space at either end")
 	}
+	if _, ok := toneZones[s.ToneZone]; !ok {
+		c.add("system.tone_zone", "no tones known for %q", s.ToneZone)
+	}
 	if s.Realm != "" && !reToken.MatchString(s.Realm) {
 		c.add("system.realm", "must be 1 to 64 of A-Z a-z 0-9 . _ -")
 	}

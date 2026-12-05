@@ -130,6 +130,9 @@ type System struct {
 	// Realm is the digest realm of Asterisk's challenges. Empty means
 	// "neopbx".
 	Realm string
+	// ToneZone is the country whose call progress tones (dial tone, busy,
+	// ringing) Asterisk plays, from tone_zones.json: "de".
+	ToneZone string
 }
 
 // Directories are the paths of asterisk.conf's [directories] section.
@@ -312,6 +315,7 @@ func Defaults() Config {
 			RTPPortStart: 10000,
 			RTPPortEnd:   10999,
 			HTTP:         HTTPServer{Address: "127.0.0.1", Port: 8088},
+			ToneZone:     "de",
 		},
 		Emergency: Emergency{Countries: []string{"DE"}},
 		MusicOnHold: []MusicOnHoldClass{

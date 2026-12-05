@@ -107,7 +107,12 @@ func TestApplyFirstWriteAddsEverything(t *testing.T) {
 	if !reflect.DeepEqual(r.calls, reloadOrder) {
 		t.Errorf("reloaded %v, want every module once in order %v", r.calls, reloadOrder)
 	}
-	if !res.RestartNeeded || !reflect.DeepEqual(res.RestartFiles, []string{FileAsterisk, FileModules, FilePJSIPTransport}) {
+	wantRestart := []string{FileAsterisk, FileModules, FilePJSIPTransport}
+	for name := range staticFiles {
+		wantRestart = append(wantRestart, name)
+	}
+	sort.Strings(wantRestart)
+	if !res.RestartNeeded || !reflect.DeepEqual(res.RestartFiles, wantRestart) {
 		t.Errorf("restart: %v %v", res.RestartNeeded, res.RestartFiles)
 	}
 	if !res.CustomCreated {
@@ -285,7 +290,7 @@ func TestApplyNeverTouchesCustom(t *testing.T) {
 
 func TestApplyLeavesOtherFilesAlone(t *testing.T) {
 	dir := t.TempDir()
-	other := filepath.Join(dir, "pjsip_notify.conf")
+	other := filepath.Join(dir, "confbridge.conf")
 	if err := os.WriteFile(other, []byte("[x]\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -424,5 +429,16 @@ func TestApplyReportsReloadErrorsAndGoesOn(t *testing.T) {
 func TestApplyNeedsAFolder(t *testing.T) {
 	if _, err := Apply(context.Background(), filepath.Join(t.TempDir(), "missing"), renderSample(t, nil), &recordingReloader{}, Options{}); err == nil {
 		t.Fatal("a missing folder was taken")
+	}
+}
+
+func TestApplyWithoutReloaderOnlyWrites(t *testing.T) {
+	dir := t.TempDir()
+	res, err := Apply(context.Background(), dir, renderSample(t, nil), nil, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(res.Reloaded, reloadOrder) {
+		t.Errorf("Reloaded should list what a running Asterisk would reload: %v", res.Reloaded)
 	}
 }
