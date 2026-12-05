@@ -3496,12 +3496,22 @@
     {
       "name": "phones delete",
       "summary": "Remove a desk phone; its URL stops working at once.",
+      "description": "A phone on a redirect service is taken off it first; when the service cannot be told, the delete is refused unless --keep-redirect is given.",
       "route": "DELETE /api/phones/{id}",
       "permission": "device.edit",
       "args": [
         {
           "name": "id",
           "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "keep-redirect",
+          "in": "query",
+          "type": "bool",
+          "help": "delete even when the redirect service cannot be told",
+          "field": "keep_redirect"
         }
       ],
       "destructive": true
