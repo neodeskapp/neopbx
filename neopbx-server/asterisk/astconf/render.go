@@ -237,6 +237,12 @@ func renderPJSIP(cfg Config) *confWriter {
 	// does the address count. Asterisk sorts its identifiers when their
 	// modules load, so a change here takes a restart.
 	w.set("endpoint_identifier_order", "username,ip")
+	if ka := keepAlive(cfg); ka > 0 {
+		// CRLF keep-alives on every TCP and TLS connection. Asterisk has
+		// one interval for all of them; the trunk that asks for the
+		// shortest sets it.
+		w.setInt("keep_alive_interval", ka)
+	}
 	if s.TLSCertID != "" {
 		w.blank()
 		w.comment("The TLS transport's certificate. A new one changes this line, and the",
@@ -369,6 +375,9 @@ func renderDevices(cfg Config) *confWriter {
 		if ecid := orDefault(d.EmergencyCallerID, cfg.Emergency.CallerID); ecid != "" {
 			w.set("set_var", EmergencyCallerIDVar+"="+ecid)
 		}
+		if d.EmergencyTrunkID != "" {
+			w.set("set_var", EmergencyTrunkVar+"="+TrunkEndpoint(d.EmergencyTrunkID))
+		}
 
 		w.section(name)
 		w.set("type", "aor")
@@ -415,13 +424,16 @@ func renderTrunks(cfg Config) *confWriter {
 		w.set("identify_by", "ip")
 		w.set("disallow", "all")
 		w.set("allow", strings.Join(t.Codecs, ","))
-		w.set("dtmf_mode", "rfc4733")
+		w.set("dtmf_mode", orDefault(t.DTMF, "rfc4733"))
 		w.setBool("direct_media", false)
 		w.setBool("allow_overlap", false)
-		w.setBool("rtp_symmetric", true)
-		w.setBool("force_rport", true)
-		w.setBool("rewrite_contact", true)
+		w.setBool("rtp_symmetric", !t.NATOff)
+		w.setBool("force_rport", !t.NATOff)
+		w.setBool("rewrite_contact", !t.NATOff)
 		w.setBool("trust_id_inbound", true)
+		if t.OutboundProxy != "" {
+			w.set("outbound_proxy", proxyURI(t))
+		}
 		if t.SendPAI {
 			w.setBool("send_pai", true)
 			w.setBool("trust_id_outbound", true)
@@ -432,15 +444,39 @@ func renderTrunks(cfg Config) *confWriter {
 		if t.FromDomain != "" {
 			w.set("from_domain", t.FromDomain)
 		}
-		if t.SRTP {
+		if t.SRTP || t.SRTPOptional {
 			w.set("media_encryption", "sdes")
-			w.setBool("media_encryption_optimistic", false)
+			w.setBool("media_encryption_optimistic", t.SRTPOptional)
+		}
+		if t.T38 {
+			w.setBool("t38_udptl", true)
+			w.set("t38_udptl_ec", "redundancy")
+			w.setBool("t38_udptl_nat", !t.NATOff)
+		}
+		if t.SessionTimers != "" {
+			w.set("timers", t.SessionTimers)
+		}
+		if t.SessionMinSeconds != 0 {
+			w.setInt("timers_min_se", t.SessionMinSeconds)
+		}
+		if t.SessionExpiresSeconds != 0 {
+			w.setInt("timers_sess_expires", t.SessionExpiresSeconds)
 		}
 
 		w.section(name)
 		w.set("type", "aor")
 		w.set("contact", sipURI("", t.Host, t.Port, t.Transport))
-		w.setInt("qualify_frequency", 60)
+		switch {
+		case t.QualifySeconds < 0:
+			w.setInt("qualify_frequency", 0)
+		case t.QualifySeconds > 0:
+			w.setInt("qualify_frequency", t.QualifySeconds)
+		default:
+			w.setInt("qualify_frequency", 60)
+		}
+		if t.OutboundProxy != "" {
+			w.set("outbound_proxy", proxyURI(t))
+		}
 
 		if hasAuth {
 			w.section(name)
@@ -448,6 +484,9 @@ func renderTrunks(cfg Config) *confWriter {
 			w.set("auth_type", "digest")
 			w.set("username", orDefault(t.AuthUsername, t.Username))
 			w.set("password", t.Password)
+			if t.Realm != "" {
+				w.set("realm", t.Realm)
+			}
 		}
 
 		if t.Mode == TrunkRegister {
@@ -455,8 +494,11 @@ func renderTrunks(cfg Config) *confWriter {
 			w.set("type", "registration")
 			w.set("transport", TransportName(t.Transport))
 			w.set("outbound_auth", name)
-			w.set("server_uri", sipURI("", t.Host, t.Port, t.Transport))
-			w.set("client_uri", sipURI(t.Username, orDefault(t.FromDomain, t.Host), 0, ""))
+			w.set("server_uri", sipURI(t.ServerUser, t.Host, t.Port, t.Transport))
+			w.set("client_uri", sipURI(t.Username, orDefault(t.ClientDomain, orDefault(t.FromDomain, t.Host)), t.ClientPort, ""))
+			if t.OutboundProxy != "" {
+				w.set("outbound_proxy", proxyURI(t))
+			}
 			if t.ContactUser != "" {
 				w.set("contact_user", t.ContactUser)
 			}
@@ -497,6 +539,11 @@ func renderTrunks(cfg Config) *confWriter {
 		}
 	}
 	return w
+}
+
+// proxyURI is the trunk's outbound proxy as a loose-routing SIP URI.
+func proxyURI(t Trunk) string {
+	return sipURI("", t.OutboundProxy, t.OutboundProxyPort, t.Transport) + ";lr"
 }
 
 // sipURI builds "sip:[user@]host[:port][;transport=x]".
@@ -600,4 +647,16 @@ func orDefault(v, def string) string {
 		return def
 	}
 	return v
+}
+
+// keepAlive is the shortest CRLF keep-alive interval a trunk asks for, 0
+// for none.
+func keepAlive(cfg Config) int {
+	ka := 0
+	for _, t := range cfg.Trunks {
+		if t.KeepAliveSeconds > 0 && (ka == 0 || t.KeepAliveSeconds < ka) {
+			ka = t.KeepAliveSeconds
+		}
+	}
+	return ka
 }

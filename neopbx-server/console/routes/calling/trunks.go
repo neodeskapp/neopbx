@@ -1,0 +1,582 @@
+package calling
+
+import (
+	"errors"
+	"io/fs"
+	"net/http"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/providers"
+)
+
+func (h *handlers) registerTrunks() {
+	d := h.d
+	d.Router.Get("/api/providers", h.listProviders, d.RequirePermission("trunk.view"))
+	d.Router.Get("/api/providers/{id}", h.getProvider, d.RequirePermission("trunk.view"))
+
+	d.Router.Get("/api/trunks", h.listTrunks, d.RequirePermission("trunk.view"))
+	d.Router.Post("/api/trunks", h.createTrunk, d.RequirePermission("trunk.edit"))
+	d.Router.Get("/api/trunks/{id}", h.getTrunk, d.RequirePermission("trunk.view"))
+	d.Router.Patch("/api/trunks/{id}", h.updateTrunk, d.RequirePermission("trunk.edit"))
+	d.Router.Delete("/api/trunks/{id}", h.deleteTrunk, d.RequirePermission("trunk.edit"))
+	d.Router.Get("/api/trunks/{id}/status", h.trunkStatus, d.RequirePermission("trunk.view"))
+	d.Router.Put("/api/trunks/{id}/departments", h.setTrunkDepartments, d.RequirePermission("trunk.edit"))
+
+	d.Router.Get("/api/dids", h.listDIDs, d.RequirePermission("number.view"))
+	d.Router.Post("/api/dids", h.createDID, d.RequirePermission("number.edit"))
+	d.Router.Get("/api/dids/{id}", h.getDID, d.RequirePermission("number.view"))
+	d.Router.Patch("/api/dids/{id}", h.updateDID, d.RequirePermission("number.edit"))
+	d.Router.Delete("/api/dids/{id}", h.deleteDID, d.RequirePermission("number.edit"))
+}
+
+// Provider templates.
+
+type providerField struct {
+	ID       string `json:"id"`
+	LabelKey string `json:"label_key"`
+	Required bool   `json:"required"`
+}
+
+type providerVariant struct {
+	ID                   string             `json:"id"`
+	Mode                 string             `json:"mode"`
+	Transports           []string           `json:"transports"`
+	RecommendedTransport string             `json:"recommended_transport"`
+	Fields               []providerField    `json:"fields"`
+	Profile              *providers.Profile `json:"profile,omitempty"`
+}
+
+type provider struct {
+	ID       string            `json:"id"`
+	Country  string            `json:"country"`
+	Provider string            `json:"provider"`
+	Product  string            `json:"product"`
+	Sources  []string          `json:"sources"`
+	Variants []providerVariant `json:"variants"`
+}
+
+func providerOf(t providers.Template, withProfile bool) provider {
+	p := provider{ID: t.ID, Country: t.Country, Provider: t.Provider, Product: t.Product, Sources: []string{}, Variants: []providerVariant{}}
+	for _, s := range t.Sources {
+		p.Sources = append(p.Sources, s.URL)
+	}
+	for _, v := range t.Variants {
+		pv := providerVariant{ID: v.ID, Mode: v.Mode, RecommendedTransport: v.RecommendedTransport, Transports: []string{}, Fields: []providerField{}}
+		for _, tr := range v.Transports {
+			pv.Transports = append(pv.Transports, tr.Protocol)
+		}
+		for _, f := range v.Fields {
+			pv.Fields = append(pv.Fields, providerField{ID: f.ID, LabelKey: f.LabelKey, Required: f.Required})
+		}
+		if withProfile {
+			if prof, err := t.Profile(v.ID); err == nil {
+				pv.Profile = &prof
+			}
+		}
+		p.Variants = append(p.Variants, pv)
+	}
+	return p
+}
+
+func (h *handlers) listProviders(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 100, 500)
+	if !ok {
+		return
+	}
+	list, err := providers.List(r.URL.Query().Get("country"))
+	if err != nil {
+		routeutil.Internal(w, r, "providers", err)
+		return
+	}
+	items := []provider{}
+	for i, t := range list {
+		if i >= offset && len(items) < limit {
+			items = append(items, providerOf(t, false))
+		}
+	}
+	kit.OK(w, r, page(items, len(list), limit, offset))
+}
+
+func (h *handlers) getProvider(w http.ResponseWriter, r *http.Request) {
+	t, err := providers.Get(r.PathValue("id"))
+	if errors.Is(err, fs.ErrNotExist) {
+		problem(w, r, calling.ErrTemplateNotFound)
+		return
+	}
+	if err != nil {
+		routeutil.Internal(w, r, "provider", err)
+		return
+	}
+	kit.OK(w, r, providerOf(t, true))
+}
+
+// Trunks.
+
+func (h *handlers) listTrunks(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	items, total, err := calling.ListTrunks(r.Context(), h.d.Store, authn.Grants(r).Scope("trunk.view"), limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "list", err)
+		return
+	}
+	kit.OK(w, r, page(items, total, limit, offset))
+}
+
+type trunkFields struct {
+	Name               *string                  `json:"name"`
+	TemplateID         *string                  `json:"template_id"`
+	Variant            *string                  `json:"variant"`
+	Transport          *string                  `json:"transport"`
+	Inputs             *calling.TrunkInputs     `json:"inputs"`
+	Password           *string                  `json:"password"`
+	Settings           *calling.GenericSettings `json:"settings"`
+	MainNumber         *string                  `json:"main_number"`
+	CallLimit          *int                     `json:"call_limit"`
+	Inbound            *bool                    `json:"inbound"`
+	Outbound           *bool                    `json:"outbound"`
+	Enabled            *bool                    `json:"enabled"`
+	DefaultDestination **calling.Destination    `json:"default_destination"`
+	// Numbers and DepartmentID are for a new trunk: its DIDs, owned by
+	// the department (the default one when none is given).
+	Numbers      []string `json:"numbers"`
+	DepartmentID *string  `json:"department_id"`
+}
+
+func (f trunkFields) apply(t *calling.Trunk) {
+	if f.Name != nil {
+		t.Name = *f.Name
+	}
+	if f.Variant != nil {
+		t.Variant = *f.Variant
+	}
+	if f.Transport != nil {
+		t.Transport = *f.Transport
+	}
+	if f.Inputs != nil {
+		t.Inputs = *f.Inputs
+	}
+	if f.Settings != nil {
+		t.Settings = *f.Settings
+	}
+	if f.MainNumber != nil {
+		t.MainNumber = *f.MainNumber
+	}
+	if f.CallLimit != nil {
+		t.CallLimit = *f.CallLimit
+	}
+	if f.Inbound != nil {
+		t.Inbound = *f.Inbound
+	}
+	if f.Outbound != nil {
+		t.Outbound = *f.Outbound
+	}
+	if f.Enabled != nil {
+		t.Enabled = *f.Enabled
+	}
+	if f.DefaultDestination != nil {
+		t.DefaultDestination = *f.DefaultDestination
+	}
+}
+
+func (h *handlers) createTrunk(w http.ResponseWriter, r *http.Request) {
+	var in trunkFields
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if !authn.Grants(r).Scope("trunk.edit").All {
+		routeutil.Forbidden(w, r)
+		return
+	}
+	t := calling.Trunk{TemplateID: calling.GenericTemplate, Enabled: true, Inbound: true, Outbound: true}
+	if in.TemplateID != nil {
+		t.TemplateID = *in.TemplateID
+	}
+	in.apply(&t)
+	password := ""
+	if in.Password != nil {
+		password = *in.Password
+	}
+	dept := int64(0)
+	if len(in.Numbers) > 0 {
+		asked := ""
+		if in.DepartmentID != nil {
+			asked = *in.DepartmentID
+		}
+		var err error
+		if dept, err = h.departmentFor(r, asked); err != nil {
+			problem(w, r, err)
+			return
+		}
+	}
+	var id int64
+	if !h.write(w, r, "create", func(tx *store.Tx) error {
+		var err error
+		if id, err = h.s.CreateTrunk(r.Context(), tx, t, password); err != nil {
+			return err
+		}
+		for _, n := range in.Numbers {
+			if _, err := h.s.CreateDID(r.Context(), tx, calling.DID{Number: n, TrunkID: id, DepartmentID: dept}); err != nil {
+				return err
+			}
+		}
+		return audit(r, tx, auditlog.Entry{Action: "trunk.created", TargetType: "trunk", TargetID: idText(id),
+			Details: map[string]any{"name": t.Name, "template": t.TemplateID, "numbers": len(in.Numbers)}})
+	}) {
+		return
+	}
+	h.answerTrunk(w, r, id, http.StatusCreated)
+}
+
+func (h *handlers) answerTrunk(w http.ResponseWriter, r *http.Request, id int64, status int) {
+	t, err := calling.GetTrunk(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read", err)
+		return
+	}
+	if status == http.StatusCreated {
+		kit.Created(w, r, t)
+		return
+	}
+	kit.OK(w, r, t)
+}
+
+func (h *handlers) trunk(w http.ResponseWriter, r *http.Request, need string) (calling.Trunk, bool) {
+	id, ok := pathID(w, r, "id", calling.ErrTrunkNotFound)
+	if !ok {
+		return calling.Trunk{}, false
+	}
+	t, err := calling.GetTrunk(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read", err)
+		return t, false
+	}
+	g := authn.Grants(r)
+	if !calling.TrunkVisible(t, g.Scope("trunk.view")) && !g.Scope(need).All {
+		problem(w, r, calling.ErrTrunkNotFound)
+		return t, false
+	}
+	if need != "trunk.view" && !g.Scope(need).All {
+		routeutil.Forbidden(w, r)
+		return t, false
+	}
+	return t, true
+}
+
+func (h *handlers) getTrunk(w http.ResponseWriter, r *http.Request) {
+	if t, ok := h.trunk(w, r, "trunk.view"); ok {
+		kit.OK(w, r, t)
+	}
+}
+
+func (h *handlers) updateTrunk(w http.ResponseWriter, r *http.Request) {
+	t, ok := h.trunk(w, r, "trunk.edit")
+	if !ok {
+		return
+	}
+	var in trunkFields
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if in.TemplateID != nil && *in.TemplateID != t.TemplateID || len(in.Numbers) > 0 || in.DepartmentID != nil {
+		// The template of a trunk stays; its numbers are DIDs.
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.trunk_fixed", "trunk_fixed")
+		return
+	}
+	in.apply(&t)
+	if !h.write(w, r, "update", func(tx *store.Tx) error {
+		if err := h.s.UpdateTrunk(r.Context(), tx, t, in.Password); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "trunk.updated", TargetType: "trunk", TargetID: idText(t.ID),
+			Details: map[string]any{"name": t.Name, "password_changed": in.Password != nil}})
+	}) {
+		return
+	}
+	h.answerTrunk(w, r, t.ID, http.StatusOK)
+}
+
+func (h *handlers) deleteTrunk(w http.ResponseWriter, r *http.Request) {
+	t, ok := h.trunk(w, r, "trunk.edit")
+	if !ok {
+		return
+	}
+	if !h.write(w, r, "delete", func(tx *store.Tx) error {
+		if err := h.s.DeleteTrunk(r.Context(), tx, t.ID); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "trunk.deleted", TargetType: "trunk", TargetID: idText(t.ID),
+			Details: map[string]any{"name": t.Name}})
+	}) {
+		return
+	}
+	kit.OK(w, r, nil)
+}
+
+type trunkStatus struct {
+	TrunkID      string      `json:"trunk_id"`
+	Enabled      bool        `json:"enabled"`
+	Asterisk     string      `json:"asterisk"`
+	Registered   *bool       `json:"registered"`
+	Registration string      `json:"registration"`
+	Reachable    *bool       `json:"reachable"`
+	CallsUp      int         `json:"calls_up"`
+	LastError    string      `json:"last_error"`
+	LastErrorAt  *httpx.Time `json:"last_error_at"`
+}
+
+// trunkStatus answers what Asterisk and the engine know of a trunk:
+// whether its registration holds, whether Asterisk reaches the provider,
+// how many calls are up and why it last failed.
+func (h *handlers) trunkStatus(w http.ResponseWriter, r *http.Request) {
+	t, ok := h.trunk(w, r, "trunk.view")
+	if !ok {
+		return
+	}
+	out := trunkStatus{TrunkID: idText(t.ID), Enabled: t.Enabled, Asterisk: "off"}
+	if h.d.PBX != nil {
+		out.Asterisk = "disconnected"
+		if h.d.PBX.Connected() {
+			out.Asterisk = "connected"
+		}
+		name := "trk-" + idText(t.ID)
+		if regs, err := h.d.PBX.TrunkRegistrations(r.Context(), []string{name}); err == nil {
+			reg := regs[name]
+			out.Reachable = reg.Reachable
+			out.Registration = reg.Status
+			if reg.Status != "" {
+				up := reg.Status == "Registered"
+				out.Registered = &up
+			}
+		}
+		if states, err := h.d.PBX.TrunkStates(r.Context()); err == nil {
+			s := states[idText(t.ID)]
+			out.CallsUp, out.LastError = s.Calls, s.LastFailure
+			out.LastErrorAt = routeutil.TimeOrNil(s.LastFailureAt)
+		}
+	}
+	kit.OK(w, r, out)
+}
+
+func (h *handlers) setTrunkDepartments(w http.ResponseWriter, r *http.Request) {
+	t, ok := h.trunk(w, r, "trunk.edit")
+	if !ok {
+		return
+	}
+	var in struct {
+		Departments []calling.TrunkDepartment `json:"departments"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if !h.write(w, r, "departments", func(tx *store.Tx) error {
+		if err := h.s.SetTrunkDepartments(r.Context(), tx, t.ID, in.Departments); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "trunk.departments_set", TargetType: "trunk", TargetID: idText(t.ID),
+			Details: map[string]any{"departments": len(in.Departments)}})
+	}) {
+		return
+	}
+	h.answerTrunk(w, r, t.ID, http.StatusOK)
+}
+
+// trunkUsable checks, for an account whose permission does not reach every
+// department, that the department may use the trunk: a department admin
+// cannot put numbers or emergency calls on another department's trunk. A
+// system role may, so it can set a trunk up before assigning it.
+func (h *handlers) trunkUsable(w http.ResponseWriter, r *http.Request, permission string, trunkID, department int64) bool {
+	if authn.Grants(r).Scope(permission).All {
+		return true
+	}
+	if err := calling.TrunkUsableBy(r.Context(), h.d.Store, trunkID, department); err != nil {
+		problem(w, r, err)
+		return false
+	}
+	return true
+}
+
+// DIDs.
+
+func (h *handlers) listDIDs(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	var trunk int64
+	if v := r.URL.Query().Get("trunk_id"); v != "" {
+		if trunk, ok = routeutil.ParseID(v); !ok {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+			return
+		}
+	}
+	items, total, err := calling.ListDIDs(r.Context(), h.d.Store, authn.Grants(r).Scope("number.view"), trunk, limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "list", err)
+		return
+	}
+	kit.OK(w, r, page(items, total, limit, offset))
+}
+
+type didFields struct {
+	Number       *string               `json:"number"`
+	TrunkID      *string               `json:"trunk_id"`
+	DepartmentID *string               `json:"department_id"`
+	Name         *string               `json:"name"`
+	Destination  **calling.Destination `json:"destination"`
+}
+
+func (f didFields) apply(d *calling.DID) error {
+	if f.Number != nil {
+		d.Number = *f.Number
+	}
+	if f.TrunkID != nil {
+		id, ok := routeutil.ParseID(*f.TrunkID)
+		if !ok {
+			return calling.ErrTrunkNotFound
+		}
+		d.TrunkID = id
+	}
+	if f.DepartmentID != nil {
+		id, ok := routeutil.ParseID(*f.DepartmentID)
+		if !ok {
+			return calling.ErrDepartmentInvalid
+		}
+		d.DepartmentID = id
+	}
+	if f.Name != nil {
+		d.Name = *f.Name
+	}
+	if f.Destination != nil {
+		d.Destination = *f.Destination
+	}
+	return nil
+}
+
+func (h *handlers) createDID(w http.ResponseWriter, r *http.Request) {
+	var in didFields
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	asked := ""
+	if in.DepartmentID != nil {
+		asked = *in.DepartmentID
+	}
+	dept, err := h.departmentFor(r, asked)
+	if err != nil {
+		problem(w, r, err)
+		return
+	}
+	in.DepartmentID = nil
+	d := calling.DID{DepartmentID: dept}
+	if err := in.apply(&d); err != nil {
+		problem(w, r, err)
+		return
+	}
+	if !authn.Grants(r).HasIn("number.edit", d.DepartmentID) {
+		routeutil.Forbidden(w, r)
+		return
+	}
+	if !h.trunkUsable(w, r, "number.edit", d.TrunkID, d.DepartmentID) {
+		return
+	}
+	var id int64
+	if !h.write(w, r, "create", func(tx *store.Tx) error {
+		var err error
+		if id, err = h.s.CreateDID(r.Context(), tx, d); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "did.created", TargetType: "did", TargetID: idText(id),
+			DepartmentID: d.DepartmentID, Details: map[string]any{"number": d.Number}})
+	}) {
+		return
+	}
+	created, err := calling.GetDID(r.Context(), h.d.Store, id)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	kit.Created(w, r, created)
+}
+
+func (h *handlers) did(w http.ResponseWriter, r *http.Request, need string) (calling.DID, bool) {
+	id, ok := pathID(w, r, "id", calling.ErrDIDNotFound)
+	if !ok {
+		return calling.DID{}, false
+	}
+	d, err := calling.GetDID(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read", err)
+		return d, false
+	}
+	return d, reach(w, r, "number.view", need, d.DepartmentID, calling.ErrDIDNotFound)
+}
+
+func (h *handlers) getDID(w http.ResponseWriter, r *http.Request) {
+	if d, ok := h.did(w, r, "number.view"); ok {
+		kit.OK(w, r, d)
+	}
+}
+
+func (h *handlers) updateDID(w http.ResponseWriter, r *http.Request) {
+	d, ok := h.did(w, r, "number.edit")
+	if !ok {
+		return
+	}
+	var in didFields
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	from := d.DepartmentID
+	if err := in.apply(&d); err != nil {
+		problem(w, r, err)
+		return
+	}
+	if d.DepartmentID != from && !authn.Grants(r).HasIn("number.edit", d.DepartmentID) {
+		routeutil.Forbidden(w, r)
+		return
+	}
+	if !h.trunkUsable(w, r, "number.edit", d.TrunkID, d.DepartmentID) {
+		return
+	}
+	if !h.write(w, r, "update", func(tx *store.Tx) error {
+		if err := h.s.UpdateDID(r.Context(), tx, d); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "did.updated", TargetType: "did", TargetID: idText(d.ID),
+			DepartmentID: d.DepartmentID, Details: map[string]any{"number": d.Number}})
+	}) {
+		return
+	}
+	d, err := calling.GetDID(r.Context(), h.d.Store, d.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	kit.OK(w, r, d)
+}
+
+func (h *handlers) deleteDID(w http.ResponseWriter, r *http.Request) {
+	d, ok := h.did(w, r, "number.edit")
+	if !ok {
+		return
+	}
+	if !h.write(w, r, "delete", func(tx *store.Tx) error {
+		if err := h.s.DeleteDID(r.Context(), tx, d.ID); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "did.deleted", TargetType: "did", TargetID: idText(d.ID),
+			DepartmentID: d.DepartmentID, Details: map[string]any{"number": d.Number}})
+	}) {
+		return
+	}
+	kit.OK(w, r, nil)
+}

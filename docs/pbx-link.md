@@ -169,9 +169,11 @@ Parts run in the order they were added and see what the earlier ones filled in, 
 can set `m.Asterisk.Emergency.TrunkID` after the extensions part added the devices. A part must
 answer from the store's current state, quickly, and must not keep the model.
 
-The call journal is in memory for now and keeps the newest 1000 calls;
-`pbx.Options.Journal` takes the store's journal when it exists. `pbx.Options.Sink` takes the live
-events for the push service.
+The server gives the service the store's journal, directory and routing data
+(`pbx.Options.Journal`, `Directory`, `Routing`, from package `calling`); without them the journal
+keeps the newest 1000 calls in memory and the directory follows the model. `pbx.Options.Sink`
+takes the live events for the push service. The service polls Asterisk's outbound registrations
+every 15 seconds over the control socket, so the engine skips a trunk whose registration is down.
 
 ## Tests
 

@@ -216,9 +216,8 @@ func TestToTrunkKeepsSRVAndReportsMissingSettings(t *testing.T) {
 		trunk.Username != "+493023125100" || trunk.AuthUsername != in.Login || !trunk.SendPAI {
 		t.Fatal("incorrect host, port, encryption or authentication for Plusnet TLS")
 	}
-	if !slices.Contains(unsupported, "/dial_formats") || !slices.Contains(unsupported, "/emergency") ||
-		slices.Contains(unsupported, "/media/t38") {
-		t.Fatalf("wrong unsupported settings: %v", unsupported)
+	if len(unsupported) != 0 {
+		t.Fatalf("Plusnet TLS has settings NeoPBX cannot apply: %v", unsupported)
 	}
 
 	sipgate, err := Get("sipgate-cloud-phone")
@@ -228,10 +227,101 @@ func TestToTrunkKeepsSRVAndReportsMissingSettings(t *testing.T) {
 	in = accountInput()
 	for _, protocol := range []string{"udp", "tls"} {
 		in.Transport = protocol
-		_, unsupported, err = sipgate.ToTrunk(in)
-		if err != nil || slices.Contains(unsupported, "/outbound_proxy") != (protocol == "tls") {
-			t.Fatalf("sipgate %s proxy: %v, %v", protocol, unsupported, err)
+		trunk, unsupported, err = sipgate.ToTrunk(in)
+		if err != nil || len(unsupported) != 0 || (trunk.OutboundProxy != "") != (protocol == "tls") {
+			t.Fatalf("sipgate %s proxy %q: %v, %v", protocol, trunk.OutboundProxy, unsupported, err)
 		}
+	}
+}
+
+// TestPlusnetAndTelekomTemplatesHaveNoGaps: every variant of the Plusnet
+// and Telekom templates converts without a setting left over, except
+// Telekom's RFC 6140 bulk registration, which Asterisk cannot send.
+func TestPlusnetAndTelekomTemplatesHaveNoGaps(t *testing.T) {
+	catalog, err := List("DE")
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, template := range catalog {
+		if !strings.HasPrefix(template.ID, "plusnet-") && !strings.HasPrefix(template.ID, "telekom-") {
+			continue
+		}
+		for _, variant := range template.Variants {
+			for _, transport := range variant.Transports {
+				in := accountInput()
+				in.Variant, in.Transport = variant.ID, transport.Protocol
+				_, unsupported, err := template.ToTrunk(in)
+				if err != nil {
+					t.Fatal(err)
+				}
+				n++
+				want := []string{}
+				if variant.ID == "bulk-registration" {
+					want = []string{"/registration/method"}
+				}
+				if !slices.Equal(append([]string{}, unsupported...), want) {
+					t.Errorf("%s/%s/%s: unsupported %v, want %v", template.ID, variant.ID, transport.Protocol, unsupported, want)
+				}
+			}
+		}
+	}
+	if n < 10 {
+		t.Fatalf("only %d Plusnet and Telekom variants", n)
+	}
+}
+
+// TestTelekomTrunkTakesItsProxyTimersAndProfile checks the fields the
+// converter fills for DeutschlandLAN and CompanyFlex.
+func TestTelekomTrunkTakesItsProxyTimersAndProfile(t *testing.T) {
+	lan, err := Get("telekom-deutschlandlan")
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := accountInput()
+	in.Variant, in.Transport = "registration", "tls"
+	trunk, _, err := lan.ToTrunk(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if trunk.OutboundProxy != "reg.sip-trunk.telekom.de" || trunk.OutboundProxyPort != 0 || trunk.Port != 0 ||
+		!trunk.SRTP || !trunk.T38 || trunk.KeepAliveSeconds != 120 || trunk.QualifySeconds != -1 || !trunk.SendPAI ||
+		trunk.FromDomain != "sip-trunk.telekom.de" {
+		t.Fatalf("DeutschlandLAN trunk: %+v", trunk)
+	}
+	p, err := lan.Profile("registration")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.NetworkHeader != HeaderPAI || p.CallerIDFormat != "e164" || p.DialFormat != "e164" || p.InboundSource != "header" ||
+		p.InboundHeader != "P-Called-Party-ID" || !p.PrivacyID || !p.AnonymousFrom || !slices.Equal(p.EmergencyNumbers, []string{"110", "112"}) {
+		t.Fatalf("DeutschlandLAN profile: %+v", p)
+	}
+	flex, err := Get("telekom-companyflex")
+	if err != nil {
+		t.Fatal(err)
+	}
+	in = accountInput()
+	trunk, _, err = flex.ToTrunk(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if trunk.OutboundProxy != in.Proxy || trunk.KeepAliveSeconds != 30 || trunk.RegistrationSeconds != 600 {
+		t.Fatalf("CompanyFlex trunk: %+v", trunk)
+	}
+	fixed, _, err := lan.ToTrunk(Inputs{ID: "x1", Variant: "fixed-ip", Transport: "tcp", Numbers: []string{"+493023125100"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fixed.Mode != "address" || fixed.Host != "stat.sip-trunk.telekom.de" || fixed.Port != 0 || fixed.OutboundProxy != "stat.sip-trunk.telekom.de" {
+		t.Fatalf("fixed-ip: %+v", fixed)
+	}
+	basic, err := Get("plusnet-ipfonie-basic")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p, _ := basic.Profile(""); p.NetworkHeader != HeaderPAI || p.CallerIDFormat != "national" || len(p.Notes) == 0 {
+		t.Fatalf("Plusnet Basic profile: %+v", p)
 	}
 }
 
