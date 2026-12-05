@@ -1,0 +1,235 @@
+package provisioning
+
+import (
+	"bytes"
+	"crypto/x509"
+	"embed"
+	"encoding/json"
+	"encoding/pem"
+	"fmt"
+	"io/fs"
+	"path"
+	"regexp"
+	"sort"
+)
+
+// vendorFiles holds every vendor's data, templates and certificates.
+//
+//go:embed vendors
+var vendorFiles embed.FS
+
+// Vendor is one maker of phones, as vendors/<id>/vendor.json describes it.
+type Vendor struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Sources are the vendor documents the data and templates follow.
+	Sources []Source `json:"sources"`
+	// ClientCA names PEM files in the vendor's ca/ folder: the
+	// authorities that sign the certificates the vendor builds into its
+	// phones. Empty when the vendor documents none.
+	ClientCA []string `json:"client_ca"`
+	// CheckSync is the Event header of the SIP NOTIFY that makes a phone
+	// fetch its files again, and of the one that reboots it.
+	CheckSync struct {
+		Resync string `json:"resync"`
+		Reboot string `json:"reboot"`
+	} `json:"check_sync"`
+	// Redirect names the vendor's redirect service, "" for none.
+	Redirect string `json:"redirect"`
+	// PnP says whether the phones ask for their address with SIP PnP.
+	PnP bool `json:"pnp"`
+	// Maps turn generic values into the vendor's: "language" ("de" to
+	// "German"), "tones" (country to the vendor's tone set), and the
+	// driver's own maps such as time zones.
+	Maps   map[string]map[string]string `json:"maps"`
+	Models []*Model                     `json:"models"`
+
+	// pool holds the parsed ClientCA, nil when there is none.
+	pool *x509.CertPool
+}
+
+// Source is a vendor document.
+type Source struct {
+	Title   string `json:"title"`
+	Version string `json:"version"`
+	URL     string `json:"url"`
+}
+
+// Model is one phone model with what it can do.
+type Model struct {
+	// ID is the catalog id, "<vendor>-<model>" in lower case.
+	ID       string `json:"id"`
+	VendorID string `json:"-"`
+	// Name is the model as the vendor writes it ("T54W").
+	Name string `json:"name"`
+	// Family is the vendor's series ("T5").
+	Family string `json:"family"`
+	// UserAgentModel is the model as the phone names itself in its
+	// User-Agent header.
+	UserAgentModel string `json:"user_agent_model"`
+	// Lines is how many SIP accounts the model holds.
+	Lines int `json:"lines"`
+	// LineKeys is how many programmable keys the phone itself has.
+	LineKeys int `json:"line_keys"`
+	// Expansion describes the expansion modules, nil for none.
+	Expansion *Expansion `json:"expansion"`
+	// Codecs are the generic codec names the model supports.
+	Codecs []string `json:"codecs"`
+	// TLSVersions are the TLS versions the model speaks ("1.2", "1.3").
+	TLSVersions []string `json:"tls_versions"`
+	// SRTP says whether the model encrypts audio with SDES-SRTP.
+	SRTP bool `json:"srtp"`
+	// Vars are values the vendor's templates and driver need, such as the
+	// common file's name.
+	Vars map[string]string `json:"vars"`
+}
+
+// Expansion describes a model's expansion modules.
+type Expansion struct {
+	// Name is the module's name ("EXP50").
+	Name string `json:"name"`
+	// Modules is how many the phone takes.
+	Modules int `json:"modules"`
+	// Keys is the number of keys on one module.
+	Keys int `json:"keys"`
+	// FirstIndex is the vendor's own index of the first key of module 1,
+	// for vendors that number all keys in one range (Snom); 0 otherwise.
+	FirstIndex int `json:"first_index"`
+}
+
+// KeyCapacity is how many keys a profile may set: the phone's own keys
+// and the keys of every expansion module.
+func (m *Model) KeyCapacity() int {
+	n := m.LineKeys
+	if m.Expansion != nil {
+		n += m.Expansion.Modules * m.Expansion.Keys
+	}
+	return n
+}
+
+// Supports reports whether the model has the codec.
+func (m *Model) Supports(codec string) bool { return contains(m.Codecs, codec) }
+
+// Catalog is every vendor and model NeoPBX provisions.
+type Catalog struct {
+	vendors []*Vendor
+	byID    map[string]*Vendor
+	models  map[string]*Model
+}
+
+var modelIDPattern = regexp.MustCompile(`^[a-z0-9]+-[a-z0-9]+$`)
+
+// LoadCatalog reads every vendors/<id>/vendor.json.
+func LoadCatalog() (*Catalog, error) { return loadCatalog(vendorFiles) }
+
+func loadCatalog(fsys fs.FS) (*Catalog, error) {
+	dirs, err := fs.ReadDir(fsys, "vendors")
+	if err != nil {
+		return nil, err
+	}
+	c := &Catalog{byID: map[string]*Vendor{}, models: map[string]*Model{}}
+	for _, d := range dirs {
+		if !d.IsDir() {
+			continue
+		}
+		raw, err := fs.ReadFile(fsys, path.Join("vendors", d.Name(), "vendor.json"))
+		if err != nil {
+			return nil, err
+		}
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.DisallowUnknownFields()
+		var v Vendor
+		if err := dec.Decode(&v); err != nil {
+			return nil, fmt.Errorf("vendors/%s/vendor.json: %w", d.Name(), err)
+		}
+		if v.ID != d.Name() {
+			return nil, fmt.Errorf("vendors/%s/vendor.json: id %q is not the folder's name", d.Name(), v.ID)
+		}
+		if len(v.Sources) == 0 {
+			return nil, fmt.Errorf("vendor %s names no source", v.ID)
+		}
+		for _, name := range v.ClientCA {
+			pemBytes, err := fs.ReadFile(fsys, path.Join("vendors", v.ID, "ca", name))
+			if err != nil {
+				return nil, fmt.Errorf("vendor %s: %w", v.ID, err)
+			}
+			if v.pool == nil {
+				v.pool = x509.NewCertPool()
+			}
+			if err := addPEM(v.pool, pemBytes); err != nil {
+				return nil, fmt.Errorf("vendor %s, ca/%s: %w", v.ID, name, err)
+			}
+		}
+		for _, m := range v.Models {
+			m.VendorID = v.ID
+			if !modelIDPattern.MatchString(m.ID) || m.ID[:len(v.ID)+1] != v.ID+"-" {
+				return nil, fmt.Errorf("vendor %s: model id %q must be %s-<model> in lower case", v.ID, m.ID, v.ID)
+			}
+			if c.models[m.ID] != nil {
+				return nil, fmt.Errorf("model %s is listed twice", m.ID)
+			}
+			if m.Lines < 1 || m.LineKeys < 0 || m.UserAgentModel == "" || len(m.Codecs) == 0 || len(m.TLSVersions) == 0 {
+				return nil, fmt.Errorf("model %s: lines, user_agent_model, codecs and tls_versions are required", m.ID)
+			}
+			for _, codec := range m.Codecs {
+				if !contains(KnownCodecs, codec) {
+					return nil, fmt.Errorf("model %s: codec %q is not one NeoPBX knows", m.ID, codec)
+				}
+			}
+			c.models[m.ID] = m
+		}
+		c.vendors = append(c.vendors, &v)
+		c.byID[v.ID] = &v
+	}
+	sort.Slice(c.vendors, func(i, j int) bool { return c.vendors[i].ID < c.vendors[j].ID })
+	return c, nil
+}
+
+// addPEM adds every certificate of a PEM file to the pool. A certificate
+// signed with SHA-1 is skipped: Go refuses such signatures in a chain, so
+// it could never verify a phone.
+func addPEM(pool *x509.CertPool, data []byte) error {
+	n := 0
+	for {
+		var block *pem.Block
+		block, data = pem.Decode(data)
+		if block == nil {
+			break
+		}
+		if block.Type != "CERTIFICATE" {
+			continue
+		}
+		cert, err := x509.ParseCertificate(block.Bytes)
+		if err != nil {
+			return err
+		}
+		if cert.SignatureAlgorithm == x509.SHA1WithRSA || cert.SignatureAlgorithm == x509.ECDSAWithSHA1 {
+			continue
+		}
+		pool.AddCert(cert)
+		n++
+	}
+	if n == 0 {
+		return fmt.Errorf("no usable certificate")
+	}
+	return nil
+}
+
+// Vendors lists the vendors by id.
+func (c *Catalog) Vendors() []*Vendor { return c.vendors }
+
+// Vendor returns a vendor, nil for an unknown id.
+func (c *Catalog) Vendor(id string) *Vendor { return c.byID[id] }
+
+// Model returns a model, nil for an unknown id.
+func (c *Catalog) Model(id string) *Model { return c.models[id] }
+
+// HasClientCA reports whether the vendor's phones can prove who they are
+// with a certificate NeoPBX can check.
+func (v *Vendor) HasClientCA() bool { return v.pool != nil }
+
+// Map looks a generic value up in one of the vendor's maps.
+func (v *Vendor) Map(name, key string) (string, bool) {
+	val, ok := v.Maps[name][key]
+	return val, ok
+}

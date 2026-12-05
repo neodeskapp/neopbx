@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NeoPBX sends this phone ({{.MACColons}}) on to its own file, which sets its setting URL.
+     A setting-files container lists the files the phone fetches next, in order
+     (Snom Service Hub, "<Setting-Files> tag"). -->
+<setting-files>
+  <file url="{{x .PhoneURL}}"/>
+</setting-files>

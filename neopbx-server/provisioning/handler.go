@@ -1,0 +1,394 @@
+package provisioning
+
+import (
+	"context"
+	"crypto/tls"
+	"errors"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+)
+
+// Service is the provisioning engine as the server runs it.
+type Service struct {
+	Store   Store
+	Catalog *Catalog
+	Drivers Drivers
+	Tokens  Tokens
+	// Settings reads the current settings.
+	Settings func(ctx context.Context) (Settings, error)
+	// Guard limits the requests per address; NewService makes one.
+	Guard *Guard
+	// Notifier sends SIP NOTIFY to a phone; nil without Asterisk.
+	Notifier Notifier
+	// Redirector returns the client of a redirect service, nil when its
+	// account is not set up.
+	Redirector func(ctx context.Context, service string) (Redirector, error)
+	// Audit writes an audit entry for a fetch; nil writes none.
+	Audit func(ctx context.Context, e AuditEvent)
+	Now   func() time.Time
+}
+
+// AuditEvent is a fetch as the audit log keeps it.
+type AuditEvent struct {
+	// Action is "phone.config_fetched", "phone.config_refused" or
+	// "provisioning.address_locked".
+	Action       string
+	PhoneID      string
+	DepartmentID int64
+	Address      string
+	Details      map[string]any
+}
+
+// NewService makes the service with the catalog and the drivers.
+func NewService(store Store, tokens Tokens, settings func(ctx context.Context) (Settings, error)) (*Service, error) {
+	c, err := LoadCatalog()
+	if err != nil {
+		return nil, err
+	}
+	d, err := NewDrivers(c)
+	if err != nil {
+		return nil, err
+	}
+	return &Service{Store: store, Catalog: c, Drivers: d, Tokens: tokens, Settings: settings, Guard: NewGuard()}, nil
+}
+
+// PhoneRequest is a phone's request as the route reads it.
+type PhoneRequest struct {
+	// PhoneID and Token are the two folders of a phone's own URL; both
+	// are empty on the MAC path.
+	PhoneID, Token string
+	File           string
+	// Address is the client's address under NEOPBX_TRUST_PROXY.
+	Address string
+	// Secure says the request came over HTTPS, directly or through a
+	// trusted proxy.
+	Secure    bool
+	TLS       *tls.ConnectionState
+	UserAgent string
+}
+
+// Fetch reasons: why a request got what it got.
+const (
+	ReasonConfig       = "config"
+	ReasonBootstrap    = "bootstrap"
+	ReasonPlaceholder  = "placeholder"
+	ReasonLocked       = "address_locked"
+	ReasonRateLimited  = "rate_limited"
+	ReasonUnknownPhone = "unknown_phone"
+	ReasonToken        = "wrong_token"
+	ReasonUnknownFile  = "unknown_file"
+	ReasonUserAgent    = "user_agent_mismatch"
+	ReasonMAC          = "mac_mismatch"
+	ReasonCertInvalid  = "certificate_invalid"
+	ReasonCertRequired = "certificate_required"
+	ReasonNeedsHTTPS   = "needs_https"
+	ReasonFirstContact = "first_contact"
+	ReasonNotReady     = "not_ready"
+	ReasonError        = "error"
+)
+
+// refusal is the one answer every refused request gets, so an unknown
+// phone, a wrong token, a wrong MAC and a refused address look alike.
+const refusal = "404 page not found\n"
+
+// outcome is what the handler decided.
+type outcome struct {
+	status   int
+	reason   string
+	body     []byte
+	ctype    string
+	phone    *Phone
+	mac      string
+	cert     string
+	failure  bool
+	retry    time.Duration
+	firmware string
+}
+
+// ServePhone answers a phone. Every request, served or refused, goes into
+// the fetch log; requests that name a known phone also into the audit log.
+func (s *Service) ServePhone(w http.ResponseWriter, r *http.Request, req PhoneRequest) {
+	ctx := r.Context()
+	o := s.decide(ctx, req)
+	if o.failure && s.Guard.Fail(req.Address) {
+		logging.Logf("provisioning", "WARN: %s is locked out after too many refused requests", req.Address)
+		s.audit(ctx, AuditEvent{Action: "provisioning.address_locked", Address: req.Address,
+			Details: map[string]any{"minutes": int(s.Guard.Lockout / time.Minute)}})
+	}
+	f := Fetch{At: s.now().UTC(), MAC: o.mac, Address: req.Address, UserAgent: truncate(req.UserAgent, 256),
+		File: truncate(req.File, 128), Status: o.status, Reason: o.reason, Secure: req.Secure, Certificate: o.cert, Result: "refused"}
+	if o.status == http.StatusOK {
+		f.Result = "served"
+	}
+	if o.phone != nil {
+		f.PhoneID, f.DepartmentID = o.phone.ID, o.phone.DepartmentID
+	}
+	if err := s.Store.RecordFetch(ctx, f); err != nil {
+		logging.Logf("provisioning", "ERROR: record a fetch: %v", err)
+	}
+	if o.phone != nil && o.reason != ReasonPlaceholder {
+		action := "phone.config_fetched"
+		if f.Result != "served" {
+			action = "phone.config_refused"
+		}
+		s.audit(ctx, AuditEvent{Action: action, PhoneID: o.phone.ID, DepartmentID: o.phone.DepartmentID, Address: req.Address,
+			Details: map[string]any{"file": f.File, "reason": o.reason, "certificate": o.cert, "user_agent": f.UserAgent}})
+	}
+	h := w.Header()
+	h.Set("Cache-Control", "no-store")
+	h.Set("X-Content-Type-Options", "nosniff")
+	switch o.status {
+	case http.StatusOK:
+		h.Set("Content-Type", o.ctype)
+		h.Set("Content-Length", strconv.Itoa(len(o.body)))
+		w.WriteHeader(http.StatusOK)
+		if r.Method != http.MethodHead {
+			_, _ = w.Write(o.body)
+		}
+	case http.StatusTooManyRequests:
+		h.Set("Content-Type", "text/plain; charset=utf-8")
+		h.Set("Retry-After", strconv.Itoa(max(1, int((o.retry+time.Second-1)/time.Second))))
+		w.WriteHeader(http.StatusTooManyRequests)
+		_, _ = w.Write([]byte("429 too many requests\n"))
+	case http.StatusServiceUnavailable:
+		h.Set("Content-Type", "text/plain; charset=utf-8")
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = w.Write([]byte("503 service unavailable\n"))
+	default:
+		h.Set("Content-Type", "text/plain; charset=utf-8")
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(refusal))
+	}
+}
+
+func (s *Service) audit(ctx context.Context, e AuditEvent) {
+	if s.Audit != nil {
+		s.Audit(ctx, e)
+	}
+}
+
+func refuse(reason string, failure bool) outcome {
+	return outcome{status: http.StatusNotFound, reason: reason, failure: failure, cert: CertNone}
+}
+
+func (s *Service) decide(ctx context.Context, req PhoneRequest) outcome {
+	if s.Guard.Locked(req.Address) {
+		return refuse(ReasonLocked, false)
+	}
+	if ok, retry := s.Guard.Allow(req.Address); !ok {
+		return outcome{status: http.StatusTooManyRequests, reason: ReasonRateLimited, retry: retry, cert: CertNone}
+	}
+	set, err := s.Settings(ctx)
+	if err != nil {
+		logging.Logf("provisioning", "ERROR: read the settings: %v", err)
+		return outcome{status: http.StatusServiceUnavailable, reason: ReasonError, cert: CertNone}
+	}
+	if req.PhoneID == "" {
+		return s.decideMAC(ctx, set, req)
+	}
+	return s.decideOwn(ctx, set, req)
+}
+
+// decideOwn answers a request on a phone's own URL.
+func (s *Service) decideOwn(ctx context.Context, set Settings, req PhoneRequest) outcome {
+	ph, err := s.Store.Phone(ctx, req.PhoneID)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		logging.Logf("provisioning", "ERROR: read phone %s: %v", req.PhoneID, err)
+		return outcome{status: http.StatusServiceUnavailable, reason: ReasonError, cert: CertNone}
+	}
+	if err != nil {
+		// The same work as a known phone, so the time does not tell
+		s.Tokens.Check(req.PhoneID, 0, req.Token)
+		return refuse(ReasonUnknownPhone, true)
+	}
+	if !s.Tokens.Check(ph.ID, ph.TokenGeneration, req.Token) {
+		o := refuse(ReasonToken, true)
+		o.phone = &ph
+		return o
+	}
+	m := s.Catalog.Model(ph.Model)
+	d := s.Drivers[m.VendorID]
+	var spec *FileSpec
+	for _, f := range d.Files(m, ph.MAC) {
+		if strings.EqualFold(f.Name, req.File) {
+			spec = &f
+			break
+		}
+	}
+	if spec == nil {
+		// The token is right: a name the phone probes on its way, such as
+		// a Yealink boot file, is no attack
+		o := refuse(ReasonUnknownFile, false)
+		o.phone, o.mac = &ph, ph.MAC
+		return o
+	}
+	o := s.checkPhone(set, req, d, m, &ph, *spec, false)
+	if o.status != 0 {
+		return o
+	}
+	notReady := func() outcome {
+		n := refuse(ReasonNotReady, false)
+		n.phone, n.mac, n.cert = &ph, ph.MAC, o.cert
+		return n
+	}
+	p, err := s.Profile(ctx, set, ph)
+	if err != nil {
+		logging.Logf("provisioning", "WARN: %s asked for %s, which cannot be written: %v", ph, spec.Name, err)
+		return notReady()
+	}
+	r, err := d.Render(*spec, RenderInput{Profile: &p, Model: m, MAC: ph.MAC})
+	if err != nil {
+		logging.Logf("provisioning", "ERROR: write %s for %s: %v", spec.Name, ph, err)
+		return notReady()
+	}
+	return s.served(ctx, set, req, &ph, o, ReasonConfig, r.Body, spec.ContentType)
+}
+
+// decideMAC answers a request on the MAC path.
+func (s *Service) decideMAC(ctx context.Context, set Settings, req PhoneRequest) outcome {
+	for _, id := range sortedKeys(s.Drivers) {
+		d := s.Drivers[id]
+		spec, mac, ok := d.BootstrapFile(req.File)
+		if !ok {
+			continue
+		}
+		if spec.Kind == FilePlaceholder {
+			r, err := d.Render(spec, RenderInput{})
+			if err != nil {
+				return outcome{status: http.StatusServiceUnavailable, reason: ReasonError, cert: CertNone}
+			}
+			return outcome{status: http.StatusOK, reason: ReasonPlaceholder, body: r.Body, ctype: spec.ContentType, cert: CertNone}
+		}
+		ua, uaOK := d.ParseUserAgent(req.UserAgent)
+		if mac == "" {
+			mac = ua.MAC
+		}
+		if mac == "" {
+			return refuse(ReasonUnknownPhone, true)
+		}
+		ph, err := s.Store.PhoneByMAC(ctx, mac)
+		if err != nil && !errors.Is(err, ErrNotFound) {
+			return outcome{status: http.StatusServiceUnavailable, reason: ReasonError, cert: CertNone}
+		}
+		if err != nil {
+			o := refuse(ReasonUnknownPhone, true)
+			o.mac = mac
+			return o
+		}
+		m := s.Catalog.Model(ph.Model)
+		if m.VendorID != id || !uaOK {
+			o := refuse(ReasonUserAgent, true)
+			o.phone, o.mac = &ph, mac
+			return o
+		}
+		// Snom's names carry the phone type: it must be the phone's model
+		if t := snomTypeMACFile.FindStringSubmatch(req.File); t != nil && !strings.EqualFold(t[1], m.UserAgentModel) {
+			o := refuse(ReasonUserAgent, true)
+			o.phone, o.mac = &ph, mac
+			return o
+		}
+		o := s.checkPhone(set, req, d, m, &ph, spec, true)
+		if o.status != 0 {
+			return o
+		}
+		notReady := func() outcome {
+			n := refuse(ReasonNotReady, false)
+			n.phone, n.mac, n.cert = &ph, mac, o.cert
+			return n
+		}
+		url, err := s.PhoneURL(set, ph)
+		if err != nil {
+			return notReady()
+		}
+		r, err := d.Render(spec, RenderInput{Model: m, MAC: ph.MAC, PhoneURL: url})
+		if err != nil {
+			logging.Logf("provisioning", "ERROR: write %s for %s: %v", spec.Name, ph, err)
+			return notReady()
+		}
+		return s.served(ctx, set, req, &ph, o, ReasonBootstrap, r.Body, spec.ContentType)
+	}
+	return refuse(ReasonUnknownFile, false)
+}
+
+// checkPhone applies the rules every served file passes: the user agent
+// and the MAC, the device certificate, HTTPS for secret files and the
+// first-contact rules. It returns the outcome so far, with status 0 when
+// the request may have the file.
+func (s *Service) checkPhone(set Settings, req PhoneRequest, d Driver, m *Model, ph *Phone, spec FileSpec, macPath bool) outcome {
+	base := outcome{phone: ph, mac: ph.MAC, cert: CertNone}
+	ua, ok := d.ParseUserAgent(req.UserAgent)
+	if !ok || !strings.EqualFold(ua.Model, m.UserAgentModel) {
+		base.status, base.reason, base.failure = http.StatusNotFound, ReasonUserAgent, true
+		return base
+	}
+	base.firmware = ua.Firmware
+	if ua.MAC != "" && ua.MAC != ph.MAC {
+		base.status, base.reason, base.failure = http.StatusNotFound, ReasonMAC, true
+		return base
+	}
+	v := d.Vendor()
+	base.cert = CheckDeviceCertificate(req.TLS, v, ph.MAC, s.now())
+	switch {
+	case base.cert == CertInvalid:
+		base.status, base.reason, base.failure = http.StatusNotFound, ReasonCertInvalid, true
+		return base
+	case base.cert == CertNone && v.HasClientCA() && set.ClientCertificates == CertificatesRequire:
+		base.status, base.reason, base.failure = http.StatusNotFound, ReasonCertRequired, true
+		return base
+	}
+	if spec.Secret && !req.Secure {
+		// A misconfiguration, not an attack: not counted against the address
+		base.status, base.reason = http.StatusNotFound, ReasonNeedsHTTPS
+		return base
+	}
+	if base.cert == CertVerified {
+		return base
+	}
+	open := s.now().Before(ph.WindowUntil)
+	known := slices.Contains(ph.KnownAddresses, addressKey(req.Address))
+	if !open && !known && (macPath || set.FirstContact != FirstContactOpen) {
+		base.status, base.reason, base.failure = http.StatusNotFound, ReasonFirstContact, true
+		return base
+	}
+	return base
+}
+
+// served records what the phone showed and answers the file.
+func (s *Service) served(ctx context.Context, set Settings, req PhoneRequest, ph *Phone, o outcome, reason string, body []byte, ctype string) outcome {
+	now := s.now()
+	key := addressKey(req.Address)
+	if now.Before(ph.WindowUntil) && !slices.Contains(ph.KnownAddresses, key) {
+		ph.KnownAddresses = append(ph.KnownAddresses, key)
+		// Keep the last eight: a phone that moves often needs its window
+		if len(ph.KnownAddresses) > 8 {
+			ph.KnownAddresses = ph.KnownAddresses[len(ph.KnownAddresses)-8:]
+		}
+	}
+	ph.LastFetch = &LastFetch{At: now.UTC(), Address: req.Address, UserAgent: truncate(req.UserAgent, 256), Firmware: o.firmware}
+	if err := s.Store.UpdatePhone(ctx, *ph); err != nil {
+		logging.Logf("provisioning", "ERROR: remember the fetch of %s: %v", ph, err)
+	}
+	o.status, o.reason, o.body, o.ctype = http.StatusOK, reason, body, ctype
+	return o
+}
+
+func truncate(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return s[:n]
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	slices.Sort(out)
+	return out
+}
