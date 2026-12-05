@@ -536,7 +536,7 @@
     "verify": "Bestätigen"
   },
   "certs": {
-    "acme_challenge": "Challenge",
+    "acme_challenge": "ACME-Challenge",
     "acme_challenge_help": "Wie das Verzeichnis prüft, dass dieser Server den Namen hat.",
     "acme_directory": "ACME-Verzeichnis",
     "acme_directory_help": "Probiere eine neue Einrichtung zuerst mit dem Staging-Verzeichnis aus: Seine Zertifikate sind nicht vertrauenswürdig, seine Grenzen höher.",
@@ -864,7 +864,7 @@
     "group_filter_help": "Findet die Gruppen einer Person, wenn der Eintrag kein memberOf hat. {dn} steht für die DN der Person.",
     "group_map": "Gruppenzuordnung",
     "group_map_hint": "Welche Rolle Personen durch ihre Gruppen beim Anbieter bekommen. Mit Regeln bestimmen die Gruppen die Rollen bei jeder Anmeldung.",
-    "host": "Host",
+    "host": "LDAP-Server",
     "host_help": "Hostname oder Adresse des Verzeichnisdienstes.",
     "host_invalid": "Gib einen Hostnamen oder eine Adresse ohne Schema und Port ein.",
     "host_required": "Gib den Host des Verzeichnisdienstes ein.",
@@ -1528,7 +1528,7 @@
     "lockout_title": "Sperre",
     "mail": {
       "address_invalid": "Gib eine E-Mail-Adresse ein.",
-      "col_kind": "Mail",
+      "col_kind": "Mailtyp",
       "col_status": "Status",
       "col_time": "Zeit",
       "col_to": "An",
