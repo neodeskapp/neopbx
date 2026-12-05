@@ -1,0 +1,87 @@
+//go:build contract
+
+package contract_test
+
+import (
+	"net/url"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/contract"
+)
+
+// Accounts: each role's turn creates an account, reads and changes it
+// through every route of /api/users/{id}, and deletes it. The account is
+// made by each role itself, so a role that may not create one asks for an
+// id nothing has and shows its refusals.
+func init() {
+	contract.Group("users",
+		contract.Case{Name: "list", Path: "/api/users", Query: url.Values{"limit": {"3"}}},
+		contract.Case{Name: "list-filtered", Path: "/api/users", Query: url.Values{"q": {"schulz"}, "status": {"active"}}},
+		contract.Case{Name: "list-second-page", Path: "/api/users", Query: url.Values{"limit": {"2"}, "offset": {"2"}}, Roles: contract.Roles("owner")},
+		contract.Case{
+			Name: "create-without-username", Method: "POST", Path: "/api/users",
+			Body: map[string]any{"first_name": "Carla"}, BadBody: "username is required",
+			Roles: contract.Roles("owner"),
+		},
+		contract.Case{
+			Name: "create", Method: "POST", Path: "/api/users",
+			Body: map[string]any{
+				"username": "c.weiss", "first_name": "Carla", "last_name": "Weiss",
+				"email": "carla.weiss@fernhill.example", "role": "user",
+			},
+			Capture:       map[string]string{"user": "data.user.id"},
+			CaptureSecret: map[string]string{"link": "data.password_link.url"},
+		},
+		contract.Case{
+			Name: "create-taken", Method: "POST", Path: "/api/users",
+			Body: map[string]any{"username": "c.weiss", "password": "a long enough phrase for carla"},
+		},
+		contract.Case{Name: "read", Path: "/api/users/{user}"},
+		contract.Case{Name: "read-missing", Path: "/api/users/999999999", Roles: contract.Roles("owner")},
+		contract.Case{
+			Name: "update", Method: "PATCH", Path: "/api/users/{user}",
+			Body: map[string]any{"first_name": "Carlotta", "time_zone": "Europe/Berlin", "clock": "24h"},
+		},
+		contract.Case{Name: "disable", Method: "POST", Path: "/api/users/{user}/disable"},
+		contract.Case{Name: "enable", Method: "POST", Path: "/api/users/{user}/enable"},
+		contract.Case{
+			Name: "system-role", Method: "PUT", Path: "/api/users/{user}/system-role",
+			Body: map[string]any{"role": "system_admin"},
+		},
+		contract.Case{
+			Name: "system-role-unknown", Method: "PUT", Path: "/api/users/{user}/system-role",
+			Body: map[string]any{"role": "captain"}, Roles: contract.Roles("owner"),
+		},
+		contract.Case{
+			Name: "system-role-cleared", Method: "PUT", Path: "/api/users/{user}/system-role",
+			Body: map[string]any{"role": ""}, As: "owner",
+		},
+		contract.Case{
+			Name: "password-link", Method: "POST", Path: "/api/users/{user}/password-link",
+		},
+		contract.Case{Name: "panel-access", Path: "/api/users/{user}/panel-access"},
+		contract.Case{
+			Name: "panel-access-set", Method: "PUT", Path: "/api/users/{user}/panel-access",
+			Body: map[string]any{"sections": map[string]any{"users": "read"}},
+		},
+		contract.Case{
+			Name: "panel-access-unknown", Method: "PUT", Path: "/api/users/{user}/panel-access",
+			Body: map[string]any{"sections": map[string]any{"users": "everything"}}, BadBody: "a level is none, read or write",
+			Roles: contract.Roles("owner"),
+		},
+		contract.Case{Name: "sessions", Path: "/api/users/{user}/sessions"},
+		contract.Case{Name: "end-sessions", Method: "DELETE", Path: "/api/users/{user}/sessions"},
+		contract.Case{Name: "end-session-missing", Method: "DELETE", Path: "/api/users/{user}/sessions/999999999"},
+		// A second factor is removed only after a step-up, which no role
+		// of this group did
+		contract.Case{Name: "remove-second-factor", Method: "DELETE", Path: "/api/users/{user}/second-factor"},
+		contract.Case{Name: "delete", Method: "DELETE", Path: "/api/users/{user}"},
+		contract.Case{Name: "read-deleted", Path: "/api/users/{user}", Roles: contract.Roles("owner")},
+		// What a role made and could not delete goes, so the next turn can
+		// use the username again
+		contract.Case{Name: "delete-left", Method: "DELETE", Path: "/api/users/{user}", As: "owner"},
+		contract.Case{
+			Name: "no-csrf", Method: "PATCH", Path: "/api/users/999999999",
+			Body: map[string]any{"first_name": "Nobody"}, NoCSRF: true,
+		},
+	)
+}

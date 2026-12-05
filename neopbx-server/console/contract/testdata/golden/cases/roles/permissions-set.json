@@ -1,0 +1,170 @@
+{
+ "id": "roles/permissions-set",
+ "request": {
+  "method": "PUT",
+  "path": "/api/roles/night_shift/permissions",
+  "body": {
+   "permissions": [
+    "account.view",
+    "department.view"
+   ]
+  }
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission role.edit.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "accounts": 0,
+      "base_role": "receptionist",
+      "ceiling": [
+       "account.view",
+       "call.control",
+       "call.view",
+       "callflow.edit",
+       "callflow.view",
+       "chat.edit",
+       "chat.view",
+       "department.view",
+       "device.edit",
+       "device.view",
+       "extension.delete",
+       "extension.edit",
+       "extension.view",
+       "fax.send",
+       "fax.view",
+       "ivr.edit",
+       "ivr.view",
+       "meeting.edit",
+       "meeting.view",
+       "number.edit",
+       "number.view",
+       "officehours.edit",
+       "officehours.override",
+       "officehours.view",
+       "phonebook.edit",
+       "phonebook.view",
+       "presence.view",
+       "prompt.edit",
+       "prompt.view",
+       "queue.agents",
+       "queue.edit",
+       "queue.view",
+       "recording.view",
+       "report.schedule",
+       "report.view",
+       "ringgroup.edit",
+       "ringgroup.view",
+       "role.view",
+       "route.edit",
+       "route.view",
+       "status.edit",
+       "token.create",
+       "trunk.view",
+       "voicemail.edit",
+       "voicemail.view"
+      ],
+      "created_at": "<time>",
+      "custom": true,
+      "description": "Answers the phones from 22:00",
+      "key": "night_shift",
+      "name": "Night shift desk",
+      "permissions": [
+       "account.view",
+       "department.view"
+      ],
+      "rank": 20,
+      "scope": "department",
+      "updated_at": "<time>"
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}
