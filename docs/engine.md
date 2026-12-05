@@ -73,7 +73,17 @@ client dials again with a growing pause. After each connect it subscribes the ap
 `endpoint:PJSIP` again (for registration events) and sends `ConnectionRestored`, also after the
 first connect. Asterisk refuses that subscription with 422 while no PJSIP endpoint exists, as on a
 new server without devices; the client then tries again with a growing pause while the connection
-lasts. A registration before the subscription works is not reported.
+lasts. A registration before the subscription works is not reported. The pause before a reconnect
+starts small again only after a connection stayed up for `MaxBackoff`; a connection that breaks
+right after it was made makes the pauses grow.
+
+When another client registers the application `neopbx` (a second server process on the same
+Asterisk), Asterisk sends `ApplicationReplaced` and gives that client the events from then on. The
+client passes the event on, drops its socket, sends `ConnectionLost` with `ari.ErrReplaced` and
+connects again after `MaxBackoff` (30 s), so two processes do not take the application from each
+other every moment. The engine logs an error, publishes `asterisk.lost`, and after the next
+`ConnectionRestored` checks its own calls but leaves channels and bridges it does not know alone,
+because they may be the other process's calls. A later reconnect clears them as usual.
 
 What Asterisk 24.0.0 does, checked with the integration tests and the samples in
 `asterisk/ari/testdata/asterisk-24.0.0`, and what the fake does the same way:
@@ -130,7 +140,8 @@ What happens to calls while the connection is down:
   takes them (emergency numbers, the fallback destination).
 - On `ConnectionRestored` the engine asks Asterisk about every leg it knows. A leg that is gone
   counts as hung up, a leg that is up counts as answered, and calls that ended in the meantime
-  finish their clean-up. Channels and bridges in the application that no call knows are removed
+  finish their clean-up. A channel Asterisk does not answer about skips the rest of its call; the
+  other calls are still checked. Channels and bridges in the application that no call knows are removed
   after a grace of two seconds, which also clears calls a previous server process left behind.
 
 ## The engine

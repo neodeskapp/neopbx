@@ -232,6 +232,20 @@ func (f *Fake) Disconnect() {
 	f.connected = false
 }
 
+// Replace plays what the ARI client does when another client registers
+// the application: the stream gets ApplicationReplaced, then
+// ConnectionLost, and the fake is disconnected until Reconnect.
+func (f *Fake) Replace() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if !f.connected {
+		return
+	}
+	f.emitLocked(asterisk.ApplicationReplaced{At: f.at()})
+	f.emitLocked(asterisk.ConnectionLost{At: f.at(), Err: fmt.Errorf("fake: another client took over the application")})
+	f.connected = false
+}
+
 // Reconnect restores the connection; the stream gets ConnectionRestored.
 func (f *Fake) Reconnect() {
 	f.mu.Lock()

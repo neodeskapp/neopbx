@@ -399,6 +399,67 @@ func TestRunReconnectsAndResubscribesAfterTheConnectionDrops(t *testing.T) {
 	}
 }
 
+// ApplicationReplaced means Asterisk sends this connection nothing more:
+// the client passes the event on, drops the connection and connects again
+// after MaxBackoff (#31).
+func TestRunReconnectsAfterAnotherClientTookTheApplication(t *testing.T) {
+	s := newARIServer(t)
+	c := s.client(t)
+	run(t, c)
+	conn := accept(t, s)
+	next(t, c) // ConnectionRestored
+	conn.Write(t.Context(), websocket.MessageText, sample(t, "ApplicationReplaced"))
+	if _, ok := next(t, c).(asterisk.ApplicationReplaced); !ok {
+		t.Fatal("ApplicationReplaced was not passed on")
+	}
+	lost, ok := next(t, c).(asterisk.ConnectionLost)
+	if !ok || !errors.Is(lost.Err, ErrReplaced) {
+		t.Fatalf("got %#v, want ConnectionLost with ErrReplaced", lost)
+	}
+	began := time.Now()
+	conn2 := accept(t, s)
+	if waited := time.Since(began); waited < 15*time.Millisecond {
+		t.Errorf("connected again after %v, want a pause of MaxBackoff (20 ms)", waited)
+	}
+	if _, ok := next(t, c).(asterisk.ConnectionRestored); !ok {
+		t.Fatal("no ConnectionRestored after the takeover")
+	}
+	conn2.Write(t.Context(), websocket.MessageText, sample(t, "StasisEnd"))
+	if _, ok := next(t, c).(asterisk.StasisEnd); !ok {
+		t.Fatal("events do not flow after the reconnect")
+	}
+}
+
+// A connection that drops right after it was made does not reset the
+// pause: the pauses keep growing (#31).
+func TestQuickDropsKeepThePauseGrowing(t *testing.T) {
+	s := newARIServer(t)
+	c, err := New(Config{
+		URL: s.srv.URL + "/ari", Username: "neopbx", Password: "example-secret",
+		Logger:     slog.New(slog.NewTextHandler(io.Discard, nil)),
+		MinBackoff: 5 * time.Millisecond, MaxBackoff: 80 * time.Millisecond, PingInterval: time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run(t, c)
+	var gaps []time.Duration
+	last := time.Time{}
+	for range 4 {
+		conn := accept(t, s)
+		if !last.IsZero() {
+			gaps = append(gaps, time.Since(last))
+		}
+		next(t, c) // ConnectionRestored
+		conn.Close(websocket.StatusGoingAway, "restart")
+		next(t, c) // ConnectionLost
+		last = time.Now()
+	}
+	if gaps[2] < 18*time.Millisecond {
+		t.Errorf("pauses %v; the third should be at least 20 ms", gaps)
+	}
+}
+
 func TestRunReportsAnAsteriskThatIsDownAtStartOnce(t *testing.T) {
 	s := newARIServer(t)
 	s.rejectWS = 4
