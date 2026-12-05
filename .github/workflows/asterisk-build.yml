@@ -1,0 +1,213 @@
+# Builds NeoPBX's Asterisk for amd64 and arm64, proves each tarball on the
+# four supported systems, smoke-tests each image, then publishes:
+#
+# - the tarballs as workflow artifacts
+#   (neopbx-asterisk-<ref>-linux-<arch>.tar.gz with a .sha256 file), and the
+#   source archives they were built from
+# - the multi-arch image ghcr.io/neodeskapp/neopbx-asterisk:<ref>
+#
+# <ref> is what docker/asterisk/ref.sh prints: "<asterisk version>-<hash of the
+# recipe>". There is no "latest" tag. Layer caches live in the same package
+# under buildcache-amd64 and buildcache-arm64.
+#
+# Runs on pushes to main that change the recipe, and by hand:
+#   gh workflow run asterisk-build.yml --ref <branch>
+name: Asterisk build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docker/asterisk/**'
+      - '.github/workflows/asterisk-build.yml'
+  workflow_dispatch:
+  # TEMPORARY: lets the pull request that adds this workflow prove the arm64
+  # build. Removed before merge.
+  pull_request:
+    paths:
+      - 'docker/asterisk/**'
+      - '.github/workflows/asterisk-build.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: asterisk-build-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/neodeskapp/neopbx-asterisk
+
+jobs:
+  build:
+    name: build ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - name: Name the build
+        id: ref
+        run: |
+          . docker/asterisk/versions.env
+          echo "ref=$(docker/asterisk/ref.sh)" >> "$GITHUB_OUTPUT"
+          echo "version=$ASTERISK_VERSION" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build the tarball
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: tarball
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=local,dest=dist
+          build-args: |
+            RECIPE_REF=${{ steps.ref.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.ref.outputs.version }}
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache-${{ matrix.arch }}
+          cache-to: ${{ github.event_name != 'pull_request' && format('type=registry,ref={0}:buildcache-{1},mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true', env.IMAGE, matrix.arch) || '' }}
+
+      - name: Name the tarball after the recipe
+        id: tarball
+        run: |
+          src=dist/neopbx-asterisk-${{ steps.ref.outputs.version }}-linux-${{ matrix.arch }}.tar.gz
+          dst=dist/neopbx-asterisk-${{ steps.ref.outputs.ref }}-linux-${{ matrix.arch }}.tar.gz
+          mv "$src" "$dst"
+          rm -f "$src.sha256"
+          (cd dist && sha256sum "$(basename "$dst")" > "$(basename "$dst").sha256")
+          echo "path=$dst" >> "$GITHUB_OUTPUT"
+          ls -l dist
+
+      - name: Keep the sources
+        if: matrix.arch == 'amd64'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: sources
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=local,dest=sources
+          build-args: |
+            RECIPE_REF=${{ steps.ref.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.ref.outputs.version }}
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache-${{ matrix.arch }}
+
+      - if: matrix.arch == 'amd64'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: neopbx-asterisk-${{ steps.ref.outputs.ref }}-sources
+          path: sources/
+          if-no-files-found: error
+
+      - name: Run the tarball on Debian 12 and 13, Ubuntu 22.04 and 24.04
+        run: docker/asterisk/test/distro-check.sh "${{ steps.tarball.outputs.path }}"
+
+      - name: Build the image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: image
+          platforms: linux/${{ matrix.arch }}
+          load: true
+          tags: neopbx-asterisk:dev
+          build-args: |
+            RECIPE_REF=${{ steps.ref.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.ref.outputs.version }}
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache-${{ matrix.arch }}
+
+      - name: Smoke-test the image
+        run: docker/asterisk/test/smoke.sh neopbx-asterisk:dev
+
+      - name: Push the image by digest
+        id: push
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: image
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          build-args: |
+            RECIPE_REF=${{ steps.ref.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.ref.outputs.version }}
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache-${{ matrix.arch }}
+
+      - name: Keep the digest
+        if: github.event_name != 'pull_request'
+        run: |
+          digest="${{ steps.push.outputs.digest }}"
+          test -n "$digest"
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${digest#sha256:}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: neopbx-asterisk-${{ steps.ref.outputs.ref }}-linux-${{ matrix.arch }}
+          path: |
+            ${{ steps.tarball.outputs.path }}
+            ${{ steps.tarball.outputs.path }}.sha256
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: digest-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: publish the image
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: digest-*
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag the multi-arch image
+        run: |
+          ref=$(docker/asterisk/ref.sh)
+          cd "$RUNNER_TEMP/digests"
+          test "$(ls | wc -l)" = 2
+          docker buildx imagetools create -t "$IMAGE:$ref" $(printf "$IMAGE@sha256:%s " *)
+          docker buildx imagetools inspect "$IMAGE:$ref"
+          echo "Published $IMAGE:$ref" >> "$GITHUB_STEP_SUMMARY"
