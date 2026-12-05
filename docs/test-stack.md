@@ -79,6 +79,14 @@ into the folder. Seven colleagues without a password (one of them disabled) fill
 the lists, and `m.hoffmann` has an expired password link. The departments are Fernhill IT (the
 default), Support, Sales and Accounting. The people are invented.
 
+Core calling (calling.md): most of these people have an extension (200 to 203 in Fernhill IT,
+300 to 302 in Support, 400 in Sales, 500 in Accounting) with a desk phone, a web caller or an app.
+Two trunks from templates are there and off, with made-up logins: "Plusnet main line" for Fernhill
+IT, Support and Accounting, and "Telekom sales line" for Sales, each with ten DIDs from +49 30
+23125 000 and 100. Some DIDs point at extensions, anonymous callers on the main number go to
+Support, Sales has an outbound rule and an emergency caller ID of its own, one range is blocked,
+the refused ranges of Germany are in, and the journal has four calls.
+
 The secrets folder holds:
 
 | File                           | What                                                                                       |

@@ -132,6 +132,12 @@ The names the call engine relies on (decision P8):
   any extra addresses) or, for registration trunks, by the line parameter in the contact. A From
   header that names a trunk is not enough, so nobody can call in as a trunk. Registration trunks
   keep retrying for good, also after the provider refused the login.
+- A trunk can also have an outbound proxy (on the endpoint, the AoR and the registration, as a
+  loose-routing URI), a registration identity of its own (`ClientDomain`, `ClientPort`,
+  `ServerUser`), a digest realm, T.38 over UDPTL, a DTMF mode, optional SRTP, session timers, a
+  qualify interval (or none) and CRLF keep-alives. Asterisk has one keep-alive interval for every
+  TCP and TLS connection, so `pjsip.conf` gets the shortest one a trunk asks for. [provider-templates.md](provider-templates.md)
+  says which template setting goes where.
 - Every request from a trunk's address is that trunk's, without a password, so a trunk's host and
   match entries must name one provider. Validate refuses loopback, unspecified, link-local,
   multicast and reserved addresses, IPv4-mapped IPv6 addresses, networks wider than /16 (IPv4) or
@@ -170,10 +176,12 @@ When the server is down, no application is connected to ARI. `Stasis` then fails
 `STASISSTATUS` to `FAILED`, and the call goes to the failsafe contexts:
 
 - From a device (`neopbx-failsafe-devices`): an emergency number goes to
-  `neopbx-failsafe-emergency`, which sets the caller ID, makes it visible, and dials the number as it
-  was dialled through the emergency trunk. The caller ID is the device's own emergency caller ID
-  (the endpoint sets it in the channel variable `NPBX_EMERGENCY_CALLERID`) or else the server's.
-  Every other number is refused with cause 34 (no circuit available).
+  `neopbx-failsafe-emergency`, which sets the caller ID, makes it visible, and dials the number
+  through the emergency trunk. The caller ID is the device's own emergency caller ID (the endpoint
+  sets it in the channel variable `NPBX_EMERGENCY_CALLERID`) or else the server's. The trunk is the
+  one the endpoint names in `NPBX_EMERGENCY_TRUNK` (its department's own) or else the server's.
+  The other forms of an emergency number in `Emergency.Aliases` (`0112`, with an outside-line 0)
+  go out as the number itself. Every other number is refused with cause 34 (no circuit available).
 - From a trunk (`neopbx-failsafe-inbound`): the call rings the fallback destination, the listed
   devices together and an outside number through a trunk, for the set time. Without a fallback the
   call is refused with cause 34.
