@@ -245,14 +245,16 @@
 
 		{#if code !== null}
 			<section class="section" aria-labelledby="code-title">
-				<h2 id="code-title">{t('hotdesk.code_title')}</h2>
+				<div class="section-head">
+					<h2 id="code-title">{t('hotdesk.code_title')}</h2>
+					{#if canConfig}
+						<Button class="change-code" icon={ICONS.edit} onclick={() => (changingCode = true)}
+							>{t('hotdesk.code_change')}</Button
+						>
+					{/if}
+				</div>
 				<p class="note">{t('hotdesk.code_note')}</p>
 				<Facts items={[{ label: t('hotdesk.code'), value: code, empty: t('parking.code_off') }]} />
-				{#if canConfig}
-					<Button class="change-code" icon={ICONS.edit} onclick={() => (changingCode = true)}
-						>{t('hotdesk.code_change')}</Button
-					>
-				{/if}
 			</section>
 		{/if}
 	</div>

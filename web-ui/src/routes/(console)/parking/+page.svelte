@@ -272,14 +272,16 @@
 
 		{#if settings}
 			<section class="section" aria-labelledby="codes-title">
-				<h2 id="codes-title">{t('parking.settings_title')}</h2>
+				<div class="section-head">
+					<h2 id="codes-title">{t('parking.settings_title')}</h2>
+					{#if canConfig}
+						<Button class="change-settings" icon={ICONS.edit} onclick={() => (changingSettings = true)}
+							>{t('parking.settings_change')}</Button
+						>
+					{/if}
+				</div>
 				<p class="note">{t('parking.settings_note')}</p>
 				<Facts items={settingFacts} />
-				{#if canConfig}
-					<Button class="change-settings" icon={ICONS.edit} onclick={() => (changingSettings = true)}
-						>{t('parking.settings_change')}</Button
-					>
-				{/if}
 			</section>
 		{/if}
 	</div>
