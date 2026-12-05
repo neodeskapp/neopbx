@@ -156,6 +156,12 @@ step "users, folders, owners and modes"
 grep -qw asterisk <<<"$(id -nG neopbx)" || fail "neopbx is not in the group asterisk"
 [ "$(mode /var/lib/neopbx)" = "neopbx:neopbx 700" ] || fail "/var/lib/neopbx is $(mode /var/lib/neopbx)"
 [ "$(mode /etc/asterisk)" = "neopbx:asterisk 2750" ] || fail "/etc/asterisk is $(mode /etc/asterisk)"
+[ "$(mode /var/lib/neopbx-media)" = "neopbx:asterisk 2750" ] || fail "/var/lib/neopbx-media is $(mode /var/lib/neopbx-media)"
+[ "$(mode /usr/share/neopbx/sounds)" = "root:root 755" ] || fail "/usr/share/neopbx/sounds is $(mode /usr/share/neopbx/sounds)"
+# Asterisk plays prompts and music on hold from the media folder the
+# server fills
+[ -d /var/lib/neopbx-media/moh ] || fail "the server made no music on hold folder in /var/lib/neopbx-media"
+runuser -u asterisk -- ls /var/lib/neopbx-media/moh >/dev/null || fail "Asterisk cannot read the media folder"
 for d in /var/lib/asterisk /var/spool/asterisk /var/log/asterisk /var/cache/asterisk /run/asterisk; do
 	[ "$(mode "$d")" = "asterisk:asterisk 750" ] || fail "$d is $(mode "$d")"
 done
@@ -321,7 +327,7 @@ for f in /var/lib/neopbx/neopbx.db /etc/neopbx/neopbx.env /etc/asterisk/asterisk
 done
 files >"$work/files-after"
 left=$(comm -13 "$work/files-before" "$work/files-after" |
-	grep -v -E '^/(var/lib/neopbx|etc/neopbx|etc/asterisk|var/lib/asterisk|var/spool/asterisk)(/|$)' |
+	grep -v -E '^/(var/lib/neopbx|var/lib/neopbx-media|etc/neopbx|etc/asterisk|var/lib/asterisk|var/spool/asterisk)(/|$)' |
 	grep -v -E "$user_backups" || true)
 [ -z "$left" ] || fail "the uninstall left files that are not data: $left"
 gone=$(comm -23 "$work/files-before" "$work/files-after" || true)
