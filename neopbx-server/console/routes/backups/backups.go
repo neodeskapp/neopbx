@@ -279,14 +279,14 @@ type groupSize struct {
 }
 
 type lastRestore struct {
-	BackupID             string     `json:"backup_id"`
-	BackupCreatedAt      httpx.Time `json:"backup_created_at"`
-	RestoredAt           httpx.Time `json:"restored_at"`
-	SafetyBackupID       *string    `json:"safety_backup_id"`
-	RestartPending       bool       `json:"restart_pending"`
-	RestoredEnvFile      *string    `json:"restored_env_file"`
-	RequestedBy          string     `json:"requested_by"`
-	BackupProductVersion string     `json:"backup_product_version"`
+	BackupID             string      `json:"backup_id"`
+	BackupCreatedAt      httpx.Time  `json:"backup_created_at"`
+	RestoredAt           *httpx.Time `json:"restored_at"`
+	SafetyBackupID       *string     `json:"safety_backup_id"`
+	RestartPending       bool        `json:"restart_pending"`
+	RestoredEnvFile      *string     `json:"restored_env_file"`
+	RequestedBy          string      `json:"requested_by"`
+	BackupProductVersion string      `json:"backup_product_version"`
 }
 
 type statusAnswer struct {
@@ -326,7 +326,7 @@ func (h *handlers) status(w http.ResponseWriter, r *http.Request) {
 			SafetyBackupID: optional(p.SafetyBackup), RestartPending: true, RequestedBy: p.RequestedBy, BackupProductVersion: p.Backup.ProductVersion}
 	} else if res := backup.LastResult(h.d.Config.DataDir); res != nil {
 		out.LastRestore = &lastRestore{BackupID: res.Backup.ID, BackupCreatedAt: httpx.TimeOf(res.Backup.CreatedAt),
-			RestoredAt: httpx.TimeOf(res.RestoredAt), SafetyBackupID: optional(res.SafetyBackup), RequestedBy: res.RequestedBy,
+			RestoredAt: routeutil.TimeOrNil(res.RestoredAt), SafetyBackupID: optional(res.SafetyBackup), RequestedBy: res.RequestedBy,
 			BackupProductVersion: res.Backup.ProductVersion}
 		if _, err := os.Stat(filepath.Join(h.d.Config.DataDir, backup.RestoredEnvFile)); err == nil {
 			out.LastRestore.RestoredEnvFile = optional(filepath.Join(h.d.Config.DataDir, backup.RestoredEnvFile))
@@ -413,7 +413,11 @@ func (h *handlers) download(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer f.Close()
-	h.audit(r, "backup.downloaded", "backup", in.Manifest.ID, nil)
+	// A part of the file (the console's check for a step-up, a resumed
+	// download) writes no entry; the whole file does
+	if r.Method != http.MethodHead && r.Header.Get("Range") == "" {
+		h.audit(r, "backup.downloaded", "backup", in.Manifest.ID, nil)
+	}
 	w.Header().Set("Content-Type", "application/x-tar")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+backup.FileName(in.Manifest.ID)+`"`)
 	w.Header().Set("Content-Length", strconv.FormatInt(in.SizeBytes, 10))

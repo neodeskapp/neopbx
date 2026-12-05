@@ -1,0 +1,187 @@
+<!--
+  Backup targets (/api/backup-targets): a folder on the server, an SFTP
+  server or S3-compatible storage. A row says where the copies go and how
+  the last copy went. Add target and Edit open TargetSheet; Test connects
+  and counts the backups there. An SFTP server whose host key is not
+  trusted yet shows its fingerprint, and Trust this key saves it. Remove…
+  asks first; the files on the target stay.
+-->
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import { ApiError } from '#lib/api/client.ts';
+	import {
+		deleteBackupTarget,
+		listBackupTargets,
+		testBackupTarget,
+		updateBackupTarget,
+		type BackupTarget
+	} from '#lib/api/backups.ts';
+	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
+	import { failureText } from '#lib/people/step-up.svelte.ts';
+	import { canWrite } from '#lib/state/session.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import MenuButton from '#lib/ui/MenuButton.svelte';
+	import MenuItem from '#lib/ui/MenuItem.svelte';
+	import Status from '#lib/ui/Status.svelte';
+	import Table from '#lib/ui/Table.svelte';
+	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
+	import { confirm } from '#lib/ui/dialogs.svelte.ts';
+	import type { Column } from '#lib/ui/table.ts';
+	import { toast } from '#lib/ui/toasts.svelte.ts';
+	import { ICONS } from '#lib/util/display.ts';
+	import TargetSheet from './TargetSheet.svelte';
+	import { TARGET_KIND_KEY, targetBody, targetPlace, targetState, targetValues } from './backups.ts';
+
+	const canRun = canWrite('backup.run');
+
+	let rows = $state.raw<BackupTarget[]>([]);
+	let loading = $state(true);
+	let loadError = $state<string | null>(null);
+
+	async function load() {
+		loading = true;
+		try {
+			rows = (await listBackupTargets()).items;
+			loadError = null;
+		} catch (err) {
+			loadError = err instanceof ApiError && err.status === 403 ? err.message : t('backups.targets_failed');
+		} finally {
+			loading = false;
+		}
+	}
+
+	$effect(() => {
+		untrack(() => void load());
+	});
+
+	/** The target in the sheet: null adds one, undefined is no sheet */
+	let editing = $state<BackupTarget | null | undefined>(undefined);
+
+	async function test(tg: BackupTarget) {
+		try {
+			const r = await testBackupTarget(tg.id);
+			if (r.ok) {
+				toast.success(
+					t(pluralKey('backups.test_ok_one', 'backups.test_ok_other', r.backups_count), {
+						name: tg.name,
+						count: r.backups_count
+					})
+				);
+				return;
+			}
+			if (r.host_key) {
+				const trust = await confirm({
+					title: t('backups.host_key_title'),
+					message: t('backups.host_key_text', { name: tg.name, fingerprint: r.host_key.fingerprint }),
+					confirmLabel: t('backups.host_key_trust'),
+					confirmIcon: ICONS.approve
+				});
+				if (!trust) return;
+				await updateBackupTarget(tg.id, { ...targetBody(targetValues(tg)), host_key: r.host_key.presented });
+				toast.success(t('backups.host_key_trusted'));
+				void load();
+				return;
+			}
+			toast.error(r.error ?? t('backups.test_failed'));
+		} catch (err) {
+			toast.error(failureText(err, t('backups.test_failed')) ?? t('backups.test_failed'));
+		}
+	}
+
+	async function remove(tg: BackupTarget) {
+		const ok = await confirm({
+			title: t('backups.target_remove_title'),
+			message: t('backups.target_remove_confirm', { name: tg.name }),
+			confirmLabel: t('backups.target_remove'),
+			confirmIcon: ICONS.delete,
+			danger: true
+		});
+		if (!ok) return;
+		try {
+			await deleteBackupTarget(tg.id);
+			toast.success(t('backups.target_removed', { name: tg.name }));
+			void load();
+		} catch (err) {
+			toast.error(failureText(err, t('backups.target_remove_failed')) ?? t('backups.target_remove_failed'));
+		}
+	}
+
+	const columns = $derived<Column<BackupTarget>[]>([
+		{ id: 'name', label: t('backups.target_col_name'), cell: nameCell, primary: true, minWidth: '12rem' },
+		{ id: 'kind', label: t('backups.target_col_kind'), cell: kindCell, class: 'col-nowrap' },
+		{ id: 'state', label: t('backups.target_col_state'), cell: stateCell, class: 'col-nowrap' },
+		{
+			id: 'actions',
+			label: t('backups.col_actions'),
+			labelHidden: true,
+			cell: actionsCell,
+			align: 'actions' as const
+		}
+	]);
+</script>
+
+{#snippet nameCell(tg: BackupTarget)}{tg.name}<span class="cell-sub mono">{targetPlace(tg)}</span>{/snippet}
+{#snippet kindCell(tg: BackupTarget)}{t(TARGET_KIND_KEY[tg.kind])}{/snippet}
+{#snippet stateCell(tg: BackupTarget)}{@const s = targetState(tg)}<Status
+		tone={s.tone}
+		label={t(s.key)}
+		title={tg.last_error ?? undefined}
+	/>{/snippet}
+{#snippet actionsCell(tg: BackupTarget)}
+	{#if canRun}
+		<MenuButton kebab label={t('backups.actions_for', { name: tg.name })}>
+			<MenuItem icon={ICONS.edit} onselect={() => (editing = tg)}>{t('backups.target_edit')}</MenuItem>
+			<MenuItem icon={ICONS.refresh} onselect={() => void test(tg)}>{t('backups.target_test')}</MenuItem>
+			<MenuItem class="act-remove" icon={ICONS.delete} danger onselect={() => void remove(tg)}
+				>{t('backups.target_remove_menu')}</MenuItem
+			>
+		</MenuButton>
+	{/if}
+{/snippet}
+
+<SettingsGroup id="backup-targets" title={t('backups.targets_title')} description={t('backups.targets_desc')}>
+	{#snippet actions()}
+		{#if canRun}
+			<Button class="add-target" icon={ICONS.add} onclick={() => (editing = null)}
+				>{t('backups.target_add')}</Button
+			>
+		{/if}
+	{/snippet}
+	<div class="targets-table">
+		<Table
+			{rows}
+			{columns}
+			key={(tg) => tg.id}
+			label={t('backups.targets_title')}
+			loading={loading && !rows.length}
+			loadingText={t('backups.loading')}
+			error={loadError}
+			onretry={() => void load()}
+			emptyText={t('backups.targets_empty')}
+			onrowclick={canRun ? (tg: BackupTarget) => (editing = tg) : undefined}
+		/>
+	</div>
+</SettingsGroup>
+
+{#if editing !== undefined}
+	<TargetSheet
+		target={editing}
+		onclose={() => (editing = undefined)}
+		onsaved={(tg) => {
+			toast.success(t('backups.target_saved', { name: tg.name }));
+			void load();
+		}}
+	/>
+{/if}
+
+<style>
+	.targets-table :global(.cell-sub) {
+		display: block;
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+		overflow-wrap: anywhere;
+	}
+	.targets-table :global(td.col-nowrap) {
+		white-space: nowrap;
+	}
+</style>

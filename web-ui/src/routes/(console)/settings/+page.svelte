@@ -11,6 +11,7 @@
                     network allow list
     Single sign-on  OpenID Connect providers (integration.view)
     Directory       LDAP and Active Directory sign-in (integration.view)
+    Backups         backups, their schedule and targets (backup.view)
 
   Each tab needs its permission (TAB_NEED); the page shows the tabs the
   person may open.
@@ -45,6 +46,7 @@
 	import SignInTab from '#lib/settings/tabs/SignInTab.svelte';
 	import SsoTab from '#lib/settings/tabs/SsoTab.svelte';
 	import DirectoryTab from '#lib/settings/tabs/DirectoryTab.svelte';
+	import BackupsTab from '#lib/settings/tabs/BackupsTab.svelte';
 
 	const PARTS: Record<TabId, Component> = {
 		general: GeneralTab,
@@ -52,7 +54,8 @@
 		network: NetworkTab,
 		signin: SignInTab,
 		sso: SsoTab,
-		directory: DirectoryTab
+		directory: DirectoryTab,
+		backups: BackupsTab
 	};
 
 	const tab = $derived(allowedTab(parseTab(page.url.searchParams.get('tab')), can));

@@ -405,6 +405,40 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'identity.ldap_accounts',
 		['identity.ldap_group_map_hint'],
 		'integration.view'
+	],
+	[
+		'backups',
+		'backup-schedule-enabled',
+		'backups.schedule_enabled',
+		'backups.schedule_title',
+		['backups.schedule_enabled_help'],
+		'backup.view'
+	],
+	['backups', 'backup-frequency', 'backups.frequency', 'backups.schedule_title', [], 'backup.view'],
+	['backups', 'backup-time', 'backups.time', 'backups.schedule_title', ['backups.time_help'], 'backup.view'],
+	[
+		'backups',
+		'backup-keep-count',
+		'backups.keep_count',
+		'backups.schedule_title',
+		['backups.keep_count_help'],
+		'backup.view'
+	],
+	[
+		'backups',
+		'backup-keep-days',
+		'backups.keep_days',
+		'backups.schedule_title',
+		['backups.keep_days_help'],
+		'backup.view'
+	],
+	[
+		'backups',
+		'backup-schedule-passphrase',
+		'backups.schedule_passphrase',
+		'backups.schedule_title',
+		['backups.schedule_passphrase_none'],
+		'backup.view'
 	]
 ];
 
@@ -416,5 +450,6 @@ export const TAB_IDS: Readonly<Record<string, string>> = {
 	appearance: 'themes-group pictures-group',
 	network: 'sip-group rtp-group nat-group',
 	sso: 'sso-title',
-	directory: 'ldap-connection ldap-search ldap-accounts'
+	directory: 'ldap-connection ldap-search ldap-accounts',
+	backups: 'backups-list backup-schedule backup-targets'
 };

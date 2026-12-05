@@ -160,6 +160,7 @@ export const PERMISSION_KEY: Readonly<Record<string, string>> = {
 export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	account: 'audit.area_account',
 	auth: 'audit.area_auth',
+	backup: 'audit.area_backup',
 	department: 'audit.area_department',
 	impersonation: 'audit.area_impersonation',
 	oidc_provider: 'audit.area_oidc_provider',
@@ -263,6 +264,8 @@ export const PERMISSION_SECTION: Readonly<Record<string, string>> = {
 export const TARGET_KEY: Readonly<Record<string, string>> = {
 	account: 'audit.target_account',
 	asterisk: 'audit.target_asterisk',
+	backup: 'audit.target_backup',
+	backup_target: 'audit.target_backup_target',
 	department: 'audit.target_department',
 	oidc_provider: 'audit.target_oidc_provider',
 	role: 'audit.target_role',

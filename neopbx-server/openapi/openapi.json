@@ -5826,13 +5826,17 @@
         "operationId": "downloadBackup",
         "tags": ["backups"],
         "summary": "Download a backup",
-        "description": "The backup file as `application/x-tar`. It holds the whole install. A browser session needs a step-up first (403 `step_up_required`); an API token does not (decision P26). Needs `backup.run`.",
+        "description": "The backup file as `application/x-tar`. It holds the whole install. A request with Range gets that part (206) and writes no audit entry; the whole file writes `backup.downloaded`. A browser session needs a step-up first (403 `step_up_required`); an API token does not (decision P26). Needs `backup.run`.",
         "x-permission": "backup.run",
         "security": [{ "session": [] }, { "apiToken": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
         "responses": {
           "200": {
             "description": "The file.",
+            "content": { "application/x-tar": { "schema": { "type": "string", "contentMediaType": "application/x-tar" } } }
+          },
+          "206": {
+            "description": "A part of the file, for a request with Range (a resumed download).",
             "content": { "application/x-tar": { "schema": { "type": "string", "contentMediaType": "application/x-tar" } } }
           },
           "401": { "$ref": "#/components/responses/SignInRequired" },
@@ -8639,10 +8643,7 @@
                 "properties": {
                   "backup_id": { "type": "string" },
                   "backup_created_at": { "type": "string", "format": "date-time" },
-                  "restored_at": {
-                    "type": "string",
-                    "description": "When it was swapped in; 0001-01-01T00:00:00.000Z while restart_pending."
-                  },
+                  "restored_at": { "type": ["string", "null"], "format": "date-time", "description": "When it was swapped in; null while restart_pending." },
                   "safety_backup_id": { "type": ["string", "null"] },
                   "restart_pending": { "type": "boolean" },
                   "restored_env_file": {
