@@ -72,6 +72,7 @@ files() {
 	find / -xdev \( -path /proc -o -path /sys -o -path /dev -o -path /run -o -path /tmp \
 		-o -path /var/tmp -o -path /var/log/journal -o -path /var/lib/systemd -o -path /var/cache/apt \
 		-o -path /var/lib/apt -o -path /var/cache/debconf -o -path /var/cache/ldconfig -o -path /root \
+		-o -path /var/lib/logrotate \
 		-o -path /src -o -path /artifacts \) -prune -o -print 2>/dev/null | LC_ALL=C sort
 }
 
@@ -201,6 +202,28 @@ failsafe_loaded || fail "the failsafe dialplan is not loaded"
 bash "$manager" status >"$work/status.out" 2>&1
 grep -q 'Calls:    0 up' "$work/status.out" || fail "status does not count the calls: $(cat "$work/status.out")"
 pass "GET /api/pbx/status connected and matching the disk, the failsafe loaded, status counts the calls"
+
+step "Asterisk restarts in place over its control socket, as the server restarts it"
+apid=$(pid "$ASTERISK")
+ast 'core restart now' >/dev/null || true
+sleep 3
+wait_for "Asterisk after core restart now" 60 sh -c "/opt/neopbx/asterisk/sbin/asterisk -C /etc/asterisk/asterisk.conf -rx 'core waitfullybooted' | grep -q 'fully booted'"
+uptime=$(ast 'core show uptime seconds' | sed -n 's/^System uptime: *\([0-9]*\).*/\1/p')
+[ -n "$uptime" ] && [ "$uptime" -lt 60 ] || fail "Asterisk did not restart (up for ${uptime:-?} seconds)"
+[ "$(pid "$ASTERISK")" = "$apid" ] || fail "Asterisk did not restart in its own process (the unit's main process changed)"
+[ "$(systemctl show -p NRestarts --value "$ASTERISK")" = 0 ] || fail "systemd had to start Asterisk again after core restart"
+grep -q "OPENSSL_CONF=/opt/neopbx/asterisk/share/neopbx/openssl.cnf" <<<"$(tr '\0' '\n' <"/proc/$apid/environ")" ||
+	fail "Asterisk lost the launcher's OpenSSL settings in the restart"
+wait_for "the link after Asterisk's restart" 60 connected
+pass "core restart now: the same process, through the launcher again, connected again"
+
+step "log rotation"
+[ -f /var/log/asterisk/messages.log ] || fail "Asterisk writes no messages.log"
+logrotate -f /etc/logrotate.d/neopbx-asterisk || fail "logrotate refuses the rotation"
+[ -f /var/log/asterisk/messages.log.1 ] || fail "messages.log was not rotated"
+ast 'logger reload' >/dev/null
+[ -f /var/log/asterisk/messages.log ] || fail "Asterisk did not open a new messages.log"
+pass "logrotate rotates Asterisk's log files and Asterisk opens new ones"
 
 step "update to the second server build: Asterisk keeps running"
 build "$work/b" "$server_b" "$tarball_a"
