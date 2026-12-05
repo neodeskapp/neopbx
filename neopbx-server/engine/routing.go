@@ -152,6 +152,9 @@ type Routing struct {
 	// department's own, whose empty fields take the server's.
 	Emergency           EmergencyRoute
 	DepartmentEmergency map[string]EmergencyRoute
+	// Guard holds the limits against toll fraud (CallGuard); nil allows
+	// every call.
+	Guard CallGuard
 }
 
 // RoutingSource gives the current Routing.

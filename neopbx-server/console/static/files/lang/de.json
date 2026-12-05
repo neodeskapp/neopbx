@@ -174,7 +174,7 @@
     "acme_ordering": "Eine ACME-Bestellung läuft. Warte, bis sie fertig ist.",
     "acme_rate_limited": "Das ACME-Verzeichnis begrenzt Bestellungen gerade. Der Server versucht es wieder, wenn die Grenze endet.",
     "acme_store_failed": "Das Zertifikat ließ sich nicht im Datenordner speichern.",
-    "address_blocked": "Zu viele fehlgeschlagene Anmeldungen von deiner Adresse. Warte und versuche es erneut.",
+    "address_blocked": "Anfragen von deiner Adresse sind gesperrt.",
     "address_not_allowed": "Die Konsole nimmt keine Anfragen von deiner Adresse an.",
     "allow_from_invalid": "Ein Eintrag der Liste ist keine Adresse und kein Netz.",
     "allow_from_locks_you_out": "Die Liste enthält deine eigene Adresse nicht, du würdest dich aussperren.",
@@ -352,6 +352,12 @@
     "passkey_not_found": "Diesen Passkey gibt es nicht.",
     "passkey_sign_in_off": "Die Anmeldung nur mit einem Passkey ist auf diesem Server ausgeschaltet.",
     "passkey_unavailable": "Passkeys funktionieren nur unter einer Adresse mit Hostname und HTTPS.",
+    "password_policy_common": "Dieses Passwort gehört zu den häufigsten. Wähle ein anderes.",
+    "password_policy_digit": "Das Passwort braucht eine Ziffer.",
+    "password_policy_mixed_case": "Das Passwort braucht Groß- und Kleinbuchstaben.",
+    "password_policy_symbol": "Das Passwort braucht ein Zeichen, das kein Buchstabe und keine Ziffer ist.",
+    "password_policy_too_short": "Das Passwort braucht mindestens {count} Zeichen.",
+    "password_policy_username": "Das Passwort darf den Benutzernamen nicht enthalten.",
     "password_reset_unavailable": "Passwort-Links per Mail brauchen die Konsolenadresse. Ein Administrator legt sie unter Einstellungen, Allgemein fest.",
     "password_too_long": "Das Passwort ist länger als 128 Zeichen.",
     "password_too_short": "Das Passwort braucht mindestens 8 Zeichen.",
@@ -437,6 +443,19 @@
     "scopes_invalid": "Scopes sind Wörter, getrennt durch Leerzeichen.",
     "second_factor_enrolment_required": "Richte einen zweiten Faktor ein, bevor du weitermachst.",
     "second_factor_required": "Auf diesem Server ist ein zweiter Faktor Pflicht.",
+    "security_action_invalid": "Die Aktion ist allow oder block.",
+    "security_address_invalid": "Gib eine Adresse, ein Netz wie 203.0.113.0/24 oder einen Bereich wie 203.0.113.10-203.0.113.20 ein.",
+    "security_address_protected": "Die eigenen Adressen des Servers lassen sich nicht sperren.",
+    "security_address_too_wide": "Das Netz ist zu groß. Nimm /8 oder kleiner für IPv4 und /16 oder kleiner für IPv6.",
+    "security_entry_exists": "Diese Adresse steht schon auf der Liste.",
+    "security_entry_not_found": "Diesen Eintrag der Adressliste gibt es nicht.",
+    "security_expiry_past": "Das Ende muss in der Zukunft liegen.",
+    "security_feed_limit": "Ein Server hat höchstens 20 Feeds.",
+    "security_feed_name_invalid": "Der Feed braucht einen Namen mit höchstens 100 Zeichen.",
+    "security_feed_not_found": "Diesen Feed gibt es nicht.",
+    "security_feed_url_invalid": "Der Feed braucht eine https-Adresse.",
+    "security_locks_you_out": "Das würde deine eigene Adresse sperren. Erlaube sie zuerst oder nimm die Änderung von einer anderen Adresse vor.",
+    "security_reason_invalid": "Der Grund ist zu lang oder enthält Zeilenumbrüche.",
     "server_name_invalid": "Verwende für den Servernamen höchstens {max} Zeichen, ohne Zeilenumbrüche.",
     "session_expired": "Deine Sitzung ist abgelaufen. Melde dich erneut an.",
     "session_idle": "Du wurdest nach einer Zeit ohne Aktivität abgemeldet. Melde dich erneut an.",
@@ -1638,6 +1657,16 @@
     "results": "Ergebnisse",
     "title": "Suchen"
   },
+  "security": {
+    "source": {
+      "local": "Auf dem Server eingetragen",
+      "manual": "Von Hand eingetragen",
+      "sip_bad_request": "Abgelehnte SIP-Anfragen",
+      "sip_password": "Falsche SIP-Passwörter",
+      "sip_unknown_user": "Unbekannte SIP-Benutzer",
+      "web_sign_in": "Fehlgeschlagene Anmeldungen"
+    }
+  },
   "server": {
     "mail": {
       "backup_failed": {
@@ -1688,6 +1717,15 @@
         "lead_passkey": "Der Passkey {name} wurde von {username} entfernt.",
         "lead_totp": "Die Authenticator-App bestätigt keine Anmeldungen bei {username} mehr.",
         "subject": "Ein zweiter Faktor wurde von deinem Konto entfernt"
+      },
+      "security_blocked": {
+        "action": "Adressliste öffnen",
+        "fact": "{source}, {attempts} Versuche, {time}",
+        "greeting": "Hallo,",
+        "lead": "Der Angriffsschutz deiner Telefonanlage hat diese Adressen nach fehlgeschlagenen Anfragen gesperrt.",
+        "note": "Um eine Adresse wieder durchzulassen, entferne ihren Eintrag in der Konsole oder erlaube sie.",
+        "subject": "Gesperrte Adressen: {count}",
+        "until": "bis {time}"
       },
       "test": {
         "lead": "Die Mail-Einstellungen funktionieren. {username} hat diese Testmail gesendet.",
@@ -1741,6 +1779,7 @@
       "section_people": "Personen",
       "section_phone": "Telefonanlage",
       "section_system": "System",
+      "security": "Sicherheit",
       "settings": "Einstellungen",
       "tokens": "API-Tokens",
       "trunks": "SIP-Trunks",

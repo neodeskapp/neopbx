@@ -174,7 +174,7 @@
     "acme_ordering": "Probíhá objednávka ACME. Počkej, až skončí.",
     "acme_rate_limited": "Adresář ACME teď omezuje objednávky. Server to zkusí znovu, až omezení skončí.",
     "acme_store_failed": "Certifikát se nepodařilo uložit do datové složky.",
-    "address_blocked": "Příliš mnoho neúspěšných přihlášení z vaší adresy. Počkejte a zkuste to znovu.",
+    "address_blocked": "Požadavky z vaší adresy jsou blokovány.",
     "address_not_allowed": "Konzole nepřijímá požadavky z vaší adresy.",
     "allow_from_invalid": "Jedna položka seznamu není platná adresa ani síť.",
     "allow_from_locks_you_out": "Pokud seznam uložíte bez své adresy, ztratíte přístup.",
@@ -352,6 +352,12 @@
     "passkey_not_found": "Tento přístupový klíč neexistuje.",
     "passkey_sign_in_off": "Přihlášení pouze přístupovým klíčem je na tomto serveru vypnuté.",
     "passkey_unavailable": "Přístupové klíče fungují jen na adrese s názvem hostitele a HTTPS.",
+    "password_policy_common": "Toto heslo patří mezi nejběžnější. Zvolte jiné.",
+    "password_policy_digit": "Heslo musí obsahovat číslici.",
+    "password_policy_mixed_case": "Heslo musí obsahovat velká i malá písmena.",
+    "password_policy_symbol": "Heslo musí obsahovat znak, který není písmeno ani číslice.",
+    "password_policy_too_short": "Heslo musí mít alespoň {count} znaků.",
+    "password_policy_username": "Heslo nesmí obsahovat uživatelské jméno.",
     "password_reset_unavailable": "Odkazy na heslo e-mailem potřebují adresu konzole. Správce ji nastaví v Nastavení, Obecné.",
     "password_too_long": "Heslo je delší než 128 znaků.",
     "password_too_short": "Heslo musí mít alespoň 8 znaků.",
@@ -437,6 +443,19 @@
     "scopes_invalid": "Jednotlivé rozsahy oprávnění odděl mezerami.",
     "second_factor_enrolment_required": "Než budete pokračovat, zapněte druhý faktor.",
     "second_factor_required": "Tento server vyžaduje druhý ověřovací faktor.",
+    "security_action_invalid": "Akce je allow nebo block.",
+    "security_address_invalid": "Zadejte adresu, síť jako 203.0.113.0/24 nebo rozsah jako 203.0.113.10-203.0.113.20.",
+    "security_address_protected": "Vlastní adresy serveru nelze blokovat.",
+    "security_address_too_wide": "Síť je příliš velká. Pro IPv4 použijte /8 nebo menší, pro IPv6 /16 nebo menší.",
+    "security_entry_exists": "Tato adresa už v seznamu je.",
+    "security_entry_not_found": "Tato položka seznamu adres neexistuje.",
+    "security_expiry_past": "Konec musí být v budoucnosti.",
+    "security_feed_limit": "Server může mít nejvýše 20 zdrojů.",
+    "security_feed_name_invalid": "Zdroj potřebuje název o nejvýše 100 znacích.",
+    "security_feed_not_found": "Tento zdroj neexistuje.",
+    "security_feed_url_invalid": "Zdroj potřebuje adresu https.",
+    "security_locks_you_out": "Tím byste zablokovali vlastní adresu. Nejprve ji povolte, nebo změnu proveďte z jiné adresy.",
+    "security_reason_invalid": "Důvod je příliš dlouhý nebo obsahuje zalomení řádků.",
     "server_name_invalid": "Pro název serveru použij nejvýše {max} znaků, bez zalomení řádků.",
     "session_expired": "Vaše relace skončila. Přihlaste se znovu.",
     "session_idle": "Byli jste odhlášeni po době bez aktivity. Přihlaste se znovu.",
@@ -1639,6 +1658,16 @@
     "results": "Výsledky",
     "title": "Hledat"
   },
+  "security": {
+    "source": {
+      "local": "Přidáno na serveru",
+      "manual": "Přidáno ručně",
+      "sip_bad_request": "Odmítnuté požadavky SIP",
+      "sip_password": "Chybná hesla SIP",
+      "sip_unknown_user": "Neznámí uživatelé SIP",
+      "web_sign_in": "Neúspěšná přihlášení"
+    }
+  },
   "server": {
     "mail": {
       "backup_failed": {
@@ -1689,6 +1718,15 @@
         "lead_passkey": "Přístupový klíč {name} byl odebrán z {username}.",
         "lead_totp": "Ověřovací aplikace už nepotvrzuje přihlášení k {username}.",
         "subject": "Z vašeho účtu byl odebrán druhý faktor"
+      },
+      "security_blocked": {
+        "action": "Otevřít seznam adres",
+        "fact": "{source}, pokusy: {attempts}, {time}",
+        "greeting": "Dobrý den,",
+        "lead": "Ochrana proti útokům vaší telefonní ústředny po neúspěšných požadavcích zablokovala tyto adresy.",
+        "note": "Chcete-li adresu znovu pustit, odstraňte její položku v konzoli nebo ji povolte.",
+        "subject": "Zablokované adresy: {count}",
+        "until": "do {time}"
       },
       "test": {
         "lead": "Nastavení e-mailu funguje. {username} poslal tento zkušební e-mail.",
@@ -1742,6 +1780,7 @@
       "section_people": "Lidé",
       "section_phone": "Telefonní ústředna",
       "section_system": "Systém",
+      "security": "Zabezpečení",
       "settings": "Nastavení",
       "tokens": "API tokeny",
       "trunks": "Trunky",

@@ -366,7 +366,7 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 	}
 	snap := &snapshot{extensions: map[string]engine.Extension{}, devices: map[string]engine.Device{}, byNumber: map[string]string{}}
 	r := &engine.Routing{Plan: plan, AreaCode: areaCode, MultiCompany: multi, Trunks: map[string]engine.Trunk{},
-		DIDs: map[string]engine.DID{}, DepartmentEmergency: map[string]engine.EmergencyRoute{}}
+		DIDs: map[string]engine.DID{}, DepartmentEmergency: map[string]engine.EmergencyRoute{}, Guard: s.Guard()}
 	snap.routing = r
 
 	exts, _, err := ListExtensions(ctx, q, all, ExtensionFilter{}, 1000000, 0)

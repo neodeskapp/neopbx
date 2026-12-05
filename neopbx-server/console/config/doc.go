@@ -73,6 +73,11 @@
 //	                                                 must see it under this path.
 //	NEOPBX_ASTERISK_CONTROL      /run/asterisk/...   Asterisk's control socket (asterisk.ctl). The server restarts
 //	                                                 Asterisk through it when a change needs a restart.
+//	NEOPBX_ASTERISK_AMI_PORT     5038                Port of Asterisk's manager interface, on the address of
+//	                                                 NEOPBX_ASTERISK_ARI_URL. Asterisk reports failed SIP requests
+//	                                                 there and the server blocks the addresses they come from
+//	                                                 (docs/security.md). Its one user may read security events and
+//	                                                 send no command. 0 turns it off.
 //	NEOPBX_MEDIA_DIR             DATA_DIR/media      Folder of the installed sound packs, the prompts admins upload and
 //	                                                 music on hold. Asterisk plays from it, so it must read it under the
 //	                                                 same path, through its group (docs/prompts.md).

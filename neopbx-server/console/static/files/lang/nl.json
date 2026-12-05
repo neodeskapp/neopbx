@@ -174,7 +174,7 @@
     "acme_ordering": "Er loopt een ACME-bestelling. Wacht tot die klaar is.",
     "acme_rate_limited": "De ACME-directory beperkt bestellingen op dit moment. De server probeert het opnieuw zodra de limiet afloopt.",
     "acme_store_failed": "Het certificaat kon niet in de gegevensmap worden opgeslagen.",
-    "address_blocked": "Te veel mislukte inlogpogingen vanaf je adres. Wacht en probeer het opnieuw.",
+    "address_blocked": "Verzoeken vanaf je adres zijn geblokkeerd.",
     "address_not_allowed": "De console accepteert geen verzoeken vanaf je adres.",
     "allow_from_invalid": "Een item in de lijst is geen geldig adres of netwerk.",
     "allow_from_locks_you_out": "Als je de lijst opslaat zonder je eigen adres, sluit je jezelf buiten.",
@@ -352,6 +352,12 @@
     "passkey_not_found": "Die passkey bestaat niet.",
     "passkey_sign_in_off": "Aanmelden met alleen een passkey staat uit op deze server.",
     "passkey_unavailable": "Passkeys werken alleen op een adres met een hostnaam en HTTPS.",
+    "password_policy_common": "Dit wachtwoord is een van de meest gebruikte. Kies een ander.",
+    "password_policy_digit": "Het wachtwoord moet een cijfer bevatten.",
+    "password_policy_mixed_case": "Het wachtwoord moet hoofdletters en kleine letters bevatten.",
+    "password_policy_symbol": "Het wachtwoord moet een teken bevatten dat geen letter of cijfer is.",
+    "password_policy_too_short": "Het wachtwoord moet minstens {count} tekens hebben.",
+    "password_policy_username": "Het wachtwoord mag de gebruikersnaam niet bevatten.",
     "password_reset_unavailable": "Wachtwoordlinks per mail hebben het consoleadres nodig. Een beheerder stelt het in onder Instellingen, Algemeen.",
     "password_too_long": "Het wachtwoord is langer dan 128 tekens.",
     "password_too_short": "Het wachtwoord heeft minstens 8 tekens nodig.",
@@ -437,6 +443,19 @@
     "scopes_invalid": "Scopes zijn woorden, gescheiden door spaties.",
     "second_factor_enrolment_required": "Zet een tweede factor aan voordat je verdergaat.",
     "second_factor_required": "Deze server vereist een tweede verificatiefactor.",
+    "security_action_invalid": "De actie is allow of block.",
+    "security_address_invalid": "Voer een adres, een netwerk zoals 203.0.113.0/24 of een bereik zoals 203.0.113.10-203.0.113.20 in.",
+    "security_address_protected": "De eigen adressen van de server kunnen niet worden geblokkeerd.",
+    "security_address_too_wide": "Het netwerk is te groot. Gebruik /8 of kleiner voor IPv4 en /16 of kleiner voor IPv6.",
+    "security_entry_exists": "Dit adres staat al op de lijst.",
+    "security_entry_not_found": "Deze vermelding in de adreslijst bestaat niet.",
+    "security_expiry_past": "Het einde moet in de toekomst liggen.",
+    "security_feed_limit": "Een server houdt hoogstens 20 feeds bij.",
+    "security_feed_name_invalid": "De feed heeft een naam van hoogstens 100 tekens nodig.",
+    "security_feed_not_found": "Deze feed bestaat niet.",
+    "security_feed_url_invalid": "De feed heeft een https-adres nodig.",
+    "security_locks_you_out": "Hiermee blokkeer je je eigen adres. Sta het eerst toe, of breng de wijziging aan vanaf een ander adres.",
+    "security_reason_invalid": "De reden is te lang of bevat regeleinden.",
     "server_name_invalid": "Gebruik maximaal {max} tekens voor de servernaam, zonder regeleinden.",
     "session_expired": "Je sessie is afgelopen. Log opnieuw in.",
     "session_idle": "Je bent uitgelogd na een tijd zonder activiteit. Log opnieuw in.",
@@ -1638,6 +1657,16 @@
     "results": "Resultaten",
     "title": "Zoeken"
   },
+  "security": {
+    "source": {
+      "local": "Op de server toegevoegd",
+      "manual": "Handmatig toegevoegd",
+      "sip_bad_request": "Geweigerde SIP-verzoeken",
+      "sip_password": "Verkeerde SIP-wachtwoorden",
+      "sip_unknown_user": "Onbekende SIP-gebruikers",
+      "web_sign_in": "Mislukte aanmeldingen"
+    }
+  },
   "server": {
     "mail": {
       "backup_failed": {
@@ -1688,6 +1717,15 @@
         "lead_passkey": "De passkey {name} is van {username} verwijderd.",
         "lead_totp": "De authenticator-app bevestigt geen aanmeldingen bij {username} meer.",
         "subject": "Er is een tweede factor van je account verwijderd"
+      },
+      "security_blocked": {
+        "action": "Adreslijst openen",
+        "fact": "{source}, {attempts} pogingen, {time}",
+        "greeting": "Hallo,",
+        "lead": "De aanvalsbeveiliging van je telefooncentrale heeft deze adressen na mislukte verzoeken geblokkeerd.",
+        "note": "Om een adres weer door te laten, verwijder je de vermelding in de console of sta je het toe.",
+        "subject": "Geblokkeerde adressen: {count}",
+        "until": "tot {time}"
       },
       "test": {
         "lead": "De mailinstellingen werken. {username} heeft deze testmail verstuurd.",
@@ -1741,6 +1779,7 @@
       "section_people": "Personen",
       "section_phone": "Telefooncentrale",
       "section_system": "Systeem",
+      "security": "Beveiliging",
       "settings": "Instellingen",
       "tokens": "API-tokens",
       "trunks": "SIP-trunks",

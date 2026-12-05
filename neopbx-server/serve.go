@@ -270,7 +270,10 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 			log.Printf("WARN: presence: %v", err)
 		}
 	})
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, pres, registry)
+	// The attack protection and the limits of outside calls: core calling
+	// asks the limits, Asterisk gets the address list as its SIP ACL.
+	sec, callLimits := newSecurity(ctx, cfg, db, bus, calls)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, pres, sec, registry)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -287,6 +290,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
 		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Calling: calls, Presence: pres, Certs: certManager, Media: mediaFolder,
+		Security: sec, CallLimits: callLimits,
 		Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {

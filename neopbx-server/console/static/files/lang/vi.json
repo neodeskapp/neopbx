@@ -174,7 +174,7 @@
     "acme_ordering": "Một yêu cầu ACME đang chạy. Hãy đợi đến khi xong.",
     "acme_rate_limited": "Thư mục ACME hiện đang giới hạn yêu cầu. Máy chủ sẽ thử lại khi hết giới hạn.",
     "acme_store_failed": "Không thể lưu chứng chỉ vào thư mục dữ liệu.",
-    "address_blocked": "Quá nhiều lần đăng nhập thất bại từ địa chỉ của bạn. Hãy đợi rồi thử lại.",
+    "address_blocked": "Yêu cầu từ địa chỉ của bạn bị chặn.",
     "address_not_allowed": "Bảng điều khiển không chấp nhận yêu cầu từ địa chỉ của bạn.",
     "allow_from_invalid": "Một mục trong danh sách không phải là địa chỉ hoặc mạng hợp lệ.",
     "allow_from_locks_you_out": "Nếu lưu danh sách mà không thêm địa chỉ của mình, bạn sẽ mất quyền truy cập.",
@@ -352,6 +352,12 @@
     "passkey_not_found": "Khóa truy cập đó không tồn tại.",
     "passkey_sign_in_off": "Đăng nhập chỉ bằng khóa truy cập đã bị tắt trên máy chủ này.",
     "passkey_unavailable": "Khóa truy cập chỉ hoạt động ở địa chỉ có tên máy chủ và HTTPS.",
+    "password_policy_common": "Mật khẩu này thuộc nhóm phổ biến nhất. Hãy chọn mật khẩu khác.",
+    "password_policy_digit": "Mật khẩu cần có chữ số.",
+    "password_policy_mixed_case": "Mật khẩu cần có cả chữ hoa và chữ thường.",
+    "password_policy_symbol": "Mật khẩu cần một ký tự không phải chữ cái hay chữ số.",
+    "password_policy_too_short": "Mật khẩu cần ít nhất {count} ký tự.",
+    "password_policy_username": "Mật khẩu không được chứa tên người dùng.",
     "password_reset_unavailable": "Liên kết mật khẩu qua thư cần địa chỉ của bảng điều khiển. Quản trị viên đặt nó trong Cài đặt, Chung.",
     "password_too_long": "Mật khẩu dài hơn 128 ký tự.",
     "password_too_short": "Mật khẩu cần ít nhất 8 ký tự.",
@@ -437,6 +443,19 @@
     "scopes_invalid": "Scope là các từ cách nhau bằng dấu cách.",
     "second_factor_enrolment_required": "Hãy bật yếu tố thứ hai trước khi tiếp tục.",
     "second_factor_required": "Máy chủ này yêu cầu yếu tố xác thực thứ hai.",
+    "security_action_invalid": "Hành động là allow hoặc block.",
+    "security_address_invalid": "Nhập một địa chỉ, một mạng như 203.0.113.0/24 hoặc một dải như 203.0.113.10-203.0.113.20.",
+    "security_address_protected": "Không thể chặn các địa chỉ của chính máy chủ.",
+    "security_address_too_wide": "Mạng quá rộng. Dùng /8 hoặc hẹp hơn cho IPv4 và /16 hoặc hẹp hơn cho IPv6.",
+    "security_entry_exists": "Địa chỉ này đã có trong danh sách.",
+    "security_entry_not_found": "Mục này trong danh sách địa chỉ không tồn tại.",
+    "security_expiry_past": "Thời điểm kết thúc phải ở tương lai.",
+    "security_feed_limit": "Một máy chủ giữ tối đa 20 nguồn cấp.",
+    "security_feed_name_invalid": "Nguồn cấp cần tên tối đa 100 ký tự.",
+    "security_feed_not_found": "Nguồn cấp này không tồn tại.",
+    "security_feed_url_invalid": "Nguồn cấp cần địa chỉ https.",
+    "security_locks_you_out": "Thao tác này sẽ chặn chính địa chỉ của bạn. Hãy cho phép nó trước hoặc thay đổi từ địa chỉ khác.",
+    "security_reason_invalid": "Lý do quá dài hoặc có ngắt dòng.",
     "server_name_invalid": "Tên máy chủ tối đa {max} ký tự, không xuống dòng.",
     "session_expired": "Phiên của bạn đã kết thúc. Hãy đăng nhập lại.",
     "session_idle": "Bạn đã bị đăng xuất sau một thời gian không hoạt động. Hãy đăng nhập lại.",
@@ -1638,6 +1657,16 @@
     "results": "Kết quả",
     "title": "Tìm kiếm"
   },
+  "security": {
+    "source": {
+      "local": "Thêm trên máy chủ",
+      "manual": "Thêm thủ công",
+      "sip_bad_request": "Yêu cầu SIP bị từ chối",
+      "sip_password": "Sai mật khẩu SIP",
+      "sip_unknown_user": "Người dùng SIP không xác định",
+      "web_sign_in": "Đăng nhập thất bại"
+    }
+  },
   "server": {
     "mail": {
       "backup_failed": {
@@ -1688,6 +1717,15 @@
         "lead_passkey": "Đã gỡ khóa truy cập {name} khỏi {username}.",
         "lead_totp": "Ứng dụng xác thực không còn xác nhận các lần đăng nhập vào {username}.",
         "subject": "Đã gỡ một yếu tố thứ hai khỏi tài khoản của bạn"
+      },
+      "security_blocked": {
+        "action": "Mở danh sách địa chỉ",
+        "fact": "{source}, {attempts} lần thử, {time}",
+        "greeting": "Xin chào,",
+        "lead": "Tính năng chống tấn công của hệ thống điện thoại đã chặn các địa chỉ này sau các yêu cầu thất bại.",
+        "note": "Để cho một địa chỉ đi qua lại, hãy xóa mục của nó trong bảng điều khiển hoặc cho phép nó.",
+        "subject": "Địa chỉ bị chặn: {count}",
+        "until": "đến {time}"
       },
       "test": {
         "lead": "Cài đặt thư hoạt động. {username} đã gửi thư thử này.",
@@ -1741,6 +1779,7 @@
       "section_people": "Mọi người",
       "section_phone": "Tổng đài",
       "section_system": "Hệ thống",
+      "security": "Bảo mật",
       "settings": "Cài đặt",
       "tokens": "Token API",
       "trunks": "Trunk",

@@ -174,7 +174,7 @@
     "acme_ordering": "Une commande ACME est en cours. Attendez qu'elle soit terminée.",
     "acme_rate_limited": "L'annuaire ACME limite les commandes pour l'instant. Le serveur réessaiera à la fin de la limite.",
     "acme_store_failed": "Le certificat n'a pas pu être enregistré dans le dossier de données.",
-    "address_blocked": "Trop de connexions échouées depuis votre adresse. Attendez et réessayez.",
+    "address_blocked": "Les requêtes depuis votre adresse sont bloquées.",
     "address_not_allowed": "La console n’accepte pas les requêtes provenant de votre adresse.",
     "allow_from_invalid": "Une entrée de la liste n’est ni une adresse ni un réseau valide.",
     "allow_from_locks_you_out": "Si vous enregistrez la liste sans y inclure votre propre adresse, vous perdrez l’accès.",
@@ -352,6 +352,12 @@
     "passkey_not_found": "Cette clé d'accès n'existe pas.",
     "passkey_sign_in_off": "La connexion avec une clé d'accès seule est désactivée sur ce serveur.",
     "passkey_unavailable": "Les clés d'accès ne fonctionnent qu'à une adresse avec un nom d'hôte et HTTPS.",
+    "password_policy_common": "Ce mot de passe fait partie des plus courants. Choisissez-en un autre.",
+    "password_policy_digit": "Le mot de passe doit contenir un chiffre.",
+    "password_policy_mixed_case": "Le mot de passe doit contenir des majuscules et des minuscules.",
+    "password_policy_symbol": "Le mot de passe doit contenir un caractère qui n’est ni une lettre ni un chiffre.",
+    "password_policy_too_short": "Le mot de passe doit comporter au moins {count} caractères.",
+    "password_policy_username": "Le mot de passe ne doit pas contenir le nom d’utilisateur.",
     "password_reset_unavailable": "Les liens de mot de passe par e-mail ont besoin de l'adresse de la console. Un administrateur la définit dans Paramètres, Général.",
     "password_too_long": "Le mot de passe dépasse 128 caractères.",
     "password_too_short": "Le mot de passe doit comporter au moins 8 caractères.",
@@ -437,6 +443,19 @@
     "scopes_invalid": "Séparez les étendues d’accès par des espaces.",
     "second_factor_enrolment_required": "Activez un second facteur avant de continuer.",
     "second_factor_required": "Ce serveur exige un second facteur d’authentification.",
+    "security_action_invalid": "L’action est allow ou block.",
+    "security_address_invalid": "Saisissez une adresse, un réseau comme 203.0.113.0/24 ou une plage comme 203.0.113.10-203.0.113.20.",
+    "security_address_protected": "Les adresses du serveur lui-même ne peuvent pas être bloquées.",
+    "security_address_too_wide": "Le réseau est trop large. Utilisez /8 ou plus étroit pour IPv4 et /16 ou plus étroit pour IPv6.",
+    "security_entry_exists": "Cette adresse figure déjà sur la liste.",
+    "security_entry_not_found": "Cette entrée de la liste d’adresses n’existe pas.",
+    "security_expiry_past": "La fin doit être dans le futur.",
+    "security_feed_limit": "Un serveur garde au plus 20 flux.",
+    "security_feed_name_invalid": "Le flux doit avoir un nom de 100 caractères au plus.",
+    "security_feed_not_found": "Ce flux n’existe pas.",
+    "security_feed_url_invalid": "Le flux doit avoir une adresse https.",
+    "security_locks_you_out": "Cela bloquerait votre propre adresse. Autorisez-la d’abord ou faites la modification depuis une autre adresse.",
+    "security_reason_invalid": "Le motif est trop long ou contient des sauts de ligne.",
     "server_name_invalid": "Utilise au plus {max} caractères pour le nom du serveur, sans retour à la ligne.",
     "session_expired": "Votre session a pris fin. Reconnectez-vous.",
     "session_idle": "Vous avez été déconnecté après une période d'inactivité. Reconnectez-vous.",
@@ -1638,6 +1657,16 @@
     "results": "Résultats",
     "title": "Rechercher"
   },
+  "security": {
+    "source": {
+      "local": "Ajoutée sur le serveur",
+      "manual": "Ajoutée à la main",
+      "sip_bad_request": "Requêtes SIP refusées",
+      "sip_password": "Mots de passe SIP erronés",
+      "sip_unknown_user": "Utilisateurs SIP inconnus",
+      "web_sign_in": "Connexions échouées"
+    }
+  },
   "server": {
     "mail": {
       "backup_failed": {
@@ -1688,6 +1717,15 @@
         "lead_passkey": "La clé d'accès {name} a été retirée de {username}.",
         "lead_totp": "L'application d'authentification ne confirme plus les connexions à {username}.",
         "subject": "Un second facteur a été retiré de votre compte"
+      },
+      "security_blocked": {
+        "action": "Ouvrir la liste d’adresses",
+        "fact": "{source}, {attempts} tentatives, {time}",
+        "greeting": "Bonjour,",
+        "lead": "La protection contre les attaques de votre système téléphonique a bloqué ces adresses après des requêtes échouées.",
+        "note": "Pour laisser passer à nouveau une adresse, supprimez son entrée dans la console ou autorisez-la.",
+        "subject": "Adresses bloquées : {count}",
+        "until": "jusqu’au {time}"
       },
       "test": {
         "lead": "Les paramètres de messagerie fonctionnent. {username} a envoyé ce message de test.",
@@ -1741,6 +1779,7 @@
       "section_people": "Personnes",
       "section_phone": "Téléphonie",
       "section_system": "Système",
+      "security": "Sécurité",
       "settings": "Paramètres",
       "tokens": "Jetons d'API",
       "trunks": "Trunks SIP",

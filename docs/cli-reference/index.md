@@ -42,6 +42,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [emergency](emergency.md) | The emergency route and the calling settings: country, area code, journal retention. | 6 |
 | [calls](calls.md) | The call journal, the calls up now, and making, holding, transferring, merging and ending calls. | 11 |
 | [presence](presence.md) | BLF and presence: what extensions are doing right now. | 2 |
+| [security](security.md) | Attack protection: blocked and allowed addresses, the thresholds of automatic blocks, address feeds, the security events, the password rules and the limits of outside calls. | 22 |
 
 ## Commands of the command line itself
 

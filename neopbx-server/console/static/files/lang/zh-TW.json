@@ -174,7 +174,7 @@
     "acme_ordering": "ACME 訂購正在進行。請等它完成。",
     "acme_rate_limited": "ACME 目錄目前限制訂購。限制結束後伺服器會再試一次。",
     "acme_store_failed": "無法將憑證儲存到資料資料夾。",
-    "address_blocked": "來自你位址的登入失敗次數過多。請稍候再試。",
+    "address_blocked": "來自你的位址的請求已被封鎖。",
     "address_not_allowed": "主控台不接受來自您目前位址的要求。",
     "allow_from_invalid": "清單中有一個項目不是有效的位址或網路。",
     "allow_from_locks_you_out": "如果儲存的清單未包含您自己的位址，您將無法存取主控台。",
@@ -352,6 +352,12 @@
     "passkey_not_found": "該通行金鑰不存在。",
     "passkey_sign_in_off": "此伺服器已關閉僅用通行金鑰登入。",
     "passkey_unavailable": "通行金鑰只能在具有主機名稱和 HTTPS 的位址上使用。",
+    "password_policy_common": "這是最常見的密碼之一。請換一個。",
+    "password_policy_digit": "密碼需要包含數字。",
+    "password_policy_mixed_case": "密碼需要包含大寫和小寫字母。",
+    "password_policy_symbol": "密碼需要包含一個既不是字母也不是數字的字元。",
+    "password_policy_too_short": "密碼至少需要 {count} 個字元。",
+    "password_policy_username": "密碼不能包含使用者名稱。",
     "password_reset_unavailable": "透過郵件傳送的密碼連結需要主控台位址。管理員可在「設定」的「常規」中設定。",
     "password_too_long": "密碼超過 128 個字元。",
     "password_too_short": "密碼至少需要 8 個字元。",
@@ -437,6 +443,19 @@
     "scopes_invalid": "範圍是以空格分隔的字詞。",
     "second_factor_enrolment_required": "繼續之前請開啟第二重驗證。",
     "second_factor_required": "此伺服器要求使用第二重驗證。",
+    "security_action_invalid": "動作為 allow 或 block。",
+    "security_address_invalid": "請輸入位址、網路（如 203.0.113.0/24）或範圍（如 203.0.113.10-203.0.113.20）。",
+    "security_address_protected": "無法封鎖伺服器自身的位址。",
+    "security_address_too_wide": "網路範圍太大。IPv4 請使用 /8 或更小，IPv6 請使用 /16 或更小。",
+    "security_entry_exists": "此位址已在清單中。",
+    "security_entry_not_found": "位址清單中沒有此項目。",
+    "security_expiry_past": "結束時間必須在未來。",
+    "security_feed_limit": "一台伺服器最多保留 20 個訂閱來源。",
+    "security_feed_name_invalid": "訂閱來源需要不超過 100 個字元的名稱。",
+    "security_feed_not_found": "此訂閱來源不存在。",
+    "security_feed_url_invalid": "訂閱來源需要 https 位址。",
+    "security_locks_you_out": "這會封鎖你自己的位址。請先允許它，或從其他位址進行變更。",
+    "security_reason_invalid": "原因太長或包含換行。",
     "server_name_invalid": "伺服器名稱最多 {max} 個字元，不能換行。",
     "session_expired": "你的工作階段已結束，請重新登入。",
     "session_idle": "因一段時間沒有活動，你已被登出。請重新登入。",
@@ -1638,6 +1657,16 @@
     "results": "結果",
     "title": "搜尋"
   },
+  "security": {
+    "source": {
+      "local": "在伺服器上新增",
+      "manual": "手動新增",
+      "sip_bad_request": "被拒絕的 SIP 請求",
+      "sip_password": "SIP 密碼錯誤",
+      "sip_unknown_user": "未知的 SIP 使用者",
+      "web_sign_in": "登入失敗"
+    }
+  },
   "server": {
     "mail": {
       "backup_failed": {
@@ -1688,6 +1717,15 @@
         "lead_passkey": "通行金鑰 {name} 已從 {username} 移除。",
         "lead_totp": "驗證器應用程式不再確認 {username} 的登入。",
         "subject": "您的帳戶已移除一個第二因素"
+      },
+      "security_blocked": {
+        "action": "開啟位址清單",
+        "fact": "{source}，{attempts} 次嘗試，{time}",
+        "greeting": "你好，",
+        "lead": "你的電話系統的攻擊防護在多次失敗的請求後封鎖了這些位址。",
+        "note": "若要再次放行某個位址，請在主控台中刪除其項目或允許它。",
+        "subject": "已封鎖的位址：{count}",
+        "until": "至 {time}"
       },
       "test": {
         "lead": "郵件設定正常。此測試郵件由 {username} 寄出。",
@@ -1741,6 +1779,7 @@
       "section_people": "人員",
       "section_phone": "電話系統",
       "section_system": "系統",
+      "security": "安全性",
       "settings": "設定",
       "tokens": "API 權杖",
       "trunks": "中繼",

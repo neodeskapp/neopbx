@@ -174,7 +174,7 @@
     "acme_ordering": "ACME 订购正在进行。请等待其完成。",
     "acme_rate_limited": "ACME 目录目前限制订购。限制结束后服务器会重试。",
     "acme_store_failed": "无法将证书保存到数据文件夹。",
-    "address_blocked": "来自你地址的登录失败次数过多。请稍候重试。",
+    "address_blocked": "来自你的地址的请求已被阻止。",
     "address_not_allowed": "控制台不接受来自您当前地址的请求。",
     "allow_from_invalid": "列表中有一项不是有效的地址或网络。",
     "allow_from_locks_you_out": "如果保存列表时未包含您自己的地址，您将无法访问控制台。",
@@ -352,6 +352,12 @@
     "passkey_not_found": "该通行密钥不存在。",
     "passkey_sign_in_off": "此服务器已关闭仅用通行密钥登录。",
     "passkey_unavailable": "通行密钥只能在带主机名和 HTTPS 的地址上使用。",
+    "password_policy_common": "这是最常见的密码之一。请换一个。",
+    "password_policy_digit": "密码需要包含数字。",
+    "password_policy_mixed_case": "密码需要包含大写和小写字母。",
+    "password_policy_symbol": "密码需要包含一个既不是字母也不是数字的字符。",
+    "password_policy_too_short": "密码至少需要 {count} 个字符。",
+    "password_policy_username": "密码不能包含用户名。",
     "password_reset_unavailable": "通过邮件发送的密码链接需要控制台地址。管理员可在“设置”的“常规”中设置。",
     "password_too_long": "密码超过 128 个字符。",
     "password_too_short": "密码至少需要 8 个字符。",
@@ -437,6 +443,19 @@
     "scopes_invalid": "作用域是以空格分隔的词。",
     "second_factor_enrolment_required": "继续之前请开启第二重验证。",
     "second_factor_required": "此服务器要求使用第二重验证。",
+    "security_action_invalid": "操作为 allow 或 block。",
+    "security_address_invalid": "请输入地址、网络（如 203.0.113.0/24）或范围（如 203.0.113.10-203.0.113.20）。",
+    "security_address_protected": "无法阻止服务器自身的地址。",
+    "security_address_too_wide": "网络范围太大。IPv4 请使用 /8 或更小，IPv6 请使用 /16 或更小。",
+    "security_entry_exists": "此地址已在列表中。",
+    "security_entry_not_found": "地址列表中没有此条目。",
+    "security_expiry_past": "结束时间必须在将来。",
+    "security_feed_limit": "一台服务器最多保留 20 个订阅源。",
+    "security_feed_name_invalid": "订阅源需要不超过 100 个字符的名称。",
+    "security_feed_not_found": "此订阅源不存在。",
+    "security_feed_url_invalid": "订阅源需要 https 地址。",
+    "security_locks_you_out": "这会阻止你自己的地址。请先允许它，或从其他地址进行更改。",
+    "security_reason_invalid": "原因太长或包含换行。",
     "server_name_invalid": "服务器名称最多 {max} 个字符，不能换行。",
     "session_expired": "你的会话已结束，请重新登录。",
     "session_idle": "由于一段时间没有活动，你已被退出登录。请重新登录。",
@@ -1638,6 +1657,16 @@
     "results": "结果",
     "title": "搜索"
   },
+  "security": {
+    "source": {
+      "local": "在服务器上添加",
+      "manual": "手动添加",
+      "sip_bad_request": "被拒绝的 SIP 请求",
+      "sip_password": "SIP 密码错误",
+      "sip_unknown_user": "未知的 SIP 用户",
+      "web_sign_in": "登录失败"
+    }
+  },
   "server": {
     "mail": {
       "backup_failed": {
@@ -1688,6 +1717,15 @@
         "lead_passkey": "通行密钥 {name} 已从 {username} 移除。",
         "lead_totp": "身份验证器应用不再确认 {username} 的登录。",
         "subject": "你的账户已移除一个第二因素"
+      },
+      "security_blocked": {
+        "action": "打开地址列表",
+        "fact": "{source}，{attempts} 次尝试，{time}",
+        "greeting": "你好，",
+        "lead": "你的电话系统的攻击防护在多次失败的请求后阻止了这些地址。",
+        "note": "要再次放行某个地址，请在控制台中删除其条目或允许它。",
+        "subject": "已阻止的地址：{count}",
+        "until": "至 {time}"
       },
       "test": {
         "lead": "邮件设置正常。此测试邮件由 {username} 发送。",
@@ -1741,6 +1779,7 @@
       "section_people": "人员",
       "section_phone": "电话系统",
       "section_system": "系统",
+      "security": "安全",
       "settings": "设置",
       "tokens": "API 令牌",
       "trunks": "中继",

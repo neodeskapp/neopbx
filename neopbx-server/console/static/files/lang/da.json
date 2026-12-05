@@ -174,7 +174,7 @@
     "acme_ordering": "En ACME-bestilling kører. Vent, til den er færdig.",
     "acme_rate_limited": "ACME-kataloget begrænser bestillinger lige nu. Serveren prøver igen, når grænsen udløber.",
     "acme_store_failed": "Certifikatet kunne ikke gemmes i datamappen.",
-    "address_blocked": "For mange mislykkede login fra din adresse. Vent, og prøv igen.",
+    "address_blocked": "Forespørgsler fra din adresse er blokeret.",
     "address_not_allowed": "Konsollen accepterer ikke anmodninger fra din adresse.",
     "allow_from_invalid": "Et punkt på listen er hverken en gyldig adresse eller et gyldigt netværk.",
     "allow_from_locks_you_out": "Hvis du gemmer listen uden din egen adresse, mister du adgangen.",
@@ -352,6 +352,12 @@
     "passkey_not_found": "Den adgangsnøgle findes ikke.",
     "passkey_sign_in_off": "Login kun med en adgangsnøgle er slået fra på denne server.",
     "passkey_unavailable": "Adgangsnøgler virker kun på en adresse med et værtsnavn og HTTPS.",
+    "password_policy_common": "Denne adgangskode er en af de mest almindelige. Vælg en anden.",
+    "password_policy_digit": "Adgangskoden skal have et ciffer.",
+    "password_policy_mixed_case": "Adgangskoden skal have store og små bogstaver.",
+    "password_policy_symbol": "Adgangskoden skal have et tegn, der hverken er et bogstav eller et ciffer.",
+    "password_policy_too_short": "Adgangskoden skal have mindst {count} tegn.",
+    "password_policy_username": "Adgangskoden må ikke indeholde brugernavnet.",
     "password_reset_unavailable": "Adgangskodelinks pr. mail kræver konsollens adresse. En administrator angiver den under Indstillinger, Generelt.",
     "password_too_long": "Adgangskoden er længere end 128 tegn.",
     "password_too_short": "Adgangskoden skal have mindst 8 tegn.",
@@ -437,6 +443,19 @@
     "scopes_invalid": "Scopes er ord adskilt af mellemrum.",
     "second_factor_enrolment_required": "Slå en anden faktor til, før du fortsætter.",
     "second_factor_required": "Denne server kræver en anden godkendelsesfaktor.",
+    "security_action_invalid": "Handlingen er allow eller block.",
+    "security_address_invalid": "Angiv en adresse, et netværk som 203.0.113.0/24 eller et interval som 203.0.113.10-203.0.113.20.",
+    "security_address_protected": "Serverens egne adresser kan ikke blokeres.",
+    "security_address_too_wide": "Netværket er for stort. Brug /8 eller mindre til IPv4 og /16 eller mindre til IPv6.",
+    "security_entry_exists": "Denne adresse er allerede på listen.",
+    "security_entry_not_found": "Denne post på adresselisten findes ikke.",
+    "security_expiry_past": "Slutningen skal ligge i fremtiden.",
+    "security_feed_limit": "En server har højst 20 feeds.",
+    "security_feed_name_invalid": "Feedet skal have et navn på højst 100 tegn.",
+    "security_feed_not_found": "Dette feed findes ikke.",
+    "security_feed_url_invalid": "Feedet skal have en https-adresse.",
+    "security_locks_you_out": "Det ville blokere din egen adresse. Tillad den først, eller foretag ændringen fra en anden adresse.",
+    "security_reason_invalid": "Begrundelsen er for lang eller indeholder linjeskift.",
     "server_name_invalid": "Brug højst {max} tegn til servernavnet, uden linjeskift.",
     "session_expired": "Din session er udløbet. Log ind igen.",
     "session_idle": "Du blev logget ud efter en periode uden aktivitet. Log ind igen.",
@@ -1638,6 +1657,16 @@
     "results": "Resultater",
     "title": "Søg"
   },
+  "security": {
+    "source": {
+      "local": "Tilføjet på serveren",
+      "manual": "Tilføjet manuelt",
+      "sip_bad_request": "Afviste SIP-forespørgsler",
+      "sip_password": "Forkerte SIP-adgangskoder",
+      "sip_unknown_user": "Ukendte SIP-brugere",
+      "web_sign_in": "Mislykkede logins"
+    }
+  },
   "server": {
     "mail": {
       "backup_failed": {
@@ -1688,6 +1717,15 @@
         "lead_passkey": "Adgangsnøglen {name} er fjernet fra {username}.",
         "lead_totp": "Godkendelsesappen bekræfter ikke længere login på {username}.",
         "subject": "Der er fjernet en anden faktor fra din konto"
+      },
+      "security_blocked": {
+        "action": "Åbn adresselisten",
+        "fact": "{source}, {attempts} forsøg, {time}",
+        "greeting": "Hej,",
+        "lead": "Angrebsbeskyttelsen i dit telefonsystem blokerede disse adresser efter mislykkede forespørgsler.",
+        "note": "Vil du lukke en adresse ind igen, så fjern dens post i konsollen eller tillad den.",
+        "subject": "Blokerede adresser: {count}",
+        "until": "indtil {time}"
       },
       "test": {
         "lead": "Mailindstillingerne virker. {username} sendte denne testmail.",
@@ -1741,6 +1779,7 @@
       "section_people": "Personer",
       "section_phone": "Telefonsystem",
       "section_system": "System",
+      "security": "Sikkerhed",
       "settings": "Indstillinger",
       "tokens": "API-tokens",
       "trunks": "SIP-trunks",

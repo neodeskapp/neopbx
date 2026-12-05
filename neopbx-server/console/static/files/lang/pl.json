@@ -174,7 +174,7 @@
     "acme_ordering": "Trwa zamówienie ACME. Poczekaj, aż się zakończy.",
     "acme_rate_limited": "Katalog ACME na razie ogranicza zamówienia. Serwer spróbuje ponownie, gdy limit minie.",
     "acme_store_failed": "Nie udało się zapisać certyfikatu w folderze danych.",
-    "address_blocked": "Zbyt wiele nieudanych logowań z Twojego adresu. Odczekaj i spróbuj ponownie.",
+    "address_blocked": "Żądania z Twojego adresu są zablokowane.",
     "address_not_allowed": "Konsola nie przyjmuje żądań z twojego adresu.",
     "allow_from_invalid": "Jeden z wpisów na liście nie jest prawidłowym adresem ani siecią.",
     "allow_from_locks_you_out": "Jeśli zapiszesz listę bez swojego adresu, stracisz dostęp.",
@@ -352,6 +352,12 @@
     "passkey_not_found": "Taki klucz dostępu nie istnieje.",
     "passkey_sign_in_off": "Logowanie samym kluczem dostępu jest wyłączone na tym serwerze.",
     "passkey_unavailable": "Klucze dostępu działają tylko pod adresem z nazwą hosta i HTTPS.",
+    "password_policy_common": "To hasło należy do najczęściej używanych. Wybierz inne.",
+    "password_policy_digit": "Hasło musi zawierać cyfrę.",
+    "password_policy_mixed_case": "Hasło musi zawierać wielkie i małe litery.",
+    "password_policy_symbol": "Hasło musi zawierać znak, który nie jest literą ani cyfrą.",
+    "password_policy_too_short": "Hasło musi mieć co najmniej {count} znaków.",
+    "password_policy_username": "Hasło nie może zawierać nazwy użytkownika.",
     "password_reset_unavailable": "Linki do hasła wysyłane pocztą wymagają adresu konsoli. Administrator ustawia go w Ustawienia, Ogólne.",
     "password_too_long": "Hasło ma więcej niż 128 znaków.",
     "password_too_short": "Hasło musi mieć co najmniej 8 znaków.",
@@ -437,6 +443,19 @@
     "scopes_invalid": "Zakresy to słowa oddzielone spacjami.",
     "second_factor_enrolment_required": "Włącz drugi składnik, zanim przejdziesz dalej.",
     "second_factor_required": "Ten serwer wymaga drugiego składnika uwierzytelniania.",
+    "security_action_invalid": "Akcja to allow albo block.",
+    "security_address_invalid": "Wpisz adres, sieć, np. 203.0.113.0/24, albo zakres, np. 203.0.113.10-203.0.113.20.",
+    "security_address_protected": "Własnych adresów serwera nie można zablokować.",
+    "security_address_too_wide": "Sieć jest zbyt duża. Użyj /8 lub węższej dla IPv4 i /16 lub węższej dla IPv6.",
+    "security_entry_exists": "Ten adres jest już na liście.",
+    "security_entry_not_found": "Ten wpis listy adresów nie istnieje.",
+    "security_expiry_past": "Koniec musi być w przyszłości.",
+    "security_feed_limit": "Serwer może mieć najwyżej 20 kanałów.",
+    "security_feed_name_invalid": "Kanał wymaga nazwy o długości najwyżej 100 znaków.",
+    "security_feed_not_found": "Ten kanał nie istnieje.",
+    "security_feed_url_invalid": "Kanał wymaga adresu https.",
+    "security_locks_you_out": "To zablokowałoby Twój własny adres. Najpierw go zezwól albo wprowadź zmianę z innego adresu.",
+    "security_reason_invalid": "Powód jest za długi lub zawiera podziały wierszy.",
     "server_name_invalid": "Nazwa serwera może mieć najwyżej {max} znaków, bez podziału wierszy.",
     "session_expired": "Twoja sesja wygasła. Zaloguj się ponownie.",
     "session_idle": "Wylogowano Cię po okresie bezczynności. Zaloguj się ponownie.",
@@ -1640,6 +1659,16 @@
     "results": "Wyniki",
     "title": "Szukaj"
   },
+  "security": {
+    "source": {
+      "local": "Dodany na serwerze",
+      "manual": "Dodany ręcznie",
+      "sip_bad_request": "Odrzucone żądania SIP",
+      "sip_password": "Błędne hasła SIP",
+      "sip_unknown_user": "Nieznani użytkownicy SIP",
+      "web_sign_in": "Nieudane logowania"
+    }
+  },
   "server": {
     "mail": {
       "backup_failed": {
@@ -1690,6 +1719,15 @@
         "lead_passkey": "Klucz dostępu {name} został usunięty z {username}.",
         "lead_totp": "Aplikacja uwierzytelniająca nie potwierdza już logowań na {username}.",
         "subject": "Z Twojego konta usunięto drugi składnik"
+      },
+      "security_blocked": {
+        "action": "Otwórz listę adresów",
+        "fact": "{source}, prób: {attempts}, {time}",
+        "greeting": "Dzień dobry,",
+        "lead": "Ochrona przed atakami Twojej centrali zablokowała te adresy po nieudanych żądaniach.",
+        "note": "Aby znowu przepuścić adres, usuń jego wpis w konsoli albo go zezwól.",
+        "subject": "Zablokowane adresy: {count}",
+        "until": "do {time}"
       },
       "test": {
         "lead": "Ustawienia poczty działają. {username} wysłał tę wiadomość testową.",
@@ -1743,6 +1781,7 @@
       "section_people": "Osoby",
       "section_phone": "Centrala",
       "section_system": "System",
+      "security": "Bezpieczeństwo",
       "settings": "Ustawienia",
       "tokens": "Tokeny API",
       "trunks": "Trunki",

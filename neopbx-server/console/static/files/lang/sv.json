@@ -174,7 +174,7 @@
     "acme_ordering": "En ACME-beställning pågår. Vänta tills den är klar.",
     "acme_rate_limited": "ACME-katalogen begränsar beställningar just nu. Servern försöker igen när gränsen upphör.",
     "acme_store_failed": "Certifikatet kunde inte sparas i datamappen.",
-    "address_blocked": "För många misslyckade inloggningar från din adress. Vänta och försök igen.",
+    "address_blocked": "Förfrågningar från din adress är blockerade.",
     "address_not_allowed": "Konsolen tar inte emot förfrågningar från din adress.",
     "allow_from_invalid": "En post i listan är varken en giltig adress eller ett giltigt nätverk.",
     "allow_from_locks_you_out": "Om du sparar listan utan att ta med din egen adress förlorar du åtkomsten.",
@@ -352,6 +352,12 @@
     "passkey_not_found": "Den nyckeln finns inte.",
     "passkey_sign_in_off": "Inloggning med enbart en nyckel är avstängd på den här servern.",
     "passkey_unavailable": "Nycklar fungerar bara på en adress med värdnamn och HTTPS.",
+    "password_policy_common": "Det här lösenordet är bland de vanligaste. Välj ett annat.",
+    "password_policy_digit": "Lösenordet måste ha en siffra.",
+    "password_policy_mixed_case": "Lösenordet måste ha både stora och små bokstäver.",
+    "password_policy_symbol": "Lösenordet måste ha ett tecken som varken är en bokstav eller en siffra.",
+    "password_policy_too_short": "Lösenordet måste ha minst {count} tecken.",
+    "password_policy_username": "Lösenordet får inte innehålla användarnamnet.",
     "password_reset_unavailable": "Lösenordslänkar via e-post kräver konsolens adress. En administratör anger den under Inställningar, Allmänt.",
     "password_too_long": "Lösenordet är längre än 128 tecken.",
     "password_too_short": "Lösenordet behöver minst 8 tecken.",
@@ -437,6 +443,19 @@
     "scopes_invalid": "Skilj åtkomstomfången åt med mellanslag.",
     "second_factor_enrolment_required": "Slå på en andra faktor innan du fortsätter.",
     "second_factor_required": "Den här servern kräver en andra autentiseringsfaktor.",
+    "security_action_invalid": "Åtgärden är allow eller block.",
+    "security_address_invalid": "Ange en adress, ett nät som 203.0.113.0/24 eller ett intervall som 203.0.113.10-203.0.113.20.",
+    "security_address_protected": "Serverns egna adresser kan inte blockeras.",
+    "security_address_too_wide": "Nätet är för stort. Använd /8 eller mindre för IPv4 och /16 eller mindre för IPv6.",
+    "security_entry_exists": "Den här adressen finns redan i listan.",
+    "security_entry_not_found": "Den här posten i adresslistan finns inte.",
+    "security_expiry_past": "Slutet måste ligga i framtiden.",
+    "security_feed_limit": "En server har högst 20 flöden.",
+    "security_feed_name_invalid": "Flödet behöver ett namn på högst 100 tecken.",
+    "security_feed_not_found": "Det här flödet finns inte.",
+    "security_feed_url_invalid": "Flödet behöver en https-adress.",
+    "security_locks_you_out": "Det skulle blockera din egen adress. Tillåt den först, eller gör ändringen från en annan adress.",
+    "security_reason_invalid": "Anledningen är för lång eller innehåller radbrytningar.",
     "server_name_invalid": "Använd högst {max} tecken för servernamnet, utan radbrytningar.",
     "session_expired": "Din session har tagit slut. Logga in igen.",
     "session_idle": "Du loggades ut efter en tid utan aktivitet. Logga in igen.",
@@ -1638,6 +1657,16 @@
     "results": "Resultat",
     "title": "Sök"
   },
+  "security": {
+    "source": {
+      "local": "Tillagd på servern",
+      "manual": "Tillagd för hand",
+      "sip_bad_request": "Avvisade SIP-förfrågningar",
+      "sip_password": "Fel SIP-lösenord",
+      "sip_unknown_user": "Okända SIP-användare",
+      "web_sign_in": "Misslyckade inloggningar"
+    }
+  },
   "server": {
     "mail": {
       "backup_failed": {
@@ -1688,6 +1717,15 @@
         "lead_passkey": "Nyckeln {name} har tagits bort från {username}.",
         "lead_totp": "Autentiseringsappen bekräftar inte längre inloggningar på {username}.",
         "subject": "En andra faktor har tagits bort från ditt konto"
+      },
+      "security_blocked": {
+        "action": "Öppna adresslistan",
+        "fact": "{source}, {attempts} försök, {time}",
+        "greeting": "Hej,",
+        "lead": "Attackskyddet i ditt telefonsystem blockerade de här adresserna efter misslyckade förfrågningar.",
+        "note": "För att släppa igenom en adress igen tar du bort dess post i konsolen eller tillåter den.",
+        "subject": "Blockerade adresser: {count}",
+        "until": "till {time}"
       },
       "test": {
         "lead": "Mejlinställningarna fungerar. {username} skickade det här testmejlet.",
@@ -1741,6 +1779,7 @@
       "section_people": "Personer",
       "section_phone": "Telefonväxel",
       "section_system": "System",
+      "security": "Säkerhet",
       "settings": "Inställningar",
       "tokens": "API-token",
       "trunks": "Trunkar",

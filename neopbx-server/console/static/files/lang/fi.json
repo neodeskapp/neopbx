@@ -174,7 +174,7 @@
     "acme_ordering": "ACME-tilaus on käynnissä. Odota, kunnes se on valmis.",
     "acme_rate_limited": "ACME-hakemisto rajoittaa tilauksia nyt. Palvelin yrittää uudelleen, kun rajoitus päättyy.",
     "acme_store_failed": "Varmennetta ei voitu tallentaa datakansioon.",
-    "address_blocked": "Liian monta epäonnistunutta kirjautumista osoitteestasi. Odota ja yritä uudelleen.",
+    "address_blocked": "Osoitteestasi tulevat pyynnöt on estetty.",
     "address_not_allowed": "Konsoli ei hyväksy pyyntöjä osoitteestasi.",
     "allow_from_invalid": "Yksi luettelon kohdista ei ole kelvollinen osoite tai verkko.",
     "allow_from_locks_you_out": "Jos tallennat luettelon ilman omaa osoitettasi, menetät käyttöoikeutesi.",
@@ -352,6 +352,12 @@
     "passkey_not_found": "Tätä pääsyavainta ei ole.",
     "passkey_sign_in_off": "Kirjautuminen pelkällä pääsyavaimella on poistettu käytöstä tällä palvelimella.",
     "passkey_unavailable": "Pääsyavaimet toimivat vain osoitteessa, jossa on isäntänimi ja HTTPS.",
+    "password_policy_common": "Tämä salasana on yksi yleisimmistä. Valitse toinen.",
+    "password_policy_digit": "Salasanassa on oltava numero.",
+    "password_policy_mixed_case": "Salasanassa on oltava isoja ja pieniä kirjaimia.",
+    "password_policy_symbol": "Salasanassa on oltava merkki, joka ei ole kirjain eikä numero.",
+    "password_policy_too_short": "Salasanassa on oltava vähintään {count} merkkiä.",
+    "password_policy_username": "Salasana ei saa sisältää käyttäjänimeä.",
     "password_reset_unavailable": "Salasanalinkit sähköpostilla tarvitsevat konsolin osoitteen. Ylläpitäjä asettaa sen kohdassa Asetukset, Yleiset.",
     "password_too_long": "Salasana on yli 128 merkkiä pitkä.",
     "password_too_short": "Salasanassa on oltava vähintään 8 merkkiä.",
@@ -437,6 +443,19 @@
     "scopes_invalid": "Scopet ovat välilyönneillä erotettuja sanoja.",
     "second_factor_enrolment_required": "Ota toinen tunnistustapa käyttöön ennen kuin jatkat.",
     "second_factor_required": "Tämä palvelin edellyttää toista tunnistustapaa.",
+    "security_action_invalid": "Toiminto on allow tai block.",
+    "security_address_invalid": "Anna osoite, verkko kuten 203.0.113.0/24 tai alue kuten 203.0.113.10-203.0.113.20.",
+    "security_address_protected": "Palvelimen omia osoitteita ei voi estää.",
+    "security_address_too_wide": "Verkko on liian laaja. Käytä IPv4:lle /8 tai kapeampaa ja IPv6:lle /16 tai kapeampaa.",
+    "security_entry_exists": "Tämä osoite on jo luettelossa.",
+    "security_entry_not_found": "Tätä osoiteluettelon merkintää ei ole.",
+    "security_expiry_past": "Päättymisen on oltava tulevaisuudessa.",
+    "security_feed_limit": "Palvelimella voi olla enintään 20 syötettä.",
+    "security_feed_name_invalid": "Syöte tarvitsee enintään 100 merkin nimen.",
+    "security_feed_not_found": "Tätä syötettä ei ole.",
+    "security_feed_url_invalid": "Syöte tarvitsee https-osoitteen.",
+    "security_locks_you_out": "Tämä estäisi oman osoitteesi. Salli se ensin tai tee muutos toisesta osoitteesta.",
+    "security_reason_invalid": "Syy on liian pitkä tai sisältää rivinvaihtoja.",
     "server_name_invalid": "Käytä palvelimen nimessä enintään {max} merkkiä, ilman rivinvaihtoja.",
     "session_expired": "Istuntosi on päättynyt. Kirjaudu uudelleen.",
     "session_idle": "Sinut kirjattiin ulos, kun et ollut aktiivinen vähään aikaan. Kirjaudu uudelleen.",
@@ -1638,6 +1657,16 @@
     "results": "Tulokset",
     "title": "Haku"
   },
+  "security": {
+    "source": {
+      "local": "Lisätty palvelimella",
+      "manual": "Lisätty käsin",
+      "sip_bad_request": "Hylätyt SIP-pyynnöt",
+      "sip_password": "Väärät SIP-salasanat",
+      "sip_unknown_user": "Tuntemattomat SIP-käyttäjät",
+      "web_sign_in": "Epäonnistuneet kirjautumiset"
+    }
+  },
   "server": {
     "mail": {
       "backup_failed": {
@@ -1688,6 +1717,15 @@
         "lead_passkey": "Pääsyavain {name} poistettiin tililtä {username}.",
         "lead_totp": "Todennussovellus ei enää vahvista kirjautumisia tilille {username}.",
         "subject": "Tililtäsi poistettiin toinen tunnistustapa"
+      },
+      "security_blocked": {
+        "action": "Avaa osoiteluettelo",
+        "fact": "{source}, {attempts} yritystä, {time}",
+        "greeting": "Hei,",
+        "lead": "Puhelinjärjestelmäsi hyökkäyssuojaus esti nämä osoitteet epäonnistuneiden pyyntöjen jälkeen.",
+        "note": "Jos haluat päästää osoitteen taas läpi, poista sen merkintä konsolissa tai salli se.",
+        "subject": "Estetyt osoitteet: {count}",
+        "until": "{time} asti"
       },
       "test": {
         "lead": "Sähköpostiasetukset toimivat. {username} lähetti tämän testiviestin.",
@@ -1741,6 +1779,7 @@
       "section_people": "Henkilöt",
       "section_phone": "Puhelinjärjestelmä",
       "section_system": "Järjestelmä",
+      "security": "Tietoturva",
       "settings": "Asetukset",
       "tokens": "API-tunnukset",
       "trunks": "Runkolinjat",

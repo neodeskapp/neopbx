@@ -174,7 +174,7 @@
     "acme_ordering": "O comandă ACME este în curs. Așteaptă să se termine.",
     "acme_rate_limited": "Directorul ACME limitează comenzile deocamdată. Serverul încearcă din nou când se termină limita.",
     "acme_store_failed": "Certificatul nu a putut fi salvat în folderul de date.",
-    "address_blocked": "Prea multe conectări eșuate de la adresa ta. Așteaptă și încearcă din nou.",
+    "address_blocked": "Cererile de la adresa ta sunt blocate.",
     "address_not_allowed": "Consola nu acceptă cereri de la adresa ta.",
     "allow_from_invalid": "O intrare din listă nu identifică nicio adresă sau rețea validă.",
     "allow_from_locks_you_out": "Dacă salvezi lista fără propria adresă, vei pierde accesul.",
@@ -352,6 +352,12 @@
     "passkey_not_found": "Cheia de acces nu există.",
     "passkey_sign_in_off": "Conectarea doar cu o cheie de acces este dezactivată pe acest server.",
     "passkey_unavailable": "Cheile de acces funcționează doar la o adresă cu nume de gazdă și HTTPS.",
+    "password_policy_common": "Această parolă este printre cele mai folosite. Alege alta.",
+    "password_policy_digit": "Parola are nevoie de o cifră.",
+    "password_policy_mixed_case": "Parola are nevoie de litere mari și mici.",
+    "password_policy_symbol": "Parola are nevoie de un caracter care nu este literă sau cifră.",
+    "password_policy_too_short": "Parola are nevoie de cel puțin {count} caractere.",
+    "password_policy_username": "Parola nu poate conține numele de utilizator.",
     "password_reset_unavailable": "Linkurile pentru parolă prin e-mail au nevoie de adresa consolei. Un administrator o setează în Setări, Generale.",
     "password_too_long": "Parola are mai mult de 128 de caractere.",
     "password_too_short": "Parola are nevoie de cel puțin 8 caractere.",
@@ -437,6 +443,19 @@
     "scopes_invalid": "Scope-urile sunt cuvinte separate prin spații.",
     "second_factor_enrolment_required": "Activează un al doilea factor înainte să continui.",
     "second_factor_required": "Pe acest server este obligatoriu un al doilea factor de autentificare.",
+    "security_action_invalid": "Acțiunea este allow sau block.",
+    "security_address_invalid": "Introdu o adresă, o rețea ca 203.0.113.0/24 sau un interval ca 203.0.113.10-203.0.113.20.",
+    "security_address_protected": "Adresele proprii ale serverului nu pot fi blocate.",
+    "security_address_too_wide": "Rețeaua este prea mare. Folosește /8 sau mai mică pentru IPv4 și /16 sau mai mică pentru IPv6.",
+    "security_entry_exists": "Această adresă este deja pe listă.",
+    "security_entry_not_found": "Această intrare din lista de adrese nu există.",
+    "security_expiry_past": "Sfârșitul trebuie să fie în viitor.",
+    "security_feed_limit": "Un server păstrează cel mult 20 de fluxuri.",
+    "security_feed_name_invalid": "Fluxul are nevoie de un nume de cel mult 100 de caractere.",
+    "security_feed_not_found": "Acest flux nu există.",
+    "security_feed_url_invalid": "Fluxul are nevoie de o adresă https.",
+    "security_locks_you_out": "Asta ți-ar bloca propria adresă. Permite-o mai întâi sau fă schimbarea de la altă adresă.",
+    "security_reason_invalid": "Motivul este prea lung sau conține rânduri noi.",
     "server_name_invalid": "Folosește cel mult {max} caractere pentru numele serverului, fără rânduri noi.",
     "session_expired": "Sesiunea ta s-a încheiat. Conectează-te din nou.",
     "session_idle": "Ai fost deconectat după o perioadă fără activitate. Conectează-te din nou.",
@@ -1639,6 +1658,16 @@
     "results": "Rezultate",
     "title": "Căutare"
   },
+  "security": {
+    "source": {
+      "local": "Adăugat pe server",
+      "manual": "Adăugat manual",
+      "sip_bad_request": "Cereri SIP refuzate",
+      "sip_password": "Parole SIP greșite",
+      "sip_unknown_user": "Utilizatori SIP necunoscuți",
+      "web_sign_in": "Conectări eșuate"
+    }
+  },
   "server": {
     "mail": {
       "backup_failed": {
@@ -1689,6 +1718,15 @@
         "lead_passkey": "Cheia de acces {name} a fost eliminată din {username}.",
         "lead_totp": "Aplicația de autentificare nu mai confirmă conectările la {username}.",
         "subject": "Un al doilea factor a fost eliminat din contul tău"
+      },
+      "security_blocked": {
+        "action": "Deschide lista de adrese",
+        "fact": "{source}, {attempts} încercări, {time}",
+        "greeting": "Bună,",
+        "lead": "Protecția împotriva atacurilor a centralei tale a blocat aceste adrese după cereri eșuate.",
+        "note": "Ca să lași din nou o adresă să treacă, șterge-i intrarea în consolă sau permite-o.",
+        "subject": "Adrese blocate: {count}",
+        "until": "până la {time}"
       },
       "test": {
         "lead": "Setările de e-mail funcționează. {username} a trimis acest e-mail de test.",
@@ -1742,6 +1780,7 @@
       "section_people": "Persoane",
       "section_phone": "Centrală telefonică",
       "section_system": "Sistem",
+      "security": "Securitate",
       "settings": "Setări",
       "tokens": "Tokenuri API",
       "trunks": "Trunchiuri",

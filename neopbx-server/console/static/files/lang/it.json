@@ -174,7 +174,7 @@
     "acme_ordering": "È in corso un ordine ACME. Attendi che finisca.",
     "acme_rate_limited": "La directory ACME limita gli ordini per ora. Il server riproverà alla fine del limite.",
     "acme_store_failed": "Non è stato possibile salvare il certificato nella cartella dei dati.",
-    "address_blocked": "Troppi accessi non riusciti dal tuo indirizzo. Attendi e riprova.",
+    "address_blocked": "Le richieste dal tuo indirizzo sono bloccate.",
     "address_not_allowed": "La console non accetta richieste dal tuo indirizzo.",
     "allow_from_invalid": "Una voce dell’elenco non è un indirizzo o una rete validi.",
     "allow_from_locks_you_out": "Se salvi l’elenco senza il tuo indirizzo, perderai l’accesso.",
@@ -352,6 +352,12 @@
     "passkey_not_found": "Questa passkey non esiste.",
     "passkey_sign_in_off": "L'accesso con la sola passkey è disattivato su questo server.",
     "passkey_unavailable": "Le passkey funzionano solo a un indirizzo con nome host e HTTPS.",
+    "password_policy_common": "Questa password è tra le più comuni. Scegline un’altra.",
+    "password_policy_digit": "La password deve contenere una cifra.",
+    "password_policy_mixed_case": "La password deve contenere lettere maiuscole e minuscole.",
+    "password_policy_symbol": "La password deve contenere un carattere che non sia una lettera né una cifra.",
+    "password_policy_too_short": "La password deve avere almeno {count} caratteri.",
+    "password_policy_username": "La password non deve contenere il nome utente.",
     "password_reset_unavailable": "I link per la password via e-mail richiedono l'indirizzo della console. Un amministratore lo imposta in Impostazioni, Generale.",
     "password_too_long": "La password supera i 128 caratteri.",
     "password_too_short": "La password deve avere almeno 8 caratteri.",
@@ -437,6 +443,19 @@
     "scopes_invalid": "Gli scope sono parole separate da spazi.",
     "second_factor_enrolment_required": "Attiva un secondo fattore prima di continuare.",
     "second_factor_required": "Questo server richiede un secondo fattore di autenticazione.",
+    "security_action_invalid": "L’azione è allow o block.",
+    "security_address_invalid": "Inserisci un indirizzo, una rete come 203.0.113.0/24 o un intervallo come 203.0.113.10-203.0.113.20.",
+    "security_address_protected": "Gli indirizzi del server stesso non possono essere bloccati.",
+    "security_address_too_wide": "La rete è troppo ampia. Usa /8 o più stretta per IPv4 e /16 o più stretta per IPv6.",
+    "security_entry_exists": "Questo indirizzo è già nell’elenco.",
+    "security_entry_not_found": "Questa voce dell’elenco indirizzi non esiste.",
+    "security_expiry_past": "La fine deve essere nel futuro.",
+    "security_feed_limit": "Un server tiene al massimo 20 feed.",
+    "security_feed_name_invalid": "Il feed ha bisogno di un nome di al massimo 100 caratteri.",
+    "security_feed_not_found": "Questo feed non esiste.",
+    "security_feed_url_invalid": "Il feed ha bisogno di un indirizzo https.",
+    "security_locks_you_out": "Così bloccheresti il tuo indirizzo. Consentilo prima, oppure fai la modifica da un altro indirizzo.",
+    "security_reason_invalid": "Il motivo è troppo lungo o contiene interruzioni di riga.",
     "server_name_invalid": "Usa al massimo {max} caratteri per il nome del server, senza a capo.",
     "session_expired": "La tua sessione è terminata. Accedi di nuovo.",
     "session_idle": "Sei stato disconnesso dopo un periodo di inattività. Accedi di nuovo.",
@@ -1638,6 +1657,16 @@
     "results": "Risultati",
     "title": "Cerca"
   },
+  "security": {
+    "source": {
+      "local": "Aggiunto sul server",
+      "manual": "Aggiunto a mano",
+      "sip_bad_request": "Richieste SIP rifiutate",
+      "sip_password": "Password SIP errate",
+      "sip_unknown_user": "Utenti SIP sconosciuti",
+      "web_sign_in": "Accessi non riusciti"
+    }
+  },
   "server": {
     "mail": {
       "backup_failed": {
@@ -1688,6 +1717,15 @@
         "lead_passkey": "La passkey {name} è stata rimossa da {username}.",
         "lead_totp": "L'app di autenticazione non conferma più gli accessi a {username}.",
         "subject": "È stato rimosso un secondo fattore dal tuo account"
+      },
+      "security_blocked": {
+        "action": "Apri l’elenco indirizzi",
+        "fact": "{source}, {attempts} tentativi, {time}",
+        "greeting": "Ciao,",
+        "lead": "La protezione dagli attacchi del tuo centralino ha bloccato questi indirizzi dopo richieste non riuscite.",
+        "note": "Per far passare di nuovo un indirizzo, rimuovi la sua voce nella console o consentilo.",
+        "subject": "Indirizzi bloccati: {count}",
+        "until": "fino a {time}"
       },
       "test": {
         "lead": "Le impostazioni mail funzionano. {username} ha inviato questa mail di prova.",
@@ -1741,6 +1779,7 @@
       "section_people": "Persone",
       "section_phone": "Centralino",
       "section_system": "Sistema",
+      "security": "Sicurezza",
       "settings": "Impostazioni",
       "tokens": "Token API",
       "trunks": "Trunk",

@@ -45,6 +45,8 @@ var fileOwners = map[string]owner{
 	FileCDR:            {module: "cdr"},
 	FileCEL:            {module: "cel"},
 	FileIndications:    {module: "indications"},
+	FilePJSIPACL:       {module: "res_pjsip.so"},
+	FileManager:        {module: "manager"},
 }
 
 // The static files change only with a new NeoPBX version, which restarts
@@ -128,7 +130,7 @@ func NeedsRestart(file string) bool {
 // first, then what calls use, the dialplan last so it never points at an
 // endpoint that is not there yet.
 var reloadOrder = []string{
-	"logger", "cdr", "cel", "indications", "http", "res_ari.so", "res_rtp_asterisk.so",
+	"logger", "cdr", "cel", "indications", "http", "manager", "res_ari.so", "res_rtp_asterisk.so",
 	"res_musiconhold.so", "res_pjsip.so", "pbx_config.so",
 }
 

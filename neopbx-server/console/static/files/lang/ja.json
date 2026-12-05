@@ -174,7 +174,7 @@
     "acme_ordering": "ACME の注文を処理中です。完了するまでお待ちください。",
     "acme_rate_limited": "ACME ディレクトリが現在注文を制限しています。制限が終わるとサーバーが再試行します。",
     "acme_store_failed": "証明書をデータフォルダーに保存できませんでした。",
-    "address_blocked": "お使いのアドレスからのサインイン失敗が多すぎます。しばらく待ってからもう一度お試しください。",
+    "address_blocked": "お使いのアドレスからのリクエストはブロックされています。",
     "address_not_allowed": "コンソールは、お使いのアドレスからのリクエストを受け付けません。",
     "allow_from_invalid": "リストに有効なアドレスでもネットワークでもない項目があります。",
     "allow_from_locks_you_out": "リストに自分のアドレスを含めずに保存すると、アクセスできなくなります。",
@@ -352,6 +352,12 @@
     "passkey_not_found": "そのパスキーは存在しません。",
     "passkey_sign_in_off": "このサーバーでは、パスキーだけでのサインインはオフになっています。",
     "passkey_unavailable": "パスキーは、ホスト名と HTTPS のあるアドレスでのみ使えます。",
+    "password_policy_common": "このパスワードはよく使われるものの一つです。別のものを選んでください。",
+    "password_policy_digit": "パスワードには数字が必要です。",
+    "password_policy_mixed_case": "パスワードには大文字と小文字の両方が必要です。",
+    "password_policy_symbol": "パスワードには英字でも数字でもない記号が必要です。",
+    "password_policy_too_short": "パスワードは{count}文字以上必要です。",
+    "password_policy_username": "パスワードにユーザー名を含めることはできません。",
     "password_reset_unavailable": "メールでのパスワードリンクにはコンソールのアドレスが必要です。管理者が「設定」の「一般」で設定します。",
     "password_too_long": "パスワードが128文字を超えています。",
     "password_too_short": "パスワードは8文字以上必要です。",
@@ -437,6 +443,19 @@
     "scopes_invalid": "スコープはスペースで区切った語です。",
     "second_factor_enrolment_required": "続ける前に2つ目の要素をオンにしてください。",
     "second_factor_required": "このサーバーでは第2の認証要素が必須です。",
+    "security_action_invalid": "アクションは allow または block です。",
+    "security_address_invalid": "アドレス、203.0.113.0/24 のようなネットワーク、または 203.0.113.10-203.0.113.20 のような範囲を入力してください。",
+    "security_address_protected": "サーバー自身のアドレスはブロックできません。",
+    "security_address_too_wide": "ネットワークが広すぎます。IPv4 は /8 以下、IPv6 は /16 以下にしてください。",
+    "security_entry_exists": "このアドレスはすでにリストにあります。",
+    "security_entry_not_found": "このアドレスリストの項目は存在しません。",
+    "security_expiry_past": "終了日時は未来にしてください。",
+    "security_feed_limit": "サーバーに置けるフィードは20件までです。",
+    "security_feed_name_invalid": "フィードには100文字以内の名前が必要です。",
+    "security_feed_not_found": "このフィードは存在しません。",
+    "security_feed_url_invalid": "フィードには https のアドレスが必要です。",
+    "security_locks_you_out": "これを行うと自分のアドレスがブロックされます。先に許可するか、別のアドレスから変更してください。",
+    "security_reason_invalid": "理由が長すぎるか、改行が含まれています。",
     "server_name_invalid": "サーバー名は改行なしで {max} 文字以内にしてください。",
     "session_expired": "セッションが終了しました。もう一度サインインしてください。",
     "session_idle": "しばらく操作がなかったためサインアウトしました。もう一度サインインしてください。",
@@ -1638,6 +1657,16 @@
     "results": "結果",
     "title": "検索"
   },
+  "security": {
+    "source": {
+      "local": "サーバー上で追加",
+      "manual": "手動で追加",
+      "sip_bad_request": "拒否された SIP リクエスト",
+      "sip_password": "誤った SIP パスワード",
+      "sip_unknown_user": "不明な SIP ユーザー",
+      "web_sign_in": "失敗したサインイン"
+    }
+  },
   "server": {
     "mail": {
       "backup_failed": {
@@ -1688,6 +1717,15 @@
         "lead_passkey": "パスキー {name} が {username} から削除されました。",
         "lead_totp": "認証アプリは {username} へのサインインを確認しなくなりました。",
         "subject": "アカウントから 2 つ目の要素が削除されました"
+      },
+      "security_blocked": {
+        "action": "アドレスリストを開く",
+        "fact": "{source}、{attempts} 回、{time}",
+        "greeting": "こんにちは。",
+        "lead": "電話システムの攻撃対策が、失敗したリクエストのあとでこれらのアドレスをブロックしました。",
+        "note": "アドレスを再び通すには、コンソールで項目を削除するか、許可してください。",
+        "subject": "ブロックしたアドレス: {count}",
+        "until": "{time} まで"
       },
       "test": {
         "lead": "メール設定は正しく動作しています。このテストメールは {username} が送信しました。",
@@ -1741,6 +1779,7 @@
       "section_people": "ユーザーとグループ",
       "section_phone": "電話システム",
       "section_system": "システム",
+      "security": "セキュリティ",
       "settings": "設定",
       "tokens": "API トークン",
       "trunks": "トランク",

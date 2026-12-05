@@ -154,7 +154,8 @@ type Setup struct {
 	// engine.DefaultFeatures.
 	Features *engine.Features
 	// Configure changes the configuration after the harness built it and
-	// before Asterisk starts, once the carrier simulator runs: a test
+	// before Asterisk starts, once the carrier simulator runs (when Carrier
+	// asks for it): a test
 	// that takes the configuration from the store's calling.Part puts it
 	// in here. The trunks it leaves must still point at the simulator.
 	Configure func(p *PBX, cfg *astconf.Config) error
@@ -553,6 +554,11 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 	if p.Carrier == nil {
 		if s.EmergencyCallerID != "" || len(s.Fallback) > 0 {
 			return cfg, errors.New("calls: an emergency caller ID and a fallback need the carrier simulator")
+		}
+		if s.Configure != nil {
+			if err := s.Configure(p, &cfg); err != nil {
+				return cfg, err
+			}
 		}
 		return cfg, nil
 	}

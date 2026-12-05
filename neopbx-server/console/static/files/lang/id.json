@@ -174,7 +174,7 @@
     "acme_ordering": "Pesanan ACME sedang berjalan. Tunggu sampai selesai.",
     "acme_rate_limited": "Direktori ACME membatasi pesanan untuk saat ini. Server mencoba lagi setelah batas berakhir.",
     "acme_store_failed": "Sertifikat tidak dapat disimpan di folder data.",
-    "address_blocked": "Terlalu banyak percobaan masuk yang gagal dari alamat Anda. Tunggu lalu coba lagi.",
+    "address_blocked": "Permintaan dari alamat Anda diblokir.",
     "address_not_allowed": "Konsol tidak menerima permintaan dari alamat Anda.",
     "allow_from_invalid": "Salah satu entri dalam daftar bukan alamat atau jaringan yang valid.",
     "allow_from_locks_you_out": "Jika menyimpan daftar tanpa alamat Anda sendiri, Anda akan kehilangan akses.",
@@ -352,6 +352,12 @@
     "passkey_not_found": "Kunci sandi itu tidak ada.",
     "passkey_sign_in_off": "Masuk hanya dengan kunci sandi dinonaktifkan di server ini.",
     "passkey_unavailable": "Kunci sandi hanya berfungsi di alamat dengan nama host dan HTTPS.",
+    "password_policy_common": "Kata sandi ini termasuk yang paling umum. Pilih yang lain.",
+    "password_policy_digit": "Kata sandi memerlukan angka.",
+    "password_policy_mixed_case": "Kata sandi memerlukan huruf besar dan kecil.",
+    "password_policy_symbol": "Kata sandi memerlukan karakter yang bukan huruf atau angka.",
+    "password_policy_too_short": "Kata sandi memerlukan setidaknya {count} karakter.",
+    "password_policy_username": "Kata sandi tidak boleh berisi nama pengguna.",
     "password_reset_unavailable": "Tautan kata sandi lewat email memerlukan alamat konsol. Administrator mengaturnya di Pengaturan, Umum.",
     "password_too_long": "Kata sandi lebih dari 128 karakter.",
     "password_too_short": "Kata sandi memerlukan minimal 8 karakter.",
@@ -437,6 +443,19 @@
     "scopes_invalid": "Scope adalah kata yang dipisahkan spasi.",
     "second_factor_enrolment_required": "Aktifkan faktor kedua sebelum melanjutkan.",
     "second_factor_required": "Server ini mewajibkan penggunaan faktor autentikasi kedua.",
+    "security_action_invalid": "Tindakannya allow atau block.",
+    "security_address_invalid": "Masukkan alamat, jaringan seperti 203.0.113.0/24, atau rentang seperti 203.0.113.10-203.0.113.20.",
+    "security_address_protected": "Alamat milik server sendiri tidak dapat diblokir.",
+    "security_address_too_wide": "Jaringan terlalu luas. Gunakan /8 atau lebih sempit untuk IPv4 dan /16 atau lebih sempit untuk IPv6.",
+    "security_entry_exists": "Alamat ini sudah ada di daftar.",
+    "security_entry_not_found": "Entri daftar alamat ini tidak ada.",
+    "security_expiry_past": "Waktu berakhir harus di masa depan.",
+    "security_feed_limit": "Satu server menyimpan paling banyak 20 feed.",
+    "security_feed_name_invalid": "Feed memerlukan nama paling banyak 100 karakter.",
+    "security_feed_not_found": "Feed ini tidak ada.",
+    "security_feed_url_invalid": "Feed memerlukan alamat https.",
+    "security_locks_you_out": "Ini akan memblokir alamat Anda sendiri. Izinkan dulu, atau lakukan perubahan dari alamat lain.",
+    "security_reason_invalid": "Alasan terlalu panjang atau berisi baris baru.",
     "server_name_invalid": "Gunakan paling banyak {max} karakter untuk nama server, tanpa baris baru.",
     "session_expired": "Sesi Anda telah berakhir. Masuk lagi.",
     "session_idle": "Anda dikeluarkan setelah beberapa waktu tanpa aktivitas. Masuk lagi.",
@@ -1638,6 +1657,16 @@
     "results": "Hasil",
     "title": "Cari"
   },
+  "security": {
+    "source": {
+      "local": "Ditambahkan di server",
+      "manual": "Ditambahkan manual",
+      "sip_bad_request": "Permintaan SIP ditolak",
+      "sip_password": "Kata sandi SIP salah",
+      "sip_unknown_user": "Pengguna SIP tidak dikenal",
+      "web_sign_in": "Gagal masuk"
+    }
+  },
   "server": {
     "mail": {
       "backup_failed": {
@@ -1688,6 +1717,15 @@
         "lead_passkey": "Kunci sandi {name} dihapus dari {username}.",
         "lead_totp": "Aplikasi autentikator tidak lagi mengonfirmasi masuk ke {username}.",
         "subject": "Faktor kedua dihapus dari akun Anda"
+      },
+      "security_blocked": {
+        "action": "Buka daftar alamat",
+        "fact": "{source}, {attempts} percobaan, {time}",
+        "greeting": "Halo,",
+        "lead": "Perlindungan serangan sistem telepon Anda memblokir alamat-alamat ini setelah permintaan yang gagal.",
+        "note": "Untuk meloloskan alamat lagi, hapus entrinya di konsol atau izinkan alamat itu.",
+        "subject": "Alamat diblokir: {count}",
+        "until": "sampai {time}"
       },
       "test": {
         "lead": "Pengaturan email berfungsi. {username} mengirim email uji ini.",
@@ -1741,6 +1779,7 @@
       "section_people": "Orang",
       "section_phone": "Sistem telepon",
       "section_system": "Sistem",
+      "security": "Keamanan",
       "settings": "Pengaturan",
       "tokens": "Token API",
       "trunks": "Trunk",

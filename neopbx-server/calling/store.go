@@ -11,12 +11,14 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
@@ -38,6 +40,10 @@ type Store struct {
 
 	featOnce sync.Once
 	feat     *Features
+
+	// guard holds the limits against toll fraud (SetGuard); every
+	// reading of the directory carries it in Routing.Guard.
+	guard atomic.Pointer[guardBox]
 
 	// apply brings a change into Asterisk and waits for it (SetApply).
 	apply func(ctx context.Context) error
@@ -61,6 +67,21 @@ func (s *Store) DB() *store.DB { return s.db }
 
 // OnChange adds a function Changed runs.
 func (s *Store) OnChange(fn func()) { s.onChange = append(s.onChange, fn) }
+
+type guardBox struct{ g engine.CallGuard }
+
+// SetGuard sets the limits against toll fraud the engine and the dry runs
+// ask (engine.CallGuard, package security). Set it before the directory
+// first reads the tables.
+func (s *Store) SetGuard(g engine.CallGuard) { s.guard.Store(&guardBox{g}) }
+
+// Guard returns the guard SetGuard set, or nil.
+func (s *Store) Guard() engine.CallGuard {
+	if b := s.guard.Load(); b != nil {
+		return b.g
+	}
+	return nil
+}
 
 // Changed says a write that changes what the engine or Asterisk must know
 // has been committed.

@@ -173,6 +173,12 @@ func (c *Call) blindTransfer(x *Leg, number string, phone bool) error {
 			rg.Timeout = f.TransferRingTimeout
 		}
 	case DecideOutbound:
+		if reason := c.e.guardRefusal(routing, c, u, d.Number); reason != "" {
+			return fmt.Errorf("%w: %s", ErrTransferRefused, reason)
+		}
+		if routing != nil && routing.Guard != nil && c.limitFor == 0 {
+			c.limitFor = routing.Guard.MaxDuration(u)
+		}
 		app = newOutboundDial(d, false)
 	case DecideEmergency:
 		app = newOutboundDial(d, true)

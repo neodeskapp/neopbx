@@ -16,6 +16,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
+	"github.com/neodeskapp/neopbx/neopbx-server/security"
 )
 
 // startPBX starts the link to Asterisk (package pbx) in the background:
@@ -24,7 +25,7 @@ import (
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
-	tlsSource pbx.TLSSource, calls *calling.Store, pres *presence.Service, registry *jobs.Registry) (*pbx.Service, error) {
+	tlsSource pbx.TLSSource, calls *calling.Store, pres *presence.Service, sec *security.Service, registry *jobs.Registry) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -56,6 +57,10 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// Devices suggest the music on hold class of the call handling
 	// settings.
 	source.Add(calls.MusicPart())
+	// The address list becomes Asterisk's SIP ACL, after the trunks,
+	// whose addresses it always permits; the manager interface reports
+	// failed SIP requests (docs/security.md).
+	source.Add(securityPart(cfg, sec, password, registry))
 	journal := calling.NewJournal(db)
 	registry.Add("call journal", journal.Run)
 	// The directory reads the store again after each change in the
@@ -80,6 +85,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		return nil, err
 	}
 	calls.OnChange(svc.Changed)
+	if sec != nil {
+		sec.OnChange(svc.Changed)
+	}
 	pres.Attach(svc)
 	// New web caller credentials work once Asterisk has them.
 	calls.SetApply(func(ctx context.Context) error {

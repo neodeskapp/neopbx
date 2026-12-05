@@ -174,7 +174,7 @@
     "acme_ordering": "An ACME order is running. Wait until it is done.",
     "acme_rate_limited": "The ACME directory limits orders for now. The server tries again once the limit ends.",
     "acme_store_failed": "The certificate could not be saved in the data folder.",
-    "address_blocked": "Too many failed sign-ins from your address. Wait and try again.",
+    "address_blocked": "Requests from your address are blocked.",
     "address_not_allowed": "The console does not take requests from your address.",
     "allow_from_invalid": "An entry of the list is no address or network.",
     "allow_from_locks_you_out": "The list does not hold your own address, so you would lock yourself out.",
@@ -352,6 +352,12 @@
     "passkey_not_found": "That passkey does not exist.",
     "passkey_sign_in_off": "Signing in with a passkey alone is switched off on this server.",
     "passkey_unavailable": "Passkeys work only at an address with a host name and HTTPS.",
+    "password_policy_common": "This password is one of the most common ones. Choose another.",
+    "password_policy_digit": "The password needs a digit.",
+    "password_policy_mixed_case": "The password needs upper and lower case letters.",
+    "password_policy_symbol": "The password needs a character that is no letter or digit.",
+    "password_policy_too_short": "The password needs at least {count} characters.",
+    "password_policy_username": "The password must not hold the username.",
     "password_reset_unavailable": "Password links by mail need the console address. An administrator sets it under Settings, General.",
     "password_too_long": "The password is longer than 128 characters.",
     "password_too_short": "The password needs at least 8 characters.",
@@ -437,6 +443,19 @@
     "scopes_invalid": "Scopes are words separated by spaces.",
     "second_factor_enrolment_required": "Turn on a second factor before you continue.",
     "second_factor_required": "A second factor is required on this server.",
+    "security_action_invalid": "The action is allow or block.",
+    "security_address_invalid": "Enter an address, a network like 203.0.113.0/24 or a range like 203.0.113.10-203.0.113.20.",
+    "security_address_protected": "The server's own addresses cannot be blocked.",
+    "security_address_too_wide": "The network is too wide. Use /8 or narrower for IPv4 and /16 or narrower for IPv6.",
+    "security_entry_exists": "This address is already on the list.",
+    "security_entry_not_found": "This entry of the address list does not exist.",
+    "security_expiry_past": "The end must lie in the future.",
+    "security_feed_limit": "A server keeps at most 20 feeds.",
+    "security_feed_name_invalid": "The feed needs a name of at most 100 characters.",
+    "security_feed_not_found": "This feed does not exist.",
+    "security_feed_url_invalid": "The feed needs an https address.",
+    "security_locks_you_out": "This would block your own address. Allow it first, or make the change from another address.",
+    "security_reason_invalid": "The reason is too long or holds line breaks.",
     "server_name_invalid": "Use at most {max} characters for the server name, without line breaks.",
     "session_expired": "Your session has ended. Sign in again.",
     "session_idle": "You were signed out after a time without activity. Sign in again.",
@@ -1638,6 +1657,16 @@
     "results": "Results",
     "title": "Search"
   },
+  "security": {
+    "source": {
+      "local": "Added on the server",
+      "manual": "Added by hand",
+      "sip_bad_request": "Refused SIP requests",
+      "sip_password": "Wrong SIP passwords",
+      "sip_unknown_user": "Unknown SIP users",
+      "web_sign_in": "Failed sign-ins"
+    }
+  },
   "server": {
     "mail": {
       "backup_failed": {
@@ -1688,6 +1717,15 @@
         "lead_passkey": "The passkey {name} was removed from {username}.",
         "lead_totp": "The authenticator app no longer confirms sign-ins to {username}.",
         "subject": "A second factor was removed from your account"
+      },
+      "security_blocked": {
+        "action": "Open the address list",
+        "fact": "{source}, {attempts} attempts, {time}",
+        "greeting": "Hello,",
+        "lead": "The attack protection of your phone system blocked these addresses after failed requests.",
+        "note": "To let an address through again, remove its entry in the console or allow it.",
+        "subject": "Addresses blocked: {count}",
+        "until": "until {time}"
       },
       "test": {
         "lead": "The mail settings work. {username} sent this test mail.",
@@ -1741,6 +1779,7 @@
       "section_people": "People",
       "section_phone": "Phone system",
       "section_system": "System",
+      "security": "Security",
       "settings": "Settings",
       "tokens": "API tokens",
       "trunks": "Trunks",

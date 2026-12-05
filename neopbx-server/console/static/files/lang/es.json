@@ -174,7 +174,7 @@
     "acme_ordering": "Hay un pedido ACME en curso. Espera a que termine.",
     "acme_rate_limited": "El directorio ACME limita los pedidos por ahora. El servidor volverá a intentarlo cuando termine el límite.",
     "acme_store_failed": "No se pudo guardar el certificado en la carpeta de datos.",
-    "address_blocked": "Demasiados inicios de sesión fallidos desde tu dirección. Espera e inténtalo de nuevo.",
+    "address_blocked": "Las solicitudes desde tu dirección están bloqueadas.",
     "address_not_allowed": "La consola no acepta solicitudes desde tu dirección.",
     "allow_from_invalid": "Una de las entradas de la lista no es una dirección ni una red válida.",
     "allow_from_locks_you_out": "Si guardas la lista sin incluir tu propia dirección, perderás el acceso.",
@@ -352,6 +352,12 @@
     "passkey_not_found": "Esa llave de acceso no existe.",
     "passkey_sign_in_off": "El inicio de sesión solo con una llave de acceso está desactivado en este servidor.",
     "passkey_unavailable": "Las llaves de acceso solo funcionan en una dirección con nombre de host y HTTPS.",
+    "password_policy_common": "Esta contraseña es de las más comunes. Elige otra.",
+    "password_policy_digit": "La contraseña necesita un dígito.",
+    "password_policy_mixed_case": "La contraseña necesita mayúsculas y minúsculas.",
+    "password_policy_symbol": "La contraseña necesita un carácter que no sea letra ni dígito.",
+    "password_policy_too_short": "La contraseña necesita al menos {count} caracteres.",
+    "password_policy_username": "La contraseña no debe contener el nombre de usuario.",
     "password_reset_unavailable": "Los enlaces de contraseña por correo necesitan la dirección de la consola. Un administrador la configura en Ajustes, General.",
     "password_too_long": "La contraseña tiene más de 128 caracteres.",
     "password_too_short": "La contraseña necesita al menos 8 caracteres.",
@@ -437,6 +443,19 @@
     "scopes_invalid": "Los scopes son palabras separadas por espacios.",
     "second_factor_enrolment_required": "Activa un segundo factor antes de continuar.",
     "second_factor_required": "Este servidor exige un segundo factor de autenticación.",
+    "security_action_invalid": "La acción es allow o block.",
+    "security_address_invalid": "Introduce una dirección, una red como 203.0.113.0/24 o un rango como 203.0.113.10-203.0.113.20.",
+    "security_address_protected": "No se pueden bloquear las direcciones propias del servidor.",
+    "security_address_too_wide": "La red es demasiado amplia. Usa /8 o menor para IPv4 y /16 o menor para IPv6.",
+    "security_entry_exists": "Esta dirección ya está en la lista.",
+    "security_entry_not_found": "Esta entrada de la lista de direcciones no existe.",
+    "security_expiry_past": "El fin debe estar en el futuro.",
+    "security_feed_limit": "Un servidor admite como máximo 20 fuentes.",
+    "security_feed_name_invalid": "La fuente necesita un nombre de 100 caracteres como máximo.",
+    "security_feed_not_found": "Esta fuente no existe.",
+    "security_feed_url_invalid": "La fuente necesita una dirección https.",
+    "security_locks_you_out": "Esto bloquearía tu propia dirección. Permítela primero o haz el cambio desde otra dirección.",
+    "security_reason_invalid": "El motivo es demasiado largo o contiene saltos de línea.",
     "server_name_invalid": "Usa como máximo {max} caracteres para el nombre del servidor, sin saltos de línea.",
     "session_expired": "Tu sesión ha terminado. Vuelve a iniciar sesión.",
     "session_idle": "Se cerró tu sesión tras un tiempo sin actividad. Vuelve a iniciar sesión.",
@@ -1638,6 +1657,16 @@
     "results": "Resultados",
     "title": "Buscar"
   },
+  "security": {
+    "source": {
+      "local": "Añadida en el servidor",
+      "manual": "Añadida a mano",
+      "sip_bad_request": "Solicitudes SIP rechazadas",
+      "sip_password": "Contraseñas SIP incorrectas",
+      "sip_unknown_user": "Usuarios SIP desconocidos",
+      "web_sign_in": "Inicios de sesión fallidos"
+    }
+  },
   "server": {
     "mail": {
       "backup_failed": {
@@ -1688,6 +1717,15 @@
         "lead_passkey": "Se ha quitado la llave de acceso {name} de {username}.",
         "lead_totp": "La aplicación de autenticación ya no confirma los inicios de sesión en {username}.",
         "subject": "Se ha quitado un segundo factor de su cuenta"
+      },
+      "security_blocked": {
+        "action": "Abrir la lista de direcciones",
+        "fact": "{source}, {attempts} intentos, {time}",
+        "greeting": "Hola:",
+        "lead": "La protección contra ataques de tu centralita bloqueó estas direcciones tras solicitudes fallidas.",
+        "note": "Para dejar pasar de nuevo una dirección, elimina su entrada en la consola o permítela.",
+        "subject": "Direcciones bloqueadas: {count}",
+        "until": "hasta {time}"
       },
       "test": {
         "lead": "Los ajustes de correo funcionan. {username} envió este correo de prueba.",
@@ -1741,6 +1779,7 @@
       "section_people": "Personas",
       "section_phone": "Centralita",
       "section_system": "Sistema",
+      "security": "Seguridad",
       "settings": "Ajustes",
       "tokens": "Tokens de API",
       "trunks": "Troncales",
