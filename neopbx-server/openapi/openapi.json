@@ -2404,7 +2404,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "success": { "const": true },
-                    "data": { "$ref": "#/components/schemas/UserCreated" }
+                    "data": { "$ref": "#/components/schemas/SetupDone" }
                   }
                 }
               }
@@ -3614,6 +3614,15 @@
               { "type": "null" }
             ]
           }
+        }
+      },
+      "SetupDone": {
+        "description": "The owner the first-run setup made, signed in.",
+        "type": "object",
+        "required": ["user"],
+        "additionalProperties": false,
+        "properties": {
+          "user": { "$ref": "#/components/schemas/User" }
         }
       },
       "Me": {
