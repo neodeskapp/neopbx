@@ -35,7 +35,7 @@ func pipeFD(t *testing.T, text string) int {
 }
 
 func TestSecretsComeFromAFileDescriptor(t *testing.T) {
-	const password = "fd-Secret-0815"
+	const password = "test-only-fd-password"
 	for _, args := range [][]string{
 		{"trunks", "create", "--name", "Carrier", "--template", "generic", "--settings", `{"mode":"register","host":"sip.example.net"}`},
 		{"trunks", "create", "--name", "Plusnet", "--template", "plusnet-ipfonie-extended", "--inputs", `{"login":"0301234567"}`},
@@ -124,7 +124,7 @@ func (c closeNote) Close() error {
 func TestATrunksLoginAndPasswordComeFromStandardInput(t *testing.T) {
 	f := newFake(t)
 	settings := `{"mode":"register","host":"sip.example.net","outbound_proxy":"proxy01.example.net","username":"login-0815"}`
-	code, out, stderr := cliRun{env: envFor(f), stdin: settings + "\nfd-Secret-0815\n"}.run(t, "trunks", "create", "--name", "Carrier", "--template", "generic",
+	code, out, stderr := cliRun{env: envFor(f), stdin: settings + "\ntest-only-fd-password\n"}.run(t, "trunks", "create", "--name", "Carrier", "--template", "generic",
 		"--settings-stdin", "--password-stdin")
 	if code != 0 {
 		t.Fatalf("%d %s", code, stderr)
@@ -136,7 +136,7 @@ func TestATrunksLoginAndPasswordComeFromStandardInput(t *testing.T) {
 	if err := json.Unmarshal([]byte(f.body[0]), &body); err != nil {
 		t.Fatal(err)
 	}
-	if body.Settings["username"] != "login-0815" || body.Settings["outbound_proxy"] != "proxy01.example.net" || body.Password != "fd-Secret-0815" {
+	if body.Settings["username"] != "login-0815" || body.Settings["outbound_proxy"] != "proxy01.example.net" || body.Password != "test-only-fd-password" {
 		t.Errorf("body %s", f.body[0])
 	}
 	if strings.Contains(out+stderr, "login-0815") || strings.Contains(stderr, "warning") {
