@@ -368,6 +368,10 @@ var MusicOnHoldTones = []float64{523, 659, 784}
 
 func (p *PBX) devicePassword(id string) string { return "test-only-device-" + id }
 
+// DevicePassword is the SIP password of a device's endpoint, for tests
+// that hand it to a phone another way, such as provisioning.
+func (p *PBX) DevicePassword(id string) string { return p.devicePassword(id) }
+
 // deviceConfig is a device's endpoint in astconf.
 func (p *PBX) deviceConfig(u Extension, d Device) astconf.Device {
 	dev := astconf.Device{
