@@ -11,8 +11,8 @@
     <firmware perm="R">https://pbx.example.com/firmware/image.rom</firmware>
     <!-- The phone's web interface and admin menu -->
     <http_user perm="R">admin</http_user>
-    <http_pass perm="R">Adm1nPassw0rdX</http_pass>
-    <admin_mode_password perm="R">Adm1nPassw0rdX</admin_mode_password>
+    <http_pass perm="R">phone-admin-pw</http_pass>
+    <admin_mode_password perm="R">phone-admin-pw</admin_mode_password>
     <!-- Language, time and tones -->
     <language perm="RW">Deutsch</language>
     <web_language perm="RW">Deutsch</web_language>

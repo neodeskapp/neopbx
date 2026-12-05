@@ -49,7 +49,7 @@ func sampleProfile(model, mac string, lines int) Profile {
 		NTPIntervalSeconds: 3600,
 		Language:           "de",
 		Country:            "DE",
-		AdminPassword:      "Adm1nPassw0rdX",
+		AdminPassword:      "phone-admin-pw",
 		Keys: []Key{
 			{Index: 3, Kind: KeyBLF, Value: "202", Label: "Ben"},
 			{Index: 4, Kind: KeySpeedDial, Value: "+493023125123", Label: "Office"},

@@ -23,14 +23,14 @@ import (
 func TestYealinkStringToSignFollowsTheGuide(t *testing.T) {
 	body := YealinkStringToSign("POST", "KOK7YpXasjJC+MslP+MGWw==", "2df23f2d9c255e7138dc603b3847b58a",
 		"b681e77450a04d22aaffc914a3379561", "1544008291631", "/api/open/v1/manager/device/add", nil)
-	want := "POST\nContent-MD5:KOK7YpXasjJC+MslP+MGWw==\nX-Ca-Key:2df23f2d9c255e7138dc603b3847b58a\n" +
+	want := "POST\nContent-MD5:KOK7YpXasjJC+MslP+MGWw==\nX-Ca-Key:2df23f2d9c255e7138dc603b3847b58a\n" + // gitleaks:allow
 		"X-Ca-Nonce:b681e77450a04d22aaffc914a3379561\nX-Ca-Timestamp:1544008291631\napi/open/v1/manager/device/add"
 	if body != want {
 		t.Errorf("body example:\n%q\nwant\n%q", body, want)
 	}
 	query := YealinkStringToSign("GET", "", "2df23f2d9c255e7138dc603b3847b58a", "9e730a223b48433785494801fb016d39",
 		"1544094691000", "/api/open/v1/manager/device/getDetail", url.Values{"id": {"9ffab325167e479e9fd771746959ea2c"}})
-	want = "GET\nX-Ca-Key:2df23f2d9c255e7138dc603b3847b58a\nX-Ca-Nonce:9e730a223b48433785494801fb016d39\n" +
+	want = "GET\nX-Ca-Key:2df23f2d9c255e7138dc603b3847b58a\nX-Ca-Nonce:9e730a223b48433785494801fb016d39\n" + // gitleaks:allow
 		"X-Ca-Timestamp:1544094691000\napi/open/v1/manager/device/getDetail\nid=9ffab325167e479e9fd771746959ea2c"
 	if query != want {
 		t.Errorf("query example:\n%q\nwant\n%q", query, want)

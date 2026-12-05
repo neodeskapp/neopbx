@@ -64,7 +64,7 @@ func newTestEnv(t *testing.T) *testEnv {
 
 func (e *testEnv) phone(mac, model, device string) Phone {
 	e.t.Helper()
-	ph := Phone{MAC: mac, Model: model, DeviceID: device, AdminPassword: "Adm1nPassw0rdX"}
+	ph := Phone{MAC: mac, Model: model, DeviceID: device, AdminPassword: "phone-admin-pw"}
 	e.svc.OpenWindow(e.set, &ph)
 	ph, err := e.store.CreatePhone(context.Background(), ph)
 	if err != nil {
