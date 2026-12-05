@@ -319,3 +319,33 @@ func TestRingGroupThroughADID(t *testing.T) {
 	m2.HangUp()
 	h.assertClean()
 }
+
+func TestTheOtherDevicesOfTheMemberWhoAnsweredStopRinging(t *testing.T) {
+	for _, s := range []string{StrategyRingAll, StrategyPrioritisedHunt} {
+		t.Run(s, func(t *testing.T) {
+			h := newHarness(t)
+			caller := h.user("1", "201", fake.Behaviour{})[0]
+			devices := h.user("2", "202", fake.Behaviour{}, fake.Behaviour{})
+			h.ringGroup(RingGroup{ID: 7, Number: "600", Name: "Support", Strategy: s, Members: members(2)})
+			caller.Dial("600")
+			h.advance(time.Second)
+			if !devices[0].Ringing() || !devices[1].Ringing() {
+				t.Fatal("both devices of the member must ring")
+			}
+			devices[0].Answer()
+			h.advance(time.Second)
+			if devices[1].Ringing() {
+				t.Fatal("the member's second device still rings after the first answered")
+			}
+			if !caller.TalksTo(devices[0]) {
+				t.Fatal("the caller does not talk to the device that answered")
+			}
+			caller.HangUp()
+			h.advance(time.Second)
+			if l := h.legOf(h.call("c1"), "2b"); l.Result != engine.LegAnsweredElsewhere {
+				t.Errorf("the second device's leg ended %s, want answered_elsewhere", l.Result)
+			}
+			h.assertClean()
+		})
+	}
+}

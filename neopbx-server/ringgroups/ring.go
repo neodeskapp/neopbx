@@ -303,14 +303,12 @@ func (a *ringGroupApp) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event)
 	}
 }
 
-// stop hangs up the members that still ring and writes their segments.
+// stop hangs up every leg that still rings, the other devices of the
+// member who answered too, and writes the segments still open.
 func (a *ringGroupApp) stop(c *engine.Call, result string, legResult engine.LegResult, cause asterisk.Cause) {
 	for _, m := range a.rings {
-		if m.closed {
-			continue
-		}
 		for _, l := range m.legs {
-			if l != a.winner {
+			if l != a.winner && !l.Gone {
 				c.Hangup(l, cause, legResult)
 			}
 		}
