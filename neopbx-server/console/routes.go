@@ -11,9 +11,11 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/certificates"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/departments"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/identity"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ivrmenus"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/languages"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/mailsettings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/me"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/officehours"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/roles"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/settings"
@@ -45,6 +47,8 @@ func registerRoutes(d *kit.Deps, a *authn.Service) {
 	users.Register(d, a)
 	departments.Register(d, a)
 	calling.Register(d, a)
+	officehours.Register(d, a)
+	ivrmenus.Register(d, a)
 	roles.Register(d, a)
 	tokens.Register(d, a)
 	me.Register(d, a)

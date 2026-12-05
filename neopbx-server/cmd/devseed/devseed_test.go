@@ -207,6 +207,18 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 			t.Errorf("%d mails in the outbox, want 3 without a body (%v)", outbox, err)
 		}
 
+		// Office hours and the digital receptionist
+		var schedulesN, menusN int
+		_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM schedules`).Scan(&schedulesN)
+		_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM ivr_menus`).Scan(&menusN)
+		if schedulesN != 2 || menusN != 3 {
+			t.Errorf("%d schedules and %d IVR menus, want 2 and 3", schedulesN, menusN)
+		}
+		var kind string
+		if err := db.QueryRow(ctx, `SELECT destination_kind FROM dids WHERE number = '+493023125000'`).Scan(&kind); err != nil || kind != "ivr_menu" {
+			t.Errorf("the main number goes to %q (%v)", kind, err)
+		}
+
 		if err := seed(ctx, db, testSecret, dir, &bytes.Buffer{}); !errors.Is(err, ErrSeeded) {
 			t.Errorf("a second seed: %v", err)
 		}

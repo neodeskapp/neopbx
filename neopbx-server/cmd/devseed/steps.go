@@ -62,6 +62,8 @@ var steps = []step{
 	{"trunks", "two sample trunks from templates, both off, with DIDs from +49 30 23125", seedTrunks},
 	{"call-rules", "DID destinations, inbound and outbound rules, a blocked range, refused ranges, the emergency route", seedCallRules},
 	{"calls", "some calls in the call journal", seedCalls},
+	{"office-hours", "office hours of the company and the support hotline, with Berlin's public holidays", seedOfficeHours},
+	{"ivr", "IVR menus 800, 801 and 802, the main number to the main menu, the sales line by office hours", seedIVR},
 }
 
 // seeder is what the steps share.
@@ -74,6 +76,8 @@ type seeder struct {
 	// departments by name, as the departments step made them.
 	departments map[string]int64
 	// calling is the store of core calling; extensions by number and
+	// schedules by a short name, as the office hours step made them.
+	schedules map[string]int64
 	// trunks by a short name, as their steps made them.
 	calling    *calling.Store
 	extensions map[string]int64

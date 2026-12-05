@@ -74,6 +74,9 @@ type Options struct {
 	// RingTimeout is the engine's ring time when a user has none. Zero
 	// means the engine's default.
 	RingTimeout time.Duration
+	// Resolvers are the destination kinds of later features (IVR menus,
+	// ring groups, queues) besides the extension, by kind.
+	Resolvers map[engine.DestinationKind]engine.Resolver
 }
 
 // RestartWhen says when Asterisk restarts.
@@ -299,15 +302,27 @@ func New(o Options) (*Service, error) {
 	if o.Directory != nil {
 		dir = o.Directory
 	}
+	var dests *engine.Destinations
+	if len(o.Resolvers) > 0 {
+		ring := o.RingTimeout
+		if ring <= 0 {
+			ring = 30 * time.Second
+		}
+		dests = engine.NewDestinations(ring)
+		for kind, r := range o.Resolvers {
+			dests.Register(kind, r)
+		}
+	}
 	eng, err := engine.New(engine.Config{
-		Asterisk:    s.tap,
-		Routing:     o.Routing,
-		TrunkDown:   s.trunkDown,
-		Directory:   dir,
-		Journal:     o.Journal,
-		Sink:        o.Sink,
-		Clock:       o.Clock,
-		RingTimeout: o.RingTimeout,
+		Destinations: dests,
+		Asterisk:     s.tap,
+		Routing:      o.Routing,
+		TrunkDown:    s.trunkDown,
+		Directory:    dir,
+		Journal:      o.Journal,
+		Sink:         o.Sink,
+		Clock:        o.Clock,
+		RingTimeout:  o.RingTimeout,
 	})
 	if err != nil {
 		return nil, err

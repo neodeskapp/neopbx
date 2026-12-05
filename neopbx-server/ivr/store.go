@@ -45,6 +45,7 @@ type Store struct {
 
 	mu    sync.Mutex
 	cache map[int64]Menu
+	langs map[int64]string // the departments' languages
 	dirty bool
 }
 
@@ -56,6 +57,14 @@ func (s *Store) Invalidate() {
 	s.mu.Lock()
 	s.dirty = true
 	s.mu.Unlock()
+}
+
+// DepartmentLanguage is a department's language as the last Menu read
+// it; "" when it has none.
+func (s *Store) DepartmentLanguage(id int64) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.langs[id]
 }
 
 // Menu returns a menu from memory, for the engine.
@@ -73,7 +82,15 @@ func (s *Store) Menu(ctx context.Context, id int64) (Menu, error) {
 		for _, x := range list {
 			m[x.ID] = x
 		}
-		s.cache, s.dirty = m, false
+		depts, _, err := access.ListDepartments(ctx, s.db, access.Scope{All: true}, 100000, 0)
+		if err != nil {
+			return Menu{}, err
+		}
+		langs := map[int64]string{}
+		for _, d := range depts {
+			langs[d.ID] = d.Language
+		}
+		s.cache, s.langs, s.dirty = m, langs, false
 	}
 	m, ok := s.cache[id]
 	if !ok {

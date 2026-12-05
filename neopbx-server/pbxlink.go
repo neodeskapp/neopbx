@@ -4,6 +4,10 @@ import (
 	"context"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ivrmenus"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/ivr"
+	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 	"log"
 	"os"
 
@@ -50,7 +54,22 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	source.Add(calls.Part())
 	journal := calling.NewJournal(db)
 	registry.Add("call journal", journal.Run)
+	// IVR menus are a destination kind of their own. Their prompts play
+	// through the prompts part once it is wired in; until then a menu
+	// plays its uploaded greeting and takes keys.
+	menus := ivr.New(db)
+	calls.OnChange(menus.Invalidate)
+	resolvers := map[engine.DestinationKind]engine.Resolver{
+		ivr.Kind: &ivr.Resolver{
+			Menus: menus, Speaker: ivr.RecordingsOnly,
+			Recordings:      &ivr.Recordings{Dir: ivrmenus.GreetingsDir(cfg.AsteriskSpoolDir)},
+			Extensions:      calls.Directory().Extensions,
+			DefaultLanguage: menus.DepartmentLanguage,
+		},
+		schedules.KindOverride: &schedules.OverrideResolver{DB: db, Store: calls.Schedules(), Changed: calls.Changed},
+	}
 	svc, err := pbx.New(pbx.Options{
+		Resolvers: resolvers,
 		Directory: calls.Directory(),
 		Routing:   calls.Directory(),
 		Journal:   journal,

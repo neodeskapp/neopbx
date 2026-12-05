@@ -37,6 +37,8 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [call-rules](call-rules.md) | Inbound and outbound rules, blocked numbers and refused ranges, with the dry run of a number. | 17 |
 | [emergency](emergency.md) | The emergency route and the calling settings: country, area code, journal retention. | 6 |
 | [calls](calls.md) | The call journal, the calls up now, and making and ending calls. | 5 |
+| [office-hours](office-hours.md) | Office hours: weekly hours, breaks, holidays and public holiday sets, opened or closed by hand. | 10 |
+| [ivr-menus](ivr-menus.md) | Digital receptionists: IVR menus with greetings, keys and office hours. | 8 |
 
 ## Commands of the command line itself
 

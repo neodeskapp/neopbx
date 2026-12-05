@@ -12,6 +12,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 )
 
 // Directory is the engine's directory and routing data, read from the
@@ -151,6 +152,19 @@ func (d *Directory) Devices(ctx context.Context, userID string) ([]engine.Device
 	return out, nil
 }
 
+// Extensions lists the extensions that are on, by number.
+func (d *Directory) Extensions(ctx context.Context) ([]engine.User, error) {
+	snap, err := d.current(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]engine.User, 0, len(snap.users))
+	for _, id := range sortedIDs(snap.users) {
+		out = append(out, snap.users[id])
+	}
+	return out, nil
+}
+
 // Routing returns the routing data.
 func (d *Directory) Routing(ctx context.Context) (*engine.Routing, error) {
 	snap, err := d.current(ctx)
@@ -211,6 +225,14 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return nil, err
+	}
+	// The feature codes of office hours (*31*<code> and the rest).
+	scheds, _, err := schedules.List(ctx, q, all, 0, 1000000, 0)
+	if err != nil {
+		return nil, err
+	}
+	for number, ref := range schedules.CodeNumbers(scheds) {
+		snap.others[number] = ref
 	}
 
 	exts, _, err := ListExtensions(ctx, q, all, ExtensionFilter{}, 1000000, 0)
