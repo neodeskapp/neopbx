@@ -1,0 +1,329 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/static"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/envfile"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
+	"github.com/neodeskapp/neopbx/neopbx-server/reload"
+	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
+	"github.com/neodeskapp/neopbx/neopbx-server/timesync"
+)
+
+// flagVars are the server's flags and the variables they set. A flag
+// that is given wins over its variable.
+var flagVars = []struct {
+	name, env, usage string
+	onOff            bool
+}{
+	{"host", "NEOPBX_HOST", "address to listen on", false},
+	{"port", "NEOPBX_PORT", "port of the console, the API and the web caller", false},
+	{"data-dir", "NEOPBX_DATA_DIR", "folder the server writes to", false},
+	{"log-format", "NEOPBX_LOG_FORMAT", "text or json", false},
+	{"log-level", "NEOPBX_LOG_LEVEL", "error, warn, info or debug", false},
+	{"web-ui-dir", "NEOPBX_WEB_UI_DIR", "a web app build on disk", false},
+	{"metrics", "NEOPBX_METRICS", "serve GET /metrics (on/off)", true},
+}
+
+// serveFlags defines the server's flags. values holds what each flag was
+// given, by flag name.
+func serveFlags(stderr io.Writer) (*flag.FlagSet, map[string]*string) {
+	fs := flag.NewFlagSet("neopbx-server", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	values := map[string]*string{}
+	for _, f := range flagVars {
+		v := new(string)
+		values[f.name] = v
+		if f.onOff {
+			on := new(bool)
+			fs.Var(onOffFlag{on: on, text: v}, f.name, f.usage+" ("+f.env+")")
+			continue
+		}
+		fs.StringVar(v, f.name, "", f.usage+" ("+f.env+")")
+	}
+	return fs, values
+}
+
+// onOffFlag is switchFlag that also keeps the value as text for its
+// variable.
+type onOffFlag struct {
+	on   *bool
+	text *string
+}
+
+func (f onOffFlag) String() string   { return switchFlag{f.on}.String() }
+func (f onOffFlag) IsBoolFlag() bool { return true }
+func (f onOffFlag) Set(s string) error {
+	if err := (switchFlag{f.on}).Set(s); err != nil {
+		return err
+	}
+	*f.text = fmt.Sprint(*f.on)
+	return nil
+}
+
+// applyFlags parses args and sets the variable of every flag given, so
+// the configuration reads one source.
+func applyFlags(args []string, stderr io.Writer) error {
+	fs, values := serveFlags(stderr)
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() > 0 {
+		return fmt.Errorf("unexpected argument %q", fs.Arg(0))
+	}
+	var err error
+	fs.Visit(func(f *flag.Flag) {
+		for _, fv := range flagVars {
+			if fv.name == f.Name && err == nil {
+				err = os.Setenv(fv.env, *values[f.Name])
+			}
+		}
+	})
+	return err
+}
+
+// serveHooks let a test watch and drive a running server.
+type serveHooks struct {
+	// ready gets the listener's address and the restart function once
+	// the server answers.
+	ready func(addr string, restart func())
+	// stop ends the server like SIGTERM.
+	stop <-chan struct{}
+}
+
+// serve runs the server. The start order:
+//
+//  1. flags (they set their variables), the log as text
+//  2. the env file gets the settings of this release it lacks
+//  3. the configuration from the environment; the log as configured
+//  4. the port check, the data folder
+//  5. the store, migrated, then the configuration again with the saved
+//     settings
+//  6. the secret, the languages, the web app, the metrics, the event bus,
+//     the jobs and the clock check
+//  7. the console's handler, the listener, the jobs
+//  8. SIGHUP reloads; SIGINT and SIGTERM stop; a restart stops with 3
+//
+// The stop waits up to console.ShutdownTimeout for requests, sockets and
+// jobs to end, then closes the store.
+func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
+	logging.Setup("text", "info")
+	if err := applyFlags(args, stderr); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return exitOK
+		}
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
+		return exitUsage
+	}
+	if path := os.Getenv("NEOPBX_ENV_FILE"); path != "" {
+		if added, err := envfile.AddMissingToFile(path, config.Template()); err != nil {
+			log.Printf("WARN: the settings of this release were not added to %s: %v", path, err)
+		} else if len(added) > 0 {
+			log.Printf("Added the settings of this release to %s, commented out: %s", path, strings.Join(added, ", "))
+		}
+	}
+	cfg, err := config.Load(os.Getenv, nil)
+	if err != nil {
+		log.Printf("FATAL: the settings do not read:\n%v", err)
+		return exitFailed
+	}
+	logging.Setup(cfg.LogFormat, cfg.LogLevel)
+	serverzone.Set(cfg.TimeZone)
+	if err := checkPorts(startListeners(cfg)); err != nil {
+		log.Printf("FATAL: %v", err)
+		return exitFailed
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	db, err := openStore(ctx, cfg)
+	if err != nil {
+		log.Printf("FATAL: open the database: %v", err)
+		return exitFailed
+	}
+	defer db.Close()
+	res, err := db.Migrate(ctx)
+	if err != nil {
+		log.Printf("FATAL: %v", err)
+		return exitFailed
+	}
+	saved, err := db.AllConfig(ctx)
+	if err != nil {
+		log.Printf("FATAL: %v", err)
+		return exitFailed
+	}
+	if cfg, err = config.Load(os.Getenv, saved); err != nil {
+		log.Printf("FATAL: the saved settings do not read:\n%v", err)
+		return exitFailed
+	}
+	logging.Setup(cfg.LogFormat, cfg.LogLevel)
+	serverzone.Set(cfg.TimeZone)
+
+	secret, err := cfg.LoadSecret()
+	if err != nil {
+		log.Printf("FATAL: the secret: %v", err)
+		return exitFailed
+	}
+	files, err := static.Files(cfg.StaticDir)
+	if err != nil {
+		log.Printf("FATAL: the console's files: %v", err)
+		return exitFailed
+	}
+	bundle := i18n.New(static.Sub(files, "lang"))
+	if err := bundle.Load(); err != nil {
+		log.Printf("WARN: language files: %v", err)
+	}
+	ui, err := webui.New(webui.Options{Dir: cfg.WebUIDir})
+	if err != nil {
+		log.Printf("FATAL: %v", err)
+		return exitFailed
+	}
+	if !ui.HasBuild() {
+		log.Printf("WARN: this binary has no web console (built without cmd/embed-webui and NEOPBX_WEB_UI_DIR is not set); the API works")
+	}
+	bus := events.NewBus()
+	mc := newMetrics(cfg, db, bus)
+	registry := jobs.New()
+	if cfg.TimeSync {
+		clock := timesync.NewService(timesync.Config{
+			Servers: cfg.NTPServers, Interval: time.Hour,
+			MaxSkew: time.Duration(cfg.NTPMaxSkewMS) * time.Millisecond, TrustOSNTP: true,
+		})
+		registry.Add("clock check", func(ctx context.Context) {
+			clock.Start(ctx)
+			<-ctx.Done()
+			clock.Stop()
+		})
+	}
+
+	restart := make(chan struct{})
+	var restartOnce sync.Once
+	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
+	srv, err := console.New(console.Options{
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry,
+		Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
+	})
+	if err != nil {
+		log.Printf("FATAL: %v", err)
+		return exitFailed
+	}
+	ln, err := net.Listen("tcp", cfg.Addr())
+	if err != nil {
+		log.Printf("FATAL: listen on %s (NEOPBX_HOST, NEOPBX_PORT): %v", cfg.Addr(), err)
+		return exitFailed
+	}
+	httpSrv := &http.Server{
+		Handler:           srv,
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+		ErrorLog:          log.New(logWriter{}, "", 0),
+	}
+	served := make(chan error, 1)
+	go func() { served <- httpSrv.Serve(ln) }()
+	registry.Start(ctx)
+
+	log.Printf("NeoPBX %s on http://%s, database %s at migration %04d, data in %s", version(), ln.Addr(), db.Dialect(), res.To, cfg.DataDir)
+	if hooks.ready != nil {
+		hooks.ready(ln.Addr().String(), askRestart)
+	}
+
+	reloads := reload.NewHandler()
+	reloads.OnReload(func() error {
+		saved, err := db.AllConfig(ctx)
+		if err != nil {
+			return err
+		}
+		next, err := config.Load(os.Getenv, saved)
+		if err != nil {
+			return err
+		}
+		logging.Setup(next.LogFormat, next.LogLevel)
+		serverzone.Set(next.TimeZone)
+		bus.SettingsChanged(events.SettingsConfig)
+		return nil
+	})
+	reloads.OnReload(func() error {
+		err := bundle.Load()
+		bus.SettingsChanged(events.SettingsI18n)
+		return err
+	})
+	stopReload := make(chan struct{})
+	go reloads.ListenSIGHUP(stopReload)
+	defer close(stopReload)
+
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, syscall.SIGINT, syscall.SIGTERM)
+	defer signal.Stop(signals)
+
+	code := exitOK
+	select {
+	case sig := <-signals:
+		log.Printf("Stopping on %s", sig)
+	case <-hooks.stop:
+		log.Printf("Stopping")
+	case <-restart:
+		log.Printf("Stopping for a restart")
+		code = exitRestart
+	case err := <-served:
+		log.Printf("ERROR: the listener stopped: %v", err)
+		code = exitFailed
+	}
+	shutdown, done := context.WithTimeout(context.Background(), console.ShutdownTimeout)
+	defer done()
+	if err := httpSrv.Shutdown(shutdown); err != nil {
+		log.Printf("WARN: requests still running at the stop: %v", err)
+	}
+	srv.Sockets().Close(console.ShutdownTimeout)
+	registry.Stop()
+	cancel()
+	log.Printf("Stopped")
+	return code
+}
+
+// newMetrics is the collector the settings ask for, nil with
+// NEOPBX_METRICS off.
+func newMetrics(cfg *config.Config, db *store.DB, bus *events.Bus) *metrics.Collector {
+	if !cfg.Metrics {
+		return nil
+	}
+	mc := metrics.New(metrics.Settings{
+		Runtime: cfg.MetricsRuntime, HTTP: cfg.MetricsHTTP, DB: cfg.MetricsDB, Auth: cfg.MetricsAuth,
+		Events: cfg.MetricsEvents, Jobs: cfg.MetricsJobs, Version: version(),
+	})
+	mc.DB().AddPool(func() metrics.PoolStats {
+		s := db.Stats()
+		return metrics.PoolStats{Driver: db.Dialect().String(), InUse: s.InUse, Idle: s.Idle, MaxOpen: s.MaxOpen}
+	})
+	mc.SetEventSource(bus)
+	return mc
+}
+
+// logWriter sends the HTTP server's own errors to the log as warnings.
+type logWriter struct{}
+
+func (logWriter) Write(p []byte) (int, error) {
+	log.Printf("WARN: http: %s", strings.TrimSpace(string(p)))
+	return len(p), nil
+}

@@ -2,20 +2,31 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/productversion"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/testports"
 )
 
 func TestVersionPrintsTheProductVersion(t *testing.T) {
-	var out, errOut bytes.Buffer
-	if code := run([]string{"version"}, &out, &errOut); code != 0 {
-		t.Fatalf("exit code %d, stderr %q", code, errOut.String())
-	}
-	want := "neopbx-server " + productversion.Product() + "\n"
-	if out.String() != want {
-		t.Errorf("printed %q, want %q", out.String(), want)
+	for _, args := range [][]string{{"version"}, {"--version"}} {
+		var out, errOut bytes.Buffer
+		if code := run(args, &out, &errOut); code != 0 {
+			t.Fatalf("%v: exit code %d, stderr %q", args, code, errOut.String())
+		}
+		want := "neopbx-server " + productversion.Product() + "\n"
+		if out.String() != want {
+			t.Errorf("%v printed %q, want %q", args, out.String(), want)
+		}
 	}
 }
 
@@ -27,12 +38,197 @@ func TestVersionNamesCommitAndBuildDate(t *testing.T) {
 	}
 }
 
-func TestUnknownArgumentsAreAUsageError(t *testing.T) {
+func TestUnknownCommandsAreAUsageError(t *testing.T) {
 	var out, errOut bytes.Buffer
-	if code := run([]string{"serve"}, &out, &errOut); code != 2 {
-		t.Errorf("exit code %d, want 2", code)
+	if code := run([]string{"frobnicate"}, &out, &errOut); code != exitUsage {
+		t.Errorf("exit code %d, want %d", code, exitUsage)
 	}
-	if out.Len() != 0 || !strings.Contains(errOut.String(), "usage:") {
+	if out.Len() != 0 || !strings.Contains(errOut.String(), "usage:") || !strings.Contains(errOut.String(), "neopbx-server migrate") {
 		t.Errorf("stdout %q, stderr %q", out.String(), errOut.String())
+	}
+}
+
+// isolate gives a test its own data folder and no settings from the
+// machine it runs on.
+func isolate(t *testing.T) string {
+	t.Helper()
+	for _, s := range config.Settings {
+		t.Setenv(s.Env, "")
+	}
+	dir := t.TempDir()
+	t.Setenv("NEOPBX_DATA_DIR", dir)
+	// No NTP queries from tests
+	t.Setenv("NEOPBX_TIMESYNC", "off")
+	return dir
+}
+
+func TestMigrateAndItsStatus(t *testing.T) {
+	dir := isolate(t)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"migrate", "--status"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "0001_start  pending") {
+		t.Fatalf("status before: %d %q %q", code, out.String(), errOut.String())
+	}
+	out.Reset()
+	if code := run([]string{"migrate"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "at migration 0001 (1 applied now, sqlite)") {
+		t.Fatalf("migrate: %d %q %q", code, out.String(), errOut.String())
+	}
+	out.Reset()
+	if code := run([]string{"migrate", "--status"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "0001_start  applied 20") {
+		t.Errorf("status after: %d %q", code, out.String())
+	}
+	if _, err := os.Stat(filepath.Join(dir, "neopbx.db")); err != nil {
+		t.Errorf("the database is not in the data folder: %v", err)
+	}
+}
+
+func TestConfigCheckNamesWrongValuesAndPortClashes(t *testing.T) {
+	isolate(t)
+	var out, errOut bytes.Buffer
+	if code := run([]string{"config", "check"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "127.0.0.1:3376") {
+		t.Errorf("defaults: %d %q %q", code, out.String(), errOut.String())
+	}
+	t.Setenv("NEOPBX_LOG_LEVEL", "loud")
+	errOut.Reset()
+	if code := run([]string{"config", "check"}, &out, &errOut); code != exitFailed || !strings.Contains(errOut.String(), "NEOPBX_LOG_LEVEL") {
+		t.Errorf("wrong level: %d %q", code, errOut.String())
+	}
+	t.Setenv("NEOPBX_LOG_LEVEL", "")
+	t.Setenv("NEOPBX_PORT", "8088")
+	errOut.Reset()
+	if code := run([]string{"config", "check"}, &out, &errOut); code != exitFailed || !strings.Contains(errOut.String(), "ARI") {
+		t.Errorf("port of Asterisk: %d %q", code, errOut.String())
+	}
+}
+
+func TestEnvFileIsReadFirstAndGetsNewSettings(t *testing.T) {
+	isolate(t)
+	path := filepath.Join(t.TempDir(), "neopbx.env")
+	if err := os.WriteFile(path, []byte("NEOPBX_PORT=4455\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("NEOPBX_ENV_FILE", path)
+	t.Setenv("NEOPBX_PORT", "")
+	var out, errOut bytes.Buffer
+	if code := run([]string{"config", "check"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), ":4455") {
+		t.Errorf("the env file was not read: %d %q %q", code, out.String(), errOut.String())
+	}
+	out.Reset()
+	if code := run([]string{"env", "add-missing", path}, &out, &errOut); code != 0 {
+		t.Fatalf("add-missing: %d %q", code, errOut.String())
+	}
+	text, _ := os.ReadFile(path)
+	if !strings.HasPrefix(string(text), "NEOPBX_PORT=4455\n") || !strings.Contains(string(text), "# NEOPBX_LOG_LEVEL=info") {
+		t.Errorf("file %q", text)
+	}
+	out.Reset()
+	if code := run([]string{"env", "template"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "# NEOPBX_PORT=3376") {
+		t.Errorf("template: %d %q", code, out.String())
+	}
+}
+
+func TestPortsClash(t *testing.T) {
+	err := checkPorts([]listener{{3376, "A"}, {0, "off"}, {0, "off too"}, {3376, "B"}})
+	if err == nil || !strings.Contains(err.Error(), "A and B") {
+		t.Errorf("error %v", err)
+	}
+	if err := checkPorts([]listener{{1, "A"}, {2, "B"}}); err != nil {
+		t.Error(err)
+	}
+}
+
+// startServer runs serve in the background on a free port and returns its
+// address, its restart function, a stop channel and its exit code.
+func startServer(t *testing.T, args ...string) (addr string, restart func(), stop chan struct{}, exit chan int) {
+	t.Helper()
+	port := testports.Block(t, []int{0}, nil)
+	args = append([]string{"-port", fmt.Sprint(port), "-host", "127.0.0.1"}, args...)
+	ready := make(chan struct{})
+	stop = make(chan struct{})
+	exit = make(chan int, 1)
+	var errOut bytes.Buffer
+	go func() {
+		exit <- serve(args, io.Discard, &errOut, serveHooks{
+			ready: func(a string, r func()) { addr, restart = a, r; close(ready) },
+			stop:  stop,
+		})
+	}()
+	select {
+	case <-ready:
+	case code := <-exit:
+		t.Fatalf("the server ended at its start with %d: %s", code, errOut.String())
+	case <-time.After(30 * time.Second):
+		t.Fatal("the server did not start")
+	}
+	return addr, restart, stop, exit
+}
+
+func waitExit(t *testing.T, exit chan int) int {
+	t.Helper()
+	select {
+	case code := <-exit:
+		return code
+	case <-time.After(30 * time.Second):
+		t.Fatal("the server did not stop")
+		return -1
+	}
+}
+
+func TestServeAnswersAndStops(t *testing.T) {
+	dir := isolate(t)
+	addr, _, stop, exit := startServer(t, "-metrics=off")
+	res, err := http.Get("http://" + addr + "/api/health")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var body struct {
+		Success bool `json:"success"`
+		Data    struct {
+			Version string `json:"version"`
+		} `json:"data"`
+	}
+	_ = json.NewDecoder(res.Body).Decode(&body)
+	res.Body.Close()
+	if res.StatusCode != 200 || !body.Success || body.Data.Version != productversion.Product() {
+		t.Errorf("health %d %+v", res.StatusCode, body)
+	}
+	// -metrics=off wins over the variable's default
+	if res, err := http.Get("http://" + addr + "/metrics"); err != nil || res.StatusCode != 404 {
+		t.Errorf("metrics with -metrics=off: %v %v", res, err)
+	}
+	page, err := http.Get("http://" + addr + "/")
+	if err == nil {
+		b, _ := io.ReadAll(page.Body)
+		page.Body.Close()
+		if page.StatusCode != 200 || !strings.Contains(string(b), "NeoPBX") {
+			t.Errorf("/: %d %q", page.StatusCode, b)
+		}
+	}
+	close(stop)
+	if code := waitExit(t, exit); code != exitOK {
+		t.Errorf("exit %d after a stop, want 0", code)
+	}
+	if _, err := os.Stat(filepath.Join(dir, config.SecretFile)); err != nil {
+		t.Errorf("no secret file: %v", err)
+	}
+}
+
+func TestARestartEndsWithStatusThree(t *testing.T) {
+	isolate(t)
+	_, restart, _, exit := startServer(t)
+	restart()
+	if code := waitExit(t, exit); code != exitRestart {
+		t.Errorf("exit %d after a restart, want %d", code, exitRestart)
+	}
+}
+
+func TestServeRefusesWrongSettingsAndFlags(t *testing.T) {
+	isolate(t)
+	var errOut bytes.Buffer
+	if code := serve([]string{"-metrics=maybe"}, io.Discard, &errOut, serveHooks{}); code != exitUsage {
+		t.Errorf("a wrong flag: %d", code)
+	}
+	t.Setenv("NEOPBX_TIMEZONE", "Nowhere/Town")
+	if code := serve(nil, io.Discard, &errOut, serveHooks{}); code != exitFailed {
+		t.Errorf("a wrong time zone: %d", code)
 	}
 }
