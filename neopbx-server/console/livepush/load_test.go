@@ -86,15 +86,15 @@ func (v *viewer) apply(typ string, c *live.Call) {
 // browsers watch: an owner, a manager of department 1, and the person
 // at extension 1000.
 type loadRun struct {
-	clk    *clock.Manual
-	eng    *engine.Engine
-	hub    *live.Hub
-	push   *livepush.Service
-	sub    *events.Subscriber
-	ctx    context.Context
-	owner  *viewer
-	manage *viewer
-	user   *viewer
+	clk     *clock.Manual
+	eng     *engine.Engine
+	hub     *live.Hub
+	push    *livepush.Service
+	sub     *events.Subscriber
+	ctx     context.Context
+	owner   *viewer
+	manage  *viewer
+	user    *viewer
 	flushes int
 }
 
@@ -126,8 +126,8 @@ func newLoadRun(tb testing.TB) *loadRun {
 	for i := range 2 * loadCalls {
 		id := fmt.Sprint(1000 + i)
 		dept := fmt.Sprint(1 + i%2)
-		dir.AddUser(engine.User{ID: id, Extension: id, Name: "Person " + id, DepartmentID: dept})
-		dir.AddDevice(engine.Device{ID: "d" + id, UserID: id, Name: "Desk"})
+		dir.AddExtension(engine.Extension{ID: id, Number: id, Name: "Person " + id, DepartmentID: dept})
+		dir.AddDevice(engine.Device{ID: "d" + id, ExtensionID: id, Name: "Desk"})
 		b := fake.Behaviour{}
 		if i >= loadCalls {
 			b = fake.Behaviour{AnswerAfter: 2 * time.Second, HangUpAfter: time.Minute}

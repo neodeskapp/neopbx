@@ -18,7 +18,7 @@ import (
 // calling.Directory is one.
 type Lookup interface {
 	DeviceByResource(ctx context.Context, resource string) (engine.Device, error)
-	User(ctx context.Context, id string) (engine.User, error)
+	Extension(ctx context.Context, id string) (engine.Extension, error)
 	Routing(ctx context.Context) (*engine.Routing, error)
 }
 
@@ -236,8 +236,8 @@ func (h *Hub) fillAnswered(ctx context.Context, c *Call) {
 		c.AnsweredBy.Extension, c.AnsweredBy.Name = c.To.Extension, c.To.Name
 		return
 	}
-	if u, err := h.look.User(ctx, c.AnsweredBy.ExtensionID); err == nil {
-		c.AnsweredBy.Extension, c.AnsweredBy.Name = u.Extension, u.Name
+	if u, err := h.look.Extension(ctx, c.AnsweredBy.ExtensionID); err == nil {
+		c.AnsweredBy.Extension, c.AnsweredBy.Name = u.Number, u.Name
 	}
 }
 
@@ -269,11 +269,11 @@ func (h *Hub) device(resource string, online bool) {
 	if err != nil {
 		return
 	}
-	u, err := h.look.User(ctx, dev.UserID)
+	u, err := h.look.Extension(ctx, dev.ExtensionID)
 	if err != nil {
 		return
 	}
-	d := Device{ID: id, ExtensionID: dev.UserID, DepartmentID: u.DepartmentID, Registered: online}
+	d := Device{ID: id, ExtensionID: dev.ExtensionID, DepartmentID: u.DepartmentID, Registered: online}
 	h.mu.Lock()
 	before, had := h.devices[id]
 	h.devices[id] = d
@@ -286,8 +286,8 @@ func (h *Hub) device(resource string, online bool) {
 		return
 	}
 	h.publish(&Message{Type: TypeDevice, Device: &d,
-		Audience: Audience{Permission: "device.view", Department: parseID(u.DepartmentID), Extensions: []string{dev.UserID}}})
-	h.presenceOf(ctx, dev.UserID)
+		Audience: Audience{Permission: "device.view", Department: parseID(u.DepartmentID), Extensions: []string{dev.ExtensionID}}})
+	h.presenceOf(ctx, dev.ExtensionID)
 }
 
 func (h *Hub) trunk(resource string, reg Registration) {
@@ -347,8 +347,8 @@ func (h *Hub) presenceOf(ctx context.Context, ext string) {
 	}
 	p := Presence{ID: ext}
 	if h.look != nil {
-		if u, err := h.look.User(ctx, ext); err == nil {
-			p.Extension, p.DepartmentID = u.Extension, u.DepartmentID
+		if u, err := h.look.Extension(ctx, ext); err == nil {
+			p.Extension, p.DepartmentID = u.Number, u.DepartmentID
 		}
 	}
 	h.mu.Lock()

@@ -180,8 +180,8 @@
 
 {#snippet side(p: { name: string; extension: string; number: string })}{#if sideText(p).name}<bdi
 			dir={textDir(sideText(p).name)}>{sideText(p).name}</bdi
-		>{:else}{t('calls.anonymous')}{/if}{#if sideText(p).detail}<bdi class="cell-sub" dir="ltr"
-			>{sideText(p).detail}</bdi
+		>{:else}{t('calls.anonymous')}{/if}{#if sideText(p).detail}<span class="cell-sub"
+			><bdi dir="ltr">{sideText(p).detail}</bdi></span
 		>{/if}{/snippet}
 {#snippet fromCell(c: LiveCall)}{@render side(c.from)}{/snippet}
 {#snippet toCell(c: LiveCall)}{@render side(

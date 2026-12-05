@@ -69,7 +69,7 @@ func seedCallLog(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	}
 	ext := func(n string) string { return fmt.Sprint(s.extensions[n]) }
 	party := func(n string) engine.Party {
-		return engine.Party{UserID: ext(n), Extension: n, Name: callLogPeople[n], DeviceID: devices[n], Number: n}
+		return engine.Party{ExtensionID: ext(n), Extension: n, Name: callLogPeople[n], DeviceID: devices[n], Number: n}
 	}
 	plusnet := fmt.Sprint(s.trunks["plusnet"])
 	telekom := fmt.Sprint(s.trunks["telekom"])
@@ -92,7 +92,7 @@ func seedCallLog(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 			id := fmt.Sprintf("log%04d", seq)
 			r := engine.CallRecord{ID: id, StartedAt: start, Cause: asterisk.CauseNormal}
 			legCaller := func(pt engine.Party, trunk string) engine.LegRecord {
-				return engine.LegRecord{Channel: asterisk.ChannelID(id + "-1"), Role: engine.RoleCaller, UserID: pt.UserID,
+				return engine.LegRecord{Channel: asterisk.ChannelID(id + "-1"), Role: engine.RoleCaller, ExtensionID: pt.ExtensionID,
 					DeviceID: pt.DeviceID, TrunkID: trunk, Number: pt.Number, StartedAt: start}
 			}
 			switch p.kind {
@@ -104,24 +104,24 @@ func seedCallLog(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 				r.To = party(to)
 				r.To.Number = "+493023125000"
 				caller := legCaller(r.From, plusnet)
-				callee := engine.LegRecord{Channel: asterisk.ChannelID(id + "-2"), Role: engine.RoleCallee, UserID: ext(to),
+				callee := engine.LegRecord{Channel: asterisk.ChannelID(id + "-2"), Role: engine.RoleCallee, ExtensionID: ext(to),
 					DeviceID: devices[to], Number: to, StartedAt: start, RingingAt: start.Add(300 * time.Millisecond)}
 				if p.kind == "inbound" {
 					r.AnsweredAt, r.EndedAt = start.Add(ring), start.Add(ring+p.talk)
-					r.AnsweredBy = &engine.Party{UserID: ext(to), DeviceID: devices[to]}
+					r.AnsweredBy = &engine.Party{ExtensionID: ext(to), DeviceID: devices[to]}
 					r.Outcome, r.EndedBy = engine.OutcomeAnswered, engine.EndedByCaller
 					caller.AnsweredAt, caller.EndedAt, caller.Result = r.AnsweredAt, r.EndedAt, engine.LegHungUp
 					callee.AnsweredAt, callee.EndedAt, callee.Result = r.AnsweredAt, r.EndedAt, engine.LegAnswered
 					r.Segments = []engine.Segment{
-						{Kind: "ring", UserID: ext(to), StartedAt: start, EndedAt: r.AnsweredAt, Result: "answered"},
-						{Kind: "talk", UserID: ext(to), DeviceID: devices[to], StartedAt: r.AnsweredAt, EndedAt: r.EndedAt, Result: "answered"},
+						{Kind: "ring", ExtensionID: ext(to), StartedAt: start, EndedAt: r.AnsweredAt, Result: "answered"},
+						{Kind: "talk", ExtensionID: ext(to), DeviceID: devices[to], StartedAt: r.AnsweredAt, EndedAt: r.EndedAt, Result: "answered"},
 					}
 				} else {
 					r.EndedAt = start.Add(30 * time.Second)
 					r.Outcome, r.EndedBy, r.Cause = engine.OutcomeNoAnswer, engine.EndedBySystem, asterisk.CauseNoAnswer
 					caller.EndedAt, caller.Result, caller.Cause = r.EndedAt, engine.LegNoAnswer, asterisk.CauseNoAnswer
 					callee.EndedAt, callee.Result = r.EndedAt, engine.LegNoAnswer
-					r.Segments = []engine.Segment{{Kind: "ring", UserID: ext(to), StartedAt: start, EndedAt: r.EndedAt, Result: "no_answer"}}
+					r.Segments = []engine.Segment{{Kind: "ring", ExtensionID: ext(to), StartedAt: start, EndedAt: r.EndedAt, Result: "no_answer"}}
 				}
 				r.Legs = []engine.LegRecord{caller, callee}
 			case "outbound", "failed":
@@ -165,18 +165,18 @@ func seedCallLog(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 				r.From, r.To = party(from), party(to)
 				r.To.DeviceID = ""
 				caller := legCaller(r.From, "")
-				callee := engine.LegRecord{Channel: asterisk.ChannelID(id + "-2"), Role: engine.RoleCallee, UserID: ext(to),
+				callee := engine.LegRecord{Channel: asterisk.ChannelID(id + "-2"), Role: engine.RoleCallee, ExtensionID: ext(to),
 					DeviceID: devices[to], Number: to, StartedAt: start, RingingAt: start.Add(300 * time.Millisecond)}
 				switch p.kind {
 				case "internal":
 					r.AnsweredAt, r.EndedAt = start.Add(ring), start.Add(ring+p.talk)
-					r.AnsweredBy = &engine.Party{UserID: ext(to), DeviceID: devices[to]}
+					r.AnsweredBy = &engine.Party{ExtensionID: ext(to), DeviceID: devices[to]}
 					r.Outcome, r.EndedBy = engine.OutcomeAnswered, engine.EndedByCallee
 					caller.AnsweredAt, caller.EndedAt, caller.Result = r.AnsweredAt, r.EndedAt, engine.LegHungUp
 					callee.AnsweredAt, callee.EndedAt, callee.Result = r.AnsweredAt, r.EndedAt, engine.LegAnswered
 					r.Segments = []engine.Segment{
-						{Kind: "ring", UserID: ext(to), StartedAt: start, EndedAt: r.AnsweredAt, Result: "answered"},
-						{Kind: "talk", UserID: ext(to), DeviceID: devices[to], StartedAt: r.AnsweredAt, EndedAt: r.EndedAt, Result: "answered"},
+						{Kind: "ring", ExtensionID: ext(to), StartedAt: start, EndedAt: r.AnsweredAt, Result: "answered"},
+						{Kind: "talk", ExtensionID: ext(to), DeviceID: devices[to], StartedAt: r.AnsweredAt, EndedAt: r.EndedAt, Result: "answered"},
 					}
 				case "busy":
 					r.EndedAt = start.Add(time.Second)
@@ -184,13 +184,13 @@ func seedCallLog(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 					callee.RingingAt = time.Time{}
 					caller.EndedAt, caller.Result, caller.Cause = r.EndedAt, engine.LegBusy, asterisk.CauseBusy
 					callee.EndedAt, callee.Result, callee.Cause = r.EndedAt, engine.LegBusy, asterisk.CauseBusy
-					r.Segments = []engine.Segment{{Kind: "ring", UserID: ext(to), StartedAt: start, EndedAt: r.EndedAt, Result: "busy"}}
+					r.Segments = []engine.Segment{{Kind: "ring", ExtensionID: ext(to), StartedAt: start, EndedAt: r.EndedAt, Result: "busy"}}
 				case "cancelled":
 					r.EndedAt = start.Add(ring)
 					r.Outcome, r.EndedBy = engine.OutcomeCancelled, engine.EndedByCaller
 					caller.EndedAt, caller.Result = r.EndedAt, engine.LegCancelled
 					callee.EndedAt, callee.Result = r.EndedAt, engine.LegCancelled
-					r.Segments = []engine.Segment{{Kind: "ring", UserID: ext(to), StartedAt: start, EndedAt: r.EndedAt, Result: "cancelled"}}
+					r.Segments = []engine.Segment{{Kind: "ring", ExtensionID: ext(to), StartedAt: start, EndedAt: r.EndedAt, Result: "cancelled"}}
 				}
 				r.Legs = []engine.LegRecord{caller, callee}
 			}

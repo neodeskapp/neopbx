@@ -36,6 +36,10 @@ var matrixVolatile = map[string][]string{
 	"GET /metrics": {"$"},
 	// The CSV holds the seed's times, which move with the day of the seed
 	"GET /api/calls/export": {"$"},
+	// The address of the texts carries their revision, which changes with
+	// every change of a language file; the boot script holds that address
+	"GET /api/console/bootstrap": {"data.lang.strings_url"},
+	"GET /console-boot.js":       {"$"},
 	// The seed points the provider and the directory at the fake ones of
 	// the test stack, on ports that change from run to run
 	"GET /api/settings/oidc/providers": {"data.items[*].issuer_url"},

@@ -36,7 +36,7 @@ func waitLive(t *testing.T, pbx *calls.PBX, call string, typ engine.LiveEventTyp
 // call.held and call.resumed, and the audio flows both ways again.
 func TestHoldAndResumeReachTheLiveEvents(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceAndBob()})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceAndBob()})
 	ctx := pbx.Context()
 	a1, b1 := pbx.Phone("a1"), pbx.Phone("b1")
 	out, in := answered(t, pbx)

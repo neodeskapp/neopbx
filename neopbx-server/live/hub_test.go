@@ -16,21 +16,21 @@ type lookup struct{}
 func (lookup) DeviceByResource(_ context.Context, r string) (engine.Device, error) {
 	switch r {
 	case "dev-11":
-		return engine.Device{ID: "11", UserID: "1", Name: "Desk"}, nil
+		return engine.Device{ID: "11", ExtensionID: "1", Name: "Desk"}, nil
 	case "dev-21":
-		return engine.Device{ID: "21", UserID: "2", Name: "Desk"}, nil
+		return engine.Device{ID: "21", ExtensionID: "2", Name: "Desk"}, nil
 	}
 	return engine.Device{}, engine.ErrUnknown
 }
 
-func (lookup) User(_ context.Context, id string) (engine.User, error) {
+func (lookup) Extension(_ context.Context, id string) (engine.Extension, error) {
 	switch id {
 	case "1":
-		return engine.User{ID: "1", Extension: "201", Name: "Alice Example", DepartmentID: "7"}, nil
+		return engine.Extension{ID: "1", Number: "201", Name: "Alice Example", DepartmentID: "7"}, nil
 	case "2":
-		return engine.User{ID: "2", Extension: "202", Name: "Bob Example", DepartmentID: "7"}, nil
+		return engine.Extension{ID: "2", Number: "202", Name: "Bob Example", DepartmentID: "7"}, nil
 	}
-	return engine.User{}, engine.ErrUnknown
+	return engine.Extension{}, engine.ErrUnknown
 }
 
 func (lookup) Routing(context.Context) (*engine.Routing, error) {
@@ -82,7 +82,7 @@ func types(ms []*Message) []string {
 func snap(state engine.CallState) *engine.CallSnapshot {
 	s := &engine.CallSnapshot{
 		ID: "c1", State: state, Direction: engine.DirectionOutbound, DepartmentID: "7", TrunkID: "3",
-		From:      engine.Party{UserID: "1", Extension: "201", Name: "Alice Example", DeviceID: "11", Number: "201"},
+		From:      engine.Party{ExtensionID: "1", Extension: "201", Name: "Alice Example", DeviceID: "11", Number: "201"},
 		To:        engine.Party{Number: "+493023125000", TrunkID: "3"},
 		StartedAt: time.Date(2026, 12, 5, 8, 59, 0, 0, time.UTC),
 	}
@@ -119,7 +119,7 @@ func TestPresenceFollowsTheCallsAndTheRegistrations(t *testing.T) {
 	// Alice calls Bob: Alice is busy at once, Bob rings, then both talk.
 	call := snap(engine.CallRinging)
 	call.Direction, call.TrunkID = engine.DirectionInternal, ""
-	call.To = engine.Party{UserID: "2", Extension: "202", Name: "Bob Example", Number: "202"}
+	call.To = engine.Party{ExtensionID: "2", Extension: "202", Name: "Bob Example", Number: "202"}
 	ht.hub.Publish(engine.LiveEvent{Type: engine.LiveCallRinging, Call: call})
 	presence := map[string]string{}
 	for _, m := range ht.messages() {
@@ -132,7 +132,7 @@ func TestPresenceFollowsTheCallsAndTheRegistrations(t *testing.T) {
 	}
 	answered := *call
 	answered.State = engine.CallTalking
-	answered.AnsweredBy = &engine.Party{UserID: "2", DeviceID: "21"}
+	answered.AnsweredBy = &engine.Party{ExtensionID: "2", DeviceID: "21"}
 	ht.hub.Publish(engine.LiveEvent{Type: engine.LiveCallAnswered, Call: &answered})
 	ms = ht.messages()
 	var got *Call

@@ -227,8 +227,8 @@
 {#snippet startedCell(c: Call)}<Time value={c.started_at} seconds />{/snippet}
 {#snippet side(name: string, number: string)}{#if sideName(name, number)}<bdi
 			dir={textDir(sideName(name, number))}>{sideName(name, number)}</bdi
-		>{:else}{t('calls.anonymous')}{/if}{#if sideNumber(name, number)}<bdi class="cell-sub" dir="ltr"
-			>{sideNumber(name, number)}</bdi
+		>{:else}{t('calls.anonymous')}{/if}{#if sideNumber(name, number)}<span class="cell-sub"
+			><bdi dir="ltr">{sideNumber(name, number)}</bdi></span
 		>{/if}{/snippet}
 {#snippet fromCell(c: Call)}{@render side(c.from_name, c.from_number)}{/snippet}
 {#snippet toCell(c: Call)}{@render side(c.to_name, c.to_number)}{/snippet}

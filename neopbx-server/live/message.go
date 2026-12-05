@@ -216,7 +216,7 @@ func CallOf(s engine.CallSnapshot, trunkName func(id string) string) Call {
 }
 
 func partyOf(p engine.Party) Party {
-	return Party{ExtensionID: p.UserID, Extension: p.Extension, Name: p.Name, DeviceID: p.DeviceID, Number: p.Number, TrunkID: p.TrunkID}
+	return Party{ExtensionID: p.ExtensionID, Extension: p.Extension, Name: p.Name, DeviceID: p.DeviceID, Number: p.Number, TrunkID: p.TrunkID}
 }
 
 func timeOrNil(s engine.CallSnapshot) *httpx.Time {

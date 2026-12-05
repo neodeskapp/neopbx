@@ -50,8 +50,15 @@ type sdpAudio struct {
 	formats     []sdpFormat
 	direction   Direction
 	ptime       int
-	unsupported string // set when the SDP asks for something the farm cannot do (SRTP)
+	unsupported string // set when the SDP asks for something the farm cannot do (DTLS)
+	// profile is the m-line's transport: RTP/AVP, or RTP/SAVP for SRTP.
+	profile string
+	// crypto are the SDES keys (a=crypto) of an RTP/SAVP stream.
+	crypto []sdpCrypto
 }
+
+// srtp tells whether the stream uses SRTP.
+func (s *sdpAudio) srtp() bool { return s.profile == "RTP/SAVP" }
 
 // telephoneEventPT is the payload type the farm offers for RFC 4733 events.
 const telephoneEventPT = 101
@@ -72,7 +79,14 @@ func (s *sdpAudio) marshal() []byte {
 	for i, f := range s.formats {
 		pts[i] = strconv.Itoa(int(f.pt))
 	}
-	fmt.Fprintf(&b, "m=audio %d RTP/AVP %s\r\n", s.port, strings.Join(pts, " "))
+	profile := s.profile
+	if profile == "" {
+		profile = "RTP/AVP"
+	}
+	fmt.Fprintf(&b, "m=audio %d %s %s\r\n", s.port, profile, strings.Join(pts, " "))
+	for _, c := range s.crypto {
+		fmt.Fprintf(&b, "a=crypto:%s\r\n", c.marshal())
+	}
 	for _, f := range s.formats {
 		fmt.Fprintf(&b, "a=rtpmap:%d %s/%d\r\n", f.pt, f.name, f.clock)
 		if strings.EqualFold(f.name, "telephone-event") {
@@ -136,7 +150,8 @@ func parseSDP(body []byte) (*sdpAudio, error) {
 				return nil, fmt.Errorf("phonefarm: bad audio port in SDP: %q", line)
 			}
 			s.port = port
-			if f[2] != "RTP/AVP" {
+			s.profile = f[2]
+			if f[2] != "RTP/AVP" && f[2] != "RTP/SAVP" {
 				s.unsupported = "media profile " + f[2]
 			}
 			for _, p := range f[3:] {
@@ -170,7 +185,9 @@ func parseSDP(body []byte) (*sdpAudio, error) {
 			case "ptime":
 				s.ptime, _ = strconv.Atoi(rest)
 			case "crypto":
-				s.unsupported = "SDES-SRTP (a=crypto)"
+				if c, ok := parseCrypto(rest); ok {
+					s.crypto = append(s.crypto, c)
+				}
 			case string(SendRecv), string(SendOnly), string(RecvOnly), string(Inactive):
 				if inAudio {
 					mediaDir = Direction(name)

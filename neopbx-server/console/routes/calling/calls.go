@@ -134,9 +134,9 @@ func (h *handlers) liveCalls(w http.ResponseWriter, r *http.Request) {
 	for _, c := range calls {
 		var answered string
 		if c.AnsweredBy != nil {
-			answered = c.AnsweredBy.UserID
+			answered = c.AnsweredBy.ExtensionID
 		}
-		if !h.mayRead(r, c.DepartmentID, c.From.UserID, c.To.UserID, answered) {
+		if !h.mayRead(r, c.DepartmentID, c.From.ExtensionID, c.To.ExtensionID, answered) {
 			continue
 		}
 		lc := live.CallOf(c, names)
@@ -164,8 +164,8 @@ func (h *handlers) nameAnswered(r *http.Request, c *live.Call) {
 	if c.AnsweredBy == nil || c.AnsweredBy.ExtensionID == "" {
 		return
 	}
-	if u, err := h.s.Directory().User(r.Context(), c.AnsweredBy.ExtensionID); err == nil {
-		c.AnsweredBy.Extension, c.AnsweredBy.Name = u.Extension, u.Name
+	if u, err := h.s.Directory().Extension(r.Context(), c.AnsweredBy.ExtensionID); err == nil {
+		c.AnsweredBy.Extension, c.AnsweredBy.Name = u.Number, u.Name
 	}
 }
 
@@ -264,10 +264,10 @@ func (h *handlers) hangUp(w http.ResponseWriter, r *http.Request) {
 	}
 	var answered string
 	if call.AnsweredBy != nil {
-		answered = call.AnsweredBy.UserID
+		answered = call.AnsweredBy.ExtensionID
 	}
 	own, isOwn := h.ownExtension(r)
-	mine := isOwn && (call.From.UserID == idText(own.ID) || call.To.UserID == idText(own.ID) || answered == idText(own.ID))
+	mine := isOwn && (call.From.ExtensionID == idText(own.ID) || call.To.ExtensionID == idText(own.ID) || answered == idText(own.ID))
 	dept, _ := routeutil.ParseID(call.DepartmentID)
 	if !mine {
 		if !h.mayRead(r, call.DepartmentID) {

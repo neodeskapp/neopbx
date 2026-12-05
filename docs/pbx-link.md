@@ -38,6 +38,7 @@ network and the server shares that network namespace, so ARI on `127.0.0.1:8088`
 | `NEOPBX_SIP_PORT` | `5060` | SIP over UDP and TCP. Saved: `sip.port`. |
 | `NEOPBX_SIP_TLS_PORT` | `5061` | SIP over TLS. Saved: `sip.tls_port`. |
 | `NEOPBX_SIP_TLS` | `on` | The TLS transport with the server's certificate ([certificates.md](certificates.md)). Saved: `sip.tls`. |
+| `NEOPBX_SIP_IPV6` | `off` | `on` adds an IPv6 transport on `[::]` next to each SIP listener, at the same port, and lets devices send audio over IPv6; `off` keeps SIP on IPv4. `auto` is on when the machine has a public IPv6 address (not `fc00::/7`, not link-local). The NAT settings stay on the IPv4 transports, and trunks stay on IPv4. It stays off by default until IPv6 is checked on a real installation. A change needs a restart of Asterisk. |
 | `NEOPBX_RTP_PORT_START`, `NEOPBX_RTP_PORT_END` | `10000`, `10999` | The UDP ports for audio and video. Saved: `rtp.port_start`, `rtp.port_end`. |
 | `NEOPBX_EXTERNAL_ADDRESS` | | The public IP address or host name for phones outside the local networks. Saved: `nat.external_address`. |
 | `NEOPBX_LOCAL_NETWORKS` | | Networks in CIDR form, comma separated, that reach the server without NAT. Saved: `nat.local_networks`. |
@@ -142,15 +143,15 @@ The server's source is a `pbx.SettingsSource`; a part adds itself with `Add` and
 type extensions struct{ db *store.DB }
 
 func (p extensions) Fill(ctx context.Context, m *pbx.Model) error {
-	rows, err := p.load(ctx) // users with their extension and devices
+	rows, err := p.load(ctx) // extensions with their devices
 	if err != nil {
 		return err // the apply fails with source_failed; the old files stay
 	}
 	for _, u := range rows {
-		m.Users = append(m.Users, engine.User{ID: u.ID, Extension: u.Extension, Name: u.Name})
+		m.Extensions = append(m.Extensions, engine.Extension{ID: u.ID, Number: u.Number, Name: u.Name})
 		for _, d := range u.Devices {
-			m.Devices = append(m.Devices, engine.Device{ID: d.ID, UserID: u.ID, Name: d.Name})
-			m.Asterisk.Devices = append(m.Asterisk.Devices, astconf.Device{ID: d.ID, Extension: u.Extension /* ... */})
+			m.Devices = append(m.Devices, engine.Device{ID: d.ID, ExtensionID: u.ID, Name: d.Name})
+			m.Asterisk.Devices = append(m.Asterisk.Devices, astconf.Device{ID: d.ID, Extension: u.Number /* ... */})
 		}
 	}
 	return nil

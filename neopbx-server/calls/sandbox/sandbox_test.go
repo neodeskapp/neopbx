@@ -28,6 +28,26 @@ func TestCheckNoDefaultRoute(t *testing.T) {
 	}
 }
 
+// The kernel's unreachable ::/0 on lo passes; a real default route fails
+// (#140).
+func TestCheckNoDefaultRoute6(t *testing.T) {
+	const local = "fd00000000000000000000000000000a 80 00000000000000000000000000000000 00 00000000000000000000000000000000 00000100 00000001 00000000 00000001     eth0\n"
+	const unreachable = "00000000000000000000000000000000 00 00000000000000000000000000000000 00 00000000000000000000000000000000 ffffffff 00000001 00000000 00200200       lo\n"
+	const def = "00000000000000000000000000000000 00 00000000000000000000000000000000 00 fd000000000000000000000000000001 00000400 00000001 00000000 00000003     eth0\n"
+	if err := CheckNoDefaultRoute6(""); err != nil {
+		t.Errorf("an empty table: %v", err)
+	}
+	if err := CheckNoDefaultRoute6(local + unreachable); err != nil {
+		t.Errorf("a network route and the unreachable route: %v", err)
+	}
+	if err := CheckNoDefaultRoute6(local + def + unreachable); err == nil || !strings.Contains(err.Error(), "IPv6 default route through eth0") {
+		t.Errorf("a default route: %v", err)
+	}
+	if err := CheckNoDefaultRoute6("garbage"); err == nil {
+		t.Error("an unreadable table passed")
+	}
+}
+
 func TestWritableDirsNamesOutputFolders(t *testing.T) {
 	t.Setenv("GOCOVERDIR", "")
 	got := writableDirs([]string{"-test.v=true", "-test.outputdir=/tmp/out", "-test.gocoverdir=/tmp/cover", "-test.outputdir=relative"})

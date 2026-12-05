@@ -39,14 +39,14 @@ func newJournalWorld(t *testing.T, db *store.DB) *journalWorld {
 	at := time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
 	recs := []engine.CallRecord{
 		{ID: "callmain1", Direction: engine.DirectionInternal, DepartmentID: w.main, StartedAt: at, EndedAt: at.Add(time.Minute),
-			From: engine.Party{UserID: w.office, Number: "201", Name: "Reception"}, To: engine.Party{Number: "202"},
+			From: engine.Party{ExtensionID: w.office, Number: "201", Name: "Reception"}, To: engine.Party{Number: "202"},
 			Outcome: engine.OutcomeNoAnswer, EndedBy: engine.EndedBySystem},
 		{ID: "callsales1", Direction: engine.DirectionInbound, DepartmentID: w.sales, StartedAt: at.Add(time.Hour), TrunkID: "9",
 			AnsweredAt: at.Add(time.Hour + 5*time.Second), EndedAt: at.Add(time.Hour + 2*time.Minute),
-			From: engine.Party{Number: "+493023125000", Name: "=SUM(A1)"}, To: engine.Party{UserID: w.miraX, Number: "302", Name: "Mira Novak"},
-			AnsweredBy: &engine.Party{UserID: w.miraX}, Outcome: engine.OutcomeAnswered, EndedBy: engine.EndedByCallee},
+			From: engine.Party{Number: "+493023125000", Name: "=SUM(A1)"}, To: engine.Party{ExtensionID: w.miraX, Number: "302", Name: "Mira Novak"},
+			AnsweredBy: &engine.Party{ExtensionID: w.miraX}, Outcome: engine.OutcomeAnswered, EndedBy: engine.EndedByCallee},
 		{ID: "callsales2", Direction: engine.DirectionOutbound, DepartmentID: w.sales, StartedAt: at.Add(2 * time.Hour),
-			From: engine.Party{UserID: w.salesX, Number: "301"}, To: engine.Party{Number: "+493023125999"},
+			From: engine.Party{ExtensionID: w.salesX, Number: "301"}, To: engine.Party{Number: "+493023125999"},
 			Outcome: engine.OutcomeBusy, EndedBy: engine.EndedByCaller, EndedAt: at.Add(2*time.Hour + time.Second)},
 	}
 	if err := db.InTx(context.Background(), func(tx *store.Tx) error { return calling.WriteCalls(context.Background(), tx, recs) }); err != nil {
