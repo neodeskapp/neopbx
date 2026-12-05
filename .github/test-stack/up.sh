@@ -116,21 +116,25 @@ case "$cmd" in
             if [ "${STACK_SESSION_LIMIT:-}" = "off" ]; then
                 echo "NEOPBX_SESSIONS_PER_ACCOUNT=1000"
             fi
-            # No Asterisk next to a test server, once the server knows the setting
-            if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_ASTERISK='; then
+            # No Asterisk next to a test server, once the server knows the
+            # setting. The template is read once and whole: grep -q would end
+            # the pipe early, and with pipefail the server's write to the
+            # closed pipe made the test fail now and then.
+            template=$("$bin/neopbx-server" env template 2>/dev/null || true)
+            if grep -q '^#\? *NEOPBX_ASTERISK=' <<<"$template"; then
                 echo "NEOPBX_ASTERISK=off"
             fi
             # Mails go into a folder the tests read, never to a mail server
-            if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_MAIL_SINK_DIR='; then
+            if grep -q '^#\? *NEOPBX_MAIL_SINK_DIR=' <<<"$template"; then
                 echo "NEOPBX_MAIL_SINK_DIR=$dir/mail"
             fi
             # Reset links are built only from the console address
-            if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_PUBLIC_URL='; then
+            if grep -q '^#\? *NEOPBX_PUBLIC_URL=' <<<"$template"; then
                 echo "NEOPBX_PUBLIC_URL=http://127.0.0.1:$port"
             fi
             # No sound packs: every stack hears the same, whatever the
             # machine has installed
-            if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_SOUND_PACKS_DIR='; then
+            if grep -q '^#\? *NEOPBX_SOUND_PACKS_DIR=' <<<"$template"; then
                 echo "NEOPBX_SOUND_PACKS_DIR=$dir/sound-packs"
             fi
         } >"$dir/env"
