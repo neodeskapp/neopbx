@@ -624,7 +624,7 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| HOST-01 | Install on Debian | planned | 0 |  |  |
+| HOST-01 | Install on Debian | planned | 0 |  | Docker Compose install with install/install.sh (docs/install.md); the native install is #120. |
 | HOST-02 | Install on Windows | deferred by owner | none |  | Linux only; Docker Desktop on Windows is for trying it out. |
 | HOST-03 | Virtualisation | planned | 14 |  |  |
 | HOST-04 | Proxmox auto-deployment | planned | 14 |  |  |

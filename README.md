@@ -17,9 +17,28 @@ It is being built and has no release yet. Don't run it for real calls.
 |---|---|
 | `neopbx-server/` | The server: call engine, API, command line and console in one Go binary |
 | `web-ui/` | The web console: SvelteKit app, components, shell and their tests ([web-ui/README.md](web-ui/README.md)) |
-| `docker/` | Container builds; `docker/asterisk/` is NeoPBX's own Asterisk build ([docs](docs/asterisk-build.md)) |
+| `docker/` | Container builds: the server's image, and `docker/asterisk/`, NeoPBX's own Asterisk build ([docs](docs/asterisk-build.md)) |
+| `install/` | The Docker Compose install: installer, manager script, compose file ([docs](docs/install.md)) |
 | `docs/` | Notes for people who work on NeoPBX |
 | `.github/` | The checks every pull request runs |
+
+## Trying it
+
+NeoPBX runs on Linux with Docker Compose. There is no release yet, so build the images from a
+checkout and install them on a Debian 12/13 or Ubuntu 22.04/24.04 machine whose SIP, RTP and
+console ports are free:
+
+```sh
+docker build -f docker/Dockerfile -t ghcr.io/neodeskapp/neopbx:$(cat VERSION) .
+mkdir -p images
+docker save -o images/server.tar ghcr.io/neodeskapp/neopbx:$(cat VERSION)
+docker save -o images/asterisk.tar "$(docker/asterisk/get.sh)"
+sudo install/install.sh --images-from images
+```
+
+The installer says where the console is and where the owner's first password is.
+[docs/install.md](docs/install.md) has the ports, the settings, HTTPS behind a reverse proxy,
+updates and what is not there yet.
 
 ## Working on it
 

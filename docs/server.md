@@ -155,3 +155,5 @@ CGO_ENABLED=0 go build -trimpath -ldflags "-X main.Commit=$(git rev-parse --shor
 
 Without the embed step the binary has no console and says so on `/`; set `NEOPBX_WEB_UI_DIR` to
 a build folder to serve one from disk.
+
+`docker/Dockerfile` runs the same steps for the container image ([install.md](install.md)).
