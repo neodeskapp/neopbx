@@ -1,0 +1,1102 @@
+package forwarding
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"net/http"
+	"regexp"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+	"unicode/utf8"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
+)
+
+// The refusals of this package, as calling.Problem values: an HTTP status
+// and a code with the text api_errors.<code> in every language file.
+var (
+	ErrStatusInvalid      = &calling.Problem{Status: http.StatusBadRequest, Code: "status_invalid"}
+	ErrMessageInvalid     = &calling.Problem{Status: http.StatusBadRequest, Code: "status_message_invalid"}
+	ErrUntilInvalid       = &calling.Problem{Status: http.StatusBadRequest, Code: "status_until_invalid"}
+	ErrTargetInvalid      = &calling.Problem{Status: http.StatusBadRequest, Code: "forward_target_invalid"}
+	ErrProfileInvalid     = &calling.Problem{Status: http.StatusBadRequest, Code: "status_profile_invalid"}
+	ErrHoursInvalid       = &calling.Problem{Status: http.StatusBadRequest, Code: "hours_invalid"}
+	ErrExceptionNotFound  = &calling.Problem{Status: http.StatusNotFound, Code: "forward_exception_not_found"}
+	ErrScheduleNotFound   = &calling.Problem{Status: http.StatusNotFound, Code: "status_schedule_not_found"}
+	ErrFeatureCodeInvalid = &calling.Problem{Status: http.StatusBadRequest, Code: "feature_code_invalid"}
+	ErrFeatureCodeTaken   = &calling.Problem{Status: http.StatusConflict, Code: "feature_code_taken"}
+	ErrFeatureCodeMissing = &calling.Problem{Status: http.StatusNotFound, Code: "feature_code_not_found"}
+	ErrNoExtension        = &calling.Problem{Status: http.StatusNotFound, Code: "no_extension"}
+)
+
+// Refusals lists every refusal above, so a test can check each has its
+// text.
+var Refusals = []*calling.Problem{
+	ErrStatusInvalid, ErrMessageInvalid, ErrUntilInvalid, ErrTargetInvalid, ErrProfileInvalid, ErrHoursInvalid,
+	ErrExceptionNotFound, ErrScheduleNotFound, ErrFeatureCodeInvalid, ErrFeatureCodeTaken, ErrFeatureCodeMissing,
+	ErrNoExtension,
+}
+
+// The settings keys of the system-wide names of the two custom statuses.
+const (
+	KeyCustom1Name = "forwarding.custom_1_name"
+	KeyCustom2Name = "forwarding.custom_2_name"
+)
+
+// EventStatusChanged is the bus event of a status change. Data:
+// extension_id, department_id, status, message, until (RFC 3339 or "")
+// and by ("api", "dial_code", "schedule" or "expiry").
+const EventStatusChanged events.Type = "extension_status_changed"
+
+// MaxMessage is the longest status message, in characters.
+const MaxMessage = 120
+
+// MaxExceptions is how many exceptions one extension may have.
+const MaxExceptions = 50
+
+// MaxScheduleEntries is how many schedule entries one extension may have.
+const MaxScheduleEntries = 50
+
+// Store reads and writes the tables of statuses and forwarding. It is the
+// engine's Source and FeatureSource: it keeps every extension's state and
+// the feature codes in memory and reads them again after a write
+// (Changed).
+type Store struct {
+	db  *store.DB
+	bus *events.Bus
+	now func() time.Time
+
+	mu     sync.Mutex
+	states map[string]State
+	codes  []engine.FeatureCode
+	dirty  bool
+
+	onChange []func()
+}
+
+var (
+	_ Source               = (*Store)(nil)
+	_ engine.FeatureSource = (*Store)(nil)
+)
+
+// New returns the store. bus gets EventStatusChanged; nil drops it.
+func New(db *store.DB, bus *events.Bus) *Store {
+	return &Store{db: db, bus: bus, now: time.Now, dirty: true}
+}
+
+// SetClock replaces the store's clock, for tests.
+func (s *Store) SetClock(now func() time.Time) { s.now = now }
+
+// OnChange adds a function Changed runs.
+func (s *Store) OnChange(fn func()) { s.onChange = append(s.onChange, fn) }
+
+// Changed empties the cache after a committed write.
+func (s *Store) Changed() {
+	s.mu.Lock()
+	s.dirty = true
+	s.mu.Unlock()
+	for _, fn := range s.onChange {
+		fn()
+	}
+}
+
+func (s *Store) load(ctx context.Context) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.dirty && s.states != nil {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	var states map[string]State
+	var codes []engine.FeatureCode
+	err := s.db.InSnapshot(ctx, func(tx *store.Tx) error {
+		var err error
+		if states, err = readStates(ctx, tx); err != nil {
+			return err
+		}
+		codes, err = readCodes(ctx, tx)
+		return err
+	})
+	if err != nil {
+		if s.states != nil {
+			logging.Logf("forwarding", "WARN: the statuses could not be read again: %v", err)
+			return nil
+		}
+		return err
+	}
+	s.states, s.codes, s.dirty = states, codes, false
+	return nil
+}
+
+// State returns an extension's state for the engine.
+func (s *Store) State(ctx context.Context, extensionID string) (State, error) {
+	if err := s.load(ctx); err != nil {
+		return State{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if st, ok := s.states[extensionID]; ok {
+		return st, nil
+	}
+	return DefaultState(extensionID), nil
+}
+
+// FeatureCodes returns the codes that are on.
+func (s *Store) FeatureCodes(ctx context.Context) ([]engine.FeatureCode, error) {
+	if err := s.load(ctx); err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.codes, nil
+}
+
+func idText(id int64) string { return strconv.FormatInt(id, 10) }
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+// zone returns the zone of a department's name, else the server's.
+func zone(name string) *time.Location {
+	if name != "" {
+		if loc, err := time.LoadLocation(name); err == nil {
+			return loc
+		}
+	}
+	return serverzone.Location()
+}
+
+// readStates reads every saved state.
+func readStates(ctx context.Context, q store.Querier) (map[string]State, error) {
+	out := map[string]State{}
+	rows, err := q.Query(ctx, `SELECT s.extension_id, s.status, s.until_at, s.revert_to, s.mobile_number, s.mobile_confirm, d.time_zone
+		FROM extension_status s JOIN extensions e ON e.id = s.extension_id JOIN departments d ON d.id = e.department_id`)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var id int64
+		var st State
+		var until httpx.Time
+		var status, revert, tz string
+		var confirm int
+		if err := rows.Scan(&id, &status, &until, &revert, &st.MobileNumber, &confirm, &tz); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		st.ExtensionID, st.Status, st.Until, st.RevertTo = idText(id), Status(status), until.Time, Status(revert)
+		st.MobileConfirm, st.Location = confirm != 0, zone(tz)
+		out[st.ExtensionID] = st
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	get := func(id int64) State {
+		k := idText(id)
+		st, ok := out[k]
+		if !ok {
+			st = DefaultState(k)
+		}
+		return st
+	}
+	profiles, err := readProfiles(ctx, q, 0)
+	if err != nil {
+		return nil, err
+	}
+	for id, ps := range profiles {
+		st := get(id)
+		st.Profiles = map[Status]Profile{}
+		for _, p := range ps {
+			st.Profiles[p.Status] = p
+		}
+		out[st.ExtensionID] = st
+	}
+	exc, err := readExceptions(ctx, q, 0)
+	if err != nil {
+		return nil, err
+	}
+	for _, x := range exc {
+		st := get(x.ExtensionID)
+		st.Exceptions = append(st.Exceptions, x)
+		out[st.ExtensionID] = st
+	}
+	return out, nil
+}
+
+// readProfiles reads the saved profiles with their rules, of one
+// extension or (0) of all.
+func readProfiles(ctx context.Context, q store.Querier, extensionID int64) (map[int64][]Profile, error) {
+	where, args := "", []any{}
+	if extensionID != 0 {
+		where, args = " WHERE extension_id = ?", []any{extensionID}
+	}
+	rows, err := q.Query(ctx, `SELECT extension_id, status, no_answer_seconds, ring_devices, ring_mobile, accept_multiple_calls, push,
+		ignore_ring_group_calls, queues FROM status_profiles`+where, args...)
+	if err != nil {
+		return nil, err
+	}
+	byExt := map[int64]map[Status]*Profile{}
+	for rows.Next() {
+		var id int64
+		var p Profile
+		var status string
+		var ring, mobile, multi, push, ignore int
+		if err := rows.Scan(&id, &status, &p.NoAnswerSeconds, &ring, &mobile, &multi, &push, &ignore, &p.Queues); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		p.Status = Status(status)
+		p.RingDevices, p.RingMobile, p.AcceptMultipleCalls, p.Push, p.IgnoreRingGroupCalls = ring != 0, mobile != 0, multi != 0, push != 0, ignore != 0
+		if byExt[id] == nil {
+			byExt[id] = map[Status]*Profile{}
+		}
+		byExt[id][p.Status] = &p
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows, err = q.Query(ctx, `SELECT extension_id, status, condition, caller, target_kind, target_id FROM status_forwards`+where, args...)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var id int64
+		var status, cond, caller string
+		var t Target
+		if err := rows.Scan(&id, &status, &cond, &caller, &t.Kind, &t.ID); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if byExt[id] == nil {
+			byExt[id] = map[Status]*Profile{}
+		}
+		p := byExt[id][Status(status)]
+		if p == nil {
+			d := DefaultProfile(Status(status))
+			p = &d
+			byExt[id][Status(status)] = p
+		}
+		rule := p.Forward.For(Condition(cond))
+		tt := t
+		if Caller(caller) == External {
+			rule.External = &tt
+		} else {
+			rule.Internal = &tt
+		}
+		p.Forward.set(Condition(cond), rule)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	out := map[int64][]Profile{}
+	for id, m := range byExt {
+		for _, st := range Statuses {
+			if p := m[st]; p != nil {
+				out[id] = append(out[id], *p)
+			}
+		}
+	}
+	return out, nil
+}
+
+const exceptionColumns = `id, extension_id, position, name, caller_pattern, did, days, from_time, to_time, target_kind, target_id, created_at, updated_at`
+
+func scanException(s interface{ Scan(...any) error }) (Exception, error) {
+	var x Exception
+	var days string
+	err := s.Scan(&x.ID, &x.ExtensionID, &x.Position, &x.Name, &x.CallerPattern, &x.DID, &days, &x.Hours.From, &x.Hours.To,
+		&x.Destination.Kind, &x.Destination.ID, &x.CreatedAt, &x.UpdatedAt)
+	x.Hours.Days = parseDays(days)
+	return x, err
+}
+
+// readExceptions reads the exceptions of one extension or (0) of all, in
+// order.
+func readExceptions(ctx context.Context, q store.Querier, extensionID int64) ([]Exception, error) {
+	where, args := "", []any{}
+	if extensionID != 0 {
+		where, args = " WHERE extension_id = ?", []any{extensionID}
+	}
+	rows, err := q.Query(ctx, `SELECT `+exceptionColumns+` FROM forward_exceptions`+where+` ORDER BY extension_id, position, id`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Exception{}
+	for rows.Next() {
+		x, err := scanException(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, x)
+	}
+	return out, rows.Err()
+}
+
+func parseDays(s string) []int {
+	out := []int{}
+	for _, p := range strings.Split(s, ",") {
+		if n, err := strconv.Atoi(p); err == nil {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+func formatDays(days []int) string {
+	parts := make([]string, len(days))
+	for i, d := range days {
+		parts[i] = strconv.Itoa(d)
+	}
+	return strings.Join(parts, ",")
+}
+
+// readCodes reads the feature codes that are on.
+func readCodes(ctx context.Context, q store.Querier) ([]engine.FeatureCode, error) {
+	rows, err := q.Query(ctx, `SELECT feature, code FROM feature_codes WHERE enabled = 1 ORDER BY code`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []engine.FeatureCode
+	for rows.Next() {
+		var c engine.FeatureCode
+		if err := rows.Scan(&c.Feature, &c.Code); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+// StatusInfo is an extension's status as the API answers it.
+type StatusInfo struct {
+	ExtensionID  int64       `json:"extension_id,string"`
+	Number       string      `json:"number"`
+	Name         string      `json:"name"`
+	DepartmentID int64       `json:"department_id,string"`
+	Status       Status      `json:"status"`
+	Message      string      `json:"message"`
+	Until        *httpx.Time `json:"until"`
+	RevertTo     string      `json:"revert_to"`
+	// OnCall is set while the extension is on a call: people see it as
+	// busy, whatever its status.
+	OnCall    bool        `json:"on_call"`
+	Names     Names       `json:"names"`
+	ChangedAt *httpx.Time `json:"changed_at"`
+}
+
+// Names are the names of the two custom statuses: the extension's own,
+// else the server's, else "" (the console's default words).
+type Names struct {
+	Custom1 string `json:"custom_1"`
+	Custom2 string `json:"custom_2"`
+}
+
+func config(ctx context.Context, q store.Querier, key string) (string, error) {
+	var v string
+	err := q.QueryRow(ctx, `SELECT value FROM server_config WHERE key = ?`, key).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return v, err
+}
+
+// ServerNames returns the server's names of the custom statuses.
+func ServerNames(ctx context.Context, q store.Querier) (Names, error) {
+	a, err := config(ctx, q, KeyCustom1Name)
+	if err != nil {
+		return Names{}, err
+	}
+	b, err := config(ctx, q, KeyCustom2Name)
+	return Names{Custom1: a, Custom2: b}, err
+}
+
+// SetServerNames saves the server's names of the custom statuses.
+func SetServerNames(ctx context.Context, tx *store.Tx, n Names, now time.Time) error {
+	if err := checkStatusName(n.Custom1); err != nil {
+		return err
+	}
+	if err := checkStatusName(n.Custom2); err != nil {
+		return err
+	}
+	for k, v := range map[string]string{KeyCustom1Name: n.Custom1, KeyCustom2Name: n.Custom2} {
+		if _, err := tx.Exec(ctx, `INSERT INTO server_config (key, value, updated_at) VALUES (?, ?, ?)
+			ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, k, v, store.TimeValue(now)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func checkStatusName(n string) error {
+	if n != strings.TrimSpace(n) || utf8.RuneCountInString(n) > 40 || !utf8.ValidString(n) ||
+		strings.ContainsFunc(n, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+		return ErrProfileInvalid
+	}
+	return nil
+}
+
+func checkMessage(m string) error {
+	if utf8.RuneCountInString(m) > MaxMessage || !utf8.ValidString(m) ||
+		strings.ContainsFunc(m, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+		return ErrMessageInvalid
+	}
+	return nil
+}
+
+// statusColumns reads the status of extensions joined as e with their
+// saved row as s (which may be missing).
+const statusColumns = `e.id, e.number, e.name, e.department_id, COALESCE(s.status, 'available'), COALESCE(s.message, ''),
+	s.until_at, COALESCE(s.revert_to, ''), COALESCE(s.custom_1_name, ''), COALESCE(s.custom_2_name, ''), s.changed_at`
+
+func scanStatus(sc interface{ Scan(...any) error }, server Names, now time.Time) (StatusInfo, error) {
+	var x StatusInfo
+	var status string
+	var until, changed httpx.Time
+	err := sc.Scan(&x.ExtensionID, &x.Number, &x.Name, &x.DepartmentID, &status, &x.Message, &until, &x.RevertTo,
+		&x.Names.Custom1, &x.Names.Custom2, &changed)
+	x.Status = Status(status)
+	if !until.IsZero() {
+		if !now.Before(until.Time) && Status(x.RevertTo).Valid() {
+			// The temporary status ended; the job writes it back soon.
+			x.Status, x.Message, x.RevertTo = Status(x.RevertTo), "", ""
+		} else {
+			x.Until = &until
+		}
+	}
+	if x.Until == nil {
+		x.RevertTo = ""
+	}
+	x.ChangedAt = changed.Ptr()
+	if x.Names.Custom1 == "" {
+		x.Names.Custom1 = server.Custom1
+	}
+	if x.Names.Custom2 == "" {
+		x.Names.Custom2 = server.Custom2
+	}
+	return x, err
+}
+
+// GetStatus reads the status of one extension.
+func (s *Store) GetStatus(ctx context.Context, q store.Querier, extensionID int64) (StatusInfo, error) {
+	server, err := ServerNames(ctx, q)
+	if err != nil {
+		return StatusInfo{}, err
+	}
+	x, err := scanStatus(q.QueryRow(ctx, `SELECT `+statusColumns+` FROM extensions e
+		LEFT JOIN extension_status s ON s.extension_id = e.id WHERE e.id = ?`, extensionID), server, s.now())
+	if errors.Is(err, sql.ErrNoRows) {
+		return x, calling.ErrExtensionNotFound
+	}
+	return x, err
+}
+
+// ListStatuses lists the statuses of the extensions in scope, by number,
+// of one status when status is not "".
+func (s *Store) ListStatuses(ctx context.Context, q store.Querier, scope access.Scope, status Status, limit, offset int) ([]StatusInfo, int, error) {
+	server, err := ServerNames(ctx, q)
+	if err != nil {
+		return nil, 0, err
+	}
+	cond, args := scope.SQL("e.department_id")
+	if status != "" {
+		cond += ` AND COALESCE(s.status, 'available') = ?`
+		args = append(args, string(status))
+	}
+	var total int
+	if err := q.QueryRow(ctx, `SELECT COUNT(*) FROM extensions e LEFT JOIN extension_status s ON s.extension_id = e.id WHERE `+cond,
+		args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := q.Query(ctx, `SELECT `+statusColumns+` FROM extensions e LEFT JOIN extension_status s ON s.extension_id = e.id
+		WHERE `+cond+` ORDER BY e.number LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	out := []StatusInfo{}
+	now := s.now()
+	for rows.Next() {
+		x, err := scanStatus(rows, server, now)
+		if err != nil {
+			return nil, 0, err
+		}
+		out = append(out, x)
+	}
+	return out, total, rows.Err()
+}
+
+// StatusChange is a change of an extension's status. Until ends a
+// temporary status, after which the extension has RevertTo (the status it
+// had before when empty).
+type StatusChange struct {
+	Status   Status
+	Message  string
+	Until    time.Time
+	RevertTo Status
+	// By says what made the change: "api", "dial_code", "schedule" or
+	// "expiry". It goes into the bus event.
+	By string
+}
+
+// ensureRow makes the extension's status row if it has none.
+func ensureRow(ctx context.Context, tx *store.Tx, extensionID int64, now time.Time) error {
+	_, err := tx.Exec(ctx, `INSERT INTO extension_status (extension_id, changed_at, updated_at) VALUES (?, ?, ?)
+		ON CONFLICT (extension_id) DO NOTHING`, extensionID, store.TimeValue(now), store.TimeValue(now))
+	return err
+}
+
+// SetStatus changes an extension's status in the route's transaction and
+// returns the status it had. Call Published after the commit.
+func (s *Store) SetStatus(ctx context.Context, tx *store.Tx, extensionID int64, ch StatusChange) (StatusInfo, error) {
+	now := s.now()
+	if !ch.Status.Valid() {
+		return StatusInfo{}, ErrStatusInvalid
+	}
+	if err := checkMessage(ch.Message); err != nil {
+		return StatusInfo{}, err
+	}
+	before, err := s.GetStatus(ctx, tx, extensionID)
+	if err != nil {
+		return before, err
+	}
+	var until any
+	revert := ""
+	if !ch.Until.IsZero() {
+		if !ch.Until.After(now) || ch.Until.After(now.AddDate(1, 0, 0)) {
+			return before, ErrUntilInvalid
+		}
+		r := ch.RevertTo
+		if r == "" {
+			r = before.Status
+		}
+		if !r.Valid() {
+			return before, ErrStatusInvalid
+		}
+		until, revert = store.TimeValue(ch.Until), string(r)
+	} else if ch.RevertTo != "" {
+		return before, ErrUntilInvalid
+	}
+	if err := ensureRow(ctx, tx, extensionID, now); err != nil {
+		return before, err
+	}
+	_, err = tx.Exec(ctx, `UPDATE extension_status SET status = ?, message = ?, until_at = ?, revert_to = ?, changed_at = ?, updated_at = ?
+		WHERE extension_id = ?`, string(ch.Status), ch.Message, until, revert, store.TimeValue(now), store.TimeValue(now), extensionID)
+	return before, err
+}
+
+// Publish sends the bus event of a status change, after the commit.
+func (s *Store) Publish(info StatusInfo, by string) {
+	until := ""
+	if info.Until != nil {
+		until = httpx.ISOTime(info.Until.Time)
+	}
+	s.bus.Publish(events.Event{Type: EventStatusChanged, Data: map[string]string{
+		"extension_id": idText(info.ExtensionID), "department_id": idText(info.DepartmentID),
+		"status": string(info.Status), "message": info.Message, "until": until, "by": by,
+	}})
+}
+
+// Forwarding is the forwarding settings of an extension: its mobile, the
+// names of its custom statuses and what each status does.
+type Forwarding struct {
+	ExtensionID   int64     `json:"extension_id,string"`
+	MobileNumber  string    `json:"mobile_number"`
+	MobileConfirm bool      `json:"mobile_confirm"`
+	Custom1Name   string    `json:"custom_1_name"`
+	Custom2Name   string    `json:"custom_2_name"`
+	Profiles      []Profile `json:"profiles"`
+}
+
+// GetForwarding reads the forwarding settings of an extension, with a
+// profile for every status.
+func GetForwarding(ctx context.Context, q store.Querier, extensionID int64) (Forwarding, error) {
+	f := Forwarding{ExtensionID: extensionID}
+	if _, err := calling.GetExtension(ctx, q, extensionID); err != nil {
+		return f, err
+	}
+	err := q.QueryRow(ctx, `SELECT mobile_number, mobile_confirm, custom_1_name, custom_2_name FROM extension_status WHERE extension_id = ?`,
+		extensionID).Scan(&f.MobileNumber, &f.MobileConfirm, &f.Custom1Name, &f.Custom2Name)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return f, err
+	}
+	saved, err := readProfiles(ctx, q, extensionID)
+	if err != nil {
+		return f, err
+	}
+	byStatus := map[Status]Profile{}
+	for _, p := range saved[extensionID] {
+		byStatus[p.Status] = p
+	}
+	for _, st := range Statuses {
+		p, ok := byStatus[st]
+		if !ok {
+			p = DefaultProfile(st)
+		}
+		f.Profiles = append(f.Profiles, p)
+	}
+	return f, nil
+}
+
+// ForwardingChange is a change of the forwarding settings; nil fields stay
+// as they are. Profiles replace the profiles of their statuses.
+type ForwardingChange struct {
+	MobileNumber  *string
+	MobileConfirm *bool
+	Custom1Name   *string
+	Custom2Name   *string
+	Profiles      []Profile
+}
+
+// UpdateForwarding saves a change of an extension's forwarding settings.
+func (s *Store) UpdateForwarding(ctx context.Context, tx *store.Tx, extensionID int64, ch ForwardingChange) error {
+	now := s.now()
+	x, err := calling.GetExtension(ctx, tx, extensionID)
+	if err != nil {
+		return err
+	}
+	if ch.MobileNumber != nil {
+		n, err := normalNumber(ctx, tx, *ch.MobileNumber)
+		if err != nil {
+			return calling.ErrPhoneNumberInvalid
+		}
+		ch.MobileNumber = &n
+	}
+	for _, n := range []*string{ch.Custom1Name, ch.Custom2Name} {
+		if n != nil {
+			if err := checkStatusName(*n); err != nil {
+				return err
+			}
+		}
+	}
+	seen := map[Status]bool{}
+	for i := range ch.Profiles {
+		p := &ch.Profiles[i]
+		if !p.Status.Valid() || seen[p.Status] || p.NoAnswerSeconds < 0 || p.NoAnswerSeconds > 600 ||
+			(p.NoAnswerSeconds > 0 && p.NoAnswerSeconds < 5) || !slices.Contains(QueueModes, p.Queues) {
+			return ErrProfileInvalid
+		}
+		seen[p.Status] = true
+		for _, cond := range Conditions {
+			rule := p.Forward.For(cond)
+			for _, t := range []*Target{rule.Internal, rule.External} {
+				if err := checkTarget(ctx, tx, x, t); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	if err := ensureRow(ctx, tx, extensionID, now); err != nil {
+		return err
+	}
+	set := func(col string, v any) error {
+		_, err := tx.Exec(ctx, `UPDATE extension_status SET `+col+` = ?, updated_at = ? WHERE extension_id = ?`, v, store.TimeValue(now), extensionID)
+		return err
+	}
+	for col, v := range map[string]any{
+		"mobile_number": ch.MobileNumber, "custom_1_name": ch.Custom1Name, "custom_2_name": ch.Custom2Name,
+	} {
+		if p, ok := v.(*string); ok && p != nil {
+			if err := set(col, *p); err != nil {
+				return err
+			}
+		}
+	}
+	if ch.MobileConfirm != nil {
+		if err := set("mobile_confirm", boolInt(*ch.MobileConfirm)); err != nil {
+			return err
+		}
+	}
+	for _, p := range ch.Profiles {
+		if _, err := tx.Exec(ctx, `DELETE FROM status_profiles WHERE extension_id = ? AND status = ?`, extensionID, string(p.Status)); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM status_forwards WHERE extension_id = ? AND status = ?`, extensionID, string(p.Status)); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO status_profiles (extension_id, status, no_answer_seconds, ring_devices, ring_mobile,
+			accept_multiple_calls, push, ignore_ring_group_calls, queues, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			extensionID, string(p.Status), p.NoAnswerSeconds, boolInt(p.RingDevices), boolInt(p.RingMobile),
+			boolInt(p.AcceptMultipleCalls), boolInt(p.Push), boolInt(p.IgnoreRingGroupCalls), p.Queues, store.TimeValue(now)); err != nil {
+			return err
+		}
+		for _, cond := range Conditions {
+			rule := p.Forward.For(cond)
+			for caller, t := range map[Caller]*Target{Internal: rule.Internal, External: rule.External} {
+				if t == nil {
+					continue
+				}
+				if _, err := tx.Exec(ctx, `INSERT INTO status_forwards (extension_id, status, condition, caller, target_kind, target_id)
+					VALUES (?, ?, ?, ?, ?, ?)`, extensionID, string(p.Status), string(cond), string(caller), t.Kind, t.ID); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// normalNumber turns an outside number as people type it into E.164; ""
+// stays "".
+func normalNumber(ctx context.Context, q store.Querier, n string) (string, error) {
+	n = strings.TrimSpace(n)
+	if n == "" {
+		return "", nil
+	}
+	plan, err := calling.Plan(ctx, q)
+	if err != nil {
+		return "", err
+	}
+	area, err := config(ctx, q, calling.KeyAreaCode)
+	if err != nil {
+		return "", err
+	}
+	e, err := plan.Dialled(n, area)
+	if err != nil {
+		return "", err
+	}
+	if _, ok := plan.Emergency(plan.Format(e, numbering.FormatNational)); ok {
+		return "", errors.New("an emergency number")
+	}
+	return e, nil
+}
+
+// checkTarget checks a forwarding target of extension x and fills its id
+// where the kind fixes it: my_mobile names x, an external number becomes
+// E.164, busy has no id.
+func checkTarget(ctx context.Context, q store.Querier, x calling.Extension, t *Target) error {
+	if t == nil {
+		return nil
+	}
+	switch t.Kind {
+	case KindBusy:
+		t.ID = ""
+		return nil
+	case KindMyMobile:
+		t.ID = idText(x.ID)
+		return nil
+	case KindExternal:
+		n, err := normalNumber(ctx, q, t.ID)
+		if err != nil || n == "" {
+			return ErrTargetInvalid
+		}
+		t.ID = n
+		return nil
+	}
+	if !slices.Contains(calling.Kinds, t.Kind) {
+		return ErrTargetInvalid
+	}
+	dest := calling.Destination{Kind: t.Kind, ID: t.ID}
+	dept, err := calling.DestinationDepartment(ctx, q, dest)
+	if err != nil {
+		return ErrTargetInvalid
+	}
+	if t.Kind == calling.KindExtension && t.ID == idText(x.ID) {
+		return ErrTargetInvalid
+	}
+	multi, err := access.MultiCompany(ctx, q)
+	if err != nil {
+		return err
+	}
+	if multi && dept != x.DepartmentID {
+		return ErrTargetInvalid
+	}
+	return nil
+}
+
+// TargetKinds lists the kinds a forwarding target may have.
+func TargetKinds() []string {
+	out := append([]string{}, calling.Kinds...)
+	out = append(out, KindExternal, KindMyMobile, KindBusy)
+	sort.Strings(out)
+	return slices.Compact(out)
+}
+
+// Exceptions.
+
+// ListExceptions lists an extension's exceptions in order.
+func ListExceptions(ctx context.Context, q store.Querier, extensionID int64) ([]Exception, error) {
+	return readExceptions(ctx, q, extensionID)
+}
+
+// GetException reads one exception of an extension.
+func GetException(ctx context.Context, q store.Querier, extensionID, id int64) (Exception, error) {
+	x, err := scanException(q.QueryRow(ctx, `SELECT `+exceptionColumns+` FROM forward_exceptions WHERE id = ? AND extension_id = ?`, id, extensionID))
+	if errors.Is(err, sql.ErrNoRows) {
+		return x, ErrExceptionNotFound
+	}
+	return x, err
+}
+
+func checkHours(h *Hours) error {
+	sort.Ints(h.Days)
+	h.Days = slices.Compact(h.Days)
+	for _, d := range h.Days {
+		if d < 1 || d > 7 {
+			return ErrHoursInvalid
+		}
+	}
+	if (h.From == "") != (h.To == "") {
+		return ErrHoursInvalid
+	}
+	if h.From != "" {
+		f, ok1 := ParseClock(h.From)
+		t, ok2 := ParseClock(h.To)
+		if !ok1 || !ok2 || f == t {
+			return ErrHoursInvalid
+		}
+	}
+	if h.Days == nil {
+		h.Days = []int{}
+	}
+	return nil
+}
+
+func (s *Store) checkException(ctx context.Context, q store.Querier, ext calling.Extension, x *Exception) error {
+	x.Name = strings.TrimSpace(x.Name)
+	if utf8.RuneCountInString(x.Name) > 80 || strings.ContainsFunc(x.Name, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+		return calling.ErrNameInvalid
+	}
+	if x.CallerPattern != "" && !numbering.ValidPattern(x.CallerPattern) {
+		return calling.ErrPatternInvalid
+	}
+	if x.DID != "" && !numbering.ValidE164(x.DID) {
+		return calling.ErrPhoneNumberInvalid
+	}
+	if err := checkHours(&x.Hours); err != nil {
+		return err
+	}
+	if x.Destination.Kind == KindBusy {
+		return ErrTargetInvalid
+	}
+	return checkTarget(ctx, q, ext, &x.Destination)
+}
+
+// CreateException adds an exception at the end of the list.
+func (s *Store) CreateException(ctx context.Context, tx *store.Tx, x Exception) (int64, error) {
+	ext, err := calling.GetExtension(ctx, tx, x.ExtensionID)
+	if err != nil {
+		return 0, err
+	}
+	if err := s.checkException(ctx, tx, ext, &x); err != nil {
+		return 0, err
+	}
+	var n, maxPos int
+	if err := tx.QueryRow(ctx, `SELECT COUNT(*), COALESCE(MAX(position), 0) FROM forward_exceptions WHERE extension_id = ?`,
+		x.ExtensionID).Scan(&n, &maxPos); err != nil {
+		return 0, err
+	}
+	if n >= MaxExceptions {
+		return 0, &calling.Problem{Status: http.StatusConflict, Code: "too_many_exceptions"}
+	}
+	now := store.TimeValue(s.now())
+	return tx.Insert(ctx, `INSERT INTO forward_exceptions (extension_id, position, name, caller_pattern, did, days, from_time, to_time,
+		target_kind, target_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		x.ExtensionID, maxPos+1, x.Name, x.CallerPattern, x.DID, formatDays(x.Hours.Days), x.Hours.From, x.Hours.To,
+		x.Destination.Kind, x.Destination.ID, now, now)
+}
+
+// UpdateException saves a changed exception.
+func (s *Store) UpdateException(ctx context.Context, tx *store.Tx, x Exception) error {
+	ext, err := calling.GetExtension(ctx, tx, x.ExtensionID)
+	if err != nil {
+		return err
+	}
+	if err := s.checkException(ctx, tx, ext, &x); err != nil {
+		return err
+	}
+	if x.Position < 1 {
+		return ErrProfileInvalid
+	}
+	_, err = tx.Exec(ctx, `UPDATE forward_exceptions SET position = ?, name = ?, caller_pattern = ?, did = ?, days = ?, from_time = ?,
+		to_time = ?, target_kind = ?, target_id = ?, updated_at = ? WHERE id = ? AND extension_id = ?`,
+		x.Position, x.Name, x.CallerPattern, x.DID, formatDays(x.Hours.Days), x.Hours.From, x.Hours.To, x.Destination.Kind,
+		x.Destination.ID, store.TimeValue(s.now()), x.ID, x.ExtensionID)
+	return err
+}
+
+// DeleteException removes an exception.
+func DeleteException(ctx context.Context, tx *store.Tx, extensionID, id int64) error {
+	_, err := tx.Exec(ctx, `DELETE FROM forward_exceptions WHERE id = ? AND extension_id = ?`, id, extensionID)
+	return err
+}
+
+// The schedule.
+
+// ListSchedule lists an extension's schedule entries by time.
+func ListSchedule(ctx context.Context, q store.Querier, extensionID int64) ([]ScheduleEntry, error) {
+	where, args := "", []any{}
+	if extensionID != 0 {
+		where, args = " WHERE extension_id = ?", []any{extensionID}
+	}
+	rows, err := q.Query(ctx, `SELECT id, extension_id, days, at_time, status, created_at FROM status_schedule`+where+
+		` ORDER BY extension_id, at_time, id`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []ScheduleEntry{}
+	for rows.Next() {
+		var e ScheduleEntry
+		var days, status string
+		if err := rows.Scan(&e.ID, &e.ExtensionID, &days, &e.Time, &status, &e.CreatedAt); err != nil {
+			return nil, err
+		}
+		e.Days, e.Status = parseDays(days), Status(status)
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
+// GetScheduleEntry reads one entry of an extension.
+func GetScheduleEntry(ctx context.Context, q store.Querier, extensionID, id int64) (ScheduleEntry, error) {
+	list, err := ListSchedule(ctx, q, extensionID)
+	if err != nil {
+		return ScheduleEntry{}, err
+	}
+	for _, e := range list {
+		if e.ID == id {
+			return e, nil
+		}
+	}
+	return ScheduleEntry{}, ErrScheduleNotFound
+}
+
+// CreateScheduleEntry adds a schedule entry.
+func (s *Store) CreateScheduleEntry(ctx context.Context, tx *store.Tx, e ScheduleEntry) (int64, error) {
+	if _, err := calling.GetExtension(ctx, tx, e.ExtensionID); err != nil {
+		return 0, err
+	}
+	if !e.Status.Valid() {
+		return 0, ErrStatusInvalid
+	}
+	h := Hours{Days: e.Days, From: e.Time, To: e.Time}
+	if _, ok := ParseClock(e.Time); !ok {
+		return 0, ErrHoursInvalid
+	}
+	h.From, h.To = "", ""
+	if err := checkHours(&h); err != nil {
+		return 0, err
+	}
+	var n int
+	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM status_schedule WHERE extension_id = ?`, e.ExtensionID).Scan(&n); err != nil {
+		return 0, err
+	}
+	if n >= MaxScheduleEntries {
+		return 0, &calling.Problem{Status: http.StatusConflict, Code: "too_many_schedule_entries"}
+	}
+	return tx.Insert(ctx, `INSERT INTO status_schedule (extension_id, days, at_time, status, created_at) VALUES (?, ?, ?, ?, ?)`,
+		e.ExtensionID, formatDays(h.Days), e.Time, string(e.Status), store.TimeValue(s.now()))
+}
+
+// DeleteScheduleEntry removes a schedule entry.
+func DeleteScheduleEntry(ctx context.Context, tx *store.Tx, extensionID, id int64) error {
+	_, err := tx.Exec(ctx, `DELETE FROM status_schedule WHERE id = ? AND extension_id = ?`, id, extensionID)
+	return err
+}
+
+// Feature codes.
+
+// FeatureCodeRow is a row of the feature code table.
+type FeatureCodeRow struct {
+	ID        int64      `json:"id,string"`
+	Feature   string     `json:"feature"`
+	Code      string     `json:"code"`
+	Enabled   bool       `json:"enabled"`
+	UpdatedAt httpx.Time `json:"updated_at"`
+}
+
+var reCode = regexp.MustCompile(`^[*#][0-9*#]{1,7}$`)
+
+// ListFeatureCodes lists the feature code table by code.
+func ListFeatureCodes(ctx context.Context, q store.Querier) ([]FeatureCodeRow, error) {
+	rows, err := q.Query(ctx, `SELECT id, feature, code, enabled, updated_at FROM feature_codes ORDER BY code`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []FeatureCodeRow{}
+	for rows.Next() {
+		var c FeatureCodeRow
+		var on int
+		if err := rows.Scan(&c.ID, &c.Feature, &c.Code, &on, &c.UpdatedAt); err != nil {
+			return nil, err
+		}
+		c.Enabled = on != 0
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+// GetFeatureCode reads one row.
+func GetFeatureCode(ctx context.Context, q store.Querier, id int64) (FeatureCodeRow, error) {
+	var c FeatureCodeRow
+	var on int
+	err := q.QueryRow(ctx, `SELECT id, feature, code, enabled, updated_at FROM feature_codes WHERE id = ?`, id).Scan(&c.ID, &c.Feature, &c.Code, &on, &c.UpdatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return c, ErrFeatureCodeMissing
+	}
+	c.Enabled = on != 0
+	return c, err
+}
+
+// UpdateFeatureCode changes a code or switches it on or off. A code
+// starts with * or # and has 2 to 8 characters; no two features share one,
+// and no code starts another (*3 would hide *30).
+func (s *Store) UpdateFeatureCode(ctx context.Context, tx *store.Tx, c FeatureCodeRow) error {
+	if !reCode.MatchString(c.Code) {
+		return ErrFeatureCodeInvalid
+	}
+	all, err := ListFeatureCodes(ctx, tx)
+	if err != nil {
+		return err
+	}
+	for _, o := range all {
+		if o.ID == c.ID {
+			continue
+		}
+		if o.Code == c.Code {
+			return ErrFeatureCodeTaken
+		}
+		if strings.HasPrefix(o.Code, c.Code) || strings.HasPrefix(c.Code, o.Code) {
+			return ErrFeatureCodeInvalid
+		}
+	}
+	_, err = tx.Exec(ctx, `UPDATE feature_codes SET code = ?, enabled = ?, updated_at = ? WHERE id = ?`,
+		c.Code, boolInt(c.Enabled), store.TimeValue(s.now()), c.ID)
+	return err
+}
+
+// ExtensionOfAccount returns the id of an account's extension.
+func ExtensionOfAccount(ctx context.Context, q store.Querier, accountID int64) (calling.Extension, error) {
+	x, found, err := calling.ExtensionOfAccount(ctx, q, accountID)
+	if err != nil {
+		return x, err
+	}
+	if !found {
+		return x, ErrNoExtension
+	}
+	return x, nil
+}

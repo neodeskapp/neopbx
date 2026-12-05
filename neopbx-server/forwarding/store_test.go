@@ -1,0 +1,299 @@
+package forwarding_test
+
+import (
+	"context"
+	"errors"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
+)
+
+type fixture struct {
+	t     *testing.T
+	ctx   context.Context
+	db    *store.DB
+	s     *forwarding.Store
+	bus   *events.Bus
+	now   time.Time
+	main  int64
+	alice int64
+	bob   int64
+}
+
+func newFixture(t *testing.T, db *store.DB) *fixture {
+	t.Helper()
+	ctx := context.Background()
+	if _, err := db.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	f := &fixture{t: t, ctx: ctx, db: db, bus: events.NewBus(), now: start}
+	f.s = forwarding.New(db, f.bus)
+	f.s.SetClock(func() time.Time { return f.now })
+	var err error
+	if f.main, err = access.DefaultDepartment(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	cs, err := calling.New(db, "test-only-server-secret-of-some-length")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.tx(func(tx *store.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE departments SET time_zone = 'Europe/Berlin' WHERE id = ?`, f.main); err != nil {
+			return err
+		}
+		if f.alice, err = cs.CreateExtension(ctx, tx, calling.Extension{Number: "201", DepartmentID: f.main, Name: "Alice", Enabled: true}); err != nil {
+			return err
+		}
+		f.bob, err = cs.CreateExtension(ctx, tx, calling.Extension{Number: "202", DepartmentID: f.main, Name: "Bob", Enabled: true})
+		return err
+	})
+	return f
+}
+
+func (f *fixture) tx(fn func(tx *store.Tx) error) {
+	f.t.Helper()
+	if err := f.db.InTx(f.ctx, fn); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+func (f *fixture) try(fn func(tx *store.Tx) error) error { return f.db.InTx(f.ctx, fn) }
+
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+func TestStatusesAreSavedAndTemporaryOnesRevert(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		sub := f.bus.Subscribe(forwarding.EventStatusChanged)
+		defer f.bus.Unsubscribe(sub)
+		info, err := f.s.GetStatus(f.ctx, db, f.alice)
+		if err != nil || info.Status != forwarding.Available || info.ChangedAt != nil {
+			t.Fatalf("default %+v %v", info, err)
+		}
+		// Lunch for an hour, then back to available.
+		f.tx(func(tx *store.Tx) error {
+			_, err := f.s.SetStatus(f.ctx, tx, f.alice, forwarding.StatusChange{Status: forwarding.Custom1, Message: "Back at 12", Until: f.now.Add(time.Hour)})
+			return err
+		})
+		f.s.Changed()
+		info, _ = f.s.GetStatus(f.ctx, db, f.alice)
+		if info.Status != forwarding.Custom1 || info.Message != "Back at 12" || info.Until == nil || info.RevertTo != "available" {
+			t.Fatalf("temporary %+v", info)
+		}
+		st, _ := f.s.State(f.ctx, itoa(f.alice))
+		if st.Current(f.now) != forwarding.Custom1 || st.Current(f.now.Add(time.Hour)) != forwarding.Available {
+			t.Fatalf("engine state %+v", st)
+		}
+		// The job reverts it once the hour is over.
+		f.now = f.now.Add(time.Hour)
+		if err := f.s.Tick(f.ctx, map[int64]string{}); err != nil {
+			t.Fatal(err)
+		}
+		info, _ = f.s.GetStatus(f.ctx, db, f.alice)
+		if info.Status != forwarding.Available || info.Until != nil || info.Message != "" {
+			t.Fatalf("after the end %+v", info)
+		}
+		select {
+		case ev := <-sub.Ch:
+			if ev.Data["status"] != "available" || ev.Data["by"] != "expiry" || ev.Data["extension_id"] != itoa(f.alice) {
+				t.Fatalf("event %+v", ev)
+			}
+		default:
+			t.Fatal("no event for the revert")
+		}
+		var n int
+		if err := db.QueryRow(f.ctx, `SELECT COUNT(*) FROM audit_log WHERE action = 'extension.status_changed'`).Scan(&n); err != nil || n != 1 {
+			t.Fatalf("audit entries %d %v", n, err)
+		}
+		// Refusals.
+		for _, ch := range []forwarding.StatusChange{
+			{Status: "lunch"},
+			{Status: forwarding.Away, Until: f.now.Add(-time.Minute)},
+			{Status: forwarding.Away, RevertTo: forwarding.DND},
+			{Status: forwarding.Away, Message: "line\nbreak"},
+		} {
+			err := f.try(func(tx *store.Tx) error { _, err := f.s.SetStatus(f.ctx, tx, f.alice, ch); return err })
+			if _, ok := calling.AsProblem(err); !ok {
+				t.Errorf("%+v: %v", ch, err)
+			}
+		}
+	})
+}
+
+func TestScheduleChangesTheStatusInTheDepartmentsZone(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		f.tx(func(tx *store.Tx) error {
+			_, err := f.s.CreateScheduleEntry(f.ctx, tx, forwarding.ScheduleEntry{ExtensionID: f.alice, Days: []int{1, 2, 3, 4, 5}, Time: "12:00", Status: forwarding.Custom1})
+			return err
+		})
+		done := map[int64]string{}
+		// Monday 10:59 UTC is 11:59 in Berlin: nothing yet.
+		f.now = start.Add(59 * time.Minute)
+		_ = f.s.Tick(f.ctx, done)
+		if info, _ := f.s.GetStatus(f.ctx, db, f.alice); info.Status != forwarding.Available {
+			t.Fatalf("too early: %s", info.Status)
+		}
+		f.now = start.Add(time.Hour)
+		_ = f.s.Tick(f.ctx, done)
+		if info, _ := f.s.GetStatus(f.ctx, db, f.alice); info.Status != forwarding.Custom1 {
+			t.Fatalf("at 12:00 Berlin: %s", info.Status)
+		}
+		// A change by hand in the same minute stays.
+		f.tx(func(tx *store.Tx) error {
+			_, err := f.s.SetStatus(f.ctx, tx, f.alice, forwarding.StatusChange{Status: forwarding.Available})
+			return err
+		})
+		f.now = f.now.Add(20 * time.Second)
+		_ = f.s.Tick(f.ctx, done)
+		if info, _ := f.s.GetStatus(f.ctx, db, f.alice); info.Status != forwarding.Available {
+			t.Fatalf("the entry ran twice in one minute: %s", info.Status)
+		}
+		// Saturday is not one of its days.
+		f.now = start.AddDate(0, 0, 5).Add(time.Hour)
+		_ = f.s.Tick(f.ctx, done)
+		if info, _ := f.s.GetStatus(f.ctx, db, f.alice); info.Status != forwarding.Available {
+			t.Fatalf("on Saturday: %s", info.Status)
+		}
+	})
+}
+
+func TestForwardingSettingsRoundTrip(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		fw, err := forwarding.GetForwarding(f.ctx, db, f.alice)
+		if err != nil || len(fw.Profiles) != 5 || fw.Profiles[2].Status != forwarding.DND || fw.Profiles[2].RingDevices {
+			t.Fatalf("defaults %+v %v", fw, err)
+		}
+		p := forwarding.DefaultProfile(forwarding.Available)
+		p.NoAnswerSeconds, p.RingMobile = 15, true
+		p.Forward.NoAnswer.Internal = &forwarding.Target{Kind: "extension", ID: itoa(f.bob)}
+		p.Forward.NoAnswer.External = &forwarding.Target{Kind: forwarding.KindExternal, ID: "040 66969123"}
+		p.Forward.Busy.External = &forwarding.Target{Kind: forwarding.KindMyMobile, ID: "999"}
+		p.Forward.Unregistered.Internal = &forwarding.Target{Kind: forwarding.KindBusy, ID: "x"}
+		mobile, yes := "0171 3920001", true
+		f.tx(func(tx *store.Tx) error {
+			return f.s.UpdateForwarding(f.ctx, tx, f.alice, forwarding.ForwardingChange{MobileNumber: &mobile, MobileConfirm: &yes, Profiles: []forwarding.Profile{p}})
+		})
+		fw, _ = forwarding.GetForwarding(f.ctx, db, f.alice)
+		got := fw.Profiles[0]
+		if fw.MobileNumber != "+491713920001" || !fw.MobileConfirm || got.NoAnswerSeconds != 15 || !got.RingMobile ||
+			got.Forward.NoAnswer.Internal.ID != itoa(f.bob) || got.Forward.NoAnswer.External.ID != "+494066969123" ||
+			got.Forward.Busy.External.ID != itoa(f.alice) || got.Forward.Unregistered.Internal.Kind != "busy" ||
+			got.Forward.Unregistered.Internal.ID != "" || got.Forward.Busy.Internal != nil {
+			t.Fatalf("saved %+v", fw)
+		}
+		// The engine's state has the same.
+		f.s.Changed()
+		st, _ := f.s.State(f.ctx, itoa(f.alice))
+		if st.MobileNumber != "+491713920001" || !st.MobileConfirm || st.Profile(forwarding.Available).Forward.NoAnswer.External.ID != "+494066969123" ||
+			st.Location == nil || st.Location.String() != "Europe/Berlin" {
+			t.Fatalf("state %+v", st)
+		}
+		bad := []forwarding.Target{
+			{Kind: "extension", ID: itoa(f.alice)}, // itself
+			{Kind: "extension", ID: "999999"},
+			{Kind: forwarding.KindExternal, ID: "112"},
+			{Kind: forwarding.KindExternal, ID: "nonsense"},
+			{Kind: "queue", ID: "1"},
+		}
+		for _, target := range bad {
+			p := forwarding.DefaultProfile(forwarding.Away)
+			tt := target
+			p.Forward.NoAnswer.Internal = &tt
+			err := f.try(func(tx *store.Tx) error {
+				return f.s.UpdateForwarding(f.ctx, tx, f.alice, forwarding.ForwardingChange{Profiles: []forwarding.Profile{p}})
+			})
+			if !errors.Is(err, forwarding.ErrTargetInvalid) {
+				t.Errorf("%+v: %v", target, err)
+			}
+		}
+		emergency := "112"
+		if err := f.try(func(tx *store.Tx) error {
+			return f.s.UpdateForwarding(f.ctx, tx, f.alice, forwarding.ForwardingChange{MobileNumber: &emergency})
+		}); !errors.Is(err, calling.ErrPhoneNumberInvalid) {
+			t.Errorf("an emergency number as mobile: %v", err)
+		}
+	})
+}
+
+func TestExceptionsAreKeptInOrder(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		var first, second int64
+		f.tx(func(tx *store.Tx) error {
+			var err error
+			first, err = f.s.CreateException(f.ctx, tx, forwarding.Exception{ExtensionID: f.alice, Name: "Hamburg",
+				CallerPattern: "+4940*", Hours: forwarding.Hours{Days: []int{5, 1, 1}, From: "09:00", To: "17:00"},
+				Destination: forwarding.Target{Kind: "extension", ID: itoa(f.bob)}})
+			if err != nil {
+				return err
+			}
+			second, err = f.s.CreateException(f.ctx, tx, forwarding.Exception{ExtensionID: f.alice, CallerPattern: "anonymous",
+				Destination: forwarding.Target{Kind: forwarding.KindMyMobile}})
+			return err
+		})
+		list, _ := forwarding.ListExceptions(f.ctx, db, f.alice)
+		if len(list) != 2 || list[0].ID != first || list[1].ID != second || len(list[0].Hours.Days) != 2 || list[1].Destination.ID != itoa(f.alice) {
+			t.Fatalf("list %+v", list)
+		}
+		x := list[1]
+		x.Position = 0
+		if err := f.try(func(tx *store.Tx) error { return f.s.UpdateException(f.ctx, tx, x) }); err == nil {
+			t.Error("position 0 was taken")
+		}
+		for _, h := range []forwarding.Hours{{From: "09:00"}, {From: "25:00", To: "10:00"}, {Days: []int{8}}, {From: "09:00", To: "09:00"}} {
+			err := f.try(func(tx *store.Tx) error {
+				_, err := f.s.CreateException(f.ctx, tx, forwarding.Exception{ExtensionID: f.alice, Hours: h, Destination: forwarding.Target{Kind: forwarding.KindMyMobile}})
+				return err
+			})
+			if !errors.Is(err, forwarding.ErrHoursInvalid) {
+				t.Errorf("%+v: %v", h, err)
+			}
+		}
+		// The exception of another extension is not found through Alice.
+		if _, err := forwarding.GetException(f.ctx, db, f.bob, first); !errors.Is(err, forwarding.ErrExceptionNotFound) {
+			t.Errorf("through Bob: %v", err)
+		}
+		f.tx(func(tx *store.Tx) error { return forwarding.DeleteException(f.ctx, tx, f.alice, first) })
+		if list, _ := forwarding.ListExceptions(f.ctx, db, f.alice); len(list) != 1 {
+			t.Fatalf("after delete %+v", list)
+		}
+	})
+}
+
+func TestFeatureCodesAreDataAndStayUnique(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		codes, err := f.s.FeatureCodes(f.ctx)
+		if err != nil || len(codes) != 6 || codes[0].Code != "*30" || codes[0].Feature != forwarding.FeatureAvailable {
+			t.Fatalf("codes %+v %v", codes, err)
+		}
+		rows, _ := forwarding.ListFeatureCodes(f.ctx, db)
+		row := rows[2] // *32, do not disturb
+		for code, want := range map[string]error{"*31": forwarding.ErrFeatureCodeTaken, "*3": forwarding.ErrFeatureCodeInvalid,
+			"30": forwarding.ErrFeatureCodeInvalid, "*301": forwarding.ErrFeatureCodeInvalid} {
+			r := row
+			r.Code = code
+			if err := f.try(func(tx *store.Tx) error { return f.s.UpdateFeatureCode(f.ctx, tx, r) }); !errors.Is(err, want) {
+				t.Errorf("%s: %v", code, err)
+			}
+		}
+		row.Code, row.Enabled = "*78", false
+		f.tx(func(tx *store.Tx) error { return f.s.UpdateFeatureCode(f.ctx, tx, row) })
+		f.s.Changed()
+		codes, _ = f.s.FeatureCodes(f.ctx)
+		for _, c := range codes {
+			if c.Feature == forwarding.FeatureDND {
+				t.Fatalf("a code that is off is offered: %+v", codes)
+			}
+		}
+	})
+}
