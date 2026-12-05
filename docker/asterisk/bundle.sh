@@ -138,4 +138,19 @@ sort -u /build/bundled | while read -r name path; do
 	cp "/usr/share/doc/$pkg/copyright" "$root/share/licenses/$pkg/copyright"
 done
 
+# Debian's copyright files point to the full licence texts in
+# /usr/share/common-licenses, which the tarball's target system may not
+# have. Ship every text they name.
+common=$root/share/licenses/common-licenses
+mkdir -p "$common"
+grep -rhoE '/usr/share/common-licenses/[A-Za-z0-9.+-]*[A-Za-z0-9+-]' "$root/share/licenses" |
+	sed 's|.*/||' | sort -u > /build/common-licenses
+while read -r name; do
+	if [ ! -f "/usr/share/common-licenses/$name" ]; then
+		echo "bundle: a copyright file refers to /usr/share/common-licenses/$name, which does not exist" >&2
+		exit 1
+	fi
+	cp -L "/usr/share/common-licenses/$name" "$common/$name"
+done < /build/common-licenses
+
 echo "bundle: $(ls "$deps" | wc -l) libraries in $deps"

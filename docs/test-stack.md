@@ -126,7 +126,8 @@ npx playwright test --project chromium
   or an HTTP error, unless it allows the pattern (`test.use({ allowProblems: /.../ })`).
 - The first-run spec uses its new server once: start `fresh` again before running it again.
 - Without the variables the specs that need them skip. `NEOPBX_FIXTURES=1` runs the kit's spec
-  against the fixture server instead (see `web-ui/README.md`).
+  and the console pages' specs (`e2e/people`) against the fixture server instead (see
+  `web-ui/README.md`); CI runs both before the stack's flows.
 - On a machine where other containers come and go, Chromium can abort a request with
   `ERR_NETWORK_CHANGED`; run the test again. CI does not see it.
 
