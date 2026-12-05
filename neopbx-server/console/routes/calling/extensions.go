@@ -1,0 +1,622 @@
+package calling
+
+import (
+	"net/http"
+	"strconv"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+func (h *handlers) registerExtensions() {
+	d := h.d
+	d.Router.Get("/api/extensions", h.listExtensions, d.RequirePermission("extension.view"))
+	d.Router.Post("/api/extensions", h.createExtension, d.RequirePermission("extension.edit"))
+	d.Router.Post("/api/extensions/bulk", h.bulkExtensions, d.RequirePermission("extension.edit"))
+	d.Router.Get("/api/extensions/{id}", h.getExtension, d.RequirePermission("extension.view"))
+	d.Router.Patch("/api/extensions/{id}", h.updateExtension, d.RequirePermission("extension.edit"))
+	d.Router.Delete("/api/extensions/{id}", h.deleteExtension, d.RequirePermission("extension.delete"))
+
+	d.Router.Get("/api/devices", h.listDevices, d.RequirePermission("device.view"))
+	d.Router.Post("/api/devices", h.createDevice, d.RequirePermission("device.edit"))
+	d.Router.Get("/api/devices/{id}", h.getDevice, d.RequirePermission("device.view"))
+	d.Router.Patch("/api/devices/{id}", h.updateDevice, d.RequirePermission("device.edit"))
+	d.Router.Delete("/api/devices/{id}", h.deleteDevice, d.RequirePermission("device.edit"))
+	d.Router.Post("/api/devices/{id}/password", h.regenerateDevicePassword, d.RequirePermission("device.edit"))
+	d.Router.Post("/api/devices/{id}/password/reveal", h.revealDevicePassword, d.RequirePermission("device.edit"))
+
+	d.Router.Get("/api/numbers", h.listNumbers, d.RequirePermission("extension.view"))
+	d.Router.Get("/api/numbers/free", h.freeNumbers, d.RequirePermission("extension.view"))
+	d.Router.Get("/api/numbers/{number}", h.lookupNumber, d.RequirePermission("extension.view"))
+}
+
+// Extensions.
+
+func (h *handlers) listExtensions(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	f := calling.ExtensionFilter{Search: r.URL.Query().Get("q")}
+	if v := r.URL.Query().Get("department_id"); v != "" {
+		id, ok := routeutil.ParseID(v)
+		if !ok {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+			return
+		}
+		f.DepartmentID = id
+	}
+	items, total, err := calling.ListExtensions(r.Context(), h.d.Store, authn.Grants(r).Scope("extension.view"), f, limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "list", err)
+		return
+	}
+	kit.OK(w, r, page(items, total, limit, offset))
+}
+
+type extensionFields struct {
+	Number            *string `json:"number"`
+	DepartmentID      *string `json:"department_id"`
+	AccountID         *string `json:"account_id"`
+	Name              *string `json:"name"`
+	Enabled           *bool   `json:"enabled"`
+	OutboundCallerID  *string `json:"outbound_caller_id"`
+	EmergencyCallerID *string `json:"emergency_caller_id"`
+	OutboundCalls     *string `json:"outbound_calls"`
+	RingSeconds       *int    `json:"ring_seconds"`
+}
+
+// apply puts the sent fields onto x. An empty account_id removes the link.
+func (f extensionFields) apply(x *calling.Extension) error {
+	if f.Number != nil {
+		x.Number = *f.Number
+	}
+	if f.DepartmentID != nil {
+		id, ok := routeutil.ParseID(*f.DepartmentID)
+		if !ok {
+			return calling.ErrDepartmentInvalid
+		}
+		x.DepartmentID = id
+	}
+	if f.AccountID != nil {
+		if *f.AccountID == "" {
+			x.AccountID = nil
+		} else {
+			id, ok := routeutil.ParseID(*f.AccountID)
+			if !ok {
+				return calling.ErrAccountNotInDept
+			}
+			x.AccountID = &id
+		}
+	}
+	if f.Name != nil {
+		x.Name = *f.Name
+	}
+	if f.Enabled != nil {
+		x.Enabled = *f.Enabled
+	}
+	if f.OutboundCallerID != nil {
+		x.OutboundCallerID = *f.OutboundCallerID
+	}
+	if f.EmergencyCallerID != nil {
+		x.EmergencyCallerID = *f.EmergencyCallerID
+	}
+	if f.OutboundCalls != nil {
+		x.OutboundCalls = *f.OutboundCalls
+	}
+	if f.RingSeconds != nil {
+		x.RingSeconds = *f.RingSeconds
+	}
+	return nil
+}
+
+// newExtension builds an extension from the fields of a create.
+func (h *handlers) newExtension(r *http.Request, in extensionFields) (calling.Extension, error) {
+	x := calling.Extension{Enabled: true, OutboundCalls: calling.OutboundAll}
+	asked := ""
+	if in.DepartmentID != nil {
+		asked = *in.DepartmentID
+	}
+	dept, err := h.departmentFor(r, asked)
+	if err != nil {
+		return x, err
+	}
+	x.DepartmentID = dept
+	in.DepartmentID = nil
+	err = in.apply(&x)
+	return x, err
+}
+
+func (h *handlers) createExtension(w http.ResponseWriter, r *http.Request) {
+	var in extensionFields
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	x, err := h.newExtension(r, in)
+	if err != nil {
+		problem(w, r, err)
+		return
+	}
+	if !authn.Grants(r).HasIn("extension.edit", x.DepartmentID) {
+		routeutil.Forbidden(w, r)
+		return
+	}
+	var id int64
+	if !h.write(w, r, "create", func(tx *store.Tx) error {
+		var err error
+		if id, err = h.s.CreateExtension(r.Context(), tx, x); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "extension.created", TargetType: "extension", TargetID: idText(id),
+			DepartmentID: x.DepartmentID, Details: map[string]any{"number": x.Number, "name": x.Name}})
+	}) {
+		return
+	}
+	h.answerExtension(w, r, id, http.StatusCreated)
+}
+
+func (h *handlers) answerExtension(w http.ResponseWriter, r *http.Request, id int64, status int) {
+	x, err := calling.GetExtension(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read", err)
+		return
+	}
+	if status == http.StatusCreated {
+		kit.Created(w, r, x)
+		return
+	}
+	kit.OK(w, r, x)
+}
+
+// maxBulk is how many extensions one bulk request makes.
+const maxBulk = 500
+
+type bulkResult struct {
+	Items []calling.Extension `json:"items"`
+}
+
+func (h *handlers) bulkExtensions(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Items []extensionFields `json:"items"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if len(in.Items) == 0 || len(in.Items) > maxBulk {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.bulk_size", "bulk_size")
+		return
+	}
+	g := authn.Grants(r)
+	list := make([]calling.Extension, 0, len(in.Items))
+	for i, f := range in.Items {
+		x, err := h.newExtension(r, f)
+		if err == nil && !g.HasIn("extension.edit", x.DepartmentID) {
+			routeutil.Forbidden(w, r)
+			return
+		}
+		if err != nil {
+			bulkFail(w, r, i, err)
+			return
+		}
+		list = append(list, x)
+	}
+	var ids []int64
+	err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		for i, x := range list {
+			id, err := h.s.CreateExtension(r.Context(), tx, x)
+			if err != nil {
+				return bulkError{index: i, err: err}
+			}
+			ids = append(ids, id)
+			if err := audit(r, tx, auditlog.Entry{Action: "extension.created", TargetType: "extension", TargetID: idText(id),
+				DepartmentID: x.DepartmentID, Details: map[string]any{"number": x.Number, "name": x.Name, "bulk": true}}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if be, ok := err.(bulkError); ok {
+		bulkFail(w, r, be.index, be.err)
+		return
+	}
+	if err != nil {
+		routeutil.Internal(w, r, "bulk", err)
+		return
+	}
+	h.s.Changed()
+	out := bulkResult{Items: []calling.Extension{}}
+	for _, id := range ids {
+		x, err := calling.GetExtension(r.Context(), h.d.Store, id)
+		if err != nil {
+			routeutil.Internal(w, r, "read", err)
+			return
+		}
+		out.Items = append(out.Items, x)
+	}
+	kit.Created(w, r, out)
+}
+
+type bulkError struct {
+	index int
+	err   error
+}
+
+func (b bulkError) Error() string { return b.err.Error() }
+
+// bulkFail answers the refusal of one item of a bulk request; nothing was
+// made. The text names the item, counted from 1.
+func bulkFail(w http.ResponseWriter, r *http.Request, index int, err error) {
+	p, ok := calling.AsProblem(err)
+	if !ok {
+		routeutil.Internal(w, r, "bulk", err)
+		return
+	}
+	msg := kit.T(r, "api_errors.bulk_item", kit.Vars{"item": index + 1, "error": kit.T(r, "api_errors."+p.Code, nil)})
+	kit.FailCode(w, r, p.Status, msg, p.Code)
+}
+
+func (h *handlers) extension(w http.ResponseWriter, r *http.Request, need string) (calling.Extension, bool) {
+	id, ok := pathID(w, r, "id", calling.ErrExtensionNotFound)
+	if !ok {
+		return calling.Extension{}, false
+	}
+	x, err := calling.GetExtension(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read", err)
+		return x, false
+	}
+	return x, reach(w, r, "extension.view", need, x.DepartmentID, calling.ErrExtensionNotFound)
+}
+
+func (h *handlers) getExtension(w http.ResponseWriter, r *http.Request) {
+	if x, ok := h.extension(w, r, "extension.view"); ok {
+		kit.OK(w, r, x)
+	}
+}
+
+func (h *handlers) updateExtension(w http.ResponseWriter, r *http.Request) {
+	x, ok := h.extension(w, r, "extension.edit")
+	if !ok {
+		return
+	}
+	var in extensionFields
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	from := x.DepartmentID
+	if err := in.apply(&x); err != nil {
+		problem(w, r, err)
+		return
+	}
+	if x.DepartmentID != from && !authn.Grants(r).HasIn("extension.edit", x.DepartmentID) {
+		routeutil.Forbidden(w, r)
+		return
+	}
+	if !h.write(w, r, "update", func(tx *store.Tx) error {
+		if err := h.s.UpdateExtension(r.Context(), tx, x); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "extension.updated", TargetType: "extension", TargetID: idText(x.ID),
+			DepartmentID: x.DepartmentID, Details: map[string]any{"number": x.Number}})
+	}) {
+		return
+	}
+	h.answerExtension(w, r, x.ID, http.StatusOK)
+}
+
+func (h *handlers) deleteExtension(w http.ResponseWriter, r *http.Request) {
+	x, ok := h.extension(w, r, "extension.delete")
+	if !ok {
+		return
+	}
+	if !h.write(w, r, "delete", func(tx *store.Tx) error {
+		if err := h.s.DeleteExtension(r.Context(), tx, x.ID); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "extension.deleted", TargetType: "extension", TargetID: idText(x.ID),
+			DepartmentID: x.DepartmentID, Details: map[string]any{"number": x.Number, "name": x.Name}})
+	}) {
+		return
+	}
+	kit.OK(w, r, nil)
+}
+
+// Devices.
+
+func (h *handlers) listDevices(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	var ext int64
+	if v := r.URL.Query().Get("extension_id"); v != "" {
+		if ext, ok = routeutil.ParseID(v); !ok {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+			return
+		}
+	}
+	items, total, err := calling.ListDevices(r.Context(), h.d.Store, authn.Grants(r).Scope("device.view"), ext, limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "list", err)
+		return
+	}
+	kit.OK(w, r, page(items, total, limit, offset))
+}
+
+// deviceSecret is a device with its SIP password, answered only by the
+// create, regenerate and reveal routes.
+type deviceSecret struct {
+	calling.Device
+	Password string `json:"sip_password"`
+}
+
+type deviceFields struct {
+	ExtensionID       *string `json:"extension_id"`
+	Name              *string `json:"name"`
+	Kind              *string `json:"kind"`
+	Transport         *string `json:"transport"`
+	EmergencyCallerID *string `json:"emergency_caller_id"`
+	Enabled           *bool   `json:"enabled"`
+}
+
+func (f deviceFields) apply(d *calling.Device) {
+	if f.Name != nil {
+		d.Name = *f.Name
+	}
+	if f.Kind != nil {
+		d.Kind = *f.Kind
+	}
+	if f.Transport != nil {
+		d.Transport = *f.Transport
+	}
+	if f.EmergencyCallerID != nil {
+		d.EmergencyCallerID = *f.EmergencyCallerID
+	}
+	if f.Enabled != nil {
+		d.Enabled = *f.Enabled
+	}
+}
+
+func (h *handlers) createDevice(w http.ResponseWriter, r *http.Request) {
+	var in deviceFields
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if in.ExtensionID == nil {
+		problem(w, r, calling.ErrExtensionNotFound)
+		return
+	}
+	extID, ok := routeutil.ParseID(*in.ExtensionID)
+	if !ok {
+		problem(w, r, calling.ErrExtensionNotFound)
+		return
+	}
+	x, err := calling.GetExtension(r.Context(), h.d.Store, extID)
+	if err != nil {
+		fail(w, r, "read", err)
+		return
+	}
+	if !reach(w, r, "device.view", "device.edit", x.DepartmentID, calling.ErrExtensionNotFound) {
+		return
+	}
+	dev := calling.Device{ExtensionID: x.ID, Enabled: true, Kind: calling.DeviceSIP}
+	if in.Kind != nil {
+		dev.Kind = *in.Kind
+	}
+	in.Kind = nil
+	in.apply(&dev)
+	var id int64
+	var password string
+	if !h.write(w, r, "create", func(tx *store.Tx) error {
+		var err error
+		if id, password, err = h.s.CreateDevice(r.Context(), tx, dev); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "device.created", TargetType: "device", TargetID: idText(id),
+			DepartmentID: x.DepartmentID, Details: map[string]any{"extension": x.Number, "name": dev.Name, "kind": dev.Kind}})
+	}) {
+		return
+	}
+	created, err := calling.GetDevice(r.Context(), h.d.Store, id)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	kit.Created(w, r, deviceSecret{Device: created, Password: password})
+}
+
+func (h *handlers) device(w http.ResponseWriter, r *http.Request, need string) (calling.Device, bool) {
+	id, ok := pathID(w, r, "id", calling.ErrDeviceNotFound)
+	if !ok {
+		return calling.Device{}, false
+	}
+	dev, err := calling.GetDevice(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read", err)
+		return dev, false
+	}
+	return dev, reach(w, r, "device.view", need, dev.DepartmentID, calling.ErrDeviceNotFound)
+}
+
+func (h *handlers) getDevice(w http.ResponseWriter, r *http.Request) {
+	if dev, ok := h.device(w, r, "device.view"); ok {
+		kit.OK(w, r, dev)
+	}
+}
+
+func (h *handlers) updateDevice(w http.ResponseWriter, r *http.Request) {
+	dev, ok := h.device(w, r, "device.edit")
+	if !ok {
+		return
+	}
+	var in deviceFields
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if in.ExtensionID != nil || (in.Kind != nil && *in.Kind != dev.Kind) {
+		// A device stays with its extension and its kind; make a new one.
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.device_fixed", "device_fixed")
+		return
+	}
+	in.apply(&dev)
+	if !h.write(w, r, "update", func(tx *store.Tx) error {
+		if err := h.s.UpdateDevice(r.Context(), tx, dev); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "device.updated", TargetType: "device", TargetID: idText(dev.ID),
+			DepartmentID: dev.DepartmentID, Details: map[string]any{"name": dev.Name}})
+	}) {
+		return
+	}
+	dev, err := calling.GetDevice(r.Context(), h.d.Store, dev.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	kit.OK(w, r, dev)
+}
+
+func (h *handlers) deleteDevice(w http.ResponseWriter, r *http.Request) {
+	dev, ok := h.device(w, r, "device.edit")
+	if !ok {
+		return
+	}
+	if !h.write(w, r, "delete", func(tx *store.Tx) error {
+		if err := h.s.DeleteDevice(r.Context(), tx, dev.ID); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "device.deleted", TargetType: "device", TargetID: idText(dev.ID),
+			DepartmentID: dev.DepartmentID, Details: map[string]any{"name": dev.Name}})
+	}) {
+		return
+	}
+	kit.OK(w, r, nil)
+}
+
+func (h *handlers) regenerateDevicePassword(w http.ResponseWriter, r *http.Request) {
+	dev, ok := h.device(w, r, "device.edit")
+	if !ok {
+		return
+	}
+	var password string
+	if !h.write(w, r, "regenerate", func(tx *store.Tx) error {
+		var err error
+		if password, err = h.s.RegeneratePassword(r.Context(), tx, dev.ID); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "device.password_regenerated", TargetType: "device", TargetID: idText(dev.ID),
+			DepartmentID: dev.DepartmentID})
+	}) {
+		return
+	}
+	dev, err := calling.GetDevice(r.Context(), h.d.Store, dev.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	kit.OK(w, r, deviceSecret{Device: dev, Password: password})
+}
+
+// revealDevicePassword shows a device's SIP password again. A browser
+// session must have proven the password within the last minutes (the
+// step-up, as for an immediate restart, decision P26); an API token made
+// for automation may read it without.
+func (h *handlers) revealDevicePassword(w http.ResponseWriter, r *http.Request) {
+	dev, ok := h.device(w, r, "device.edit")
+	if !ok {
+		return
+	}
+	if p := authn.From(r); p != nil && p.Session != nil &&
+		(p.Session.StepUpAt.IsZero() || h.a.Now().Sub(p.Session.StepUpAt) > authn.StepUpWindow) {
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_required", "step_up_required")
+		return
+	}
+	password, err := h.s.RevealPassword(dev)
+	if err != nil {
+		routeutil.Internal(w, r, "reveal", err)
+		return
+	}
+	if err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		return audit(r, tx, auditlog.Entry{Action: "device.password_revealed", TargetType: "device", TargetID: idText(dev.ID),
+			DepartmentID: dev.DepartmentID})
+	}); err != nil {
+		routeutil.Internal(w, r, "audit", err)
+		return
+	}
+	kit.OK(w, r, deviceSecret{Device: dev, Password: password})
+}
+
+// The number space.
+
+func (h *handlers) listNumbers(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 100, 1000)
+	if !ok {
+		return
+	}
+	items, total, err := calling.ListNumbers(r.Context(), h.d.Store, authn.Grants(r).Scope("extension.view"), limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "list", err)
+		return
+	}
+	kit.OK(w, r, page(items, total, limit, offset))
+}
+
+type freeAnswer struct {
+	DepartmentID string   `json:"department_id"`
+	Numbers      []string `json:"numbers"`
+}
+
+func (h *handlers) freeNumbers(w http.ResponseWriter, r *http.Request) {
+	dept, err := h.departmentFor(r, r.URL.Query().Get("department_id"))
+	if err != nil {
+		problem(w, r, err)
+		return
+	}
+	if !authn.Grants(r).HasIn("extension.view", dept) {
+		problem(w, r, calling.ErrDepartmentInvalid)
+		return
+	}
+	n := 10
+	if v := r.URL.Query().Get("count"); v != "" {
+		c, err := strconv.Atoi(v)
+		if err != nil || c < 1 || c > 100 {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+			return
+		}
+		n = c
+	}
+	list, err := calling.FreeNumbers(r.Context(), h.d.Store, dept, n)
+	if err != nil {
+		fail(w, r, "free", err)
+		return
+	}
+	kit.OK(w, r, freeAnswer{DepartmentID: idText(dept), Numbers: list})
+}
+
+type numberAnswer struct {
+	Number string               `json:"number"`
+	Free   bool                 `json:"free"`
+	Owner  *calling.NumberEntry `json:"owner"`
+}
+
+func (h *handlers) lookupNumber(w http.ResponseWriter, r *http.Request) {
+	number := r.PathValue("number")
+	e, found, err := calling.Lookup(r.Context(), h.d.Store, number)
+	if err != nil {
+		routeutil.Internal(w, r, "lookup", err)
+		return
+	}
+	out := numberAnswer{Number: number, Free: !found}
+	if found {
+		// A number of a department the account cannot see is taken, and
+		// nothing more is said.
+		if authn.Grants(r).Scope("extension.view").Contains(e.DepartmentID) {
+			out.Owner = &e
+		}
+	}
+	kit.OK(w, r, out)
+}

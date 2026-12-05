@@ -1,0 +1,207 @@
+package engine
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+)
+
+// The errors of the call control requests.
+var (
+	ErrNoDevice     = errors.New("engine: the extension has no device that is online")
+	ErrCallNotFound = errors.New("engine: no live call with this id")
+)
+
+// CallRequest asks the engine to make a call for an extension: it rings
+// the extension's device (DeviceID, or every online device), and once
+// someone answers it dials Number from there as if the device had dialled
+// it, so every rule of a dialled call applies.
+type CallRequest struct {
+	ExtensionID string
+	DeviceID    string
+	Number      string
+	Anonymous   bool
+}
+
+// clickToCall rings the extension's devices and, when one answers, places
+// the call to the number from it.
+type clickToCall struct {
+	req  CallRequest
+	user User
+	legs []*Leg
+}
+
+func (a *clickToCall) Name() string { return "click_to_call" }
+
+func (a *clickToCall) Enter(c *Call) {}
+
+func (a *clickToCall) Event(c *Call, leg *Leg, ev asterisk.Event) {
+	if leg == nil {
+		return
+	}
+	if leg.State == LegUp && !leg.Gone {
+		// This device is the caller now; the others stop ringing.
+		for _, l := range a.legs {
+			if l != leg && !l.Gone {
+				c.Hangup(l, asterisk.CauseAnsweredElsewhere, LegAnsweredElsewhere)
+			}
+		}
+		c.caller = leg
+		c.precall = false
+		leg.Role = RoleCaller
+		c.syncLeg(leg)
+		c.app = nil
+		c.setCaller(leg.Device, a.user)
+		c.e.routeNumber(c, leg.Device, a.user, a.req.Number, a.req.Anonymous)
+		return
+	}
+	for _, l := range a.legs {
+		if !l.Gone {
+			return
+		}
+	}
+	c.End(OutcomeNoAnswer, EndedByCaller, asterisk.CauseNoAnswer)
+}
+
+func (a *clickToCall) Timer(c *Call, name string) {
+	if name == "click" {
+		c.End(OutcomeNoAnswer, EndedBySystem, asterisk.CauseNoAnswer)
+	}
+}
+
+func (a *clickToCall) Leave(c *Call) {
+	for _, l := range a.legs {
+		if !l.Gone && l != c.caller {
+			c.Hangup(l, asterisk.CauseNormal, LegCancelled)
+		}
+	}
+}
+
+// MakeCall starts a call for an extension (see CallRequest) and returns
+// its id once the extension's devices ring.
+func (e *Engine) MakeCall(ctx context.Context, req CallRequest) (string, error) {
+	type result struct {
+		id  string
+		err error
+	}
+	out := make(chan result, 1)
+	if !e.post(func() {
+		id, err := e.makeCall(req)
+		out <- result{id, err}
+	}) {
+		return "", ErrStopped
+	}
+	select {
+	case r := <-out:
+		return r.id, r.err
+	case <-ctx.Done():
+		return "", ctx.Err()
+	case <-e.done:
+		return "", ErrStopped
+	}
+}
+
+func (e *Engine) makeCall(req CallRequest) (string, error) {
+	ctx, cancel := e.command()
+	u, err := e.cfg.Directory.User(ctx, req.ExtensionID)
+	if err != nil {
+		cancel()
+		return "", err
+	}
+	devices, err := e.cfg.Directory.Devices(ctx, u.ID)
+	cancel()
+	if err != nil {
+		return "", err
+	}
+	now := e.now()
+	c := &Call{ID: e.cfg.NewID(), e: e, state: CallRinging, timers: map[string]*timer{}, segment: -1}
+	c.rec = CallRecord{ID: c.ID, StartedAt: now, Direction: DirectionInternal, DepartmentID: u.DepartmentID,
+		From: Party{UserID: u.ID, Extension: u.Extension, Name: u.Name}, To: Party{Number: req.Number}}
+	app := &clickToCall{req: req, user: u}
+	// The call needs a caller leg before anything rings: the first
+	// device leg stands in until one answers.
+	c.shownNumber = req.Number
+	c.precall = true
+	e.calls[c.ID] = c
+	e.order = append(e.order, c)
+	c.app = app
+	for _, dev := range devices {
+		if req.DeviceID != "" && dev.ID != req.DeviceID {
+			continue
+		}
+		if !online(c, dev) {
+			continue
+		}
+		leg, err := c.Dial(dev, e.cfg.RingTimeout)
+		if c.caller == nil {
+			c.caller = leg
+		}
+		if err == nil {
+			app.legs = append(app.legs, leg)
+		}
+	}
+	if len(app.legs) == 0 {
+		if c.caller == nil {
+			// Nothing was dialled: the call never existed.
+			delete(e.calls, c.ID)
+			e.order = e.order[:len(e.order)-1]
+			return "", ErrNoDevice
+		}
+		c.End(OutcomeUnavailable, EndedBySystem, asterisk.CauseSubscriberAbsent)
+		return "", ErrNoDevice
+	}
+	c.After("click", e.cfg.RingTimeout)
+	c.publish(LiveCallStarted)
+	c.save()
+	return c.ID, nil
+}
+
+// HangUp ends a live call for every party.
+func (e *Engine) HangUp(ctx context.Context, id string) error {
+	out := make(chan error, 1)
+	if !e.post(func() {
+		c, ok := e.calls[id]
+		if !ok || c.ended {
+			out <- ErrCallNotFound
+			return
+		}
+		outcome := OutcomeCancelled
+		if !c.rec.AnsweredAt.IsZero() {
+			outcome = OutcomeAnswered
+		}
+		c.End(outcome, EndedBySystem, asterisk.CauseNormal)
+		out <- nil
+	}) {
+		return ErrStopped
+	}
+	select {
+	case err := <-out:
+		return err
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-e.done:
+		return ErrStopped
+	}
+}
+
+// Route decides what a number dialled by an extension would do, without
+// placing a call: the dry run of the API.
+func (e *Engine) Route(ctx context.Context, extensionID, deviceID, number string, anonymous bool) (Decision, error) {
+	u, err := e.cfg.Directory.User(ctx, extensionID)
+	if err != nil {
+		return Decision{}, fmt.Errorf("engine: %w", err)
+	}
+	var dev Device
+	if deviceID != "" {
+		if dev, err = e.cfg.Directory.DeviceByResource(ctx, EndpointPrefix+deviceID); err != nil {
+			return Decision{}, fmt.Errorf("engine: %w", err)
+		}
+	}
+	r, err := e.routing(ctx)
+	if err != nil {
+		return Decision{}, err
+	}
+	return Decide(ctx, e.cfg.Directory, r, u, dev, number, anonymous)
+}

@@ -1,0 +1,212 @@
+package calling
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+const extensionColumns = `e.id, e.number, e.department_id, e.account_id, e.name, e.enabled, e.outbound_caller_id,
+	e.emergency_caller_id, e.outbound_calls, e.ring_seconds,
+	(SELECT COUNT(*) FROM devices d WHERE d.extension_id = e.id), e.created_at, e.updated_at`
+
+func scanExtension(s interface{ Scan(...any) error }) (Extension, error) {
+	var x Extension
+	var account *int64
+	var enabled int
+	err := s.Scan(&x.ID, &x.Number, &x.DepartmentID, &account, &x.Name, &enabled, &x.OutboundCallerID,
+		&x.EmergencyCallerID, &x.OutboundCalls, &x.RingSeconds, &x.Devices, &x.CreatedAt, &x.UpdatedAt)
+	x.AccountID = account
+	x.Enabled = enabled == 1
+	return x, err
+}
+
+// ExtensionFilter narrows a list of extensions.
+type ExtensionFilter struct {
+	// Search matches the number or the name.
+	Search       string
+	DepartmentID int64
+}
+
+// ListExtensions lists the extensions in scope by number.
+func ListExtensions(ctx context.Context, q store.Querier, scope access.Scope, f ExtensionFilter, limit, offset int) ([]Extension, int, error) {
+	cond, args := scope.SQL("e.department_id")
+	if f.Search != "" {
+		cond += ` AND (e.number LIKE ? ESCAPE '\' OR lower(e.name) LIKE ? ESCAPE '\')`
+		like := "%" + store.EscapeLike(strings.ToLower(f.Search)) + "%"
+		args = append(args, like, like)
+	}
+	if f.DepartmentID != 0 {
+		cond += ` AND e.department_id = ?`
+		args = append(args, f.DepartmentID)
+	}
+	total, err := count(ctx, q, `SELECT COUNT(*) FROM extensions e WHERE `+cond, args...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count extensions: %w", err)
+	}
+	rows, err := q.Query(ctx, `SELECT `+extensionColumns+` FROM extensions e WHERE `+cond+
+		` ORDER BY length(e.number), e.number LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("list extensions: %w", err)
+	}
+	defer rows.Close()
+	out := []Extension{}
+	for rows.Next() {
+		x, err := scanExtension(rows)
+		if err != nil {
+			return nil, 0, err
+		}
+		out = append(out, x)
+	}
+	return out, total, rows.Err()
+}
+
+// GetExtension reads one extension.
+func GetExtension(ctx context.Context, q store.Querier, id int64) (Extension, error) {
+	x, err := scanExtension(q.QueryRow(ctx, `SELECT `+extensionColumns+` FROM extensions e WHERE e.id = ?`, id))
+	if isNoRows(err) {
+		return x, ErrExtensionNotFound
+	}
+	return x, err
+}
+
+// ExtensionOfAccount returns the extension of an account; found is false
+// when it has none.
+func ExtensionOfAccount(ctx context.Context, q store.Querier, accountID int64) (Extension, bool, error) {
+	x, err := scanExtension(q.QueryRow(ctx, `SELECT `+extensionColumns+` FROM extensions e WHERE e.account_id = ?`, accountID))
+	if isNoRows(err) {
+		return x, false, nil
+	}
+	return x, err == nil, err
+}
+
+// checkExtension checks every field of an extension and the account link.
+func checkExtension(ctx context.Context, q store.Querier, x Extension) error {
+	if err := checkName(x.Name); err != nil {
+		return err
+	}
+	if err := checkDepartment(ctx, q, x.DepartmentID); err != nil {
+		return err
+	}
+	if err := CheckInternalNumber(ctx, q, x.Number, x.DepartmentID); err != nil {
+		return err
+	}
+	if err := checkE164(x.OutboundCallerID); err != nil {
+		return err
+	}
+	if err := checkE164(x.EmergencyCallerID); err != nil {
+		return err
+	}
+	switch x.OutboundCalls {
+	case OutboundAll, OutboundNational, OutboundInternal:
+	default:
+		return ErrOutboundCallsInvalid
+	}
+	if x.RingSeconds < 0 || x.RingSeconds > 600 {
+		return ErrLimitInvalid
+	}
+	if x.AccountID == nil {
+		return nil
+	}
+	// The account must exist and belong to the department, or hold a
+	// system role, which reaches every department.
+	var systemRole string
+	err := q.QueryRow(ctx, `SELECT system_role FROM accounts WHERE id = ?`, *x.AccountID).Scan(&systemRole)
+	if isNoRows(err) {
+		return ErrAccountNotInDept
+	}
+	if err != nil {
+		return err
+	}
+	if systemRole == "" {
+		n, err := count(ctx, q, `SELECT COUNT(*) FROM memberships WHERE account_id = ? AND department_id = ?`, *x.AccountID, x.DepartmentID)
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return ErrAccountNotInDept
+		}
+	}
+	n, err := count(ctx, q, `SELECT COUNT(*) FROM extensions WHERE account_id = ? AND id <> ?`, *x.AccountID, x.ID)
+	if err != nil {
+		return err
+	}
+	if n > 0 {
+		return ErrAccountHasExtension
+	}
+	return nil
+}
+
+// CreateExtension adds an extension and reserves its number.
+func (s *Store) CreateExtension(ctx context.Context, tx *store.Tx, x Extension) (int64, error) {
+	if x.OutboundCalls == "" {
+		x.OutboundCalls = OutboundAll
+	}
+	if err := checkExtension(ctx, tx, x); err != nil {
+		return 0, err
+	}
+	if _, taken, err := Lookup(ctx, tx, x.Number); err != nil {
+		return 0, err
+	} else if taken {
+		return 0, ErrNumberTaken
+	}
+	now := s.now()
+	id, err := tx.Insert(ctx, `INSERT INTO extensions (number, department_id, account_id, name, enabled, outbound_caller_id,
+		emergency_caller_id, outbound_calls, ring_seconds, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		x.Number, x.DepartmentID, x.AccountID, x.Name, boolInt(x.Enabled), x.OutboundCallerID, x.EmergencyCallerID,
+		x.OutboundCalls, x.RingSeconds, store.TimeValue(now), store.TimeValue(now))
+	if err != nil {
+		return 0, err
+	}
+	if err := Reserve(ctx, tx, x.Number, KindExtension, id, x.DepartmentID, s.now); err != nil {
+		return 0, err
+	}
+	return id, nil
+}
+
+// UpdateExtension saves an extension and moves its number with it.
+func (s *Store) UpdateExtension(ctx context.Context, tx *store.Tx, x Extension) error {
+	if err := checkExtension(ctx, tx, x); err != nil {
+		return err
+	}
+	if err := Move(ctx, tx, KindExtension, x.ID, x.Number, x.DepartmentID); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `UPDATE extensions SET number = ?, department_id = ?, account_id = ?, name = ?, enabled = ?,
+		outbound_caller_id = ?, emergency_caller_id = ?, outbound_calls = ?, ring_seconds = ?, updated_at = ? WHERE id = ?`,
+		x.Number, x.DepartmentID, x.AccountID, x.Name, boolInt(x.Enabled), x.OutboundCallerID, x.EmergencyCallerID,
+		x.OutboundCalls, x.RingSeconds, store.TimeValue(s.now()), x.ID)
+	return err
+}
+
+// DeleteExtension removes an extension with its devices and frees its
+// number. DIDs and rules that point at it lose their destination.
+func (s *Store) DeleteExtension(ctx context.Context, tx *store.Tx, id int64) error {
+	ref := idText(id)
+	if _, err := tx.Exec(ctx, `UPDATE dids SET destination_kind = '', destination_id = '' WHERE destination_kind = ? AND destination_id = ?`, KindExtension, ref); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE trunks SET default_destination_kind = '', default_destination_id = '' WHERE default_destination_kind = ? AND default_destination_id = ?`, KindExtension, ref); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM inbound_rules WHERE destination_kind = ? AND destination_id = ?`, KindExtension, ref); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM devices WHERE extension_id = ?`, id); err != nil {
+		return err
+	}
+	if err := Release(ctx, tx, KindExtension, id); err != nil {
+		return err
+	}
+	res, err := tx.Exec(ctx, `DELETE FROM extensions WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrExtensionNotFound
+	}
+	return nil
+}

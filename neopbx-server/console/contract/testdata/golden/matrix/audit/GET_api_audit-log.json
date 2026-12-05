@@ -460,6 +460,74 @@
         "via": "session"
        },
        {
+        "action": "devseed.calls_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "calls": 4
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "call",
+        "via": "local"
+       },
+       {
+        "action": "devseed.call_rules_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "outbound_rule",
+        "via": "local"
+       },
+       {
+        "action": "devseed.trunks_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "dids": 20,
+         "trunks": 2
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "trunk",
+        "via": "local"
+       },
+       {
+        "action": "devseed.extensions_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "devices": 13,
+         "extensions": 9
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "extension",
+        "via": "local"
+       },
+       {
         "action": "devseed.mail_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -596,7 +664,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 27
+      "total": 31
      },
      "success": true
     }
@@ -683,6 +751,43 @@
         "via": "session"
        },
        {
+        "action": "emergency.updated",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "caller_id": "<id>",
+         "trunk_id": "<id>"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "emergency",
+        "via": "session"
+       },
+       {
+        "action": "calling.settings_updated",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "area_code": "[redacted]",
+         "country": "DE",
+         "journal_retention_days": 365
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "settings",
+        "via": "session"
+       },
+       {
         "action": "auth.sign_in_failed",
         "actor_id": null,
         "actor_name": "",
@@ -1048,6 +1153,74 @@
         "via": "session"
        },
        {
+        "action": "devseed.calls_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "calls": 4
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "call",
+        "via": "local"
+       },
+       {
+        "action": "devseed.call_rules_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "outbound_rule",
+        "via": "local"
+       },
+       {
+        "action": "devseed.trunks_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "dids": 20,
+         "trunks": 2
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "trunk",
+        "via": "local"
+       },
+       {
+        "action": "devseed.extensions_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "devices": 13,
+         "extensions": 9
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "extension",
+        "via": "local"
+       },
+       {
         "action": "devseed.mail_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1184,7 +1357,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 32
+      "total": 38
      },
      "success": true
     }

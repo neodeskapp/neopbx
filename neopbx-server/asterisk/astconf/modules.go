@@ -41,8 +41,11 @@ func requiredModules(cfg Config) []string {
 		if t.Mode == TrunkRegister {
 			add("res_pjsip_outbound_registration")
 		}
-		if t.SRTP {
+		if t.SRTP || t.SRTPOptional {
 			add("res_srtp")
+		}
+		if t.T38 {
+			add("res_pjsip_t38")
 		}
 	}
 	for _, d := range cfg.Devices {

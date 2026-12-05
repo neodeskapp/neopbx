@@ -271,3 +271,19 @@ func TestControlSendDoesNotWaitForTheCommand(t *testing.T) {
 		t.Errorf("without Asterisk: %v", err)
 	}
 }
+
+func TestParseRegistrations(t *testing.T) {
+	text := ` <Registration/ServerURI..............................>  <Auth..........>  <Status.......>
+==========================================================================================
+
+ trk-1/sip:203.0.113.20                                   trk-1             Registered        (exp. 543s)
+ trk-12/sip:sip.example.net\;transport=tls                trk-12            Rejected
+ other/sip:198.51.100.1                                   other             Registered
+
+Objects found: 3
+`
+	got := ParseRegistrations(text)
+	if len(got) != 2 || got["trk-1"] != "Registered" || got["trk-12"] != "Rejected" {
+		t.Fatalf("got %v", got)
+	}
+}

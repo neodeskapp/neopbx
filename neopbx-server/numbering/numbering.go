@@ -1,0 +1,433 @@
+// Package numbering holds what is country-specific about phone numbers:
+// the international and national prefixes, the emergency numbers, the
+// prefix that hides the caller's number, the mobile ranges and the ranges
+// refused by default. Each country is a JSON file in countries/; adding a
+// country is a data change.
+//
+// NeoPBX stores and compares every number of the outside world in E.164
+// ("+493023125000"). A Plan turns what a person dials and what a provider
+// sends into E.164, and E.164 back into the form a provider wants.
+package numbering
+
+import (
+	"embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+)
+
+// Format is how a number is written towards a provider.
+type Format string
+
+// The formats.
+const (
+	// FormatE164 is "+493023125000".
+	FormatE164 Format = "e164"
+	// FormatE164NoPlus is "493023125000".
+	FormatE164NoPlus Format = "e164_no_plus"
+	// FormatNational is "03023125000" for a number of the plan's country;
+	// other numbers are written as FormatInternational00.
+	FormatNational Format = "national"
+	// FormatInternational00 is "00493023125000", with the plan's
+	// international prefix.
+	FormatInternational00 Format = "international_00"
+)
+
+// Formats lists every format.
+var Formats = []Format{FormatE164, FormatE164NoPlus, FormatNational, FormatInternational00}
+
+// ValidFormat reports whether f is one of Formats.
+func ValidFormat(f Format) bool {
+	for _, g := range Formats {
+		if f == g {
+			return true
+		}
+	}
+	return false
+}
+
+// Range is a refused range: an E.164 prefix and why.
+type Range struct {
+	Prefix string `json:"prefix"`
+	Note   string `json:"note"`
+}
+
+// Plan is one country's number plan.
+type Plan struct {
+	Country             string `json:"country"`
+	Name                string `json:"name"`
+	CountryCode         string `json:"country_code"`
+	InternationalPrefix string `json:"international_prefix"`
+	NationalPrefix      string `json:"national_prefix"`
+	// NationalMin and NationalMax bound the digits of a national number
+	// without the national prefix.
+	NationalMin    int      `json:"national_number_min_digits"`
+	NationalMax    int      `json:"national_number_max_digits"`
+	MobilePrefixes []string `json:"mobile_prefixes"`
+	EmergencyPlan  struct {
+		// Numbers reach the emergency services.
+		Numbers []string `json:"numbers"`
+		// DialledPrefixes are prefixes people dial before an emergency
+		// number out of habit, such as an outside-line 0 ("0112"). The
+		// number goes out without them.
+		DialledPrefixes []string `json:"dialled_prefixes"`
+	} `json:"emergency"`
+	// AnonymousPrefixes hide the caller's number for one call when dialled
+	// before the number ("#31#03023125000").
+	AnonymousPrefixes []string `json:"anonymous_prefixes"`
+	// RefusedByDefault are the ranges a new server refuses until an admin
+	// changes the list.
+	RefusedByDefault []Range `json:"refused_by_default"`
+}
+
+//go:embed countries/*.json
+var files embed.FS
+
+var (
+	loadOnce sync.Once
+	plans    map[string]*Plan
+	loadErr  error
+)
+
+var (
+	reE164    = regexp.MustCompile(`^\+[1-9][0-9]{1,14}$`)
+	reCountry = regexp.MustCompile(`^[A-Z]{2}$`)
+	reDigits  = regexp.MustCompile(`^[0-9]+$`)
+	reShort   = regexp.MustCompile(`^[0-9]{2,6}$`)
+	reAnon    = regexp.MustCompile(`^[*#0-9]{2,8}$`)
+)
+
+func load() {
+	plans = map[string]*Plan{}
+	entries, err := fs.Glob(files, "countries/*.json")
+	if err != nil {
+		loadErr = err
+		return
+	}
+	for _, name := range entries {
+		b, err := files.ReadFile(name)
+		if err != nil {
+			loadErr = err
+			return
+		}
+		p, err := Parse(b)
+		if err != nil {
+			loadErr = fmt.Errorf("numbering: %s: %w", name, err)
+			return
+		}
+		if want := strings.ToLower(p.Country) + ".json"; !strings.HasSuffix(name, "/"+want) {
+			loadErr = fmt.Errorf("numbering: %s holds country %s", name, p.Country)
+			return
+		}
+		plans[p.Country] = p
+	}
+}
+
+// Parse reads and checks one country file.
+func Parse(b []byte) (*Plan, error) {
+	var raw struct {
+		Format int `json:"format"`
+		Plan
+		Sources []struct {
+			URL      string `json:"url"`
+			ReadDate string `json:"read_date"`
+		} `json:"sources"`
+	}
+	dec := json.NewDecoder(strings.NewReader(string(b)))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&raw); err != nil {
+		return nil, err
+	}
+	p := raw.Plan
+	switch {
+	case raw.Format != 1:
+		return nil, errors.New("format must be 1")
+	case !reCountry.MatchString(p.Country):
+		return nil, errors.New("country must be two capital letters")
+	case !reDigits.MatchString(p.CountryCode) || p.CountryCode[0] == '0' || len(p.CountryCode) > 3:
+		return nil, errors.New("country_code must be one to three digits")
+	case !reDigits.MatchString(p.InternationalPrefix):
+		return nil, errors.New("international_prefix must be digits")
+	case p.NationalPrefix != "" && !reDigits.MatchString(p.NationalPrefix):
+		return nil, errors.New("national_prefix must be digits")
+	case p.NationalMin < 2 || p.NationalMax < p.NationalMin || len(p.CountryCode)+p.NationalMax > 15:
+		return nil, errors.New("national number digits out of range")
+	case len(p.EmergencyPlan.Numbers) == 0:
+		return nil, errors.New("a country needs emergency numbers")
+	case len(raw.Sources) == 0:
+		return nil, errors.New("a country needs sources")
+	}
+	for _, n := range p.EmergencyPlan.Numbers {
+		if !reShort.MatchString(n) {
+			return nil, fmt.Errorf("emergency number %q must be 2 to 6 digits", n)
+		}
+	}
+	for _, n := range p.EmergencyPlan.DialledPrefixes {
+		if !reDigits.MatchString(n) {
+			return nil, fmt.Errorf("emergency prefix %q must be digits", n)
+		}
+	}
+	for _, n := range p.AnonymousPrefixes {
+		if !reAnon.MatchString(n) {
+			return nil, fmt.Errorf("anonymous prefix %q must be 2 to 8 of 0-9, * and #", n)
+		}
+	}
+	for _, n := range p.MobilePrefixes {
+		if !reDigits.MatchString(n) {
+			return nil, fmt.Errorf("mobile prefix %q must be digits", n)
+		}
+	}
+	for _, r := range p.RefusedByDefault {
+		if !ValidPrefix(r.Prefix) || r.Note == "" {
+			return nil, fmt.Errorf("refused range %q needs an E.164 prefix and a note", r.Prefix)
+		}
+	}
+	for _, s := range raw.Sources {
+		if !strings.HasPrefix(s.URL, "https://") || s.ReadDate == "" {
+			return nil, errors.New("a source needs an https URL and a read date")
+		}
+	}
+	return &p, nil
+}
+
+// ErrUnknownCountry is returned for a country without a file.
+var ErrUnknownCountry = errors.New("numbering: no number plan for this country")
+
+// Get returns the plan of a country (ISO 3166-1 alpha-2, "DE").
+func Get(country string) (*Plan, error) {
+	loadOnce.Do(load)
+	if loadErr != nil {
+		return nil, loadErr
+	}
+	p, ok := plans[strings.ToUpper(country)]
+	if !ok {
+		return nil, ErrUnknownCountry
+	}
+	return p, nil
+}
+
+// Countries lists the countries with a plan.
+func Countries() []string {
+	loadOnce.Do(load)
+	out := make([]string, 0, len(plans))
+	for c := range plans {
+		out = append(out, c)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// ValidE164 reports whether s is a number in E.164 with a leading plus.
+func ValidE164(s string) bool { return reE164.MatchString(s) }
+
+// ValidPrefix reports whether s is the start of an E.164 number: a plus and
+// 1 to 15 digits, the first not 0.
+func ValidPrefix(s string) bool {
+	return len(s) >= 2 && len(s) <= 16 && s[0] == '+' && s[1] != '0' && reDigits.MatchString(s[1:])
+}
+
+// clean drops the characters people write numbers with: spaces, dashes,
+// dots, slashes and brackets.
+func clean(s string) string {
+	return strings.Map(func(r rune) rune {
+		switch r {
+		case ' ', '-', '.', '/', '(', ')', ' ':
+			return -1
+		}
+		return r
+	}, strings.TrimSpace(s))
+}
+
+// Emergency reports whether a dialled string is an emergency number of the
+// plan, also with one of the dialled prefixes before it, and returns the
+// number to send ("0112" gives "112").
+func (p *Plan) Emergency(dialled string) (string, bool) {
+	d := clean(dialled)
+	for _, n := range p.EmergencyPlan.Numbers {
+		if d == n {
+			return n, true
+		}
+		for _, pre := range p.EmergencyPlan.DialledPrefixes {
+			if d == pre+n {
+				return n, true
+			}
+		}
+	}
+	return "", false
+}
+
+// EmergencyAliases maps every prefixed form of an emergency number to the
+// number ("0110" to "110"), for the failsafe dialplan.
+func (p *Plan) EmergencyAliases() map[string]string {
+	out := map[string]string{}
+	for _, n := range p.EmergencyPlan.Numbers {
+		for _, pre := range p.EmergencyPlan.DialledPrefixes {
+			out[pre+n] = n
+		}
+	}
+	return out
+}
+
+// StripAnonymous takes an anonymous prefix off a dialled string and
+// reports whether there was one.
+func (p *Plan) StripAnonymous(dialled string) (string, bool) {
+	for _, pre := range p.AnonymousPrefixes {
+		if rest, ok := strings.CutPrefix(dialled, pre); ok && rest != "" {
+			return rest, true
+		}
+	}
+	return dialled, false
+}
+
+// ErrNotANumber is returned for a string that is no phone number of the
+// outside world.
+var ErrNotANumber = errors.New("numbering: not a phone number")
+
+// Dialled turns what a person dials into E.164: "+49 30 23125000",
+// "0049 30 23125000" and "030 23125000" all give "+493023125000". With an
+// area code ("30"), a local number without the national prefix
+// ("23125000") is completed with it; without one it is refused. Internal
+// numbers must be looked up before this.
+func (p *Plan) Dialled(s, areaCode string) (string, error) {
+	d := clean(s)
+	var e string
+	switch {
+	case strings.HasPrefix(d, "+"):
+		e = d
+	case strings.HasPrefix(d, p.InternationalPrefix):
+		e = "+" + strings.TrimPrefix(d, p.InternationalPrefix)
+	case p.NationalPrefix != "" && strings.HasPrefix(d, p.NationalPrefix):
+		nsn := strings.TrimPrefix(d, p.NationalPrefix)
+		if len(nsn) < p.NationalMin || len(nsn) > p.NationalMax || nsn[0] == '0' {
+			return "", ErrNotANumber
+		}
+		e = "+" + p.CountryCode + nsn
+	case areaCode != "" && reDigits.MatchString(d) && d[0] != '0':
+		nsn := areaCode + d
+		if len(nsn) > p.NationalMax {
+			return "", ErrNotANumber
+		}
+		e = "+" + p.CountryCode + nsn
+	default:
+		return "", ErrNotANumber
+	}
+	if !ValidE164(e) {
+		return "", ErrNotANumber
+	}
+	if p.Domestic(e) {
+		nsn := e[1+len(p.CountryCode):]
+		if len(nsn) < p.NationalMin || len(nsn) > p.NationalMax || nsn[0] == '0' {
+			return "", ErrNotANumber
+		}
+	}
+	return e, nil
+}
+
+// Received turns a caller's number as a provider sends it into E.164.
+// as says how the provider writes numbers; the forms with a plus, with
+// the international prefix and with the national prefix are read
+// whatever as says, and digits that start with the country code only with
+// FormatE164NoPlus. An anonymous or unreadable number gives "" and false.
+func (p *Plan) Received(s string, as Format) (string, bool) {
+	d := clean(s)
+	if d == "" || strings.EqualFold(d, "anonymous") || !reDigits.MatchString(strings.TrimPrefix(d, "+")) {
+		return "", false
+	}
+	if as == FormatE164NoPlus && !strings.HasPrefix(d, "+") && !strings.HasPrefix(d, "0") {
+		d = "+" + d
+	}
+	e, err := p.Dialled(d, "")
+	if err != nil {
+		return "", false
+	}
+	return e, true
+}
+
+// Domestic reports whether an E.164 number belongs to the plan's country.
+func (p *Plan) Domestic(e164 string) bool {
+	return strings.HasPrefix(e164, "+"+p.CountryCode)
+}
+
+// Mobile reports whether an E.164 number is a mobile number of the plan's
+// country.
+func (p *Plan) Mobile(e164 string) bool {
+	if !p.Domestic(e164) {
+		return false
+	}
+	nsn := e164[1+len(p.CountryCode):]
+	for _, m := range p.MobilePrefixes {
+		if strings.HasPrefix(nsn, m) {
+			return true
+		}
+	}
+	return false
+}
+
+// Format writes an E.164 number the way a provider wants it. A number of
+// another country in FormatNational is written with the international
+// prefix. A string that is no E.164 number comes back unchanged.
+func (p *Plan) Format(e164 string, f Format) string {
+	if !ValidE164(e164) {
+		return e164
+	}
+	digits := e164[1:]
+	switch f {
+	case FormatE164NoPlus:
+		return digits
+	case FormatInternational00:
+		return p.InternationalPrefix + digits
+	case FormatNational:
+		if p.Domestic(e164) {
+			return p.NationalPrefix + digits[len(p.CountryCode):]
+		}
+		return p.InternationalPrefix + digits
+	}
+	return e164
+}
+
+// Display writes an E.164 number for people in the plan's country: the
+// national form for its own numbers, E.164 for the others.
+func (p *Plan) Display(e164 string) string {
+	if p.Domestic(e164) {
+		return p.Format(e164, FormatNational)
+	}
+	return e164
+}
+
+// Anonymous is the pattern that matches a caller without a number.
+const Anonymous = "anonymous"
+
+var rePattern = regexp.MustCompile(`^(\*|\*?\+?[0-9]{1,15}\*?)$`)
+
+// ValidPattern reports whether p is a number pattern: "anonymous", "*"
+// for every number, or digits with an optional leading plus and a "*" at
+// the start or the end ("+4930*" starts with +4930, "*000" ends with
+// 000).
+func ValidPattern(p string) bool {
+	return p == Anonymous || rePattern.MatchString(p)
+}
+
+// Match reports whether an E.164 number matches a pattern. An empty number
+// is an anonymous caller and matches only "anonymous" and "*".
+func Match(pattern, number string) bool {
+	switch {
+	case pattern == Anonymous:
+		return number == ""
+	case pattern == "*":
+		return true
+	case number == "":
+		return false
+	case strings.HasSuffix(pattern, "*") && strings.HasPrefix(pattern, "*"):
+		return strings.Contains(number, strings.Trim(pattern, "*"))
+	case strings.HasSuffix(pattern, "*"):
+		return strings.HasPrefix(number, strings.TrimSuffix(pattern, "*"))
+	case strings.HasPrefix(pattern, "*"):
+		return strings.HasSuffix(number, strings.TrimPrefix(pattern, "*"))
+	}
+	return number == pattern
+}

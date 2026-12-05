@@ -52,6 +52,12 @@ type Options struct {
 	Journal engine.Journal
 	// Sink gets the engine's live events. Nil drops them.
 	Sink engine.Sink
+	// Directory is the engine's directory; nil uses the users and devices
+	// of the model, as they were at the last apply.
+	Directory engine.Directory
+	// Routing gives the engine its trunks, DIDs and rules; nil means
+	// internal calls only.
+	Routing engine.RoutingSource
 	// Bus, when set, makes a change of the saved settings
 	// (events.SettingsConfig) count as a change of the model.
 	Bus     *events.Bus
@@ -213,6 +219,9 @@ type Service struct {
 	firstDirty time.Time
 	lastDirty  time.Time
 
+	// regs holds the outbound registrations' states, by endpoint name.
+	regs atomic.Pointer[map[string]string]
+
 	// Counters for the tests.
 	applies  atomic.Int64
 	connects atomic.Int64
@@ -286,9 +295,15 @@ func New(o Options) (*Service, error) {
 	s.st.online = map[string]bool{}
 	s.st.pending = map[string]bool{}
 	s.tap = &tap{Link: o.Link, out: make(chan asterisk.Event, 1024), svc: s}
+	var dir engine.Directory = s.dir
+	if o.Directory != nil {
+		dir = o.Directory
+	}
 	eng, err := engine.New(engine.Config{
 		Asterisk:    s.tap,
-		Directory:   s.dir,
+		Routing:     o.Routing,
+		TrunkDown:   s.trunkDown,
+		Directory:   dir,
 		Journal:     o.Journal,
 		Sink:        o.Sink,
 		Clock:       o.Clock,
@@ -317,6 +332,7 @@ func (s *Service) Start(ctx context.Context) {
 	run(func() { s.loop(ctx) })
 	run(func() { _ = s.o.Link.Run(ctx) })
 	run(func() { s.tap.run(ctx) })
+	run(func() { s.watchRegistrations(ctx) })
 	run(func() {
 		if err := s.eng.Run(ctx); err != nil {
 			logging.Logf("pbx", "ERROR: the call engine stopped: %v", err)

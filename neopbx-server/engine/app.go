@@ -59,7 +59,7 @@ type Next func(c *Call, outcome Outcome) Application
 func DefaultRoute(ringTimeout time.Duration) Route {
 	return func(c *Call, dest Destination) Application {
 		switch dest.Kind {
-		case DestinationUser:
+		case DestinationExtension:
 			t := dest.User.RingTimeout
 			if t <= 0 {
 				t = ringTimeout

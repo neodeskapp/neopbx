@@ -1,0 +1,842 @@
+package calling
+
+import (
+	"net/http"
+	"strconv"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+)
+
+func (h *handlers) registerRules() {
+	d := h.d
+	d.Router.Get("/api/inbound-rules", h.listInbound, d.RequirePermission("route.view"))
+	d.Router.Post("/api/inbound-rules", h.createInbound, d.RequirePermission("route.edit"))
+	d.Router.Get("/api/inbound-rules/{id}", h.getInbound, d.RequirePermission("route.view"))
+	d.Router.Patch("/api/inbound-rules/{id}", h.updateInbound, d.RequirePermission("route.edit"))
+	d.Router.Delete("/api/inbound-rules/{id}", h.deleteInbound, d.RequirePermission("route.edit"))
+
+	d.Router.Get("/api/outbound-rules", h.listOutbound, d.RequirePermission("route.view"))
+	d.Router.Post("/api/outbound-rules", h.createOutbound, d.RequirePermission("route.edit"))
+	d.Router.Post("/api/outbound-rules/dry-run", h.dryRun, d.RequirePermission("route.view"))
+	d.Router.Get("/api/outbound-rules/{id}", h.getOutbound, d.RequirePermission("route.view"))
+	d.Router.Patch("/api/outbound-rules/{id}", h.updateOutbound, d.RequirePermission("route.edit"))
+	d.Router.Delete("/api/outbound-rules/{id}", h.deleteOutbound, d.RequirePermission("route.edit"))
+
+	d.Router.Get("/api/blocked-numbers", h.listBlocked, d.RequirePermission("route.view"))
+	d.Router.Post("/api/blocked-numbers", h.createBlocked, d.RequirePermission("route.edit"))
+	d.Router.Delete("/api/blocked-numbers/{id}", h.deleteBlocked, d.RequirePermission("route.edit"))
+
+	d.Router.Get("/api/refused-ranges", h.listRanges, d.RequirePermission("route.view"))
+	d.Router.Post("/api/refused-ranges", h.createRange, d.RequirePermission("route.edit"))
+	d.Router.Delete("/api/refused-ranges/{id}", h.deleteRange, d.RequirePermission("route.edit"))
+
+	d.Router.Get("/api/emergency", h.getEmergency, d.RequirePermission("route.view"))
+	d.Router.Put("/api/emergency", h.setEmergency, d.RequirePermission("trunk.edit"))
+	d.Router.Put("/api/emergency/departments/{id}", h.setDepartmentEmergency, d.RequirePermission("route.edit"))
+	d.Router.Post("/api/emergency/dry-run", h.emergencyDryRun, d.RequirePermission("route.view"))
+
+	d.Router.Get("/api/calling/settings", h.getSettings, d.RequirePermission("server.config"))
+	d.Router.Patch("/api/calling/settings", h.setSettings, d.RequirePermission("server.config"))
+}
+
+// Inbound rules.
+
+func (h *handlers) listInbound(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	var did int64
+	if v := r.URL.Query().Get("did_id"); v != "" {
+		if did, ok = routeutil.ParseID(v); !ok {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+			return
+		}
+	}
+	items, total, err := calling.ListInboundRules(r.Context(), h.d.Store, authn.Grants(r).Scope("route.view"), did, limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "list", err)
+		return
+	}
+	kit.OK(w, r, page(items, total, limit, offset))
+}
+
+type inboundFields struct {
+	DIDID         *string              `json:"did_id"`
+	Position      *int                 `json:"position"`
+	Name          *string              `json:"name"`
+	CallerPattern *string              `json:"caller_pattern"`
+	ScheduleID    *string              `json:"schedule_id"`
+	Destination   *calling.Destination `json:"destination"`
+}
+
+func (f inboundFields) apply(x *calling.InboundRule) error {
+	if f.DIDID != nil {
+		id, ok := routeutil.ParseID(*f.DIDID)
+		if !ok {
+			return calling.ErrDIDNotFound
+		}
+		x.DIDID = id
+	}
+	if f.Position != nil {
+		x.Position = *f.Position
+	}
+	if f.Name != nil {
+		x.Name = *f.Name
+	}
+	if f.CallerPattern != nil {
+		x.CallerPattern = *f.CallerPattern
+	}
+	if f.ScheduleID != nil {
+		x.ScheduleID = *f.ScheduleID
+	}
+	if f.Destination != nil {
+		x.Destination = *f.Destination
+	}
+	return nil
+}
+
+// didOf reads the DID a rule is for and checks route.edit in its
+// department.
+func (h *handlers) didOf(w http.ResponseWriter, r *http.Request, id int64) (calling.DID, bool) {
+	d, err := calling.GetDID(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read", err)
+		return d, false
+	}
+	return d, reach(w, r, "route.view", "route.edit", d.DepartmentID, calling.ErrDIDNotFound)
+}
+
+func (h *handlers) createInbound(w http.ResponseWriter, r *http.Request) {
+	var in inboundFields
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	var x calling.InboundRule
+	if err := in.apply(&x); err != nil {
+		problem(w, r, err)
+		return
+	}
+	did, ok := h.didOf(w, r, x.DIDID)
+	if !ok {
+		return
+	}
+	var id int64
+	if !h.write(w, r, "create", func(tx *store.Tx) error {
+		var err error
+		if id, err = h.s.CreateInboundRule(r.Context(), tx, x); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "inbound_rule.created", TargetType: "inbound_rule", TargetID: idText(id),
+			DepartmentID: did.DepartmentID, Details: map[string]any{"did": did.Number, "caller_pattern": x.CallerPattern}})
+	}) {
+		return
+	}
+	got, err := calling.GetInboundRule(r.Context(), h.d.Store, id)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	kit.Created(w, r, got)
+}
+
+func (h *handlers) inbound(w http.ResponseWriter, r *http.Request, need string) (calling.InboundRule, bool) {
+	id, ok := pathID(w, r, "id", calling.ErrRuleNotFound)
+	if !ok {
+		return calling.InboundRule{}, false
+	}
+	x, err := calling.GetInboundRule(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read", err)
+		return x, false
+	}
+	return x, reach(w, r, "route.view", need, x.DepartmentID, calling.ErrRuleNotFound)
+}
+
+func (h *handlers) getInbound(w http.ResponseWriter, r *http.Request) {
+	if x, ok := h.inbound(w, r, "route.view"); ok {
+		kit.OK(w, r, x)
+	}
+}
+
+func (h *handlers) updateInbound(w http.ResponseWriter, r *http.Request) {
+	x, ok := h.inbound(w, r, "route.edit")
+	if !ok {
+		return
+	}
+	var in inboundFields
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if err := in.apply(&x); err != nil {
+		problem(w, r, err)
+		return
+	}
+	if _, ok := h.didOf(w, r, x.DIDID); !ok {
+		return
+	}
+	if !h.write(w, r, "update", func(tx *store.Tx) error {
+		if err := h.s.UpdateInboundRule(r.Context(), tx, x); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "inbound_rule.updated", TargetType: "inbound_rule", TargetID: idText(x.ID),
+			DepartmentID: x.DepartmentID})
+	}) {
+		return
+	}
+	x, err := calling.GetInboundRule(r.Context(), h.d.Store, x.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	kit.OK(w, r, x)
+}
+
+func (h *handlers) deleteInbound(w http.ResponseWriter, r *http.Request) {
+	x, ok := h.inbound(w, r, "route.edit")
+	if !ok {
+		return
+	}
+	if !h.write(w, r, "delete", func(tx *store.Tx) error {
+		if err := h.s.DeleteInboundRule(r.Context(), tx, x.ID); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "inbound_rule.deleted", TargetType: "inbound_rule", TargetID: idText(x.ID),
+			DepartmentID: x.DepartmentID})
+	}) {
+		return
+	}
+	kit.OK(w, r, nil)
+}
+
+// Outbound rules.
+
+func (h *handlers) listOutbound(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	items, total, err := calling.ListOutboundRules(r.Context(), h.d.Store, authn.Grants(r).Scope("route.view"), limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "list", err)
+		return
+	}
+	kit.OK(w, r, page(items, total, limit, offset))
+}
+
+type outboundFields struct {
+	DepartmentID *string   `json:"department_id"`
+	Position     *int      `json:"position"`
+	Name         *string   `json:"name"`
+	Prefix       *string   `json:"prefix"`
+	MinLength    *int      `json:"min_length"`
+	MaxLength    *int      `json:"max_length"`
+	Extensions   *string   `json:"extensions"`
+	StripDigits  *int      `json:"strip_digits"`
+	Prepend      *string   `json:"prepend"`
+	TrunkIDs     *[]string `json:"trunk_ids"`
+}
+
+// apply puts the fields onto x; an empty department_id makes the rule the
+// server's.
+func (f outboundFields) apply(x *calling.OutboundRule) error {
+	if f.DepartmentID != nil {
+		if *f.DepartmentID == "" {
+			x.DepartmentID = nil
+		} else {
+			id, ok := routeutil.ParseID(*f.DepartmentID)
+			if !ok {
+				return calling.ErrDepartmentInvalid
+			}
+			x.DepartmentID = &id
+		}
+	}
+	if f.Position != nil {
+		x.Position = *f.Position
+	}
+	if f.Name != nil {
+		x.Name = *f.Name
+	}
+	if f.Prefix != nil {
+		x.Prefix = *f.Prefix
+	}
+	if f.MinLength != nil {
+		x.MinLength = *f.MinLength
+	}
+	if f.MaxLength != nil {
+		x.MaxLength = *f.MaxLength
+	}
+	if f.Extensions != nil {
+		x.Extensions = *f.Extensions
+	}
+	if f.StripDigits != nil {
+		x.StripDigits = *f.StripDigits
+	}
+	if f.Prepend != nil {
+		x.Prepend = *f.Prepend
+	}
+	if f.TrunkIDs != nil {
+		x.TrunkIDs = *f.TrunkIDs
+	}
+	return nil
+}
+
+func deptOf(id *int64) int64 {
+	if id == nil {
+		return 0
+	}
+	return *id
+}
+
+func (h *handlers) createOutbound(w http.ResponseWriter, r *http.Request) {
+	var in outboundFields
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	x := calling.OutboundRule{TrunkIDs: []string{}}
+	if err := in.apply(&x); err != nil {
+		problem(w, r, err)
+		return
+	}
+	if !reachServer(w, r, "route.edit", "route.edit", x.DepartmentID, calling.ErrDepartmentInvalid) {
+		return
+	}
+	var id int64
+	if !h.write(w, r, "create", func(tx *store.Tx) error {
+		var err error
+		if id, err = h.s.CreateOutboundRule(r.Context(), tx, x); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "outbound_rule.created", TargetType: "outbound_rule", TargetID: idText(id),
+			DepartmentID: deptOf(x.DepartmentID), Details: map[string]any{"name": x.Name}})
+	}) {
+		return
+	}
+	got, err := calling.GetOutboundRule(r.Context(), h.d.Store, id)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	kit.Created(w, r, got)
+}
+
+func (h *handlers) outbound(w http.ResponseWriter, r *http.Request, need string) (calling.OutboundRule, bool) {
+	id, ok := pathID(w, r, "id", calling.ErrRuleNotFound)
+	if !ok {
+		return calling.OutboundRule{}, false
+	}
+	x, err := calling.GetOutboundRule(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read", err)
+		return x, false
+	}
+	return x, reachServer(w, r, "route.view", need, x.DepartmentID, calling.ErrRuleNotFound)
+}
+
+func (h *handlers) getOutbound(w http.ResponseWriter, r *http.Request) {
+	if x, ok := h.outbound(w, r, "route.view"); ok {
+		kit.OK(w, r, x)
+	}
+}
+
+func (h *handlers) updateOutbound(w http.ResponseWriter, r *http.Request) {
+	x, ok := h.outbound(w, r, "route.edit")
+	if !ok {
+		return
+	}
+	var in outboundFields
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if err := in.apply(&x); err != nil {
+		problem(w, r, err)
+		return
+	}
+	if !reachServer(w, r, "route.edit", "route.edit", x.DepartmentID, calling.ErrDepartmentInvalid) {
+		return
+	}
+	if !h.write(w, r, "update", func(tx *store.Tx) error {
+		if err := h.s.UpdateOutboundRule(r.Context(), tx, x); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "outbound_rule.updated", TargetType: "outbound_rule", TargetID: idText(x.ID),
+			DepartmentID: deptOf(x.DepartmentID), Details: map[string]any{"name": x.Name}})
+	}) {
+		return
+	}
+	x, err := calling.GetOutboundRule(r.Context(), h.d.Store, x.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	kit.OK(w, r, x)
+}
+
+func (h *handlers) deleteOutbound(w http.ResponseWriter, r *http.Request) {
+	x, ok := h.outbound(w, r, "route.edit")
+	if !ok {
+		return
+	}
+	if !h.write(w, r, "delete", func(tx *store.Tx) error {
+		if err := h.s.DeleteOutboundRule(r.Context(), tx, x.ID); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "outbound_rule.deleted", TargetType: "outbound_rule", TargetID: idText(x.ID),
+			DepartmentID: deptOf(x.DepartmentID), Details: map[string]any{"name": x.Name}})
+	}) {
+		return
+	}
+	kit.OK(w, r, nil)
+}
+
+// The dry run.
+
+type dryRunIn struct {
+	ExtensionID string `json:"extension_id"`
+	DeviceID    string `json:"device_id"`
+	Number      string `json:"number"`
+	Anonymous   bool   `json:"anonymous"`
+}
+
+type dryRunTrunk struct {
+	TrunkID      string `json:"trunk_id"`
+	TrunkName    string `json:"trunk_name"`
+	Number       string `json:"number"`
+	CallerID     string `json:"caller_id"`
+	CallerIDE164 string `json:"caller_id_e164"`
+	Skipped      string `json:"skipped"`
+}
+
+type dryRunDestination struct {
+	Kind   string `json:"kind"`
+	ID     string `json:"id"`
+	Number string `json:"number"`
+	Name   string `json:"name"`
+}
+
+type dryRunAnswer struct {
+	Kind        string             `json:"kind"`
+	Dialled     string             `json:"dialled"`
+	Number      string             `json:"number"`
+	Emergency   bool               `json:"emergency"`
+	Anonymous   bool               `json:"anonymous"`
+	RuleID      string             `json:"rule_id"`
+	Destination *dryRunDestination `json:"destination"`
+	Trunks      []dryRunTrunk      `json:"trunks"`
+}
+
+// decide answers what a number dialled by an extension would do, with
+// the same code the engine routes calls with.
+func (h *handlers) decide(w http.ResponseWriter, r *http.Request, emergencyOnly bool) {
+	var in dryRunIn
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	extID, ok := routeutil.ParseID(in.ExtensionID)
+	if !ok {
+		problem(w, r, calling.ErrExtensionNotFound)
+		return
+	}
+	x, err := calling.GetExtension(r.Context(), h.d.Store, extID)
+	if err != nil {
+		fail(w, r, "read", err)
+		return
+	}
+	if !authn.Grants(r).HasIn("route.view", x.DepartmentID) {
+		problem(w, r, calling.ErrExtensionNotFound)
+		return
+	}
+	dir := h.s.Directory()
+	ctx := r.Context()
+	u, err := dir.User(ctx, idText(x.ID))
+	if err != nil {
+		// A disabled extension calls nobody; the dry run shows what its
+		// settings would do.
+		u = engine.User{ID: idText(x.ID), Extension: x.Number, Name: x.Name, DepartmentID: idText(x.DepartmentID),
+			OutboundCallerID: x.OutboundCallerID, EmergencyCallerID: x.EmergencyCallerID, OutboundCalls: x.OutboundCalls}
+	}
+	var dev engine.Device
+	if in.DeviceID != "" {
+		if dev, err = dir.DeviceByResource(ctx, engine.EndpointPrefix+in.DeviceID); err != nil || dev.UserID != u.ID {
+			problem(w, r, calling.ErrDeviceNotFound)
+			return
+		}
+	}
+	routing, err := dir.Routing(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "routing", err)
+		return
+	}
+	d, err := engine.Decide(ctx, dir, routing, u, dev, in.Number, in.Anonymous)
+	if err != nil {
+		routeutil.Internal(w, r, "decide", err)
+		return
+	}
+	if emergencyOnly && d.Kind != engine.DecideEmergency {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.not_emergency_number", "not_emergency_number")
+		return
+	}
+	out := dryRunAnswer{Kind: string(d.Kind), Dialled: d.Dialled, Number: d.Number, Emergency: d.Kind == engine.DecideEmergency,
+		Anonymous: d.Anonymous, RuleID: d.RuleID, Trunks: []dryRunTrunk{}}
+	if d.Kind == engine.DecideInternal {
+		out.Destination = &dryRunDestination{Kind: string(d.Destination.Kind), ID: d.Destination.ID,
+			Number: d.Destination.Number, Name: d.Destination.User.Name}
+	}
+	for _, c := range d.Trunks {
+		out.Trunks = append(out.Trunks, dryRunTrunk{TrunkID: c.TrunkID, TrunkName: routing.Trunks[c.TrunkID].Name, Number: c.Number,
+			CallerID: c.CallerID, CallerIDE164: c.CallerIDE164, Skipped: c.Skipped})
+	}
+	kit.OK(w, r, out)
+}
+
+func (h *handlers) dryRun(w http.ResponseWriter, r *http.Request)          { h.decide(w, r, false) }
+func (h *handlers) emergencyDryRun(w http.ResponseWriter, r *http.Request) { h.decide(w, r, true) }
+
+// Blocked numbers.
+
+func (h *handlers) listBlocked(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	items, total, err := calling.ListBlockedNumbers(r.Context(), h.d.Store, authn.Grants(r).Scope("route.view"), limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "list", err)
+		return
+	}
+	kit.OK(w, r, page(items, total, limit, offset))
+}
+
+func (h *handlers) createBlocked(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		DepartmentID string `json:"department_id"`
+		Pattern      string `json:"pattern"`
+		Direction    string `json:"direction"`
+		Note         string `json:"note"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	b := calling.BlockedNumber{Pattern: in.Pattern, Direction: in.Direction, Note: in.Note}
+	if b.Direction == "" {
+		b.Direction = calling.BlockBoth
+	}
+	if in.DepartmentID != "" {
+		id, ok := routeutil.ParseID(in.DepartmentID)
+		if !ok {
+			problem(w, r, calling.ErrDepartmentInvalid)
+			return
+		}
+		b.DepartmentID = &id
+	}
+	if !reachServer(w, r, "route.edit", "route.edit", b.DepartmentID, calling.ErrDepartmentInvalid) {
+		return
+	}
+	var id int64
+	if !h.write(w, r, "create", func(tx *store.Tx) error {
+		var err error
+		if id, err = h.s.CreateBlockedNumber(r.Context(), tx, b); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "blocked_number.created", TargetType: "blocked_number", TargetID: idText(id),
+			DepartmentID: deptOf(b.DepartmentID), Details: map[string]any{"pattern": b.Pattern, "direction": b.Direction}})
+	}) {
+		return
+	}
+	got, err := calling.GetBlockedNumber(r.Context(), h.d.Store, id)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	kit.Created(w, r, got)
+}
+
+func (h *handlers) deleteBlocked(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id", calling.ErrBlockNotFound)
+	if !ok {
+		return
+	}
+	b, err := calling.GetBlockedNumber(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read", err)
+		return
+	}
+	if !reachServer(w, r, "route.view", "route.edit", b.DepartmentID, calling.ErrBlockNotFound) {
+		return
+	}
+	if !h.write(w, r, "delete", func(tx *store.Tx) error {
+		if err := h.s.DeleteBlockedNumber(r.Context(), tx, id); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "blocked_number.deleted", TargetType: "blocked_number", TargetID: idText(id),
+			DepartmentID: deptOf(b.DepartmentID), Details: map[string]any{"pattern": b.Pattern}})
+	}) {
+		return
+	}
+	kit.OK(w, r, nil)
+}
+
+// Refused ranges belong to the server: every route.view sees them,
+// changing them needs route.edit from a system role.
+
+func (h *handlers) listRanges(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 100, 500)
+	if !ok {
+		return
+	}
+	items, total, err := calling.ListRefusedRanges(r.Context(), h.d.Store, limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "list", err)
+		return
+	}
+	kit.OK(w, r, page(items, total, limit, offset))
+}
+
+func (h *handlers) createRange(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Prefix string `json:"prefix"`
+		Note   string `json:"note"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if !authn.Grants(r).Scope("route.edit").All {
+		routeutil.Forbidden(w, r)
+		return
+	}
+	var id int64
+	if !h.write(w, r, "create", func(tx *store.Tx) error {
+		var err error
+		if id, err = h.s.CreateRefusedRange(r.Context(), tx, calling.RefusedRange{Prefix: in.Prefix, Note: in.Note}); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "refused_range.created", TargetType: "refused_range", TargetID: idText(id),
+			Details: map[string]any{"prefix": in.Prefix}})
+	}) {
+		return
+	}
+	list, _, err := calling.ListRefusedRanges(r.Context(), h.d.Store, 100000, 0)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	for _, rr := range list {
+		if rr.ID == id {
+			kit.Created(w, r, rr)
+			return
+		}
+	}
+	problem(w, r, calling.ErrRangeNotFound)
+}
+
+func (h *handlers) deleteRange(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id", calling.ErrRangeNotFound)
+	if !ok {
+		return
+	}
+	if !authn.Grants(r).Scope("route.edit").All {
+		routeutil.Forbidden(w, r)
+		return
+	}
+	if !h.write(w, r, "delete", func(tx *store.Tx) error {
+		if err := h.s.DeleteRefusedRange(r.Context(), tx, id); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "refused_range.deleted", TargetType: "refused_range", TargetID: idText(id)})
+	}) {
+		return
+	}
+	kit.OK(w, r, nil)
+}
+
+// The emergency route.
+
+func (h *handlers) getEmergency(w http.ResponseWriter, r *http.Request) {
+	e, err := calling.GetEmergency(r.Context(), h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	// A department role sees its own departments' settings only.
+	scope := authn.Grants(r).Scope("route.view")
+	kept := []calling.DepartmentEmergency{}
+	for _, d := range e.Departments {
+		if scope.Contains(d.DepartmentID) {
+			kept = append(kept, d)
+		}
+	}
+	e.Departments = kept
+	kit.OK(w, r, e)
+}
+
+func (h *handlers) setEmergency(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		TrunkID  *string `json:"trunk_id"`
+		CallerID *string `json:"caller_id"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if !authn.Grants(r).Scope("trunk.edit").All {
+		routeutil.Forbidden(w, r)
+		return
+	}
+	e, err := calling.GetEmergency(r.Context(), h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	if in.TrunkID != nil {
+		e.TrunkID = *in.TrunkID
+	}
+	if in.CallerID != nil {
+		e.CallerID = *in.CallerID
+	}
+	if !h.write(w, r, "emergency", func(tx *store.Tx) error {
+		if err := h.s.SetServerEmergency(r.Context(), tx, e.Country, e.AreaCode, e.TrunkID, e.CallerID); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "emergency.updated", TargetType: "emergency",
+			Details: map[string]any{"trunk_id": e.TrunkID, "caller_id": e.CallerID}})
+	}) {
+		return
+	}
+	h.getEmergency(w, r)
+}
+
+func (h *handlers) setDepartmentEmergency(w http.ResponseWriter, r *http.Request) {
+	dept, ok := pathID(w, r, "id", calling.ErrDepartmentNotFound)
+	if !ok {
+		return
+	}
+	if !reach(w, r, "route.view", "route.edit", dept, calling.ErrDepartmentNotFound) {
+		return
+	}
+	if _, found, err := access.GetDepartment(r.Context(), h.d.Store, dept); err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	} else if !found {
+		problem(w, r, calling.ErrDepartmentNotFound)
+		return
+	}
+	var in struct {
+		TrunkID  string `json:"trunk_id"`
+		CallerID string `json:"caller_id"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if !h.write(w, r, "emergency", func(tx *store.Tx) error {
+		if err := h.s.SetDepartmentEmergency(r.Context(), tx, calling.DepartmentEmergency{DepartmentID: dept, TrunkID: in.TrunkID, CallerID: in.CallerID}); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "emergency.department_updated", TargetType: "department", TargetID: idText(dept),
+			DepartmentID: dept, Details: map[string]any{"trunk_id": in.TrunkID, "caller_id": in.CallerID}})
+	}) {
+		return
+	}
+	h.getEmergency(w, r)
+}
+
+// Calling settings.
+
+type settingsAnswer struct {
+	Country                    string `json:"country"`
+	AreaCode                   string `json:"area_code"`
+	JournalRetentionDays       int    `json:"journal_retention_days"`
+	InboundFallbackExtensionID string `json:"inbound_fallback_extension_id"`
+}
+
+func (h *handlers) readSettings(r *http.Request) (settingsAnswer, error) {
+	e, err := calling.GetEmergency(r.Context(), h.d.Store)
+	if err != nil {
+		return settingsAnswer{}, err
+	}
+	fb, _, err := h.d.Store.GetConfig(r.Context(), calling.KeyFallbackExtension)
+	if err != nil {
+		return settingsAnswer{}, err
+	}
+	return settingsAnswer{Country: e.Country, AreaCode: e.AreaCode, JournalRetentionDays: calling.RetentionDays(r.Context(), h.d.Store),
+		InboundFallbackExtensionID: fb}, nil
+}
+
+func (h *handlers) getSettings(w http.ResponseWriter, r *http.Request) {
+	s, err := h.readSettings(r)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	kit.OK(w, r, s)
+}
+
+func (h *handlers) setSettings(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Country                    *string `json:"country"`
+		AreaCode                   *string `json:"area_code"`
+		JournalRetentionDays       *int    `json:"journal_retention_days"`
+		InboundFallbackExtensionID *string `json:"inbound_fallback_extension_id"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	cur, err := h.readSettings(r)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	e, err := calling.GetEmergency(r.Context(), h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	if in.Country != nil {
+		cur.Country = *in.Country
+	}
+	if in.AreaCode != nil {
+		cur.AreaCode = *in.AreaCode
+	}
+	if in.JournalRetentionDays != nil {
+		if *in.JournalRetentionDays < 0 || *in.JournalRetentionDays > 3650 {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.setting_out_of_range", "setting_out_of_range")
+			return
+		}
+		cur.JournalRetentionDays = *in.JournalRetentionDays
+	}
+	if in.InboundFallbackExtensionID != nil {
+		cur.InboundFallbackExtensionID = *in.InboundFallbackExtensionID
+		if v := cur.InboundFallbackExtensionID; v != "" {
+			id, ok := routeutil.ParseID(v)
+			if !ok {
+				problem(w, r, calling.ErrExtensionNotFound)
+				return
+			}
+			if _, err := calling.GetExtension(r.Context(), h.d.Store, id); err != nil {
+				fail(w, r, "read", err)
+				return
+			}
+		}
+	}
+	if !h.write(w, r, "settings", func(tx *store.Tx) error {
+		if err := h.s.SetServerEmergency(r.Context(), tx, cur.Country, cur.AreaCode, e.TrunkID, e.CallerID); err != nil {
+			return err
+		}
+		if err := h.s.SetConfig(r.Context(), tx, calling.KeyRetentionDays, strconv.Itoa(cur.JournalRetentionDays)); err != nil {
+			return err
+		}
+		if err := h.s.SetConfig(r.Context(), tx, calling.KeyFallbackExtension, cur.InboundFallbackExtensionID); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "calling.settings_updated", TargetType: "settings", TargetID: "calling",
+			Details: map[string]any{"country": cur.Country, "area_code": cur.AreaCode, "journal_retention_days": cur.JournalRetentionDays}})
+	}) {
+		return
+	}
+	h.getSettings(w, r)
+}
