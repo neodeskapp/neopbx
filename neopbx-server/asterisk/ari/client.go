@@ -47,6 +47,7 @@ package ari
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -423,6 +424,10 @@ func (c *Client) read(ctx context.Context, conn *websocket.Conn, subscribed bool
 	}
 }
 
+// dedupWindow is how many messages of a connection recentMessages
+// remembers.
+const dedupWindow = 4096
+
 // recentMessages remembers the last messages of a connection, so the
 // second copy of an event is dropped. Asterisk 24 sends every event of a
 // channel in the application twice: once for the channel and once for its
@@ -430,21 +435,35 @@ func (c *Client) read(ctx context.Context, conn *websocket.Conn, subscribed bool
 // for registration events. Both copies are the same message, byte for
 // byte; two different events always differ at least in their contents or
 // their timestamps' milliseconds.
+//
+// The two copies come through two different forwards in Asterisk, and
+// nothing keeps them next to each other: with many calls at once, other
+// messages come between them (#139). So the window is large, and keeps a
+// SHA-256 of each message instead of the message.
 type recentMessages struct {
-	msgs [16][]byte
-	next int
+	sums  map[[sha256.Size]byte]struct{}
+	order [][sha256.Size]byte
+	next  int
 }
 
-// seen reports whether msg is one of the last messages, and remembers it
-// when it is not.
+// seen reports whether msg is one of the last dedupWindow messages, and
+// remembers it when it is not.
 func (r *recentMessages) seen(msg []byte) bool {
-	for _, m := range r.msgs {
-		if m != nil && bytes.Equal(m, msg) {
-			return true
-		}
+	sum := sha256.Sum256(msg)
+	if _, ok := r.sums[sum]; ok {
+		return true
 	}
-	r.msgs[r.next] = msg
-	r.next = (r.next + 1) % len(r.msgs)
+	if r.sums == nil {
+		r.sums = make(map[[sha256.Size]byte]struct{}, dedupWindow)
+	}
+	if len(r.order) < dedupWindow {
+		r.order = append(r.order, sum)
+	} else {
+		delete(r.sums, r.order[r.next])
+		r.order[r.next] = sum
+		r.next = (r.next + 1) % dedupWindow
+	}
+	r.sums[sum] = struct{}{}
 	return false
 }
 

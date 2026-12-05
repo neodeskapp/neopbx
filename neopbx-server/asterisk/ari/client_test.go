@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -324,6 +325,44 @@ func TestEventsThatArriveTwiceAreDeliveredOnce(t *testing.T) {
 	conn2.Write(t.Context(), websocket.MessageText, dial)
 	if ev := next(t, c); ev.Kind() != "Dial" {
 		t.Fatalf("got %s after the reconnect, want Dial", ev.Kind())
+	}
+}
+
+// Under load other messages come between the two copies of an event: the
+// second copy is still dropped when hundreds of messages lie between them
+// (#139).
+func TestCopiesFarApartAreDeliveredOnce(t *testing.T) {
+	s := newARIServer(t)
+	c := s.client(t)
+	run(t, c)
+	conn := accept(t, s)
+	next(t, c) // ConnectionRestored
+	dial := sample(t, "Dial")
+	state := string(sample(t, "ChannelStateChange"))
+	const between = 1000
+	msgs := [][]byte{dial}
+	for i := range between {
+		// Distinct events: each has its own timestamp.
+		msgs = append(msgs, []byte(strings.Replace(state, "2026-12-05T10:00:00.400+0000", fmt.Sprintf("2026-12-05T10:%02d:%02d.%03d+0000", i/60000, i/1000%60, i%1000), 1)))
+	}
+	msgs = append(msgs, dial, sample(t, "StasisEnd"))
+	go func() {
+		for _, m := range msgs {
+			if conn.Write(context.Background(), websocket.MessageText, m) != nil {
+				return
+			}
+		}
+	}()
+	if ev := next(t, c); ev.Kind() != "Dial" {
+		t.Fatalf("got %s, want Dial", ev.Kind())
+	}
+	for i := range between {
+		if ev := next(t, c); ev.Kind() != "ChannelStateChange" {
+			t.Fatalf("event %d is %s, want ChannelStateChange", i, ev.Kind())
+		}
+	}
+	if ev := next(t, c); ev.Kind() != "StasisEnd" {
+		t.Fatalf("got %s after the distinct events, want StasisEnd: the second Dial came through", ev.Kind())
 	}
 }
 

@@ -110,8 +110,9 @@ What Asterisk 24.0.0 does, checked with the integration tests and the samples in
   reconnect.
 - Every event about a channel in the application comes twice, once for the channel and once for
   its PJSIP endpoint, because the application also subscribes to `endpoint:PJSIP`. The two copies
-  are the same message byte for byte. The client drops a message that equals one of the last 16 it
-  read on the connection, so the engine gets each event once.
+  are the same message byte for byte, but other messages can come between them under load. The
+  client keeps a SHA-256 of the last 4096 messages it read on the connection and drops a message
+  it has seen, so the engine gets each event once.
 - A phone that puts the call on hold sends `ChannelHold` and stops its audio. The mixing bridge
   passes the hold on: Asterisk plays music on hold (the holding endpoint's `moh_suggest` class) to
   the other channel, without a re-INVITE to its phone, until `ChannelUnhold`. The fake's `Hold` and
