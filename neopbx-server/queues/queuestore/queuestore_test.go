@@ -76,6 +76,18 @@ func TestSnapshotGivesTheEngineEverySetting(t *testing.T) {
 			_, err = f.s.Store.SetBreak(f.ctx, tx, a, true)
 			return err
 		})
+		// The number space names the queue's number by the queue.
+		numbers, _, err := calling.ListNumbers(f.ctx, db, access.Scope{All: true}, 100, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		named := false
+		for _, n := range numbers {
+			named = named || n.Number == "801" && n.Name == "Support"
+		}
+		if !named {
+			t.Errorf("the number space does not name the queue's number: %+v", numbers)
+		}
 		snap, err := f.s.Store.Snapshot(f.ctx)
 		if err != nil {
 			t.Fatal(err)

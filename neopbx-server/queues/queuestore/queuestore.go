@@ -42,6 +42,8 @@ func init() {
 		calling.RegisterDestinationColumns(calling.DestinationColumns{Table: "queues", KindColumn: c + "_kind", IDColumn: c + "_id",
 			OnRelease: calling.ReleaseClear})
 	}
+	// The number space names a queue's number by the queue.
+	calling.RegisterNumberNames(queues.Kind, "queues")
 }
 
 // checkDestination checks that a destination exists and, in multi-company
