@@ -35,8 +35,11 @@ The sandbox makes the first rule structural instead of a matter of care:
 - The test binary itself runs in a container on that network, so the phones and the engine have no
   route out either.
 - `sandbox.Main` refuses to run when Docker made the network without the internal flag, and every
-  Asterisk container is checked after its start: one with a default route in `/proc/net/route`
-  fails the test.
+  Asterisk container is checked after its start: one with a default route in `/proc/net/route`, or
+  an IPv6 default route in `/proc/net/ipv6_route` other than the kernel's unreachable one, fails
+  the test. The test process checks its own routes the same way.
+- The Docker client the tests get (`Sandbox.Docker`) makes containers only on the run's own network
+  and refuses any other network, or none, before it asks Docker.
 - The harness refuses a trunk that points anywhere but the carrier simulator's address
   (`calls.CheckTrunkHosts`), before Asterisk sees the configuration.
 
