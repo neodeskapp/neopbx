@@ -115,6 +115,11 @@ func (c *testControl) Command(ctx context.Context, command string) (string, erro
 	return "", nil
 }
 
+func (c *testControl) Send(ctx context.Context, command string) error {
+	_, err := c.Command(ctx, command)
+	return err
+}
+
 func (c *testControl) got() []string {
 	c.mu.Lock()
 	defer c.mu.Unlock()

@@ -60,6 +60,11 @@ func (c *pbxControl) Command(_ context.Context, cmd string) (string, error) {
 	return "", nil
 }
 
+func (c *pbxControl) Send(ctx context.Context, command string) error {
+	_, err := c.Command(ctx, command)
+	return err
+}
+
 // pbxSource gives the server's default model, with an external address
 // the test can set.
 type pbxSource struct {

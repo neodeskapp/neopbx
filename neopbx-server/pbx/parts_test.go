@@ -232,3 +232,42 @@ func TestRevisionFollowsTheFiles(t *testing.T) {
 		t.Error("other files give the same revision")
 	}
 }
+
+// Send returns once the command is handed over, also when Asterisk keeps
+// the connection open, as "core restart when convenient" does while calls
+// are up.
+func TestControlSendDoesNotWaitForTheCommand(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "asterisk.ctl")
+	ln, err := net.Listen("unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	got := make(chan string, 1)
+	release := make(chan struct{})
+	go func() {
+		conn, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		_, _ = conn.Write([]byte("pbx-host/1/24.0.0\n"))
+		cmd, _ := bufio.NewReader(conn).ReadString(0)
+		got <- cmd
+		<-release
+	}()
+	defer close(release)
+	start := time.Now()
+	if err := (Control{Path: path}).Send(context.Background(), "core restart when convenient"); err != nil {
+		t.Fatal(err)
+	}
+	if d := time.Since(start); d > sendWait+time.Second {
+		t.Errorf("Send waited %v", d)
+	}
+	if cmd := <-got; cmd != "cli quit after core restart when convenient\x00" {
+		t.Errorf("sent %q", cmd)
+	}
+	if err := (Control{Path: filepath.Join(t.TempDir(), "none.ctl")}).Send(context.Background(), "core restart now"); !errors.Is(err, ErrNotRunning) {
+		t.Errorf("without Asterisk: %v", err)
+	}
+}

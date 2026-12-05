@@ -435,7 +435,7 @@ func (s *Service) Restart(ctx context.Context, when RestartWhen) error {
 	}
 	// Compared with Asterisk's start time, so the wall clock.
 	at := time.Now()
-	if _, err := s.o.Control.Command(ctx, command); err != nil {
+	if err := s.o.Control.Send(ctx, command); err != nil {
 		return err
 	}
 	s.o.Metrics.Restarted()

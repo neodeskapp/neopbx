@@ -8,15 +8,20 @@ import (
 	"io"
 	"io/fs"
 	"net"
+	"os"
 	"strings"
 	"syscall"
 	"time"
 )
 
-// Controller runs one command on Asterisk's remote console and returns
-// what it printed.
+// Controller runs commands on Asterisk's remote console.
 type Controller interface {
+	// Command runs one command and returns what it printed.
 	Command(ctx context.Context, command string) (string, error)
+	// Send hands Asterisk a command that may end its process, such as a
+	// restart, and returns once Asterisk took it, without waiting for
+	// the command to finish.
+	Send(ctx context.Context, command string) error
 }
 
 // ErrNotRunning is what Control returns when no Asterisk listens on the
@@ -43,44 +48,84 @@ type Control struct {
 
 // Command runs command and returns its output.
 func (c Control) Command(ctx context.Context, command string) (string, error) {
-	if command == "" || strings.ContainsAny(command, "\x00\r\n") {
-		return "", fmt.Errorf("pbx: %q is not one console command", command)
+	conn, rd, cancel, err := c.send(ctx, command)
+	if err != nil {
+		return "", err
 	}
-	timeout := c.Timeout
-	if timeout <= 0 {
-		timeout = 15 * time.Second
-	}
-	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	var d net.Dialer
-	conn, err := d.DialContext(ctx, "unix", c.Path)
-	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ECONNREFUSED) {
-			return "", fmt.Errorf("%w: control socket %s: %w", ErrNotRunning, c.Path, err)
-		}
-		return "", fmt.Errorf("control socket %s: %w", c.Path, err)
-	}
 	defer conn.Close()
-	if dl, ok := ctx.Deadline(); ok {
-		_ = conn.SetDeadline(dl)
-	}
-	stop := context.AfterFunc(ctx, func() { _ = conn.SetDeadline(time.Now()) })
-	defer stop()
-
-	rd := bufio.NewReader(conn)
-	banner, err := rd.ReadString('\n')
-	if err != nil {
-		return "", fmt.Errorf("control socket %s: no greeting: %w", c.Path, err)
-	}
-	if strings.Count(banner, "/") < 2 {
-		return "", fmt.Errorf("control socket %s: %q is not Asterisk's greeting", c.Path, strings.TrimSpace(banner))
-	}
-	if _, err := io.WriteString(conn, "cli quit after "+command+"\x00"); err != nil {
-		return "", fmt.Errorf("control socket %s: %w", c.Path, err)
-	}
 	out, err := io.ReadAll(io.LimitReader(rd, 1<<20))
 	if err != nil {
 		return string(out), fmt.Errorf("control socket %s: %w", c.Path, err)
 	}
 	return string(out), nil
+}
+
+// sendWait is how long Send waits for Asterisk's first answer.
+const sendWait = 2 * time.Second
+
+// Send sends command and returns once Asterisk answered or closed the
+// connection, or sendWait passed without either. "core restart when
+// convenient" keeps the connection open until the restart happens, which
+// can be long after the last call ends.
+func (c Control) Send(ctx context.Context, command string) error {
+	conn, rd, cancel, err := c.send(ctx, command)
+	if err != nil {
+		return err
+	}
+	defer cancel()
+	defer conn.Close()
+	_ = conn.SetReadDeadline(time.Now().Add(sendWait))
+	_, err = rd.ReadByte()
+	if err == nil || errors.Is(err, io.EOF) || errors.Is(err, os.ErrDeadlineExceeded) {
+		return nil
+	}
+	return fmt.Errorf("control socket %s: %w", c.Path, err)
+}
+
+// send connects, reads the greeting and sends command. The caller closes
+// the connection and calls cancel.
+func (c Control) send(ctx context.Context, command string) (net.Conn, *bufio.Reader, func(), error) {
+	if command == "" || strings.ContainsAny(command, "\x00\r\n") {
+		return nil, nil, nil, fmt.Errorf("pbx: %q is not one console command", command)
+	}
+	timeout := c.Timeout
+	if timeout <= 0 {
+		timeout = 15 * time.Second
+	}
+	ctx, cancelTimeout := context.WithTimeout(ctx, timeout)
+	var d net.Dialer
+	conn, err := d.DialContext(ctx, "unix", c.Path)
+	if err != nil {
+		cancelTimeout()
+		if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ECONNREFUSED) {
+			return nil, nil, nil, fmt.Errorf("%w: control socket %s: %w", ErrNotRunning, c.Path, err)
+		}
+		return nil, nil, nil, fmt.Errorf("control socket %s: %w", c.Path, err)
+	}
+	if dl, ok := ctx.Deadline(); ok {
+		_ = conn.SetDeadline(dl)
+	}
+	stop := context.AfterFunc(ctx, func() { _ = conn.SetDeadline(time.Now()) })
+	cancel := func() {
+		stop()
+		cancelTimeout()
+	}
+	fail := func(err error) (net.Conn, *bufio.Reader, func(), error) {
+		cancel()
+		conn.Close()
+		return nil, nil, nil, err
+	}
+	rd := bufio.NewReader(conn)
+	banner, err := rd.ReadString('\n')
+	if err != nil {
+		return fail(fmt.Errorf("control socket %s: no greeting: %w", c.Path, err))
+	}
+	if strings.Count(banner, "/") < 2 {
+		return fail(fmt.Errorf("control socket %s: %q is not Asterisk's greeting", c.Path, strings.TrimSpace(banner)))
+	}
+	if _, err := io.WriteString(conn, "cli quit after "+command+"\x00"); err != nil {
+		return fail(fmt.Errorf("control socket %s: %w", c.Path, err))
+	}
+	return conn, rd, cancel, nil
 }
