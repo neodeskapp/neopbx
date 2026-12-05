@@ -30,7 +30,7 @@
 		type ScheduleHoliday,
 		type ScheduleUse
 	} from '#lib/api/schedules.ts';
-	import { formatDate } from '#lib/i18n/format.ts';
+	import { formatDate, regionName } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import HoursStatus from '#lib/officehours/HoursStatus.svelte';
@@ -388,7 +388,7 @@
 				<p class="note">{t('officehours.sets_note')}</p>
 				{#each groupSets(sets) as group (group.country)}
 					<Disclosure
-						title={t('officehours.sets_of', { country: group.country })}
+						title={regionName(group.country, t('officehours.sets_of', { country: group.country }))}
 						open={group.country === 'DE'}
 					>
 						<div class="sets">
