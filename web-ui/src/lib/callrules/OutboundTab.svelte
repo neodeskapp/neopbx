@@ -4,8 +4,8 @@
   number and its trunks in order. With route.edit the order changes by
   dragging a row or with its move buttons, which keep the keyboard focus
   on the rule (PUT /api/outbound-rules/order; the server refuses an
-  order made from an old list). Try a number shows what a number dialled from an
-  extension would do.
+  order made from an old list). Try a number shows what a number dialled
+  from an extension would do.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';

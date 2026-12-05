@@ -3,8 +3,9 @@
   first to last as a provider hands them out (POST /api/dids/range, all
   or none, at most 1000). Or change one: its trunk, department, name and
   where its calls go. In multi-company mode the server refuses a
-  destination of another company (destination_invalid). A department role may only put numbers on trunks its
-  department may use; the server says so (trunk_not_assigned).
+  destination of another company (destination_invalid). A department
+  role may only put numbers on trunks its department may use; the server
+  says so (trunk_not_assigned).
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';

@@ -88,6 +88,12 @@ IT, Support and Accounting, and "Telekom sales line" for Sales, each with ten DI
 Support, Sales has an outbound rule and an emergency caller ID of its own, one range is blocked,
 the refused ranges of Germany are in, and the journal has four calls.
 
+Trunks and call rules pages (trunks-and-call-rules.md): the step `calling-pages` adds "Fernhill
+backup line", a generic trunk that is on, outbound only and reached by address in the
+documentation network 192.0.2.0/24; the server rule "Mobile numbers" (01, 11 to 12 digits) on the
+Plusnet line and the backup line, so the outbound rules have three places; and a block of hidden
+callers for Sales.
+
 The secrets folder holds:
 
 | File                           | What                                                                                       |

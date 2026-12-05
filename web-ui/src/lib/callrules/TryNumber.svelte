@@ -4,7 +4,8 @@
   /api/outbound-rules/dry-run, or /api/emergency/dry-run with emergency).
   It shows the decision, the rule that matched, and the trunks in the
   order they would be tried with the number and caller ID each would
-  send, or why one is left out. Nothing is dialled.
+  send, or why one is left out. The number goes without the spaces and
+  dashes people write, as a keypad sends it. Nothing is dialled.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';

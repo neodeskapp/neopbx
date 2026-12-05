@@ -239,13 +239,14 @@ the calls of the departments it reaches. `GET /api/calls/live` answers from the 
 | Devices | `/api/devices`, `/api/devices/{id}`, `/api/devices/{id}/password`, `/api/devices/{id}/password/reveal` | device.view, device.edit |
 | Number space | `/api/numbers`, `/api/numbers/free`, `/api/numbers/{number}` | extension.view |
 | Provider templates | `/api/providers`, `/api/providers/{id}` | trunk.view |
-| Trunks | `/api/trunks`, `/api/trunks/{id}`, `/api/trunks/{id}/status`, `/api/trunks/{id}/departments` | trunk.view, trunk.edit (system) |
-| DIDs | `/api/dids`, `/api/dids/{id}` | number.view, number.edit |
+| Trunks | `/api/trunks`, `/api/trunks/{id}`, `/api/trunks/{id}/status`, `/api/trunks/{id}/register`, `/api/trunks/{id}/departments` | trunk.view, trunk.edit (system) |
+| DIDs | `/api/dids`, `/api/dids/range`, `/api/dids/{id}` | number.view, number.edit |
 | Inbound rules | `/api/inbound-rules`, `/api/inbound-rules/{id}` | route.view, route.edit |
-| Outbound rules | `/api/outbound-rules`, `/api/outbound-rules/{id}`, `/api/outbound-rules/dry-run` | route.view, route.edit |
+| Outbound rules | `/api/outbound-rules`, `/api/outbound-rules/{id}`, `/api/outbound-rules/order`, `/api/outbound-rules/dry-run` | route.view, route.edit |
 | Blocked numbers, refused ranges | `/api/blocked-numbers`, `/api/refused-ranges` | route.view, route.edit |
 | Emergency | `/api/emergency`, `/api/emergency/departments/{id}`, `/api/emergency/dry-run` | route.view, route.edit, trunk.edit |
-| Settings | `/api/calling/settings` | server.config |
+| Settings | `/api/calling/settings`, `/api/calling/countries` | server.config |
+| Destinations | `/api/destinations` | any of number.view, route.view, trunk.view, extension.view |
 | Calls | `/api/calls`, `/api/calls/live`, `/api/calls/{id}`, `/api/calls/{id}/hangup` | own calls, call.view, call.control |
 
 Records of the whole server (trunks, the server's outbound rules and blocked numbers, the refused
@@ -282,7 +283,8 @@ a call. The full call control API is phase 9.
 
 ## Left for the parts after this one
 
-Console pages for all of the above; statuses and forwarding rules (they hook in as `engine.Next`
+Console pages for extensions, devices and calls (trunks, numbers, call rules and the calling
+settings have theirs: [trunks-and-call-rules.md](trunks-and-call-rules.md)); statuses and forwarding rules (they hook in as `engine.Next`
 and new applications); hold and transfer features; BLF and presence (the hints exist, the engine
 does not publish presence yet); music on hold management; codec and SRTP settings pages; bridges
 between servers; the Plusnet real-network test (the dry run is what it uses instead of dialling);
