@@ -34,6 +34,17 @@
     "retry": "다시 시도",
     "show_value": "표시"
   },
+  "api_errors": {
+    "pbx_asterisk_not_running": "Asterisk가 제어 소켓에서 응답하지 않습니다. 실행 중인지 확인하세요.",
+    "pbx_asterisk_off": "이 서버는 Asterisk 없이 실행 중입니다.",
+    "pbx_busy": "구성이 적용되기 전에 요청이 끝났습니다. 다시 시도하세요.",
+    "pbx_config_invalid": "설정으로 올바른 Asterisk 구성을 만들 수 없습니다. 아무것도 쓰지 않았습니다.",
+    "pbx_invalid_when": "다시 시작할 시점을 지정하세요: idle 또는 now.",
+    "pbx_reload_failed": "구성은 썼지만 Asterisk가 전부 다시 불러오지 않았습니다.",
+    "pbx_restart_failed": "Asterisk가 다시 시작 요청을 받아들이지 않았습니다.",
+    "pbx_source_failed": "서버 데이터를 읽을 수 없어 Asterisk 설정을 쓰지 않았습니다.",
+    "pbx_write_failed": "Asterisk 구성 파일을 쓸 수 없습니다. 이전 파일은 그대로 남아 있습니다."
+  },
   "auth": {
     "logout_confirm": "정말로 로그아웃하시겠습니까?",
     "session_end_warning_body": "세션이 {time}에 종료됩니다. 지금 작업을 저장한 다음 다시 로그인하세요.",
@@ -165,19 +176,6 @@
     "per_page": "페이지당",
     "previous": "이전 페이지",
     "showing": "{total}개 중 {start}–{end}"
-  },
-  "pbx": {
-    "errors": {
-      "asterisk_not_running": "Asterisk가 제어 소켓에서 응답하지 않습니다. 실행 중인지 확인하세요.",
-      "asterisk_off": "이 서버는 Asterisk 없이 실행 중입니다.",
-      "busy": "구성이 적용되기 전에 요청이 끝났습니다. 다시 시도하세요.",
-      "config_invalid": "설정으로 올바른 Asterisk 구성을 만들 수 없습니다. 아무것도 쓰지 않았습니다.",
-      "invalid_when": "다시 시작할 시점을 지정하세요: idle 또는 now.",
-      "reload_failed": "구성은 썼지만 Asterisk가 전부 다시 불러오지 않았습니다.",
-      "restart_failed": "Asterisk가 다시 시작 요청을 받아들이지 않았습니다.",
-      "source_failed": "서버 데이터를 읽을 수 없어 Asterisk 설정을 쓰지 않았습니다.",
-      "write_failed": "Asterisk 구성 파일을 쓸 수 없습니다. 이전 파일은 그대로 남아 있습니다."
-    }
   },
   "search": {
     "action_accessibility": "접근성 옵션",

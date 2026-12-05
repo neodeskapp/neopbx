@@ -34,6 +34,17 @@
     "retry": "Retry",
     "show_value": "Show"
   },
+  "api_errors": {
+    "pbx_asterisk_not_running": "Asterisk does not answer on its control socket. Check that it runs.",
+    "pbx_asterisk_off": "This server runs without Asterisk.",
+    "pbx_busy": "The request ended before the configuration was applied. Try again.",
+    "pbx_config_invalid": "The settings do not make a valid Asterisk configuration. Nothing was written.",
+    "pbx_invalid_when": "Say when to restart: idle or now.",
+    "pbx_reload_failed": "The configuration was written, but Asterisk did not reload all of it.",
+    "pbx_restart_failed": "Asterisk did not take the restart.",
+    "pbx_source_failed": "The server's data could not be read, so Asterisk's configuration was not written.",
+    "pbx_write_failed": "Asterisk's configuration files could not be written. The old files stay in place."
+  },
   "auth": {
     "logout_confirm": "Sign out now?",
     "session_end_warning_body": "Your session ends at {time}. Save your work now, then sign in again.",
@@ -165,19 +176,6 @@
     "per_page": "Per page",
     "previous": "Previous page",
     "showing": "Showing {start}–{end} of {total}"
-  },
-  "pbx": {
-    "errors": {
-      "asterisk_not_running": "Asterisk does not answer on its control socket. Check that it runs.",
-      "asterisk_off": "This server runs without Asterisk.",
-      "busy": "The request ended before the configuration was applied. Try again.",
-      "config_invalid": "The settings do not make a valid Asterisk configuration. Nothing was written.",
-      "invalid_when": "Say when to restart: idle or now.",
-      "reload_failed": "The configuration was written, but Asterisk did not reload all of it.",
-      "restart_failed": "Asterisk did not take the restart.",
-      "source_failed": "The server's data could not be read, so Asterisk's configuration was not written.",
-      "write_failed": "Asterisk's configuration files could not be written. The old files stay in place."
-    }
   },
   "search": {
     "action_accessibility": "Accessibility options",

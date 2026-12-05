@@ -34,6 +34,17 @@
     "retry": "Tentar novamente",
     "show_value": "Mostrar"
   },
+  "api_errors": {
+    "pbx_asterisk_not_running": "O Asterisk não responde no seu socket de controle. Verifique se ele está em execução.",
+    "pbx_asterisk_off": "Este servidor funciona sem o Asterisk.",
+    "pbx_busy": "A solicitação terminou antes de a configuração ser aplicada. Tente novamente.",
+    "pbx_config_invalid": "As definições não formam uma configuração válida do Asterisk. Nada foi gravado.",
+    "pbx_invalid_when": "Diga quando reiniciar: idle ou now.",
+    "pbx_reload_failed": "A configuração foi gravada, mas o Asterisk não a recarregou por completo.",
+    "pbx_restart_failed": "O Asterisk não aceitou o reinício.",
+    "pbx_source_failed": "Não foi possível ler os dados do servidor, por isso a configuração do Asterisk não foi gravada.",
+    "pbx_write_failed": "Não foi possível gravar os arquivos de configuração do Asterisk. Os arquivos antigos continuam no lugar."
+  },
   "auth": {
     "logout_confirm": "Tem a certeza que deseja sair?",
     "session_end_warning_body": "A sua sessão termina às {time}. Guarde o seu trabalho agora e depois inicie sessão novamente.",
@@ -165,19 +176,6 @@
     "per_page": "Por página",
     "previous": "Página anterior",
     "showing": "A mostrar {start}–{end} de {total}"
-  },
-  "pbx": {
-    "errors": {
-      "asterisk_not_running": "O Asterisk não responde no seu socket de controle. Verifique se ele está em execução.",
-      "asterisk_off": "Este servidor funciona sem o Asterisk.",
-      "busy": "A solicitação terminou antes de a configuração ser aplicada. Tente novamente.",
-      "config_invalid": "As definições não formam uma configuração válida do Asterisk. Nada foi gravado.",
-      "invalid_when": "Diga quando reiniciar: idle ou now.",
-      "reload_failed": "A configuração foi gravada, mas o Asterisk não a recarregou por completo.",
-      "restart_failed": "O Asterisk não aceitou o reinício.",
-      "source_failed": "Não foi possível ler os dados do servidor, por isso a configuração do Asterisk não foi gravada.",
-      "write_failed": "Não foi possível gravar os arquivos de configuração do Asterisk. Os arquivos antigos continuam no lugar."
-    }
   },
   "search": {
     "action_accessibility": "Opções de acessibilidade",

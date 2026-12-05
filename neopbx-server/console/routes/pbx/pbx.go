@@ -214,19 +214,19 @@ func (h *handlers) status(w http.ResponseWriter, r *http.Request) {
 func applyErrorText(r *http.Request, code string) string {
 	switch code {
 	case link.ErrCodeSource:
-		return kit.T(r, "pbx.errors.source_failed", nil)
+		return kit.T(r, "api_errors.pbx_source_failed", nil)
 	case link.ErrCodeInvalid:
-		return kit.T(r, "pbx.errors.config_invalid", nil)
+		return kit.T(r, "api_errors.pbx_config_invalid", nil)
 	case link.ErrCodeWrite:
-		return kit.T(r, "pbx.errors.write_failed", nil)
+		return kit.T(r, "api_errors.pbx_write_failed", nil)
 	default:
-		return kit.T(r, "pbx.errors.reload_failed", nil)
+		return kit.T(r, "api_errors.pbx_reload_failed", nil)
 	}
 }
 
 // off answers a write while the server runs without Asterisk.
 func off(w http.ResponseWriter, r *http.Request) {
-	kit.FailCode(w, r, http.StatusConflict, kit.T(r, "pbx.errors.asterisk_off", nil), "asterisk_off")
+	kit.FailCode(w, r, http.StatusConflict, kit.T(r, "api_errors.pbx_asterisk_off", nil), "asterisk_off")
 }
 
 type changeAnswer struct {
@@ -266,7 +266,7 @@ func (h *handlers) apply(w http.ResponseWriter, r *http.Request) {
 		kit.FailCode(w, r, status, applyErrorText(r, ae.Code), ae.Code)
 		return
 	case err != nil:
-		kit.FailCode(w, r, http.StatusServiceUnavailable, kit.T(r, "pbx.errors.busy", nil), "busy")
+		kit.FailCode(w, r, http.StatusServiceUnavailable, kit.T(r, "api_errors.pbx_busy", nil), "busy")
 		return
 	}
 	out := applyAnswer{
@@ -312,17 +312,17 @@ func (h *handlers) restart(w http.ResponseWriter, r *http.Request) {
 	}
 	when := link.RestartWhen(req.When)
 	if when != link.RestartWhenIdle && when != link.RestartNow {
-		kit.FailCode(w, r, http.StatusBadRequest, kit.T(r, "pbx.errors.invalid_when", nil), "invalid_when")
+		kit.FailCode(w, r, http.StatusBadRequest, kit.T(r, "api_errors.pbx_invalid_when", nil), "invalid_when")
 		return
 	}
 	at := time.Now()
 	err := h.d.PBX.Restart(r.Context(), when)
 	switch {
 	case errors.Is(err, link.ErrNotRunning):
-		kit.FailCode(w, r, http.StatusServiceUnavailable, kit.T(r, "pbx.errors.asterisk_not_running", nil), "asterisk_not_running")
+		kit.FailCode(w, r, http.StatusServiceUnavailable, kit.T(r, "api_errors.pbx_asterisk_not_running", nil), "asterisk_not_running")
 		return
 	case err != nil:
-		kit.FailCode(w, r, http.StatusBadGateway, kit.T(r, "pbx.errors.restart_failed", nil), "restart_failed")
+		kit.FailCode(w, r, http.StatusBadGateway, kit.T(r, "api_errors.pbx_restart_failed", nil), "restart_failed")
 		return
 	}
 	audit(r, "pbx.restart_requested", map[string]any{"when": string(when)})
