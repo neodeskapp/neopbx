@@ -305,3 +305,32 @@ func TestPasskeysNeedAHostNameAndHTTPS(t *testing.T) {
 		owner.do("POST", "/api/me/passkeys/options", map[string]any{}).want(t, 200, "options at the public address")
 	})
 }
+
+// A sign-in without a password takes only a passkey whose authenticator
+// verified the person, and only for an active account.
+func TestPasskeySignInNeedsAVerifiedPersonAndAnActiveAccount(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		id := s.addUser(owner, "ben", "", "user")
+		ben := secureClient(s, "192.0.2.90")
+		ben.do("POST", "/api/auth/login", map[string]any{"username": "ben", "password": "ben-password"}).want(t, 200, "login")
+		ben.stepUp("ben-password")
+		key := passkeytest.New(pbxOrigin)
+		addPasskey(t, ben, key, "Laptop").want(t, 201, "add")
+		// Touched, not verified: a security key without its PIN
+		key.UV = false
+		c := secureClient(s, "192.0.2.91")
+		if a := passkeySignIn(t, c, key, ""); a.code() != "passkey_not_accepted" {
+			t.Fatalf("a passkey without verification signs in alone: %d %s", a.status, a.raw)
+		}
+		c.do("GET", "/api/me", nil).want(t, 401, "no session after the refused passkey")
+		key.UV = true
+		owner.do("POST", "/api/users/"+id+"/disable", map[string]any{}).want(t, 200, "disable")
+		c = secureClient(s, "192.0.2.92")
+		if a := passkeySignIn(t, c, key, ""); a.status == 200 {
+			t.Fatalf("a disabled account signs in with a passkey: %s", a.raw)
+		}
+		c.do("GET", "/api/me", nil).want(t, 401, "no session for a disabled account")
+	})
+}
