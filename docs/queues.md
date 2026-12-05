@@ -1,0 +1,175 @@
+# Call queues
+
+A queue takes callers in turn: each caller waits in a holding bridge with music on hold while the
+queue offers them to its agents by a strategy, says their place and the expected wait, offers a
+callback, and sends them on when they wait too long or the queue is full. Agents log in and out per
+queue, take breaks and get a wrap-up time after each call. The engine counts everything it does, so
+the live numbers and the reports come from NeoPBX itself.
+
+| Package | What it is |
+|---|---|
+| `neopbx-server/queues` | The Manager: the state machine that runs every queue inside the call engine |
+| `neopbx-server/queues/queuestore` | The tables, the checks, the Snapshot the Manager runs on, and the Service that ties them together |
+| `neopbx-server/console/routes/queues` | The API |
+| `web-ui/src/routes/(console)/queues`, `my-queues` | The console pages |
+
+## The model
+
+- A queue has an internal number from the number space (`calling.Reserve`, kind `queue`), belongs
+  to one department and is a destination `{kind: "queue", id}`: a DID, an inbound rule, a trunk's
+  default destination and the destinations of other queues can point at it.
+- Its agents are extensions, in an order that the hunting strategies follow, each with a skill level
+  (1 is the best, 5 the worst) and a login state for this queue. One extension can be an agent of
+  many queues and is logged in or out of each one on its own.
+- A break (`queue_breaks`) holds an extension back from every queue until it ends.
+
+### The strategies
+
+Every strategy offers a caller only to agents who are logged in, not on a break, out of their
+wrap-up time and on no other call, and never offers one agent two calls at once. An agent whose
+devices cannot ring (none registered) is passed over and tried again after two seconds.
+
+| Strategy | Who rings |
+|---|---|
+| `ring_all` | every free agent at once; agents who become free join the ringing |
+| `hunt` | one agent at a time, in the order of the list |
+| `hunt_random_start` | one at a time in list order, from a random place for each caller |
+| `round_robin` | one at a time, starting after the agent the queue offered a call to last |
+| `longest_waiting` | the agent who has been free the longest |
+| `least_talk_time` | the agent with the least talk time in this queue since the counters' reset |
+| `fewest_answered` | the agent who answered the fewest calls of this queue since the reset |
+| `hunt_by_threes_random` | three agents at a time, picked at random |
+| `hunt_by_threes_prioritized` | three agents at a time, in list order |
+| `skills_ring_all`, `skills_hunt_random_start`, `skills_round_robin`, `skills_fewest_answered` | the agents of one skill level, with ring all, hunt from a random start, round robin or fewest answered within the level |
+
+An offer rings for `ring_seconds`. When nobody answers, the next agent or agents are tried; once
+every free agent was tried, the round starts again after two seconds. An agent who lets an offer
+ring out or declines it has missed it; `missed_calls_logout` logs them out of the queue after that
+many misses in a row (the engine writes the logout with the audit action `queue.agent_logged_out`
+and the reason `missed_calls`).
+
+The skills-based strategies move between levels by `escalation`:
+
+- `availability`: the best level that has a free agent;
+- `time`: level 1 first, then the next level of the logged-in agents every `escalation_seconds`;
+- `cumulative`: level 1 first, then the next level joins every `escalation_seconds`.
+
+### Order and fairness
+
+All callers of all queues wait in one order: queues with a higher `priority` first, then callers
+whose number matches one of the queue's `priority_callers` patterns (`+4930*`, `*1234`, a whole
+number, `*`), then by arrival. When an agent becomes free, the engine walks that order, so an
+agent who serves several queues takes the caller of the higher-priority queue first, and callers
+who arrived at the same moment are served in the order they arrived.
+
+### What callers hear
+
+- The caller is answered and waits in a holding bridge of their own with the queue's music on hold
+  class (`music_class`; empty is the default class).
+- `intro_prompt` plays when the caller enters; with `intro_full` no agent rings before it ends.
+- Every `position_interval_seconds` the caller hears their place, with `announce_wait` also the
+  expected wait: the queue's mean handling time (talk plus wrap-up) times the callers ahead per
+  logged-in agent, rounded up to ten seconds and at most 30 minutes; nothing while the queue has
+  answered no call to learn from.
+- Every `comfort_interval_seconds` the next of `comfort_prompts` plays, in order or at random
+  (`comfort_random`).
+- Prompts are played through `queues.Announcer`. Until the prompt part's resolver is wired in, the
+  server plays `queues.DefaultTones`: one tone per prompt, so the call tests can hear which one
+  played. `language` names the prompts' language for that resolver.
+
+### Callbacks
+
+With `callback: "offer"` the caller hears after `callback_after_seconds` that `callback_key` books a
+callback. The caller hangs up and keeps their place. When it is their turn and an agent is free,
+the engine rings the agent first (as `POST /api/calls` does) and, once the agent answers, dials the
+caller's number with every rule of a call the agent dialled; `callback_prefix` goes before a
+number that is not in E.164. With `callback_on_timeout` a caller who reaches `max_wait_seconds`
+books a callback instead of going to the timeout destination. A callback the agent does not take
+goes to the next agent; a callback the caller does not answer counts as failed. Callers without a
+number are not offered a callback.
+
+### Where callers go
+
+- `max_wait_seconds` (0 is no limit): the caller goes to `timeout_destination`.
+- `max_callers` (0 is no limit): a caller beyond it goes to `full_destination`.
+- `no_agents_destination`: when no agent is logged in, callers go there at once; without it they
+  wait.
+- A missing destination ends the call with no answer (`engine.Config.Next` may still send it on).
+- A queue's destinations may not lead back to it through other queues (`queue_loop`), and one call
+  passes through at most five queues.
+
+### Agents
+
+- Feature codes: `*62` logs the calling extension into every queue it is an agent of, `*63` out of
+  every one; `*62800` and `*63800` change queue 800 alone. The caller hears a confirmation tone (or
+  prompt) and the change is written with an audit entry.
+- In the console: My queues (`/my-queues`) for one's own queues, logins and break; the live view of
+  a queue for supervisors with `queue.agents`.
+- Agent states: `available`, `ringing`, `busy` (on any call), `wrap_up`, `on_break`, `logged_out`.
+- After a queue call ends, the agent stays in `wrap_up` for the queue's `wrap_up_seconds`.
+
+## The journal
+
+The engine writes the stretches of a queue call into `call_segments`, each with `target`
+`{kind: "queue", id}`:
+
+| Segment | When | Result |
+|---|---|---|
+| `queue` | the caller waits and no agent rings | why it ended: `abandoned`, `timeout`, `full`, `no_agents`, `callback`, `deleted` |
+| `queue_offer` | one or more agents ring; `extension_id` is set when one rings | `answered`, `no_answer`, `rejected`, `busy`, `abandoned`, ... |
+| `queue_callback` | on the callback call the queue placed, while it rings the agent | |
+
+The offers themselves are the call's legs (one per agent device, with ringing and answer times and
+their result). Reports read the queue's calls from these rows.
+
+## Live state and counters
+
+The Manager keeps per queue: calls, answered, answered within the SLA time, abandoned, timed out,
+full, no agents, missed offers, SLA breaches, callbacks booked, answered and failed, the summed
+wait of answered callers and the summed talk time. A caller waiting longer than `sla_seconds` is
+flagged. The counters start again at midnight in the server's time zone (`stats_reset`: daily,
+weekly on Monday, monthly on the first, or never) and on `POST /api/queues/{id}/counters/reset`.
+They live in memory and start at zero when the server starts.
+
+After every change the Manager publishes the queue's numbers on the event bus as `queue_changed`
+(`queue_id`, `waiting`, `longest_waiting_since`, `agents_<state>`).
+
+## The API
+
+| Route | Permission | What it does |
+|---|---|---|
+| `GET /api/queues` | queue.view | the queues with their agents and live numbers (`live` is null while the call engine does not run) |
+| `POST /api/queues`, `PATCH /api/queues/{id}`, `DELETE /api/queues/{id}` | queue.edit | make, change and delete a queue; `agents` replaces the list |
+| `GET /api/queues/{id}/live` | queue.view | the callers in order and every agent's state; 409 `asterisk_off` while the engine does not run |
+| `POST /api/queues/{id}/counters/reset` | queue.edit | start the counters again |
+| `PATCH /api/queues/{id}/agents/{extension_id}` | queue.agents | log an agent in or out on their behalf |
+| `GET /api/me/queues`, `PATCH /api/me/queues/{id}` | signed in, with an extension | one's own queues and login |
+| `GET /api/me/agent`, `PATCH /api/me/agent` | signed in, with an extension | one's break and the login to every queue |
+
+Every change writes an audit entry: `queue.created`, `queue.updated`, `queue.deleted`,
+`queue.counters_reset`, `queue.agent_logged_in`, `queue.agent_logged_out`, `queue.break_started`,
+`queue.break_ended`. The command line has the group `queues` (`neopbx queues list`, `live`,
+`agent`, `mine`, `login`, `set-agent-state`, ...).
+
+## Tests
+
+```sh
+cd neopbx-server
+go test ./queues/... ./console/ -run 'Queue|Agents'
+go test -tags calls -run TestQueue ./calls/
+```
+
+`queues/*_test.go` run the Manager inside the engine against the fake Asterisk on a manual clock:
+every strategy, skills and escalation, wrap-up, breaks, no agent rung twice, fairness, missed
+calls and the automatic logout, priority callers and queues, maximum wait and callers, overflow
+and its loop guard, SLA flags, counter resets, announcements, callbacks, feature codes, reloads,
+and a load of 200 callers and 50 agents with four strategies. `calls/queues_test.go` places queue
+calls through the real Asterisk with music on hold, a prompt, a callback and a feature code, and
+checks the audio by frequency. The console pages have unit tests in `web-ui/tests/unit/queues`
+and browser tests in `web-ui/e2e/queues`.
+
+## Not built here
+
+Supervisor listen, whisper and barge, the wallboard and switchboard pages, queue reports, chat in
+queues, mails to supervisors, the abandoned-calls follow-up list, logging agents in and out by
+status or office hours, and following an agent's forwarding: the issues of this part name them.
