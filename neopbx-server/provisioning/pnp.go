@@ -234,8 +234,10 @@ func withReceived(via string, from *net.UDPAddr) string {
 	return via + ";received=" + from.IP.String()
 }
 
-// pnpTarget is where the NOTIFY goes: the Contact's address, or the
-// sender's when the Contact has none that reads.
+// pnpTarget is where the NOTIFY goes: the Contact's port on the sender's
+// address. A Contact that names another host is not followed, so a forged
+// SUBSCRIBE cannot make the server send packets to a third party; a phone
+// on the local network names its own address.
 func pnpTarget(contact string, from *net.UDPAddr) *net.UDPAddr {
 	if i := strings.Index(contact, "sip:"); i >= 0 {
 		hostport := contact[i+4:]
@@ -249,8 +251,8 @@ func pnpTarget(contact string, from *net.UDPAddr) *net.UDPAddr {
 		if err != nil {
 			host, port = hostport, "5060"
 		}
-		if ip := net.ParseIP(host); ip != nil {
-			if n, err := strconv.Atoi(port); err == nil {
+		if ip := net.ParseIP(host); ip != nil && ip.Equal(from.IP) {
+			if n, err := strconv.Atoi(port); err == nil && n > 0 && n < 65536 {
 				return &net.UDPAddr{IP: ip, Port: n}
 			}
 		}

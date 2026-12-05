@@ -139,3 +139,16 @@ func TestPnPOverUDP(t *testing.T) {
 		t.Errorf("Serve: %v", err)
 	}
 }
+
+// TestPnPAnswersOnlyTheSender: a Contact that names another host does not
+// make the server send packets there.
+func TestPnPAnswersOnlyTheSender(t *testing.T) {
+	p := &PnP{URL: func(context.Context) string { return "https://pbx.example.com/provisioning/mac/" }}
+	from := &net.UDPAddr{IP: net.ParseIP("192.168.10.67"), Port: 5060}
+	pkt := strings.Replace(snomPnPSubscribe, "Contact: <sip:192.168.10.67:5060>", "Contact: <sip:203.0.113.9:5070>", 1)
+	var to []string
+	_ = p.Handle(context.Background(), []byte(pkt), from, from, func(_ []byte, a *net.UDPAddr) error { to = append(to, a.String()); return nil })
+	if len(to) != 2 || to[0] != "192.168.10.67:5060" || to[1] != "192.168.10.67:5060" {
+		t.Errorf("sent to %v, want only the sender", to)
+	}
+}
