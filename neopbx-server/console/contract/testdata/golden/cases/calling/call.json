@@ -124,6 +124,7 @@
         "kind": "ring",
         "result": "answered",
         "started_at": "<time>",
+        "target": null,
         "trunk_id": ""
        },
        {
@@ -134,6 +135,7 @@
         "kind": "talk",
         "result": "answered",
         "started_at": "<time>",
+        "target": null,
         "trunk_id": ""
        }
       ],
@@ -205,6 +207,7 @@
         "kind": "ring",
         "result": "answered",
         "started_at": "<time>",
+        "target": null,
         "trunk_id": ""
        },
        {
@@ -215,6 +218,7 @@
         "kind": "talk",
         "result": "answered",
         "started_at": "<time>",
+        "target": null,
         "trunk_id": ""
        }
       ],
@@ -286,6 +290,7 @@
         "kind": "ring",
         "result": "answered",
         "started_at": "<time>",
+        "target": null,
         "trunk_id": ""
        },
        {
@@ -296,6 +301,7 @@
         "kind": "talk",
         "result": "answered",
         "started_at": "<time>",
+        "target": null,
         "trunk_id": ""
        }
       ],

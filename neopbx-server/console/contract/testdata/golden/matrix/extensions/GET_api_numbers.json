@@ -99,11 +99,19 @@
         "name": "Tobias Lang",
         "number": "400",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "queue",
+        "name": "",
+        "number": "810",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 1
+      "total": 2
      },
      "success": true
     }
@@ -268,11 +276,35 @@
         "name": "Nora Wagner",
         "number": "500",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "queue",
+        "name": "",
+        "number": "800",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "queue",
+        "name": "",
+        "number": "810",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "queue",
+        "name": "",
+        "number": "820",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 9
+      "total": 12
      },
      "success": true
     }

@@ -337,7 +337,10 @@
        {
         "created_at": "<time>",
         "department_id": "<id>",
-        "destination": null,
+        "destination": {
+         "id": "<id>",
+         "kind": "queue"
+        },
         "id": "<id>",
         "name": "",
         "number": "+493023125005",
