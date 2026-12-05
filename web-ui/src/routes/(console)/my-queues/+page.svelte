@@ -28,7 +28,6 @@
 	import Time from '#lib/ui/Time.svelte';
 	import type { Column } from '#lib/ui/table.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
-	import { ICONS } from '#lib/util/display.ts';
 
 	let rows = $state.raw<MyQueue[]>([]);
 	let agent = $state.raw<MyAgent | null>(null);
@@ -85,7 +84,13 @@
 		{ id: 'queue', label: t('queues.queue'), cell: queueCell, primary: true },
 		{ id: 'state', label: t('queues.state'), cell: stateCell },
 		{ id: 'waiting', label: t('queues.waiting'), cell: waitingCell, class: 'col-nowrap' },
-		{ id: 'login', label: t('queues.logged_in'), cell: loginCell, align: 'actions' as const }
+		{
+			id: 'login',
+			label: t('queues.logged_in'),
+			labelHidden: true,
+			cell: loginCell,
+			align: 'actions' as const
+		}
 	]);
 </script>
 
@@ -101,7 +106,9 @@
 		/>{/if}{/snippet}
 {#snippet waitingCell(q: MyQueue)}{#if q.waiting !== null}{formatNumber(q.waiting)}{/if}{/snippet}
 {#snippet loginCell(q: MyQueue)}<Switch
-		label={t('queues.logged_in_to', { name: q.name })}
+		inline
+		label={t('queues.logged_in')}
+		aria-label={t('queues.logged_in_to', { name: q.name })}
 		checked={q.logged_in}
 		onchange={(e) => void toggle(q, e.currentTarget.checked)}
 	/>{/snippet}
@@ -115,7 +122,6 @@
 					<Button
 						class="end-break"
 						variant="primary"
-						icon={ICONS.start}
 						{busy}
 						onclick={() => void change({ on_break: false }, 'queues.break_ended')}
 						>{t('queues.end_break')}</Button
@@ -124,7 +130,6 @@
 					<Button
 						class="take-break"
 						variant="primary"
-						icon={ICONS.stop}
 						{busy}
 						onclick={() => void change({ on_break: true }, 'queues.break_started')}
 						>{t('queues.take_break')}</Button
