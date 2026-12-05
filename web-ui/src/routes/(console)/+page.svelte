@@ -83,7 +83,7 @@
 	});
 
 	const words = $derived(overview ? linkWords(overview) : null);
-	const devices = $derived(overview?.devices ? devicesInOrder(overview.devices.items) : []);
+	const devices = $derived(overview?.devices ? devicesInOrder(overview.devices) : []);
 	const trunks = $derived(overview?.trunks ?? []);
 	const up = $derived(trunksUp(trunks));
 	let sectionsBox = $state<HTMLElement | null>(null);
@@ -167,11 +167,11 @@
 			<section class="section" aria-labelledby="home-devices">
 				<h2 id="home-devices">{t('home.devices_title')}</h2>
 				<p>
-					{overview.devices.total === 0
+					{overview.devices_on === 0
 						? t('home.devices_none')
 						: t('home.devices_registered', {
-								registered: formatNumber(overview.devices.registered),
-								total: formatNumber(overview.devices.total)
+								registered: formatNumber(overview.devices_registered),
+								total: formatNumber(overview.devices_on)
 							})}
 				</p>
 				{#if devices.length}

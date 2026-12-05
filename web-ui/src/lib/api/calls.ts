@@ -218,9 +218,9 @@ export type OverviewTrunk = v.InferOutput<typeof OverviewTrunk>;
 export const Overview = v.object({
 	asterisk: v.picklist(['off', 'connected', 'disconnected']),
 	calls_now: v.number(),
-	devices: v.nullable(
-		v.object({ registered: v.number(), total: v.number(), items: v.array(OverviewDevice) })
-	),
+	devices_registered: v.number(),
+	devices_on: v.number(),
+	devices: v.nullable(v.array(OverviewDevice)),
 	trunks: v.nullable(v.array(OverviewTrunk))
 });
 export type Overview = v.InferOutput<typeof Overview>;

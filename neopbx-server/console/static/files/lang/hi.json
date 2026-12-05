@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "अज्ञात कॉलर",
     "answered_at": "उत्तर दिया",
+    "call_id": "कॉल ID",
     "caller_id_presented": "भेजा गया नंबर",
     "caller_id_received": "मिला नंबर",
     "cause": "कॉल काटने का कारण",

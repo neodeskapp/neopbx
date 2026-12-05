@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Penelepon tidak dikenal",
     "answered_at": "Dijawab",
+    "call_id": "ID panggilan",
     "caller_id_presented": "Nomor yang dikirim",
     "caller_id_received": "Nomor yang diterima",
     "cause": "Penyebab ditutup",

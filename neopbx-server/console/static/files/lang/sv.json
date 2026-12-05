@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Okänd uppringare",
     "answered_at": "Besvarat",
+    "call_id": "Samtals-ID",
     "caller_id_presented": "Skickat nummer",
     "caller_id_received": "Mottaget nummer",
     "cause": "Orsak till nedkoppling",

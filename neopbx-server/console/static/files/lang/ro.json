@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Apelant necunoscut",
     "answered_at": "Preluat",
+    "call_id": "ID-ul apelului",
     "caller_id_presented": "Număr trimis",
     "caller_id_received": "Număr primit",
     "cause": "Cauza închiderii",

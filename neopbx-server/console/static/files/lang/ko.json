@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "알 수 없는 발신자",
     "answered_at": "응답",
+    "call_id": "통화 ID",
     "caller_id_presented": "보낸 번호",
     "caller_id_received": "받은 번호",
     "cause": "종료 원인",

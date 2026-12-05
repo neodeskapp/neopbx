@@ -214,12 +214,12 @@ describe('the overview', () => {
 	});
 
 	test('lists the devices that need a look first', () => {
-		const devices = devicesInOrder(owner.devices?.items ?? []);
+		const devices = devicesInOrder(owner.devices ?? []);
 		const firstRegistered = devices.findIndex((d) => d.registered);
 		expect(firstRegistered).toBeGreaterThan(0);
 		expect(devices.slice(0, firstRegistered).every((d) => d.enabled && !d.registered)).toBe(true);
 		expect(user.trunks).toBeNull();
-		expect(user.devices?.items.every((d) => d.extension === '301')).toBe(true);
+		expect(user.devices?.every((d) => d.extension === '301')).toBe(true);
 	});
 
 	test('loads again after the events that change it', () => {

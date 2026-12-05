@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Ukendt opkalder",
     "answered_at": "Besvaret",
+    "call_id": "Opkalds-id",
     "caller_id_presented": "Sendt nummer",
     "caller_id_received": "Modtaget nummer",
     "cause": "Årsag til afbrydelse",

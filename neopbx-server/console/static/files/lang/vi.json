@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Người gọi không xác định",
     "answered_at": "Đã trả lời",
+    "call_id": "Mã cuộc gọi",
     "caller_id_presented": "Số đã gửi",
     "caller_id_received": "Số đã nhận",
     "cause": "Lý do ngắt máy",

@@ -23,6 +23,7 @@
 		sideText,
 		stateOf
 	} from '#lib/calls/live.ts';
+	import { textDir } from '#lib/calls/calllog.ts';
 	import { formatClock } from '#lib/i18n/format.ts';
 	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
@@ -177,8 +178,10 @@
 	]);
 </script>
 
-{#snippet side(p: { name: string; extension: string; number: string })}{sideText(p).name ||
-		t('calls.anonymous')}{#if sideText(p).detail}<span class="cell-sub">{sideText(p).detail}</span
+{#snippet side(p: { name: string; extension: string; number: string })}{#if sideText(p).name}<bdi
+			dir={textDir(sideText(p).name)}>{sideText(p).name}</bdi
+		>{:else}{t('calls.anonymous')}{/if}{#if sideText(p).detail}<bdi class="cell-sub" dir="ltr"
+			>{sideText(p).detail}</bdi
 		>{/if}{/snippet}
 {#snippet fromCell(c: LiveCall)}{@render side(c.from)}{/snippet}
 {#snippet toCell(c: LiveCall)}{@render side(
@@ -194,7 +197,8 @@
 		seconds
 		relative={false}
 	/>{/snippet}
-{#snippet runningCell(c: LiveCall)}<span class="timer">{formatClock(runningSeconds(c, now))}</span>{/snippet}
+{#snippet runningCell(c: LiveCall)}<bdi class="timer" dir="ltr">{formatClock(runningSeconds(c, now))}</bdi
+	>{/snippet}
 {#snippet actionsCell(c: LiveCall)}
 	<MenuButton
 		label={t('live_calls.actions_for', { name: sideText(c.from).name || t('calls.anonymous') })}

@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "未知来电者",
     "answered_at": "已接听",
+    "call_id": "通话 ID",
     "caller_id_presented": "发送的号码",
     "caller_id_received": "收到的号码",
     "cause": "挂断原因",

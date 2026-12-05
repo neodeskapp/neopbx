@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Chiamante sconosciuto",
     "answered_at": "Risposta",
+    "call_id": "ID della chiamata",
     "caller_id_presented": "Numero inviato",
     "caller_id_received": "Numero ricevuto",
     "cause": "Causa della chiusura",

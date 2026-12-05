@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Llamante desconocido",
     "answered_at": "Contestada",
+    "call_id": "ID de la llamada",
     "caller_id_presented": "Número enviado",
     "caller_id_received": "Número recibido",
     "cause": "Causa del cuelgue",

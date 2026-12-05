@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Ismeretlen hívó",
     "answered_at": "Fogadva",
+    "call_id": "Hívásazonosító",
     "caller_id_presented": "Küldött szám",
     "caller_id_received": "Kapott szám",
     "cause": "Bontás oka",

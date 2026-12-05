@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Unknown caller",
     "answered_at": "Answered",
+    "call_id": "Call ID",
     "caller_id_presented": "Caller ID sent",
     "caller_id_received": "Caller ID received",
     "cause": "Hangup cause",

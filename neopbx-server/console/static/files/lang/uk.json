@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Невідомий абонент",
     "answered_at": "Прийнято",
+    "call_id": "ID дзвінка",
     "caller_id_presented": "Надісланий номер",
     "caller_id_received": "Отриманий номер",
     "cause": "Причина завершення",

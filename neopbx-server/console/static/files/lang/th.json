@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "ผู้โทรที่ไม่รู้จัก",
     "answered_at": "รับสาย",
+    "call_id": "รหัสการโทร",
     "caller_id_presented": "หมายเลขที่ส่ง",
     "caller_id_received": "หมายเลขที่ได้รับ",
     "cause": "สาเหตุที่วางสาย",

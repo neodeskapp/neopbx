@@ -32,6 +32,7 @@
 		seconds,
 		sideName,
 		sideNumber,
+		textDir,
 		word,
 		type CallLogView
 	} from '#lib/calls/calllog.ts';
@@ -224,15 +225,15 @@
 </script>
 
 {#snippet startedCell(c: Call)}<Time value={c.started_at} seconds />{/snippet}
-{#snippet fromCell(c: Call)}{sideName(c.from_name, c.from_number) ||
-		t('calls.anonymous')}{#if sideNumber(c.from_name, c.from_number)}<span class="cell-sub"
-			>{sideNumber(c.from_name, c.from_number)}</span
+{#snippet side(name: string, number: string)}{#if sideName(name, number)}<bdi
+			dir={textDir(sideName(name, number))}>{sideName(name, number)}</bdi
+		>{:else}{t('calls.anonymous')}{/if}{#if sideNumber(name, number)}<bdi class="cell-sub" dir="ltr"
+			>{sideNumber(name, number)}</bdi
 		>{/if}{/snippet}
-{#snippet toCell(c: Call)}{sideName(c.to_name, c.to_number)}{#if sideNumber(c.to_name, c.to_number)}<span
-			class="cell-sub">{sideNumber(c.to_name, c.to_number)}</span
-		>{/if}{/snippet}
+{#snippet fromCell(c: Call)}{@render side(c.from_name, c.from_number)}{/snippet}
+{#snippet toCell(c: Call)}{@render side(c.to_name, c.to_number)}{/snippet}
 {#snippet directionCell(c: Call)}{word(DIRECTION_KEY, c.direction, t)}{/snippet}
-{#snippet talkCell(c: Call)}{#if c.talk_ms > 0}{formatDuration(seconds(c.talk_ms))}{:else}<Empty
+{#snippet talkCell(c: Call)}{#if c.talk_ms > 0}<bdi>{formatDuration(seconds(c.talk_ms))}</bdi>{:else}<Empty
 		/>{/if}{/snippet}
 {#snippet outcomeCell(c: Call)}<Status
 		tone={outcomeTone(c.outcome)}

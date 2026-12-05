@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "متصل غير معروف",
     "answered_at": "تم الرد",
+    "call_id": "معرّف المكالمة",
     "caller_id_presented": "الرقم المرسل",
     "caller_id_received": "الرقم المستلم",
     "cause": "سبب الإنهاء",

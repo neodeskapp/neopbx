@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Onbekende beller",
     "answered_at": "Opgenomen",
+    "call_id": "Gesprek-ID",
     "caller_id_presented": "Verzonden nummer",
     "caller_id_received": "Ontvangen nummer",
     "cause": "Reden van ophangen",

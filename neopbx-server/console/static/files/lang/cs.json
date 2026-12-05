@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Neznámý volající",
     "answered_at": "Přijato",
+    "call_id": "ID hovoru",
     "caller_id_presented": "Odeslané číslo",
     "caller_id_received": "Přijaté číslo",
     "cause": "Důvod zavěšení",

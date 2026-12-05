@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "不明な発信者",
     "answered_at": "応答",
+    "call_id": "通話 ID",
     "caller_id_presented": "送信した番号",
     "caller_id_received": "受信した番号",
     "cause": "切断の理由",

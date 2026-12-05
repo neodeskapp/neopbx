@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Ukjent innringer",
     "answered_at": "Besvart",
+    "call_id": "Samtale-ID",
     "caller_id_presented": "Sendt nummer",
     "caller_id_received": "Mottatt nummer",
     "cause": "Årsak til frakobling",

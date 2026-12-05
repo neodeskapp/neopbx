@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Appelant inconnu",
     "answered_at": "Répondu",
+    "call_id": "ID de l'appel",
     "caller_id_presented": "Numéro envoyé",
     "caller_id_received": "Numéro reçu",
     "cause": "Cause du raccrochage",

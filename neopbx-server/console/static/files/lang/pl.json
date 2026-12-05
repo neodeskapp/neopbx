@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Nieznany dzwoniący",
     "answered_at": "Odebrane",
+    "call_id": "ID połączenia",
     "caller_id_presented": "Wysłany numer",
     "caller_id_received": "Odebrany numer",
     "cause": "Przyczyna rozłączenia",

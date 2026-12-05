@@ -33,6 +33,7 @@
 	import States from '#lib/ui/States.svelte';
 	import Status from '#lib/ui/Status.svelte';
 	import Time from '#lib/ui/Time.svelte';
+	import ValueCopy from '#lib/ui/ValueCopy.svelte';
 
 	interface Props {
 		/** The call from the list; the sheet loads its legs and segments */
@@ -88,7 +89,8 @@
 		{ label: t('calls.did'), value: c.did },
 		{ label: t('calls.caller_id_received'), value: c.caller_id_received },
 		{ label: t('calls.caller_id_presented'), value: c.caller_id_presented },
-		{ label: t('calls.cause'), value: c.cause ? String(c.cause) : '' }
+		{ label: t('calls.cause'), value: c.cause ? String(c.cause) : '' },
+		{ label: t('calls.call_id'), value: idFact }
 	]);
 
 	const title = $derived(
@@ -109,6 +111,7 @@
 			seconds
 		/>{/if}{/snippet}
 {#snippet endedFact()}{#if c.ended_at}<Time value={c.ended_at} relative={false} seconds />{/if}{/snippet}
+{#snippet idFact()}<ValueCopy value={c.id} label={t('calls.call_id')} />{/snippet}
 {#snippet outcomeFact()}<Status
 		tone={outcomeTone(c.outcome)}
 		label={outcomeKey(c.outcome) ? t(outcomeKey(c.outcome)) : c.outcome}
@@ -120,15 +123,15 @@
 			<li class="bar-row">
 				<div class="bar-text">
 					<span class="bar-what">{labelOf(b)}</span>
-					<span class="bar-who">{who(b)}</span>
-					<span class="bar-when"
+					<bdi class="bar-who">{who(b)}</bdi>
+					<bdi class="bar-when"
 						>{b.end === null
 							? t('calls.timeline_from', { start: at(b.start) })
 							: t('calls.timeline_span', { start: at(b.start), end: at(b.end) })}{#if b.result}, {word(
 								RESULT_KEY,
 								b.result,
 								t
-							)}{/if}</span
+							)}{/if}</bdi
 					>
 				</div>
 				<div class="bar-track" aria-hidden="true">

@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Bilinmeyen arayan",
     "answered_at": "Cevaplandı",
+    "call_id": "Arama kimliği",
     "caller_id_presented": "Gönderilen numara",
     "caller_id_received": "Alınan numara",
     "cause": "Kapatma nedeni",

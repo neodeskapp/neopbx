@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Autor da chamada desconhecido",
     "answered_at": "Atendida",
+    "call_id": "ID da chamada",
     "caller_id_presented": "Número enviado",
     "caller_id_received": "Número recebido",
     "cause": "Causa do desligar",

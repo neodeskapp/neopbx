@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Tuntematon soittaja",
     "answered_at": "Vastattu",
+    "call_id": "Puhelun tunnus",
     "caller_id_presented": "Lähetetty numero",
     "caller_id_received": "Vastaanotettu numero",
     "cause": "Katkaisun syy",

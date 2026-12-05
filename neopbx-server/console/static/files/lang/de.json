@@ -537,6 +537,7 @@
   "calls": {
     "anonymous": "Unbekannter Anrufer",
     "answered_at": "Angenommen",
+    "call_id": "Anruf-ID",
     "caller_id_presented": "Gesendete Rufnummer",
     "caller_id_received": "Empfangene Rufnummer",
     "cause": "Grund des Auflegens",

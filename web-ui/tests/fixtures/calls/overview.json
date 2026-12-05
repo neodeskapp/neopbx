@@ -2,143 +2,141 @@
 	"success": true,
 	"data": {
 		"asterisk": "connected",
-		"calls_now": 2,
-		"devices": {
-			"registered": 9,
-			"total": 13,
-			"items": [
-				{
-					"id": "1",
-					"name": "Desk phone",
-					"kind": "desk_phone",
-					"enabled": true,
-					"extension_id": "1",
-					"extension": "200",
-					"extension_name": "Clara Fernhill",
-					"registered": true
-				},
-				{
-					"id": "2",
-					"name": "Web caller",
-					"kind": "web",
-					"enabled": true,
-					"extension_id": "1",
-					"extension": "200",
-					"extension_name": "Clara Fernhill",
-					"registered": false
-				},
-				{
-					"id": "3",
-					"name": "Desk phone",
-					"kind": "desk_phone",
-					"enabled": true,
-					"extension_id": "2",
-					"extension": "201",
-					"extension_name": "Jonas Weber",
-					"registered": true
-				},
-				{
-					"id": "4",
-					"name": "Desk phone",
-					"kind": "desk_phone",
-					"enabled": true,
-					"extension_id": "3",
-					"extension": "202",
-					"extension_name": "Lea Brandt",
-					"registered": true
-				},
-				{
-					"id": "5",
-					"name": "Web caller",
-					"kind": "web",
-					"enabled": true,
-					"extension_id": "3",
-					"extension": "202",
-					"extension_name": "Lea Brandt",
-					"registered": false
-				},
-				{
-					"id": "6",
-					"name": "Phone app",
-					"kind": "app",
-					"enabled": true,
-					"extension_id": "3",
-					"extension": "202",
-					"extension_name": "Lea Brandt",
-					"registered": true
-				},
-				{
-					"id": "7",
-					"name": "Desk phone",
-					"kind": "desk_phone",
-					"enabled": true,
-					"extension_id": "4",
-					"extension": "203",
-					"extension_name": "Lukas Meyer",
-					"registered": true
-				},
-				{
-					"id": "8",
-					"name": "Desk phone",
-					"kind": "desk_phone",
-					"enabled": true,
-					"extension_id": "5",
-					"extension": "300",
-					"extension_name": "Mira Novak",
-					"registered": true
-				},
-				{
-					"id": "9",
-					"name": "Web caller",
-					"kind": "web",
-					"enabled": true,
-					"extension_id": "5",
-					"extension": "300",
-					"extension_name": "Mira Novak",
-					"registered": false
-				},
-				{
-					"id": "10",
-					"name": "Desk phone",
-					"kind": "desk_phone",
-					"enabled": true,
-					"extension_id": "6",
-					"extension": "301",
-					"extension_name": "Ben Schulz",
-					"registered": true
-				},
-				{
-					"id": "11",
-					"name": "Web caller",
-					"kind": "web",
-					"enabled": true,
-					"extension_id": "7",
-					"extension": "302",
-					"extension_name": "Ada Kim",
-					"registered": false
-				},
-				{
-					"id": "12",
-					"name": "Desk phone",
-					"kind": "desk_phone",
-					"enabled": true,
-					"extension_id": "8",
-					"extension": "400",
-					"extension_name": "Tobias Lang",
-					"registered": true
-				},
-				{
-					"id": "13",
-					"name": "Desk phone",
-					"kind": "desk_phone",
-					"enabled": true,
-					"extension_id": "9",
-					"extension": "500",
-					"extension_name": "Nora Wagner",
-					"registered": true
-				}
-			]
-		},
+		"calls_now": 0,
+		"devices_registered": 9,
+		"devices_on": 13,
+		"devices": [
+			{
+				"id": "1",
+				"name": "Desk phone",
+				"kind": "desk_phone",
+				"enabled": true,
+				"extension_id": "1",
+				"extension": "200",
+				"extension_name": "Clara Fernhill",
+				"registered": true
+			},
+			{
+				"id": "2",
+				"name": "Web caller",
+				"kind": "web",
+				"enabled": true,
+				"extension_id": "1",
+				"extension": "200",
+				"extension_name": "Clara Fernhill",
+				"registered": false
+			},
+			{
+				"id": "3",
+				"name": "Desk phone",
+				"kind": "desk_phone",
+				"enabled": true,
+				"extension_id": "2",
+				"extension": "201",
+				"extension_name": "Jonas Weber",
+				"registered": true
+			},
+			{
+				"id": "4",
+				"name": "Desk phone",
+				"kind": "desk_phone",
+				"enabled": true,
+				"extension_id": "3",
+				"extension": "202",
+				"extension_name": "Lea Brandt",
+				"registered": true
+			},
+			{
+				"id": "5",
+				"name": "Web caller",
+				"kind": "web",
+				"enabled": true,
+				"extension_id": "3",
+				"extension": "202",
+				"extension_name": "Lea Brandt",
+				"registered": false
+			},
+			{
+				"id": "6",
+				"name": "Phone app",
+				"kind": "app",
+				"enabled": true,
+				"extension_id": "3",
+				"extension": "202",
+				"extension_name": "Lea Brandt",
+				"registered": true
+			},
+			{
+				"id": "7",
+				"name": "Desk phone",
+				"kind": "desk_phone",
+				"enabled": true,
+				"extension_id": "4",
+				"extension": "203",
+				"extension_name": "Lukas Meyer",
+				"registered": true
+			},
+			{
+				"id": "8",
+				"name": "Desk phone",
+				"kind": "desk_phone",
+				"enabled": true,
+				"extension_id": "5",
+				"extension": "300",
+				"extension_name": "Mira Novak",
+				"registered": true
+			},
+			{
+				"id": "9",
+				"name": "Web caller",
+				"kind": "web",
+				"enabled": true,
+				"extension_id": "5",
+				"extension": "300",
+				"extension_name": "Mira Novak",
+				"registered": false
+			},
+			{
+				"id": "10",
+				"name": "Desk phone",
+				"kind": "desk_phone",
+				"enabled": true,
+				"extension_id": "6",
+				"extension": "301",
+				"extension_name": "Ben Schulz",
+				"registered": true
+			},
+			{
+				"id": "11",
+				"name": "Web caller",
+				"kind": "web",
+				"enabled": true,
+				"extension_id": "7",
+				"extension": "302",
+				"extension_name": "Ada Kim",
+				"registered": false
+			},
+			{
+				"id": "12",
+				"name": "Desk phone",
+				"kind": "desk_phone",
+				"enabled": true,
+				"extension_id": "8",
+				"extension": "400",
+				"extension_name": "Tobias Lang",
+				"registered": true
+			},
+			{
+				"id": "13",
+				"name": "Desk phone",
+				"kind": "desk_phone",
+				"enabled": true,
+				"extension_id": "9",
+				"extension": "500",
+				"extension_name": "Nora Wagner",
+				"registered": true
+			}
+		],
 		"trunks": [
 			{
 				"id": "1",

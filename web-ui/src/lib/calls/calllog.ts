@@ -221,6 +221,15 @@ export function sideName(name: string, number: string): string {
 	return name.trim() || number.trim();
 }
 
+/**
+ * The direction a text keeps inside a right-to-left page: a phone number
+ * ("+493023125000", "301") reads left to right, a name follows its own
+ * letters.
+ */
+export function textDir(s: string): 'ltr' | 'auto' {
+	return /^[+\d\s()*#-]+$/.test(s.trim()) ? 'ltr' : 'auto';
+}
+
 /** The number under the name, when there is a name */
 export function sideNumber(name: string, number: string): string {
 	return name.trim() ? number.trim() : '';
