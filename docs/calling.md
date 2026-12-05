@@ -66,7 +66,9 @@ department's range, else 100 to 999), `GET /api/numbers/{number}` says who owns 
 ### Destinations
 
 Where a call goes is a typed reference `{kind, id}`: `calling.Destination` in the store and the
-API, `engine.Ref` in the engine. Phase 1 has the kind `extension`. DIDs, inbound rules and a
+API, `engine.Ref` in the engine. Phase 1 has the kind `extension`; an extension rings by its status
+and forwarding rules, and forwards add the kinds `external_number` and `my_mobile`
+([forwarding.md](forwarding.md)). DIDs, inbound rules and a
 trunk's default destination point at destinations; forwarding, ring groups, queues and every
 later feature do the same.
 
@@ -282,8 +284,7 @@ a call. The full call control API is phase 9.
 
 ## Left for the parts after this one
 
-Console pages for all of the above; statuses and forwarding rules (they hook in as `engine.Next`
-and new applications); hold and transfer features; BLF and presence (the hints exist, the engine
+Console pages for all of the above; hold and transfer features; BLF and presence (the hints exist, the engine
 does not publish presence yet); music on hold management; codec and SRTP settings pages; bridges
 between servers; the Plusnet real-network test (the dry run is what it uses instead of dialling);
 provisioning; short-lived credentials for web and app devices; office hours for inbound rules;

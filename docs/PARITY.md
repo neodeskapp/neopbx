@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 480 |
-| done | 0 |
+| planned | 471 |
+| done | 9 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -21,7 +21,7 @@ it names exist and pass.
 | Phase | Name | Rows | Done |
 |---:|---|---:|---:|
 | 0 | Foundation | 20 | 0 |
-| 1 | Core calling | 78 | 0 |
+| 1 | Core calling | 78 | 9 |
 | 2 | Web caller | 22 | 0 |
 | 3 | Groups and call centre | 73 | 0 |
 | 4 | Voicemail, recording, fax | 31 | 0 |
@@ -47,23 +47,23 @@ it names exist and pass.
 | EXT-03 | Assigned DIDs per user | planned | 1 | `go:TestInboundCallToADIDRingsTheExtensionsDevices` | DIDs point at extensions through typed destinations; console page to come. |
 | EXT-04 | Outbound caller ID per user | planned | 1 | `go:TestOutboundCallPresentsTheCallerIDInTheTrunksFormat` | Presented when it is one of the trunk's DIDs, else the trunk's main number; console page to come. |
 | EXT-05 | User picks outbound number | planned | 1 |  |  |
-| EXT-06 | Statuses (profiles) | planned | 1 |  |  |
-| EXT-07 | Custom status message | planned | 1 |  |  |
-| EXT-08 | Temporary status | planned | 1 |  |  |
-| EXT-09 | Forwarding rules per status | planned | 1 |  |  |
-| EXT-10 | No-answer timeout per status | planned | 1 |  |  |
-| EXT-11 | Ring my mobile simultaneously | planned | 1 |  |  |
-| EXT-12 | Confirm forwarded calls on the mobile | planned | 1 |  |  |
-| EXT-13 | Accept multiple calls | planned | 1 |  |  |
-| EXT-14 | Push per status | planned | 2 |  |  |
-| EXT-15 | Ignore ring group calls per status | planned | 3 |  |  |
-| EXT-16 | Queue logout per status | planned | 3 |  |  |
-| EXT-17 | Forwarding exceptions | planned | 3 |  |  |
-| EXT-18 | Exception destinations | planned | 3 |  |  |
+| EXT-06 | Statuses (profiles) | done | 1 | `go:TestStatusesAreSavedAndTemporaryOnesRevert`<br>`go:TestStatusAndForwardingRoutesFollowOwnershipAndDepartments`<br>`web:shows busy on a call, the own name of a custom status, and no form without the right to change`<br>`e2e:sets a status with a message for a while, and back`<br>`e2e:the list filters by status and opens an extension with its rules` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-07 | Custom status message | done | 1 | `go:TestStatusesAreSavedAndTemporaryOnesRevert`<br>`web:sets a temporary status with a message and says so`<br>`e2e:sets a status with a message for a while, and back` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-08 | Temporary status | done | 1 | `go:TestTemporaryStatusRevertsAtItsEnd`<br>`go:TestStatusesAreSavedAndTemporaryOnesRevert`<br>`web:sets a temporary status with a message and says so`<br>`e2e:sets a status with a message for a while, and back` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-09 | Forwarding rules per status | done | 1 | `go:TestInternalAndExternalCallersTakeTheirOwnRule`<br>`go:TestBusyRuleWhenTheExtensionTakesNoSecondCall`<br>`go:TestUnregisteredRuleWhenNoDeviceIsOnline`<br>`go:TestForwardToAnOutsideNumberKeepsTheRules`<br>`go:TestNoAnswerForwardsToAnotherExtensionWithAudio`<br>`go:TestDoNotDisturbForwardsAnOutsideCallerToAnOutsideNumber`<br>`web:"same for all callers" copies the internal target to external callers`<br>`e2e:forwards unanswered calls to my mobile, saved and still there after a reload` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-10 | No-answer timeout per status | done | 1 | `go:TestNoAnswerForwardsAfterTheStatusTime`<br>`go:TestNoAnswerForwardsToAnotherExtensionWithAudio`<br>`e2e:forwards unanswered calls to my mobile, saved and still there after a reload` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-11 | Ring my mobile simultaneously | done | 1 | `go:TestMobileRingsTogetherWithTheDevices`<br>`go:TestMyMobileRingsTooAndAcceptsWithOne`<br>`e2e:forwards unanswered calls to my mobile, saved and still there after a reload` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-12 | Confirm forwarded calls on the mobile | done | 1 | `go:TestMobileConfirmsWithOne`<br>`go:TestMyMobileRingsTooAndAcceptsWithOne`<br>`go:TestForwardingSettingsRoundTrip` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-13 | Accept multiple calls | done | 1 | `go:TestAcceptMultipleCallsRingsWhileOnACall`<br>`go:TestBusyRuleWhenTheExtensionTakesNoSecondCall`<br>`go:TestExtensionOnCallSeesAnsweredAndPlacedCalls` | Statuses and forwarding (docs/forwarding.md); the website docs page is still to come. |
+| EXT-14 | Push per status | planned | 2 | `go:TestForwardingSettingsRoundTrip` | Stored per status in API, CLI and console (push); the phone apps read it in phase 12. |
+| EXT-15 | Ignore ring group calls per status | planned | 3 | `go:TestForwardingSettingsRoundTrip` | Stored per status (ignore_ring_group_calls) with State.IgnoresRingGroups; ring groups apply it. |
+| EXT-16 | Queue logout per status | planned | 3 | `go:TestForwardingSettingsRoundTrip` | Stored per status (queues keep, log_in, log_out); queues apply it on extension_status_changed. |
+| EXT-17 | Forwarding exceptions | planned | 3 | `go:TestExceptionsByCallerAndHours`<br>`e2e:adds an exception and a schedule time, and deletes both` | Exceptions by caller, DID, days and hours done; office hours, holidays, breaks and rebound to the extension come with office hours. |
+| EXT-18 | Exception destinations | planned | 3 | `go:TestExceptionsAreKeptInOrder` | Targets extension, my mobile and external number now; queue, ring group, IVR, voicemail and fax follow with their kinds. |
 | EXT-19 | Personal office hours | planned | 3 |  |  |
-| EXT-20 | Auto status switching | planned | 3 |  |  |
+| EXT-20 | Auto status switching | planned | 3 | `go:TestScheduleChangesTheStatusInTheDepartmentsZone` | A status schedule per extension is done; switching by office hours and breaks comes with office hours. |
 | EXT-21 | Boss and secretary screening | planned | 3 |  |  |
-| EXT-22 | Forwarding evaluation order | planned | 3 |  |  |
+| EXT-22 | Forwarding evaluation order | planned | 3 | `go:TestExceptionsByCallerAndHours` | Exceptions come before the status rules now; Boss-Secretary and allowed direct callers come with EXT-21. |
 | EXT-23 | Missed call email | planned | 1 |  |  |
 | EXT-24 | Per-user language and prompt set | planned | 7 |  |  |
 | EXT-25 | Per-user recording mode | planned | 4 |  |  |
@@ -222,14 +222,14 @@ it names exist and pass.
 | CALL-20 | On-demand recording | planned | 4 |  |  |
 | CALL-21 | Stereo recording | planned | 4 |  |  |
 | CALL-22 | Music on hold files and playlists | planned | 1 |  |  |
-| CALL-23 | Dial codes | planned | 3 |  |  |
+| CALL-23 | Dial codes | planned | 3 | `go:TestFeatureCodesRunTheirHandler`<br>`go:TestStatusDialCodeSetsDoNotDisturb` | Feature code table and engine.Features; status codes *30 to *35 done; park, pickup and the rest add their codes. |
 | CALL-24 | Call control by dial codes from the mobile | planned | 3 |  |  |
 | CALL-25 | Echo test | planned | 1 |  |  |
 | CALL-26 | Operator extension | planned | 1 |  |  |
 | CALL-27 | Barge, listen, whisper | planned | 3 |  |  |
 | CALL-28 | Call takeover | planned | 1 |  |  |
 | CALL-29 | Max call duration | planned | 1 |  |  |
-| CALL-30 | Loop protection | planned | 1 |  |  |
+| CALL-30 | Loop protection | done | 1 | `go:TestForwardLoopsEnd`<br>`go:TestForwardChainsEndAfterTheLimit`<br>`go:TestForwardRefusesLoopsAndEndsAfterMaxForwards` | Forwards refuse a destination the call was at and end after 5 (engine.MaxForwards); queues use the same count later. |
 | CALL-31 | Codec priority for apps | planned | 12 |  |  |
 | CALL-32 | Video calls | planned | 2 |  |  |
 
@@ -586,7 +586,7 @@ it names exist and pass.
 | SYS-22 | Parameters | planned | 7 |  |  |
 | SYS-23 | Network settings | planned | 1 |  |  |
 | SYS-24 | Codecs | planned | 1 |  |  |
-| SYS-25 | Dial code settings | planned | 3 |  |  |
+| SYS-25 | Dial code settings | planned | 3 | `go:TestFeatureCodesAreDataAndStayUnique` | Codes are changed and switched off through the API and CLI (PATCH /api/feature-codes); a console page is to come. |
 | SYS-26 | Phonebook options | planned | 2 |  |  |
 | SYS-27 | Company and department phonebooks | planned | 2 |  |  |
 | SYS-28 | Logging | planned | 7 |  |  |
