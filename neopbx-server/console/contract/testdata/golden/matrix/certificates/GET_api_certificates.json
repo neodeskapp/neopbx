@@ -1,0 +1,157 @@
+{
+ "id": "GET /api/certificates",
+ "request": {
+  "method": "GET",
+  "path": "/api/certificates"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.active",
+    "data.sources"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.active",
+    "data.sources"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.active",
+    "data.sources"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "acme": {
+       "challenge": "auto",
+       "directory": "https://acme-v02.api.letsencrypt.org/directory",
+       "directory_name": "letsencrypt",
+       "email": null,
+       "failures": 0,
+       "http_challenges": false,
+       "last_attempt_at": null,
+       "last_error": null,
+       "last_error_code": null,
+       "last_error_detail": null,
+       "last_success_at": null,
+       "next_attempt_at": null,
+       "ordering": false,
+       "rate_limited": false,
+       "renew_at": null,
+       "tls_alpn_challenges": false
+      },
+      "active": {},
+      "active_source": "self_signed",
+      "cert_file": null,
+      "https": {
+       "enabled": false,
+       "http_port": 80,
+       "port": 443
+      },
+      "key_file": null,
+      "public_host": null,
+      "sip_tls": {
+       "asterisk": false,
+       "asterisk_file": null,
+       "enabled": true,
+       "error": null,
+       "port": 5061
+      },
+      "source": "self_signed",
+      "sources": [],
+      "warn_days": 21,
+      "warning": "self_signed",
+      "warning_text": "The certificate is self-signed, so browsers and phones warn about it."
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

@@ -1,11 +1,15 @@
 <!--
   Settings › General (server.config): the server's name, default
   language, time zone and the default formats of dates and numbers
-  (GET and PATCH /api/settings/general), and multi-company mode (decision
-  P14, PATCH /api/settings/accounts). Everything applies right away. One
-  save for the tab: the general values first, then multi-company mode,
-  which asks for the password again (step-up) and is refused while an
-  account belongs to more than one department or two ranges overlap.
+  (GET and PATCH /api/settings/general); the console address
+  (server.public_url, NEOPBX_PUBLIC_URL: the address in links of mails,
+  and the host passkeys are bound to; empty uses the address of each
+  request) and multi-company mode (decision P14), both in PATCH
+  /api/settings/accounts. Everything applies right away. One save for the
+  tab: the general values first, then the address and multi-company
+  mode. Each asks for the password again (step-up); multi-company mode is
+  refused while an account belongs to more than one department or two
+  ranges overlap.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -25,27 +29,36 @@
 	import SettingsBody from '#lib/ui/settings/SettingsBody.svelte';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
 	import { PartlySaved, SettingsDraft, saveAndConfirm } from '#lib/ui/settings/draft.svelte.ts';
+	import { checkPublicUrl } from './general.ts';
 	import { generalChange, generalValues, type GeneralValues } from './server-values.ts';
 
 	const languageName = (code: string) => {
 		const l = i18n.available.find((x) => x.code === code);
 		return l ? l.native || l.name : code;
 	};
-	const draft = new SettingsDraft<GeneralValues>(generalValues(null, false), {
-		multi_company: { label: t('settings.multi_company') },
-		server_name: { label: t('settings.general.server_name') },
-		default_language: { label: t('settings.general.language'), format: (v) => languageName(String(v)) },
-		time_zone: { label: t('settings.general.time_zone') },
-		default_formats: {
-			label: t('settings.general.formats'),
-			format: (v) => (v ? String(v) : t('settings.general.formats_language'))
-		},
-		default_clock: {
-			label: t('settings.general.clock'),
-			format: (v) =>
-				v === '12h' ? t('account.clock_12') : v === '24h' ? t('account.clock_24') : t('account.clock_auto')
+	type Values = GeneralValues & { public_url: string };
+	const draft = new SettingsDraft<Values>(
+		{ ...generalValues(null, false), public_url: '' },
+		{
+			multi_company: { label: t('settings.multi_company') },
+			public_url: { label: t('settings.public_url') },
+			server_name: { label: t('settings.general.server_name') },
+			default_language: { label: t('settings.general.language'), format: (v) => languageName(String(v)) },
+			time_zone: { label: t('settings.general.time_zone') },
+			default_formats: {
+				label: t('settings.general.formats'),
+				format: (v) => (v ? String(v) : t('settings.general.formats_language'))
+			},
+			default_clock: {
+				label: t('settings.general.clock'),
+				format: (v) =>
+					v === '12h' ? t('account.clock_12') : v === '24h' ? t('account.clock_24') : t('account.clock_auto')
+			}
 		}
-	});
+	);
+	const urlError = $derived(checkPublicUrl(draft.values.public_url));
+	/** How an address looks; a format, not text to translate */
+	const EXAMPLE_URL = 'https://pbx.example.com';
 	$effect(() => draft.track());
 
 	let loaded = $state(false);
@@ -69,7 +82,7 @@
 	async function load() {
 		try {
 			const [g, a] = await Promise.all([getGeneralSettings(), getAccountSettings()]);
-			draft.load(generalValues(g, a.multi_company));
+			draft.load({ ...generalValues(g, a.multi_company), public_url: a.public_url });
 			loaded = true;
 			error = null;
 		} catch (err) {
@@ -82,6 +95,7 @@
 	});
 
 	async function save() {
+		if (urlError) return;
 		await saveAndConfirm(draft, async (changes) => {
 			const fields = changes.map((c) => c.field);
 			const general = generalChange(draft.values, fields);
@@ -90,9 +104,14 @@
 				await withStepUp(() => saveGeneralSettings(general));
 				saved.push(...Object.keys(general));
 			}
-			if (fields.includes('multi_company')) {
+			const account = {
+				...(fields.includes('public_url') ? { public_url: draft.values.public_url.trim() } : {}),
+				...(fields.includes('multi_company') ? { multi_company: draft.values.multi_company } : {})
+			};
+			if (Object.keys(account).length) {
 				try {
-					await withStepUp(() => saveAccountSettings({ multi_company: draft.values.multi_company }));
+					const s = await withStepUp(() => saveAccountSettings(account));
+					draft.values.public_url = s.public_url;
 				} catch (err) {
 					if (saved.length) throw new PartlySaved(err instanceof Error ? err.message : '', saved);
 					throw err;
@@ -169,6 +188,34 @@
 						onchange={(e) => draft.set('time_zone', e.currentTarget.value)}
 					/>
 				{/snippet}
+			</SettingRow>
+		</SettingsGroup>
+
+		<SettingsGroup
+			id="address-group"
+			title={t('settings.address_title')}
+			description={t('settings.address_desc')}
+			consequence={t('settings.applies_now')}
+		>
+			<SettingRow
+				id="public-url"
+				label={t('settings.public_url')}
+				help={t('settings.public_url_help')}
+				keyName="NEOPBX_PUBLIC_URL"
+				changed={draft.isChanged('public_url')}
+				error={urlError ? t(urlError) : undefined}
+			>
+				{#snippet control(f)}<Input
+						id={f.id}
+						describedby={f.describedby}
+						type="url"
+						autocomplete="off"
+						spellcheck={false}
+						placeholder={EXAMPLE_URL}
+						invalid={!!urlError}
+						value={draft.values.public_url}
+						oninput={(e) => draft.set('public_url', e.currentTarget.value)}
+					/>{/snippet}
 			</SettingRow>
 		</SettingsGroup>
 

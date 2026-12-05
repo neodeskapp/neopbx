@@ -4,14 +4,45 @@
 package routeutil
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/passkeys"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 )
+
+// ConsoleAddressAgrees reports whether the saved settings with changes
+// (an empty value removes a key) keep the console address and the
+// certificate's host name on one host, as the next start demands
+// (config.ErrConsoleAddress). When it is false, the change is refused
+// with ConsoleAddressRefusal.
+func ConsoleAddressAgrees(ctx context.Context, d *kit.Deps, changes map[string]string) (bool, error) {
+	if d.Config == nil || d.Store == nil {
+		return true, nil
+	}
+	saved, err := d.Store.AllConfig(ctx)
+	if err != nil {
+		return false, err
+	}
+	for k, v := range changes {
+		if v == "" {
+			delete(saved, k)
+		} else {
+			saved[k] = v
+		}
+	}
+	return d.Config.CheckConsoleAddress(saved) == nil, nil
+}
+
+// ConsoleAddressRefusal answers a change that would put the console
+// address and the certificate's host name on two hosts.
+func ConsoleAddressRefusal(w http.ResponseWriter, r *http.Request) {
+	Fail(w, r, http.StatusConflict, "api_errors.console_address_mismatch", "console_address_mismatch")
+}
 
 // ID reads a path value as an id: digits, more than 0. A bad one answers
 // 404 with notFound's code and ok is false.
@@ -66,4 +97,29 @@ func Pointer(t httpx.Time) *httpx.Time {
 		return nil
 	}
 	return &t
+}
+
+// BaseURL is the console's address for links in mails: the public URL
+// when one is set (NEOPBX_PUBLIC_URL or the saved setting), else the
+// request's scheme and host as the trusted proxy rules read them.
+func BaseURL(r *http.Request, publicURL string) string {
+	if publicURL != "" {
+		return publicURL
+	}
+	scheme := "http"
+	if kit.Secure(r) {
+		scheme = "https"
+	}
+	return scheme + "://" + kit.Host(r)
+}
+
+// PasskeyRP is the relying party of passkeys for the request's page: its
+// scheme and host as the trusted proxy rules read them, bound to the
+// public URL's host when one is set.
+func PasskeyRP(r *http.Request, publicURL string) (passkeys.RP, error) {
+	scheme := "http"
+	if kit.Secure(r) {
+		scheme = "https"
+	}
+	return passkeys.RelyingParty(scheme+"://"+kit.Host(r), publicURL, "NeoPBX")
 }

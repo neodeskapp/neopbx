@@ -240,6 +240,13 @@ describe('the tabs of Settings', () => {
 		expect(allowedTab('general', integrations)).toBe('sso');
 		expect(allowedTab('directory', integrations)).toBe('directory');
 		const config = (p: string) => p === 'server.config';
-		expect(TABS.filter((tab) => tabAllowed(tab, config))).toEqual(['general', 'appearance', 'network', 'signin']);
+		expect(TABS.filter((tab) => tabAllowed(tab, config))).toEqual([
+			'general',
+			'appearance',
+			'network',
+			'certificates',
+			'signin',
+			'mail'
+		]);
 	});
 });

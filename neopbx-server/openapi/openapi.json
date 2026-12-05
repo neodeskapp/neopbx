@@ -86,6 +86,16 @@
       "description": "Sign-in through OpenID Connect providers and an LDAP directory, and their settings."
     },
     {
+      "name": "mail",
+      "x-displayName": "Mail",
+      "description": "The mail settings, the test mail and the outbox of the mail queue."
+    },
+    {
+      "name": "certificates",
+      "x-displayName": "Certificates",
+      "description": "The server's certificate for HTTPS and SIP over TLS: its sources, uploads and ACME."
+    },
+    {
       "name": "backups",
       "x-displayName": "Backups",
       "description": "Backups of the whole install, their restore, the schedule and the targets they are copied to (docs/backup.md)."
@@ -667,7 +677,7 @@
         "operationId": "stepUp",
         "tags": ["auth"],
         "summary": "Prove the password (and second factor) again",
-        "description": "Sensitive routes need a step-up within the last five minutes (403 `step_up_required`).",
+        "description": "The password and, when the account has a second factor, a code of it or a passkey's answer. A passkey whose authenticator verified the person (a PIN, a fingerprint) proves both and needs no password.",
         "security": [
           { "session": [] }
         ],
@@ -677,11 +687,23 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["password"],
+                "required": [],
                 "additionalProperties": false,
                 "properties": {
                   "password": { "type": "string" },
-                  "code": { "type": "string" }
+                  "code": { "type": "string" },
+                  "passkey": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["ceremony", "credential"],
+                    "properties": {
+                      "ceremony": { "type": "string", "description": "From POST /api/auth/step-up/passkey." },
+                      "credential": {
+                        "type": "object",
+                        "description": "The authenticator's answer as the browser's PublicKeyCredential.toJSON() gives it, at most 64 KiB."
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -1579,7 +1601,7 @@
         "operationId": "removeMySecondFactor",
         "tags": ["me"],
         "summary": "Turn the own second factor off",
-        "description": "Needs a step-up; refused while a second factor is required.",
+        "description": "Needs a step-up. Turns the authenticator app off; passkeys stay. Without passkeys the second factor is off and the recovery codes go. While the server requires a second factor, a local account keeps its last one (409 `second_factor_required`).",
         "security": [
           { "session": [] }
         ],
@@ -2465,7 +2487,7 @@
         "operationId": "saveAccountSettings",
         "tags": ["me"],
         "summary": "Change the sign-in settings",
-        "description": "Needs a step-up. An allow list without the caller's own address is refused (409 `allow_from_locks_you_out`); `neopbx-server console-allow-from clear` clears it on the server.",
+        "description": "Needs a step-up. An allow list without the caller's own address is refused (409 `allow_from_locks_you_out`), and so is a console address on another host than the certificate's host name while the server serves HTTPS itself (409 `console_address_mismatch`); `neopbx-server console-allow-from clear` clears it on the server.",
         "x-permission": "server.config",
         "security": [
           { "session": [] }
@@ -2491,6 +2513,11 @@
                   "console_allow_from": {
                     "type": "array",
                     "items": { "type": "string" }
+                  },
+                  "passkey_sign_in": { "type": "boolean" },
+                  "public_url": {
+                    "type": "string",
+                    "description": "http:// or https:// with a host and no path; empty uses each request's address."
                   }
                 }
               }
@@ -2864,7 +2891,11 @@
                   "first_name": { "type": "string" },
                   "last_name": { "type": "string" },
                   "language": { "type": "string" },
-                  "time_zone": { "type": "string" }
+                  "time_zone": { "type": "string" },
+                  "send_mail": {
+                    "type": "boolean",
+                    "description": "Mails the password link of an account made without a password to its address, when the server can send mail. On unless false."
+                  }
                 }
               }
             }
@@ -3325,7 +3356,7 @@
         "operationId": "createPasswordLink",
         "tags": ["users"],
         "summary": "Make a one-time password link",
-        "description": "Older links of the account end.",
+        "description": "Older links of the account end. With send_mail the link also goes to the account's address; mail_queued in the answer says whether it did.",
         "x-permission": "account.edit",
         "security": [
           { "session": [] },
@@ -3357,11 +3388,27 @@
               }
             }
           },
+          "400": { "$ref": "#/components/responses/Error" },
           "401": { "$ref": "#/components/responses/SignInRequired" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
           "409": { "$ref": "#/components/responses/Error" },
           "429": { "$ref": "#/components/responses/RateLimited" }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "send_mail": { "type": "boolean" }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -3370,7 +3417,7 @@
         "operationId": "removeUserSecondFactor",
         "tags": ["users"],
         "summary": "Turn an account's second factor off",
-        "description": "Needs a step-up.",
+        "description": "Needs a step-up. Turns the authenticator app off and removes every passkey and the recovery codes of the account.",
         "x-permission": "account.edit",
         "security": [
           { "session": [] }
@@ -4699,6 +4746,1105 @@
               }
             }
           }
+        }
+      }
+    },
+    "/api/certificates": {
+      "get": {
+        "operationId": "getCertificates",
+        "tags": [
+          "certificates"
+        ],
+        "summary": "The certificate and its sources",
+        "description": "The certificate in use and where it comes from, each source's certificate or why it has none, the ACME state (the last order, the next try, the renewal date), the HTTPS listener and SIP over TLS. No answer holds a private key. Needs the permission `server.config`.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CertificateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/certificates/settings": {
+      "patch": {
+        "operationId": "updateCertificateSettings",
+        "tags": [
+          "certificates"
+        ],
+        "summary": "Change the certificate settings",
+        "description": "Saves the settings given: the public host name, the ACME account's mail address, directory and challenge, the files of the source `files`, the warning days and SIP over TLS. An empty text removes the saved value, so the environment applies again. A new public host makes a new self-signed certificate and, with ACME, a new order. A browser session needs a step-up first (`step_up_required`); an API token with the permission does not. Needs the permission `server.config`. A public host name other than the host of the console address is refused while the server serves HTTPS itself (409 `console_address_mismatch`); without one, the console address on a host name gives it, and with HTTPS on the console address follows it.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "public_host": {
+                    "type": "string",
+                    "description": "A host name or an IP address; empty removes it."
+                  },
+                  "acme_email": {
+                    "type": "string",
+                    "description": "A mail address or empty."
+                  },
+                  "acme_directory": {
+                    "type": "string",
+                    "description": "`letsencrypt`, `letsencrypt-staging` or an `https://` address."
+                  },
+                  "acme_challenge": {
+                    "enum": [
+                      "auto",
+                      "http-01",
+                      "tls-alpn-01"
+                    ]
+                  },
+                  "cert_file": {
+                    "type": "string",
+                    "description": "An absolute path or empty."
+                  },
+                  "key_file": {
+                    "type": "string",
+                    "description": "An absolute path or empty."
+                  },
+                  "warn_days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 365
+                  },
+                  "sip_tls": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CertificateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": { "$ref": "#/components/responses/Error" },
+          "422": {
+            "description": "A value does not read (`invalid_<field>`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/certificates/source": {
+      "post": {
+        "operationId": "setCertificateSource",
+        "tags": [
+          "certificates"
+        ],
+        "summary": "Choose where the certificate comes from",
+        "description": "Switches to a source. A source without a usable certificate is refused; `acme` is taken when an order can start (a public host name and a listener for a challenge), and the certificate in use stays until the order is done. A browser session needs a step-up first (`step_up_required`); an API token with the permission does not. Needs the permission `server.config`.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "source"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "source": {
+                    "enum": [
+                      "acme",
+                      "uploaded",
+                      "files",
+                      "self_signed"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CertificateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "The source has no usable certificate (`certificate_<problem>`), or ACME cannot order (`acme_<problem>`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/certificates/upload": {
+      "post": {
+        "operationId": "uploadCertificate",
+        "tags": [
+          "certificates"
+        ],
+        "summary": "Upload a certificate and its key",
+        "description": "Takes a certificate with its chain and its private key in PEM (or both in `certificate_pem`). It checks that the key belongs to the certificate, puts the chain in order and refuses a certificate outside it, a certificate that is not valid now, one that does not name the public host, a key that is too weak or encrypted. With `use` (the default) the server switches to it. The key is kept in the data folder with mode 0600 and never shown again. A browser session needs a step-up first (`step_up_required`); an API token with the permission does not. Needs the permission `server.config`.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "certificate_pem"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "certificate_pem": {
+                    "type": "string",
+                    "description": "The certificate, leaf first, with its chain."
+                  },
+                  "private_key_pem": {
+                    "type": "string",
+                    "description": "The private key, without a passphrase."
+                  },
+                  "use": {
+                    "type": "boolean",
+                    "description": "Switch to the uploaded certificate. Default true."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CertificateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "description": "A text is larger than 64 KiB (`certificate_too_large`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The certificate or key is refused (`certificate_<problem>`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/certificates/self-signed": {
+      "post": {
+        "operationId": "renewSelfSignedCertificate",
+        "tags": [
+          "certificates"
+        ],
+        "summary": "Make a new self-signed certificate",
+        "description": "Replaces the self-signed certificate with a new one for the public host, localhost and 127.0.0.1, valid for a year. A browser session needs a step-up first (`step_up_required`); an API token with the permission does not. Needs the permission `server.config`.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The new state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CertificateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/certificates/acme/order": {
+      "post": {
+        "operationId": "orderACMECertificate",
+        "tags": [
+          "certificates"
+        ],
+        "summary": "Order a certificate from the ACME directory",
+        "description": "Starts an order for the public host in the background and answers at once; the state says when it is done. Without `force` it starts only when the ACME certificate is missing, names another host or is due for renewal (`acme_not_due`). A rate limit of the directory holds every order back until it ends. A browser session needs a step-up first (`step_up_required`); an API token with the permission does not. Needs the permission `server.config`.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "force": {
+                    "type": "boolean",
+                    "description": "Order also when the certificate is not due."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The order started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CertificateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "An order runs (`acme_ordering`), none is due (`acme_not_due`), or ACME cannot order (`acme_<problem>`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/settings/mail": {
+      "get": {
+        "operationId": "getMailSettings",
+        "tags": ["mail"],
+        "summary": "Read the mail settings",
+        "description": "The password is never answered; password_set says whether one is stored.",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/MailSettings" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "put": {
+        "operationId": "saveMailSettings",
+        "tags": ["mail"],
+        "summary": "Change the mail settings",
+        "description": "Needs a step-up. A password left out keeps the stored one, an empty one removes it; 400 `mail_password_required` when it is left out while the host, port or user name changes. An empty host turns mail off. The connection is STARTTLS or TLS with the certificate checked; \"none\" refuses a user name.",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "host": { "type": "string" },
+                  "port": {
+                    "type": "integer",
+                    "description": "0 or left out is the security's default: 587, 465 or 25."
+                  },
+                  "security": {
+                    "type": "string",
+                    "enum": ["starttls", "tls", "none"]
+                  },
+                  "username": { "type": "string" },
+                  "password": { "type": "string", "description": "Write-only." },
+                  "from_address": { "type": "string" },
+                  "from_name": { "type": "string" },
+                  "notices": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "new_sign_in": { "type": "boolean" },
+                      "password_changed": { "type": "boolean" },
+                      "second_factor_changed": { "type": "boolean" },
+                      "token_created": { "type": "boolean" }
+                    },
+                    "description": "Which security notices go out. A notice left out is on."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/MailSettings" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/settings/mail/test": {
+      "post": {
+        "operationId": "sendTestMail",
+        "tags": ["mail"],
+        "summary": "Send a test mail now",
+        "description": "Sends at once, outside the queue, to `to` or the caller's own address, and answers the mail server's refusal (502 `mail_test_failed`).",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "to": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/MailTestSent" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
+    "/api/settings/mail/outbox": {
+      "get": {
+        "operationId": "listOutbox",
+        "tags": ["mail"],
+        "summary": "List the mail queue",
+        "description": "Newest first. Rows stay 30 days.",
+        "x-permission": "server.config",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/OutboxPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/auth/password-reset": {
+      "post": {
+        "operationId": "requestPasswordReset",
+        "tags": ["auth"],
+        "summary": "Ask for a password link by mail",
+        "description": "Needs no sign-in. Every active local account the username or email address fits gets a link by mail that works for an hour, at most one per account in five minutes. The answer is the same whether an account fits or not. The link is built from the console address (server.public_url), never from the request. 409 `mail_not_configured` when the server cannot send mail, 409 `password_reset_unavailable` when no console address is set.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["login"],
+                "additionalProperties": false,
+                "properties": {
+                  "login": { "type": "string", "description": "A username or an email address." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/auth/step-up/passkey": {
+      "post": {
+        "operationId": "stepUpPasskeyOptions",
+        "tags": ["auth"],
+        "summary": "Start a step-up with a passkey",
+        "description": "The options for navigator.credentials.get with the signed-in account's passkeys. 409 `passkey_none_here` when it has none for this address.",
+        "security": [
+          { "session": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PasskeyOptions" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/auth/passkey/options": {
+      "post": {
+        "operationId": "passkeyOptions",
+        "tags": ["auth"],
+        "summary": "Start a sign-in with a passkey",
+        "description": "Needs no sign-in. With `challenge` (from a password sign-in that needs a second factor) the options allow that account's passkeys; without one they ask for any passkey of this site, whose authenticator must verify the person (403 `passkey_sign_in_off` while the setting is off). 409 `passkey_unavailable` at an address passkeys do not work at.",
+        "security": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "challenge": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PasskeyOptions" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/auth/passkey": {
+      "post": {
+        "operationId": "passkeySignIn",
+        "tags": ["auth"],
+        "summary": "Sign in with a passkey",
+        "description": "Needs no sign-in. Takes the authenticator's answer to the options. With `challenge` it is the second step of that sign-in; a wrong answer counts as a wrong code. Without one the passkey's account signs in, under the same lockout as a password. Sets the session cookie.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["ceremony", "credential"],
+                "additionalProperties": false,
+                "properties": {
+                  "ceremony": { "type": "string" },
+                  "credential": {
+                    "type": "object",
+                    "description": "The authenticator's answer as the browser's PublicKeyCredential.toJSON() gives it, at most 64 KiB."
+                  },
+                  "challenge": { "type": "string" },
+                  "remember": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/LoginResult" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/me/passkeys": {
+      "get": {
+        "operationId": "listMyPasskeys",
+        "tags": ["me"],
+        "summary": "List your passkeys",
+        "description": "Oldest first.",
+        "security": [
+          { "session": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PasskeyPage" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "post": {
+        "operationId": "addMyPasskey",
+        "tags": ["me"],
+        "summary": "Add a passkey",
+        "description": "Takes the authenticator's answer to POST /api/me/passkeys/options. The first passkey of an account without a second factor turns it on and answers recovery codes.",
+        "security": [
+          { "session": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["ceremony", "name", "credential"],
+                "additionalProperties": false,
+                "properties": {
+                  "ceremony": { "type": "string" },
+                  "name": { "type": "string", "description": "1 to 64 characters on one line." },
+                  "credential": {
+                    "type": "object",
+                    "description": "The authenticator's answer as the browser's PublicKeyCredential.toJSON() gives it, at most 64 KiB."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PasskeyAdded" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/me/passkeys/options": {
+      "post": {
+        "operationId": "myPasskeyOptions",
+        "tags": ["me"],
+        "summary": "Start adding a passkey",
+        "description": "Needs a step-up: a passkey signs in without a password. The options for navigator.credentials.create, without the account's passkeys so one authenticator is not added twice. 409 `passkey_unavailable` at an address passkeys do not work at, 409 `passkey_limit` at 20 passkeys.",
+        "security": [
+          { "session": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/PasskeyOptions" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/me/passkeys/{id}": {
+      "patch": {
+        "operationId": "renameMyPasskey",
+        "tags": ["me"],
+        "summary": "Rename a passkey",
+        "security": [
+          { "session": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The passkey's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Passkey" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "delete": {
+        "operationId": "removeMyPasskey",
+        "tags": ["me"],
+        "summary": "Remove a passkey",
+        "description": "Needs a step-up. Without passkeys and the authenticator app the second factor is off and the recovery codes go; while the server requires a second factor, a local account keeps its last one (409 `second_factor_required`).",
+        "security": [
+          { "session": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The passkey's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
     },
@@ -6244,7 +7390,7 @@
         }
       },
       "RateLimited": {
-        "description": "Too many requests. Every /api route counts against the limit per address (signed out) or per person (signed in); sign-in, codes and password changes have limits of their own. The codes: rate_limited, login_rate_limited, second_factor_rate_limited, password_change_rate_limited, address_blocked, account_locked.",
+        "description": "Too many requests. Every /api route counts against the limit per address (signed out) or per person (signed in); sign-in, codes and password changes have limits of their own. The codes: rate_limited, login_rate_limited, second_factor_rate_limited, password_change_rate_limited, address_blocked, account_locked, and acme_rate_limited when the ACME directory limits certificate orders.",
         "headers": {
           "Retry-After": {
             "description": "Seconds until a request may be sent again.",
@@ -6447,7 +7593,8 @@
           "system_role": { "type": "string" },
           "system_role_label": { "type": "string" },
           "second_factor": {
-            "enum": ["", "totp"]
+            "enum": ["", "totp", "passkey"],
+            "description": "totp while the authenticator app is on, else passkey while the account has one, else empty."
           },
           "has_password": { "type": "boolean" },
           "memberships": {
@@ -6499,7 +7646,7 @@
       },
       "PasswordLink": {
         "type": "object",
-        "required": ["url", "expires_at"],
+        "required": ["url", "expires_at", "mail_queued"],
         "additionalProperties": false,
         "properties": {
           "url": {
@@ -6510,6 +7657,10 @@
             "type": "string",
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "mail_queued": {
+            "type": "boolean",
+            "description": "The link also went into the mail queue, to the account's address."
           }
         }
       },
@@ -6542,13 +7693,35 @@
         ],
         "description": "Your own account: an account with what only its owner sees.",
         "type": "object",
-        "required": ["recovery_codes_left", "must_enrol", "theme"],
+        "required": [
+          "recovery_codes_left",
+          "must_enrol",
+          "theme",
+          "second_factor_methods",
+          "passkeys_available",
+          "passkey_rp_id"
+        ],
         "properties": {
           "recovery_codes_left": { "type": "integer" },
           "must_enrol": { "type": "boolean" },
           "theme": {
             "enum": ["", "light", "dark", "system"],
             "description": "The account's own theme; \"\" follows the console's default."
+          },
+          "second_factor_methods": {
+            "type": "array",
+            "items": {
+              "enum": ["totp", "passkey"]
+            },
+            "description": "The second-factor methods that are on, besides recovery codes."
+          },
+          "passkeys_available": {
+            "type": "boolean",
+            "description": "Passkeys work at this address: a host name with HTTPS, or localhost, and the public address's host when one is set."
+          },
+          "passkey_rp_id": {
+            "type": "string",
+            "description": "The domain passkeys are made for here; empty when they do not work."
           }
         },
         "unevaluatedProperties": false
@@ -6939,7 +8112,14 @@
       },
       "AuthState": {
         "type": "object",
-        "required": ["setup_needed", "signed_in", "must_enrol", "csrf_token"],
+        "required": [
+          "setup_needed",
+          "signed_in",
+          "must_enrol",
+          "csrf_token",
+          "password_reset",
+          "passkey_sign_in"
+        ],
         "additionalProperties": false,
         "properties": {
           "setup_needed": { "type": "boolean" },
@@ -6948,7 +8128,15 @@
             "type": "boolean",
             "description": "The session must set up a second factor before anything else (the server requires one and the account has none)."
           },
-          "csrf_token": { "type": "string" }
+          "csrf_token": { "type": "string" },
+          "password_reset": {
+            "type": "boolean",
+            "description": "The server can send mail and has a console address, so the sign-in page offers \"Forgot password\"."
+          },
+          "passkey_sign_in": {
+            "type": "boolean",
+            "description": "The sign-in page may offer a sign-in with a passkey: the setting is on and passkeys work at this address."
+          }
         }
       },
       "LoginResult": {
@@ -7031,11 +8219,16 @@
       },
       "LinkInfo": {
         "type": "object",
-        "required": ["username", "display_name"],
+        "required": ["username", "display_name", "expires_at"],
         "additionalProperties": false,
         "properties": {
           "username": { "type": "string" },
-          "display_name": { "type": "string" }
+          "display_name": { "type": "string" },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
         }
       },
       "Impersonation": {
@@ -7109,7 +8302,9 @@
           "login_lockout_seconds",
           "address_max_failures",
           "console_allow_from",
-          "your_address"
+          "your_address",
+          "passkey_sign_in",
+          "public_url"
         ],
         "additionalProperties": false,
         "properties": {
@@ -7126,7 +8321,15 @@
             "type": "array",
             "items": { "type": "string" }
           },
-          "your_address": { "type": "string" }
+          "your_address": { "type": "string" },
+          "passkey_sign_in": {
+            "type": "boolean",
+            "description": "A passkey may sign in without a username or password."
+          },
+          "public_url": {
+            "type": "string",
+            "description": "The console's address as people reach it, for links in mails and passkeys; empty uses each request's address."
+          }
         }
       },
       "NavPage": {
@@ -8278,6 +9481,590 @@
         "required": ["when", "requested_at"],
         "properties": { "when": { "enum": ["idle", "now"] }, "requested_at": { "type": "string", "format": "date-time" } }
       },
+      "Certificate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "names",
+          "subject",
+          "issuer",
+          "not_before",
+          "not_after",
+          "days_left",
+          "serial",
+          "fingerprint_sha256",
+          "key_type",
+          "self_signed",
+          "trusted",
+          "chain_length"
+        ],
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The DNS names and IP addresses it is valid for."
+          },
+          "subject": {
+            "type": "string"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "not_before": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "not_after": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "days_left": {
+            "type": "integer",
+            "description": "Whole days until not_after, 0 when it ended."
+          },
+          "serial": {
+            "type": "string",
+            "description": "The serial number in hex."
+          },
+          "fingerprint_sha256": {
+            "type": "string",
+            "description": "SHA-256 of the certificate in DER, lowercase hex."
+          },
+          "key_type": {
+            "type": "string",
+            "description": "Such as `ECDSA P-256` or `RSA 2048`."
+          },
+          "self_signed": {
+            "type": "boolean"
+          },
+          "trusted": {
+            "type": "boolean",
+            "description": "The chain leads to an authority the server's system trusts."
+          },
+          "chain_length": {
+            "type": "integer",
+            "description": "Certificates in the chain, the leaf included."
+          }
+        }
+      },
+      "CertificateStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "active_source",
+          "active",
+          "public_host",
+          "warning",
+          "warning_text",
+          "warn_days",
+          "sources",
+          "cert_file",
+          "key_file",
+          "acme",
+          "https",
+          "sip_tls"
+        ],
+        "properties": {
+          "source": {
+            "enum": [
+              "acme",
+              "uploaded",
+              "files",
+              "self_signed"
+            ],
+            "description": "The chosen source."
+          },
+          "active_source": {
+            "enum": [
+              "acme",
+              "uploaded",
+              "files",
+              "self_signed",
+              null
+            ],
+            "description": "The source of the certificate in use: another one while the chosen source has none that is usable."
+          },
+          "active": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Certificate"
+              }
+            ],
+            "description": "The certificate in use."
+          },
+          "public_host": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The host name phones and browsers use."
+          },
+          "warning": {
+            "enum": [
+              "fallback",
+              "self_signed",
+              "expiring",
+              "untrusted",
+              null
+            ]
+          },
+          "warning_text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The warning as a sentence in the request's language."
+          },
+          "warn_days": {
+            "type": "integer"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "source",
+                "certificate",
+                "error_code",
+                "error",
+                "detail"
+              ],
+              "properties": {
+                "source": {
+                  "enum": [
+                    "acme",
+                    "uploaded",
+                    "files",
+                    "self_signed"
+                  ]
+                },
+                "certificate": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Certificate"
+                    }
+                  ]
+                },
+                "error_code": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Why the source's certificate cannot be used now, such as `expired` or `name_mismatch`."
+                },
+                "error": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The same as a sentence."
+                },
+                "detail": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The technical reason, such as the file that does not read."
+                }
+              }
+            }
+          },
+          "cert_file": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key_file": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "acme": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "directory",
+              "directory_name",
+              "email",
+              "challenge",
+              "http_challenges",
+              "tls_alpn_challenges",
+              "ordering",
+              "last_attempt_at",
+              "last_success_at",
+              "last_error_code",
+              "last_error",
+              "last_error_detail",
+              "failures",
+              "rate_limited",
+              "next_attempt_at",
+              "renew_at"
+            ],
+            "properties": {
+              "directory": {
+                "type": "string",
+                "description": "The directory's address."
+              },
+              "directory_name": {
+                "enum": [
+                  "letsencrypt",
+                  "letsencrypt-staging",
+                  "custom"
+                ]
+              },
+              "email": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "challenge": {
+                "enum": [
+                  "auto",
+                  "http-01",
+                  "tls-alpn-01"
+                ]
+              },
+              "http_challenges": {
+                "type": "boolean",
+                "description": "The HTTP listener answers HTTP-01."
+              },
+              "tls_alpn_challenges": {
+                "type": "boolean",
+                "description": "The HTTPS listener answers TLS-ALPN-01."
+              },
+              "ordering": {
+                "type": "boolean"
+              },
+              "last_attempt_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "last_success_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "last_error_code": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "`no_public_host`, `ip_public_host`, `no_challenge`, `rate_limited`, `challenge_failed`, `directory_unreachable`, `order_refused` or `store_failed`."
+              },
+              "last_error": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The same as a sentence."
+              },
+              "last_error_detail": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What the directory or the network said."
+              },
+              "failures": {
+                "type": "integer",
+                "description": "Failed orders in a row."
+              },
+              "rate_limited": {
+                "type": "boolean"
+              },
+              "next_attempt_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "When the next order may start by itself after a failure or a rate limit."
+              },
+              "renew_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "When the ACME certificate is renewed: a third of its time before the end, a little earlier by a jitter."
+              }
+            }
+          },
+          "https": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "enabled",
+              "port",
+              "http_port"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "description": "`NEOPBX_HTTPS`."
+              },
+              "port": {
+                "type": "integer"
+              },
+              "http_port": {
+                "type": "integer",
+                "description": "0 when there is no HTTP listener."
+              }
+            }
+          },
+          "sip_tls": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "enabled",
+              "port",
+              "asterisk",
+              "asterisk_file",
+              "error"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "description": "The setting `sip.tls`."
+              },
+              "port": {
+                "type": "integer"
+              },
+              "asterisk": {
+                "type": "boolean",
+                "description": "The server hands the certificate to Asterisk (false with `NEOPBX_ASTERISK` off)."
+              },
+              "asterisk_file": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Asterisk's copy: key and chain in one file, mode 0640."
+              },
+              "error": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Why the copy could not be written."
+              }
+            }
+          }
+        }
+      },
+      "MailSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "configured",
+          "host",
+          "port",
+          "security",
+          "username",
+          "password_set",
+          "from_address",
+          "from_name",
+          "notices",
+          "sink"
+        ],
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "description": "A host and a sender are set: the server sends mail."
+          },
+          "host": { "type": "string" },
+          "port": { "type": "integer" },
+          "security": {
+            "type": "string",
+            "enum": ["starttls", "tls", "none"]
+          },
+          "username": { "type": "string" },
+          "password_set": {
+            "type": "boolean",
+            "description": "A password is stored. The password itself is never answered."
+          },
+          "from_address": { "type": "string" },
+          "from_name": { "type": "string" },
+          "notices": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["new_sign_in", "password_changed", "second_factor_changed", "token_created"],
+            "properties": {
+              "new_sign_in": { "type": "boolean" },
+              "password_changed": { "type": "boolean" },
+              "second_factor_changed": { "type": "boolean" },
+              "token_created": { "type": "boolean" }
+            },
+            "description": "Which security notices go out; each is on unless switched off."
+          },
+          "sink": {
+            "type": "boolean",
+            "description": "NEOPBX_MAIL_SINK_DIR is set: mails go into a test folder and nothing is sent."
+          }
+        }
+      },
+      "MailTestSent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["to"],
+        "properties": {
+          "to": { "type": "string" }
+        }
+      },
+      "OutboxEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "recipient",
+          "subject",
+          "status",
+          "attempts",
+          "last_error",
+          "created_at",
+          "next_attempt_at",
+          "sent_at"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": {
+            "type": "string",
+            "description": "welcome, password_link, password_reset, new_sign_in, password_changed, second_factor_added, second_factor_removed or token_created."
+          },
+          "recipient": { "type": "string" },
+          "subject": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "sent", "failed"]
+          },
+          "attempts": { "type": "integer" },
+          "last_error": { "type": "string", "description": "The mail server's last refusal, one line." },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "next_attempt_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "RFC 3339 in UTC with milliseconds."
+              },
+              { "type": "null" }
+            ]
+          },
+          "sent_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "RFC 3339 in UTC with milliseconds."
+              },
+              { "type": "null" }
+            ]
+          }
+        }
+      },
+      "OutboxPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": { "items": { "$ref": "#/components/schemas/OutboxEntry" } }
+        },
+        "unevaluatedProperties": false
+      },
+      "Passkey": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "rp_id", "passwordless", "synced", "created_at", "last_used_at"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "rp_id": {
+            "type": "string",
+            "description": "The domain the passkey was made for; it signs in only there."
+          },
+          "passwordless": {
+            "type": "boolean",
+            "description": "The authenticator keeps the passkey and verified the person when it was made: it signs in without a password."
+          },
+          "synced": {
+            "type": "boolean",
+            "description": "Backed up by its provider (a password manager, the phone's account); a security key is not."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "last_used_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "RFC 3339 in UTC with milliseconds."
+              },
+              { "type": "null" }
+            ]
+          }
+        }
+      },
+      "PasskeyPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": { "items": { "$ref": "#/components/schemas/Passkey" } }
+        },
+        "unevaluatedProperties": false
+      },
+      "PasskeyAdded": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["passkey", "recovery_codes"],
+        "properties": {
+          "passkey": { "$ref": "#/components/schemas/Passkey" },
+          "recovery_codes": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "New recovery codes when this passkey is the account's first second factor, shown this once; else empty."
+          }
+        }
+      },
+      "PasskeyOptions": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ceremony", "options"],
+        "properties": {
+          "ceremony": {
+            "type": "string",
+            "description": "Sent back with the authenticator's answer. It works once, for five minutes."
+          },
+          "options": {
+            "type": "object",
+            "description": "What navigator.credentials.create or get takes: {\"publicKey\": {...}} with binary values in base64url."
+          }
+        }
+      },
       "GroupRule": {
         "type": "object",
         "additionalProperties": false,
@@ -8378,7 +10165,7 @@
           "linked_accounts": { "type": "integer", "description": "Accounts that sign in through the provider." },
           "redirect_url": {
             "type": "string",
-            "description": "The callback to register at the provider, on the host of this request."
+            "description": "The callback to register at the provider: on the console address when one is set (NEOPBX_PUBLIC_URL), else on the host of this request."
           },
           "created_at": {
             "type": "string",
@@ -8643,7 +10430,11 @@
                 "properties": {
                   "backup_id": { "type": "string" },
                   "backup_created_at": { "type": "string", "format": "date-time" },
-                  "restored_at": { "type": ["string", "null"], "format": "date-time", "description": "When it was swapped in; null while restart_pending." },
+                  "restored_at": {
+                    "type": ["string", "null"],
+                    "format": "date-time",
+                    "description": "When it was swapped in; null while restart_pending."
+                  },
                   "safety_backup_id": { "type": ["string", "null"] },
                   "restart_pending": { "type": "boolean" },
                   "restored_env_file": {

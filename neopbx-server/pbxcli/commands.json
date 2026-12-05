@@ -13,6 +13,10 @@
       "summary": "The audit log: who changed what, when and from where."
     },
     {
+      "name": "certificates",
+      "summary": "The server's certificate for HTTPS and SIP over TLS: its source, uploads and Let's Encrypt."
+    },
+    {
       "name": "departments",
       "summary": "Departments and their members, with each member's role."
     },
@@ -162,6 +166,179 @@
         "neopbx audit list --limit 20",
         "neopbx audit list --action token. --from 2026-12-01T00:00:00Z",
         "neopbx audit list --all --json --output audit.json"
+      ]
+    },
+    {
+      "name": "certificates status",
+      "summary": "Show the certificate in use, where it comes from and when it ends.",
+      "description": "Also shows each source's certificate or why it cannot be used, the ACME state (the last order, the next try, the renewal date), the HTTPS listener and SIP over TLS. No answer holds a private key.",
+      "route": "GET /api/certificates",
+      "permission": "server.config",
+      "examples": [
+        "neopbx certificates status",
+        "neopbx certificates status --value active"
+      ]
+    },
+    {
+      "name": "certificates settings",
+      "summary": "Change the public host name, the ACME account and directory, the certificate files or SIP over TLS.",
+      "description": "Only the flags given change. An empty value removes the saved one, so the server's environment applies again. A new public host makes a new self-signed certificate and, with Let's Encrypt as the source, a new order.",
+      "route": "PATCH /api/certificates/settings",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "public-host",
+          "in": "body",
+          "type": "string",
+          "help": "the host name phones and browsers use, such as pbx.example.com",
+          "field": "public_host"
+        },
+        {
+          "name": "acme-email",
+          "in": "body",
+          "type": "string",
+          "help": "mail address of the ACME account",
+          "field": "acme_email"
+        },
+        {
+          "name": "acme-directory",
+          "in": "body",
+          "type": "string",
+          "help": "letsencrypt, letsencrypt-staging or an https:// address",
+          "field": "acme_directory"
+        },
+        {
+          "name": "acme-challenge",
+          "in": "body",
+          "type": "string",
+          "help": "which challenge to answer",
+          "field": "acme_challenge",
+          "enum": [
+            "auto",
+            "http-01",
+            "tls-alpn-01"
+          ]
+        },
+        {
+          "name": "cert-file",
+          "in": "body",
+          "type": "string",
+          "help": "certificate file of the source files (absolute path)",
+          "field": "cert_file"
+        },
+        {
+          "name": "key-file",
+          "in": "body",
+          "type": "string",
+          "help": "key file of the source files (absolute path)",
+          "field": "key_file"
+        },
+        {
+          "name": "warn-days",
+          "in": "body",
+          "type": "int",
+          "help": "days before the end that the certificate raises a warning, 0 never",
+          "field": "warn_days"
+        },
+        {
+          "name": "sip-tls",
+          "in": "body",
+          "type": "bool",
+          "help": "SIP over TLS with the certificate",
+          "field": "sip_tls"
+        }
+      ],
+      "examples": [
+        "neopbx certificates settings --public-host pbx.example.com --acme-email admin@example.com"
+      ]
+    },
+    {
+      "name": "certificates use",
+      "summary": "Choose where the certificate comes from: acme, uploaded, files or self_signed.",
+      "description": "A source without a usable certificate is refused. acme starts an order when there is no certificate from it yet; the certificate in use stays until the order is done.",
+      "route": "POST /api/certificates/source",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "source",
+          "in": "body",
+          "type": "string",
+          "help": "the source",
+          "required": true,
+          "enum": [
+            "acme",
+            "uploaded",
+            "files",
+            "self_signed"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx certificates use --source acme"
+      ]
+    },
+    {
+      "name": "certificates upload",
+      "summary": "Upload a certificate with its chain and its private key, and use it.",
+      "description": "The server checks that the key belongs to the certificate, puts the chain in order, and refuses a certificate that is not valid now or does not name the public host. On the server itself, neopbx local cert import reads the files directly.",
+      "route": "POST /api/certificates/upload",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "certificate",
+          "in": "body",
+          "type": "string",
+          "help": "the certificate and its chain in PEM",
+          "field": "certificate_pem",
+          "required": true
+        },
+        {
+          "name": "private-key",
+          "in": "body",
+          "type": "string",
+          "help": "the private key in PEM; prefer --private-key-stdin",
+          "field": "private_key_pem",
+          "secret": true
+        },
+        {
+          "name": "use",
+          "in": "body",
+          "type": "bool",
+          "help": "switch to it (default true)"
+        }
+      ],
+      "examples": [
+        "neopbx certificates upload --certificate \"$(cat fullchain.pem)\" --private-key-stdin < privkey.pem"
+      ]
+    },
+    {
+      "name": "certificates self-signed",
+      "summary": "Make a new self-signed certificate for the public host.",
+      "description": "It is used when the source is self_signed, and while no other source has a usable certificate.",
+      "route": "POST /api/certificates/self-signed",
+      "permission": "server.config",
+      "examples": [
+        "neopbx certificates self-signed"
+      ]
+    },
+    {
+      "name": "certificates order",
+      "summary": "Order a certificate from Let's Encrypt or the ACME directory now.",
+      "description": "The order runs in the background; certificates status shows when it is done. Without --force it starts only when the certificate is missing, names another host or is due for renewal. The server renews by itself a third of the certificate's time before the end.",
+      "route": "POST /api/certificates/acme/order",
+      "permission": "server.config",
+      "exec": true,
+      "flags": [
+        {
+          "name": "force",
+          "in": "body",
+          "type": "bool",
+          "help": "order also when the certificate is not due"
+        }
+      ],
+      "examples": [
+        "neopbx certificates order",
+        "neopbx certificates order --force"
       ]
     },
     {
@@ -764,6 +941,40 @@
       "examples": ["neopbx settings accounts", "neopbx settings accounts --value session_idle_seconds"]
     },
     {
+      "name": "settings mail",
+      "summary": "Show the mail settings: server, connection, sender and which security notices go out.",
+      "description": "The password is never shown; password_set says whether one is stored. Changing the settings needs a step-up in the browser (Settings, Mail), which API tokens cannot do.",
+      "route": "GET /api/settings/mail",
+      "permission": "server.config",
+      "examples": ["neopbx settings mail", "neopbx settings mail --value configured"]
+    },
+    {
+      "name": "settings mail-test",
+      "summary": "Send a test mail now and show the mail server's refusal if there is one.",
+      "description": "Without --to the mail goes to the address of the account the token acts as.",
+      "route": "POST /api/settings/mail/test",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "to",
+          "in": "body",
+          "type": "string",
+          "help": "the address to send the test mail to"
+        }
+      ],
+      "examples": ["neopbx settings mail-test --to it@example.com"]
+    },
+    {
+      "name": "settings mail-outbox",
+      "summary": "List the mail queue, newest first: what was sent, what waits and what failed.",
+      "description": "A mail is tried up to eight times over about a day. Rows stay 30 days.",
+      "route": "GET /api/settings/mail/outbox",
+      "permission": "server.config",
+      "list": true,
+      "columns": ["id", "created_at", "kind", "recipient", "status", "attempts", "last_error"],
+      "examples": ["neopbx settings mail-outbox", "neopbx settings mail-outbox --all --json"]
+    },
+    {
       "name": "settings general",
       "summary": "Show the general settings: server name, default language, time zone, formats.",
       "route": "GET /api/settings/general",
@@ -1146,7 +1357,7 @@
     {
       "name": "users create",
       "summary": "Add an account to a department with a role.",
-      "description": "Without --password the answer holds a one-time link (72 hours) with which the person sets a password; pass it on. The password takes 8 to 128 characters. You may give only roles below your own rank.",
+      "description": "Without --password the answer holds a one-time link (72 hours) with which the person sets a password. When the server can send mail and the account has an address, the link also goes there by mail (mail_queued); --send-mail=false only answers it. The password takes 8 to 128 characters. You may give only roles below your own rank.",
       "route": "POST /api/users",
       "permission": "account.create",
       "flags": [
@@ -1209,6 +1420,13 @@
           "type": "string",
           "help": "the time zone (Europe/Berlin)",
           "field": "time_zone"
+        },
+        {
+          "name": "send-mail",
+          "in": "body",
+          "type": "bool",
+          "help": "mail the password link to the account's address (default true)",
+          "field": "send_mail"
         }
       ],
       "secrets": true,
@@ -1355,18 +1573,24 @@
     {
       "name": "users password-link",
       "summary": "Make a one-time link with which the account sets a new password.",
-      "description": "The link works once, for 72 hours; older links of the account end. Pass it on to the person.",
+      "description": "The link works once, for 72 hours; older links of the account end. With --send-mail it also goes to the account's address by mail; else pass it on.",
       "route": "POST /api/users/{id}/password-link",
       "permission": "account.edit",
       "args": [
-        {
-          "name": "id",
-          "help": "the account's id, from neopbx users list"
-        }
+        { "name": "id", "help": "the account's id, from neopbx users list" }
       ],
       "secrets": true,
       "changes_access": true,
-      "examples": ["neopbx users password-link 15 --value url"]
+      "examples": ["neopbx users password-link 15 --value url", "neopbx users password-link 15 --send-mail"],
+      "flags": [
+        {
+          "name": "send-mail",
+          "in": "body",
+          "type": "bool",
+          "help": "mail the link to the account's address",
+          "field": "send_mail"
+        }
+      ]
     },
     {
       "name": "users avatars",
@@ -2693,6 +2917,46 @@
     {
       "route": "PATCH /api/settings/accounts",
       "reason": "Changing the sign-in settings needs a step-up in the browser; API tokens cannot use it. neopbx settings accounts shows them; on the server, neopbx local console-allow-from clear empties the allow list."
+    },
+    {
+      "route": "PUT /api/settings/mail",
+      "reason": "Changing the mail settings needs a step-up in the browser, because they hold a password; API tokens cannot use it. neopbx settings mail shows them."
+    },
+    {
+      "route": "POST /api/auth/password-reset",
+      "reason": "\"Forgot password\" on the sign-in page, for a person who cannot sign in; the command line signs in with a token. neopbx users password-link --send-mail sends a link for someone else."
+    },
+    {
+      "route": "POST /api/auth/passkey/options",
+      "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
+    },
+    {
+      "route": "POST /api/auth/passkey",
+      "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
+    },
+    {
+      "route": "POST /api/auth/step-up/passkey",
+      "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
+    },
+    {
+      "route": "GET /api/me/passkeys",
+      "reason": "Your own passkeys are sign-in data: API tokens cannot read or change them, and adding one needs the browser's authenticator. Manage them under Your account in the console."
+    },
+    {
+      "route": "POST /api/me/passkeys/options",
+      "reason": "Your own passkeys are sign-in data: API tokens cannot read or change them, and adding one needs the browser's authenticator. Manage them under Your account in the console."
+    },
+    {
+      "route": "POST /api/me/passkeys",
+      "reason": "Your own passkeys are sign-in data: API tokens cannot read or change them, and adding one needs the browser's authenticator. Manage them under Your account in the console."
+    },
+    {
+      "route": "PATCH /api/me/passkeys/{id}",
+      "reason": "Your own passkeys are sign-in data: API tokens cannot read or change them, and adding one needs the browser's authenticator. Manage them under Your account in the console."
+    },
+    {
+      "route": "DELETE /api/me/passkeys/{id}",
+      "reason": "Your own passkeys are sign-in data: API tokens cannot read or change them, and adding one needs the browser's authenticator. Manage them under Your account in the console."
     },
     {
       "route": "GET /branding/logo",

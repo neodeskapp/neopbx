@@ -10,6 +10,7 @@
 #   up.sh stop <name>      stop it and remove its folder and database
 #   up.sh url <name>       print its address
 #   up.sh secrets <name>   print its secrets folder
+#   up.sh mail <name>      print the folder its mails go to
 #   up.sh logs <name>      print the end of its log, without lines that
 #                          could carry a secret
 #
@@ -23,8 +24,9 @@
 #
 # The folder is ${RUNNER_TEMP:-$TMPDIR}/neopbx-stack-<name>: data/ (the
 # database and the server's secret), secrets/ (e2e_password and the second
-# factor of e2e_second_factor, mode 0700), logs/server.log, env (the
-# server's settings) and url.
+# factor of e2e_second_factor, mode 0700), mail/ (every mail the server
+# sends, one JSON file each; nothing goes to a mail server),
+# logs/server.log, env (the server's settings) and url.
 #
 # A seeded instance also runs "devseed fake-idp": a fake OpenID Connect
 # provider and LDAP directory on free ports of 127.0.0.1, which the seed
@@ -35,7 +37,7 @@ set -euo pipefail
 cmd="${1:-}"
 name="${2:-}"
 if [ -z "$cmd" ] || [ -z "$name" ]; then
-    sed -n '2,32p' "$0"
+    sed -n '2,34p' "$0"
     exit 2
 fi
 if ! [[ "$name" =~ ^[a-z0-9][a-z0-9-]{0,40}$ ]]; then
@@ -95,8 +97,8 @@ case "$cmd" in
             exit 1
         fi
         stop
-        mkdir -p "$dir/data" "$dir/secrets" "$dir/logs"
-        chmod 700 "$dir" "$dir/secrets"
+        mkdir -p "$dir/data" "$dir/secrets" "$dir/logs" "$dir/mail"
+        chmod 700 "$dir" "$dir/secrets" "$dir/mail"
         port="$(free_port)"
         {
             echo "NEOPBX_HOST=127.0.0.1"
@@ -115,6 +117,14 @@ case "$cmd" in
             # No Asterisk next to a test server, once the server knows the setting
             if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_ASTERISK='; then
                 echo "NEOPBX_ASTERISK=off"
+            fi
+            # Mails go into a folder the tests read, never to a mail server
+            if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_MAIL_SINK_DIR='; then
+                echo "NEOPBX_MAIL_SINK_DIR=$dir/mail"
+            fi
+            # Reset links are built only from the console address
+            if "$bin/neopbx-server" env template 2>/dev/null | grep -q '^#\? *NEOPBX_PUBLIC_URL='; then
+                echo "NEOPBX_PUBLIC_URL=http://127.0.0.1:$port"
             fi
         } >"$dir/env"
         for setting in "$@"; do
@@ -204,6 +214,9 @@ case "$cmd" in
     secrets)
         echo "$dir/secrets"
         ;;
+    mail)
+        echo "$dir/mail"
+        ;;
     logs)
         for f in "$dir"/logs/*.log; do
             [ -f "$f" ] || continue
@@ -212,7 +225,7 @@ case "$cmd" in
         done
         ;;
     *)
-        sed -n '2,32p' "$0"
+        sed -n '2,34p' "$0"
         exit 2
         ;;
 esac

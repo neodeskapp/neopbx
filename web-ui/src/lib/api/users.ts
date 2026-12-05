@@ -44,7 +44,7 @@ export const User = v.object({
 	/** '' for none */
 	system_role: v.string(),
 	system_role_label: v.string(),
-	second_factor: v.picklist(['', 'totp']),
+	second_factor: v.picklist(['', 'totp', 'passkey']),
 	has_password: v.boolean(),
 	memberships: v.array(Membership),
 	last_sign_in_at: TimeOrNull,
@@ -66,7 +66,9 @@ export type UserPage = v.InferOutput<typeof UserPage>;
 export const PasswordLink = v.object({
 	/** The console's /set-password address with the token after # */
 	url: v.string(),
-	expires_at: Time
+	expires_at: Time,
+	/** The link also went to the account's address by mail */
+	mail_queued: v.boolean()
 });
 export type PasswordLink = v.InferOutput<typeof PasswordLink>;
 
@@ -127,6 +129,8 @@ export interface NewUser {
 	role: string;
 	/** Left out: the answer carries a one-time password link */
 	password?: string;
+	/** Mails the password link to the account's address when the server can send mail; on unless false */
+	send_mail?: boolean;
 }
 
 export function createUser(body: NewUser): Promise<UserCreated> {
@@ -167,9 +171,11 @@ export function setSystemRole(id: string, role: string): Promise<User> {
 	});
 }
 
-export function createPasswordLink(id: string): Promise<PasswordLink> {
+/** A new one-time password link; with sendMail it also goes to the account's address */
+export function createPasswordLink(id: string, sendMail = false): Promise<PasswordLink> {
 	return api(wrapped(PasswordLink), `/api/users/${encodeURIComponent(id)}/password-link`, {
-		method: 'POST'
+		method: 'POST',
+		...(sendMail ? { body: { send_mail: true } } : {})
 	});
 }
 

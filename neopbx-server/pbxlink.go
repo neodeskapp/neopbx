@@ -19,7 +19,7 @@ import (
 // call engine. It returns nil with NEOPBX_ASTERISK off. Only a password
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
-func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector) (*pbx.Service, error) {
+func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector, tlsSource pbx.TLSSource) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -39,6 +39,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		}
 		return config.Load(os.Getenv, saved)
 	}, password)
+	if tlsSource != nil {
+		source.Add(pbx.TLSPart{Source: tlsSource})
+	}
 	svc, err := pbx.New(pbx.Options{
 		ConfigDir: cfg.AsteriskConfigDir,
 		Source:    source,

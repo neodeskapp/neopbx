@@ -17,6 +17,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [account](account.md) | You: the account the token acts as. | 1 |
 | [api-tokens](api-tokens.md) | API tokens for scripts, this command line and AI agents. | 3 |
 | [audit](audit.md) | The audit log: who changed what, when and from where. | 1 |
+| [certificates](certificates.md) | The server's certificate for HTTPS and SIP over TLS: its source, uploads and Let's Encrypt. | 6 |
 | [departments](departments.md) | Departments and their members, with each member's role. | 8 |
 | [ldap](ldap.md) | Sign-in with the password of an LDAP directory or Active Directory: its settings and a connection test. | 3 |
 | [notifications](notifications.md) | The notifications of the account the token acts as. | 3 |
@@ -26,7 +27,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [roles](roles.md) | Built-in and custom roles with their permissions. | 7 |
 | [server](server.md) | The server itself: whether it runs, its version, its API description, its languages and its metrics. | 4 |
 | [sessions](sessions.md) | Console sign-ins: the browsers an account is signed in on. | 3 |
-| [settings](settings.md) | Server settings: general, network for calls, appearance, sign-in. | 12 |
+| [settings](settings.md) | Server settings: general, network for calls, appearance, sign-in. | 15 |
 | [users](users.md) | Accounts: create, change, disable, delete, and their system role. | 11 |
 | [backups](backups.md) | Backups of the whole server: make, download, restore and delete them, their schedule and the targets they are copied to. | 15 |
 

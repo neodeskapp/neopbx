@@ -12,6 +12,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/passkeys"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
@@ -234,7 +235,11 @@ func (s *Service) SignIn(ctx context.Context, username, password, ip string, rem
 			auth.HashToken(token), a.ID, boolInt(remember), store.TimeValue(now), store.TimeValue(now.Add(ChallengeLifetime))); err != nil {
 			return Outcome{}, err
 		}
-		return Outcome{Account: a, Challenge: token, Methods: []string{a.SecondFactor}}, nil
+		methods, err := s.MethodsOf(ctx, s.db, a)
+		if err != nil {
+			return Outcome{}, err
+		}
+		return Outcome{Account: a, Challenge: token, Methods: methods}, nil
 	}
 	set, err := s.Settings(ctx)
 	if err != nil {
@@ -255,6 +260,44 @@ func boolInt(b bool) int {
 // to be remembered. A wrong code counts as a failed sign-in for the
 // lockout; after ChallengeAttempts codes the step ends.
 func (s *Service) AnswerChallenge(ctx context.Context, token, code, ip string) (Account, bool, error) {
+	return s.AnswerChallengeWith(ctx, token, ip, func(a Account) (bool, error) { return s.VerifySecondFactor(ctx, a, code) })
+}
+
+// ChallengeAccount reads the account a live second-factor step waits for,
+// without counting an attempt: the passkey options of the step need it.
+func (s *Service) ChallengeAccount(ctx context.Context, token string) (Account, error) {
+	if len(token) != 64 {
+		return Account{}, ErrChallenge
+	}
+	var accountID int64
+	var attempts int
+	var expires httpx.Time
+	err := s.db.QueryRow(ctx, `SELECT account_id, attempts, expires_at FROM sign_in_challenges WHERE token_hash = ?`,
+		auth.HashToken(token)).Scan(&accountID, &attempts, &expires)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Account{}, ErrChallenge
+	}
+	if err != nil {
+		return Account{}, err
+	}
+	if !s.now().Before(expires.Time) || attempts >= ChallengeAttempts {
+		return Account{}, ErrChallenge
+	}
+	a, found, err := GetAccount(ctx, s.db, accountID)
+	if err != nil {
+		return Account{}, err
+	}
+	if !found || a.Status != "active" {
+		return Account{}, ErrChallenge
+	}
+	return a, nil
+}
+
+// AnswerChallengeWith is AnswerChallenge with any proof: check gets the
+// account the step waits for and reports whether the proof fits (a
+// code, a passkey's answer). A proof that does not fit counts as a failed
+// sign-in.
+func (s *Service) AnswerChallengeWith(ctx context.Context, token, ip string, check func(Account) (bool, error)) (Account, bool, error) {
 	if len(token) != 64 {
 		return Account{}, false, ErrChallenge
 	}
@@ -296,7 +339,7 @@ func (s *Service) AnswerChallenge(ctx context.Context, token, code, ip string) (
 	if err := s.checkLockout(ctx, set, a.Username, addr); err != nil {
 		return Account{}, false, err
 	}
-	ok, err := s.VerifySecondFactor(ctx, a, code)
+	ok, err := check(a)
 	if err != nil {
 		return Account{}, false, err
 	}
@@ -311,8 +354,9 @@ func (s *Service) AnswerChallenge(ctx context.Context, token, code, ip string) (
 	return a, remember == 1, nil
 }
 
-// Factor is a second-factor method. TOTP is the first; passkeys join as
-// another implementation with their own enrolment routes.
+// Factor is a second-factor method that takes a code. TOTP is one;
+// passkeys answer a challenge instead and have their own routes
+// (AnswerChallengeWith).
 type Factor interface {
 	// Method is the word the API uses: "totp".
 	Method() string
@@ -376,4 +420,79 @@ func (s *Service) Methods() []string {
 		out = append(out, m)
 	}
 	return out
+}
+
+// MethodsOf lists the account's second-factor methods besides recovery
+// codes: "totp" while the authenticator app is on, "passkey" while it has
+// a passkey.
+func (s *Service) MethodsOf(ctx context.Context, q store.Querier, a Account) ([]string, error) {
+	out := []string{}
+	if a.TOTPSecret != "" {
+		out = append(out, auth.MethodTOTP)
+	}
+	n, err := passkeys.Count(ctx, q, a.ID)
+	if err != nil {
+		return nil, err
+	}
+	if n > 0 {
+		out = append(out, auth.MethodPasskey)
+	}
+	return out, nil
+}
+
+// SyncSecondFactor sets the account's second_factor from what it has:
+// "totp" while the authenticator app is on, else "passkey" while it has a
+// passkey, else none, which also drops the recovery codes. It reports
+// whether the account has a second factor afterwards.
+func SyncSecondFactor(ctx context.Context, q store.Querier, accountID int64, now time.Time) (bool, error) {
+	var totp string
+	if err := q.QueryRow(ctx, `SELECT totp_secret FROM accounts WHERE id = ?`, accountID).Scan(&totp); err != nil {
+		return false, err
+	}
+	n, err := passkeys.Count(ctx, q, accountID)
+	if err != nil {
+		return false, err
+	}
+	method := ""
+	switch {
+	case totp != "":
+		method = auth.MethodTOTP
+	case n > 0:
+		method = auth.MethodPasskey
+	}
+	if method == "" {
+		_, err = q.Exec(ctx, `UPDATE accounts SET second_factor = '', recovery_codes = '', updated_at = ? WHERE id = ?`, store.TimeValue(now), accountID)
+		return false, err
+	}
+	if _, err := q.Exec(ctx, `UPDATE accounts SET second_factor = ?, updated_at = ? WHERE id = ?`, method, store.TimeValue(now), accountID); err != nil {
+		return false, err
+	}
+	_, err = q.Exec(ctx, `UPDATE sessions SET must_enrol = 0 WHERE account_id = ?`, accountID)
+	return true, err
+}
+
+// CheckPasskeySignIn is the password check of a sign-in without a
+// password: the passkey's answer passed and named the account. The
+// lockout applies as for a password, and the attempt is recorded.
+func (s *Service) CheckPasskeySignIn(ctx context.Context, a Account, ip string) error {
+	set, err := s.Settings(ctx)
+	if err != nil {
+		return err
+	}
+	addr := attemptAddress(ip)
+	if err := s.checkLockout(ctx, set, a.Username, addr); err != nil {
+		return err
+	}
+	if a.Status != "active" {
+		s.record(ctx, a.Username, addr, false)
+		return ErrDisabled
+	}
+	s.record(ctx, a.Username, addr, true)
+	return nil
+}
+
+// RecordFailure counts a refused proof of the account from the address
+// for the lockout (a passkey answer that did not pass at a step-up).
+func (s *Service) RecordFailure(ctx context.Context, username, ip string) {
+	s.record(ctx, username, attemptAddress(ip), false)
 }

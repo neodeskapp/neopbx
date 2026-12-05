@@ -407,6 +407,168 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'integration.view'
 	],
 	[
+		'general',
+		'public-url',
+		'settings.public_url',
+		'settings.address_title',
+		['settings.public_url_help'],
+		'server.config'
+	],
+	[
+		'signin',
+		'passkey-sign-in',
+		'settings.passkey_sign_in',
+		'settings.factor_title',
+		['settings.passkey_sign_in_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-host',
+		'settings.mail.host',
+		'settings.mail.server_title',
+		['settings.mail.host_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-security',
+		'settings.mail.security',
+		'settings.mail.server_title',
+		['settings.mail.security_help'],
+		'server.config'
+	],
+	['mail', 'mail-port', 'settings.mail.port', 'settings.mail.server_title', [], 'server.config'],
+	[
+		'mail',
+		'mail-username',
+		'settings.mail.username',
+		'settings.mail.server_title',
+		['settings.mail.username_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-password',
+		'settings.mail.password',
+		'settings.mail.server_title',
+		['settings.mail.password_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-from-address',
+		'settings.mail.from_address',
+		'settings.mail.sender_title',
+		['settings.mail.from_address_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-from-name',
+		'settings.mail.from_name',
+		'settings.mail.sender_title',
+		['settings.mail.from_name_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-notice-new_sign_in',
+		'settings.mail.notice_new_sign_in',
+		'settings.mail.notices_title',
+		['settings.mail.notice_new_sign_in_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-notice-password_changed',
+		'settings.mail.notice_password_changed',
+		'settings.mail.notices_title',
+		['settings.mail.notice_password_changed_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-notice-second_factor_changed',
+		'settings.mail.notice_second_factor_changed',
+		'settings.mail.notices_title',
+		['settings.mail.notice_second_factor_changed_help'],
+		'server.config'
+	],
+	[
+		'mail',
+		'mail-notice-token_created',
+		'settings.mail.notice_token_created',
+		'settings.mail.notices_title',
+		['settings.mail.notice_token_created_help'],
+		'server.config'
+	],
+	[
+		'certificates',
+		'cert-public-host',
+		'certs.public_host',
+		'certs.host_title',
+		['certs.public_host_help'],
+		'server.config'
+	],
+	[
+		'certificates',
+		'cert-warn-days',
+		'certs.warn_days',
+		'certs.host_title',
+		['certs.warn_days_help'],
+		'server.config'
+	],
+	[
+		'certificates',
+		'cert-source',
+		'certs.source',
+		'certs.source_title',
+		['certs.source_help', 'certs.source_acme'],
+		'server.config'
+	],
+	[
+		'certificates',
+		'cert-acme-email',
+		'certs.acme_email',
+		'certs.source_title',
+		['certs.acme_email_help'],
+		'server.config'
+	],
+	[
+		'certificates',
+		'cert-acme-directory',
+		'certs.acme_directory',
+		'certs.source_title',
+		['certs.acme_directory_help', 'certs.directory_staging'],
+		'server.config'
+	],
+	[
+		'certificates',
+		'cert-acme-challenge',
+		'certs.acme_challenge',
+		'certs.source_title',
+		['certs.acme_challenge_help'],
+		'server.config'
+	],
+	[
+		'certificates',
+		'cert-cert-file',
+		'certs.cert_file',
+		'certs.source_title',
+		['certs.cert_file_help'],
+		'server.config'
+	],
+	[
+		'certificates',
+		'cert-key-file',
+		'certs.key_file',
+		'certs.source_title',
+		['certs.key_file_help'],
+		'server.config'
+	],
+	['certificates', 'cert-sip-tls', 'certs.sip_tls', 'certs.use_title', ['certs.use_desc'], 'server.config'],
+	[
 		'backups',
 		'backup-schedule-enabled',
 		'backups.schedule_enabled',
@@ -451,5 +613,8 @@ export const TAB_IDS: Readonly<Record<string, string>> = {
 	network: 'sip-group rtp-group nat-group',
 	sso: 'sso-title',
 	directory: 'ldap-connection ldap-search ldap-accounts',
+	mail: 'mail-test mail-outbox mail-server-group mail-sender-group mail-notices-group',
+	general: 'address-group',
+	certificates: 'certificate-in-use certificate-host certificate-source certificate-use cert-acme-order',
 	backups: 'backups-list backup-schedule backup-targets'
 };

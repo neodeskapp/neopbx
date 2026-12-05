@@ -27,7 +27,9 @@ const OffsiteTarget = "Fernhill NAS"
 
 // offsiteDir is the folder the seeded target copies to: next to the data
 // folder, so the test stack removes it with the instance.
-func offsiteDir(cfg *config.Config) string { return filepath.Join(filepath.Dir(cfg.DataDir), "offsite") }
+func offsiteDir(cfg *config.Config) string {
+	return filepath.Join(filepath.Dir(cfg.DataDir), "offsite")
+}
 
 // seedBackupSettings is the "backups" step: a folder target and the
 // schedule (daily at 02:30, seven kept for 30 days, copied to the

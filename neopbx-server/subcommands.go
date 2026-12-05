@@ -57,6 +57,10 @@ func init() {
 			usage: "env template | env add-missing FILE   print the env file template, or add new settings to FILE",
 			run:   runEnv,
 		},
+		"cert": {
+			usage: "cert status|check|import|self-signed   the certificate: show it, check or import files, make a self-signed one",
+			run:   runCert,
+		},
 		"cli": cliSubcommand(),
 	}
 }

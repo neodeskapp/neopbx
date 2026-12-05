@@ -136,6 +136,7 @@
         "at": "<time>",
         "department_id": null,
         "details": {
+         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -204,6 +205,7 @@
         "at": "<time>",
         "department_id": null,
         "details": {
+         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -272,6 +274,7 @@
         "at": "<time>",
         "department_id": null,
         "details": {
+         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -340,6 +343,7 @@
         "at": "<time>",
         "department_id": null,
         "details": {
+         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -408,6 +412,7 @@
         "at": "<time>",
         "department_id": null,
         "details": {
+         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -453,6 +458,45 @@
         "target_id": "",
         "target_type": "oidc_provider",
         "via": "session"
+       },
+       {
+        "action": "certificate.self_signed_made",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "names": [
+          "localhost",
+          "<client-ip>"
+         ],
+         "not_after": "<time>"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "certificate",
+        "via": "system"
+       },
+       {
+        "action": "devseed.mail_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "host": "smtp.fernhill.example",
+         "outbox": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "<id>",
+        "target_type": "settings",
+        "via": "local"
        },
        {
         "action": "devseed.identity_seeded",
@@ -573,7 +617,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 26
+      "total": 28
      },
      "success": true
     }
@@ -614,6 +658,7 @@
         "at": "<time>",
         "department_id": null,
         "details": {
+         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -623,6 +668,24 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "session",
+        "via": "session"
+       },
+       {
+        "action": "settings.mail_test_sent",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "ok": true,
+         "to": "jonas.weber@fernhill.example"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "settings",
         "via": "session"
        },
        {
@@ -682,6 +745,7 @@
         "at": "<time>",
         "department_id": null,
         "details": {
+         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -750,6 +814,7 @@
         "at": "<time>",
         "department_id": null,
         "details": {
+         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -818,6 +883,7 @@
         "at": "<time>",
         "department_id": null,
         "details": {
+         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -886,6 +952,7 @@
         "at": "<time>",
         "department_id": null,
         "details": {
+         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -954,6 +1021,7 @@
         "at": "<time>",
         "department_id": null,
         "details": {
+         "method": "password",
          "remember": false,
          "second_factor": false
         },
@@ -999,6 +1067,45 @@
         "target_id": "",
         "target_type": "oidc_provider",
         "via": "session"
+       },
+       {
+        "action": "certificate.self_signed_made",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "names": [
+          "localhost",
+          "<client-ip>"
+         ],
+         "not_after": "<time>"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "certificate",
+        "via": "system"
+       },
+       {
+        "action": "devseed.mail_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "host": "smtp.fernhill.example",
+         "outbox": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "<id>",
+        "target_type": "settings",
+        "via": "local"
        },
        {
         "action": "devseed.identity_seeded",
@@ -1119,7 +1226,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 30
+      "total": 33
      },
      "success": true
     }

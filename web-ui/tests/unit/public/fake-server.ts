@@ -69,5 +69,21 @@ export const fail = (status: number, code: string, error = `server says ${code}`
 
 /** GET /api/auth/state */
 export const authState = (
-	over: { setup_needed?: boolean; signed_in?: boolean; must_enrol?: boolean; csrf_token?: string } = {}
-) => ok({ setup_needed: false, signed_in: false, must_enrol: false, csrf_token: 'csrf-before', ...over });
+	over: {
+		setup_needed?: boolean;
+		signed_in?: boolean;
+		must_enrol?: boolean;
+		csrf_token?: string;
+		password_reset?: boolean;
+		passkey_sign_in?: boolean;
+	} = {}
+) =>
+	ok({
+		setup_needed: false,
+		signed_in: false,
+		must_enrol: false,
+		csrf_token: 'csrf-before',
+		password_reset: false,
+		passkey_sign_in: false,
+		...over
+	});

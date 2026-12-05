@@ -292,6 +292,12 @@ func TestProviderSecretIsSealedWriteOnlyAndNotInTheAuditLog(t *testing.T) {
 		if _, has := v["client_secret"]; has || v["client_secret_set"] != true || v["redirect_url"] != "http://example.com/api/auth/oidc/callback" {
 			t.Errorf("view: %v", v)
 		}
+		// With a console address the address to register is on it, as the
+		// links in mails are
+		owner.do("PATCH", "/api/settings/accounts", map[string]any{"public_url": "https://pbx.fernhill-it.example"}).want(t, 200, "public url")
+		if v := owner.do("GET", "/api/settings/oidc/providers/"+id, nil).data(); v["redirect_url"] != "https://pbx.fernhill-it.example/api/auth/oidc/callback" {
+			t.Errorf("redirect_url with a console address: %v", v["redirect_url"])
+		}
 		var stored, details string
 		_ = db.QueryRow(context.Background(), `SELECT client_secret FROM oidc_providers`).Scan(&stored)
 		if stored == "" || strings.Contains(stored, clientSecret) {

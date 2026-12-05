@@ -132,6 +132,7 @@
      "data": {
       "password_link": {
        "expires_at": "<time>",
+       "mail_queued": true,
        "url": "{secret:link}"
       },
       "user": {

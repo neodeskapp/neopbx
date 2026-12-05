@@ -124,8 +124,10 @@ type serveHooks struct {
 //     settings
 //  6. the secret, the languages, the web app, the metrics, the event bus,
 //     the jobs and the clock check
-//  7. the link to Asterisk (package pbx), in the background
-//  8. the console's handler, the listener, the jobs
+//  7. the certificate (package certs) and the link to Asterisk (package
+//     pbx), in the background
+//  8. the console's handler, the listeners (HTTPS and HTTP with
+//     NEOPBX_HTTPS on), the jobs
 //  9. SIGHUP reloads; SIGINT and SIGTERM stop; a restart stops with 3
 //
 // The stop waits up to console.ShutdownTimeout for requests, sockets and
@@ -229,10 +231,18 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		})
 	}
 
-	link, err := startPBX(ctx, cfg, db, bus, mc)
+	certManager, err := newCerts(ctx, cfg, db, mc)
+	if err != nil {
+		log.Printf("FATAL: the certificate: %v", err)
+		return exitFailed
+	}
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
+	}
+	if link != nil {
+		certManager.SetChanged(link.Changed)
 	}
 	if restored != nil {
 		reloadAfterRestore(ctx, cfg, link)
@@ -242,7 +252,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Certs: certManager,
 		Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {
@@ -262,6 +272,22 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	}
 	served := make(chan error, 1)
 	go func() { served <- httpSrv.Serve(ln) }()
+	web, err := startWeb(cfg, certManager, srv)
+	if err != nil {
+		log.Printf("FATAL: %v", err)
+		httpSrv.Close()
+		link.Stop()
+		return exitFailed
+	}
+	// The manager's background work, and with it the first ACME order,
+	// starts once the listeners that answer the challenges are open.
+	if err := certManager.Start(ctx); err != nil {
+		log.Printf("FATAL: the certificate: %v", err)
+		web.shutdown(context.Background())
+		httpSrv.Close()
+		link.Stop()
+		return exitFailed
+	}
 	registry.Start(ctx)
 
 	log.Printf("NeoPBX %s on http://%s, database %s at migration %04d, data in %s", version(), ln.Addr(), db.Dialect(), res.To, cfg.DataDir)
@@ -279,6 +305,10 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		serverzone.Set(next.TimeZone)
 		bundle.SetDefault(next.DefaultLanguage)
 		bus.SettingsChanged(events.SettingsConfig)
+		return nil
+	})
+	reloads.OnReload(func() error {
+		certManager.Refresh(ctx)
 		return nil
 	})
 	reloads.OnReload(func() error {
@@ -309,14 +339,19 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	case err := <-served:
 		log.Printf("ERROR: the listener stopped: %v", err)
 		code = exitFailed
+	case err := <-web.served:
+		log.Printf("ERROR: the HTTPS or HTTP listener stopped: %v", err)
+		code = exitFailed
 	}
 	shutdown, done := context.WithTimeout(context.Background(), console.ShutdownTimeout)
 	defer done()
 	if err := httpSrv.Shutdown(shutdown); err != nil {
 		log.Printf("WARN: requests still running at the stop: %v", err)
 	}
+	web.shutdown(shutdown)
 	srv.Sockets().Close(console.ShutdownTimeout)
 	registry.Stop()
+	certManager.Stop()
 	link.Stop()
 	cancel()
 	log.Printf("Stopped")
@@ -331,7 +366,7 @@ func newMetrics(cfg *config.Config, db *store.DB, bus *events.Bus) *metrics.Coll
 	}
 	mc := metrics.New(metrics.Settings{
 		Runtime: cfg.MetricsRuntime, HTTP: cfg.MetricsHTTP, DB: cfg.MetricsDB, Auth: cfg.MetricsAuth,
-		Events: cfg.MetricsEvents, Jobs: cfg.MetricsJobs, Asterisk: cfg.MetricsAsterisk, Version: version(),
+		Events: cfg.MetricsEvents, Jobs: cfg.MetricsJobs, Asterisk: cfg.MetricsAsterisk, TLS: cfg.MetricsTLS, Version: version(),
 	})
 	mc.DB().AddPool(func() metrics.PoolStats {
 		s := db.Stats()

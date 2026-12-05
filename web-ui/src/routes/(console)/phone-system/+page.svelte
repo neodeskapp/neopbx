@@ -11,6 +11,7 @@
   at once (that one asks and needs the password again, decision P26).
 -->
 <script lang="ts">
+	import { getCertificates, type CertificateStatus } from '#lib/api/certificates.ts';
 	import { applyPBX, getPBXStatus, type PBXStatus } from '#lib/api/pbx.ts';
 	import { formatDateTime, formatDuration, formatNumber } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
@@ -49,6 +50,16 @@
 	$effect(() => {
 		if (!allowed) return;
 		return poll(load, { every });
+	});
+
+	/** SIP over TLS from the certificate's state, read once; without it the fact is left out */
+	let tls = $state.raw<CertificateStatus['sip_tls'] | null>(null);
+	$effect(() => {
+		if (!allowed) return;
+		getCertificates().then(
+			(c) => (tls = c.sip_tls),
+			() => (tls = null)
+		);
 	});
 
 	let applying = $state(false);
@@ -96,7 +107,15 @@
 			},
 			{ label: t('pbx.fact_devices'), value: formatNumber(status.registered_devices) },
 			{ label: t('pbx.fact_calls'), value: formatNumber(status.active_calls) },
-			{ label: t('pbx.fact_reconnects'), value: formatNumber(status.link?.reconnects ?? 0) }
+			{ label: t('pbx.fact_reconnects'), value: formatNumber(status.link?.reconnects ?? 0) },
+			...(tls
+				? [
+						{
+							label: t('certs.sip_tls'),
+							value: tls.enabled ? `${t('common.on')} (${ltr(String(tls.port))})` : t('common.off')
+						}
+					]
+				: [])
 		];
 	});
 	const configFacts = $derived.by((): Fact[] => {

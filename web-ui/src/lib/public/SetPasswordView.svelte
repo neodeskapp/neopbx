@@ -9,8 +9,13 @@
   password, password again. Saving sets the password, spends the link and
   ends the account's sessions; the page then leads to the sign-in.
 
-  Started from NeoDesk's set-password page: the reset by mail and the
-  link's end date are not part of NeoPBX yet.
+  Without a link, or with one that cannot be used, a server that can send
+  mail offers to send one: the person names a username or an email
+  address (POST /api/auth/password-reset). The answer is the same whether
+  an account fits or not, so the page says only that a mail is on its way
+  if one does.
+
+  Started from NeoDesk's set-password page.
 
   Screen readers: when the step changes, focus goes to the heading, so the
   new step is read from its start; the form's step focuses its field.
@@ -18,7 +23,14 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
 	import { ApiError, setCsrfToken } from '#lib/api/client.ts';
-	import { getAuthState, peekPasswordLink, usePasswordLink, type LinkInfo } from '#lib/api/signin.ts';
+	import {
+		getAuthState,
+		peekPasswordLink,
+		requestPasswordReset,
+		usePasswordLink,
+		type LinkInfo
+	} from '#lib/api/signin.ts';
+	import { formatDateTime } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -41,29 +53,39 @@
 
 	let { token, onspent }: Props = $props();
 
-	type Phase = 'loading' | 'failed' | 'none' | 'invalid' | 'form' | 'done';
+	type Phase = 'loading' | 'failed' | 'none' | 'invalid' | 'form' | 'done' | 'request' | 'requested';
 	let phase = $state<Phase>('loading');
 	let found = $state.raw<LinkInfo | null>(null);
 	let heading = $state<HTMLElement | null>(null);
 	let passwordInput = $state<HTMLInputElement | null>(null);
+	let loginInput = $state<HTMLInputElement | null>(null);
+	/** The server can send mail: a link can be asked for here */
+	let canRequest = $state(false);
 
 	/* A new step: focus on its heading, or on the field of the form */
 	$effect(() => {
 		const p = phase;
 		if (p === 'loading') return;
-		untrack(() => void tick().then(() => (p === 'form' ? passwordInput : heading)?.focus()));
+		untrack(
+			() =>
+				void tick().then(() =>
+					(p === 'form' ? passwordInput : p === 'request' ? loginInput : heading)?.focus()
+				)
+		);
 	});
 
 	async function load() {
 		phase = 'loading';
 		try {
-			setCsrfToken((await getAuthState()).csrf_token);
+			const state = await getAuthState();
+			setCsrfToken(state.csrf_token);
+			canRequest = state.password_reset;
 		} catch {
 			phase = 'failed';
 			return;
 		}
 		if (!token) {
-			phase = 'none';
+			phase = canRequest ? 'request' : 'none';
 			return;
 		}
 		try {
@@ -105,12 +127,27 @@
 		}
 	});
 
+	const request = createForm({
+		initial: { login: '' },
+		validate: (v) => ({ login: v.login.trim() ? undefined : t('password_link.request_login_required') }),
+		submit: async (v) => {
+			try {
+				await requestPasswordReset(v.login.trim());
+			} catch (err) {
+				throw new FormError(refusalText(err, 'password_link.request_failed'), 'login');
+			}
+			phase = 'requested';
+		}
+	});
+
 	const title = $derived(
 		phase === 'done'
 			? t('password_link.done_title')
 			: phase === 'invalid'
 				? t('password_link.invalid_title')
-				: t('password_link.title')
+				: phase === 'request' || phase === 'requested'
+					? t('password_link.request_title')
+					: t('password_link.title')
 	);
 </script>
 
@@ -130,13 +167,43 @@
 			<div><Button href={link('/login')}>{t('errors.go_sign_in')}</Button></div>
 		{:else if phase === 'invalid'}
 			<Notice tone="warning" message={t('password_link.unusable')} />
-			<div><Button href={link('/login')}>{t('errors.go_sign_in')}</Button></div>
+			<div class="link-actions">
+				{#if canRequest}
+					<Button variant="primary" onclick={() => (phase = 'request')}
+						>{t('password_link.request_new')}</Button
+					>
+				{/if}
+				<Button href={link('/login')}>{t('errors.go_sign_in')}</Button>
+			</div>
+		{:else if phase === 'request'}
+			<p class="link-for">{t('password_link.request_intro')}</p>
+			<form id={request.id} class="link-form" onsubmit={request.onsubmit} novalidate>
+				<Field label={t('password_link.request_login')} error={request.errors.login} required>
+					{#snippet children(f)}<Input
+							{...f}
+							autocomplete="username"
+							autocapitalize="none"
+							spellcheck="false"
+							bind:value={request.values.login}
+							bind:element={loginInput}
+						/>{/snippet}
+				</Field>
+				{#if request.status.state === 'error'}<FormStatus status={request.status} />{/if}
+				<Button type="submit" variant="primary" block busy={request.busy}
+					>{t('password_link.request_send')}</Button
+				>
+			</form>
+			<p class="link-back"><a href={link('/login')}>{t('auth.back_to_sign_in')}</a></p>
+		{:else if phase === 'requested'}
+			<p role="status">{t('password_link.requested')}</p>
+			<div><Button variant="primary" href={link('/login')}>{t('errors.go_sign_in')}</Button></div>
 		{:else if phase === 'form' && found}
 			<p class="link-for">
 				{found.display_name && found.display_name !== found.username
 					? t('password_link.intro_named', { name: found.display_name, username: found.username })
 					: t('password_link.intro', { username: found.username })}
 			</p>
+			<p class="link-for">{t('password_link.until', { time: formatDateTime(found.expires_at) })}</p>
 			<form id={form.id} class="link-form" onsubmit={form.onsubmit} novalidate>
 				<!-- The username for password managers, which file the new password under it -->
 				<input
@@ -191,5 +258,17 @@
 	}
 	.link-form > :global(.form-group) {
 		margin: 0;
+	}
+	.link-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+	@media (pointer: coarse) {
+		.link-back a {
+			display: inline-flex;
+			align-items: center;
+			min-height: 44px;
+		}
 	}
 </style>
