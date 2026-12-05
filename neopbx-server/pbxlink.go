@@ -4,6 +4,7 @@ import (
 	"context"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
+	"github.com/neodeskapp/neopbx/neopbx-server/fax"
 	"log"
 	"os"
 
@@ -24,7 +25,7 @@ import (
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
-	tlsSource pbx.TLSSource, calls *calling.Store, pres *presence.Service, registry *jobs.Registry) (*pbx.Service, error) {
+	tlsSource pbx.TLSSource, calls *calling.Store, pres *presence.Service, faxes *fax.Service, registry *jobs.Registry) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -56,6 +57,8 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// Devices suggest the music on hold class of the call handling
 	// settings.
 	source.Add(calls.MusicPart())
+	// Fax writes its dialplan helpers and T.38 on analogue adapters.
+	source.Add(faxes.Part())
 	journal := calling.NewJournal(db)
 	registry.Add("call journal", journal.Run)
 	// The directory reads the store again after each change in the
@@ -63,7 +66,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	registry.Add("call directory", calls.Directory().Run)
 	svc, err := pbx.New(pbx.Options{
 		Directory: calls.Directory(),
-		Routing:   calls.Directory(),
+		// Fax detection marks the DIDs that listen for fax machines.
+		Routing:   faxes.Routing(calls.Directory()),
+		Resolvers: map[engine.DestinationKind]engine.Resolver{engine.DestinationFax: faxes.Resolver()},
 		Features:  calls.Features(),
 		Journal:   journal,
 		ConfigDir: cfg.AsteriskConfigDir,
@@ -81,6 +86,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	}
 	calls.OnChange(svc.Changed)
 	pres.Attach(svc)
+	faxes.Attach(svc)
+	faxes.OnChange(svc.Changed)
+	faxes.OnChange(calls.Changed)
 	// New web caller credentials work once Asterisk has them.
 	calls.SetApply(func(ctx context.Context) error {
 		_, err := svc.Apply(ctx)

@@ -120,6 +120,20 @@ func New(o Options) *Service {
 
 func (s *Service) now() time.Time { return s.o.Now().UTC() }
 
+// SetMail gives the service the mail service. Call it before Run.
+func (s *Service) SetMail(m *mail.Service) { s.o.Mail = m }
+
+// PDFSupported reports whether uploaded PDFs can be drawn.
+func (s *Service) PDFSupported() bool {
+	if s.o.Rasterizer == nil {
+		return false
+	}
+	if a, ok := s.o.Rasterizer.(interface{ Available() bool }); ok {
+		return a.Available()
+	}
+	return true
+}
+
 // Attach gives the service the engine that sends faxes.
 func (s *Service) Attach(sender Sender) {
 	if sender == nil {
@@ -300,15 +314,13 @@ func (d *detectRouting) Routing(ctx context.Context) (*engine.Routing, error) {
 	for k, v := range r.DIDs {
 		if box, ok := c.detect[k]; ok {
 			v.FaxDetect = engine.Ref{Kind: engine.DestinationFax, ID: idText(box)}
+			v.FaxDetectSeconds = c.settings.DetectSeconds
 		}
 		out.DIDs[k] = v
 	}
 	d.lastIn, d.lastC, d.lastDone = r, c, &out
 	return &out, nil
 }
-
-// DetectSeconds is how long fax detection listens, for the engine.
-func (s *Service) DetectSeconds() int { return s.cache.Load().settings.DetectSeconds }
 
 // Run works the queue until ctx ends: received faxes, results of faxes
 // sent, the faxes due to go out, and once an hour retention.

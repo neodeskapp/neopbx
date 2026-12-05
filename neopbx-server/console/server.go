@@ -29,6 +29,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
@@ -52,6 +53,9 @@ type Options struct {
 	Calling *calling.Store
 	// Presence follows BLF and presence; nil makes one on Store.
 	Presence *presence.Service
+	// Fax is the fax server; nil makes one on Store without a link to
+	// the call engine.
+	Fax *fax.Service
 	// Certs holds the server's certificate. Nil makes a manager without
 	// Asterisk and background work, for tests.
 	Certs *certs.Manager
@@ -215,6 +219,15 @@ func New(o Options) (*Server, error) {
 			mailer.Housekeeping(house)
 			o.Jobs.Add("mail", mailer.Run)
 		}
+		if o.Fax == nil {
+			o.Fax = fax.New(fax.Options{DB: o.Store, MediaDir: cfg.MediaDir, SpoolDir: cfg.AsteriskSpoolDir, I18n: o.I18n, Bus: o.Bus,
+				Zone: cfg.TimeZone, Now: o.Now, DefaultLanguage: func() string { return cfg.DefaultLanguage }})
+			if err := o.Fax.Reload(context.Background()); err != nil {
+				return nil, err
+			}
+		}
+		o.Fax.SetMail(mailer)
+		o.Jobs.Add("fax", o.Fax.Run)
 		house.Add(calling.JournalRule(o.Store))
 		o.Jobs.Add("device credentials", o.Calling.RunCredentialExpiry)
 		house.Register(o.Jobs)
@@ -247,6 +260,7 @@ func New(o Options) (*Server, error) {
 		PBX:          o.PBX,
 		Calling:      o.Calling,
 		Presence:     o.Presence,
+		Fax:          o.Fax,
 		Certs:        o.Certs,
 		Media:        mediaFolder,
 		Version:      o.Version,

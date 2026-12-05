@@ -84,6 +84,9 @@ type Options struct {
 	// does, ConnectionRestored and EndpointStateChange included. It must
 	// not block.
 	Observe func(asterisk.Event)
+	// Resolvers are the destination kinds of later features (IVR menus,
+	// ring groups, queues) besides the extension, by kind.
+	Resolvers map[engine.DestinationKind]engine.Resolver
 }
 
 // RestartWhen says when Asterisk restarts.
@@ -335,17 +338,29 @@ func New(o Options) (*Service, error) {
 	if o.Directory != nil {
 		dir = o.Directory
 	}
+	var dests *engine.Destinations
+	if len(o.Resolvers) > 0 {
+		ring := o.RingTimeout
+		if ring <= 0 {
+			ring = 30 * time.Second
+		}
+		dests = engine.NewDestinations(ring)
+		for kind, r := range o.Resolvers {
+			dests.Register(kind, r)
+		}
+	}
 	eng, err := engine.New(engine.Config{
-		Features:    o.Features,
-		Asterisk:    s.tap,
-		Routing:     o.Routing,
-		TrunkDown:   s.trunkDown,
-		Directory:   dir,
-		Journal:     o.Journal,
-		Sink:        o.Sink,
-		Clock:       o.Clock,
-		RingTimeout: o.RingTimeout,
-		Pickup:      o.Pickup,
+		Destinations: dests,
+		Features:     o.Features,
+		Asterisk:     s.tap,
+		Routing:      o.Routing,
+		TrunkDown:    s.trunkDown,
+		Directory:    dir,
+		Journal:      o.Journal,
+		Sink:         o.Sink,
+		Clock:        o.Clock,
+		RingTimeout:  o.RingTimeout,
+		Pickup:       o.Pickup,
 	})
 	if err != nil {
 		return nil, err

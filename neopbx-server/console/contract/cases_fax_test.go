@@ -1,0 +1,141 @@
+//go:build contract
+
+package contract_test
+
+import (
+	"bytes"
+	"image"
+	"image/color"
+	"image/png"
+	"net/url"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/contract"
+)
+
+// faxPage is a small PNG with stripes: an upload every server turns into
+// the same fax page.
+func faxPage() []byte {
+	img := image.NewGray(image.Rect(0, 0, 80, 100))
+	for y := 0; y < 100; y++ {
+		for x := 0; x < 80; x++ {
+			img.SetGray(x, y, color.Gray{Y: uint8(255 * ((x / 10) % 2))})
+		}
+	}
+	var b bytes.Buffer
+	_ = png.Encode(&b, img)
+	return b.Bytes()
+}
+
+// Fax: boxes, sending, the faxes and their PDF, detection on a DID and
+// the settings. Each turn makes two shared boxes with internal numbers,
+// sends a fax from the first to the second (a fax to a box of the server
+// arrives at once, without Asterisk, which the stack does not run), reads
+// what arrived, and removes it all again. The settings are changed with
+// a token, so no step-up of this group reaches the groups after it.
+func init() {
+	owner := contract.Role("owner")
+	admins := contract.Roles("signed-out", "manager", "system_admin")
+	admin := contract.Roles("system_admin")
+	bearer := map[string]string{"Authorization": "Bearer {secret:fax_token}"}
+	png := faxPage()
+	form := func(number string, withFile bool) []contract.Part {
+		parts := []contract.Part{
+			{Field: "box_id", Content: []byte("{fax_box}")},
+			{Field: "number", Content: []byte(number)},
+			{Field: "recipient_name", Content: []byte("Accounting")},
+			{Field: "subject", Content: []byte("Invoice 2026-118")},
+			{Field: "cover", Content: []byte("false")},
+		}
+		if withFile {
+			parts = append(parts, contract.Part{Field: "file", FileName: "invoice.png", ContentType: "image/png", Content: png})
+		}
+		return parts
+	}
+	contract.Group("fax",
+		contract.Case{Name: "limits", Path: "/api/fax/limits", Volatile: []string{"data.pdf", "data.types"}},
+		contract.Case{Name: "settings", Path: "/api/fax/settings", Roles: admins},
+		contract.Case{
+			Name: "token", Method: "POST", Path: "/api/tokens",
+			Body:          map[string]any{"name": "Fax script", "permissions": []string{"server.config"}},
+			Roles:         admin,
+			Capture:       map[string]string{"fax_token_id": "data.item.id"},
+			CaptureSecret: map[string]string{"fax_token": "data.token"},
+		},
+		contract.Case{
+			Name: "settings-without-step-up", Method: "PATCH", Path: "/api/fax/settings",
+			Body: map[string]any{"retry_minutes": 7}, Roles: admins,
+		},
+		contract.Case{
+			Name: "settings-save", Method: "PATCH", Path: "/api/fax/settings",
+			Body: map[string]any{"retry_minutes": 7, "cover_template": "Fax\n{to_name}"}, Roles: admin, Headers: bearer, NoCookies: true,
+		},
+		contract.Case{
+			Name: "settings-invalid", Method: "PATCH", Path: "/api/fax/settings",
+			Body: map[string]any{"max_rate_bps": 3000}, Roles: admin, Headers: bearer, NoCookies: true,
+		},
+		contract.Case{
+			Name: "settings-back", Method: "PATCH", Path: "/api/fax/settings",
+			Body: map[string]any{"retry_minutes": 5, "cover_template": ""}, Roles: admin, Headers: bearer, NoCookies: true,
+		},
+		contract.Case{Name: "token-revoke", Method: "DELETE", Path: "/api/tokens/{fax_token_id}", Roles: admin},
+
+		contract.Case{
+			Name: "box-create", Method: "POST", Path: "/api/fax/boxes",
+			Body: map[string]any{"name": "Contract fax", "kind": "shared", "number": "889", "fax_number": "+493023125089",
+				"mail_to": []string{"fax@fernhill.example"}},
+			Capture: map[string]string{"fax_box": "data.id"},
+		},
+		contract.Case{
+			Name: "box2-create", Method: "POST", Path: "/api/fax/boxes",
+			Body:    map[string]any{"name": "Contract inbox", "kind": "department", "number": "890"},
+			Capture: map[string]string{"fax_box2": "data.id"},
+		},
+		contract.Case{
+			Name: "box-invalid", Method: "POST", Path: "/api/fax/boxes",
+			Body: map[string]any{"name": "Wrong", "kind": "personal"}, Roles: contract.Roles("owner"),
+		},
+		contract.Case{
+			Name: "box-number-taken", Method: "POST", Path: "/api/fax/boxes",
+			Body: map[string]any{"name": "Twin", "number": "200"}, Roles: contract.Roles("owner"),
+		},
+		contract.Case{Name: "boxes", Path: "/api/fax/boxes", Query: url.Values{"limit": {"5"}}},
+		contract.Case{Name: "boxes-bad-kind", Path: "/api/fax/boxes", Query: url.Values{"kind": {"personal"}}, Roles: contract.Roles("owner")},
+		contract.Case{Name: "box-read", Path: "/api/fax/boxes/{fax_box}"},
+		contract.Case{Name: "box-update", Method: "PATCH", Path: "/api/fax/boxes/{fax_box}", Body: map[string]any{"header": "Fernhill IT", "mail_members": false}},
+
+		contract.Case{Name: "send-internal", Method: "POST", Path: "/api/faxes", Multipart: form("890", true)},
+		contract.Case{Name: "send-not-a-document", Method: "POST", Path: "/api/faxes", Roles: contract.Roles("owner"),
+			Multipart: append(form("890", false), contract.Part{Field: "file", FileName: "notes.txt", ContentType: "text/plain", Content: []byte("no fax")})},
+		contract.Case{Name: "send-emergency", Method: "POST", Path: "/api/faxes", Roles: contract.Roles("owner"), Multipart: form("112", true)},
+		contract.Case{Name: "send-without-file", Method: "POST", Path: "/api/faxes", Roles: contract.Roles("owner"), Multipart: form("890", false)},
+		contract.Case{
+			Name: "inbox", Path: "/api/faxes", Query: url.Values{"box_id": {"{fax_box2}"}, "direction": {"in"}},
+			Capture: map[string]string{"fax_in": "data.items[0].id"},
+		},
+		contract.Case{
+			Name: "outbox", Path: "/api/faxes", Query: url.Values{"box_id": {"{fax_box}"}, "direction": {"out"}},
+			Capture: map[string]string{"fax_out": "data.items[0].id"},
+		},
+		contract.Case{Name: "unread", Path: "/api/faxes", Query: url.Values{"unread": {"true"}, "box_id": {"{fax_box2}"}}},
+		contract.Case{Name: "faxes-bad-status", Path: "/api/faxes", Query: url.Values{"status": {"lost"}}, Roles: contract.Roles("owner")},
+		contract.Case{Name: "fax-read", Path: "/api/faxes/{fax_in}"},
+		contract.Case{Name: "fax-document", Path: "/api/faxes/{fax_in}/document"},
+		contract.Case{Name: "fax-mark-read", Method: "POST", Path: "/api/faxes/{fax_in}/read"},
+		contract.Case{Name: "fax-retry-received", Method: "POST", Path: "/api/faxes/{fax_in}/retry"},
+		contract.Case{Name: "fax-cancel-sent", Method: "POST", Path: "/api/faxes/{fax_out}/cancel"},
+		contract.Case{Name: "fax-delete", Method: "DELETE", Path: "/api/faxes/{fax_in}"},
+		contract.Case{Name: "faxes-delete", Method: "POST", Path: "/api/faxes/delete", Body: map[string]any{"ids": []string{"{fax_out}"}}},
+		contract.Case{Name: "faxes-delete-empty", Method: "POST", Path: "/api/faxes/delete", Body: map[string]any{"ids": []string{}}, Roles: contract.Roles("owner")},
+
+		contract.Case{Name: "seed-did", Path: "/api/dids", Query: url.Values{"limit": {"1"}}, As: owner, Capture: map[string]string{"seed_did": "data.items[0].id"}},
+		contract.Case{Name: "detection-set", Method: "PUT", Path: "/api/fax/detection/{seed_did}", Body: map[string]any{"box_id": "{fax_box}"}},
+		contract.Case{Name: "detection", Path: "/api/fax/detection"},
+		contract.Case{Name: "detection-remove", Method: "DELETE", Path: "/api/fax/detection/{seed_did}"},
+		contract.Case{Name: "detection-remove-again", Method: "DELETE", Path: "/api/fax/detection/{seed_did}", Roles: contract.Roles("owner")},
+
+		contract.Case{Name: "box-delete", Method: "DELETE", Path: "/api/fax/boxes/{fax_box}"},
+		contract.Case{Name: "box2-delete", Method: "DELETE", Path: "/api/fax/boxes/{fax_box2}"},
+		contract.Case{Name: "box-left", Method: "DELETE", Path: "/api/fax/boxes/{fax_box}", As: owner},
+		contract.Case{Name: "box2-left", Method: "DELETE", Path: "/api/fax/boxes/{fax_box2}", As: owner},
+	)
+}

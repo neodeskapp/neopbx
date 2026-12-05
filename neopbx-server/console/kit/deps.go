@@ -16,6 +16,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
@@ -54,6 +55,8 @@ type Deps struct {
 	// Presence follows BLF and presence (package presence). Nil without
 	// a store.
 	Presence *presence.Service
+	// Fax is the fax server (package fax). Nil without a store.
+	Fax *fax.Service
 
 	// Certs holds the server's certificate (package certs). nil in tests
 	// that do not need it.

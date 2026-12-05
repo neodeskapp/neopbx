@@ -6,6 +6,8 @@ import (
 	"flag"
 	"fmt"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/fax"
+	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
 	"io"
 	"log"
 	"net"
@@ -270,7 +272,20 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 			log.Printf("WARN: presence: %v", err)
 		}
 	})
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, pres, registry)
+	// Fax: the boxes, received faxes as PDF, the queue of faxes to send.
+	// PDFs to send are drawn by pdftoppm, started through this binary,
+	// which limits what it may use (fax/document).
+	self, _ := os.Executable()
+	renderer := document.Poppler{Self: self}
+	if !renderer.Available() {
+		log.Printf("WARN: pdftoppm and pdfinfo (poppler-utils) are not installed: PDF files cannot be sent as faxes, images still can")
+	}
+	faxes := fax.New(fax.Options{DB: db, MediaDir: cfg.MediaDir, SpoolDir: cfg.AsteriskSpoolDir, I18n: bundle, Bus: bus,
+		Zone: cfg.TimeZone, DefaultLanguage: bundle.Default, Rasterizer: renderer})
+	if err := faxes.Reload(ctx); err != nil {
+		log.Printf("WARN: fax: %v", err)
+	}
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, pres, faxes, registry)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -286,7 +301,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Calling: calls, Presence: pres, Certs: certManager, Media: mediaFolder,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Calling: calls, Presence: pres, Fax: faxes, Certs: certManager, Media: mediaFolder,
 		Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {

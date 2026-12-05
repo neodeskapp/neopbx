@@ -1,0 +1,923 @@
+// Package fax holds the routes of the fax server (docs/fax.md): fax
+// boxes, the faxes received and sent with their PDF, sending a fax from an
+// upload, retries and cancelling, fax detection on DIDs and the fax
+// settings.
+//
+// A person reads the boxes that are theirs (their user box, the boxes of
+// their departments, the shared boxes they are a member of) without a
+// permission; fax.view adds every box of the departments it reaches.
+// Sending from a box one reads needs no permission either; fax.send sends
+// from the boxes of its departments. fax.edit changes boxes. A box or fax the request may not see answers 404.
+package fax
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/fax"
+	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
+)
+
+type handlers struct {
+	d *kit.Deps
+	a *authn.Service
+	s *fax.Service
+}
+
+// uploadLimit is the largest body POST /api/faxes takes: the largest
+// upload the settings allow and the form around it.
+const uploadLimit = 50<<20 + 1<<20
+
+// Register adds the group's routes.
+func Register(d *kit.Deps, a *authn.Service) {
+	if d.Fax == nil || d.Store == nil {
+		return
+	}
+	h := &handlers{d: d, a: a, s: d.Fax}
+	r := d.Router
+	r.Get("/api/fax/boxes", h.listBoxes, d.RequireAuth)
+	r.Post("/api/fax/boxes", h.createBox, d.RequirePermission("fax.edit"))
+	r.Get("/api/fax/boxes/{id}", h.getBox, d.RequireAuth)
+	r.Patch("/api/fax/boxes/{id}", h.updateBox, d.RequirePermission("fax.edit"))
+	r.Delete("/api/fax/boxes/{id}", h.deleteBox, d.RequirePermission("fax.edit"))
+
+	r.Get("/api/faxes", h.listFaxes, d.RequireAuth)
+	r.Post("/api/faxes", h.send, d.RequireAuth, kit.Upload(uploadLimit))
+	r.Post("/api/faxes/delete", h.deleteMany, d.RequireAuth)
+	r.Get("/api/faxes/{id}", h.getFax, d.RequireAuth)
+	r.Delete("/api/faxes/{id}", h.deleteOne, d.RequireAuth)
+	r.Get("/api/faxes/{id}/document", h.document, d.RequireAuth)
+	r.Post("/api/faxes/{id}/read", h.markRead, d.RequireAuth)
+	r.Post("/api/faxes/{id}/retry", h.retry, d.RequireAuth)
+	r.Post("/api/faxes/{id}/cancel", h.cancel, d.RequireAuth)
+
+	r.Get("/api/fax/limits", h.limits, d.RequireAuth)
+	r.Get("/api/fax/detection", h.listDetection, d.RequirePermission("number.view"))
+	r.Put("/api/fax/detection/{did}", h.setDetection, d.RequirePermission("number.edit"))
+	r.Delete("/api/fax/detection/{did}", h.deleteDetection, d.RequirePermission("number.edit"))
+
+	need := d.RequirePermission("server.config")
+	r.Get("/api/fax/settings", h.getSettings, need)
+	// A browser session proves the password again before a change; an API
+	// token with server.config does not (decision P26).
+	r.Patch("/api/fax/settings", h.setSettings, need, a.StepUpForSessions)
+}
+
+// fail answers an error: a refusal of the fax or calling store with its
+// code, anything else as 500.
+func fail(w http.ResponseWriter, r *http.Request, where string, err error) {
+	if p, ok := fax.AsProblem(err); ok {
+		routeutil.Fail(w, r, p.Status, "api_errors."+p.Code, p.Code)
+		return
+	}
+	if p, ok := calling.AsProblem(err); ok {
+		routeutil.Fail(w, r, p.Status, "api_errors."+p.Code, p.Code)
+		return
+	}
+	routeutil.Internal(w, r, where, err)
+}
+
+func idText(id int64) string { return strconv.FormatInt(id, 10) }
+
+func audit(r *http.Request, tx *store.Tx, e auditlog.Entry) error {
+	return auditlog.Write(r.Context(), tx, authn.Actor(r), e)
+}
+
+func accountID(r *http.Request) int64 {
+	if p := authn.From(r); p != nil {
+		return p.Account.ID
+	}
+	return 0
+}
+
+// box reads a box the request may see: one it reads, or one of a
+// department fax.view reaches. Anything else answers 404.
+func (h *handlers) box(w http.ResponseWriter, r *http.Request, id int64) (fax.Box, bool) {
+	b, err := fax.GetBox(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read box", err)
+		return b, false
+	}
+	if authn.Grants(r).HasIn("fax.view", b.DepartmentID) || authn.Grants(r).HasIn("fax.edit", b.DepartmentID) {
+		return b, true
+	}
+	reads, err := fax.Reads(r.Context(), h.d.Store, accountID(r), b)
+	if err != nil {
+		routeutil.Internal(w, r, "read box", err)
+		return b, false
+	}
+	if !reads {
+		fail(w, r, "", fax.ErrBoxNotFound)
+		return b, false
+	}
+	return b, true
+}
+
+func (h *handlers) pathBox(w http.ResponseWriter, r *http.Request) (fax.Box, bool) {
+	id, ok := routeutil.ParseID(r.PathValue("id"))
+	if !ok {
+		fail(w, r, "", fax.ErrBoxNotFound)
+		return fax.Box{}, false
+	}
+	return h.box(w, r, id)
+}
+
+// editable checks fax.edit in the box's department: one the view does not
+// reach answers 404, one it reaches without fax.edit 403.
+func (h *handlers) editable(w http.ResponseWriter, r *http.Request, department int64) bool {
+	if authn.Grants(r).HasIn("fax.edit", department) {
+		return true
+	}
+	if authn.Grants(r).HasIn("fax.view", department) {
+		routeutil.Forbidden(w, r)
+	} else {
+		fail(w, r, "", fax.ErrBoxNotFound)
+	}
+	return false
+}
+
+func (h *handlers) listBoxes(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	f := fax.BoxFilter{Scope: authn.Grants(r).Scope("fax.view"), AccountID: accountID(r), Kind: r.URL.Query().Get("kind")}
+	if v := r.URL.Query().Get("department_id"); v != "" {
+		if f.DepartmentID, ok = routeutil.ParseID(v); !ok {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+			return
+		}
+	}
+	if f.Kind != "" && f.Kind != fax.KindUser && f.Kind != fax.KindDepartment && f.Kind != fax.KindShared {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+		return
+	}
+	items, total, err := fax.ListBoxes(r.Context(), h.d.Store, f, limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "list boxes", err)
+		return
+	}
+	kit.OK(w, r, kit.Page[fax.Box]{Items: items, Total: total, Limit: limit, Offset: offset})
+}
+
+func (h *handlers) getBox(w http.ResponseWriter, r *http.Request) {
+	if b, ok := h.pathBox(w, r); ok {
+		kit.OK(w, r, b)
+	}
+}
+
+type boxFields struct {
+	DepartmentID *string   `json:"department_id"`
+	Name         *string   `json:"name"`
+	Kind         *string   `json:"kind"`
+	ExtensionID  *string   `json:"extension_id"`
+	Number       *string   `json:"number"`
+	FaxNumber    *string   `json:"fax_number"`
+	StationID    *string   `json:"station_id"`
+	Header       *string   `json:"header"`
+	MailTo       *[]string `json:"mail_to"`
+	MailMembers  *bool     `json:"mail_members"`
+	MemberIDs    *[]string `json:"member_ids"`
+}
+
+func (f boxFields) apply(b *fax.Box) error {
+	if f.DepartmentID != nil {
+		id, ok := routeutil.ParseID(*f.DepartmentID)
+		if !ok {
+			return calling.ErrDepartmentInvalid
+		}
+		b.DepartmentID = id
+	}
+	if f.Name != nil {
+		b.Name = *f.Name
+	}
+	if f.Kind != nil {
+		b.Kind = *f.Kind
+	}
+	if f.ExtensionID != nil {
+		if *f.ExtensionID == "" {
+			b.ExtensionID = nil
+		} else {
+			id, ok := routeutil.ParseID(*f.ExtensionID)
+			if !ok {
+				return fax.ErrExtensionInvalid
+			}
+			b.ExtensionID = &id
+		}
+	}
+	if f.Number != nil {
+		b.Number = *f.Number
+	}
+	if f.FaxNumber != nil {
+		b.FaxNumber = *f.FaxNumber
+	}
+	if f.StationID != nil {
+		b.StationID = *f.StationID
+	}
+	if f.Header != nil {
+		b.Header = *f.Header
+	}
+	if f.MailTo != nil {
+		b.MailTo = *f.MailTo
+	}
+	if f.MailMembers != nil {
+		b.MailMembers = *f.MailMembers
+	}
+	if f.MemberIDs != nil {
+		b.MemberIDs = *f.MemberIDs
+	}
+	return nil
+}
+
+func (h *handlers) createBox(w http.ResponseWriter, r *http.Request) {
+	var in boxFields
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	b := fax.Box{MailMembers: true, Kind: fax.KindDepartment}
+	if err := in.apply(&b); err != nil {
+		fail(w, r, "", err)
+		return
+	}
+	if b.DepartmentID == 0 {
+		dept, err := access.DefaultDepartment(r.Context(), h.d.Store)
+		if err != nil {
+			routeutil.Internal(w, r, "department", err)
+			return
+		}
+		b.DepartmentID = dept
+	}
+	if !h.editable(w, r, b.DepartmentID) {
+		return
+	}
+	var id int64
+	err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		var err error
+		if id, err = fax.CreateBox(r.Context(), tx, b, h.a.Now()); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "fax_box.created", TargetType: "fax_box", TargetID: idText(id),
+			DepartmentID: b.DepartmentID, Details: map[string]any{"name": b.Name, "kind": b.Kind, "number": b.Number}})
+	})
+	if err != nil {
+		fail(w, r, "create box", err)
+		return
+	}
+	h.s.Changed(r.Context())
+	got, err := fax.GetBox(r.Context(), h.d.Store, id)
+	if err != nil {
+		routeutil.Internal(w, r, "read box", err)
+		return
+	}
+	kit.Created(w, r, got)
+}
+
+func (h *handlers) updateBox(w http.ResponseWriter, r *http.Request) {
+	b, ok := h.pathBox(w, r)
+	if !ok || !h.editable(w, r, b.DepartmentID) {
+		return
+	}
+	var in boxFields
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	before := b.DepartmentID
+	if err := in.apply(&b); err != nil {
+		fail(w, r, "", err)
+		return
+	}
+	if b.DepartmentID != before && !h.editable(w, r, b.DepartmentID) {
+		return
+	}
+	err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		if err := fax.UpdateBox(r.Context(), tx, b, h.a.Now()); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "fax_box.updated", TargetType: "fax_box", TargetID: idText(b.ID),
+			DepartmentID: b.DepartmentID, Details: map[string]any{"name": b.Name}})
+	})
+	if err != nil {
+		fail(w, r, "update box", err)
+		return
+	}
+	h.s.Changed(r.Context())
+	got, err := fax.GetBox(r.Context(), h.d.Store, b.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "read box", err)
+		return
+	}
+	kit.OK(w, r, got)
+}
+
+func (h *handlers) deleteBox(w http.ResponseWriter, r *http.Request) {
+	b, ok := h.pathBox(w, r)
+	if !ok || !h.editable(w, r, b.DepartmentID) {
+		return
+	}
+	var folders []string
+	var rel calling.Released
+	err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		var err error
+		if folders, rel, err = fax.DeleteBox(r.Context(), tx, b.ID); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "fax_box.deleted", TargetType: "fax_box", TargetID: idText(b.ID),
+			DepartmentID: b.DepartmentID, Details: map[string]any{"name": b.Name, "faxes": len(folders), "cleared": rel.Cleared, "deleted": rel.Deleted}})
+	})
+	if err != nil {
+		fail(w, r, "delete box", err)
+		return
+	}
+	h.s.RemoveFolders(folders)
+	h.s.Changed(r.Context())
+	kit.OK(w, r, nil)
+}
+
+// Faxes.
+
+func (h *handlers) listFaxes(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	q := r.URL.Query()
+	f := fax.FaxFilter{Scope: authn.Grants(r).Scope("fax.view"), AccountID: accountID(r), Direction: q.Get("direction"), Status: q.Get("status"),
+		Unread: q.Get("unread") == "1" || q.Get("unread") == "true"}
+	if v := q.Get("box_id"); v != "" {
+		if f.BoxID, ok = routeutil.ParseID(v); !ok {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+			return
+		}
+	}
+	if f.Direction != "" && f.Direction != fax.DirectionIn && f.Direction != fax.DirectionOut {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+		return
+	}
+	switch f.Status {
+	case "", fax.StatusReceiving, fax.StatusReceived, fax.StatusQueued, fax.StatusSending, fax.StatusSent, fax.StatusFailed, fax.StatusCancelled:
+	default:
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+		return
+	}
+	items, total, err := fax.ListFaxes(r.Context(), h.d.Store, f, limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "list faxes", err)
+		return
+	}
+	kit.OK(w, r, kit.Page[fax.Fax]{Items: items, Total: total, Limit: limit, Offset: offset})
+}
+
+// fax reads a fax whose box the request may see.
+func (h *handlers) fax(w http.ResponseWriter, r *http.Request, id int64) (fax.Fax, fax.Box, bool) {
+	f, err := fax.GetFax(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read fax", err)
+		return f, fax.Box{}, false
+	}
+	b, err := fax.GetBox(r.Context(), h.d.Store, f.BoxID)
+	if err != nil {
+		fail(w, r, "read box", err)
+		return f, b, false
+	}
+	if authn.Grants(r).HasIn("fax.view", b.DepartmentID) || authn.Grants(r).HasIn("fax.edit", b.DepartmentID) {
+		return f, b, true
+	}
+	reads, err := fax.Reads(r.Context(), h.d.Store, accountID(r), b)
+	if err != nil {
+		routeutil.Internal(w, r, "read box", err)
+		return f, b, false
+	}
+	if !reads {
+		fail(w, r, "", fax.ErrFaxNotFound)
+		return f, b, false
+	}
+	return f, b, true
+}
+
+func (h *handlers) pathFax(w http.ResponseWriter, r *http.Request) (fax.Fax, fax.Box, bool) {
+	id, ok := routeutil.ParseID(r.PathValue("id"))
+	if !ok {
+		fail(w, r, "", fax.ErrFaxNotFound)
+		return fax.Fax{}, fax.Box{}, false
+	}
+	return h.fax(w, r, id)
+}
+
+func (h *handlers) getFax(w http.ResponseWriter, r *http.Request) {
+	if f, _, ok := h.pathFax(w, r); ok {
+		kit.OK(w, r, f)
+	}
+}
+
+// mayDelete reports whether the request may delete a fax: someone who
+// reads its box, or fax.edit in its department.
+func (h *handlers) mayDelete(r *http.Request, b fax.Box) (bool, error) {
+	if authn.Grants(r).HasIn("fax.edit", b.DepartmentID) {
+		return true, nil
+	}
+	return fax.Reads(r.Context(), h.d.Store, accountID(r), b)
+}
+
+func (h *handlers) deleteOne(w http.ResponseWriter, r *http.Request) {
+	f, b, ok := h.pathFax(w, r)
+	if !ok {
+		return
+	}
+	may, err := h.mayDelete(r, b)
+	if err != nil {
+		routeutil.Internal(w, r, "delete fax", err)
+		return
+	}
+	if !may {
+		routeutil.Forbidden(w, r)
+		return
+	}
+	err = h.s.Delete(r.Context(), []fax.Fax{f}, func(tx *store.Tx, f fax.Fax) error {
+		return audit(r, tx, auditlog.Entry{Action: "fax.deleted", TargetType: "fax", TargetID: idText(f.ID), DepartmentID: f.DepartmentID,
+			Details: map[string]any{"box": f.BoxName, "direction": f.Direction}})
+	})
+	if err != nil {
+		fail(w, r, "delete fax", err)
+		return
+	}
+	kit.OK(w, r, nil)
+}
+
+type deleteBody struct {
+	IDs []string `json:"ids"`
+}
+
+func (h *handlers) deleteMany(w http.ResponseWriter, r *http.Request) {
+	var in deleteBody
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if len(in.IDs) == 0 || len(in.IDs) > 500 {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.fax_ids_invalid", "fax_ids_invalid")
+		return
+	}
+	var list []fax.Fax
+	seen := map[int64]bool{}
+	for _, s := range in.IDs {
+		id, ok := routeutil.ParseID(s)
+		if !ok {
+			fail(w, r, "", fax.ErrFaxNotFound)
+			return
+		}
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		f, b, ok := h.fax(w, r, id)
+		if !ok {
+			return
+		}
+		may, err := h.mayDelete(r, b)
+		if err != nil {
+			routeutil.Internal(w, r, "delete faxes", err)
+			return
+		}
+		if !may {
+			routeutil.Forbidden(w, r)
+			return
+		}
+		list = append(list, f)
+	}
+	err := h.s.Delete(r.Context(), list, func(tx *store.Tx, f fax.Fax) error {
+		return audit(r, tx, auditlog.Entry{Action: "fax.deleted", TargetType: "fax", TargetID: idText(f.ID), DepartmentID: f.DepartmentID,
+			Details: map[string]any{"box": f.BoxName, "direction": f.Direction, "bulk": true}})
+	})
+	if err != nil {
+		fail(w, r, "delete faxes", err)
+		return
+	}
+	kit.OK(w, r, map[string]int{"deleted": len(list)})
+}
+
+// document answers a fax's PDF. A person who reads the box opens a
+// received fax with it, which marks it read.
+func (h *handlers) document(w http.ResponseWriter, r *http.Request) {
+	f, b, ok := h.pathFax(w, r)
+	if !ok {
+		return
+	}
+	data, err := h.s.Document(f)
+	if err != nil {
+		fail(w, r, "read document", err)
+		return
+	}
+	if f.Direction == fax.DirectionIn && f.ReadAt.IsZero() {
+		if reads, err := fax.Reads(r.Context(), h.d.Store, accountID(r), b); err == nil && reads {
+			_ = fax.MarkRead(r.Context(), h.d.Store, f.ID, h.a.Now())
+		}
+	}
+	disposition := "inline"
+	if r.URL.Query().Get("download") == "1" {
+		disposition = "attachment"
+	}
+	w.Header().Set("Content-Type", "application/pdf")
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`%s; filename="fax-%d.pdf"`, disposition, f.ID))
+	w.Header().Set("Content-Length", strconv.Itoa(len(data)))
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.WriteHeader(http.StatusOK)
+	if r.Method != http.MethodHead {
+		_, _ = w.Write(data)
+	}
+}
+
+func (h *handlers) markRead(w http.ResponseWriter, r *http.Request) {
+	f, _, ok := h.pathFax(w, r)
+	if !ok {
+		return
+	}
+	if f.Direction == fax.DirectionIn && f.ReadAt.IsZero() {
+		if err := fax.MarkRead(r.Context(), h.d.Store, f.ID, h.a.Now()); err != nil {
+			routeutil.Internal(w, r, "mark read", err)
+			return
+		}
+	}
+	got, err := fax.GetFax(r.Context(), h.d.Store, f.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "read fax", err)
+		return
+	}
+	kit.OK(w, r, got)
+}
+
+// sendable checks that the request may send from a box: one it reads
+// itself, or fax.send in the box's department.
+func (h *handlers) sendable(w http.ResponseWriter, r *http.Request, b fax.Box) bool {
+	if authn.Grants(r).HasIn("fax.send", b.DepartmentID) {
+		return true
+	}
+	reads, err := fax.Reads(r.Context(), h.d.Store, accountID(r), b)
+	if err != nil {
+		routeutil.Internal(w, r, "send", err)
+		return false
+	}
+	if !reads {
+		routeutil.Forbidden(w, r)
+		return false
+	}
+	return true
+}
+
+// send takes a multipart form: box_id, number, recipient_name, subject,
+// note, cover and the file.
+func (h *handlers) send(w http.ResponseWriter, r *http.Request) {
+	form, upload, ok := readForm(w, r)
+	if !ok {
+		return
+	}
+	id, ok := routeutil.ParseID(form["box_id"])
+	if !ok {
+		fail(w, r, "", fax.ErrBoxNotFound)
+		return
+	}
+	b, ok := h.box(w, r, id)
+	if !ok || !h.sendable(w, r, b) {
+		return
+	}
+	p := authn.From(r)
+	in := fax.SendInput{Box: b, AccountID: p.Account.ID, Language: h.d.I18n.Pick(r, p.Account.Language, h.d.DefaultLanguage()),
+		Number: form["number"], RecipientName: form["recipient_name"], Subject: form["subject"], Note: form["note"],
+		Cover: form["cover"] == "true" || form["cover"] == "1", Upload: upload}
+	f, err := h.s.Submit(r.Context(), in, func(tx *store.Tx, f fax.Fax) error {
+		details := map[string]any{"box": b.Name, "to": f.RemoteNumber, "pages": f.Pages, "cover": f.Cover}
+		if f.Status == fax.StatusSent {
+			return audit(r, tx, auditlog.Entry{Action: "fax.sent_internal", TargetType: "fax", TargetID: idText(f.ID), DepartmentID: f.DepartmentID, Details: details})
+		}
+		return audit(r, tx, auditlog.Entry{Action: "fax.queued", TargetType: "fax", TargetID: idText(f.ID), DepartmentID: f.DepartmentID, Details: details})
+	})
+	if err != nil {
+		fail(w, r, "send fax", err)
+		return
+	}
+	kit.Created(w, r, f)
+}
+
+// formFields are the text fields POST /api/faxes takes, with their
+// largest size.
+var formFields = map[string]int{"box_id": 32, "number": 64, "recipient_name": 400, "subject": 600, "note": 8000, "cover": 8}
+
+// readForm reads the multipart form of a fax to send.
+func readForm(w http.ResponseWriter, r *http.Request) (map[string]string, []byte, bool) {
+	bad := func() {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.fax_form_invalid", "fax_form_invalid")
+	}
+	tooLarge := func() {
+		routeutil.Fail(w, r, http.StatusRequestEntityTooLarge, "api_errors.fax_upload_too_large", "fax_upload_too_large")
+	}
+	mr, err := r.MultipartReader()
+	if err != nil {
+		bad()
+		return nil, nil, false
+	}
+	form := map[string]string{}
+	var upload []byte
+	for {
+		part, err := mr.NextPart()
+		if errors.Is(err, io.EOF) {
+			return form, upload, true
+		}
+		if err != nil {
+			var mb *http.MaxBytesError
+			if errors.As(err, &mb) {
+				tooLarge()
+			} else {
+				bad()
+			}
+			return nil, nil, false
+		}
+		name := part.FormName()
+		if name == "file" {
+			var buf bytes.Buffer
+			if _, err := io.Copy(&buf, io.LimitReader(part, uploadLimit+1)); err != nil {
+				var mb *http.MaxBytesError
+				if errors.As(err, &mb) {
+					tooLarge()
+				} else {
+					bad()
+				}
+				return nil, nil, false
+			}
+			upload = buf.Bytes()
+			continue
+		}
+		max, known := formFields[name]
+		if !known {
+			bad()
+			return nil, nil, false
+		}
+		raw, err := io.ReadAll(io.LimitReader(part, int64(max)+1))
+		if err != nil || len(raw) > max {
+			bad()
+			return nil, nil, false
+		}
+		form[name] = strings.TrimSpace(string(raw))
+	}
+}
+
+func (h *handlers) outFax(w http.ResponseWriter, r *http.Request) (fax.Fax, bool) {
+	f, b, ok := h.pathFax(w, r)
+	if !ok {
+		return f, false
+	}
+	if f.Direction != fax.DirectionOut {
+		fail(w, r, "", fax.ErrNotRetryable)
+		return f, false
+	}
+	return f, h.sendable(w, r, b)
+}
+
+func (h *handlers) retry(w http.ResponseWriter, r *http.Request) {
+	f, ok := h.outFax(w, r)
+	if !ok {
+		return
+	}
+	got, err := h.s.Retry(r.Context(), f, func(tx *store.Tx) error {
+		return audit(r, tx, auditlog.Entry{Action: "fax.retried", TargetType: "fax", TargetID: idText(f.ID), DepartmentID: f.DepartmentID,
+			Details: map[string]any{"box": f.BoxName, "to": f.RemoteNumber}})
+	})
+	if err != nil {
+		fail(w, r, "retry fax", err)
+		return
+	}
+	kit.OK(w, r, got)
+}
+
+func (h *handlers) cancel(w http.ResponseWriter, r *http.Request) {
+	f, b, ok := h.pathFax(w, r)
+	if !ok || !h.sendable(w, r, b) {
+		return
+	}
+	got, err := h.s.Cancel(r.Context(), f, func(tx *store.Tx) error {
+		return audit(r, tx, auditlog.Entry{Action: "fax.cancelled", TargetType: "fax", TargetID: idText(f.ID), DepartmentID: f.DepartmentID,
+			Details: map[string]any{"box": f.BoxName, "to": f.RemoteNumber}})
+	})
+	if err != nil {
+		fail(w, r, "cancel fax", err)
+		return
+	}
+	kit.OK(w, r, got)
+}
+
+// Limits, detection, settings.
+
+type limitsAnswer struct {
+	MaxUploadBytes    int      `json:"max_upload_bytes"`
+	MaxPages          int      `json:"max_pages"`
+	PDF               bool     `json:"pdf"`
+	Types             []string `json:"types"`
+	CoverPlaceholders []string `json:"cover_placeholders"`
+}
+
+func (h *handlers) limits(w http.ResponseWriter, r *http.Request) {
+	set := h.s.Settings()
+	types := []string{string(document.KindPNG), string(document.KindJPEG), string(document.KindGIF), string(document.KindWebP),
+		string(document.KindBMP), string(document.KindTIFF)}
+	pdf := h.s.PDFSupported()
+	if pdf {
+		types = append([]string{string(document.KindPDF)}, types...)
+	}
+	kit.OK(w, r, limitsAnswer{MaxUploadBytes: set.MaxUploadBytes, MaxPages: set.MaxPages, PDF: pdf, Types: types, CoverPlaceholders: fax.CoverPlaceholders})
+}
+
+func (h *handlers) listDetection(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	items, total, err := fax.ListDetection(r.Context(), h.d.Store, authn.Grants(r).Scope("number.view"), limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "list detection", err)
+		return
+	}
+	kit.OK(w, r, kit.Page[fax.Detection]{Items: items, Total: total, Limit: limit, Offset: offset})
+}
+
+// did reads a DID for a change of its detection: number.edit in its
+// department, 404 where number.view does not reach.
+func (h *handlers) did(w http.ResponseWriter, r *http.Request) (calling.DID, bool) {
+	id, ok := routeutil.ParseID(r.PathValue("did"))
+	if !ok {
+		fail(w, r, "", fax.ErrDIDNotFound)
+		return calling.DID{}, false
+	}
+	d, err := calling.GetDID(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read did", err)
+		return d, false
+	}
+	g := authn.Grants(r)
+	if !g.HasIn("number.view", d.DepartmentID) && !g.HasIn("number.edit", d.DepartmentID) {
+		fail(w, r, "", fax.ErrDIDNotFound)
+		return d, false
+	}
+	if !g.HasIn("number.edit", d.DepartmentID) {
+		routeutil.Forbidden(w, r)
+		return d, false
+	}
+	return d, true
+}
+
+type detectionBody struct {
+	BoxID string `json:"box_id"`
+}
+
+func (h *handlers) setDetection(w http.ResponseWriter, r *http.Request) {
+	d, ok := h.did(w, r)
+	if !ok {
+		return
+	}
+	var in detectionBody
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	id, ok := routeutil.ParseID(in.BoxID)
+	if !ok {
+		fail(w, r, "", fax.ErrBoxNotFound)
+		return
+	}
+	b, ok := h.box(w, r, id)
+	if !ok {
+		return
+	}
+	err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		if err := fax.SetDetection(r.Context(), tx, d, b, h.a.Now()); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "fax_detection.set", TargetType: "did", TargetID: idText(d.ID), DepartmentID: d.DepartmentID,
+			Details: map[string]any{"did": d.Number, "box": b.Name}})
+	})
+	if err != nil {
+		fail(w, r, "set detection", err)
+		return
+	}
+	h.s.Changed(r.Context())
+	x, _, err := fax.GetDetection(r.Context(), h.d.Store, d.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "read detection", err)
+		return
+	}
+	kit.OK(w, r, x)
+}
+
+func (h *handlers) deleteDetection(w http.ResponseWriter, r *http.Request) {
+	d, ok := h.did(w, r)
+	if !ok {
+		return
+	}
+	err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		removed, err := fax.DeleteDetection(r.Context(), tx, d.ID)
+		if err != nil {
+			return err
+		}
+		if !removed {
+			return fax.ErrDIDNotFound
+		}
+		return audit(r, tx, auditlog.Entry{Action: "fax_detection.removed", TargetType: "did", TargetID: idText(d.ID), DepartmentID: d.DepartmentID,
+			Details: map[string]any{"did": d.Number}})
+	})
+	if err != nil {
+		fail(w, r, "remove detection", err)
+		return
+	}
+	h.s.Changed(r.Context())
+	kit.OK(w, r, nil)
+}
+
+func (h *handlers) getSettings(w http.ResponseWriter, r *http.Request) {
+	set, err := fax.LoadSettings(r.Context(), h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
+	kit.OK(w, r, set)
+}
+
+type settingsFields struct {
+	ECM            *bool   `json:"ecm"`
+	MinRateBPS     *int    `json:"min_rate_bps"`
+	MaxRateBPS     *int    `json:"max_rate_bps"`
+	T38            *bool   `json:"t38"`
+	AdapterT38     *bool   `json:"adapter_t38"`
+	Resolution     *string `json:"resolution"`
+	RetentionDays  *int    `json:"retention_days"`
+	MaxUploadBytes *int    `json:"max_upload_bytes"`
+	MaxPages       *int    `json:"max_pages"`
+	Attempts       *int    `json:"attempts"`
+	RetryMinutes   *int    `json:"retry_minutes"`
+	DetectSeconds  *int    `json:"detect_seconds"`
+	CoverTemplate  *string `json:"cover_template"`
+}
+
+func (h *handlers) setSettings(w http.ResponseWriter, r *http.Request) {
+	var in settingsFields
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	set, err := fax.LoadSettings(r.Context(), h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
+	changed := []string{}
+	setBool := func(dst *bool, v *bool, name string) {
+		if v != nil && *v != *dst {
+			*dst = *v
+			changed = append(changed, name)
+		}
+	}
+	setInt := func(dst *int, v *int, name string) {
+		if v != nil && *v != *dst {
+			*dst = *v
+			changed = append(changed, name)
+		}
+	}
+	setBool(&set.ECM, in.ECM, "ecm")
+	setInt(&set.MinRateBPS, in.MinRateBPS, "min_rate_bps")
+	setInt(&set.MaxRateBPS, in.MaxRateBPS, "max_rate_bps")
+	setBool(&set.T38, in.T38, "t38")
+	setBool(&set.AdapterT38, in.AdapterT38, "adapter_t38")
+	if in.Resolution != nil && *in.Resolution != set.Resolution {
+		set.Resolution = *in.Resolution
+		changed = append(changed, "resolution")
+	}
+	setInt(&set.RetentionDays, in.RetentionDays, "retention_days")
+	setInt(&set.MaxUploadBytes, in.MaxUploadBytes, "max_upload_bytes")
+	setInt(&set.MaxPages, in.MaxPages, "max_pages")
+	setInt(&set.Attempts, in.Attempts, "attempts")
+	setInt(&set.RetryMinutes, in.RetryMinutes, "retry_minutes")
+	setInt(&set.DetectSeconds, in.DetectSeconds, "detect_seconds")
+	if in.CoverTemplate != nil && *in.CoverTemplate != set.CoverTemplate {
+		set.CoverTemplate = *in.CoverTemplate
+		changed = append(changed, "cover_template")
+	}
+	err = h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		if err := fax.SaveSettings(r.Context(), tx, set, h.a.Now()); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "fax_settings.updated", TargetType: "settings", TargetID: "fax",
+			Details: map[string]any{"changed": changed}})
+	})
+	if err != nil {
+		fail(w, r, "save settings", err)
+		return
+	}
+	h.s.Changed(r.Context())
+	kit.OK(w, r, set)
+}
