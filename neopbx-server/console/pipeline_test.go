@@ -15,6 +15,11 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 )
 
+// noSignIn are seams that let every request through as nobody, so a bearer
+// token only tells the CSRF gate that the write is not a browser's. The
+// tests here are about the order of the steps, not about sign-in.
+var noSignIn = Seams{Identify: func(next http.Handler) http.Handler { return next }}
+
 // countingBody is a request body of n bytes that counts what was read.
 type countingBody struct {
 	left int
@@ -39,7 +44,7 @@ func (b *countingBody) Read(p []byte) (int, error) {
 // write without the CSRF token get their answer without the body being
 // read.
 func TestBodiesAreReadOnlyForARouteAndAfterTheLimits(t *testing.T) {
-	h := newHarness(t, map[string]string{"NEOPBX_RATE_LIMIT_API": "2"}, Seams{})
+	h := newHarness(t, map[string]string{"NEOPBX_RATE_LIMIT_API": "2"}, noSignIn)
 	h.srv.Deps().Router.Post("/api/test/echo", func(w http.ResponseWriter, r *http.Request) {
 		var in map[string]any
 		if kit.Bind(w, r, &in) {
@@ -81,7 +86,7 @@ func slowServer(t *testing.T, d time.Duration) (*harness, string) {
 	old := bodyTimeout
 	bodyTimeout = d
 	t.Cleanup(func() { bodyTimeout = old })
-	h := newHarness(t, nil, Seams{})
+	h := newHarness(t, nil, noSignIn)
 	srv := httptest.NewUnstartedServer(h.srv)
 	srv.Config.ReadHeaderTimeout = 10 * time.Second
 	srv.Start()
