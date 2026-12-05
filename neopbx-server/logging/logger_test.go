@@ -12,7 +12,7 @@ func TestJSONWriter(t *testing.T) {
 	w := NewJSONWriter(&buf)
 
 	// Simulate a log line as produced by stdlib logger
-	msg := "2026/02/22 10:30:45.123456 [api] HTTP listening on :21114\n"
+	msg := "2026/02/22 10:30:45.123456 [api] HTTP listening on :3376\n"
 	n, err := w.Write([]byte(msg))
 	if err != nil {
 		t.Fatalf("Write error: %v", err)

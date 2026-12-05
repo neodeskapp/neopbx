@@ -17,7 +17,7 @@ type scaled struct {
 }
 
 // Sizes are decimal (1 kB = 1000 B): no decimals for B and kB, at most
-// one from MB up (STANDARD.md section 5).
+// one from MB up.
 var sizeUnits = []scaled{
 	{"B", 1, 0, true},
 	{"kilobyte", 1e3, 0, false},

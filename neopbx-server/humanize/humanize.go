@@ -1,6 +1,6 @@
 // Package humanize writes dates, times, numbers, percentages, durations,
 // sizes, rates, money and lists for people, the way the web console does
-// for the same reader (STANDARD.md in the formats notes, sections 1 to 6).
+// for the same reader.
 //
 // A Reader carries the four settings that decide the format: the text
 // language, the Formats locale (date order, month names, digits,
@@ -10,8 +10,7 @@
 // Node.
 //
 // Text for people that leaves the server (mails, PDF, CLI tables) goes
-// through this package. A scan test over the server's source
-// (internal/formatscan) catches code that formats such values by hand.
+// through this package.
 package humanize
 
 import (
@@ -45,7 +44,7 @@ type Reader struct {
 	zone  *time.Location
 }
 
-// New resolves a reader's settings (STANDARD.md section 1): an explicit
+// New resolves a reader's settings: an explicit
 // Formats locale wins; Automatic takes the first Accept-Language entry
 // with a region, else the default region of the language (en is en-GB).
 func New(p Prefs) Reader {

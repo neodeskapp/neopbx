@@ -1,6 +1,6 @@
 // Package exportfile writes the files people download from the server:
 // CSV exports (call records, reports, the audit log) and the names
-// of exported files (STANDARD.md in the formats notes, section 8).
+// of exported files.
 //
 // A CSV is data, so it follows no reader's formats: UTF-8 with a byte
 // order mark, comma separated (a semicolon where an export asks for one),
