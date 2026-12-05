@@ -30,6 +30,7 @@ with its licence, and [NOTICE.md](NOTICE.md#asterisk) says where their source bu
 | github.com/go-webauthn/webauthn, github.com/go-webauthn/x | BSD-3-Clause | Passkeys and security keys (WebAuthn) |
 | github.com/fxamacker/cbor/v2, github.com/x448/float16, github.com/go-viper/mapstructure/v2, github.com/golang-jwt/jwt/v5, github.com/tinylib/msgp, github.com/philhofer/fwd | MIT | Parts of go-webauthn |
 | github.com/google/go-tpm | Apache-2.0 | Part of go-webauthn (TPM attestation) |
+| github.com/hajimehoshi/go-mp3 | Apache-2.0 | Reading MP3 files admins upload as prompts or music on hold |
 
 ## Go modules of the phone farm
 
@@ -52,6 +53,7 @@ Underwood, public domain, based on the CMU G.722 codec by Chengxiang Lu and Alex
 
 | Data | Licence | Where |
 |---|---|---|
+| G.722 tables and algorithm, after Steve Underwood's spandsp code, based on the CMU G.722 codec (Chengxiang Lu and Alex Hauptmann) | Public domain; the CMU code may be used freely with its notice kept | `neopbx-server/audio/g722.go` |
 | Unicode CLDR 48.2 (number, date and plural data) | Unicode License v3 | `neopbx-server/humanize/cldr.json`, `locales.json` |
 
 ## Web console code

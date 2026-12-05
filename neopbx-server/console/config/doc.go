@@ -73,6 +73,12 @@
 //	                                                 must see it under this path.
 //	NEOPBX_ASTERISK_CONTROL      /run/asterisk/...   Asterisk's control socket (asterisk.ctl). The server restarts
 //	                                                 Asterisk through it when a change needs a restart.
+//	NEOPBX_MEDIA_DIR             DATA_DIR/media      Folder of the installed sound packs, the prompts admins upload and
+//	                                                 music on hold. Asterisk plays from it, so it must read it under the
+//	                                                 same path, through its group (docs/prompts.md).
+//	NEOPBX_SOUND_PACKS_DIR       /usr/share/...      Folder of sound pack archives (*.tar.gz). At the start the server
+//	                                                 installs each into the media folder and removes older versions.
+//	                                                 Default /usr/share/neopbx/sounds, where the image keeps them.
 //	NEOPBX_SIP_PORT              5060                Port of SIP over UDP and TCP. Saved: sip.port.
 //	NEOPBX_SIP_TLS_PORT          5061                Port of SIP over TLS. Saved: sip.tls_port.
 //	NEOPBX_SIP_IPV6              off                 SIP and audio over IPv6 next to IPv4: on, off, or auto, which is

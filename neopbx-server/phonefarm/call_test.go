@@ -407,6 +407,12 @@ func TestCodecs(t *testing.T) {
 	must(t, out.HearsOnly(ctx, bob.Tone()))
 	must(t, in.HearsOnly(ctx, alice.Tone()))
 
+	erin := f.Phone("erin", phonefarm.Codecs(phonefarm.G722, phonefarm.PCMU))
+	frank := f.Phone("frank", phonefarm.Codecs(phonefarm.G722))
+	out, in = connect(t, ctx, erin, frank)
+	must(t, out.HearsOnly(ctx, frank.Tone()))
+	must(t, in.HearsOnly(ctx, erin.Tone()))
+
 	carol := f.Phone("carol", phonefarm.Codecs(phonefarm.PCMU))
 	dave := f.Phone("dave", phonefarm.Codecs(phonefarm.PCMA))
 	c, err := carol.Dial(ctx, dave.URI())

@@ -581,6 +581,9 @@ func staticCodec(pt uint8) (audioCodec, bool) {
 	case 8:
 		c, _ := newAudioCodec(PCMA)
 		return c, true
+	case 9:
+		c, _ := newAudioCodec(G722)
+		return c, true
 	}
 	return nil, false
 }

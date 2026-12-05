@@ -68,7 +68,7 @@ write_env >/dev/null
 after=$(cat "$env_file")
 check "an existing file keeps every line it had" "$before" "$(head -n "$(wc -l <<<"$before")" <<<"$after")"
 check "the keys it lacks are added once" \
-	"NEOPBX_HOST NEOPBX_DATA_DIR NEOPBX_RTP_PORT_START NEOPBX_RTP_PORT_END NEOPBX_LOCAL_NETWORKS NEOPBX_TRUST_PROXY NEOPBX_TIMEZONE NEOPBX_LOG_LEVEL" \
+	"NEOPBX_HOST NEOPBX_DATA_DIR NEOPBX_MEDIA_DIR NEOPBX_SOUND_PACKS_DIR NEOPBX_RTP_PORT_START NEOPBX_RTP_PORT_END NEOPBX_LOCAL_NETWORKS NEOPBX_TRUST_PROXY NEOPBX_TIMEZONE NEOPBX_LOG_LEVEL" \
 	"$(tail -n +"$(($(wc -l <<<"$before") + 1))" <<<"$after" | sed -n 's/^#\{0,1\} \{0,1\}\([A-Z][A-Z0-9_]*\)=.*/\1/p' | xargs)"
 write_env >/dev/null
 check "a second run adds nothing" "$after" "$(cat "$env_file")"
@@ -172,10 +172,8 @@ check "the build's layout passes" yes "$(yes_no check_tarball "$evil/t.tar.gz")"
 echo nope >"$evil/n.tar.gz"
 check "a file that is no tarball is refused" no "$(yes_no check_tarball "$evil/n.tar.gz")"
 
-# main pins a build after every publish (native-pins.yml): clear the pin
-# for this check (#288).
 FROM="" DOWNLOAD=true
-out=$( (PIN_VERSION=""; get_build) 2>&1)
+out=$( (PIN_VERSION="" PIN_SERVER_AMD64="" PIN_ASTERISK_AMD64="" && get_build) 2>&1)
 check "--download without a pinned build is refused" yes "$(grep -q 'pins no build to download yet' <<<"$out" && echo yes || echo no)"
 
 # registry_get with a registry that answers from files
@@ -213,9 +211,31 @@ unset -f curl
 mkdir -p "$reg/blobs"
 fake_server "$reg/server" 0.0.9
 fake_tarball "$reg/asterisk.tar.gz" 24.0.0-aaaaaaaaaaaa
-for f in server asterisk.tar.gz; do
+echo "a sound pack" >"$reg/pack.tar.gz"
+for f in server asterisk.tar.gz pack.tar.gz; do
 	cp "$reg/$f" "$reg/blobs/sha256:$(sha256 "$reg/$f")"
 done
+# lock_file DIGEST SIZE: a lock as soundpack pin writes it, with one pack
+lock_file() {
+	cat <<LOCK
+{
+ "about": "The sound packs the server image and the installers fetch.",
+ "registry": "ghcr.io/neodeskapp/neopbx",
+ "packs": [
+  {
+   "name": "prompts-de-thorsten",
+   "version": "0123456789ab",
+   "kind": "prompts",
+   "language": "de",
+   "tag": "sounds-prompts-de-thorsten-0123456789ab",
+   "digest": "$1",
+   "size_bytes": $2
+  }
+ ]
+}
+LOCK
+}
+lock_file "sha256:$(sha256 "$reg/pack.tar.gz")" "$(wc -c <"$reg/pack.tar.gz")" >"$reg/packs.json"
 # shellcheck disable=SC2329 # get_build calls it
 curl() {
 	local out="" url=""
@@ -231,17 +251,63 @@ curl() {
 	case "$url" in
 	*/token\?scope=*) echo '{"token":"t0k"}' ;;
 	*/blobs/*) cp "$reg/blobs/${url##*/}" "$out" ;;
+	https://raw.githubusercontent.com/neodeskapp/neopbx/c0ffee/neopbx-server/prompts/packs.json) cp "$reg/packs.json" "$out" ;;
 	*) return 22 ;;
 	esac
 }
-out=$( (
+download() {
 	# FROM is empty and DOWNLOAD true from above
-	WORK="" PIN_VERSION=0.0.9 PIN_ASTERISK_REF=24.0.0-aaaaaaaaaaaa
+	WORK="" PIN_VERSION=0.0.9 PIN_ASTERISK_REF=24.0.0-aaaaaaaaaaaa PIN_COMMIT=c0ffee
 	PIN_SERVER_AMD64="sha256:$(sha256 "$reg/server")" PIN_ASTERISK_AMD64="sha256:$(sha256 "$reg/asterisk.tar.gz")"
-	get_build && echo "server $NEW_SERVER_VERSION, Asterisk $NEW_ASTERISK_REF"
-) 2>&1)
-check "--download gets, checks and reads both files" "server 0.0.9, Asterisk 24.0.0-aaaaaaaaaaaa" "$(tail -n 1 <<<"$out")"
-unset -f curl
+	get_build && echo "server $NEW_SERVER_VERSION, Asterisk $NEW_ASTERISK_REF, sounds $(ls "$NEW_SOUNDS")"
+}
+out=$( (download) 2>&1)
+check "--download gets, checks and reads both files and the sound packs of the commit" \
+	"server 0.0.9, Asterisk 24.0.0-aaaaaaaaaaaa, sounds prompts-de-thorsten-0123456789ab.tar.gz" "$(tail -n 1 <<<"$out")"
+cp "$reg/pack.tar.gz" "$reg/blobs/sha256:$(printf '%064d' 0)"
+lock_file "sha256:$(printf '%064d' 0)" "$(wc -c <"$reg/pack.tar.gz")" >"$reg/packs.json"
+out=$( (download) 2>&1)
+check "--download refuses a sound pack that does not have its digest" yes \
+	"$(grep -q 'does not have the SHA-256 this script names' <<<"$out" && echo yes || echo no)"
+lock_file "sha256:$(sha256 "$reg/pack.tar.gz")" 1 >"$reg/packs.json"
+out=$( (download) 2>&1)
+check "--download refuses a sound pack of another size" yes \
+	"$(grep -q 'does not have the size the lock names' <<<"$out" && echo yes || echo no)"
+lock_file "sha256:../../etc/passwd" 1 >"$reg/packs.json"
+out=$( (download) 2>&1)
+check "--download refuses a lock whose values do not read" yes \
+	"$(grep -q 'names a pack that does not read' <<<"$out" && echo yes || echo no)"
+lock_file x 1 | sed 's#ghcr.io/neodeskapp/neopbx#ghcr.io/someone/else#' >"$reg/packs.json"
+out=$( (download) 2>&1)
+check "--download refuses a lock of another registry" yes "$(grep -q 'names another registry' <<<"$out" && echo yes || echo no)"
+printf '{\n "about": "",\n "registry": "ghcr.io/neodeskapp/neopbx",\n "packs": []\n}\n' >"$reg/packs.json"
+out=$( (download) 2>&1)
+check "--download with a lock without packs leaves the sound packs alone" "server 0.0.9, Asterisk 24.0.0-aaaaaaaaaaaa, sounds " "$(tail -n 1 <<<"$out")"
+unset -f curl download
+
+# --from takes the sound packs in DIR/sounds
+mkdir -p "$from/sounds"
+echo "music" >"$from/sounds/music-default-0123456789ab.tar.gz"
+FROM=$from DOWNLOAD=false
+get_build >/dev/null 2>&1
+check "--from takes the sound packs of DIR/sounds" music-default-0123456789ab.tar.gz "$(ls "${NEW_SOUNDS:-/nonexistent}" 2>/dev/null)"
+rm -rf "$from/sounds"
+FROM="" DOWNLOAD=true
+
+# install_sounds: the new archives replace the old ones
+sounds=$ROOT/usr/share/neopbx/sounds
+mkdir -p "$sounds" "$work/new-sounds"
+echo old >"$sounds/prompts-de-thorsten-000000000000.tar.gz"
+echo new >"$work/new-sounds/prompts-de-thorsten-0123456789ab.tar.gz"
+NEW_SOUNDS=$work/new-sounds
+install_sounds
+check "install_sounds puts the new packs in place of the old ones" "prompts-de-thorsten-0123456789ab.tar.gz $SOUNDS_CHANGED" \
+	"$(ls "$sounds") $SOUNDS_CHANGED"
+install_sounds
+check "install_sounds changes nothing the second time" false "$SOUNDS_CHANGED"
+NEW_SOUNDS=""
+install_sounds
+check "install_sounds without new packs keeps the ones there" "prompts-de-thorsten-0123456789ab.tar.gz" "$(ls "$sounds")"
 
 PIN_SERVER_AMD64=$blob_digest PIN_SERVER_ARM64=sha256:arm
 check "the pin of this architecture" "$blob_digest" "$(pin_of SERVER)"
@@ -257,7 +323,8 @@ check "the Asterisk unit asks for nothing of the server" "" \
 	"$(asterisk_unit | grep -E '^(Requires|BindsTo|PartOf|Requisite|Wants|After)=.*neopbx-server')"
 check "the server is in Asterisk's group" yes "$(server_unit | grep -qx 'SupplementaryGroups=asterisk' && echo yes || echo no)"
 check "the server reads its settings file" yes "$(server_unit | grep -qx 'Environment=NEOPBX_ENV_FILE=/etc/neopbx/neopbx.env' && echo yes || echo no)"
-check "the server writes only its data and Asterisk's configuration" "ReadWritePaths=/var/lib/neopbx /etc/asterisk" \
+check "the server writes only its data, the media folder and Asterisk's configuration" \
+	"ReadWritePaths=/var/lib/neopbx /var/lib/neopbx-media /etc/asterisk" \
 	"$(server_unit | grep '^ReadWritePaths=')"
 check "Asterisk starts through the tarball's launcher" \
 	"ExecStart=/opt/neopbx/asterisk/sbin/asterisk -f -n -C /etc/asterisk/asterisk.conf" "$(asterisk_unit | grep '^ExecStart=')"

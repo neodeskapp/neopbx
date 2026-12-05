@@ -22,12 +22,14 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/media"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 )
 
 // Options are what the start hands the console.
@@ -57,6 +59,10 @@ type Options struct {
 
 	// Now is the clock of sign-in and sessions; nil is time.Now.
 	Now func() time.Time
+
+	// Media is the media folder with the prompts (media.Open). nil with a
+	// store gives one over cfg.MediaDir without sound packs.
+	Media *media.Service
 
 	// MailTransport sends the mails; nil is SMTP, or the sink when
 	// NEOPBX_MAIL_SINK_DIR is set. Tests set their own.
@@ -195,6 +201,16 @@ func New(o Options) (*Server, error) {
 	if o.Metrics != nil {
 		o.Jobs.SetMetrics(o.Metrics.Jobs())
 	}
+	mediaFolder := o.Media
+	if mediaFolder == nil && o.Store != nil {
+		// A server built without the start's media folder (tests) gets one
+		// without packs over the configured folder
+		cat, err := prompts.Load()
+		if err != nil {
+			return nil, err
+		}
+		mediaFolder = media.New(cfg.MediaDir, o.Store, prompts.NewLibrary(cat))
+	}
 	d := &kit.Deps{
 		Router:       kit.NewRouter(),
 		Config:       cfg,
@@ -210,6 +226,7 @@ func New(o Options) (*Server, error) {
 		PBX:          o.PBX,
 		Calling:      o.Calling,
 		Certs:        o.Certs,
+		Media:        mediaFolder,
 		Version:      o.Version,
 		Commit:       o.Commit,
 		BuildDate:    o.BuildDate,

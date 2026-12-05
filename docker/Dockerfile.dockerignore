@@ -1,10 +1,11 @@
 # The build context of docker/Dockerfile is the repository's root; it
-# needs only web-ui/ and neopbx-server/ and the two scripts in docker/.
+# needs only web-ui/ and neopbx-server/ and the scripts in docker/.
 *
 !web-ui/
 !neopbx-server/
 !docker/entrypoint.sh
 !docker/healthcheck.sh
+!docker/fetch-sounds.sh
 web-ui/node_modules/
 web-ui/build/
 web-ui/.svelte-kit/
