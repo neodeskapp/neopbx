@@ -565,3 +565,20 @@ func TestACallerIsNotAnsweredWhenTheBridgeFails(t *testing.T) {
 	s.advance(leftGrace)
 	s.assertClean()
 }
+
+// A device that signals busy in-band sends a final Dial with BUSY and
+// stays: the engine hangs it up, and the call ends as busy (#32).
+func TestADeviceThatSignalsBusyInBandEndsTheCallAsBusy(t *testing.T) {
+	s := newTwoUsers(t, fake.Behaviour{BusyInBand: true, RespondAfter: time.Second}, fake.Behaviour{})
+	s.b2.SetOnline(false)
+	s.a1.Dial("202")
+	s.advance(time.Second)
+	rec := s.call("c1")
+	if rec.Outcome != OutcomeBusy || rec.Cause != asterisk.CauseBusy {
+		t.Fatalf("record %+v, want busy", rec)
+	}
+	if l := s.legResult(rec, "b1"); l.Result != LegBusy {
+		t.Errorf("b1's leg %+v, want busy", l)
+	}
+	s.assertClean()
+}

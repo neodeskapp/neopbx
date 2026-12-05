@@ -18,6 +18,10 @@ type Behaviour struct {
 	AnswerAfter time.Duration
 	// Busy makes the phone refuse every call as busy (SIP 486).
 	Busy bool
+	// BusyInBand makes the far end signal busy in-band, as the dialplan
+	// application Busy() does: a final Dial event with BUSY, and the
+	// channel stays until someone hangs it up.
+	BusyInBand bool
 	// Unreachable makes the phone never respond: no ringing, and after
 	// UnreachableAfter (32 seconds by default, SIP timer B) the dial
 	// fails as unavailable.
