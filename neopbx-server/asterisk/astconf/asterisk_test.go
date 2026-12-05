@@ -7,7 +7,10 @@
 //
 // It needs Docker and the NeoPBX Asterisk image. NEOPBX_ASTERISK_IMAGE
 // names the image (default neopbx-asterisk:dev), NEOPBX_ASTERISK_PREFIX the
-// install prefix inside it (default /opt/neopbx/asterisk).
+// install prefix inside it (default /opt/neopbx/asterisk), and
+// NEOPBX_TEST_DOCKER_PREFIX the start of the names of the container and the
+// networks the test makes (default neopbx-astconf-test-). The container runs
+// on internal networks only, so no SIP leaves the machine.
 
 package astconf
 
@@ -25,6 +28,7 @@ import (
 	"fmt"
 	"math/big"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"os/exec"
@@ -150,7 +154,7 @@ func TestRealAsterisk(t *testing.T) {
 	}
 
 	// The module list the image was built with.
-	out, err := docker("run", "--rm", "--entrypoint", "cat", image, prefix+"/share/neopbx/modules.txt")
+	out, err := docker("run", "--rm", "--network", "none", "--entrypoint", "cat", image, prefix+"/share/neopbx/modules.txt")
 	if err != nil {
 		t.Fatalf("modules.txt: %v\n%s", err, out)
 	}
@@ -159,30 +163,51 @@ func TestRealAsterisk(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The sample with the paths of the container. Both trunks point at the
-	// loopback address, where nothing answers, so no SIP leaves the
-	// container; the emergency trunk is the address-based one.
+	// Asterisk runs on internal Docker networks, which have no route
+	// outside. The providers are containers too: trunk t1's on network a,
+	// the emergency trunk t2's on network b. Network c has no trunk; the
+	// test's phone sends from there. The host reaches Asterisk directly.
+	suffix := make([]byte, 4)
+	_, _ = rand.Read(suffix)
+	name := envOr("NEOPBX_TEST_DOCKER_PREFIX", "neopbx-astconf-test-") + hex.EncodeToString(suffix)
+	netA := newTestNetwork(t, name+"-a")
+	netB := newTestNetwork(t, name+"-b")
+	netC := newTestNetwork(t, name+"-c")
+	astA, astB, astC := netA.host(10), netB.host(10), netC.host(10)
+	provA, provB, phoneIP := netA.host(20), netB.host(20), netC.host(20)
+
 	cfg := sampleConfig()
 	cfg.System.Directories = Directories{}
 	cfg.System.RunUser, cfg.System.RunGroup = "", ""
 	cfg.Modules = modules
-	cfg.Trunks[0].Host, cfg.Trunks[0].Port, cfg.Trunks[0].Transport = "127.0.0.1", 5098, TransportUDP
-	cfg.Trunks[0].Match = nil
-	cfg.Trunks[1].Host, cfg.Trunks[1].Port = "127.0.0.1", 5099
+	for i := range cfg.Trunks {
+		tr := &cfg.Trunks[i]
+		switch tr.ID {
+		case "t1":
+			tr.Host, tr.Port, tr.Transport = provA.String(), 5098, TransportUDP
+		case "t2":
+			tr.Host, tr.Port, tr.Transport, tr.Match = provB.String(), 5099, TransportUDP, nil
+		}
+	}
 	cfg.Emergency.TrunkID = "t2"
 	cfg.InboundFallback.TrunkID = "t2"
-	// ARI is published to the test on a loopback port of the host, so
-	// Asterisk's HTTP server listens on the container's own address.
-	cfg.System.HTTP.Address = "0.0.0.0"
+	// ARI is reached from the host on the container's address on network a.
+	cfg.System.HTTP.Address = astA.String()
 	files, err := Render(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
 
+	peerDir := buildPeer(t)
+	providerA := startPeer(t, image, name+"-prov-a", peerDir, netA, provA, "", "udp", "0.0.0.0:5098")
+	providerB := startPeer(t, image, name+"-prov-b", peerDir, netB, provB, "", "udp", "0.0.0.0:5099")
+	phone := startPeer(t, image, name+"-phone", peerDir, netC, phoneIP, "", "udp", "0.0.0.0:5060")
+	_, _ = providerA, phone
+
 	etc := t.TempDir()
-	tls := t.TempDir()
+	tlsDir := t.TempDir()
 	moh := t.TempDir()
-	writeSelfSignedCert(t, tls)
+	writeSelfSignedCert(t, tlsDir)
 	// A class without files does not load, so each folder gets a short
 	// silence.
 	for _, class := range []string{"default", "jazz"} {
@@ -217,20 +242,18 @@ func TestRealAsterisk(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	suffix := make([]byte, 4)
-	_, _ = rand.Read(suffix)
-	c := &container{t: t, name: "neopbx-astconf-test-" + hex.EncodeToString(suffix), bin: prefix + "/sbin/asterisk"}
-	args := []string{"run", "-d", "--name", c.name, "--user", "0:0",
+	c := &container{t: t, name: name, bin: prefix + "/sbin/asterisk"}
+	args := []string{"create", "--name", c.name, "--user", "0:0",
+		"--network", netA.name, "--ip", astA.String(),
 		"-e", "TZ=UTC",
 		"-v", etc + ":/etc/asterisk",
-		"-v", tls + ":/etc/neopbx/tls:ro",
+		"-v", tlsDir + ":/etc/neopbx/tls:ro",
 		"-v", moh + ":/var/lib/neopbx/moh:ro",
 		"--tmpfs", "/var/log/asterisk", "--tmpfs", "/var/lib/asterisk", "--tmpfs", "/var/spool/asterisk",
 		"--tmpfs", "/run/asterisk", "--tmpfs", "/var/cache/asterisk",
-		"-p", "127.0.0.1::8088",
 		"--entrypoint", c.bin, image, "-f"}
 	if out, err := docker(args...); err != nil {
-		t.Fatalf("docker run: %v\n%s", err, out)
+		t.Fatalf("docker create: %v\n%s", err, out)
 	}
 	t.Cleanup(func() {
 		if t.Failed() {
@@ -239,6 +262,17 @@ func TestRealAsterisk(t *testing.T) {
 		}
 		_, _ = docker("rm", "-f", c.name)
 	})
+	for _, n := range []struct {
+		net testNetwork
+		ip  netip.Addr
+	}{{netB, astB}, {netC, astC}} {
+		if out, err := docker("network", "connect", "--ip", n.ip.String(), n.net.name, c.name); err != nil {
+			t.Fatalf("network connect: %v\n%s", err, out)
+		}
+	}
+	if out, err := docker("start", c.name); err != nil {
+		t.Fatalf("docker start: %v\n%s", err, out)
+	}
 
 	booted := false
 	for i := 0; i < 120; i++ {
@@ -252,11 +286,7 @@ func TestRealAsterisk(t *testing.T) {
 	if !booted {
 		t.Fatal("Asterisk did not boot")
 	}
-	out, err = docker("port", c.name, "8088/tcp")
-	if err != nil {
-		t.Fatalf("docker port: %v\n%s", err, out)
-	}
-	ari := "http://" + strings.TrimSpace(strings.Split(out, "\n")[0]) + "/ari"
+	ari := "http://" + netip.AddrPortFrom(astA, uint16(cfg.System.HTTP.Port)).String() + "/ari"
 
 	// Loading: no warnings and no errors.
 	if p := problems(c.file("/var/log/asterisk/messages.log")); len(p) > 0 {
@@ -289,7 +319,7 @@ func TestRealAsterisk(t *testing.T) {
 	if code := ariCall(t, "GET", ari+"/asterisk/info", "wrong-password"); code != 401 {
 		t.Errorf("ARI with a wrong password: HTTP %d", code)
 	}
-	mustContain(t, "HTTP", c.cli("http show status"), "0.0.0.0:8088", "/ari", "/ws")
+	mustContain(t, "HTTP", c.cli("http show status"), astA.String()+":8088", "/ari", "/ws")
 	mustContain(t, "music on hold", c.cli("moh show classes"), "Class: default", "Class: jazz")
 	mustContain(t, "hints", c.cli("core show hints"), "100@neopbx-hints", "101@neopbx-hints",
 		"CustomPresence:100")
@@ -320,6 +350,45 @@ func TestRealAsterisk(t *testing.T) {
 	} {
 		if !want.MatchString(full) {
 			t.Errorf("failsafe: no line matching %s", want)
+		}
+	}
+	// Both calls reach the provider on the emergency trunk's address.
+	wantInvites := []string{"REQ INVITE sip:110@" + provB.String() + ":5099", "REQ INVITE sip:+491705550123@" + provB.String() + ":5099"}
+	got := strings.Join(providerB.lines("REQ INVITE"), "\n")
+	for _, w := range wantInvites {
+		if !strings.Contains(got, w) {
+			t.Errorf("the provider did not receive %q; got:\n%s", w, got)
+		}
+	}
+
+	// A SIP MESSAGE never reaches the call dialplan (#57): not from a
+	// device to an emergency number, not from a trunk's address. Both are
+	// refused and the provider receives nothing.
+	callIDs := func() map[string]bool {
+		out := map[string]bool{}
+		for _, l := range providerB.lines("REQ INVITE") {
+			f := strings.Fields(l)
+			out[f[len(f)-1]] = true
+		}
+		return out
+	}
+	callsBefore := callIDs()
+	devPassword := cfg.Devices[1].Password
+	if cfg.Devices[1].ID != "d1a2" {
+		t.Fatalf("the sample's second device is %s, not d1a2", cfg.Devices[1].ID)
+	}
+	sipAt := func(ip netip.Addr) string { return netip.AddrPortFrom(ip, 5060).String() }
+	if got := phone.exec("message", sipAt(astC), "sip:110@"+astC.String(), "dev-d1a2", devPassword); got != "STATUS 404" {
+		t.Errorf("MESSAGE to 110 from a device: %s, want STATUS 404", got)
+	}
+	if got := providerB.exec("message", sipAt(astB), "sip:4930555@"+astB.String()); got != "STATUS 404" {
+		t.Errorf("MESSAGE from the trunk's address: %s, want STATUS 404", got)
+	}
+	time.Sleep(2 * time.Second)
+	for id := range callIDs() {
+		if !callsBefore[id] {
+			t.Errorf("a MESSAGE made Asterisk call out: %v", providerB.lines("REQ INVITE"))
+			break
 		}
 	}
 

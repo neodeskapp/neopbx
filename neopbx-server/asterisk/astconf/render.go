@@ -307,6 +307,8 @@ func renderDevices(cfg Config) *confWriter {
 		w.section(name)
 		w.set("type", "endpoint")
 		w.set("context", DeviceContext)
+		// SIP MESSAGE would otherwise run the call dialplan of "context".
+		w.set("message_context", MessageContext)
 		w.set("subscribe_context", HintContext)
 		w.set("transport", TransportName(d.Transport))
 		w.set("aors", name)
@@ -378,6 +380,7 @@ func renderTrunks(cfg Config) *confWriter {
 		w.section(name)
 		w.set("type", "endpoint")
 		w.set("context", TrunkContext)
+		w.set("message_context", MessageContext)
 		w.set("transport", TransportName(t.Transport))
 		w.set("aors", name)
 		if hasAuth {

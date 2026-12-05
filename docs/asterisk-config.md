@@ -72,6 +72,7 @@ The names the call engine relies on (decision P8):
 | Context of device endpoints | `neopbx-devices`, which runs `Stasis(neopbx,device)` |
 | Context of trunk endpoints | `neopbx-trunks`, which runs `Stasis(neopbx,trunk)` |
 | Context phones subscribe to for BLF | `neopbx-hints` |
+| Context of SIP MESSAGE from every endpoint | `neopbx-messages`, which has no extensions |
 | ARI application and ARI user | `neopbx` |
 | Mailboxes for the message lamp | `<extension>@neopbx` |
 | Presence the engine sets | `CustomPresence:<extension>` |
@@ -99,6 +100,11 @@ calls to it.
 - `neopbx-devices` and `neopbx-trunks` match every dialled string that starts with a digit, `*`, `#`
   or `+` (and `s` for trunks) and run `Stasis(neopbx,device)` or `Stasis(neopbx,trunk)`. The
   pattern does not match Asterisk's special extensions such as `h`.
+- `neopbx-messages` is the `message_context` of every device and trunk endpoint. It has no
+  extensions, so Asterisk answers every SIP MESSAGE with 404. Without it a MESSAGE would run the
+  call dialplan of the endpoint's `context` on a message channel, and with the server down the
+  failsafe would dial an emergency number or the inbound fallback for it. Chat over SIP MESSAGE
+  will route here once it is built.
 - `neopbx-hints` holds one hint per extension that has BLF: the state of its devices, plus
   `CustomPresence:<extension>` when the engine publishes presence.
 - When the engine hands a call back without sending it somewhere, the call ends.

@@ -26,6 +26,11 @@ const (
 	// HintContext holds the hints that phones subscribe to for BLF and
 	// presence.
 	HintContext = "neopbx-hints"
+	// MessageContext is the message_context of every device and trunk
+	// endpoint. It is empty, so Asterisk answers every SIP MESSAGE with 404
+	// and no MESSAGE runs the call dialplan. Chat over SIP MESSAGE routes
+	// here once it is built.
+	MessageContext = "neopbx-messages"
 	// FailsafeDeviceContext takes calls from devices when Stasis fails.
 	FailsafeDeviceContext = "neopbx-failsafe-devices"
 	// FailsafeEmergencyContext sends emergency calls to the emergency trunk.

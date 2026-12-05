@@ -41,6 +41,11 @@ func renderExtensions(cfg Config) *confWriter {
 	entry(DeviceContext, "device", FailsafeDeviceContext, "${EXTEN}", anyNumber)
 	entry(TrunkContext, "trunk", FailsafeInboundContext, "s", anyNumber, "s")
 
+	// SIP MESSAGE requests of every endpoint land here. The context has no
+	// extensions, so Asterisk answers them with 404.
+	w.section(MessageContext, "SIP MESSAGE from devices and trunks. No extensions: every MESSAGE is",
+		"refused with 404 and never reaches the call dialplan.")
+
 	renderHints(w, cfg)
 	renderFailsafe(w, cfg)
 
