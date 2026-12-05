@@ -36,6 +36,7 @@ migration, a setting or an environment variable.
 | `console/lifecycle`, `console/passwordlinks`, `console/allowfrom` | Disable and delete, password links, the network allow list |
 | `openapi` | The hand-written OpenAPI 3.1 file and its reader |
 | `cmd/repotool` | Repository checks: `bump-version`, `check-js`, `i18n-check` |
+| `cmd/devseed` | Fills a marked test database with the sample company Fernhill IT ([test-stack.md](test-stack.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
 
