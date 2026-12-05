@@ -1,0 +1,375 @@
+package ringgroups
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+)
+
+// devicesOf lists a user's devices and which of them are registered.
+// An endpoint Asterisk does not know counts as offline; any other error
+// counts as online, so the dial decides (as the engine's RingUser does).
+func devicesOf(c *engine.Call, userID string) (all, online []engine.Device, err error) {
+	ctx, cancel := quick()
+	all, err = c.Directory().Devices(ctx, userID)
+	cancel()
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, dev := range all {
+		var ep asterisk.Endpoint
+		err := c.Do("get endpoint", func(ctx context.Context, p asterisk.Port) error {
+			var err error
+			ep, err = p.Endpoint(ctx, "PJSIP", dev.Resource())
+			return err
+		})
+		switch {
+		case errors.Is(err, asterisk.ErrNotFound):
+			continue
+		case err == nil && ep.State == asterisk.EndpointOffline:
+			continue
+		}
+		online = append(online, dev)
+	}
+	return all, online, nil
+}
+
+// inCall reports whether any of the devices is in another call.
+func inCall(c *engine.Call, devices []engine.Device) bool {
+	for _, d := range devices {
+		if c.DeviceInCall(d.ID) {
+			return true
+		}
+	}
+	return false
+}
+
+func ringCaller(c *engine.Call) {
+	caller := c.Caller().Channel
+	c.Do("ring caller", func(ctx context.Context, p asterisk.Port) error {
+		return p.Ring(ctx, caller)
+	})
+}
+
+// The results of a member's journal segment.
+const (
+	resultAnswered          = "answered"
+	resultAnsweredElsewhere = "answered_elsewhere"
+	resultNoAnswer          = "no_answer"
+	resultBusy              = "busy"
+	resultUnavailable       = "unavailable"
+	resultCancelled         = "cancelled"
+	// resultInCall: the member was in another call and was not rung.
+	resultInCall = "in_call"
+	// resultStatus: the member's status refuses ring group calls.
+	resultStatus = "status"
+)
+
+// memberRing is one member whose devices ring.
+type memberRing struct {
+	id     string
+	legs   []*engine.Leg
+	start  time.Time
+	closed bool
+}
+
+func (m *memberRing) alive() bool {
+	for _, l := range m.legs {
+		if !l.Gone {
+			return true
+		}
+	}
+	return false
+}
+
+// result says how the member's ringing ended once every leg is gone.
+func (m *memberRing) result() string {
+	busy, noAnswer := false, false
+	for _, l := range m.legs {
+		switch l.Result {
+		case engine.LegBusy, engine.LegRejected:
+			busy = true
+		case engine.LegNoAnswer:
+			noAnswer = true
+		}
+	}
+	switch {
+	case busy:
+		return resultBusy
+	case noAnswer:
+		return resultNoAnswer
+	}
+	return resultUnavailable
+}
+
+// ringGroupApp rings the members of a ring group by its strategy. Each
+// member rings all of its registered devices at once, as a call to the
+// extension does. A member who is in a call, whose status refuses ring
+// group calls (Availability), who has no registered device, or who is the
+// caller is left out. Members do not follow their own forwarding: when
+// nobody answers, the call goes to the group's no-answer destination,
+// else it ends with no_answer. Each member rung leaves a journal segment
+// ring_group_member with its result.
+type ringGroupApp struct {
+	rt   *Runtime
+	g    RingGroup
+	hops int
+
+	order   []string // members to ring, user ids, in the order they ring
+	next    int
+	rings   []*memberRing
+	winner  *engine.Leg
+	busy    int // members left out or rung that were busy
+	tried   int
+	leaving string // the segment result of members that still ring when the app leaves
+}
+
+func (a *ringGroupApp) Name() string { return "ring_group" }
+
+func (a *ringGroupApp) ringTime() time.Duration { return time.Duration(a.g.RingSeconds) * time.Second }
+
+func (a *ringGroupApp) Enter(c *engine.Call) {
+	c.NameCallee(a.g.Name)
+	a.leaving = resultCancelled
+	caller := c.From().UserID
+	ctx, cancel := quick()
+	defer cancel()
+	for _, m := range a.g.Members {
+		id := idText(m.ExtensionID)
+		if id == caller {
+			continue
+		}
+		if _, err := c.Directory().User(ctx, id); err != nil {
+			continue // a disabled extension is no user of the engine
+		}
+		a.tried++
+		if !a.rt.takes(id) {
+			a.skip(c, id, resultStatus)
+			continue
+		}
+		a.order = append(a.order, id)
+	}
+	if a.g.Strategy == StrategyHunt && len(a.order) > 1 {
+		start := a.rt.intn(len(a.order))
+		a.order = append(a.order[start:], a.order[:start]...)
+	}
+	if a.g.Strategy == StrategyRingAll {
+		rang := false
+		for _, id := range a.order {
+			if a.ring(c, id, a.ringTime()) {
+				rang = true
+			}
+		}
+		if c.Ended() {
+			return
+		}
+		if !rang {
+			a.noAnswer(c)
+			return
+		}
+		ringCaller(c)
+		c.SetRinging("")
+		c.After("ring", a.ringTime())
+		a.live(c, "ringing")
+		return
+	}
+	a.advance(c)
+}
+
+// skip writes the segment of a member that was not rung.
+func (a *ringGroupApp) skip(c *engine.Call, id, result string) {
+	now := c.Now()
+	if result == resultInCall {
+		a.busy++
+	}
+	c.AddSegment(engine.Segment{Kind: segmentMember, UserID: id, StartedAt: now, EndedAt: now, Result: result})
+}
+
+// ring dials the registered devices of a member. It reports false, after
+// writing the member's segment, when none could be dialled.
+func (a *ringGroupApp) ring(c *engine.Call, id string, timeout time.Duration) bool {
+	all, online, err := devicesOf(c, id)
+	if err != nil {
+		c.Logger().Error("could not list a member's devices", "extension", id, "err", err)
+		a.skip(c, id, resultUnavailable)
+		return false
+	}
+	if inCall(c, all) {
+		a.skip(c, id, resultInCall)
+		return false
+	}
+	m := &memberRing{id: id, start: c.Now()}
+	for _, dev := range online {
+		leg, _ := c.Dial(dev, timeout)
+		m.legs = append(m.legs, leg)
+	}
+	if !m.alive() {
+		m.closed = true
+		c.AddSegment(engine.Segment{Kind: segmentMember, UserID: id, StartedAt: m.start, EndedAt: c.Now(), Result: resultUnavailable})
+		return false
+	}
+	a.rings = append(a.rings, m)
+	return true
+}
+
+// advance rings the next member of a hunt, or gives up after the last.
+func (a *ringGroupApp) advance(c *engine.Call) {
+	for a.next < len(a.order) {
+		id := a.order[a.next]
+		a.next++
+		if a.ring(c, id, a.ringTime()) {
+			ringCaller(c)
+			c.SetRinging("")
+			c.After("member", a.ringTime())
+			a.live(c, "ringing")
+			return
+		}
+	}
+	a.noAnswer(c)
+}
+
+func (a *ringGroupApp) owner(l *engine.Leg) *memberRing {
+	for _, m := range a.rings {
+		for _, ml := range m.legs {
+			if ml == l {
+				return m
+			}
+		}
+	}
+	return nil
+}
+
+// finish writes a member's segment once.
+func (a *ringGroupApp) finish(c *engine.Call, m *memberRing, result string) {
+	if m.closed {
+		return
+	}
+	m.closed = true
+	if result == resultBusy {
+		a.busy++
+	}
+	c.AddSegment(engine.Segment{Kind: segmentMember, UserID: m.id, StartedAt: m.start, EndedAt: c.Now(), Result: result})
+}
+
+func (a *ringGroupApp) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
+	if leg == c.Caller() {
+		if leg.Gone {
+			a.live(c, "cancelled")
+			c.End(engine.OutcomeCancelled, engine.EndedByCaller, asterisk.CauseNormal)
+		}
+		return
+	}
+	m := a.owner(leg)
+	if m == nil {
+		return
+	}
+	if leg.State == engine.LegUp && !leg.Gone && a.winner == nil {
+		a.winner = leg
+		a.finish(c, m, resultAnswered)
+		a.leaving = resultAnsweredElsewhere
+		a.rt.publish(EventRingGroupCall, map[string]string{"ring_group_id": idText(a.g.ID), "call_id": c.ID,
+			"state": "answered", "answered_by": m.id})
+		c.Connect(leg)
+		return
+	}
+	if !leg.Gone && leg.DialStatus.Final() && leg.DialStatus != asterisk.DialAnswer {
+		c.Hangup(leg, asterisk.CauseNormal, "")
+	}
+	if leg.Gone {
+		if m.alive() || m.closed {
+			return
+		}
+		a.finish(c, m, m.result())
+		if a.g.Strategy == StrategyRingAll {
+			for _, other := range a.rings {
+				if other.alive() {
+					a.live(c, "ringing")
+					return
+				}
+			}
+			a.noAnswer(c)
+			return
+		}
+		c.Cancel("member")
+		a.advance(c)
+		return
+	}
+	if _, ok := ev.(asterisk.ChannelStateChange); ok && leg.State == engine.LegRinging {
+		c.SetRinging("")
+	}
+}
+
+// stop hangs up the members that still ring and writes their segments.
+func (a *ringGroupApp) stop(c *engine.Call, result string, legResult engine.LegResult, cause asterisk.Cause) {
+	for _, m := range a.rings {
+		if m.closed {
+			continue
+		}
+		for _, l := range m.legs {
+			if l != a.winner {
+				c.Hangup(l, cause, legResult)
+			}
+		}
+		a.finish(c, m, result)
+	}
+}
+
+func (a *ringGroupApp) Timer(c *engine.Call, name string) {
+	switch name {
+	case "ring":
+		a.stop(c, resultNoAnswer, engine.LegNoAnswer, asterisk.CauseNormal)
+		a.noAnswer(c)
+	case "member":
+		a.stop(c, resultNoAnswer, engine.LegNoAnswer, asterisk.CauseNormal)
+		a.advance(c)
+	}
+}
+
+// noAnswer sends the call to the group's no-answer destination, or gives
+// up.
+func (a *ringGroupApp) noAnswer(c *engine.Call) {
+	if c.Ended() {
+		return
+	}
+	a.stop(c, resultNoAnswer, engine.LegNoAnswer, asterisk.CauseNormal)
+	a.live(c, "no_answer")
+	outcome, cause := engine.OutcomeNoAnswer, asterisk.CauseNoAnswer
+	if a.tried > 0 && a.busy == a.tried {
+		outcome, cause = engine.OutcomeBusy, asterisk.CauseBusy
+	}
+	if d := a.g.NoAnswer; d != nil {
+		ref := engine.Ref{Kind: engine.DestinationKind(d.Kind), ID: d.ID}
+		app, err := a.rt.next(c, ref, a.hops)
+		if err == nil && app != nil {
+			c.CloseSegment(string(outcome))
+			c.Enter(app)
+			return
+		}
+		c.Logger().Warn("the ring group's no-answer destination does not resolve", "ring_group", a.g.ID, "kind", d.Kind, "id", d.ID, "err", err)
+	}
+	c.GiveUp(outcome, cause)
+}
+
+func (a *ringGroupApp) Leave(c *engine.Call) {
+	cause, legResult := asterisk.CauseNormal, engine.LegCancelled
+	if a.winner != nil {
+		cause, legResult = asterisk.CauseAnsweredElsewhere, engine.LegAnsweredElsewhere
+	}
+	a.stop(c, a.leaving, legResult, cause)
+}
+
+// live publishes the group's state: which members ring now.
+func (a *ringGroupApp) live(c *engine.Call, state string) {
+	var ringing []string
+	for _, m := range a.rings {
+		if !m.closed && m.alive() {
+			ringing = append(ringing, m.id)
+		}
+	}
+	a.rt.publish(EventRingGroupCall, map[string]string{"ring_group_id": idText(a.g.ID), "call_id": c.ID, "state": state,
+		"ringing": strings.Join(ringing, ",")})
+}

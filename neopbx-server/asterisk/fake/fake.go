@@ -529,3 +529,14 @@ func (b *bridge) snapshot() asterisk.Bridge {
 	s.Channels = append([]asterisk.ChannelID(nil), b.Channels...)
 	return s
 }
+
+// Muted returns the direction a channel is muted in, "" when it is not:
+// a channel added to a bridge listen-only is muted inbound.
+func (f *Fake) Muted(id asterisk.ChannelID) asterisk.Direction {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if c, ok := f.channels[id]; ok {
+		return c.muted
+	}
+	return ""
+}

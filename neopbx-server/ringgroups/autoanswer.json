@@ -1,0 +1,67 @@
+{
+  "about": "The SIP headers that ask a phone to answer a page or an intercom call by itself, per vendor. NeoPBX adds them to the INVITE it sends the phone. Each vendor's entry names where its form is documented. The phone must allow it: Yealink, Fanvil and Grandstream only answer by themselves when intercom or auto answer by header is switched on, which provisioning does.",
+  "default": "generic",
+  "vendors": [
+    {
+      "id": "generic",
+      "name": "Other phones and the web caller",
+      "headers": {
+        "Call-Info": "<sip:auto-answer.invalid>;answer-after=0",
+        "Alert-Info": "<http://auto-answer.invalid>;info=alert-autoanswer;delay=0"
+      },
+      "sources": [
+        "https://teamwork.gigaset.com/gigawiki/display/GPPPO/FAQ+-+Auto-answer+call"
+      ],
+      "note": "The two forms most phones read. Gigaset takes both; the web caller reads Call-Info."
+    },
+    {
+      "id": "yealink",
+      "name": "Yealink",
+      "headers": {
+        "Alert-Info": "<http://auto-answer.invalid>;info=alert-autoanswer;delay=0",
+        "Call-Info": "<sip:auto-answer.invalid>;answer-after=0"
+      },
+      "sources": [
+        "https://support.yealink.com/document-detail/ad424f42247542759c247c28063b7393"
+      ],
+      "note": "Yealink lists info=alert-autoanswer and answer-after=0 in Alert-Info, and Call-Info with answer-after=0; account.X.alert_info sets which one the phone takes."
+    },
+    {
+      "id": "snom",
+      "name": "Snom",
+      "headers": {
+        "Alert-Info": "<http://www.notused.com>;info=alert-autoanswer;delay=0"
+      },
+      "sources": [
+        "https://service.snom.com/display/wiki/How+to+configure+Asterisk+to+trigger+intercom+at+call+receiving+side",
+        "https://service.snom.com/spaces/wiki/pages/234340294/Intercom+-+Paging+feature"
+      ],
+      "note": "Snom documents this exact Alert-Info. The phone's answer_after_policy decides whether it answers."
+    },
+    {
+      "id": "fanvil",
+      "name": "Fanvil",
+      "headers": {
+        "Call-Info": "<sip:auto-answer.invalid>;answer-after=0",
+        "Alert-Info": "<http://auto-answer.invalid>;info=alert-autoanswer;delay=0"
+      },
+      "sources": [
+        "https://www.fanvil.com/upload/files/20220525/11300bn48v.pdf",
+        "https://fanvil.com/upload/files/20250327/1143n8h062.pdf"
+      ],
+      "note": "Fanvil's manuals name both Alert-Info and Call-Info for intercom auto answer when Enable Intercom is on."
+    },
+    {
+      "id": "grandstream",
+      "name": "Grandstream",
+      "headers": {
+        "Call-Info": "answer-after=0"
+      },
+      "sources": [
+        "https://www.grandstream.com/sites/default/files/Resources/gxp_interop_asterisk.pdf",
+        "https://www.grandstream.com/hubfs/Product_Documentation/gxp16xx_user_guide.pdf"
+      ],
+      "note": "Grandstream's Asterisk note adds Call-Info: answer-after=0; the phone needs Allow Auto Answer by Call-Info on."
+    }
+  ]
+}

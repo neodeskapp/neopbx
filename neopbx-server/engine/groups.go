@@ -1,0 +1,134 @@
+package engine
+
+import (
+	"context"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+)
+
+// Helpers for applications that ring or page many devices of many users
+// at once: ring groups, paging groups and intercom (package ringgroups).
+// They run in the engine's loop like every other method of Call.
+
+// DeviceInCall reports whether a device takes part in another call that
+// goes on: it called and has not hung up, or it answered a call. A
+// device that only rings for another call is not in a call.
+func (c *Call) DeviceInCall(deviceID string) bool {
+	if deviceID == "" {
+		return false
+	}
+	for _, other := range c.e.calls {
+		if other == c || other.ended {
+			continue
+		}
+		for _, l := range other.legs {
+			if l.Gone || l.Device.ID != deviceID {
+				continue
+			}
+			if l.Role == RoleCaller || l.State == LegUp {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// UserInEmergencyCall reports whether one of the user's devices takes part
+// in an emergency call that goes on. Paging and intercom never reach such
+// a user, whatever their settings say.
+func (c *Call) UserInEmergencyCall(userID string) bool {
+	if userID == "" {
+		return false
+	}
+	for _, other := range c.e.calls {
+		if other == c || other.ended || !other.rec.Emergency {
+			continue
+		}
+		for _, l := range other.legs {
+			if !l.Gone && l.Device.UserID == userID {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// Join answers the caller if needed and adds a leg to the call's mixing
+// bridge, which it makes on first use. A listen-only leg hears the bridge
+// but its own audio stays out of it, as a paged phone's microphone does.
+// Unlike Connect, the application stays in charge and the bridge may hold
+// any number of legs.
+func (c *Call) Join(leg *Leg, listenOnly bool) error {
+	if err := c.Answer(); err != nil {
+		return err
+	}
+	if err := c.ensureBridge(); err != nil {
+		return err
+	}
+	id := leg.Channel
+	return c.Do("add to bridge", func(ctx context.Context, p asterisk.Port) error {
+		return p.AddToBridge(ctx, c.bridge, id, asterisk.BridgeOptions{Mute: listenOnly})
+	})
+}
+
+// MarkAnswered records that leg answered the call, when nobody did
+// before: the answer time, who answered, the state talking, the live event
+// call.answered and a journal segment of the kind given ("talk", or
+// "page" for a page). Connect does the same for a call of two.
+func (c *Call) MarkAnswered(leg *Leg, segment string) {
+	if c.ended || !c.rec.AnsweredAt.IsZero() {
+		return
+	}
+	if leg.Result == "" {
+		leg.Result = LegAnswered
+		c.syncLeg(leg)
+	}
+	c.closeSegment("answered")
+	c.rec.AnsweredAt = c.e.now()
+	c.rec.AnsweredBy = &Party{UserID: leg.Device.UserID, DeviceID: leg.Device.ID}
+	if leg.Device.UserID != "" {
+		ctx, cancel := c.e.command()
+		u, err := c.Directory().User(ctx, leg.Device.UserID)
+		cancel()
+		if err == nil {
+			c.rec.AnsweredBy.Extension = u.Extension
+			c.rec.AnsweredBy.Name = u.Name
+		}
+	}
+	c.state = CallTalking
+	c.openSegment(segment, leg.Device.UserID, leg.Device.ID)
+	c.dirty = true
+	c.publish(LiveCallAnswered)
+}
+
+// AddSegment adds a finished stretch to the journal record, such as one
+// member of a ring group that rang and did not answer. It leaves the open
+// segment alone.
+func (c *Call) AddSegment(s Segment) {
+	c.rec.Segments = append(c.rec.Segments, s)
+	c.dirty = true
+}
+
+// NameCallee gives the called side of the record a name when it has
+// none, such as the name of the ring group a number belongs to.
+func (c *Call) NameCallee(name string) {
+	if c.rec.To.Name == "" && name != "" {
+		c.rec.To.Name = name
+		c.dirty = true
+	}
+}
+
+// From returns the calling side of the record: the extension and device
+// for a call from a device, the number for a call from outside.
+func (c *Call) From() Party { return c.rec.From }
+
+// CloseSegment closes the open journal segment with a result and leaves
+// the ringing state, so the application the call enters next opens its
+// own segments: a ring group hands an unanswered call to its no-answer
+// destination this way.
+func (c *Call) CloseSegment(result string) {
+	c.closeSegment(result)
+	if c.state == CallRinging {
+		c.state = CallRouting
+	}
+}

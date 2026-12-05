@@ -18,7 +18,7 @@ func checkDestination(ctx context.Context, q store.Querier, d *Destination) erro
 	if d == nil {
 		return nil
 	}
-	if !slices.Contains(Kinds, d.Kind) {
+	if !knownKind(d.Kind) {
 		return ErrDestinationInvalid
 	}
 	id, ok := parseID(d.ID)
@@ -32,6 +32,12 @@ func checkDestination(ctx context.Context, q store.Querier, d *Destination) erro
 				return ErrDestinationInvalid
 			}
 			return err
+		}
+	default:
+		if _, found, err := registeredDepartment(ctx, q, d.Kind, id); err != nil {
+			return err
+		} else if !found {
+			return ErrDestinationInvalid
 		}
 	}
 	return nil
@@ -51,7 +57,14 @@ func DestinationDepartment(ctx context.Context, q store.Querier, d Destination) 
 		}
 		return x.DepartmentID, nil
 	}
-	return 0, ErrDestinationInvalid
+	dept, found, err := registeredDepartment(ctx, q, d.Kind, id)
+	if err != nil {
+		return 0, err
+	}
+	if !found {
+		return 0, ErrDestinationInvalid
+	}
+	return dept, nil
 }
 
 // checkDestinationIn checks a destination, and in multi-company mode that

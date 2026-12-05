@@ -4,8 +4,11 @@ import (
 	"context"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
 	"log"
 	"os"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/ari"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
@@ -50,16 +53,24 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	source.Add(calls.Part())
 	journal := calling.NewJournal(db)
 	registry.Add("call journal", journal.Run)
+	// Ring groups, paging groups and intercom are destination kinds of
+	// their own; the intercom code reaches the engine through the
+	// directory. An extension without a ring time of its own rings 30
+	// seconds, the engine's default.
+	dests := engine.NewDestinations(30 * time.Second)
+	groups := &ringgroups.Runtime{Source: ringgroups.For(calls), Bus: bus}
+	groups.Register(dests)
 	svc, err := pbx.New(pbx.Options{
-		Directory: calls.Directory(),
-		Routing:   calls.Directory(),
-		Journal:   journal,
-		ConfigDir: cfg.AsteriskConfigDir,
-		Source:    source,
-		Link:      client,
-		Control:   pbx.Control{Path: cfg.AsteriskControl},
-		Bus:       bus,
-		Metrics:   mc.Asterisk(),
+		Destinations: dests,
+		Directory:    groups.Directory(calls.Directory()),
+		Routing:      calls.Directory(),
+		Journal:      journal,
+		ConfigDir:    cfg.AsteriskConfigDir,
+		Source:       source,
+		Link:         client,
+		Control:      pbx.Control{Path: cfg.AsteriskControl},
+		Bus:          bus,
+		Metrics:      mc.Asterisk(),
 	})
 	if err != nil {
 		return nil, err

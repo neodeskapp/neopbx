@@ -430,6 +430,13 @@ func (c *Call) Do(op string, fn func(ctx context.Context, p asterisk.Port) error
 // application's timer. On error the leg is kept, gone, with the result
 // unavailable, so the journal shows the attempt.
 func (c *Call) Dial(dev Device, timeout time.Duration) (*Leg, error) {
+	return c.DialWith(dev, timeout, nil)
+}
+
+// DialWith is Dial with channel variables set before the dial, such as
+// the SIP headers that ask a phone to answer by itself
+// (PJSIP_HEADER(add,Call-Info)).
+func (c *Call) DialWith(dev Device, timeout time.Duration, vars map[string]string) (*Leg, error) {
 	c.seq++
 	now := c.e.now()
 	l := &Leg{
@@ -461,12 +468,13 @@ func (c *Call) Dial(dev Device, timeout time.Duration) (*Leg, error) {
 	}
 	err := c.Do("originate", func(ctx context.Context, p asterisk.Port) error {
 		_, err := p.Originate(ctx, asterisk.OriginateRequest{
-			ID:       l.Channel,
-			Endpoint: dev.Endpoint(),
-			Caller:   caller,
-			CallerID: shown,
-			Timeout:  backstop,
-			AppArgs:  []string{"leg", c.ID},
+			ID:        l.Channel,
+			Endpoint:  dev.Endpoint(),
+			Caller:    caller,
+			CallerID:  shown,
+			Timeout:   backstop,
+			AppArgs:   []string{"leg", c.ID},
+			Variables: vars,
 		})
 		return err
 	})

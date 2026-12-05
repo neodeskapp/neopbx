@@ -183,16 +183,10 @@ func (s *Store) UpdateExtension(ctx context.Context, tx *store.Tx, x Extension) 
 }
 
 // DeleteExtension removes an extension with its devices and frees its
-// number. DIDs and rules that point at it lose their destination.
+// number. DIDs and rules that point at it lose their destination, and
+// the parts that registered a Remover drop their references.
 func (s *Store) DeleteExtension(ctx context.Context, tx *store.Tx, id int64) error {
-	ref := idText(id)
-	if _, err := tx.Exec(ctx, `UPDATE dids SET destination_kind = '', destination_id = '' WHERE destination_kind = ? AND destination_id = ?`, KindExtension, ref); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(ctx, `UPDATE trunks SET default_destination_kind = '', default_destination_id = '' WHERE default_destination_kind = ? AND default_destination_id = ?`, KindExtension, ref); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(ctx, `DELETE FROM inbound_rules WHERE destination_kind = ? AND destination_id = ?`, KindExtension, ref); err != nil {
+	if err := Removed(ctx, tx, KindExtension, idText(id)); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM devices WHERE extension_id = ?`, id); err != nil {
