@@ -30,6 +30,8 @@ type window struct {
 	start  time.Time
 	count  int
 	locked time.Time
+	// told is set once the address was told it is blocked in this window
+	told bool
 }
 
 // NewGuard returns a guard with the defaults docs/provisioning.md names:
@@ -59,17 +61,26 @@ func addressKey(addr string) string {
 	return ip.Mask(net.CIDRMask(64, 128)).String() + "/64"
 }
 
-// Locked reports whether the address is locked out.
-func (g *Guard) Locked(addr string) bool {
+// Locked reports whether the address is locked out, and whether this is
+// the first request the lockout refuses: only that one goes into the fetch
+// log.
+func (g *Guard) Locked(addr string) (locked, first bool) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	w := g.failures[addressKey(addr)]
-	return w != nil && g.now().Before(w.locked)
+	if w == nil || !g.now().Before(w.locked) {
+		return false, false
+	}
+	first = !w.told
+	w.told = true
+	return true, first
 }
 
 // Allow counts a request; false when the address sent too many this
-// minute, with the time until it may send again.
-func (g *Guard) Allow(addr string) (bool, time.Duration) {
+// minute, with the time until it may send again. first is set on the
+// first request over the limit in the minute: only that one goes into the
+// fetch log.
+func (g *Guard) Allow(addr string) (ok bool, retry time.Duration, first bool) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.requests == nil {
@@ -85,9 +96,9 @@ func (g *Guard) Allow(addr string) (bool, time.Duration) {
 	}
 	w.count++
 	if w.count > g.MaxRequests {
-		return false, w.start.Add(time.Minute).Sub(now)
+		return false, w.start.Add(time.Minute).Sub(now), w.count == g.MaxRequests+1
 	}
-	return true, 0
+	return true, 0, false
 }
 
 // Fail counts a refused request and reports whether it locked the address

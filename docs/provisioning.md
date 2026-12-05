@@ -153,7 +153,9 @@ Every request of a phone goes into the fetch log: time, address, User-Agent, fil
 reason (`config`, `bootstrap`, `placeholder`, `address_locked`, `rate_limited`, `unknown_phone`,
 `wrong_token`, `unknown_file`, `user_agent_mismatch`, `mac_mismatch`, `certificate_invalid`,
 `certificate_required`, `needs_https`, `first_contact`, `not_ready`, `error`), whether it came over
-HTTPS and what the device certificate was. Requests that name a known phone also go into the audit
+HTTPS and what the device certificate was. An address that is locked out or over its limit gets one
+line per lockout or minute, not one per request, so a scanner cannot fill the store or push the
+phones' lines out. Requests that name a known phone also go into the audit
 log (`phone.config_fetched`, `phone.config_refused`), and a lockout as `provisioning.address_locked`;
 requests for unknown phones stay out of it, so a scanner cannot flood it.
 

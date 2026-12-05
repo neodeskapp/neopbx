@@ -130,6 +130,9 @@ type outcome struct {
 	failure  bool
 	retry    time.Duration
 	firmware string
+	// quiet leaves the request out of the fetch log: a blocked address
+	// gets one line per lockout or minute, not one per request
+	quiet bool
 }
 
 // ServePhone answers a phone. Every request, served or refused, goes into
@@ -150,8 +153,10 @@ func (s *Service) ServePhone(w http.ResponseWriter, r *http.Request, req PhoneRe
 	if o.phone != nil {
 		f.PhoneID, f.DepartmentID = o.phone.ID, o.phone.DepartmentID
 	}
-	if err := s.Store.RecordFetch(ctx, f); err != nil {
-		logging.Logf("provisioning", "ERROR: record a fetch: %v", err)
+	if !o.quiet {
+		if err := s.Store.RecordFetch(ctx, f); err != nil {
+			logging.Logf("provisioning", "ERROR: record a fetch: %v", err)
+		}
 	}
 	if o.phone != nil && o.reason != ReasonPlaceholder {
 		action := "phone.config_fetched"
@@ -199,11 +204,13 @@ func refuse(reason string, failure bool) outcome {
 }
 
 func (s *Service) decide(ctx context.Context, req PhoneRequest) outcome {
-	if s.Guard.Locked(req.Address) {
-		return refuse(ReasonLocked, false)
+	if locked, first := s.Guard.Locked(req.Address); locked {
+		o := refuse(ReasonLocked, false)
+		o.quiet = !first
+		return o
 	}
-	if ok, retry := s.Guard.Allow(req.Address); !ok {
-		return outcome{status: http.StatusTooManyRequests, reason: ReasonRateLimited, retry: retry, cert: CertNone}
+	if ok, retry, first := s.Guard.Allow(req.Address); !ok {
+		return outcome{status: http.StatusTooManyRequests, reason: ReasonRateLimited, retry: retry, cert: CertNone, quiet: !first}
 	}
 	set, err := s.Settings(ctx)
 	if err != nil {

@@ -509,3 +509,47 @@ func TestAFetchKeepsWhatAnAdminChangedMeanwhile(t *testing.T) {
 		t.Error("the old URL still opens the files")
 	}
 }
+
+// TestABlockedAddressCannotFloodTheFetchLog: once an address is locked out
+// or over its limit, its further requests add no lines, so a scanner
+// cannot fill the store or push the phones' lines out.
+func TestABlockedAddressCannotFloodTheFetchLog(t *testing.T) {
+	e := newTestEnv(t)
+	e.svc.Guard.MaxRequests = 5
+	ph := e.phone("001565aabb01", "yealink-t54w", "17")
+	req := e.own(ph, "001565aabb01.cfg", yealinkUAStr)
+	for i := 0; i < 50; i++ {
+		e.get(req)
+	}
+	count := func(reason string) int {
+		all, _, _ := e.store.Fetches(context.Background(), FetchFilter{AllDepartments: true}, 1000, 0)
+		n := 0
+		for _, f := range all {
+			if f.Reason == reason {
+				n++
+			}
+		}
+		return n
+	}
+	if n := count(ReasonRateLimited); n != 1 {
+		t.Errorf("%d lines for a rate-limited address, want 1", n)
+	}
+	e.clock.Add(time.Minute)
+	e.svc.Guard.MaxRequests = 1000
+	wrong := req
+	wrong.Token = "x"
+	for i := 0; i < 80; i++ {
+		e.get(wrong)
+	}
+	if n := count(ReasonLocked); n != 1 {
+		t.Errorf("%d lines for a locked address, want 1", n)
+	}
+	// The next lockout writes its line again
+	e.clock.Add(31 * time.Minute)
+	for i := 0; i < 40; i++ {
+		e.get(wrong)
+	}
+	if n := count(ReasonLocked); n != 2 {
+		t.Errorf("%d lines after the second lockout, want 2", n)
+	}
+}
