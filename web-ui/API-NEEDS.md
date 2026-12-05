@@ -1,0 +1,208 @@
+# What the console needs from the server
+
+The shell, the state modules and the public pages of `web-ui` call these addresses. The server
+builds them; until it does, `e2e/fixture-server.ts` answers them from `tests/fixtures` for the
+kit's browser tests and screenshots. The fixtures are the reference for every answer below, and
+the unit tests read them through the same valibot schemas the console uses, so a fixture that
+leaves the shape fails there.
+
+Rules for all of them:
+
+- Every JSON answer is an envelope: `{ "success": true, "data": ... }`, or
+  `{ "success": false, "error": "<sentence in the person's language>", "code": "<word>",
+"permission": "<permission>" }` with a 4xx or 5xx status. `code` and `permission` are optional.
+  The strings answer is the one exception (below).
+- A refused CSRF token is `403` with `code: "csrf_invalid"`. A 403 without `error` reads as "You
+  don't have permission"; with `error` the console shows that sentence.
+- A missing or ended session is `401` with a `code` of the form `session_<word>` (`session_required`,
+  `session_idle`, `session_expired`, `session_signed_out`): the sign-in page says why.
+- While an admin views the console as someone else, every request carries `X-NeoPBX-Viewing-As: 1`.
+  A request the server no longer takes as that account is answered with `code:
+"impersonation_ended"` (any 4xx), and the console loads again.
+- Reads that the person did not cause (polls, page data) carry `X-NeoPBX-Background: 1`. They do
+  not count as activity for the idle sign-out; writes and the session guard's ping do.
+- Writes carry `X-CSRF-Token` (from the bootstrap). A write without a body sends none and no
+  `Content-Type`.
+- Reads that fail with a network error, 502, 503 or 504 are tried twice more; writes never are.
+- Times are RFC 3339 UTC with milliseconds and `Z` (`2026-12-05T09:41:12.000Z`), or `null`. Ids are
+  strings. Members are snake_case. Lists answer `{ items, total }` and take `limit` and `offset`.
+- Icon names (`icon` members) are Material Symbols names that the console's font holds
+  (`static/fonts/MATERIAL_SYMBOLS_VERSION.txt` lists them). A name the font lacks draws nothing:
+  add it to the font with `node scripts/update-material-symbols.ts` (the scan reads
+  `neopbx-server/console/access`, or add it to `EXTRA_ICONS` in `scripts/icon-names.ts`).
+
+## Pages and files the server serves
+
+| Address                                  | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /` and every page address           | The built `index.html` (the app's fallback page). `build/routes.json` lists the pages with the pattern each matches; an address no page matches is answered with 404 and the same page.                                                                                                                                                                                                                                                                                                              |
+| `GET /_ui/...`, `/fonts/...`, `/img/...` | The build's own files.                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `GET /console-boot.js`                   | The boot script: the content of `boot/console-boot.js` (copy it into the server with the build), then the boot object as JSON, then `);`. Every `<` in the JSON is written as `<`. `Content-Type: application/javascript`, `Cache-Control: no-store`.                                                                                                                                                                                                                                                |
+| `GET /css/branding.css`                  | The palette of the console as variables: `:root[data-theme='light'] { --bg-primary: ...; }` and the same for dark, with the names `tokens.css` reads (`--bg-primary`, `--bg-secondary`, `--bg-tertiary`, `--bg-elevated`, `--text-primary`, `--text-secondary`, `--accent-blue`, `--accent-blue-hover`, `--accent-blue-muted`, `--accent-green*`, `--accent-red*`, `--accent-yellow*`, `--accent-purple*`, `--border-primary`, `--border-secondary`). Without it the defaults in `tokens.css` apply. |
+| `GET /branding/favicon.svg`              | The favicon: the NeoPBX favicon (`static/img/brand/favicon.svg`) unless the admin uploaded one.                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `GET /health`                            | Used by the fixture server and the browser tests to wait for the server.                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| An error the server decided on           | The app page with the error status and `<meta name="neopbx-error" content="403\|404\|500" data-title="..." data-message="...">` in its head (title and message only for a 403 with its own words). The app shows its error page at that address.                                                                                                                                                                                                                                                     |
+
+### The boot object
+
+```json
+{
+	"lang": "de",
+	"dir": "ltr",
+	"theme_mode": "system",
+	"palettes": { "light": { "bgPrimary": "#ffffff", "...": "..." }, "dark": { "...": "..." } },
+	"branding_revision": "1",
+	"app_name": "NeoPBX",
+	"signed_in": true,
+	"strings_url": "/api/console/strings/de?v=<revision>",
+	"public_paths": ["/login", "/setup", "/error"]
+}
+```
+
+- `lang` and `dir`: the request's language (the `neopbx_lang` cookie, then the account's, then
+  `Accept-Language`, then the server default) and its direction.
+- `theme_mode`: `light`, `dark` or `system`. `palettes`: the two palettes, keys as in
+  `neopbx-server/console/static/files/config/theme-palettes.json`, or `null` for the defaults.
+- `signed_in`: the request came with a session cookie the server took. The error pages use it to
+  decide whether to start the console.
+- `public_paths`: pages that work without a session. The script skips the bootstrap request on
+  them. Sign-in and first-run setup must be in the list.
+
+The script sets `lang`, `dir`, `data-theme`, `data-theme-mode` and the accessibility attributes on
+`<html>`, keeps the object in `window.__NEOPBX_BOOT__`, and starts the strings request and, outside
+the public paths, the bootstrap request.
+
+## The console
+
+### `GET /api/console/bootstrap`
+
+Everything the console needs before it draws a page. `401` when nobody is signed in.
+`tests/fixtures/bootstrap.json` is a full answer; `src/lib/api/console.ts` is the schema.
+
+| Member             | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `user`             | `id`, `username`, `display_name` (first and last name, else the username), `role`, `role_label` (the role's name in the person's language; a custom role's own name), `preferred_language` (or null), `avatar_version` (changes with the picture, null without one), `accessibility` (the six settings below, null when never saved), `time_zone` (IANA name, `""` for the browser's), `formats` (a Formats locale, `""` for the language's default), `clock` (`""`, `12h` or `24h`). |
+| `permissions`      | The permissions the person's role holds.                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `access`           | The panel access policy or null: `sections` (section id to `none`, `read` or `write`), `pages` (`{ path }` exact or `{ prefix }` with its sub-pages, each with its `section`), `catalog` (each section's `read` and `write` permission, or null).                                                                                                                                                                                                                                     |
+| `is_owner`         | The owner: every permission.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `nav`              | The navigation, below. The shell shows exactly these pages.                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `lang`             | `code`, `dir`, `strings_url`, `available`: each language with `code`, `name` (English), `native`, `flag` (a code of `static/img/flags`), `rtl`.                                                                                                                                                                                                                                                                                                                                       |
+| `branding`         | `app_name`, `app_description`, `theme_mode`, `logo_url` and `logo_dark_url` (an uploaded logo on this server or `https://`, `""` for the NeoPBX logo), `footer_text`, `revision`.                                                                                                                                                                                                                                                                                                     |
+| `palettes`         | `light` and `dark`, as in the boot object.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `session_policy`   | `idle_timeout_ms`, `warn_before_ms`, `max_age_ms` (0: no fixed end).                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `csrf_token`       | Sent with every write.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `app_version`      | The server version, shown in the sidebar's footer.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `server_time_zone` | IANA name; schedules and reports count their days in it.                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `formats_locales`  | The Formats locales Your account offers.                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `impersonation`    | Null, or while an admin views the console as this account: `admin_username`, `admin_display_name`, `reason`, `started_at`, `expires_at`, `can_extend`, `server_now`.                                                                                                                                                                                                                                                                                                                  |
+
+The navigation: a list of sections `{ id, icon, text, pages }`, each page
+`{ page, href, text, group, core, keywords, external, icon, bottom }`:
+
+- `page`: an id, unique in the navigation. `href`: the address without the base, with the query
+  values the page needs (`/settings?tab=mail`). The current page is the one whose address is the
+  path or a folder above it, with every query value its address names; the longest wins.
+- `text`, `group` (the heading it sits under in "More", `""` for none) and `keywords` (more words
+  the search finds it by) in the person's language.
+- `core`: shown all the time; the other pages of a section sit under "More". A section with no
+  core page, or only one other page, shows all of them.
+- `external`: opens in a new tab. `icon` and `bottom`: the pages with `bottom: true` make the bottom
+  bar on phones, in this order, with their icon (three or four of them).
+
+### `GET /api/console/strings/{lang}`
+
+The language's strings merged over English, as one nested object of the language file's shape,
+**without** the envelope. `?v=` in `strings_url` is only for caching. The files are
+`neopbx-server/console/static/files/lang/*.json`; an unknown language answers English.
+
+### `PUT /api/console/language`
+
+Body `{ "code": "de" }`. Saves the console language on the account and sets the `neopbx_lang`
+cookie. Answers `{ "success": true }`.
+
+### `PUT /api/accessibility`
+
+Body: the account's accessibility settings, exactly these six members:
+`{ "reduce_motion": "system"|"on"|"off", "more_contrast": "system"|"on"|"off", "underline_links": bool,
+"readable_font": bool, "no_single_key_shortcuts": bool, "pause_live_updates": bool }`. The server keeps
+them and sends them back in the bootstrap (`user.accessibility`). Answers `{ "success": true }`; a
+refusal puts the old value back.
+
+## Sign-in state
+
+### `GET /api/auth/verify`
+
+The session's state. The session guard asks every 5 minutes in the background, and pings it when
+the person uses the page (at most once a minute); the ping carries no `X-NeoPBX-Background`, so
+the server counts it as activity. `data`: `last_activity_at`, `idle_timeout_ms`,
+`warn_before_ms`, `max_age_ms`, `absolute_expires_at` (null without a fixed end), `server_now`.
+`401` when the session has ended.
+
+### `POST /api/auth/logout`
+
+Ends this session. Answers `{ "success": true }`.
+
+## Notifications
+
+### `GET /api/notifications?limit=10&offset=0`
+
+The person's newest notifications. `data`: `{ items, total, unread }`; `unread` counts every
+unread notification, not only those in `items`. Each item: `id`, `kind` (a stable word such as
+`voicemail` or `missed_call`), `icon`, `title` and `detail` (text in the person's language;
+`detail` may be `""`), `link` (a console address without the base; anything else opens the start
+page), `read`, `created_at`.
+
+### `POST /api/notifications/{id}/read` and `POST /api/notifications/read-all`
+
+Mark read. Answer `{ "success": true }`.
+
+## Search
+
+### `GET /api/search?q=<words>&limit=8&offset=0`
+
+The records the person may see that match the words, best first: people now, and whatever a
+feature adds (extensions, numbers, contacts). Asked from two characters on, a moment after typing
+stops. `data`: `{ items, total }`, each item `{ title, sub, href, icon }`, `sub` in the person's
+language (`""` for none), `href` a console address without the base. Pages, actions and settings
+are searched in the browser.
+
+## People
+
+### `GET /api/users/avatars`
+
+Everyone who has a profile picture, for avatars that know only an id or a username. `data`:
+`{ items: [{ id, username, avatar_version }], total }`. Asked at most once a minute.
+
+### `GET /api/users/{id}/avatar?v=<avatar_version>`
+
+The picture. The version in the address lets the browser keep it.
+
+## Sign in as
+
+### `POST /api/impersonation/extend` and `POST /api/impersonation/stop`
+
+Extend once by 15 minutes, or go back to the admin's own session. `extend` answers `data`:
+`{ active, username, admin_username, reason, started_at, expires_at, can_extend }`; `stop` answers
+`{ "success": true }`.
+
+## Live updates
+
+### `GET /ws/console-events` (WebSocket)
+
+One socket per tab for every signed-in person; the server checks the origin and the session on the
+upgrade, and sends only what the account may see. Every message is a JSON object with a `type`:
+
+- `{ "type": "notification", "id": "..." }`: a notification was added or changed; the bell loads
+  its list again.
+- Features add their own types (call state, queue state); pages listen with `onConsoleEvents`.
+
+Ping every 30 s, close after 60 s without an answer, at most 10 sockets per account. The console
+reconnects with backoff and closes the socket while the tab is hidden.
+
+## Kept in step with the server
+
+- `src/lib/i18n/format.ts` `LANGUAGE_FORMATS` (the default Formats locale of each console
+  language) and `src/lib/i18n/currencies.ts` must match the server's humanize and money packages
+  once they exist.
+- The keys of `PREF` in `src/lib/util/storage.ts` for the theme, the accessibility settings and
+  the sidebar width are read by `boot/console-boot.js` too.

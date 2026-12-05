@@ -6,3 +6,9 @@ NeoDesk's format (a plain SHA-256 of token and secret, cookie names __csrf and _
 
 Kept: the double-submit design, Provider and Gate, a new token when the cookie is missing or broken, and bearer requests that no cookie authenticates passing the gate.
 
+
+## Bound to the session
+
+The token's MAC covers the session's binding (issue #22), so a pair made for one session fails in
+another and after sign-in or sign-out. Requests a bearer token signs without a cookie session get
+no token cookie.

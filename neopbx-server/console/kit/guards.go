@@ -10,6 +10,8 @@ import (
 // answer envelope:
 //
 //	RequireAuth          401 session_required             nobody is signed in
+//	                     401 session_idle, session_expired, session_signed_out
+//	                                                      the request's session ended
 //	RequirePermission    401 session_required             nobody is signed in
 //	                     403 permission_denied            the identity lacks it
 //	                     503 permission_service_unavailable  the lookup failed
@@ -26,8 +28,21 @@ func (d *Deps) RequireAuth(next http.Handler) http.Handler {
 }
 
 func signInRequired(w http.ResponseWriter, r *http.Request) {
-	FailCode(w, r, http.StatusUnauthorized, text(r, "api_errors.sign_in_required", "Sign in to continue."), "session_required")
+	switch code := SessionEnded(r); code {
+	case "session_idle":
+		FailCode(w, r, http.StatusUnauthorized, text(r, "api_errors.session_idle", "You were signed out after a time without activity. Sign in again."), code)
+	case "session_expired":
+		FailCode(w, r, http.StatusUnauthorized, text(r, "api_errors.session_expired", "Your session has ended. Sign in again."), code)
+	case "session_signed_out":
+		FailCode(w, r, http.StatusUnauthorized, text(r, "api_errors.session_signed_out", "You were signed out. Sign in again."), code)
+	default:
+		FailCode(w, r, http.StatusUnauthorized, text(r, "api_errors.sign_in_required", "Sign in to continue."), "session_required")
+	}
 }
+
+// SignInRequired answers 401 like the guards do, with the code of a
+// session that ended on this request.
+func SignInRequired(w http.ResponseWriter, r *http.Request) { signInRequired(w, r) }
 
 // permissionGuard is what RequirePermission puts in front of a route, with
 // the permission it asks for, which the route table keeps.

@@ -1,0 +1,69 @@
+// Package routeutil holds what the account route groups share: reading
+// ids, answering the common errors, and the views of accounts the API
+// answers with.
+package routeutil
+
+import (
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+)
+
+// ID reads a path value as an id: digits, more than 0. A bad one answers
+// 404 with notFound's code and ok is false.
+func ID(w http.ResponseWriter, r *http.Request, name, notFoundKey, code string) (int64, bool) {
+	id, err := strconv.ParseInt(r.PathValue(name), 10, 64)
+	if err != nil || id <= 0 {
+		Fail(w, r, http.StatusNotFound, notFoundKey, code)
+		return 0, false
+	}
+	return id, true
+}
+
+// Fail answers an error with the text of key.
+func Fail(w http.ResponseWriter, r *http.Request, status int, key, code string) {
+	kit.FailCode(w, r, status, kit.T(r, key, nil), code)
+}
+
+// Internal logs err and answers 500.
+func Internal(w http.ResponseWriter, r *http.Request, where string, err error) {
+	logging.Logf("api", "ERROR: %s %s: %s: %v", r.Method, r.URL.Path, where, err)
+	kit.FailCode(w, r, http.StatusInternalServerError, kit.T(r, "api_errors.internal", nil), "internal")
+}
+
+// Forbidden answers 403 permission_denied for a record the permission
+// does not reach.
+func Forbidden(w http.ResponseWriter, r *http.Request) {
+	Fail(w, r, http.StatusForbidden, "api_errors.not_allowed_here", "permission_denied")
+}
+
+// IDText writes an id for the API.
+func IDText(id int64) string { return strconv.FormatInt(id, 10) }
+
+// ParseID reads an id from a request body; ok is false for anything but
+// digits above 0.
+func ParseID(s string) (int64, bool) {
+	id, err := strconv.ParseInt(s, 10, 64)
+	return id, err == nil && id > 0
+}
+
+// TimeOrNil is t as an API time, nil when zero.
+func TimeOrNil(t time.Time) *httpx.Time {
+	if t.IsZero() {
+		return nil
+	}
+	v := httpx.TimeOf(t)
+	return &v
+}
+
+// Pointer is t as a pointer, nil when zero.
+func Pointer(t httpx.Time) *httpx.Time {
+	if t.IsZero() {
+		return nil
+	}
+	return &t
+}

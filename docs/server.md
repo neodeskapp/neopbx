@@ -29,6 +29,11 @@ migration, a setting or an environment variable.
 | `metrics` | Prometheus metrics, nil-safe recorders |
 | `logging`, `reload`, `timesync`, `serverzone`, `humanize`, `money`, `exportfile`, `gate` | Generic helpers |
 | `internal/envvar`, `internal/envfile`, `internal/cron`, `internal/sqliteuri`, `internal/clientaddr`, `internal/testports`, `internal/productversion` | Small helpers only this module uses |
+| `auth` | Passwords, TOTP, recovery codes, the permission names and built-in roles |
+| `console/access` | Grants, the department scope of every permission check, panel access, the navigation |
+| `console/authn` | Sign-in, the lockout, second factors, the pipeline's sign-in and access steps, step-up |
+| `console/session`, `console/admintoken`, `console/auditlog` | Browser sessions, API tokens, the audit log |
+| `console/lifecycle`, `console/passwordlinks`, `console/allowfrom` | Disable and delete, password links, the network allow list |
 | `openapi` | The hand-written OpenAPI 3.1 file and its reader |
 | `calls`, `calls/sandbox`, `calls/docker`, `carriersim` | Test tools: calls through a real Asterisk, the carrier simulator ([call-tests.md](call-tests.md)) |
 | `cmd/repotool` | Repository checks: `bump-version`, `check-js`, `i18n-check` |
@@ -54,7 +59,7 @@ Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit 
 The stop waits up to 15 seconds for requests, sockets and jobs, then closes the store.
 
 Commands: `neopbx-server version`, `help`, `migrate [--status]`, `config check`,
-`env template`, `env add-missing FILE`.
+`env template`, `env add-missing FILE`, `reset-password USERNAME`, `console-allow-from show|clear`.
 
 ## The request pipeline
 
@@ -63,10 +68,11 @@ rate limits, request language, no-store, CSRF gate, JSON rule, routes, web app, 
 upgrades to a registered path skip it.
 
 The seams in `console.Seams` are where the sign-in part plugs in: `Identify` sets `kit.Who`,
-`Access` checks the account, `CookieAuth` tells the CSRF gate a session cookie came, `Permitted`
-answers the permission guards, `SocketSubject` names who opens a socket. Until they are set,
-nobody is signed in and guarded routes answer 401. The sign-in part's bootstrap answer must carry
-`kit.CSRFToken(r)` so the web app can send it back in `X-CSRF-Token`.
+`Access` checks the account, `CookieAuth` tells the CSRF gate a session cookie came,
+`CSRFBinding` binds the CSRF token to the session, `Permitted` answers the permission guards,
+`SocketSubject` names who opens a socket. With a store, `console/authn` fills them; a test may set
+its own. [accounts.md](accounts.md) describes accounts, departments, permissions and how a table
+scopes by department.
 
 ## Answers
 

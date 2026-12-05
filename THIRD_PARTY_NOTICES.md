@@ -35,3 +35,41 @@ The phone farm (`neopbx-server/phonefarm`) is a test harness and is not part of 
 | Data | Licence | Where |
 |---|---|---|
 | Unicode CLDR 48.2 (number, date and plural data) | Unicode License v3 | `neopbx-server/humanize/cldr.json`, `locales.json` |
+
+## Web console code
+
+The Svelte console in `web-ui/` bundles these npm packages into the code the browser loads. They
+are under the MIT License; each package ships its license, and the resolved versions are in
+`web-ui/package-lock.json`.
+
+- Svelte, copyright Svelte contributors
+- SvelteKit (`@sveltejs/kit`, its client runtime), copyright SvelteKit contributors
+- devalue (used by SvelteKit), copyright devalue contributors
+- clsx (used by Svelte), copyright Luke Edwards
+- Valibot, copyright Fabian Hiller
+- qrcode-generator, copyright Kazuhiko Arase
+
+Each build writes the full license text of every bundled package to `licenses.txt` next to the
+code, and the build fails when a bundled package is under a license other than MIT, ISC, 0BSD,
+BSD-2-Clause, BSD-3-Clause or Apache-2.0 (`web-ui/vite-plugins/licenses.ts`). Keep this list in
+step with that file.
+
+Build and test tools in `web-ui/package.json` (Vite, TypeScript, Vitest, Playwright, ESLint, axe
+and others) are not part of what the console serves.
+
+## Web console fonts and images
+
+The console self-hosts these fonts in `web-ui/static/fonts/`:
+
+- IBM Plex Sans (Latin, Latin Extended, Cyrillic, Greek and Vietnamese subsets, variable weight)
+  and IBM Plex Mono (Latin, Latin Extended and Cyrillic subsets, weights 400 and 600), SIL Open
+  Font License 1.1, copyright IBM Corp. License text: `web-ui/static/fonts/IBMPlex-OFL.txt`.
+- Material Symbols Outlined (subset), Apache License 2.0, from github.com/google/material-design-icons
+  at commit 10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7 (font version 2.978), instanced at optical size
+  20 by `web-ui/scripts/build-material-symbols.py`; see
+  `web-ui/static/fonts/MATERIAL_SYMBOLS_VERSION.txt`.
+
+Language flags in `web-ui/static/img/flags/` are from Twemoji (https://github.com/jdecked/twemoji),
+taken from the `@twemoji/svg` 15.0.0 package. Graphics licensed under CC-BY 4.0
+(https://creativecommons.org/licenses/by/4.0/), copyright Twitter, Inc and other contributors. The
+files are renamed to the language code they stand for; the drawings are unchanged.

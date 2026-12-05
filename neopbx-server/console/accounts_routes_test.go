@@ -1,0 +1,331 @@
+package console
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// publicRoutes need no sign-in.
+var publicRoutes = map[string]bool{
+	"GET /api/health":                       true,
+	"GET /api/openapi.json":                 true,
+	"GET /api/i18n/languages":               true,
+	"GET /api/i18n/strings/{code}":          true,
+	"GET /console-boot.js":                  true,
+	"GET /api/console/strings/{lang}":       true,
+	"PUT /api/console/language":             true,
+	"GET /api/auth/state":                   true,
+	"POST /api/setup":                       true,
+	"POST /api/auth/login":                  true,
+	"POST /api/auth/login/second-factor":    true,
+	"POST /api/auth/logout":                 true,
+	"GET /api/auth/password-links/{token}":  true,
+	"POST /api/auth/password-links/{token}": true,
+}
+
+// Every route that needs a sign-in answers 401 signed out, every route
+// with a permission answers 403 to an account without it, and the owner
+// gets past every guard.
+func TestEveryRouteChecksSignInAndPermission(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		dept := s.department(owner, "Sales")
+		s.addUser(owner, "ulf", dept, "user")
+		target := s.addUser(owner, "tina", dept, "user")
+		user := s.login("ulf", "ulf-password", "192.0.2.150")
+		anon := s.client("192.0.2.151")
+		owner.stepUp(ownerPassword)
+
+		fill := func(path string) string {
+			r := strings.NewReplacer("{code}", "en", "{lang}", "en", "{session_id}", "999", "{key}", "user",
+				"{user_id}", target, "{token}", strings.Repeat("0", 64))
+			path = r.Replace(path)
+			switch {
+			case strings.HasPrefix(path, "/api/departments/"):
+				path = strings.Replace(path, "{id}", dept, 1)
+			case strings.HasPrefix(path, "/api/tokens/"):
+				path = strings.Replace(path, "{id}", "nope", 1)
+			case strings.HasPrefix(path, "/api/notifications/"):
+				path = strings.Replace(path, "{id}", "1", 1)
+			case strings.HasPrefix(path, "/api/me/sessions/"):
+				path = strings.Replace(path, "{id}", "999", 1)
+			}
+			return strings.Replace(path, "{id}", target, 1)
+		}
+		body := func(method string) any {
+			if method == "GET" || method == "DELETE" {
+				return nil
+			}
+			return map[string]any{}
+		}
+		routes := s.srv.Deps().Router.Routes()
+		for _, rt := range routes {
+			key := rt.Method + " " + rt.Path
+			if publicRoutes[key] {
+				continue
+			}
+			if a := anon.do(rt.Method, fill(rt.Path), body(rt.Method)); a.status != 401 {
+				t.Errorf("%s signed out: %d %s", key, a.status, a.raw)
+			}
+			if len(rt.Permissions) > 0 {
+				if a := user.do(rt.Method, fill(rt.Path), body(rt.Method)); a.status != 403 {
+					t.Errorf("%s without %s: %d %s", key, rt.Permissions[0], a.status, a.raw)
+				}
+			}
+		}
+		// The owner last, with deletions at the end
+		sort.SliceStable(routes, func(i, j int) bool { return routes[i].Method != "DELETE" && routes[j].Method == "DELETE" })
+		for _, rt := range routes {
+			key := rt.Method + " " + rt.Path
+			if publicRoutes[key] || key == "POST /api/auth/logout-everywhere" {
+				continue
+			}
+			a := owner.do(rt.Method, fill(rt.Path), body(rt.Method))
+			if a.status == 401 || (a.status == 403 && a.code() == "permission_denied") || a.status >= 500 {
+				t.Errorf("%s as the owner: %d %s", key, a.status, a.raw)
+			}
+		}
+	})
+}
+
+// A manager sees and changes only its own department, through every
+// route that lists or reads accounts and departments.
+func TestDepartmentsIsolateManagers(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		d2 := s.department(owner, "Sales")
+		d3 := s.department(owner, "Support")
+		s.addUser(owner, "mia", d2, "manager")
+		inside := s.addUser(owner, "anna", d2, "user")
+		outside := s.addUser(owner, "bert", d3, "user")
+		mia := s.login("mia", "mia-password", "192.0.2.160")
+
+		names := map[string]bool{}
+		for _, u := range mia.do("GET", "/api/users", nil).want(t, 200, "list").items() {
+			names[u.(map[string]any)["username"].(string)] = true
+		}
+		if len(names) != 2 || !names["mia"] || !names["anna"] {
+			t.Errorf("the manager lists %v", names)
+		}
+		if a := mia.do("GET", "/api/users?department_id="+d3, nil); len(a.items()) != 0 {
+			t.Errorf("filtering by another department: %s", a.raw)
+		}
+		for _, req := range []struct{ method, path string }{
+			{"GET", "/api/users/" + outside},
+			{"PATCH", "/api/users/" + outside},
+			{"POST", "/api/users/" + outside + "/disable"},
+			{"GET", "/api/departments/" + d3},
+			{"GET", "/api/departments/" + d3 + "/members"},
+			{"PUT", "/api/departments/" + d2 + "/members/" + outside},
+		} {
+			var body any
+			if req.method != "GET" {
+				body = map[string]any{"role": "user"}
+			}
+			if a := mia.do(req.method, req.path, body); a.status != 404 {
+				t.Errorf("%s %s outside the department: %d %s", req.method, req.path, a.status, a.raw)
+			}
+		}
+		if a := mia.do("POST", "/api/users", map[string]any{"username": "x1", "password": "long-enough", "department_id": d3}); a.status != 403 {
+			t.Errorf("creating in another department: %d", a.status)
+		}
+		if d := mia.do("GET", "/api/departments", nil).items(); len(d) != 1 || d[0].(map[string]any)["id"] != d2 {
+			t.Errorf("departments of the manager: %v", d)
+		}
+		if a := mia.do("PUT", "/api/departments/"+d2+"/members/"+inside, map[string]any{"role": "manager"}); a.status != 403 {
+			t.Errorf("raising a member to the own rank: %d", a.status)
+		}
+		mia.do("PUT", "/api/departments/"+d2+"/members/"+inside, map[string]any{"role": "receptionist"}).want(t, 200, "receptionist")
+		mia.do("PATCH", "/api/users/"+inside, map[string]any{"first_name": "Anna"}).want(t, 200, "edit inside")
+		for _, e := range mia.do("GET", "/api/audit-log", nil).want(t, 200, "audit").items() {
+			if e.(map[string]any)["department_id"] != d2 {
+				t.Errorf("an audit entry outside the department: %v", e)
+			}
+		}
+		if n := len(owner.do("GET", "/api/audit-log?action=account.created", nil).items()); n != 4 {
+			t.Errorf("account.created entries for the owner: %d", n)
+		}
+		if a := mia.do("GET", "/api/search?q=be", nil); len(a.items()) != 0 {
+			t.Errorf("search finds an account outside: %s", a.raw)
+		}
+		if a := owner.do("GET", "/api/search?q=be", nil); len(a.items()) != 1 {
+			t.Errorf("search for the owner: %s", a.raw)
+		}
+	})
+}
+
+// keysFollow checks that got has every member want has, at every level,
+// so the console finds what it reads. Lists compare their first items.
+func keysFollow(t *testing.T, path string, want, got any) {
+	t.Helper()
+	switch w := want.(type) {
+	case map[string]any:
+		g, ok := got.(map[string]any)
+		if !ok {
+			t.Errorf("%s: %T, want an object", path, got)
+			return
+		}
+		for k, v := range w {
+			gv, ok := g[k]
+			if !ok {
+				t.Errorf("%s.%s is missing", path, k)
+				continue
+			}
+			if v != nil && gv != nil {
+				keysFollow(t, path+"."+k, v, gv)
+			}
+		}
+	case []any:
+		g, ok := got.([]any)
+		if !ok {
+			t.Errorf("%s: %T, want a list", path, got)
+			return
+		}
+		if len(w) > 0 && len(g) > 0 {
+			keysFollow(t, path+"[0]", w[0], g[0])
+		}
+	}
+}
+
+func fixture(t *testing.T, name string) any {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("..", "..", "web-ui", "tests", "fixtures", name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v any
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
+// The shell's answers have every member of the console's fixtures
+// (web-ui/API-NEEDS.md).
+func TestShellAnswersFollowTheConsolesFixtures(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		dept := defaultDepartment(t, owner)
+		s.addUser(owner, "ulf", dept, "user")
+		user := s.login("ulf", "ulf-password", "192.0.2.170")
+		for _, c := range []struct {
+			fixture, path string
+			who           *client
+		}{
+			{"bootstrap.json", "/api/console/bootstrap", owner},
+			{"bootstrap.json", "/api/console/bootstrap", user},
+			{"verify.json", "/api/auth/verify", owner},
+			{"notifications.json", "/api/notifications?limit=10&offset=0", owner},
+			{"search.json", "/api/search?q=ol", owner},
+			{"avatars.json", "/api/users/avatars", owner},
+		} {
+			var got any
+			a := c.who.do("GET", c.path, nil).want(t, 200, c.path)
+			_ = json.Unmarshal(a.raw, &got)
+			keysFollow(t, c.fixture, fixture(t, c.fixture), got)
+		}
+		b := user.do("GET", "/api/console/bootstrap", nil).data()
+		if b["is_owner"] != false || b["access"] == nil || b["user"].(map[string]any)["role"] != "user" {
+			t.Errorf("a user's bootstrap: owner %v, access %v, role %v", b["is_owner"], b["access"] != nil, b["user"])
+		}
+		for _, sec := range b["nav"].([]any) {
+			for _, p := range sec.(map[string]any)["pages"].([]any) {
+				if p.(map[string]any)["page"] == "users" {
+					t.Error("a user's navigation shows users")
+				}
+				if text := p.(map[string]any)["text"].(string); strings.HasPrefix(text, "server.") {
+					t.Errorf("an untranslated page: %s", text)
+				}
+			}
+		}
+		if b := owner.do("GET", "/api/console/bootstrap", nil).data(); b["is_owner"] != true || b["access"] != nil || b["csrf_token"] == "" {
+			t.Errorf("the owner's bootstrap: %v %v", b["is_owner"], b["access"])
+		}
+	})
+}
+
+func TestTheBootScript(t *testing.T) {
+	head, err := os.ReadFile(filepath.Join("..", "..", "web-ui", "boot", "console-boot.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	copied, err := os.ReadFile(filepath.Join("routes", "shell", "console-boot.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(head) != string(copied) {
+		t.Fatal("routes/shell/console-boot.js differs from web-ui/boot/console-boot.js: copy it again")
+	}
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		c := s.client("192.0.2.180")
+		a := c.do("GET", "/console-boot.js", nil).want(t, 200, "boot")
+		text := string(a.raw)
+		if a.header.Get("Cache-Control") != "no-store" || !strings.HasPrefix(a.header.Get("Content-Type"), "application/javascript") {
+			t.Errorf("headers %v", a.header)
+		}
+		head := strings.TrimRight(string(head), "\n\t ")
+		if !strings.HasPrefix(text, head+"(") || !strings.HasSuffix(text, ");\n") {
+			t.Fatalf("script %q", text[max(0, len(text)-200):])
+		}
+		obj := strings.TrimSuffix(strings.TrimPrefix(text, head+"("), ");\n")
+		if strings.Contains(obj, "<") {
+			t.Error("the boot object holds a <")
+		}
+		var boot map[string]any
+		if err := json.Unmarshal([]byte(obj), &boot); err != nil {
+			t.Fatal(err)
+		}
+		for _, k := range []string{"lang", "dir", "theme_mode", "palettes", "branding_revision", "app_name", "signed_in", "strings_url", "public_paths"} {
+			if _, ok := boot[k]; !ok {
+				t.Errorf("the boot object lacks %s", k)
+			}
+		}
+		if boot["signed_in"] != false {
+			t.Error("signed in without a session")
+		}
+		paths := boot["public_paths"].([]any)
+		if len(paths) < 2 || paths[0] != "/login" || paths[1] != "/setup" {
+			t.Errorf("public paths %v", paths)
+		}
+		s.setup()
+		if a := s.login("olivia", ownerPassword, "192.0.2.181").do("GET", "/console-boot.js", nil); !strings.Contains(string(a.raw), `"signed_in":true`) {
+			t.Error("signed_in with a session")
+		}
+	})
+}
+
+// The navigation and the role names are in every language file.
+func TestServerTextsAreInEveryLanguage(t *testing.T) {
+	keys := access.NavKeys()
+	for _, r := range auth.Roles {
+		keys = append(keys, "server.roles."+r.Key)
+	}
+	bundle := i18n.New(os.DirFS("static/files/lang"))
+	if err := bundle.Load(); err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range bundle.Loaded() {
+		have := map[string]bool{}
+		for _, k := range bundle.Keys(l.Code) {
+			have[k] = true
+		}
+		for _, k := range keys {
+			if !have[k] {
+				t.Errorf("%s lacks %s", l.Code, k)
+			}
+		}
+	}
+}

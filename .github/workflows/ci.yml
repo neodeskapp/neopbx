@@ -1,6 +1,6 @@
 # The checks of the repository in one workflow: the repo checks, the Go
-# server and calls through a real Asterisk. Parts are added here as the
-# product grows (the web app, the console against a running server).
+# server, the web console and calls through a real Asterisk. Parts are
+# added here as the product grows (the console against a running server).
 #
 # A pull request runs them, and a nightly run on main runs them again. A
 # failed nightly run opens an issue (or comments on the open one). Nothing
@@ -247,6 +247,44 @@ jobs:
         if: steps.changed.outputs.build == 'true'
         run: docker/asterisk/test/smoke.sh neopbx-asterisk:dev
 
+  # The web console: lint and formatting, the npm audit, svelte-check and
+  # the build in one leg, the unit tests (which read the server's language
+  # files too) in the other
+  web:
+    name: web ${{ matrix.check.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        check:
+          - name: lint, audit, type check and build
+            run: npm run lint && npx -y npm@11.6.2 audit --audit-level=high && npm run check && npm run build
+          - name: unit tests
+            run: npx vitest run
+    defaults:
+      run:
+        working-directory: web-ui
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: web-ui/package-lock.json
+
+      # npm 10 (bundled with Node 22) fails to resolve this dependency tree
+      - name: Install dependencies
+        run: npx -y npm@11.6.2 ci --no-audit --no-fund
+
+      - name: ${{ matrix.check.name }}
+        env:
+          CHECK: ${{ matrix.check.run }}
+        run: eval "$CHECK"
+
   calls:
     name: calls through Asterisk
     runs-on: ubuntu-latest
@@ -323,7 +361,7 @@ jobs:
         run: .github/test-stack/run.sh
 
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, calls]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

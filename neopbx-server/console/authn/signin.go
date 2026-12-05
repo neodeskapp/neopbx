@@ -1,0 +1,328 @@
+package authn
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"net/netip"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// The refusals of a sign-in.
+var (
+	// ErrCredentials: unknown account, wrong password, or an account that
+	// does not sign in with a password here. The answer is the same for
+	// all three.
+	ErrCredentials = errors.New("authn: wrong username or password")
+	// ErrDisabled: the password was right, the account is disabled.
+	ErrDisabled = errors.New("authn: the account is disabled")
+	// ErrChallenge: the second-factor step is unknown, used up or expired.
+	ErrChallenge = errors.New("authn: the sign-in step has ended")
+	// ErrCode: the second-factor code does not fit.
+	ErrCode = errors.New("authn: the code does not fit")
+)
+
+// LockedError is a sign-in refused by the lockout.
+type LockedError struct {
+	// Address is set when the address is blocked for every account.
+	Address    bool
+	RetryAfter time.Duration
+}
+
+func (e *LockedError) Error() string {
+	if e.Address {
+		return "authn: too many failed sign-ins from this address"
+	}
+	return "authn: the account is locked for this address"
+}
+
+// attemptAddress is the address an attempt counts under: an IPv6 address
+// as its /64, so one host cannot walk through its own network.
+func attemptAddress(ip string) string {
+	a, err := netip.ParseAddr(strings.TrimSpace(ip))
+	if err != nil {
+		return strings.TrimSpace(ip)
+	}
+	a = a.Unmap().WithZone("")
+	if a.Is6() {
+		p, _ := a.Prefix(64)
+		return p.String()
+	}
+	return a.String()
+}
+
+// checkLockout refuses a sign-in the lockout blocks.
+func (s *Service) checkLockout(ctx context.Context, set Settings, username, ip string) error {
+	now := s.now()
+	since := now.Add(-set.Lockout)
+	var lastOK httpx.Time
+	if err := s.db.QueryRow(ctx, `SELECT MAX(at) FROM sign_in_attempts WHERE username = ? AND ip = ? AND success = 1`, username, ip).Scan(&lastOK); err != nil {
+		return err
+	}
+	from := since
+	if lastOK.After(from) {
+		from = lastOK.Time
+	}
+	var n int
+	var lastFail httpx.Time
+	if err := s.db.QueryRow(ctx, `SELECT COUNT(*), MAX(at) FROM sign_in_attempts WHERE username = ? AND ip = ? AND success = 0 AND at > ?`,
+		username, ip, store.TimeValue(from)).Scan(&n, &lastFail); err != nil {
+		return err
+	}
+	if set.MaxFailures > 0 && n >= set.MaxFailures {
+		return &LockedError{RetryAfter: lastFail.Add(set.Lockout).Sub(now)}
+	}
+	var addr int
+	var first httpx.Time
+	if err := s.db.QueryRow(ctx, `SELECT COUNT(*), MIN(at) FROM sign_in_attempts WHERE ip = ? AND success = 0 AND at > ?`,
+		ip, store.TimeValue(since)).Scan(&addr, &first); err != nil {
+		return err
+	}
+	if set.AddressMaxFailures > 0 && addr >= set.AddressMaxFailures {
+		return &LockedError{Address: true, RetryAfter: first.Add(set.Lockout).Sub(now)}
+	}
+	return nil
+}
+
+// record writes a sign-in attempt.
+func (s *Service) record(ctx context.Context, username, ip string, ok bool) {
+	success := 0
+	if ok {
+		success = 1
+	}
+	_, _ = s.db.Exec(ctx, `INSERT INTO sign_in_attempts (username, ip, success, at) VALUES (?, ?, ?, ?)`,
+		username, ip, success, store.TimeValue(s.now()))
+}
+
+// ClearLockout forgets the failed attempts of an account, for the
+// reset-password command.
+func (s *Service) ClearLockout(ctx context.Context, username string) error {
+	_, err := s.db.Exec(ctx, `DELETE FROM sign_in_attempts WHERE username = ? AND success = 0`, NormalizeUsername(username))
+	return err
+}
+
+// CheckPassword checks a sign-in's username and password under the
+// lockout and records the attempt. It returns the account when both fit.
+func (s *Service) CheckPassword(ctx context.Context, username, password, ip string) (Account, error) {
+	set, err := s.Settings(ctx)
+	if err != nil {
+		return Account{}, err
+	}
+	name := NormalizeUsername(username)
+	addr := attemptAddress(ip)
+	if err := s.checkLockout(ctx, set, name, addr); err != nil {
+		return Account{}, err
+	}
+	a, found, err := FindAccount(ctx, s.db, name)
+	if err != nil {
+		return Account{}, err
+	}
+	if !found || a.PasswordHash == "" || a.IdentitySource != SourceLocal {
+		auth.SpendPasswordTime(password)
+		s.record(ctx, name, addr, false)
+		return Account{}, ErrCredentials
+	}
+	if !auth.VerifyPassword(a.PasswordHash, password) {
+		s.record(ctx, name, addr, false)
+		return Account{}, ErrCredentials
+	}
+	if a.Status != "active" {
+		s.record(ctx, name, addr, false)
+		return Account{}, ErrDisabled
+	}
+	s.record(ctx, name, addr, true)
+	if auth.NeedsRehash(a.PasswordHash) {
+		if h, err := auth.HashPassword(password); err == nil {
+			_ = SetPassword(ctx, s.db, a.ID, h, s.now())
+		}
+	}
+	return a, nil
+}
+
+// ChallengeLifetime is how long the second-factor step waits for a code,
+// and ChallengeAttempts how many codes it takes.
+const (
+	ChallengeLifetime = 5 * time.Minute
+	ChallengeAttempts = 5
+)
+
+// Outcome is the result of a sign-in with the right password.
+type Outcome struct {
+	Account Account
+	// Challenge is set when a second factor must follow: the token the
+	// second step sends back.
+	Challenge string
+	// Methods are the account's second-factor methods, besides recovery
+	// codes.
+	Methods []string
+	// MustEnrol says the account must turn on a second factor first.
+	MustEnrol bool
+}
+
+// SignIn checks the password and decides what comes next: a challenge
+// for an account with a second factor, else a session (the caller starts
+// it), which may only enrol a factor while one is required.
+func (s *Service) SignIn(ctx context.Context, username, password, ip string, remember bool) (Outcome, error) {
+	a, err := s.CheckPassword(ctx, username, password, ip)
+	if err != nil {
+		return Outcome{}, err
+	}
+	if a.SecondFactor != "" {
+		token, err := auth.NewToken()
+		if err != nil {
+			return Outcome{}, err
+		}
+		now := s.now()
+		if _, err := s.db.Exec(ctx, `INSERT INTO sign_in_challenges (token_hash, account_id, remember, created_at, expires_at) VALUES (?, ?, ?, ?, ?)`,
+			auth.HashToken(token), a.ID, boolInt(remember), store.TimeValue(now), store.TimeValue(now.Add(ChallengeLifetime))); err != nil {
+			return Outcome{}, err
+		}
+		return Outcome{Account: a, Challenge: token, Methods: []string{a.SecondFactor}}, nil
+	}
+	set, err := s.Settings(ctx)
+	if err != nil {
+		return Outcome{}, err
+	}
+	return Outcome{Account: a, MustEnrol: set.RequireSecondFactor && a.IdentitySource == SourceLocal}, nil
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+// AnswerChallenge takes the second step: a code of the account's factor
+// or a recovery code. It returns the account and whether the session is
+// to be remembered. A wrong code counts as a failed sign-in for the
+// lockout; after ChallengeAttempts codes the step ends.
+func (s *Service) AnswerChallenge(ctx context.Context, token, code, ip string) (Account, bool, error) {
+	if len(token) != 64 {
+		return Account{}, false, ErrChallenge
+	}
+	var id, accountID int64
+	var remember, attempts int
+	var expires httpx.Time
+	err := s.db.QueryRow(ctx, `SELECT id, account_id, remember, attempts, expires_at FROM sign_in_challenges WHERE token_hash = ?`,
+		auth.HashToken(token)).Scan(&id, &accountID, &remember, &attempts, &expires)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Account{}, false, ErrChallenge
+	}
+	if err != nil {
+		return Account{}, false, err
+	}
+	if !s.now().Before(expires.Time) || attempts >= ChallengeAttempts {
+		_, _ = s.db.Exec(ctx, `DELETE FROM sign_in_challenges WHERE id = ?`, id)
+		return Account{}, false, ErrChallenge
+	}
+	// Count the attempt first, so parallel guesses cannot pass the limit
+	res, err := s.db.Exec(ctx, `UPDATE sign_in_challenges SET attempts = attempts + 1 WHERE id = ? AND attempts < ?`, id, ChallengeAttempts)
+	if err != nil {
+		return Account{}, false, err
+	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		return Account{}, false, ErrChallenge
+	}
+	a, found, err := GetAccount(ctx, s.db, accountID)
+	if err != nil {
+		return Account{}, false, err
+	}
+	if !found || a.Status != "active" {
+		return Account{}, false, ErrChallenge
+	}
+	set, err := s.Settings(ctx)
+	if err != nil {
+		return Account{}, false, err
+	}
+	addr := attemptAddress(ip)
+	if err := s.checkLockout(ctx, set, a.Username, addr); err != nil {
+		return Account{}, false, err
+	}
+	ok, err := s.VerifySecondFactor(ctx, a, code)
+	if err != nil {
+		return Account{}, false, err
+	}
+	if !ok {
+		s.record(ctx, a.Username, addr, false)
+		return Account{}, false, ErrCode
+	}
+	s.record(ctx, a.Username, addr, true)
+	if _, err := s.db.Exec(ctx, `DELETE FROM sign_in_challenges WHERE id = ?`, id); err != nil {
+		return Account{}, false, err
+	}
+	return a, remember == 1, nil
+}
+
+// Factor is a second-factor method. TOTP is the first; passkeys join as
+// another implementation with their own enrolment routes.
+type Factor interface {
+	// Method is the word the API uses: "totp".
+	Method() string
+	// Verify checks a code for the account and stores what makes it
+	// single-use. ok is false for a code that does not fit.
+	Verify(ctx context.Context, a Account, code string) (ok bool, err error)
+}
+
+// VerifySecondFactor checks a code of the account's factor, or one of its
+// recovery codes, which is used up then.
+func (s *Service) VerifySecondFactor(ctx context.Context, a Account, code string) (bool, error) {
+	if f, ok := s.factors[a.SecondFactor]; ok {
+		good, err := f.Verify(ctx, a, code)
+		if err != nil || good {
+			return good, err
+		}
+	}
+	if a.RecoveryCodes == "" {
+		return false, nil
+	}
+	left, ok, err := auth.UseRecoveryCode(a.RecoveryCodes, code)
+	if err != nil || !ok {
+		return false, err
+	}
+	res, err := s.db.Exec(ctx, `UPDATE accounts SET recovery_codes = ? WHERE id = ? AND recovery_codes = ?`, left, a.ID, a.RecoveryCodes)
+	if err != nil {
+		return false, err
+	}
+	// A parallel request used a code of the same list first
+	n, _ := res.RowsAffected()
+	return n == 1, nil
+}
+
+// totpFactor is TOTP: the sealed secret and the last step used.
+type totpFactor struct{ s *Service }
+
+func (totpFactor) Method() string { return auth.MethodTOTP }
+
+func (f totpFactor) Verify(ctx context.Context, a Account, code string) (bool, error) {
+	secret, err := f.s.sealer.Open(a.TOTPSecret)
+	if err != nil {
+		return false, fmt.Errorf("account %d: %w", a.ID, err)
+	}
+	step, ok := auth.CheckTOTP(secret, code, f.s.now(), a.TOTPLastStep)
+	if !ok {
+		return false, nil
+	}
+	// Store the step; a parallel request with the same code loses here
+	res, err := f.s.db.Exec(ctx, `UPDATE accounts SET totp_last_step = ? WHERE id = ? AND totp_last_step < ?`, step, a.ID, step)
+	if err != nil {
+		return false, err
+	}
+	n, _ := res.RowsAffected()
+	return n == 1, nil
+}
+
+// Methods lists the second-factor methods the server offers.
+func (s *Service) Methods() []string {
+	out := make([]string, 0, len(s.factors))
+	for m := range s.factors {
+		out = append(out, m)
+	}
+	return out
+}
