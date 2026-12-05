@@ -1,9 +1,11 @@
 package pbxcli
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"golang.org/x/term"
@@ -87,6 +89,9 @@ type Env struct {
 	Terminal func(any) bool
 	// ReadSecret reads a line from the terminal without showing it.
 	ReadSecret func() (string, error)
+	// OpenFD opens a file descriptor the process inherited, for
+	// --<secret>-fd N.
+	OpenFD func(fd int) (io.ReadCloser, error)
 	// Transport makes the HTTP requests; nil is the default one.
 	Transport http.RoundTripper
 	// Zone is where tables and records show times; nil is UTC.
@@ -111,6 +116,7 @@ func OSEnv(version string, local map[string]LocalCommand) *Env {
 			b, err := term.ReadPassword(int(os.Stdin.Fd()))
 			return string(b), err
 		},
+		OpenFD: openFD,
 		// The command line shows times in the zone of the machine it runs on
 		Zone:    time.Local,
 		Version: version,
@@ -121,4 +127,17 @@ func OSEnv(version string, local map[string]LocalCommand) *Env {
 // isTerminal reports whether a stream of env is a terminal.
 func (e *Env) isTerminal(stream any) bool {
 	return e.Terminal != nil && e.Terminal(stream)
+}
+
+// openFD opens an inherited file descriptor. One that is not open fails
+// here rather than at the first read.
+func openFD(fd int) (io.ReadCloser, error) {
+	f := os.NewFile(uintptr(fd), "fd"+strconv.Itoa(fd))
+	if f == nil {
+		return nil, fmt.Errorf("file descriptor %d is not open", fd)
+	}
+	if _, err := f.Stat(); err != nil {
+		return nil, fmt.Errorf("file descriptor %d is not open", fd)
+	}
+	return f, nil
 }

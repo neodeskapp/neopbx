@@ -6934,7 +6934,8 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx trunks update 2 --call-limit 8"
+            "neopbx trunks update 2 --call-limit 8",
+            "neopbx trunks update 2 --password-stdin \u003c password.txt"
           ]
         }
       ]

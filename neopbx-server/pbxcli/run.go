@@ -28,8 +28,20 @@ type options struct {
 	flags map[string][]string
 	// fromStdin are the secret flags to read from standard input
 	// (--password-stdin).
-	fromStdin  []string
+	fromStdin []string
+	// fromFD are the secret flags to read from an open file descriptor
+	// (--password-fd 3).
+	fromFD []fdSecret
+	// argSecrets are the secret flags given as arguments, which other
+	// users of the machine can read; the command warns about them.
+	argSecrets []string
 	positional []string
+}
+
+// fdSecret is a secret flag read from a file descriptor.
+type fdSecret struct {
+	name string
+	fd   int
 }
 
 // globalValue are the flags every command has that take a value, with
@@ -227,6 +239,19 @@ func parseOptions(args []string, cmd *Command) (*options, error) {
 			o.fromStdin = append(o.fromStdin, base)
 			continue
 		}
+		if base, isFD := strings.CutSuffix(name, "-fd"); isFD && specs[base].Secret {
+			v, err := next()
+			if err != nil {
+				return nil, err
+			}
+			fd, err := strconv.Atoi(v)
+			// 0 is standard input (--<name>-stdin), 1 and 2 are the output
+			if err != nil || fd < 3 {
+				return nil, usagef("--%s-fd takes the number of an open file descriptor from 3 on; for standard input use --%s-stdin", base, base)
+			}
+			o.fromFD = append(o.fromFD, fdSecret{name: base, fd: fd})
+			continue
+		}
 		spec, ok := specs[name]
 		if !ok {
 			if cmd == nil {
@@ -241,6 +266,9 @@ func parseOptions(args []string, cmd *Command) (*options, error) {
 		v, err := next()
 		if err != nil {
 			return nil, err
+		}
+		if spec.Secret {
+			o.argSecrets = append(o.argSecrets, name)
 		}
 		o.flags[name] = append(o.flags[name], v)
 	}

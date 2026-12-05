@@ -16,6 +16,7 @@ neopbx backups create [flags]
 |---|---|
 | `--name NAME` | a name for the backup |
 | `--passphrase-stdin` | read the passphrase from standard input (its first line), so it stays out of the command line |
+| `--passphrase-fd N` | read the passphrase from the open file descriptor N, 3 or higher (its first line) |
 | `--passphrase PASSPHRASE` | encrypts the backup; at least 12 characters |
 | `--leave-out A,B` | optional groups to leave out (recordings) |
 | `--target-ids A,B` | targets to copy it to |
@@ -112,8 +113,10 @@ neopbx backups restore <id> [flags]
 | Flag | What it is |
 |---|---|
 | `--passphrase-stdin` | read the passphrase from standard input (its first line), so it stays out of the command line |
+| `--passphrase-fd N` | read the passphrase from the open file descriptor N, 3 or higher (its first line) |
 | `--passphrase PASSPHRASE` | the backup's passphrase |
 | `--secret-stdin` | read the secret from standard input (its first line), so it stays out of the command line |
+| `--secret-fd N` | read the secret from the open file descriptor N, 3 or higher (its first line) |
 | `--secret SECRET` | the old server's secret, for a backup without keys from another server |
 
 Needs the permission backup.restore; changes something, so the token needs read and write access; deletes or ends something for good, so it asks first unless --yes is given; runs something on the server or a phone; changes who may do what. Calls `POST /api/backups/{id}/restore`.
@@ -151,6 +154,7 @@ neopbx backups schedule-set [flags]
 | `--leave-out A,B` | optional groups to leave out (recordings) |
 | `--target-ids A,B` | targets to copy each backup to |
 | `--passphrase-stdin` | read the passphrase from standard input (its first line), so it stays out of the command line |
+| `--passphrase-fd N` | read the passphrase from the open file descriptor N, 3 or higher (its first line) |
 | `--passphrase PASSPHRASE` | encrypts the scheduled backups; empty removes it |
 
 Needs the permission backup.run; changes something, so the token needs read and write access. Calls `PUT /api/backups/schedule`.
@@ -193,8 +197,10 @@ neopbx backups target-add --name NAME --kind folder|sftp|s3 [flags]
 | `--folder FOLDER` | sftp: the folder on the server |
 | `--host-key HOST_KEY` | sftp: the server's public key to trust, as backups target-test names it |
 | `--password-stdin` | read the password from standard input (its first line), so it stays out of the command line |
+| `--password-fd N` | read the password from the open file descriptor N, 3 or higher (its first line) |
 | `--password PASSWORD` | sftp: the password |
 | `--private-key-stdin` | read the private key from standard input (its first line), so it stays out of the command line |
+| `--private-key-fd N` | read the private key from the open file descriptor N, 3 or higher (its first line) |
 | `--private-key PRIVATE_KEY` | sftp: an unencrypted private key in PEM |
 | `--endpoint ENDPOINT` | s3: https://host[:port] of the storage |
 | `--region REGION` | s3: the region (us-east-1) |
@@ -203,6 +209,7 @@ neopbx backups target-add --name NAME --kind folder|sftp|s3 [flags]
 | `--path-style` | s3: the bucket in the path, as MinIO and most servers want |
 | `--access-key-id ACCESS_KEY_ID` | s3: the access key |
 | `--secret-access-key-stdin` | read the secret access key from standard input (its first line), so it stays out of the command line |
+| `--secret-access-key-fd N` | read the secret access key from the open file descriptor N, 3 or higher (its first line) |
 | `--secret-access-key SECRET_ACCESS_KEY` | s3: the secret key |
 | `--allowed-networks A,B` | private networks the target may reach (192.168.10.0/24) |
 
@@ -237,8 +244,10 @@ neopbx backups target-change <id> [flags]
 | `--folder FOLDER` | sftp: the folder on the server |
 | `--host-key HOST_KEY` | sftp: the server's public key to trust, as backups target-test names it |
 | `--password-stdin` | read the password from standard input (its first line), so it stays out of the command line |
+| `--password-fd N` | read the password from the open file descriptor N, 3 or higher (its first line) |
 | `--password PASSWORD` | sftp: the password |
 | `--private-key-stdin` | read the private key from standard input (its first line), so it stays out of the command line |
+| `--private-key-fd N` | read the private key from the open file descriptor N, 3 or higher (its first line) |
 | `--private-key PRIVATE_KEY` | sftp: an unencrypted private key in PEM |
 | `--endpoint ENDPOINT` | s3: https://host[:port] of the storage |
 | `--region REGION` | s3: the region (us-east-1) |
@@ -247,6 +256,7 @@ neopbx backups target-change <id> [flags]
 | `--path-style` | s3: the bucket in the path, as MinIO and most servers want |
 | `--access-key-id ACCESS_KEY_ID` | s3: the access key |
 | `--secret-access-key-stdin` | read the secret access key from standard input (its first line), so it stays out of the command line |
+| `--secret-access-key-fd N` | read the secret access key from the open file descriptor N, 3 or higher (its first line) |
 | `--secret-access-key SECRET_ACCESS_KEY` | s3: the secret key |
 | `--allowed-networks A,B` | private networks the target may reach (192.168.10.0/24) |
 

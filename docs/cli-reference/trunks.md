@@ -20,6 +20,7 @@ neopbx trunks create --name NAME [flags]
 | `--transport TRANSPORT` | udp, tcp or tls; the template's recommendation when left out |
 | `--inputs JSON` | the template's fields as JSON: login, auth_login, domain, host, proxy |
 | `--password-stdin` | read the password from standard input (its first line), so it stays out of the command line |
+| `--password-fd N` | read the password from the open file descriptor N, 3 or higher (its first line) |
 | `--password PASSWORD` | the SIP password |
 | `--settings JSON` | a generic trunk's fields as JSON: mode, host, port, username, caller_id_mode and more |
 | `--main-number MAIN_NUMBER` | the number (E.164) presented when an extension's own may not be |
@@ -189,6 +190,7 @@ neopbx trunks update <id> [flags]
 | `--transport TRANSPORT` | udp, tcp or tls; the template's recommendation when left out |
 | `--inputs JSON` | the template's fields as JSON: login, auth_login, domain, host, proxy |
 | `--password-stdin` | read the password from standard input (its first line), so it stays out of the command line |
+| `--password-fd N` | read the password from the open file descriptor N, 3 or higher (its first line) |
 | `--password PASSWORD` | the SIP password |
 | `--settings JSON` | a generic trunk's fields as JSON: mode, host, port, username, caller_id_mode and more |
 | `--main-number MAIN_NUMBER` | the number (E.164) presented when an extension's own may not be |
@@ -202,4 +204,5 @@ Needs the permission trunk.edit; changes something, so the token needs read and 
 
 ```sh
 neopbx trunks update 2 --call-limit 8
+neopbx trunks update 2 --password-stdin < password.txt
 ```

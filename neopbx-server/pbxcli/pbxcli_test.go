@@ -136,6 +136,7 @@ type cliRun struct {
 	zone     *time.Location
 	local    map[string]LocalCommand
 	config   func() (string, error)
+	openFD   func(int) (io.ReadCloser, error)
 }
 
 func (c cliRun) run(t *testing.T, args ...string) (code int, stdout, stderr string) {
@@ -151,6 +152,7 @@ func (c cliRun) run(t *testing.T, args ...string) (code int, stdout, stderr stri
 		Version:       "test",
 		Zone:          c.zone,
 		Local:         c.local,
+		OpenFD:        c.openFD,
 	}
 	if c.config != nil {
 		e.UserConfigDir = c.config
@@ -863,7 +865,7 @@ func TestHelpOnEveryLevel(t *testing.T) {
 			}
 		}
 	}
-	if code, out, _ := runTest(t, nil, "", "help", "users", "create"); code != 0 || !strings.Contains(out, "(--password-stdin | --password PASSWORD)") || !strings.Contains(out, "Needs: the permission user.edit.") {
+	if code, out, _ := runTest(t, nil, "", "help", "users", "create"); code != 0 || !strings.Contains(out, "(--password-stdin | --password-fd N | --password PASSWORD)") || !strings.Contains(out, "Needs: the permission user.edit.") {
 		t.Errorf("help users create: %d\n%s", code, out)
 	}
 	if code, out, _ := runTest(t, nil, "", "--version"); code != 0 || out != "neopbx test\n" {
