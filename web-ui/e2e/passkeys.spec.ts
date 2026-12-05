@@ -80,7 +80,7 @@ test('a passkey is added on Your account and then signs in alone, after the pass
 	await step.getByLabel('Your password').fill('passkey-test-1');
 	await step.getByRole('button', { name: 'Confirm' }).click();
 	await expect(part.getByText('Passkey Work laptop added.')).toBeVisible();
-	await expect(part.getByText(/Save these recovery codes now/)).toBeVisible();
+	await expect(part.getByText(/if you lose your passkeys/)).toBeVisible();
 	await expect(part.getByRole('listitem').filter({ hasText: 'Work laptop' })).toContainText(
 		'Passkey on one device'
 	);
@@ -88,6 +88,8 @@ test('a passkey is added on Your account and then signs in alone, after the pass
 	await expectNoAxeViolations(page);
 
 	// Alone, without a username or password
+	// Leave the console first, so its open page does not ask with the cookie gone
+	await page.goto('about:blank');
 	await page.context().clearCookies();
 	await page.goto(`${local()}/login`);
 	await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
@@ -96,6 +98,8 @@ test('a passkey is added on Your account and then signs in alone, after the pass
 	await expect(page.getByRole('heading', { level: 1, name: 'Your account' })).toBeVisible();
 
 	// After the password the passkey is the second step
+	// Leave the console first, so its open page does not ask with the cookie gone
+	await page.goto('about:blank');
 	await page.context().clearCookies();
 	await signInWithPassword(page, username, 'passkey-test-1');
 	await expect(page.getByText('Confirm with a passkey of this account.')).toBeVisible();

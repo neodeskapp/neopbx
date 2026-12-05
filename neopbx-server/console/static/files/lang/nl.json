@@ -96,6 +96,7 @@
     "passkey_add_title": "Passkey toevoegen",
     "passkey_added": "Passkey {name} toegevoegd.",
     "passkey_cancelled": "Het passkeyvenster is gesloten. Er is niets veranderd.",
+    "passkey_codes_once": "Bewaar deze herstelcodes nu. Elke code meldt je één keer aan als je je passkeys kwijtraakt. Ze worden niet opnieuw getoond.",
     "passkey_default_name": "Passkey",
     "passkey_kind_device": "Passkey op één apparaat",
     "passkey_kind_key": "Beveiligingssleutel, alleen tweede factor",

@@ -96,6 +96,7 @@
     "passkey_add_title": "Ajouter une clé d'accès",
     "passkey_added": "Clé d'accès {name} ajoutée.",
     "passkey_cancelled": "La fenêtre de la clé d'accès a été fermée. Rien n'a changé.",
+    "passkey_codes_once": "Enregistrez ces codes de récupération maintenant. Chacun vous connecte une fois si vous perdez vos clés d'accès. Ils ne sont plus affichés ensuite.",
     "passkey_default_name": "Clé d'accès",
     "passkey_kind_device": "Clé d'accès sur un appareil",
     "passkey_kind_key": "Clé de sécurité, second facteur seulement",

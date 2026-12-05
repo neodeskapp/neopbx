@@ -96,6 +96,7 @@
     "passkey_add_title": "Lisää pääsyavain",
     "passkey_added": "Pääsyavain {name} lisättiin.",
     "passkey_cancelled": "Pääsyavaimen ikkuna suljettiin. Mikään ei muuttunut.",
+    "passkey_codes_once": "Tallenna nämä palautuskoodit nyt. Kukin kirjaa sinut sisään kerran, jos menetät pääsyavaimesi. Niitä ei näytetä uudelleen.",
     "passkey_default_name": "Pääsyavain",
     "passkey_kind_device": "Pääsyavain yhdellä laitteella",
     "passkey_kind_key": "Suojausavain, vain toinen tunnistustapa",

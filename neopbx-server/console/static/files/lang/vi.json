@@ -96,6 +96,7 @@
     "passkey_add_title": "Thêm khóa truy cập",
     "passkey_added": "Đã thêm khóa truy cập {name}.",
     "passkey_cancelled": "Hộp thoại khóa truy cập đã đóng. Không có gì thay đổi.",
+    "passkey_codes_once": "Hãy lưu các mã khôi phục này ngay. Mỗi mã cho bạn đăng nhập một lần nếu bạn mất khóa truy cập. Chúng sẽ không hiện lại.",
     "passkey_default_name": "Khóa truy cập",
     "passkey_kind_device": "Khóa truy cập trên một thiết bị",
     "passkey_kind_key": "Khóa bảo mật, chỉ là yếu tố thứ hai",

@@ -96,6 +96,7 @@
     "passkey_add_title": "Passkey hinzufügen",
     "passkey_added": "Passkey {name} hinzugefügt.",
     "passkey_cancelled": "Der Passkey-Dialog wurde geschlossen. Nichts wurde geändert.",
+    "passkey_codes_once": "Speichere diese Wiederherstellungscodes jetzt. Jeder meldet dich einmal an, wenn du deine Passkeys verlierst. Die Codes werden nicht noch einmal angezeigt.",
     "passkey_default_name": "Passkey",
     "passkey_kind_device": "Passkey auf einem Gerät",
     "passkey_kind_key": "Sicherheitsschlüssel, nur zweiter Faktor",

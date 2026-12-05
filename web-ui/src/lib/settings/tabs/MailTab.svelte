@@ -174,7 +174,7 @@
 {#snippet statusCell(e: OutboxEntry)}
 	{@const s = outboxStatus(e)}
 	<Status tone={s.tone} label={t(s.key)} />
-	{#if e.status !== 'sent' && e.last_error}<span class="cell-sub">{e.last_error}</span>{/if}
+	{#if e.status !== 'sent' && e.last_error}<span class="cell-sub" dir="auto">{e.last_error}</span>{/if}
 {/snippet}
 
 {#if error}
@@ -404,13 +404,13 @@
 	}
 	.test-form {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
+		flex-direction: column;
+		align-items: flex-start;
 		gap: var(--space-3);
 		max-width: var(--measure);
 	}
 	.test-form :global(.form-group) {
-		flex: 1 1 16rem;
+		align-self: stretch;
 		margin-bottom: 0;
 	}
 	.controls {

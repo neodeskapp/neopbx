@@ -96,6 +96,7 @@
     "passkey_add_title": "Dodaj klucz dostępu",
     "passkey_added": "Dodano klucz dostępu {name}.",
     "passkey_cancelled": "Okno klucza dostępu zostało zamknięte. Nic się nie zmieniło.",
+    "passkey_codes_once": "Zapisz teraz te kody odzyskiwania. Każdy loguje Cię raz, jeśli stracisz klucze dostępu. Nie zostaną pokazane ponownie.",
     "passkey_default_name": "Klucz dostępu",
     "passkey_kind_device": "Klucz dostępu na jednym urządzeniu",
     "passkey_kind_key": "Klucz bezpieczeństwa, tylko drugi składnik",

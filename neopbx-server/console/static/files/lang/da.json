@@ -96,6 +96,7 @@
     "passkey_add_title": "Tilføj en adgangsnøgle",
     "passkey_added": "Adgangsnøglen {name} er tilføjet.",
     "passkey_cancelled": "Adgangsnøglevinduet blev lukket. Intet er ændret.",
+    "passkey_codes_once": "Gem disse gendannelseskoder nu. Hver logger dig ind én gang, hvis du mister dine adgangsnøgler. De vises ikke igen.",
     "passkey_default_name": "Adgangsnøgle",
     "passkey_kind_device": "Adgangsnøgle på én enhed",
     "passkey_kind_key": "Sikkerhedsnøgle, kun anden faktor",

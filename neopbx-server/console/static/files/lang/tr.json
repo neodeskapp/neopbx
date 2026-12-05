@@ -96,6 +96,7 @@
     "passkey_add_title": "Geçiş anahtarı ekle",
     "passkey_added": "{name} geçiş anahtarı eklendi.",
     "passkey_cancelled": "Geçiş anahtarı penceresi kapatıldı. Hiçbir şey değişmedi.",
+    "passkey_codes_once": "Bu kurtarma kodlarını şimdi kaydedin. Geçiş anahtarlarınızı kaybederseniz her biri sizi bir kez oturuma alır. Tekrar gösterilmezler.",
     "passkey_default_name": "Geçiş anahtarı",
     "passkey_kind_device": "Tek cihazdaki geçiş anahtarı",
     "passkey_kind_key": "Güvenlik anahtarı, yalnızca ikinci faktör",

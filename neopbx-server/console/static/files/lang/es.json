@@ -96,6 +96,7 @@
     "passkey_add_title": "Añadir una llave de acceso",
     "passkey_added": "Llave de acceso {name} añadida.",
     "passkey_cancelled": "Se cerró el diálogo de la llave de acceso. No cambió nada.",
+    "passkey_codes_once": "Guarde ahora estos códigos de recuperación. Cada uno inicia su sesión una vez si pierde sus llaves de acceso. No se vuelven a mostrar.",
     "passkey_default_name": "Llave de acceso",
     "passkey_kind_device": "Llave de acceso en un dispositivo",
     "passkey_kind_key": "Llave de seguridad, solo segundo factor",

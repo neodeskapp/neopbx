@@ -96,6 +96,7 @@
     "passkey_add_title": "Přidat přístupový klíč",
     "passkey_added": "Přístupový klíč {name} byl přidán.",
     "passkey_cancelled": "Okno přístupového klíče bylo zavřeno. Nic se nezměnilo.",
+    "passkey_codes_once": "Uložte si teď tyto kódy pro obnovení. Každý vás jednou přihlásí, když přijdete o přístupové klíče. Znovu se nezobrazí.",
     "passkey_default_name": "Přístupový klíč",
     "passkey_kind_device": "Přístupový klíč v jednom zařízení",
     "passkey_kind_key": "Bezpečnostní klíč, jen druhý faktor",

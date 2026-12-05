@@ -96,6 +96,7 @@
     "passkey_add_title": "Adaugă o cheie de acces",
     "passkey_added": "Cheia de acces {name} a fost adăugată.",
     "passkey_cancelled": "Fereastra cheii de acces a fost închisă. Nu s-a schimbat nimic.",
+    "passkey_codes_once": "Salvează acum aceste coduri de recuperare. Fiecare te conectează o dată dacă îți pierzi cheile de acces. Nu mai sunt afișate.",
     "passkey_default_name": "Cheie de acces",
     "passkey_kind_device": "Cheie de acces pe un dispozitiv",
     "passkey_kind_key": "Cheie de securitate, doar al doilea factor",

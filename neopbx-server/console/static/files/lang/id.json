@@ -96,6 +96,7 @@
     "passkey_add_title": "Tambah kunci sandi",
     "passkey_added": "Kunci sandi {name} ditambahkan.",
     "passkey_cancelled": "Dialog kunci sandi ditutup. Tidak ada yang berubah.",
+    "passkey_codes_once": "Simpan kode pemulihan ini sekarang. Tiap kode memasukkan Anda sekali jika kunci sandi Anda hilang. Kode ini tidak ditampilkan lagi.",
     "passkey_default_name": "Kunci sandi",
     "passkey_kind_device": "Kunci sandi di satu perangkat",
     "passkey_kind_key": "Kunci keamanan, hanya faktor kedua",

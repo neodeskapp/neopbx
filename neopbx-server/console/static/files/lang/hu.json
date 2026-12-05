@@ -96,6 +96,7 @@
     "passkey_add_title": "Jelkulcs hozzáadása",
     "passkey_added": "A(z) {name} jelkulcs hozzáadva.",
     "passkey_cancelled": "A jelkulcs ablakát bezárták. Semmi nem változott.",
+    "passkey_codes_once": "Mentsd el most ezeket a helyreállító kódokat. Mindegyik egyszer bejelentkeztet, ha elveszíted a jelkulcsaidat. Többé nem jelennek meg.",
     "passkey_default_name": "Jelkulcs",
     "passkey_kind_device": "Jelkulcs egy eszközön",
     "passkey_kind_key": "Biztonsági kulcs, csak második tényező",

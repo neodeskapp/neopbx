@@ -96,6 +96,7 @@
     "passkey_add_title": "Aggiungi una passkey",
     "passkey_added": "Passkey {name} aggiunta.",
     "passkey_cancelled": "La finestra della passkey è stata chiusa. Non è cambiato nulla.",
+    "passkey_codes_once": "Salva ora questi codici di recupero. Ognuno ti fa accedere una volta se perdi le tue passkey. Non vengono mostrati di nuovo.",
     "passkey_default_name": "Passkey",
     "passkey_kind_device": "Passkey su un dispositivo",
     "passkey_kind_key": "Chiave di sicurezza, solo secondo fattore",

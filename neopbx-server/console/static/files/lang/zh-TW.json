@@ -96,6 +96,7 @@
     "passkey_add_title": "新增通行金鑰",
     "passkey_added": "已新增通行金鑰 {name}。",
     "passkey_cancelled": "通行金鑰對話框已關閉，沒有任何變更。",
+    "passkey_codes_once": "請現在儲存這些復原碼。如果遺失通行金鑰，每個復原碼可讓您登入一次。它們不會再次顯示。",
     "passkey_default_name": "通行金鑰",
     "passkey_kind_device": "單一裝置上的通行金鑰",
     "passkey_kind_key": "安全金鑰，僅作第二因素",

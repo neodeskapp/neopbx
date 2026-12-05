@@ -96,6 +96,7 @@
     "passkey_add_title": "Add a passkey",
     "passkey_added": "Passkey {name} added.",
     "passkey_cancelled": "The passkey dialog was closed. Nothing changed.",
+    "passkey_codes_once": "Save these recovery codes now. Each one signs you in once if you lose your passkeys. They are not shown again.",
     "passkey_default_name": "Passkey",
     "passkey_kind_device": "Passkey on one device",
     "passkey_kind_key": "Security key, second factor only",

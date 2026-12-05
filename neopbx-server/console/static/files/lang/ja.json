@@ -96,6 +96,7 @@
     "passkey_add_title": "パスキーを追加",
     "passkey_added": "パスキー {name} を追加しました。",
     "passkey_cancelled": "パスキーのダイアログが閉じられました。何も変わっていません。",
+    "passkey_codes_once": "このリカバリーコードを今すぐ保存してください。パスキーを失ったとき、各コードで 1 回サインインできます。再表示はされません。",
     "passkey_default_name": "パスキー",
     "passkey_kind_device": "1 台のデバイスのパスキー",
     "passkey_kind_key": "セキュリティキー（2 つ目の要素のみ）",

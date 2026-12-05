@@ -96,6 +96,7 @@
     "passkey_add_title": "Lägg till en nyckel",
     "passkey_added": "Nyckeln {name} har lagts till.",
     "passkey_cancelled": "Nyckeldialogen stängdes. Inget ändrades.",
+    "passkey_codes_once": "Spara de här återställningskoderna nu. Varje kod loggar in dig en gång om du förlorar dina nycklar. De visas inte igen.",
     "passkey_default_name": "Nyckel",
     "passkey_kind_device": "Nyckel på en enhet",
     "passkey_kind_key": "Säkerhetsnyckel, endast andra faktor",

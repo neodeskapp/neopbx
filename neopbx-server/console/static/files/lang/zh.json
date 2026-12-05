@@ -96,6 +96,7 @@
     "passkey_add_title": "添加通行密钥",
     "passkey_added": "已添加通行密钥 {name}。",
     "passkey_cancelled": "通行密钥对话框已关闭，没有任何更改。",
+    "passkey_codes_once": "请现在保存这些恢复码。如果丢失通行密钥，每个恢复码可让你登录一次。它们不会再次显示。",
     "passkey_default_name": "通行密钥",
     "passkey_kind_device": "单台设备上的通行密钥",
     "passkey_kind_key": "安全密钥，仅作第二因素",

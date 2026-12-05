@@ -180,7 +180,7 @@
 		</RowList>
 	{/if}
 	{#if codes.length}
-		<Notice tone="warning" role="status" message={t('account.factor_codes_once')} />
+		<Notice tone="warning" role="status" message={t('account.passkey_codes_once')} />
 		<div class="codes"><CodeBlock code={codes.join('\n')} title={t('account.factor_codes')} /></div>
 		<div class="controls">
 			<Button onclick={() => (codes = [])}>{t('account.factor_codes_saved')}</Button>

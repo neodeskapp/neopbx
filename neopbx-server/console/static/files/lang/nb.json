@@ -96,6 +96,7 @@
     "passkey_add_title": "Legg til en tilgangsnøkkel",
     "passkey_added": "Tilgangsnøkkelen {name} er lagt til.",
     "passkey_cancelled": "Tilgangsnøkkelvinduet ble lukket. Ingenting er endret.",
+    "passkey_codes_once": "Lagre disse gjenopprettingskodene nå. Hver av dem logger deg inn én gang hvis du mister tilgangsnøklene dine. De vises ikke igjen.",
     "passkey_default_name": "Tilgangsnøkkel",
     "passkey_kind_device": "Tilgangsnøkkel på én enhet",
     "passkey_kind_key": "Sikkerhetsnøkkel, bare andre faktor",
