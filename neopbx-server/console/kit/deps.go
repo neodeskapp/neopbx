@@ -19,6 +19,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
+	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 )
 
 // Deps is what a route group gets in Register: the route table, the
@@ -62,6 +63,9 @@ type Deps struct {
 	// Media is the media folder: sound packs, prompt sets and recordings,
 	// music on hold. nil on a server without a store.
 	Media *media.Service
+
+	// Recording records calls (package recording). Nil without a store.
+	Recording *recording.Service
 
 	// Version, Commit and BuildDate describe the running build.
 	Version, Commit, BuildDate string

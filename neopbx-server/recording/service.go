@@ -1,0 +1,976 @@
+package recording
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"syscall"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/backup/target"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
+)
+
+// Dir is the folder of the recordings in the media folder.
+const Dir = "recordings"
+
+// Event types the service publishes on the bus. Data: "call_id" and
+// "recording_id"; the storage events carry "reason".
+const (
+	EventStarted      events.Type = "recording.started"
+	EventStopped      events.Type = "recording.stopped"
+	EventPaused       events.Type = "recording.paused"
+	EventResumed      events.Type = "recording.resumed"
+	EventObjected     events.Type = "recording.objected"
+	EventReady        events.Type = "recording.ready"
+	EventStorageFull  events.Type = "recording.storage_full"
+	EventStorageFixed events.Type = "recording.storage_ok"
+)
+
+// Transcriber turns a finished recording into text. The speech part sets
+// one with SetTranscriber; until then recordings keep the transcript
+// state "none".
+type Transcriber interface {
+	// Transcribe reads the recording's audio (a WAV file, one channel per
+	// party in stereo) and returns its text.
+	Transcribe(ctx context.Context, rec Row, audio io.ReadSeeker) (string, error)
+}
+
+// Options are what a Service is made of. Store and MediaDir are required.
+type Options struct {
+	Store    *store.DB
+	MediaDir string
+	// Secret is the server secret, for encrypted recordings.
+	Secret string
+	// Library speaks the notices in Language (the server's default
+	// language); Notice, when set, resolves them instead (tests).
+	Library  *prompts.Library
+	Language func() string
+	Notice   func(key, objectionKey string) ([]string, error)
+	Bus      *events.Bus
+	// Alert is told when the storage became full, and again a day later
+	// while it stays full, and when it is fine again.
+	Alert func(ctx context.Context, full bool, st StorageStatus)
+	// Target opens the settings of a backup target, for the archive.
+	Target func(ctx context.Context, id int64) (target.Settings, error)
+	// TargetOptions are the archive's dialer options.
+	TargetOptions target.Options
+	// QueuesOf names the queues a call went through, for queue rules.
+	QueuesOf func(engine.CallRecord) []string
+	Now      func() time.Time
+	Logger   *slog.Logger
+}
+
+// Service records calls: it gives the engine a recorder for every
+// answered call, keeps the rules and settings the recorders read, turns
+// Asterisk's recordings into files of the media folder and keeps an eye on
+// the storage.
+type Service struct {
+	o        Options
+	key      *Key
+	queuesOf func(engine.CallRecord) []string
+	log      *slog.Logger
+
+	rulesV    atomic.Pointer[[]Rule]
+	settingsV atomic.Pointer[Settings]
+	full      atomic.Bool
+	dirty     atomic.Bool
+	port      atomic.Pointer[portBox]
+
+	mu      sync.Mutex
+	queue   []any
+	wake    chan struct{}
+	pend    map[string]*pending
+	early   map[string]bool // tracks that finished before their span was known
+	status  StorageStatus
+	alerted time.Time
+
+	transcriber atomic.Pointer[transcriberBox]
+	alert       atomic.Pointer[alertBox]
+	// recovered is set once the spans a stopped server left are handled.
+	recovered bool
+}
+
+type alertBox struct {
+	fn func(ctx context.Context, full bool, st StorageStatus)
+}
+
+// SetAlert sets who is told when the storage gets full and when it has
+// room again (the mail to the admins); it replaces Options.Alert.
+func (s *Service) SetAlert(fn func(ctx context.Context, full bool, st StorageStatus)) {
+	s.alert.Store(&alertBox{fn})
+}
+
+func (s *Service) alertFn() func(ctx context.Context, full bool, st StorageStatus) {
+	if b := s.alert.Load(); b != nil {
+		return b.fn
+	}
+	return s.o.Alert
+}
+
+type portBox struct{ r asterisk.Recordings }
+type transcriberBox struct{ t Transcriber }
+
+// started is the message of a span that began.
+type started struct {
+	ID, CallID, DepartmentID, Direction string
+	Emergency                           bool
+	TrunkID                             string
+	From, To                            CallParty
+	Reason, RuleID, StartedBy           string
+	AccountID                           int64
+	At                                  time.Time
+	Tracks                              []string
+	Stereo                              bool
+	Extensions                          []string
+	RetentionDays                       int
+}
+
+type trackInfo struct {
+	Name     string
+	OffsetMS int64
+}
+
+// ended is the message of a span that ended.
+type ended struct {
+	ID     string
+	At     time.Time
+	Pauses []Pause
+	Result string
+	Tracks []trackInfo
+}
+
+type trackDone struct {
+	Name   string
+	Failed bool
+}
+
+// pending is a span the service waits on: for its end and its tracks.
+type pending struct {
+	start   *started
+	end     *ended
+	done    map[string]bool
+	endedAt time.Time
+}
+
+// New makes the service. It does nothing in the background until Run.
+func New(o Options) (*Service, error) {
+	if o.Store == nil || o.MediaDir == "" {
+		return nil, errors.New("recording: Store and MediaDir are required")
+	}
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	if o.Logger == nil {
+		o.Logger = slog.Default()
+	}
+	s := &Service{o: o, queuesOf: o.QueuesOf, log: o.Logger.With("part", "recording"), wake: make(chan struct{}, 1),
+		pend: map[string]*pending{}, early: map[string]bool{}}
+	if o.Secret != "" {
+		k, err := NewKey(o.Secret)
+		if err != nil {
+			return nil, err
+		}
+		s.key = k
+	}
+	def := DefaultSettings()
+	s.settingsV.Store(&def)
+	empty := []Rule{}
+	s.rulesV.Store(&empty)
+	s.dirty.Store(true)
+	return s, nil
+}
+
+// Dir is the recordings' folder.
+func (s *Service) Dir() string { return filepath.Join(s.o.MediaDir, Dir) }
+
+// SetPort gives the service Asterisk's recordings: muting, the files of
+// finished recordings and their removal.
+func (s *Service) SetPort(r asterisk.Recordings) {
+	if r == nil {
+		s.port.Store(nil)
+		return
+	}
+	s.port.Store(&portBox{r})
+}
+
+func (s *Service) recordings() asterisk.Recordings {
+	if b := s.port.Load(); b != nil {
+		return b.r
+	}
+	return nil
+}
+
+// SetTranscriber sets the speech part's transcriber.
+func (s *Service) SetTranscriber(t Transcriber) {
+	if t == nil {
+		s.transcriber.Store(nil)
+		return
+	}
+	s.transcriber.Store(&transcriberBox{t})
+}
+
+// Companions is the engine's Config.Companions: every answered call gets a
+// recorder, which follows the rules.
+func (s *Service) Companions(c *engine.Call) []engine.Companion {
+	return []engine.Companion{&recorder{svc: s}}
+}
+
+// Changed says the rules or the settings changed; the recorders read the
+// new ones within a second.
+func (s *Service) Changed() {
+	s.dirty.Store(true)
+	s.poke()
+}
+
+func (s *Service) rules() []Rule      { return *s.rulesV.Load() }
+func (s *Service) settings() Settings { return *s.settingsV.Load() }
+func (s *Service) Settings() Settings { return s.settings() }
+func (s *Service) MayRecord() bool    { return !s.full.Load() }
+func (s *Service) poke()              { trySend(s.wake) }
+func trySend(ch chan struct{}) {
+	select {
+	case ch <- struct{}{}:
+	default:
+	}
+}
+func (s *Service) storageFullHit() { s.poke() }
+func (s *Service) Key() *Key       { return s.key }
+
+// Reload reads the rules and settings now.
+func (s *Service) Reload(ctx context.Context) error {
+	rules, err := AllRules(ctx, s.o.Store)
+	if err != nil {
+		return err
+	}
+	set, err := LoadSettings(ctx, s.o.Store)
+	if err != nil {
+		return err
+	}
+	s.rulesV.Store(&rules)
+	s.settingsV.Store(&set)
+	return nil
+}
+
+// notice resolves a prompt of the recording group to media.
+func (s *Service) notice(key, objectionKey string) ([]string, error) {
+	if s.o.Notice != nil {
+		return s.o.Notice(key, objectionKey)
+	}
+	if s.o.Library == nil {
+		return nil, errors.New("recording: no prompts")
+	}
+	lang := ""
+	if s.o.Language != nil {
+		lang = s.o.Language()
+	}
+	var vars map[string]prompts.Value
+	if key == "recording.notice_key" {
+		vars = map[string]prompts.Value{"key": prompts.Key(objectionKey)}
+	}
+	p := prompts.Player{Library: s.o.Library, Languages: prompts.Languages("", "", "", lang)}
+	return p.Media(prompts.Say(key, vars))
+}
+
+// mute mutes or unmutes a live recording, from the engine's loop.
+func (s *Service) mute(name string, on bool) {
+	r := s.recordings()
+	if r == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	var err error
+	if on {
+		err = r.MuteRecording(ctx, name)
+	} else {
+		err = r.UnmuteRecording(ctx, name)
+	}
+	if err != nil {
+		s.log.Warn("could not change the mute of a recording", "recording", name, "mute", on, "err", err)
+	}
+}
+
+func (s *Service) publish(c *engine.Call, what, id string) {
+	if s.o.Bus == nil {
+		return
+	}
+	s.o.Bus.Publish(events.Event{Type: events.Type(what), Data: map[string]string{"call_id": c.ID, "recording_id": id}})
+}
+
+func (s *Service) enqueue(m any) {
+	s.mu.Lock()
+	s.queue = append(s.queue, m)
+	s.mu.Unlock()
+	s.poke()
+}
+
+// trackDone notes a finished Asterisk recording; Observe and the recorder
+// both call it, the second call does nothing.
+func (s *Service) trackDone(name string, failed bool) {
+	if !strings.HasPrefix(name, NamePrefix) {
+		return
+	}
+	s.enqueue(trackDone{Name: name, Failed: failed})
+}
+
+// Observe sees every event from Asterisk (pbx.Options.Observe), so a
+// recording that finishes after the engine forgot its call is still
+// picked up.
+func (s *Service) Observe(ev asterisk.Event) {
+	switch e := ev.(type) {
+	case asterisk.RecordingFinished:
+		s.trackDone(e.Recording.Name, e.Recording.State == asterisk.RecordingStateFailed)
+	case asterisk.RecordingFailed:
+		s.trackDone(e.Recording.Name, true)
+	}
+}
+
+// spanOf returns the recording id of an Asterisk recording's name.
+func spanOf(name string) string {
+	rest := strings.TrimPrefix(name, NamePrefix)
+	if i := strings.LastIndexByte(rest, '-'); i > 0 {
+		return rest[:i]
+	}
+	return ""
+}
+
+// Run runs the service until ctx ends: it saves what the recorders report,
+// makes the files of finished spans, reloads rules and settings after a
+// change and checks the storage every minute.
+func (s *Service) Run(ctx context.Context) {
+	tick := time.NewTicker(5 * time.Second)
+	defer tick.Stop()
+	lastCheck := time.Time{}
+	startedAt := s.o.Now()
+	for {
+		if !s.recovered && s.o.Now().Sub(startedAt) >= 15*time.Second {
+			s.recovered = s.recover(ctx)
+		}
+		if s.dirty.Swap(false) {
+			if err := s.Reload(ctx); err != nil && ctx.Err() == nil {
+				s.log.Warn("could not read the recording rules", "err", err)
+				s.dirty.Store(true)
+			}
+		}
+		s.drain(ctx)
+		if now := s.o.Now(); now.Sub(lastCheck) >= time.Minute {
+			lastCheck = now
+			s.CheckStorage(ctx)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-s.wake:
+		case <-tick.C:
+		}
+	}
+}
+
+// Sync handles what is queued now, for tests.
+func (s *Service) Sync(ctx context.Context) {
+	if s.dirty.Swap(false) {
+		_ = s.Reload(ctx)
+	}
+	s.drain(ctx)
+}
+
+func (s *Service) drain(ctx context.Context) {
+	for {
+		s.mu.Lock()
+		q := s.queue
+		s.queue = nil
+		s.mu.Unlock()
+		if len(q) == 0 {
+			break
+		}
+		for _, m := range q {
+			s.handle(ctx, m)
+		}
+	}
+	// Spans whose tracks never reported in are made from what Asterisk
+	// has after half a minute.
+	now := s.o.Now()
+	for id, p := range s.pend {
+		if p.end != nil && now.Sub(p.endedAt) > 30*time.Second {
+			s.finish(ctx, id, p)
+		}
+	}
+}
+
+func (s *Service) handle(ctx context.Context, m any) {
+	switch m := m.(type) {
+	case started:
+		if err := insert(ctx, s.o.Store, m, s.o.Now()); err != nil {
+			s.log.Error("could not save a recording", "err", err)
+		}
+		p := s.pendingFor(m.ID)
+		p.start = &m
+		for _, t := range m.Tracks {
+			if s.early[t] {
+				delete(s.early, t)
+				p.done[t] = true
+			}
+		}
+	case ended:
+		p := s.pendingFor(m.ID)
+		p.end, p.endedAt = &m, s.o.Now()
+		pauses, _ := json.Marshal(m.Pauses)
+		var paused int64
+		for _, ps := range m.Pauses {
+			paused += ps.ToMS - ps.FromMS
+		}
+		if _, err := s.o.Store.Exec(ctx, `UPDATE recordings SET ended_at = ?, state = ?, pauses = ?, paused_ms = ? WHERE id = ?`,
+			store.TimeValue(m.At), StateProcessing, string(pauses), paused, m.ID); err != nil {
+			s.log.Error("could not save the end of a recording", "recording", m.ID, "err", err)
+		}
+		s.maybeFinish(ctx, m.ID, p)
+	case trackDone:
+		id := spanOf(m.Name)
+		p, ok := s.pend[id]
+		if !ok {
+			s.early[m.Name] = true
+			return
+		}
+		p.done[m.Name] = true
+		s.maybeFinish(ctx, id, p)
+	}
+}
+
+func (s *Service) pendingFor(id string) *pending {
+	p, ok := s.pend[id]
+	if !ok {
+		p = &pending{done: map[string]bool{}}
+		s.pend[id] = p
+	}
+	return p
+}
+
+func (s *Service) maybeFinish(ctx context.Context, id string, p *pending) {
+	if p.end == nil {
+		return
+	}
+	for _, t := range p.end.Tracks {
+		if !p.done[t.Name] {
+			return
+		}
+	}
+	s.finish(ctx, id, p)
+}
+
+// finish makes the file of a span and drops it from the waiting list.
+func (s *Service) finish(ctx context.Context, id string, p *pending) {
+	delete(s.pend, id)
+	retention := -1
+	var start time.Time
+	if p.start != nil {
+		retention, start = p.start.RetentionDays, p.start.At
+	}
+	if err := s.makeFile(ctx, id, p.end.Tracks, retention, start, p.end.At); err != nil {
+		s.log.Error("could not make the file of a recording", "recording", id, "err", err)
+		_, _ = s.o.Store.Exec(ctx, `UPDATE recordings SET state = ?, error = ? WHERE id = ?`, StateFailed, errorCode(err), id)
+	}
+	s.CheckStorage(ctx)
+}
+
+// ErrNoAudio is a span whose recordings Asterisk does not have.
+var ErrNoAudio = errors.New("recording: Asterisk has none of the span's recordings")
+
+func errorCode(err error) string {
+	switch {
+	case errors.Is(err, ErrNoAudio):
+		return "no_audio"
+	case errors.Is(err, ErrWAV):
+		return "bad_audio"
+	}
+	return "file_failed"
+}
+
+// makeFile fetches a span's tracks from Asterisk, joins them into one
+// file in the media folder (encrypted when the setting says so) and marks
+// the recording ready. retention -1 keeps what the row has.
+func (s *Service) makeFile(ctx context.Context, id string, tracks []trackInfo, retention int, start, end time.Time) error {
+	port := s.recordings()
+	if port == nil {
+		return errors.New("recording: no link to Asterisk")
+	}
+	tmp := filepath.Join(s.Dir(), ".tmp")
+	if err := os.MkdirAll(tmp, 0o750); err != nil {
+		return err
+	}
+	var parts []track
+	var fetched []string
+	defer func() {
+		for _, t := range parts {
+			os.Remove(t.Path)
+		}
+	}()
+	for _, t := range tracks {
+		f, err := os.CreateTemp(tmp, "track-*.wav")
+		if err != nil {
+			return err
+		}
+		fctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+		err = port.StoredRecording(fctx, t.Name, f)
+		cancel()
+		f.Close()
+		if err != nil {
+			os.Remove(f.Name())
+			if errors.Is(err, asterisk.ErrNotFound) {
+				s.log.Warn("Asterisk has no file of a track", "track", t.Name)
+				continue
+			}
+			return err
+		}
+		parts = append(parts, track{Path: f.Name(), OffsetMS: t.OffsetMS})
+		fetched = append(fetched, t.Name)
+	}
+	if len(parts) == 0 {
+		return ErrNoAudio
+	}
+	merged, err := os.CreateTemp(tmp, "merged-*.wav")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(merged.Name())
+	duration, channels, err := mergeTracks(merged, parts)
+	if cerr := merged.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return err
+	}
+	set := s.settings()
+	encrypt := set.Encrypt && s.key != nil
+	at := start
+	if at.IsZero() {
+		at = s.o.Now()
+	}
+	rel := filepath.Join(Dir, at.UTC().Format("2006"), at.UTC().Format("01"), id+".wav")
+	if encrypt {
+		rel += encryptedEx
+	}
+	final := filepath.Join(s.o.MediaDir, rel)
+	if err := os.MkdirAll(filepath.Dir(final), 0o750); err != nil {
+		return err
+	}
+	size, sum, err := s.writeFinal(merged.Name(), final, encrypt)
+	if err != nil {
+		return err
+	}
+	var keep any
+	if retention >= 0 {
+		days := retention
+		if days == 0 {
+			days = set.RetentionDays
+		}
+		if days > 0 {
+			keep = store.TimeValue(at.AddDate(0, 0, days))
+		}
+	}
+	q := `UPDATE recordings SET state = ?, error = '', file = ?, size_bytes = ?, sha256 = ?, channels = ?, stereo = ?,
+		encrypted = ?, duration_ms = ?, location = ?`
+	args := []any{StateReady, rel, size, sum, channels, boolInt(channels == 2), boolInt(encrypt), duration, LocationLocal}
+	if retention >= 0 {
+		q += `, keep_until = ?`
+		args = append(args, keep)
+	}
+	if !end.IsZero() {
+		q += `, ended_at = COALESCE(ended_at, ?)`
+		args = append(args, store.TimeValue(end))
+	}
+	if _, err := s.o.Store.Exec(ctx, q+` WHERE id = ?`, append(args, id)...); err != nil {
+		os.Remove(final)
+		return err
+	}
+	for _, name := range fetched {
+		dctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		if err := port.DeleteStoredRecording(dctx, name); err != nil && !errors.Is(err, asterisk.ErrNotFound) {
+			s.log.Warn("could not remove Asterisk's copy of a track", "track", name, "err", err)
+		}
+		cancel()
+	}
+	if s.o.Bus != nil {
+		s.o.Bus.Publish(events.Event{Type: EventReady, Data: map[string]string{"recording_id": id}})
+	}
+	s.transcribe(id)
+	return nil
+}
+
+// writeFinal moves or encrypts the merged file to its place and returns
+// the size and SHA-256 of what is on disk.
+func (s *Service) writeFinal(src, final string, encrypt bool) (int64, string, error) {
+	tmp := final + ".partial"
+	out, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o640)
+	if err != nil {
+		return 0, "", err
+	}
+	in, err := os.Open(src)
+	if err != nil {
+		out.Close()
+		os.Remove(tmp)
+		return 0, "", err
+	}
+	defer in.Close()
+	h := sha256.New()
+	w := io.MultiWriter(out, h)
+	if encrypt {
+		info, err := in.Stat()
+		if err == nil {
+			err = s.key.Encrypt(w, in, info.Size())
+		}
+		if err != nil {
+			out.Close()
+			os.Remove(tmp)
+			return 0, "", err
+		}
+	} else if _, err := io.Copy(w, in); err != nil {
+		out.Close()
+		os.Remove(tmp)
+		return 0, "", err
+	}
+	if err := out.Sync(); err != nil {
+		out.Close()
+		os.Remove(tmp)
+		return 0, "", err
+	}
+	info, err := out.Stat()
+	out.Close()
+	if err != nil {
+		os.Remove(tmp)
+		return 0, "", err
+	}
+	if err := os.Rename(tmp, final); err != nil {
+		os.Remove(tmp)
+		return 0, "", err
+	}
+	return info.Size(), hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// recover finishes the spans a stopped server left: recordings still in
+// the states recording or processing are made from the tracks Asterisk
+// kept, or marked failed.
+func (s *Service) recover(ctx context.Context) bool {
+	rows, err := s.o.Store.Query(ctx, `SELECT id, tracks, started_at FROM recordings WHERE state IN (?, ?)`, StateRecording, StateProcessing)
+	if err != nil {
+		return false
+	}
+	type left struct {
+		id     string
+		tracks []string
+		at     time.Time
+	}
+	var list []left
+	for rows.Next() {
+		var l left
+		var tracks string
+		var at httpx.Time
+		if rows.Scan(&l.id, &tracks, &at) == nil {
+			_ = json.Unmarshal([]byte(tracks), &l.tracks)
+			l.at = at.Time
+			list = append(list, l)
+		}
+	}
+	rows.Close()
+	done := true
+	for _, l := range list {
+		if _, waiting := s.pend[l.id]; waiting {
+			// A span of this process: it finishes the usual way.
+			continue
+		}
+		if s.recordings() == nil {
+			_, _ = s.o.Store.Exec(ctx, `UPDATE recordings SET state = ?, error = ? WHERE id = ?`, StateFailed, "server_stopped", l.id)
+			continue
+		}
+		var tracks []trackInfo
+		for _, t := range l.tracks {
+			tracks = append(tracks, trackInfo{Name: t})
+		}
+		err := s.makeFile(ctx, l.id, tracks, -1, l.at, time.Time{})
+		if errors.Is(err, asterisk.ErrUnavailable) {
+			// Asterisk is not reachable yet: try again later.
+			done = false
+			continue
+		}
+		if err != nil {
+			_, _ = s.o.Store.Exec(ctx, `UPDATE recordings SET state = ?, error = ? WHERE id = ?`, StateFailed, "server_stopped", l.id)
+		}
+	}
+	return done
+}
+
+// StorageStatus is what the recordings take and what is left.
+type StorageStatus struct {
+	Count      int   `json:"count"`
+	UsedBytes  int64 `json:"used_bytes"`
+	QuotaBytes int64 `json:"quota_bytes"`
+	FreeBytes  int64 `json:"free_bytes"`
+	MinFree    int64 `json:"min_free_bytes"`
+	Full       bool  `json:"full"`
+	// Reason is quota or disk while Full.
+	Reason string `json:"reason"`
+}
+
+// Storage returns the last check's status.
+func (s *Service) Storage() StorageStatus {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.status
+}
+
+// freeBytes is what the media folder's disk has free; -1 when unknown.
+var freeBytes = func(dir string) int64 {
+	var st syscall.Statfs_t
+	if err := syscall.Statfs(dir, &st); err != nil {
+		return -1
+	}
+	return int64(st.Bavail) * int64(st.Bsize)
+}
+
+// CheckStorage measures the storage and stops new recordings while it is
+// full: over the quota, or with less free disk than the setting keeps.
+// Calls are never held up by it.
+func (s *Service) CheckStorage(ctx context.Context) StorageStatus {
+	set := s.settings()
+	count, used, err := Usage(ctx, s.o.Store)
+	if err != nil {
+		return s.Storage()
+	}
+	dir := s.Dir()
+	if _, err := os.Stat(dir); err != nil {
+		dir = s.o.MediaDir
+	}
+	st := StorageStatus{Count: count, UsedBytes: used, QuotaBytes: set.QuotaBytes, FreeBytes: freeBytes(dir), MinFree: set.MinFreeBytes}
+	switch {
+	case set.QuotaBytes > 0 && used >= set.QuotaBytes:
+		st.Full, st.Reason = true, "quota"
+	case st.FreeBytes >= 0 && set.MinFreeBytes > 0 && st.FreeBytes < set.MinFreeBytes:
+		st.Full, st.Reason = true, "disk"
+	}
+	was := s.full.Swap(st.Full)
+	now := s.o.Now()
+	s.mu.Lock()
+	s.status = st
+	alert := false
+	if st.Full && (!was || now.Sub(s.alerted) >= 24*time.Hour) {
+		s.alerted, alert = now, true
+	}
+	if !st.Full {
+		s.alerted = time.Time{}
+	}
+	s.mu.Unlock()
+	switch {
+	case alert:
+		s.log.Error("the recording storage is full; new calls are not recorded", "reason", st.Reason, "used_bytes", used, "free_bytes", st.FreeBytes)
+		if s.o.Bus != nil {
+			s.o.Bus.Publish(events.Event{Type: EventStorageFull, Data: map[string]string{"reason": st.Reason}})
+		}
+		if fn := s.alertFn(); fn != nil {
+			fn(ctx, true, st)
+		}
+	case was && !st.Full:
+		s.log.Info("the recording storage has room again")
+		if s.o.Bus != nil {
+			s.o.Bus.Publish(events.Event{Type: EventStorageFixed, Data: map[string]string{}})
+		}
+		if fn := s.alertFn(); fn != nil {
+			fn(ctx, false, st)
+		}
+	}
+	return st
+}
+
+// Control runs a recording action on a live call through the engine's
+// loop. ext is the acting extension, "" for someone with call.control
+// outside the call.
+func (s *Service) Control(ctx context.Context, withCall WithCall, callID, action, ext string, account int64) (State, error) {
+	var st State
+	err := withCall(ctx, callID, func(c *engine.Call) error {
+		r, ok := c.Companion(CompanionName).(*recorder)
+		if !ok {
+			return ErrNoRecorder
+		}
+		if err := r.control(c, action, ext, account); err != nil {
+			return err
+		}
+		st = r.state(ext)
+		return nil
+	})
+	return st, err
+}
+
+// CallState says how a live call is recorded.
+func (s *Service) CallState(ctx context.Context, withCall WithCall, callID, ext string) (State, error) {
+	var st State
+	err := withCall(ctx, callID, func(c *engine.Call) error {
+		r, ok := c.Companion(CompanionName).(*recorder)
+		if !ok {
+			st = State{Announcement: AnnounceNone}
+			return nil
+		}
+		st = r.state(ext)
+		return nil
+	})
+	return st, err
+}
+
+// WithCall runs a function on a live call in the engine's loop
+// (engine.Engine.WithCall).
+type WithCall func(ctx context.Context, callID string, fn func(c *engine.Call) error) error
+
+var fileName = regexp.MustCompile(`^[0-9a-f]{16}\.wav(\.enc)?$`)
+
+// Open opens a recording's audio for playing: a local file, else the
+// archive's copy fetched into a temporary file. Encrypted files are
+// opened with the server's key. The caller closes it.
+func (s *Service) Open(ctx context.Context, row Row) (io.ReadSeekCloser, int64, error) {
+	if row.State != StateReady {
+		return nil, 0, ErrNotReady
+	}
+	var f *os.File
+	var cleanup string
+	if row.Location != LocationArchive && row.File != "" {
+		var err error
+		f, err = os.Open(filepath.Join(s.o.MediaDir, filepath.Clean("/"+row.File)))
+		if err != nil {
+			return nil, 0, err
+		}
+	} else {
+		t, err := s.openArchive(ctx, row.ArchiveTargetID)
+		if err != nil {
+			return nil, 0, err
+		}
+		defer t.Close()
+		tmp := filepath.Join(s.Dir(), ".tmp")
+		if err := os.MkdirAll(tmp, 0o750); err != nil {
+			return nil, 0, err
+		}
+		f, err = os.CreateTemp(tmp, "archive-*")
+		if err != nil {
+			return nil, 0, err
+		}
+		cleanup = f.Name()
+		if err := t.Get(ctx, row.ArchiveName, f); err != nil {
+			f.Close()
+			os.Remove(cleanup)
+			return nil, 0, err
+		}
+		if _, err := f.Seek(0, io.SeekStart); err != nil {
+			f.Close()
+			os.Remove(cleanup)
+			return nil, 0, err
+		}
+	}
+	closer := func() error {
+		err := f.Close()
+		if cleanup != "" {
+			os.Remove(cleanup)
+		}
+		return err
+	}
+	if !row.Encrypted {
+		info, err := f.Stat()
+		if err != nil {
+			closer()
+			return nil, 0, err
+		}
+		return readSeekCloser{f, closer}, info.Size(), nil
+	}
+	if s.key == nil {
+		closer()
+		return nil, 0, ErrDecrypt
+	}
+	r, err := s.key.OpenReader(f)
+	if err != nil {
+		closer()
+		return nil, 0, err
+	}
+	return readSeekCloser{r, closer}, r.Size(), nil
+}
+
+type readSeekCloser struct {
+	io.ReadSeeker
+	close func() error
+}
+
+func (r readSeekCloser) Close() error { return r.close() }
+
+func (s *Service) openArchive(ctx context.Context, id string) (target.Target, error) {
+	n, ok := parseID(id)
+	if !ok || s.o.Target == nil {
+		return nil, errors.New("recording: no archive target")
+	}
+	set, err := s.o.Target(ctx, n)
+	if err != nil {
+		return nil, err
+	}
+	return target.OpenFiles(ctx, set, s.o.TargetOptions, Dir, fileName)
+}
+
+// Remove deletes a recording: its file on the server, its copy in the
+// archive, its row.
+func (s *Service) Remove(ctx context.Context, row Row) error {
+	if row.File != "" && row.Location != LocationArchive {
+		if err := os.Remove(filepath.Join(s.o.MediaDir, filepath.Clean("/"+row.File))); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	if row.ArchiveName != "" && row.Location != LocationLocal {
+		if t, err := s.openArchive(ctx, row.ArchiveTargetID); err == nil {
+			if err := t.Delete(ctx, row.ArchiveName); err != nil {
+				s.log.Warn("could not remove a recording from the archive", "recording", row.ID, "err", err)
+			}
+			t.Close()
+		}
+	}
+	if err := Delete(ctx, s.o.Store, row.ID); err != nil {
+		return err
+	}
+	s.CheckStorage(ctx)
+	return nil
+}
+
+// transcribe hands a ready recording to the transcriber, when there is
+// one, in the background.
+func (s *Service) transcribe(id string) {
+	b := s.transcriber.Load()
+	if b == nil {
+		return
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+		defer cancel()
+		row, err := Get(ctx, s.o.Store, id)
+		if err != nil {
+			return
+		}
+		_, _ = s.o.Store.Exec(ctx, `UPDATE recordings SET transcript_state = 'pending' WHERE id = ?`, id)
+		audio, _, err := s.Open(ctx, row)
+		if err != nil {
+			_, _ = s.o.Store.Exec(ctx, `UPDATE recordings SET transcript_state = 'failed' WHERE id = ?`, id)
+			return
+		}
+		defer audio.Close()
+		text, err := b.t.Transcribe(ctx, row, audio)
+		state := "done"
+		if err != nil {
+			state, text = "failed", ""
+		}
+		_, _ = s.o.Store.Exec(ctx, `UPDATE recordings SET transcript_state = ?, transcript = ? WHERE id = ?`, state, text, id)
+	}()
+}

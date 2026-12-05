@@ -297,8 +297,9 @@ func writeCall(ctx context.Context, tx *store.Tx, r engine.CallRecord) error {
 			ms = s.EndedAt.Sub(s.StartedAt).Milliseconds()
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO call_segments (call_id, position, kind, extension_id, device_id, trunk_id,
-			started_at, ended_at, duration_ms, result) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			r.ID, i, s.Kind, s.ExtensionID, s.DeviceID, s.TrunkID, store.TimeValue(s.StartedAt), timeOrNil(s.EndedAt), ms, s.Result); err != nil {
+			started_at, ended_at, duration_ms, result, recording_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			r.ID, i, s.Kind, s.ExtensionID, s.DeviceID, s.TrunkID, store.TimeValue(s.StartedAt), timeOrNil(s.EndedAt), ms, s.Result,
+			s.RecordingID); err != nil {
 			return err
 		}
 	}
@@ -364,6 +365,9 @@ type CallSegment struct {
 	EndedAt     *httpx.Time `json:"ended_at"`
 	DurationMS  int64       `json:"duration_ms"`
 	Result      string      `json:"result"`
+	// RecordingID names the recording of a recorded span ("recording"
+	// and "recording_paused" segments), "" for other segments.
+	RecordingID string `json:"recording_id"`
 }
 
 // CallFilter narrows the call journal.
@@ -494,8 +498,8 @@ func GetCall(ctx context.Context, q store.Querier, id string) (Call, bool, error
 	if err := rows.Err(); err != nil {
 		return c, false, err
 	}
-	rows, err = q.Query(ctx, `SELECT kind, extension_id, device_id, trunk_id, started_at, ended_at, duration_ms, result
-		FROM call_segments WHERE call_id = ? ORDER BY position`, id)
+	rows, err = q.Query(ctx, `SELECT kind, extension_id, device_id, trunk_id, started_at, ended_at, duration_ms, result,
+		recording_id FROM call_segments WHERE call_id = ? ORDER BY position`, id)
 	if err != nil {
 		return c, false, err
 	}
@@ -504,7 +508,8 @@ func GetCall(ctx context.Context, q store.Querier, id string) (Call, bool, error
 	for rows.Next() {
 		var s CallSegment
 		var ended httpx.Time
-		if err := rows.Scan(&s.Kind, &s.ExtensionID, &s.DeviceID, &s.TrunkID, &s.StartedAt, &ended, &s.DurationMS, &s.Result); err != nil {
+		if err := rows.Scan(&s.Kind, &s.ExtensionID, &s.DeviceID, &s.TrunkID, &s.StartedAt, &ended, &s.DurationMS, &s.Result,
+			&s.RecordingID); err != nil {
 			return c, false, err
 		}
 		s.EndedAt = optional(ended)

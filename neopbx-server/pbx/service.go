@@ -84,6 +84,9 @@ type Options struct {
 	// does, ConnectionRestored and EndpointStateChange included. It must
 	// not block.
 	Observe func(asterisk.Event)
+	// Companions picks what runs next to an answered call (call
+	// recording); nil means nothing.
+	Companions engine.Companions
 }
 
 // RestartWhen says when Asterisk restarts.
@@ -346,6 +349,7 @@ func New(o Options) (*Service, error) {
 		Clock:       o.Clock,
 		RingTimeout: o.RingTimeout,
 		Pickup:      o.Pickup,
+		Companions:  o.Companions,
 	})
 	if err != nil {
 		return nil, err

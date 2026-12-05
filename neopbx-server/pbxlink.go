@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/ari"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
@@ -16,6 +17,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
+	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 )
 
 // startPBX starts the link to Asterisk (package pbx) in the background:
@@ -24,7 +26,7 @@ import (
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
-	tlsSource pbx.TLSSource, calls *calling.Store, pres *presence.Service, registry *jobs.Registry) (*pbx.Service, error) {
+	tlsSource pbx.TLSSource, calls *calling.Store, pres *presence.Service, rec *recording.Service, registry *jobs.Registry) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -73,13 +75,20 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Bus:       bus,
 		Metrics:   mc.Asterisk(),
 		Sink:      pres,
-		Observe:   pres.Observe,
-		Pickup:    engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},
+		Observe: func(ev asterisk.Event) {
+			pres.Observe(ev)
+			rec.Observe(ev)
+		},
+		Pickup:     engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},
+		Companions: rec.Companions,
 	})
 	if err != nil {
 		return nil, err
 	}
 	calls.OnChange(svc.Changed)
+	// The recorders mute recordings and the service fetches their files
+	// over the same ARI connection.
+	rec.SetPort(client)
 	pres.Attach(svc)
 	// New web caller credentials work once Asterisk has them.
 	calls.SetApply(func(ctx context.Context) error {

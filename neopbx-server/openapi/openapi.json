@@ -18378,7 +18378,7 @@
       },
       "CallSegment": {
         "type": "object",
-        "required": ["kind", "extension_id", "device_id", "trunk_id", "started_at", "ended_at", "duration_ms", "result"],
+        "required": ["kind", "extension_id", "device_id", "trunk_id", "started_at", "ended_at", "duration_ms", "result", "recording_id"],
         "additionalProperties": false,
         "properties": {
           "kind": { "type": "string" },
@@ -18396,7 +18396,8 @@
             "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
           },
           "duration_ms": { "type": "integer" },
-          "result": { "type": "string" }
+          "result": { "type": "string" },
+          "recording_id": { "type": "string", "description": "The recording of a recorded span (kinds recording and recording_paused), empty for other segments." }
         }
       },
       "Call": {
