@@ -42,12 +42,13 @@ for image in "${images[@]}"; do
 			cp /neopbx/host-openssl.cnf /usr/lib/ssl/openssl.cnf
 			. /etc/os-release
 			echo "system: $PRETTY_NAME, glibc $(ldd --version | head -n1 | awk "{ print \$NF }")"
-			exec /opt/neopbx/asterisk/sbin/asterisk -f -n -C /etc/asterisk/asterisk.conf' >/dev/null &&
+			exec /opt/neopbx/asterisk/sbin/asterisk -f -n -C /etc/asterisk/asterisk.conf >/tmp/asterisk.out 2>&1' >/dev/null &&
 		docker exec "$name" /neopbx/check.sh &&
 		"$here/check-tls.sh" "$name" "$conf"; then
 		echo "=== $image: passed"
 	else
 		docker logs --tail 40 "$name" 2>&1 || true
+		docker exec "$name" tail -40 /tmp/asterisk.out 2>&1 || true
 		echo "=== $image: FAILED"
 		failed+=("$image")
 	fi
