@@ -254,6 +254,10 @@ type Call struct {
 	// pickedUp is set when a pickup code took the call while it rang: the
 	// devices that still ring stop as answered elsewhere.
 	pickedUp bool
+	// keepOpen is set while an application waits for what a caller who is
+	// gone still sends (a fax's result, which the hangup handler sets just
+	// before ChannelDestroyed); the call does not end with the caller then.
+	keepOpen bool
 
 	// parties are the legs that talk once the call is answered: the
 	// caller's (or whoever took its place) and one other, or three in a

@@ -2,6 +2,7 @@ package sandbox
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"path"
@@ -210,6 +211,19 @@ func (a *Asterisk) ReadFile(ctx context.Context, name string) (string, error) {
 		return "", fmt.Errorf("cat %s: %s", name, strings.TrimSpace(out))
 	}
 	return out, nil
+}
+
+// ReadBinary returns a file of the container byte for byte, such as the
+// pages of a fax.
+func ReadBinary(ctx context.Context, a *Asterisk, name string) ([]byte, error) {
+	out, code, err := a.s.Docker.Exec(ctx, a.ID, "base64", "-w0", name)
+	if err != nil {
+		return nil, err
+	}
+	if code != 0 {
+		return nil, fmt.Errorf("base64 %s: %s", name, strings.TrimSpace(out))
+	}
+	return base64.StdEncoding.DecodeString(strings.TrimSpace(out))
 }
 
 // Output returns the container's output: what Asterisk logs to its

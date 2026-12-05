@@ -101,3 +101,25 @@ func (f *Fake) FaxTone(id asterisk.ChannelID) bool {
 	f.enterAppLocked(c, []string{astconf.FaxDetectedArg})
 	return true
 }
+
+// HangUpRunningHandler hangs up a channel outside the application as its
+// far end does, while a hangup handler sets vars: ChannelHangupRequest,
+// a ChannelVarset per variable, then ChannelDestroyed, the order Asterisk
+// sends them in.
+func (f *Fake) HangUpRunningHandler(id asterisk.ChannelID, vars map[string]string) error {
+	f.mu.Lock()
+	c, ok := f.channels[id]
+	if !ok || c.destroyed {
+		f.mu.Unlock()
+		return fmt.Errorf("fake: no channel %s", id)
+	}
+	f.emitLocked(asterisk.ChannelHangupRequest{At: f.at(), Channel: c.Channel, Cause: asterisk.CauseNormal})
+	f.mu.Unlock()
+	if err := f.SetDialplanVars(id, vars); err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.hangupLocked(c, asterisk.CauseNormal, false)
+	return nil
+}

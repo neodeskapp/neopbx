@@ -117,11 +117,11 @@ func TestACallerHangingUpDuringAFaxStillGivesTheResult(t *testing.T) {
 	ch := h.carrierA.CallIn("03023125002", asterisk.Party{Number: "04066969123"}, nil)
 	h.settle()
 	h.in(ch)
-	// The hangup handler sets what it knows, then the channel is gone.
-	if err := h.ast.SetDialplanVars(ch, map[string]string{astconf.FaxVarStatus: "FAILED", astconf.FaxVarError: "HANGUP", astconf.FaxVarPages: "1"}); err != nil {
+	// The far end hangs up; the hangup handler sets the result after the
+	// hangup request and before the channel is destroyed.
+	if err := h.ast.HangUpRunningHandler(ch, map[string]string{astconf.FaxVarStatus: "FAILED", astconf.FaxVarError: "HANGUP", astconf.FaxVarPages: "1"}); err != nil {
 		t.Fatal(err)
 	}
-	h.carrierA.HangUp()
 	h.settle()
 	if len(h.results) != 1 {
 		t.Fatalf("%d results", len(h.results))
@@ -247,8 +247,13 @@ func TestSendingAFaxDialsThroughTheRulesAndRunsTheHelper(t *testing.T) {
 	if len(d) != 1 || d[0].Number != "+494066969123" || d[0].CallerID.Number != "+493023125001" {
 		t.Fatalf("dials %+v", d)
 	}
-	if !h.set(leg, astconf.FaxVarOptions, "fz") || !h.set(leg, astconf.FaxVarHeader, "Fernhill IT  Alice") {
-		t.Fatalf("send variables: %v", h.ast.Actions())
+	// The helper's settings go along with the dial: the leg runs the
+	// helper as soon as it is answered.
+	if v := d[0].Variables; v[astconf.FaxVarOptions] != "fz" || v[astconf.FaxVarHeader] != "Fernhill IT  Alice" || v[astconf.FaxVarFile] != "/var/lib/neopbx/media/fax/out-1.tif" {
+		t.Fatalf("send variables: %v", v)
+	}
+	if h.ast.Did("continue") {
+		t.Fatal("the engine tried to continue a channel it made")
 	}
 	if err := h.ast.ReturnToApp(leg, []string{astconf.FaxDoneArg}, successVars); err != nil {
 		t.Fatal(err)

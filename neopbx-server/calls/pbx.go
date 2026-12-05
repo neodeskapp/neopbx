@@ -144,6 +144,9 @@ type Setup struct {
 	// Route picks the application for a destination; nil is the
 	// engine's default.
 	Route engine.Route
+	// Resolvers are destination kinds besides the extension, for calls
+	// from the outside world to a DID (a fax box).
+	Resolvers map[engine.DestinationKind]engine.Resolver
 	// Uploads are more files for the Asterisk container, such as prompts.
 	Uploads []sandbox.Upload
 	// Routing gives the engine its trunks, DIDs and rules; it is called
@@ -673,18 +676,30 @@ func (p *PBX) StartEngine() {
 	if p.setup.Features != nil {
 		features = engine.StaticFeatures{F: *p.setup.Features}
 	}
+	var dests *engine.Destinations
+	if len(p.setup.Resolvers) > 0 {
+		ring := p.setup.RingTimeout
+		if ring <= 0 {
+			ring = 30 * time.Second
+		}
+		dests = engine.NewDestinations(ring)
+		for kind, r := range p.setup.Resolvers {
+			dests.Register(kind, r)
+		}
+	}
 	eng, err := engine.New(engine.Config{
-		Features:    features,
-		Routing:     routing,
-		Asterisk:    port,
-		Directory:   directory,
-		Route:       p.setup.Route,
-		Journal:     p.Journal,
-		Sink:        p.live,
-		Logger:      logger,
-		RingTimeout: p.setup.RingTimeout,
-		Pickup:      p.setup.Pickup,
-		NewID:       func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
+		Destinations: dests,
+		Features:     features,
+		Routing:      routing,
+		Asterisk:     port,
+		Directory:    directory,
+		Route:        p.setup.Route,
+		Journal:      p.Journal,
+		Sink:         p.live,
+		Logger:       logger,
+		RingTimeout:  p.setup.RingTimeout,
+		Pickup:       p.setup.Pickup,
+		NewID:        func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
 	})
 	if err != nil {
 		p.mu.Unlock()

@@ -228,6 +228,24 @@ func (s *faxSession) read(c *Call) {
 	r.T38 = strings.EqualFold(vals[astconf.FaxVarMode], "T38")
 }
 
+// faxGoneWait is how long a fax whose channel hung up waits for the
+// result its hangup handler sets, which comes before ChannelDestroyed.
+const faxGoneWait = 3 * time.Second
+
+// gone handles the fax's channel hanging up during the fax: it reports
+// true once the result can be read (the channel is destroyed), and
+// otherwise keeps the call open for faxGoneWait.
+func (s *faxSession) gone(c *Call) bool {
+	if s.leg.Destroyed {
+		return true
+	}
+	if !c.keepOpen {
+		c.keepOpen = true
+		c.After("fax-gone", faxGoneWait)
+	}
+	return false
+}
+
 func (s *faxSession) settle(c *Call) {
 	if s.settled {
 		return
@@ -321,12 +339,13 @@ func (a *FaxReceive) Event(c *Call, leg *Leg, ev asterisk.Event) {
 	case isArg(ev, astconf.FaxDoneArg):
 		leg.expectLeave = false
 		a.finish(c, EndedBySystem)
-	case leg.Gone:
+	case leg.Gone && a.s.gone(c):
 		a.finish(c, EndedByCaller)
 	}
 }
 
 func (a *FaxReceive) finish(c *Call, by EndedBy) {
+	c.keepOpen = false
 	a.s.read(c)
 	a.s.result.Outcome = OutcomeAnswered
 	c.closeSegment(faxSegmentResult(a.s.result))
@@ -334,8 +353,13 @@ func (a *FaxReceive) finish(c *Call, by EndedBy) {
 	c.End(OutcomeAnswered, by, asterisk.CauseNormal)
 }
 
-// Timer ends a fax that runs too long.
+// Timer ends a fax that runs too long, or one whose caller hung up and
+// whose result did not come.
 func (a *FaxReceive) Timer(c *Call, name string) {
+	if name == "fax-gone" {
+		a.finish(c, EndedByCaller)
+		return
+	}
 	if name == "fax" {
 		c.Logger().Warn("the fax ran too long")
 		a.s.vars = mergeVars(a.s.vars, map[string]string{astconf.FaxVarStatus: "FAILED", astconf.FaxVarError: "TIMEOUT"})
@@ -554,9 +578,9 @@ func (e *Engine) sendFax(req FaxSendRequest) (string, error) {
 	return c.ID, nil
 }
 
-// faxSend dials the trunks of a decision in turn, like OutboundDial, and
-// hands the answered leg to the send helper. Its first trunk leg stands in
-// as the call's caller.
+// faxSend dials the trunks of a decision in turn, like OutboundDial; each
+// leg runs the send helper once answered. Its first trunk leg stands in as
+// the call's caller.
 type faxSend struct {
 	d    Decision
 	vars map[string]string
@@ -581,7 +605,10 @@ func (a *faxSend) tryNext(c *Call) {
 			c.e.noteTrunkFailure(choice.TrunkID, reason)
 			continue
 		}
-		leg, err := c.DialTrunk(choice, false)
+		// The leg runs the send helper as soon as the far end answers: a
+		// channel the application made could not continue into the
+		// dialplan.
+		leg, err := c.dialTrunk(choice, false, &asterisk.DialplanTarget{Context: astconf.FaxSendContext, Extension: "s", Priority: 1}, a.vars)
 		if err != nil {
 			c.e.noteTrunkFailure(choice.TrunkID, "dial_failed")
 			if c.caller == nil {
@@ -639,7 +666,7 @@ func (a *faxSend) Event(c *Call, leg *Leg, ev asterisk.Event) {
 		case isArg(ev, astconf.FaxDoneArg):
 			leg.expectLeave = false
 			a.finish(c, EndedBySystem)
-		case leg.Gone:
+		case leg.Gone && a.s.gone(c):
 			a.finish(c, EndedByCallee)
 		}
 		return
@@ -693,18 +720,17 @@ func (a *faxSend) answered(c *Call, leg *Leg) {
 	c.openSegment(SegmentFax, "", "")
 	c.rec.Segments[c.segment].TrunkID = leg.Trunk
 	c.publish(LiveCallAnswered)
+	// The leg is in the send helper already; it comes back into the
+	// application when the fax is done.
 	a.s = &faxSession{leg: leg, done: a.req.Done}
-	if err := c.handOff(leg, astconf.FaxSendContext, a.vars); err != nil {
-		a.s.result = FaxResult{Status: "FAILED", Error: "HANDOFF", Outcome: OutcomeAnswered, TrunkID: leg.Trunk}
-		a.s.settle(c)
-		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
-		return
-	}
+	leg.expectLeave = true
+	leg.left = true
 	c.After("fax", maxFaxDuration(a.req.Settings))
 	c.save()
 }
 
 func (a *faxSend) finish(c *Call, by EndedBy) {
+	c.keepOpen = false
 	a.s.read(c)
 	a.s.result.Outcome = OutcomeAnswered
 	a.s.result.TrunkID = c.rec.TrunkID
@@ -715,6 +741,8 @@ func (a *faxSend) finish(c *Call, by EndedBy) {
 
 func (a *faxSend) Timer(c *Call, name string) {
 	switch name {
+	case "fax-gone":
+		a.finish(c, EndedByCallee)
 	case "outbound":
 		if a.s == nil || a.s.leg == nil {
 			a.fail(c, OutcomeNoAnswer, asterisk.CauseNoAnswer)
