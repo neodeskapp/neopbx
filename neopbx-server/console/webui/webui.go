@@ -169,9 +169,14 @@ func fileETag(size int64, mod time.Time) string {
 
 func (h *Host) sendFile(w http.ResponseWriter, r *http.Request, rel string, info fs.FileInfo) {
 	head := w.Header()
-	if immutable(rel) {
+	switch {
+	case immutable(rel):
 		head.Set("Cache-Control", "public, max-age=31536000, immutable")
-	} else {
+	case rel == "service-worker.js" || rel == "manifest.webmanifest":
+		// The web caller's service worker and manifest: a new build must
+		// reach installed apps at their next start, not an hour later.
+		head.Set("Cache-Control", "no-cache")
+	default:
 		head.Set("Cache-Control", "public, max-age=3600")
 	}
 	if ctype := contentType(rel); ctype != "" {

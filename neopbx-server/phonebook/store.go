@@ -275,6 +275,14 @@ var errForbidden = ErrForbidden
 // IsForbidden reports the refusal of a book the viewer may not write.
 func IsForbidden(err error) bool { return errors.Is(err, errForbidden) }
 
+// PersonalOwner is an account's own book, for tools that write it
+// directly (devseed).
+func PersonalOwner(account int64) Owner { return Owner{scope: ScopePersonal, account: &account} }
+
+// CompanyOwner is a department's company book, for tools that write it
+// directly (devseed).
+func CompanyOwner(department int64) Owner { return Owner{scope: ScopeCompany, department: &department} }
+
 // Department is the department of a company book, nil for a personal one.
 func (o Owner) Department() *int64 { return o.department }
 

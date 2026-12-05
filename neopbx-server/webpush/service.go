@@ -43,7 +43,7 @@ const MaxSubscriptions = 10
 var pushHosts = []string{
 	"fcm.googleapis.com",                // Chrome, Opera, Samsung Internet, Edge on Android
 	"updates.push.services.mozilla.com", // Firefox
-	"web.push.apple.com",                // Safari, and every browser on iOS
+	".push.apple.com",                   // Safari on macOS 13+, Home Screen web apps on iOS 16.4+
 	".notify.windows.com",               // Edge on Windows (WNS)
 	"push.services.mozilla.com",
 }

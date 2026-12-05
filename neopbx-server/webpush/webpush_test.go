@@ -111,6 +111,8 @@ func TestOnlyPushServicesOfBrowsersAreEndpoints(t *testing.T) {
 		"https://fcm.googleapis.com/fcm/send/abc":                     true,
 		"https://updates.push.services.mozilla.com/wpush/v2/abc":      true,
 		"https://web.push.apple.com/QGx":                              true,
+		"https://api.push.apple.com/3/device/x":                       true,
+		"https://push.apple.com.example/x":                            false,
 		"https://wns2-par02p.notify.windows.com/w/?token=abc":         true,
 		"http://fcm.googleapis.com/fcm/send/abc":                      false,
 		"https://fcm.googleapis.com:8443/fcm/send/abc":                false,

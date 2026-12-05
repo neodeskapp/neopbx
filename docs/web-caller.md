@@ -2,8 +2,8 @@
 
 The web caller is NeoPBX's phone in the browser. This page describes its core: the SIP library
 it is built on, the socket that carries its SIP to Asterisk, the short-lived credentials of a web
-device, the softphone library the pages build on, and the browser call tests. The pages people
-use (dial pad, history, contacts, BLF) are built on this core by later parts.
+device, the softphone library, the app people use (`/phone`) and the browser call tests. Push and
+installing the app are in [web-push.md](web-push.md), the phonebooks in [phonebook.md](phonebook.md).
 
 ```
 Chromium, Firefox, Safari                    neopbx-server                       Asterisk
@@ -205,6 +205,59 @@ What it does:
 Unit tests are in `web-ui/tests/unit/softphone`, with fakes of the SIP port, the media and the tab
 lock (`fakes.ts`).
 
+## The app
+
+The web caller is its own part of the web app: `web-ui/src/routes/(caller)`, at `/phone` and below,
+for every signed-in person with an extension. Its layout is made for calling, phone screens first:
+a bar with the connection's state, the four places Phone, History, Contacts and Settings (tabs at the
+bottom on a phone, a column from 900 px), and an incoming call above every page. "Console" in the bar
+goes to the console; "Phone" in the console's account menu comes back. A person without an
+extension gets the softphone's sentence (`softphone.error.no_extension`).
+
+`lib/webcaller/caller.svelte.ts` holds one softphone for the tab, the person's profile
+(`GET /api/webcaller/me`), the names of the numbers calls show (`GET /api/phonebook/lookup`), the
+colleagues with their presence (`GET /api/presence`, again every 15 seconds and after each
+`extension.presence` or `presence_changed` event of the console's socket) and the favourites.
+
+| Page | What it does |
+|---|---|
+| Phone (`/phone`) | The number field takes typing and pasting (a pasted "+49 (0)30 231 25-000" becomes `+493023125000`) and searches colleagues and both phonebooks as people type. The dial pad has 64 px keys; holding 0 gives +. Favourites below with their BLF lamps: Call, or Pick up while a call rings there. |
+| The call screen | Who (the looked-up name), the state as a word, the time since the answer; Mute, Hold, Keypad (keys as RFC 4733 events), Transfer…, Add call, Merge calls, Record; the other calls with Switch; End call. |
+| History (`/phone/history`) | The journal of one's own extension (`GET /api/calls?extension_id=`), all or missed, with Call back. |
+| Contacts (`/phone/contacts`) | Colleagues with lamps, Call or Pick up, Add to favourites; the personal and the company phonebook. |
+| Settings (`/phone/settings`) | Microphone (with a level meter), speaker and ringing device (with a test tone), ring tone, notifications, push for this browser and the list of browsers, installing, and the server's push settings for server.config. |
+
+What the call screen offers follows the server (`features` of `GET /api/webcaller/me`); a control the
+server cannot carry out is not shown:
+
+- Transfer: Transfer now is a blind transfer (REFER); Ask first places a consultation call while
+  the first waits on hold, and Complete the transfer connects the two (REFER with Replaces).
+- Merge calls: while two calls are up and the call engine runs (`POST /api/calls/{id}/merge` and
+  the link to Asterisk). The page finds the engine's ids of the two SIP calls in
+  `GET /api/calls/live` (`callmatch.ts`: the live calls of the web device, told apart by the far
+  end's number), merges, and resumes the first call, where the three now talk.
+- Record: only when the server has `POST /api/calls/{id}/record` (the recording part). Until then
+  there is no button.
+- The own status in short: when the statuses part's `GET /api/me/status` exists, the bar has a menu
+  with the five statuses and a link to the forwarding rules (`/status`).
+
+Favourites are the BLF keys of the person's web device (`PUT /api/devices/{id}/keys`, kind `blf`),
+the model desk phones use, so they live on the server and follow the person to every browser.
+
+Incoming calls: the softphone rings with the chosen ring tone on the chosen device; the call is
+looked up, announced to screen readers at once (`webcaller.incoming.announce`, assertive), and while
+the tab is hidden shown as a notification when the person allowed them (Settings, "Show a
+notification for incoming calls while this tab is in the background"). Answer takes the focus, so
+Enter answers. A call that rings during another call shows the same screen; Answer puts the current
+call on hold.
+
+One owner across tabs stays the core's: a second tab says that the phone is open in another tab
+and offers "Use the phone here" (`takeOver()`).
+
+Accessibility: every control is a button with a name, toggles carry `aria-pressed`, the call timer
+is a `timer`, touch targets are at least 44 px (the pad's keys 64 px), lamps say their state in a
+word next to the mark, and the layout uses logical properties for right-to-left.
+
 ## The test page
 
 `/dev/web-caller` shows the softphone's whole state and lets a person place, take, hold, switch
@@ -271,9 +324,8 @@ the other, where one answered call stayed silent in the browser (#266).
 
 ## Not built yet
 
-- The web caller's pages, push, and the installable app (later parts of phase 2).
-- The phase 1 store's implementation of `sipws.Devices` (#214). Until then nobody has a web device.
-- Blind and attended transfers through the engine; the browser test waits for them (#233).
 - STUN and TURN for browsers behind networks that block UDP to the server.
-- Call icons (call, call end, dial pad, microphone) are not in the console's icon font subset
-  yet; the test page uses words.
+- Video calls between users and QR sign-in for the phone apps (their own issues).
+- A pop-out dialer (picture in picture), banners and branding in the app, the recordings view.
+- The browser call specs of the app's flows run the core's test page; specs that drive `/phone`
+  through the real Asterisk are not written yet (see the pull request's issue).
