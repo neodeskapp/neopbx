@@ -199,8 +199,6 @@ jobs:
           docker buildx imagetools inspect "$IMAGE:$version"
           {
             echo "Published $IMAGE:$version (also dev and sha-$commit)."
-            echo ""
-            echo "The package is private until the first release; docs/install.md says how to install from it."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
