@@ -1,0 +1,29 @@
+{
+	"success": true,
+	"data": {
+		"id": "2",
+		"name": "Offsite storage",
+		"kind": "s3",
+		"enabled": true,
+		"path": "",
+		"host": "",
+		"port": 0,
+		"user": "",
+		"folder": "",
+		"host_key": "",
+		"endpoint": "https://s3.eu-central-1.amazonaws.com",
+		"region": "eu-central-1",
+		"bucket": "fernhill-pbx-backups",
+		"prefix": "",
+		"path_style": false,
+		"access_key_id": "AKIDFERNHILLEXAMPLE",
+		"allowed_networks": [],
+		"password_set": false,
+		"private_key_set": false,
+		"secret_access_key_set": true,
+		"created_at": "2026-12-05T16:00:03.243Z",
+		"updated_at": "2026-12-05T16:00:03.243Z",
+		"last_upload_at": null,
+		"last_error": null
+	}
+}

@@ -221,10 +221,6 @@
          "section": "ring_groups"
         },
         {
-         "prefix": "/paging-groups",
-         "section": "ring_groups"
-        },
-        {
          "prefix": "/queues",
          "section": "queues"
         },
@@ -317,7 +313,7 @@
          "section": "logs"
         },
         {
-         "prefix": "/backup",
+         "prefix": "/settings?tab=backups",
          "section": "backup"
         }
        ],
@@ -969,10 +965,6 @@
          "section": "ring_groups"
         },
         {
-         "prefix": "/paging-groups",
-         "section": "ring_groups"
-        },
-        {
          "prefix": "/queues",
          "section": "queues"
         },
@@ -1065,7 +1057,7 @@
          "section": "logs"
         },
         {
-         "prefix": "/backup",
+         "prefix": "/settings?tab=backups",
          "section": "backup"
         }
        ],
@@ -1801,10 +1793,6 @@
          "section": "ring_groups"
         },
         {
-         "prefix": "/paging-groups",
-         "section": "ring_groups"
-        },
-        {
          "prefix": "/queues",
          "section": "queues"
         },
@@ -1897,7 +1885,7 @@
          "section": "logs"
         },
         {
-         "prefix": "/backup",
+         "prefix": "/settings?tab=backups",
          "section": "backup"
         }
        ],
@@ -2208,17 +2196,6 @@
           "keywords": "",
           "page": "ring-groups",
           "text": "Ring groups"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/paging-groups",
-          "icon": "cell_tower",
-          "keywords": "",
-          "page": "paging-groups",
-          "text": "Paging groups"
          },
          {
           "bottom": false,
@@ -2810,10 +2787,6 @@
          "section": "ring_groups"
         },
         {
-         "prefix": "/paging-groups",
-         "section": "ring_groups"
-        },
-        {
          "prefix": "/queues",
          "section": "queues"
         },
@@ -2906,7 +2879,7 @@
          "section": "logs"
         },
         {
-         "prefix": "/backup",
+         "prefix": "/settings?tab=backups",
          "section": "backup"
         }
        ],
@@ -3217,17 +3190,6 @@
           "keywords": "",
           "page": "ring-groups",
           "text": "Ring groups"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/paging-groups",
-          "icon": "cell_tower",
-          "keywords": "",
-          "page": "paging-groups",
-          "text": "Paging groups"
          },
          {
           "bottom": false,
@@ -3851,10 +3813,6 @@
          "section": "ring_groups"
         },
         {
-         "prefix": "/paging-groups",
-         "section": "ring_groups"
-        },
-        {
          "prefix": "/queues",
          "section": "queues"
         },
@@ -3947,7 +3905,7 @@
          "section": "logs"
         },
         {
-         "prefix": "/backup",
+         "prefix": "/settings?tab=backups",
          "section": "backup"
         }
        ],
@@ -4258,17 +4216,6 @@
           "keywords": "",
           "page": "ring-groups",
           "text": "Ring groups"
-         },
-         {
-          "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/paging-groups",
-          "icon": "cell_tower",
-          "keywords": "",
-          "page": "paging-groups",
-          "text": "Paging groups"
          },
          {
           "bottom": false,
@@ -4589,7 +4536,7 @@
           "core": false,
           "external": false,
           "group": "",
-          "href": "/backup",
+          "href": "/settings?tab=backups",
           "icon": "backup",
           "keywords": "",
           "page": "backup",
@@ -5063,17 +5010,6 @@
          },
          {
           "bottom": false,
-          "core": false,
-          "external": false,
-          "group": "",
-          "href": "/paging-groups",
-          "icon": "cell_tower",
-          "keywords": "",
-          "page": "paging-groups",
-          "text": "Paging groups"
-         },
-         {
-          "bottom": false,
           "core": true,
           "external": false,
           "group": "",
@@ -5413,7 +5349,7 @@
           "core": false,
           "external": false,
           "group": "",
-          "href": "/backup",
+          "href": "/settings?tab=backups",
           "icon": "backup",
           "keywords": "",
           "page": "backup",
@@ -5494,6 +5430,7 @@
        "account.sessions",
        "account.view",
        "audit.view",
+       "backup.restore",
        "backup.run",
        "backup.view",
        "call.control",

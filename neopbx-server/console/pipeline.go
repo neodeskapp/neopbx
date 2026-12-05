@@ -1,7 +1,6 @@
 package console
 
 import (
-	"mime"
 	"net/http"
 	"strings"
 	"time"
@@ -30,8 +29,9 @@ type step struct {
 //	request language   account, cookie, Accept-Language, default
 //	no-store           /api answers are not cached unless the route says so
 //	CSRF gate          writes need the token, unless a bearer token signs them
-//	JSON bodies        writes to /api with a body must be JSON, except a
-//	                   file to a route marked with kit.Upload
+//	JSON bodies        writes to /api with a body must be JSON, but the
+//	                   file of a route that takes uploads (kit.TakesUpload,
+//	                   kit.Upload for multipart/form-data)
 //	bodies             a JSON body is read once, up to its limit, when a
 //	                   route takes the request; never before the limits
 //	routes             the route table
@@ -58,12 +58,7 @@ func (s *Server) steps(o Options, protector *csrf.Protector) []step {
 		{"request language", s.language},
 		{"no-store", middleware.NoStore},
 		{"CSRF gate", protector.Gate},
-		{"JSON bodies", middleware.RequireJSON(func(r *http.Request) bool {
-			// A route marked with kit.Upload takes multipart/form-data
-			route, ok := s.deps.Router.Find(r)
-			mt, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
-			return ok && route.Upload && mt == "multipart/form-data"
-		})},
+		{"JSON bodies", middleware.RequireJSON(s.deps.Router.TakesUploadOf)},
 		{"bodies", middleware.BodiesWhen(cfg.BodyLimitBytes, func(r *http.Request) bool {
 			_, ok := s.deps.Router.Find(r)
 			return ok
