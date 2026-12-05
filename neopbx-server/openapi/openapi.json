@@ -2408,7 +2408,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "success": { "const": true },
-                    "data": { "$ref": "#/components/schemas/UserCreated" }
+                    "data": { "$ref": "#/components/schemas/SetupDone" }
                   }
                 }
               }
@@ -3416,6 +3416,44 @@
         }
       }
     },
+    "/css/branding.css": {
+      "get": {
+        "operationId": "getBrandingCSS",
+        "tags": ["console"],
+        "summary": "The console's palettes as CSS variables",
+        "description": "One block per theme (`:root[data-theme='light']`, `:root[data-theme='dark']`) with the variables web-ui/src/lib/styles/tokens.css reads. Needs no sign-in.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The stylesheet.",
+            "content": {
+              "text/css": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/branding/favicon.svg": {
+      "get": {
+        "operationId": "getFavicon",
+        "tags": ["console"],
+        "summary": "The console's favicon",
+        "description": "The NeoPBX favicon. Needs no sign-in.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "image/svg+xml": {
+                "schema": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/console-boot.js": {
       "get": {
         "operationId": "getConsoleBoot",
@@ -3783,6 +3821,15 @@
               { "type": "null" }
             ]
           }
+        }
+      },
+      "SetupDone": {
+        "description": "The owner the first-run setup made, signed in.",
+        "type": "object",
+        "required": ["user"],
+        "additionalProperties": false,
+        "properties": {
+          "user": { "$ref": "#/components/schemas/User" }
         }
       },
       "Me": {
@@ -4196,11 +4243,15 @@
       },
       "AuthState": {
         "type": "object",
-        "required": ["setup_needed", "signed_in", "csrf_token"],
+        "required": ["setup_needed", "signed_in", "must_enrol", "csrf_token"],
         "additionalProperties": false,
         "properties": {
           "setup_needed": { "type": "boolean" },
           "signed_in": { "type": "boolean" },
+          "must_enrol": {
+            "type": "boolean",
+            "description": "The session must set up a second factor before anything else (the server requires one and the account has none)."
+          },
           "csrf_token": { "type": "string" }
         }
       },

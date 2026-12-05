@@ -3,12 +3,13 @@
  * applies, checked again in the page: a
  * path on this console, after the browser's own normalisation still one
  * leading "/", no backslash or control character (typed or encoded), and
- * not the sign-in pages, sign-out, the API or a socket.
+ * not the public pages (sign-in, setup, password link), sign-out, the API
+ * or a socket.
  */
 
 const MAX_LENGTH = 2048;
 const ORIGIN = 'http://console.invalid';
-const BLOCKED = /^\/(?:api|ws|socket)(?:\/|$)|^\/(?:app\/)?(?:remote\/)?(?:login|logout)(?:\/|$)/i;
+const BLOCKED = /^\/(?:api|ws|socket)(?:\/|$)|^\/(?:login|logout|setup|set-password)(?:\/|$)/i;
 // eslint-disable-next-line no-control-regex -- control characters are what this refuses
 const CONTROL = /[\u0000-\u001f\u007f\\]/;
 const ENCODED_CONTROL = /%(?:0[0-9a-f]|1[0-9a-f]|7f|5c)/i;

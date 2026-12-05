@@ -21,6 +21,8 @@ var publicRoutes = map[string]bool{
 	"GET /api/i18n/languages":               true,
 	"GET /api/i18n/strings/{code}":          true,
 	"GET /console-boot.js":                  true,
+	"GET /css/branding.css":                 true,
+	"GET /branding/favicon.svg":             true,
 	"GET /api/console/strings/{lang}":       true,
 	"PUT /api/console/language":             true,
 	"GET /api/auth/state":                   true,

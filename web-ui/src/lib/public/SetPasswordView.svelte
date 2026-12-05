@@ -1,0 +1,195 @@
+<!--
+  /set-password#<token>: where a one-time password link leads (an account
+  made without a password, or a new link an admin made). The route takes
+  the token out of the address and hands it over; empty when there is
+  none.
+
+  The server says whose password the link sets, or that it cannot be used
+  (unknown, used and expired look the same). A usable one gets a form:
+  password, password again. Saving sets the password, spends the link and
+  ends the account's sessions; the page then leads to the sign-in.
+
+  Started from NeoDesk's set-password page: the reset by mail and the
+  link's end date are not part of NeoPBX yet.
+
+  Screen readers: when the step changes, focus goes to the heading, so the
+  new step is read from its start; the form's step focuses its field.
+-->
+<script lang="ts">
+	import { onMount, tick, untrack } from 'svelte';
+	import { ApiError, setCsrfToken } from '#lib/api/client.ts';
+	import { getAuthState, peekPasswordLink, usePasswordLink, type LinkInfo } from '#lib/api/signin.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { link } from '#lib/nav.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import FormStatus from '#lib/ui/FormStatus.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import Notice from '#lib/ui/Notice.svelte';
+	import States from '#lib/ui/States.svelte';
+	import { createForm, FormError } from '#lib/ui/form.svelte.ts';
+	import PasswordField from './PasswordField.svelte';
+	import PublicFrame from './PublicFrame.svelte';
+	import { passwordProblem, refusalText } from './login.ts';
+
+	interface Props {
+		/** The token from the link's fragment; '' when the address had none */
+		token: string;
+		/** Called when the link turned out unusable or was spent, so the route forgets it */
+		onspent?: () => void;
+	}
+
+	let { token, onspent }: Props = $props();
+
+	type Phase = 'loading' | 'failed' | 'none' | 'invalid' | 'form' | 'done';
+	let phase = $state<Phase>('loading');
+	let found = $state.raw<LinkInfo | null>(null);
+	let heading = $state<HTMLElement | null>(null);
+	let passwordInput = $state<HTMLInputElement | null>(null);
+
+	/* A new step: focus on its heading, or on the field of the form */
+	$effect(() => {
+		const p = phase;
+		if (p === 'loading') return;
+		untrack(() => void tick().then(() => (p === 'form' ? passwordInput : heading)?.focus()));
+	});
+
+	async function load() {
+		phase = 'loading';
+		try {
+			setCsrfToken((await getAuthState()).csrf_token);
+		} catch {
+			phase = 'failed';
+			return;
+		}
+		if (!token) {
+			phase = 'none';
+			return;
+		}
+		try {
+			found = await peekPasswordLink(token);
+			phase = 'form';
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 404) {
+				onspent?.();
+				phase = 'invalid';
+			} else phase = 'failed';
+		}
+	}
+
+	onMount(() => void load());
+
+	const form = createForm({
+		initial: { password: '', again: '' },
+		validate: (v) => {
+			const problem = passwordProblem(v.password);
+			return {
+				password: problem ? t(problem) : undefined,
+				again: !problem && v.again !== v.password ? t('password_rule.differ') : undefined
+			};
+		},
+		submit: async (v) => {
+			try {
+				await usePasswordLink(token, v.password);
+			} catch (err) {
+				if (err instanceof ApiError && err.status === 404) {
+					onspent?.();
+					phase = 'invalid';
+					return;
+				}
+				const field = err instanceof ApiError && err.code?.startsWith('password_') ? 'password' : undefined;
+				throw new FormError(refusalText(err, 'password_link.failed'), field);
+			}
+			onspent?.();
+			phase = 'done';
+		}
+	});
+
+	const title = $derived(
+		phase === 'done'
+			? t('password_link.done_title')
+			: phase === 'invalid'
+				? t('password_link.invalid_title')
+				: t('password_link.title')
+	);
+</script>
+
+<PublicFrame {title} bind:heading>
+	<div class="link-body">
+		{#if phase === 'loading'}
+			<States kind="loading" lines={2} />
+		{:else if phase === 'failed'}
+			<States
+				kind="error"
+				message={t('errors.network')}
+				retryLabel={t('errors.try_again')}
+				onretry={() => void load()}
+			/>
+		{:else if phase === 'none'}
+			<p>{t('password_link.no_link')}</p>
+			<div><Button href={link('/login')}>{t('errors.go_sign_in')}</Button></div>
+		{:else if phase === 'invalid'}
+			<Notice tone="warning" message={t('password_link.unusable')} />
+			<div><Button href={link('/login')}>{t('errors.go_sign_in')}</Button></div>
+		{:else if phase === 'form' && found}
+			<p class="link-for">
+				{found.display_name && found.display_name !== found.username
+					? t('password_link.intro_named', { name: found.display_name, username: found.username })
+					: t('password_link.intro', { username: found.username })}
+			</p>
+			<form id={form.id} class="link-form" onsubmit={form.onsubmit} novalidate>
+				<!-- The username for password managers, which file the new password under it -->
+				<input
+					class="sr-only"
+					type="text"
+					autocomplete="username"
+					value={found.username}
+					readonly
+					tabindex="-1"
+					aria-hidden="true"
+				/>
+				<PasswordField
+					label={t('auth.password')}
+					hint={t('password_rule.hint')}
+					error={form.errors.password}
+					autocomplete="new-password"
+					required
+					bind:value={form.values.password}
+					bind:element={passwordInput}
+				/>
+				<Field label={t('password_rule.repeat')} error={form.errors.again} required>
+					{#snippet children(f)}
+						<Input {...f} type="password" autocomplete="new-password" bind:value={form.values.again} />
+					{/snippet}
+				</Field>
+				{#if form.status.state === 'error'}<FormStatus status={form.status} />{/if}
+				<Button type="submit" variant="primary" block busy={form.busy}>{t('password_link.save')}</Button>
+			</form>
+		{:else if phase === 'done'}
+			<p role="status">{t('password_link.done_text')}</p>
+			<div><Button variant="primary" href={link('/login')}>{t('errors.go_sign_in')}</Button></div>
+		{/if}
+	</div>
+</PublicFrame>
+
+<style>
+	.link-body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+	}
+	.link-body p {
+		margin: 0;
+	}
+	.link-for {
+		color: var(--text-muted);
+	}
+	.link-form {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+	}
+	.link-form > :global(.form-group) {
+		margin: 0;
+	}
+</style>

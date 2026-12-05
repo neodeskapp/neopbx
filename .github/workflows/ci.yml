@@ -1,6 +1,7 @@
 # The checks of the repository in one workflow: the repo checks, the Go
-# server, the web console and calls through a real Asterisk. Parts are
-# added here as the product grows (the console against a running server).
+# server, the web console, calls through a real Asterisk and the console in
+# a browser against a running server. Parts are added here as the product
+# grows.
 #
 # A pull request runs them, and a nightly run on main runs them again. A
 # failed nightly run opens an issue (or comments on the open one). Nothing
@@ -364,8 +365,95 @@ jobs:
           NEOPBX_ASTERISK_IMAGE: neopbx-asterisk:dev
         run: .github/test-stack/run.sh
 
+  # The console in Chromium: the kit against the fixture server, then every
+  # flow against seeded servers of the test stack (docs/test-stack.md),
+  # built once from this commit with the web app embedded
+  e2e:
+    name: browser tests against a seeded server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: web-ui/package-lock.json
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: Install dependencies and Chromium
+        working-directory: web-ui
+        run: |
+          npx -y npm@11.6.2 ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      # One build for both runs: the kit (/kit) is in it for the fixture server
+      - name: Build the web app, the server and devseed
+        run: |
+          (cd web-ui && NEOPBX_KIT=1 npm run build)
+          cd neopbx-server
+          go run ./cmd/embed-webui
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/neopbx-server" .
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed
+
+      - name: The kit against the fixture server
+        working-directory: web-ui
+        env:
+          NEOPBX_FIXTURES: '1'
+        run: npx playwright test --project chromium
+
+      # main: seeded, for every flow; fresh: no seed, for the first-run
+      # setup; idle: seeded, sessions end after 10 seconds without activity
+      - name: Start the test stack
+        run: |
+          s=.github/test-stack/up.sh
+          STACK_SESSION_LIMIT=off $s start main "$RUNNER_TEMP/bin"
+          STACK_SEED=0 $s start fresh "$RUNNER_TEMP/bin"
+          $s start idle "$RUNNER_TEMP/bin" NEOPBX_SESSION_IDLE_SECONDS=10
+          {
+            echo "NEOPBX_URL=$($s url main)"
+            echo "E2E_SECRETS_DIR=$($s secrets main)"
+            echo "E2E_FRESH_URL=$($s url fresh)"
+            echo "E2E_IDLE_URL=$($s url idle)"
+            echo "E2E_IDLE_SECRETS_DIR=$($s secrets idle)"
+          } >> "$GITHUB_ENV"
+
+      - name: Every flow against the seeded servers
+        working-directory: web-ui
+        run: npx playwright test --project chromium
+
+      - name: The servers' logs
+        if: failure()
+        run: |
+          for n in main fresh idle; do .github/test-stack/up.sh logs "$n"; done
+
+      # Screenshots and the page snapshots of the failed tests. The traces
+      # stay out (they hold the requests, with the sign-ins' passwords), and
+      # so do the stack's folders
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: e2e-report
+          path: |
+            web-ui/test-results
+            !web-ui/test-results/**/trace.zip
+          retention-days: 7
+
+      - name: Stop the test stack
+        if: always()
+        run: |
+          for n in main fresh idle; do .github/test-stack/up.sh stop "$n"; done
+
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, e2e]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest
