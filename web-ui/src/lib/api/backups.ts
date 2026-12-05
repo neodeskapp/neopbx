@@ -1,0 +1,277 @@
+/**
+ * Backups (docs/backup.md): the server's backups (/api/backups, with the
+ * status, upload, download and restore), the schedule
+ * (/api/backups/schedule) and the targets backups are copied to
+ * (/api/backup-targets). Reading needs backup.view, changes backup.run,
+ * and a download with keys, an upload or a restore backup.restore;
+ * download, upload and restore need a step-up in the browser. Secrets of
+ * targets and the schedule's passphrase are write-only. Shapes as in
+ * openapi.json (Backup, BackupPage, BackupOperation, BackupStatus,
+ * BackupSchedule, BackupTarget, BackupTargetPage, BackupTargetTest).
+ */
+
+import * as v from 'valibot';
+import { Ok, api, request, wrapped } from './client.ts';
+import { pageOf } from './users.ts';
+
+const TimeOrNull = v.nullable(v.string());
+
+export const Backup = v.object({
+	id: v.string(),
+	name: v.string(),
+	kind: v.picklist(['manual', 'scheduled', 'safety']),
+	created_at: v.string(),
+	product_version: v.string(),
+	schema_version: v.number(),
+	database: v.picklist(['sqlite', 'postgres']),
+	/** Made with a passphrase: only then does it hold the keys and the settings file */
+	encrypted: v.boolean(),
+	contents: v.array(v.string()),
+	left_out: v.array(
+		v.object({ group: v.string(), reason: v.picklist(['passphrase', 'not_found', 'asked']) })
+	),
+	size_bytes: v.number(),
+	files_count: v.number(),
+	files_bytes: v.number(),
+	/** This server has the secret the backup needs; a backup without keys restores here */
+	secret_matches: v.boolean()
+});
+export type Backup = v.InferOutput<typeof Backup>;
+
+export const BackupPage = pageOf(Backup);
+export type BackupPage = v.InferOutput<typeof BackupPage>;
+
+export const BackupOperation = v.object({
+	id: v.string(),
+	kind: v.picklist(['backup', 'restore']),
+	trigger: v.picklist(['manual', 'schedule']),
+	state: v.picklist(['running', 'succeeded', 'failed', 'restarting']),
+	step: v.string(),
+	started_at: v.string(),
+	finished_at: TimeOrNull,
+	backup_id: v.nullable(v.string()),
+	safety_backup_id: v.nullable(v.string()),
+	error_code: v.nullable(v.string()),
+	error: v.nullable(v.string()),
+	uploads: v.array(
+		v.object({
+			target_id: v.string(),
+			target_name: v.string(),
+			ok: v.boolean(),
+			error: v.nullable(v.string())
+		})
+	)
+});
+export type BackupOperation = v.InferOutput<typeof BackupOperation>;
+
+export const BackupStatus = v.object({
+	running: v.nullable(BackupOperation),
+	last: v.nullable(BackupOperation),
+	next_run_at: TimeOrNull,
+	last_restore: v.nullable(
+		v.object({
+			backup_id: v.string(),
+			backup_created_at: v.string(),
+			restored_at: TimeOrNull,
+			safety_backup_id: v.nullable(v.string()),
+			restart_pending: v.boolean(),
+			restored_env_file: v.nullable(v.string()),
+			requested_by: v.string(),
+			backup_product_version: v.string()
+		})
+	),
+	folder: v.string(),
+	free_bytes: v.nullable(v.number()),
+	contents: v.array(
+		v.object({
+			group: v.string(),
+			size_bytes: v.nullable(v.number()),
+			optional: v.boolean(),
+			key: v.boolean()
+		})
+	),
+	passphrase_min_length: v.number(),
+	upload_max_bytes: v.number()
+});
+export type BackupStatus = v.InferOutput<typeof BackupStatus>;
+
+export const BackupSchedule = v.object({
+	enabled: v.boolean(),
+	frequency: v.picklist(['hourly', 'daily', 'weekly']),
+	time: v.string(),
+	weekday: v.number(),
+	keep_count: v.number(),
+	keep_days: v.number(),
+	leave_out: v.array(v.string()),
+	target_ids: v.array(v.string()),
+	passphrase_set: v.boolean(),
+	time_zone: v.string(),
+	next_run_at: TimeOrNull
+});
+export type BackupSchedule = v.InferOutput<typeof BackupSchedule>;
+
+export const BackupTarget = v.object({
+	id: v.string(),
+	name: v.string(),
+	kind: v.picklist(['folder', 'sftp', 's3']),
+	enabled: v.boolean(),
+	path: v.string(),
+	host: v.string(),
+	port: v.number(),
+	user: v.string(),
+	folder: v.string(),
+	host_key: v.string(),
+	endpoint: v.string(),
+	region: v.string(),
+	bucket: v.string(),
+	prefix: v.string(),
+	path_style: v.boolean(),
+	access_key_id: v.string(),
+	allowed_networks: v.array(v.string()),
+	password_set: v.boolean(),
+	private_key_set: v.boolean(),
+	secret_access_key_set: v.boolean(),
+	created_at: v.string(),
+	updated_at: v.string(),
+	last_upload_at: TimeOrNull,
+	last_error: v.nullable(v.string())
+});
+export type BackupTarget = v.InferOutput<typeof BackupTarget>;
+export type TargetKind = BackupTarget['kind'];
+
+export const BackupTargetPage = pageOf(BackupTarget);
+export type BackupTargetPage = v.InferOutput<typeof BackupTargetPage>;
+
+export const BackupTargetTest = v.object({
+	ok: v.boolean(),
+	backups_count: v.number(),
+	error_code: v.nullable(v.string()),
+	error: v.nullable(v.string()),
+	host_key: v.nullable(v.object({ presented: v.string(), fingerprint: v.string() }))
+});
+export type BackupTargetTest = v.InferOutput<typeof BackupTargetTest>;
+
+export function listBackups(
+	query: { limit: number; offset: number },
+	signal?: AbortSignal
+): Promise<BackupPage> {
+	return api(wrapped(BackupPage), '/api/backups', { query: { ...query }, ...(signal ? { signal } : {}) });
+}
+
+export function getBackupStatus(signal?: AbortSignal): Promise<BackupStatus> {
+	return api(wrapped(BackupStatus), '/api/backups/status', signal ? { signal } : {});
+}
+
+export interface CreateBackupBody {
+	name?: string;
+	passphrase?: string;
+	leave_out?: string[];
+	target_ids?: string[];
+}
+
+/** Starts a backup; the answer is its operation (202) */
+export function createBackup(body: CreateBackupBody): Promise<BackupOperation> {
+	return api(wrapped(BackupOperation), '/api/backups', { method: 'POST', body });
+}
+
+/**
+ * Asks for the file's first byte, so a missing step-up shows before the
+ * browser fetches the whole file (a link cannot answer a 403 itself)
+ */
+export function checkBackupDownload(id: string): Promise<unknown> {
+	return request(`/api/backups/${encodeURIComponent(id)}/download`, { headers: { Range: 'bytes=0-0' } });
+}
+
+export function backupDownloadHref(id: string): string {
+	return `/api/backups/${encodeURIComponent(id)}/download`;
+}
+
+export function uploadBackup(file: Blob): Promise<Backup> {
+	return api(wrapped(Backup), '/api/backups/upload', { method: 'POST', body: file });
+}
+
+export function restoreBackup(
+	id: string,
+	body: { passphrase?: string; secret?: string }
+): Promise<BackupOperation> {
+	return api(wrapped(BackupOperation), `/api/backups/${encodeURIComponent(id)}/restore`, {
+		method: 'POST',
+		body
+	});
+}
+
+export function deleteBackup(id: string): Promise<unknown> {
+	return api(Ok, `/api/backups/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function getBackupSchedule(signal?: AbortSignal): Promise<BackupSchedule> {
+	return api(wrapped(BackupSchedule), '/api/backups/schedule', signal ? { signal } : {});
+}
+
+export interface ScheduleBody {
+	enabled: boolean;
+	frequency: BackupSchedule['frequency'];
+	time: string;
+	weekday: number;
+	keep_count: number;
+	keep_days: number;
+	leave_out: string[];
+	target_ids: string[];
+	/** Left out keeps the saved passphrase, '' removes it */
+	passphrase?: string;
+}
+
+export function setBackupSchedule(body: ScheduleBody): Promise<BackupSchedule> {
+	return api(wrapped(BackupSchedule), '/api/backups/schedule', { method: 'PUT', body });
+}
+
+export function listBackupTargets(signal?: AbortSignal): Promise<BackupTargetPage> {
+	return api(wrapped(BackupTargetPage), '/api/backup-targets', {
+		query: { limit: 200, offset: 0 },
+		...(signal ? { signal } : {})
+	});
+}
+
+/** What a create or a change sends; a secret left empty keeps the stored one */
+export interface TargetBody {
+	name: string;
+	kind: TargetKind;
+	enabled: boolean;
+	path?: string;
+	host?: string;
+	port?: number;
+	user?: string;
+	folder?: string;
+	host_key?: string;
+	password?: string;
+	private_key?: string;
+	endpoint?: string;
+	region?: string;
+	bucket?: string;
+	prefix?: string;
+	path_style?: boolean;
+	access_key_id?: string;
+	secret_access_key?: string;
+	allowed_networks?: string[];
+}
+
+export function createBackupTarget(body: TargetBody): Promise<BackupTarget> {
+	return api(wrapped(BackupTarget), '/api/backup-targets', { method: 'POST', body });
+}
+
+export function updateBackupTarget(id: string, body: TargetBody): Promise<BackupTarget> {
+	return api(wrapped(BackupTarget), `/api/backup-targets/${encodeURIComponent(id)}`, {
+		method: 'PATCH',
+		body
+	});
+}
+
+export function deleteBackupTarget(id: string): Promise<unknown> {
+	return api(Ok, `/api/backup-targets/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function testBackupTarget(id: string): Promise<BackupTargetTest> {
+	return api(wrapped(BackupTargetTest), `/api/backup-targets/${encodeURIComponent(id)}/test`, {
+		method: 'POST'
+	});
+}

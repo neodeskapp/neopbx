@@ -1,0 +1,162 @@
+/**
+ * Settings › Backups against a seeded server (.github/test-stack/up.sh),
+ * as its owner: the two seeded backups, the schedule and the folder target
+ * Fernhill NAS; a backup made now with a passphrase; a download after a
+ * step-up; the schedule saved and put back; a target added, tested and
+ * removed; a restore refused for a wrong passphrase; a system admin without
+ * uploads, restores and downloads of backups with keys (backup.restore is
+ * the owner's); the tab closed to a manager. Nothing restores for real: that restarts the server, which the
+ * Go tests of the main package cover. The tests share the server's
+ * backups, so they run in order.
+ *
+ *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test settings/backups
+ */
+import type { Locator, Page } from '@playwright/test';
+import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
+import { confirm, dialog, nextRequest, open, rowMenu, stepUp } from '../people/actions.ts';
+import { e2ePassword } from '../roles.ts';
+
+test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+test.describe.configure({ mode: 'serial' });
+
+/** The step-up's first refusal is no failure */
+test.use({
+	allowProblems: /http 403: (GET|POST) .*\/api\/backups|status of 403|http 403: POST .*\/auth\/step-up/
+});
+
+async function openTab(page: Page) {
+	await open(page, '/settings?tab=backups', 'Settings');
+	await expect(page.getByRole('heading', { name: 'Backups', level: 2 })).toBeVisible();
+}
+
+const list = (page: Page) => page.getByRole('table', { name: 'Backups' });
+
+/** Waits for the step-up dialog or for done, and confirms the password when asked */
+async function stepUpIfAsked(page: Page, done: Locator) {
+	const asked = dialog(page, 'Confirm it is you');
+	await expect(asked.or(done).first()).toBeVisible();
+	if (await asked.isVisible()) await stepUp(page, e2ePassword());
+}
+
+test('shows the seeded backups, the schedule and the target, in light and dark, and axe finds nothing', async ({
+	page
+}) => {
+	await openTab(page);
+	await expect(list(page)).toContainText('Before the phone rollout');
+	await expect(list(page).getByText('Encrypted, with keys')).toBeVisible();
+	await expect(list(page).getByText('By the schedule')).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: 'Make backups by schedule' })).toBeChecked();
+	await expect(page.getByRole('table', { name: 'Targets' })).toContainText('Fernhill NAS');
+	await expectNoAxeViolations(page);
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await expectNoAxeViolations(page);
+});
+
+test('makes a backup with a passphrase and says when it is ready', async ({ page }) => {
+	await openTab(page);
+	await page.getByRole('button', { name: 'Back up now' }).click();
+	const sheet = dialog(page, 'Back up now');
+	await sheet.getByLabel('Name', { exact: true }).fill('After the e2e run');
+	await sheet
+		.locator('input')
+		.and(sheet.getByLabel('Passphrase', { exact: true }))
+		.fill('fernhill passphrase');
+	await sheet.getByLabel('Passphrase again').fill('fernhill passphrase');
+	const sent = nextRequest(page, 'POST', /^\/api\/backups$/);
+	await sheet.getByRole('button', { name: 'Start backup' }).click();
+	expect((await sent).postDataJSON()).toMatchObject({
+		name: 'After the e2e run',
+		passphrase: 'fernhill passphrase'
+	});
+	await expect(page.getByText('The backup is ready.').first()).toBeVisible({ timeout: 20_000 });
+	await expect(list(page)).toContainText('After the e2e run');
+});
+
+test('downloads a backup after a step-up', async ({ page }) => {
+	await openTab(page);
+	const download = page.waitForEvent('download');
+	await rowMenu(page, 'Actions for After the e2e run', 'Download');
+	const asked = dialog(page, 'Confirm it is you');
+	const first = await Promise.race([download.then(() => 'download'), asked.waitFor().then(() => 'asked')]);
+	if (first === 'asked') await stepUp(page, e2ePassword());
+	expect((await download).suggestedFilename()).toMatch(/^neopbx-\d{8}-\d{6}-manual-[0-9a-f]{6}\.tar$/);
+});
+
+test('a restore with a wrong passphrase is refused and changes nothing', async ({ page }) => {
+	await openTab(page);
+	await rowMenu(page, 'Actions for After the e2e run', 'Restore…');
+	const d = dialog(page, 'Restore backup');
+	await expect(d.getByText(/Everything on this server is replaced/)).toBeVisible();
+	await d.getByLabel('Passphrase').fill('not the passphrase');
+	await d.getByRole('button', { name: 'Restore' }).click();
+	await stepUpIfAsked(page, page.getByText('The passphrase does not open this backup.').first());
+	await expect(page.getByText('The passphrase does not open this backup.').first()).toBeVisible({
+		timeout: 20_000
+	});
+	await expect(list(page)).toContainText('Before the phone rollout');
+});
+
+test('saves the schedule and puts it back', async ({ page }) => {
+	await openTab(page);
+	const keep = page.getByLabel('Backups to keep');
+	await keep.fill('14');
+	const sent = nextRequest(page, 'PUT', /^\/api\/backups\/schedule$/);
+	await page.getByRole('button', { name: 'Save schedule' }).click();
+	expect((await sent).postDataJSON()).toMatchObject({ keep_count: 14, frequency: 'daily', time: '02:30' });
+	await expect(page.getByText('The schedule is saved.').first()).toBeVisible();
+	await page.reload();
+	await expect(page.getByLabel('Backups to keep')).toHaveValue('14');
+	await page.getByLabel('Backups to keep').fill('7');
+	await page.getByRole('button', { name: 'Save schedule' }).click();
+	await expect(page.getByText('The schedule is saved.').first()).toBeVisible();
+});
+
+test('adds a folder target, tests it and removes it', async ({ page }) => {
+	await openTab(page);
+	await page.getByRole('button', { name: 'Add target' }).click();
+	const sheet = dialog(page, 'Add target');
+	await sheet.getByLabel('Name', { exact: true }).fill('Second copy');
+	await sheet.getByLabel('Path on the server').fill('relative/path');
+	await sheet.getByRole('button', { name: 'Add target' }).click();
+	await expect(sheet.getByText('Enter a path that starts with /.')).toBeVisible();
+	await sheet.getByLabel('Path on the server').fill('/tmp/neopbx-e2e-second-copy');
+	await sheet.getByRole('button', { name: 'Add target' }).click();
+	await expect(page.getByText('The target Second copy is saved.').first()).toBeVisible();
+	const targets = page.getByRole('table', { name: 'Targets' });
+	await expect(targets).toContainText('/tmp/neopbx-e2e-second-copy');
+	await rowMenu(page, 'Actions for Second copy', 'Test');
+	await expect(page.getByText(/Second copy answers and holds 0 backups/).first()).toBeVisible();
+	await rowMenu(page, 'Actions for Second copy', 'Remove…');
+	await confirm(page, 'Remove target', 'Remove');
+	await expect(page.getByText('The target Second copy is removed.').first()).toBeVisible();
+	await expect(targets).not.toContainText('Second copy');
+});
+
+test.describe('as a system admin', () => {
+	test.use({ role: 'system_admin' });
+
+	test('backs up but neither uploads, restores nor downloads a backup with keys', async ({ page }) => {
+		await openTab(page);
+		await expect(page.getByRole('button', { name: 'Back up now' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Upload backup…' })).toBeHidden();
+		await page.getByRole('button', { name: 'Actions for Before the phone rollout' }).click();
+		await expect(page.getByRole('menuitem', { name: 'Delete…' })).toBeVisible();
+		await expect(page.getByRole('menuitem', { name: 'Download' })).toBeHidden();
+		await expect(page.getByRole('menuitem', { name: /Restore/ })).toBeHidden();
+		await page.keyboard.press('Escape');
+		const scheduled = list(page).getByRole('row').filter({ hasText: 'By the schedule' });
+		await scheduled.getByRole('button', { name: /^Actions for/ }).click();
+		await expect(page.getByRole('menuitem', { name: 'Download' })).toBeVisible();
+		await expect(page.getByRole('menuitem', { name: /Restore/ })).toBeHidden();
+	});
+});
+
+test.describe('as a manager', () => {
+	test.use({ role: 'manager' });
+
+	test('the tab is not offered', async ({ page }) => {
+		await page.goto('/settings?tab=backups');
+		await expect(page.getByRole('heading', { name: 'Backups', level: 2 })).toBeHidden();
+		await expect(page.getByRole('tab', { name: 'Backups' })).toBeHidden();
+	});
+});

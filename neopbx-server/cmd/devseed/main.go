@@ -111,6 +111,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "devseed: %v\n", err)
 		return 1
 	}
+	if err := seedBackupFiles(ctx, db, cfg, args[1], stdout); err != nil {
+		fmt.Fprintf(stderr, "devseed: %v\n", err)
+		return 1
+	}
 	return 0
 }
 
