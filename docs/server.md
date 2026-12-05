@@ -44,7 +44,8 @@ Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit 
 3. The env file gets the settings of this release it lacks, as commented-out lines.
 4. The configuration is read from the environment; every value that does not read is named.
 5. The port check: the listener must not take a port Asterisk uses (5060, 5061, 8088).
-6. The data folder is made, the store opened and migrated.
+6. The data folder is made (0750) whatever the database is, the store opened and migrated. A
+   warning names the data folder or the SQLite file when other accounts can open it.
 7. The configuration is read again with the saved settings, which win over the environment.
 8. The secret, the language files, the web app, the metrics, the event bus, the jobs, the clock check.
 9. The console's handler, the listener, the jobs start.
