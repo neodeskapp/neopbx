@@ -73,6 +73,16 @@ type Device struct {
 	// EmergencyCallerID is the number the failsafe sends with this
 	// device's emergency calls; empty means Setup.EmergencyCallerID.
 	EmergencyCallerID string
+	// SubscribeDepartments, with Setup.Presence, are the departments whose
+	// hints the device may subscribe to (its subscribe scope). Empty
+	// means the user's own department.
+	SubscribeDepartments []string
+	// Mailbox gives the device the message lamp of its extension's
+	// mailbox (<extension>@neopbx).
+	Mailbox bool
+	// UserAgent is the User-Agent the device's phone sends; empty means
+	// the farm's.
+	UserAgent string
 }
 
 // Setup describes the phone system of one test.
@@ -97,6 +107,14 @@ type Setup struct {
 	// PhoneTimeout is how long the contexts from Context last; zero means
 	// 15 seconds.
 	PhoneTimeout time.Duration
+	// Presence writes the hints as the server's presence part does: one
+	// per user in a context of its department (User.DepartmentID), with
+	// the custom state Stasis:ext-<extension> and CustomPresence, also for
+	// users without devices; and every device subscribes in its own scope
+	// (Device.SubscribeDepartments).
+	Presence bool
+	// Pickup sets the engine's pickup codes.
+	Pickup engine.Pickup
 	// Routing gives the engine its trunks, DIDs and rules; it is called
 	// once the carrier simulator runs. Nil means internal calls only.
 	// SimRouting is the routing of the simulator's two trunks.
@@ -264,7 +282,7 @@ func Start(t *testing.T, s Setup) *PBX {
 		for _, d := range u.Devices {
 			ph := p.Farm.Phone(astconf.DeviceEndpoint(d.ID),
 				phonefarm.Password(p.devicePassword(d.ID)),
-				phonefarm.DisplayName(u.Name))
+				phonefarm.DisplayName(u.Name), phonefarm.UserAgent(d.UserAgent))
 			p.phones[d.ID] = ph
 			if d.Offline {
 				continue
@@ -345,6 +363,9 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 			OutboundCalls: u.OutboundCalls})
 		var hint astconf.Hint
 		hint.Extension = u.Extension
+		if s.Presence {
+			hint.Department, hint.CustomState, hint.Presence = u.DepartmentID, true, true
+		}
 		for _, d := range u.Devices {
 			if seen[d.ID] {
 				return cfg, fmt.Errorf("calls: device %s is there twice", d.ID)
@@ -352,14 +373,26 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 			seen[d.ID] = true
 			p.devices[d.ID] = d
 			p.Directory.AddDevice(engine.Device{ID: d.ID, UserID: u.ID, Name: u.Name, EmergencyCallerID: d.EmergencyCallerID})
-			cfg.Devices = append(cfg.Devices, astconf.Device{
+			ad := astconf.Device{
 				ID: d.ID, Extension: u.Extension, DisplayName: u.Name,
 				Password: p.devicePassword(d.ID), Transport: astconf.TransportUDP,
 				Codecs: []string{"ulaw", "alaw"}, EmergencyCallerID: d.EmergencyCallerID,
-			})
+			}
+			if d.Mailbox {
+				ad.Mailbox = u.Extension + "@" + astconf.MailboxContext
+			}
+			if s.Presence {
+				deps := d.SubscribeDepartments
+				if len(deps) == 0 {
+					deps = []string{u.DepartmentID}
+				}
+				ad.SubscribeScope = "s" + d.ID
+				cfg.SubscribeScopes = append(cfg.SubscribeScopes, astconf.SubscribeScope{ID: ad.SubscribeScope, Departments: deps})
+			}
+			cfg.Devices = append(cfg.Devices, ad)
 			hint.DeviceIDs = append(hint.DeviceIDs, d.ID)
 		}
-		if len(hint.DeviceIDs) > 0 {
+		if len(hint.DeviceIDs) > 0 || hint.CustomState {
 			cfg.Hints = append(cfg.Hints, hint)
 		}
 	}
@@ -422,6 +455,19 @@ func CheckTrunkHosts(cfg astconf.Config, allowed []string) error {
 	return nil
 }
 
+// ARI returns the ARI client of the running engine, for tests that set
+// device states, presence and mailboxes as the server does. It fails the
+// test while the engine is stopped.
+func (p *PBX) ARI() *ari.Client {
+	p.t.Helper()
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.run == nil {
+		p.t.Fatal("calls: the engine is stopped")
+	}
+	return p.run.client
+}
+
 // StartEngine starts the call engine and its ARI connection and waits until
 // the engine is connected.
 func (p *PBX) StartEngine() {
@@ -458,6 +504,7 @@ func (p *PBX) StartEngine() {
 		Sink:        p.live,
 		Logger:      logger,
 		RingTimeout: p.setup.RingTimeout,
+		Pickup:      p.setup.Pickup,
 		NewID:       func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
 	})
 	if err != nil {

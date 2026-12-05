@@ -360,7 +360,6 @@ func (s *Service) push(ctx context.Context, entries []Entry, all bool) {
 	if port == nil {
 		return
 	}
-	setter, _ := port.(asterisk.PresenceSetter)
 	failed := false
 	for _, e := range entries {
 		state, pres := asteriskState(e)
@@ -372,10 +371,7 @@ func (s *Service) push(ctx context.Context, entries []Entry, all bool) {
 			continue
 		}
 		cctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		err := port.SetDeviceState(cctx, astconf.CustomStateName(e.Number), state)
-		if err == nil && setter != nil {
-			err = setter.SetPresence(cctx, e.Number, pres)
-		}
+		err := PushStatus(cctx, port, e.Number, Status{State: e.Status, Message: e.StatusMessage})
 		cancel()
 		if err != nil {
 			failed = true
@@ -391,6 +387,19 @@ func (s *Service) push(ctx context.Context, entries []Entry, all bool) {
 		s.resync = true
 		s.mu.Unlock()
 	}
+}
+
+// PushStatus sets an extension's custom state and presence in Asterisk
+// for a status: what the service sends for every extension.
+func PushStatus(ctx context.Context, port asterisk.Port, number string, st Status) error {
+	state, pres := asteriskState(Entry{Status: st.State, StatusMessage: st.Message})
+	if err := port.SetDeviceState(ctx, astconf.CustomStateName(number), state); err != nil {
+		return err
+	}
+	if setter, ok := port.(asterisk.PresenceSetter); ok {
+		return setter.SetPresence(ctx, number, pres)
+	}
+	return nil
 }
 
 // asteriskState is what Asterisk gets for an entry. The custom state is
