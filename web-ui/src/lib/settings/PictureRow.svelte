@@ -152,6 +152,10 @@
 	:global(:root[data-theme='dark']) .preview.on-dark {
 		background: var(--bg);
 	}
+	/* and the logo for light backgrounds on a light surface in both */
+	:global(:root[data-theme='dark']) .preview:not(.on-dark) {
+		background: var(--text);
+	}
 	.preview img {
 		max-width: 100%;
 		max-height: 100%;
