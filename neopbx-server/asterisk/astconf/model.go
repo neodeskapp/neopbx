@@ -26,6 +26,11 @@ const (
 	// HintContext holds the hints that phones subscribe to for BLF and
 	// presence.
 	HintContext = "neopbx-hints"
+	// MessageContext is the message_context of every device and trunk
+	// endpoint. It is empty, so Asterisk answers every SIP MESSAGE with 404
+	// and no MESSAGE runs the call dialplan. Chat over SIP MESSAGE routes
+	// here once it is built.
+	MessageContext = "neopbx-messages"
 	// FailsafeDeviceContext takes calls from devices when Stasis fails.
 	FailsafeDeviceContext = "neopbx-failsafe-devices"
 	// FailsafeEmergencyContext sends emergency calls to the emergency trunk.
@@ -43,6 +48,11 @@ const (
 	// ("<extension>@neopbx").
 	MailboxContext = "neopbx"
 )
+
+// DefaultCAFile is the system's list of certificate authorities on Debian
+// and Ubuntu, in the Asterisk image too. The TLS transport trusts it when
+// System.TLSCAFile is empty.
+const DefaultCAFile = "/etc/ssl/certs/ca-certificates.crt"
 
 // DeviceEndpoint returns the PJSIP endpoint, aor and auth name of a device.
 // It is also the SIP user name the device registers with.
@@ -121,7 +131,9 @@ type System struct {
 	ExternalAddress string
 	LocalNetworks   []string
 
-	// TLS certificate files for the TLS transport. CAFile is optional.
+	// TLS certificate files for the TLS transport. TLSCAFile lists the
+	// certificate authorities Asterisk trusts when it connects to a server
+	// over TLS, a trunk's provider above all; empty means DefaultCAFile.
 	TLSCertFile string
 	TLSKeyFile  string
 	TLSCAFile   string
@@ -168,10 +180,17 @@ type Listener struct {
 	Port    int
 }
 
-// HTTPServer is Asterisk's HTTP server.
+// HTTPServer is Asterisk's HTTP server. It has no TLS and carries ARI,
+// which controls every call, so it listens on a loopback address.
 type HTTPServer struct {
+	// Address is a loopback address, "127.0.0.1" or "::1".
 	Address string
 	Port    int
+	// AllowPrivateAddress lets Address be a private address (10.0.0.0/8,
+	// 172.16.0.0/12, 192.168.0.0/16, fc00::/7) instead, for tests and for
+	// setups where the server reaches Asterisk over a private network of
+	// their own. Never the unspecified or a public address.
+	AllowPrivateAddress bool
 }
 
 // Device is a phone, a web caller or an app: one PJSIP endpoint of its own.

@@ -477,6 +477,31 @@ func TestAFailedReloadIsReported(t *testing.T) {
 	}
 }
 
+// The restart astconf owes for a transport change shows in every apply's
+// result until a connect to an Asterisk that started after the files were
+// written settles it.
+func TestAConnectSettlesTheRestartTheFilesOwe(t *testing.T) {
+	h := newHarness(t)
+	h.start()
+	h.connect(time.Now())
+	h.change(func(m *Model) { m.Asterisk.System.UDP.Port, m.Asterisk.System.TCP.Port = 5070, 5070 })
+	res, err := h.svc.Apply(context.Background())
+	if err != nil || !res.RestartNeeded || !reflect.DeepEqual(res.RestartFiles, []string{astconf.FilePJSIPTransport}) {
+		t.Fatalf("an apply before the restart: %+v %v", res, err)
+	}
+	h.link.setStarted(time.Now().Add(time.Second))
+	h.link.Disconnect()
+	h.link.Reconnect()
+	h.eventually("the owed restart to be settled", func() bool {
+		p, err := astconf.ReadPending(h.dir)
+		return err == nil && p.Empty()
+	})
+	res, err = h.svc.Apply(context.Background())
+	if err != nil || res.RestartNeeded {
+		t.Fatalf("an apply after the restart: %+v %v", res, err)
+	}
+}
+
 // A transport change needs a restart: the service says so and why, does
 // not restart by itself, restarts through the control socket when asked,
 // and sees the restart happen at the next connect.

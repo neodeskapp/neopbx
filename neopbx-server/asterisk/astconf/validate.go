@@ -64,6 +64,11 @@ const (
 	minARIPasswordLen    = 16
 	maxPasswordLen       = 128
 	maxDisplayNameLen    = 80
+	// MaxRingDevices is how many devices the inbound fallback rings and a
+	// hint follows. Each is one dialplan line, and Asterisk skips a line
+	// longer than 8190 bytes; 100 devices with the longest ids make about
+	// 5100.
+	MaxRingDevices = 100
 )
 
 type checker struct {
@@ -156,6 +161,7 @@ func Validate(cfg Config) error {
 			c.add(f+".mode", "must be register or address")
 		}
 		c.host(f+".host", t.Host, true)
+		c.trunkSource(f+".host", t.Host, cfg.System.HTTP)
 		if t.Port < 0 || t.Port > 65535 {
 			c.add(f+".port", "must be 0 to 65535")
 		}
@@ -187,12 +193,20 @@ func Validate(cfg Config) error {
 		}
 		if t.ContactUser != "" && !reURIUser.MatchString(t.ContactUser) {
 			c.add(f+".contact_user", "must be 1 to 64 of A-Z a-z 0-9 . _ ~ + -")
+		} else if t.ContactUser != "" && (strings.HasPrefix(t.ContactUser, "_") || specialExtensions[t.ContactUser] ||
+			strings.Trim(t.ContactUser, "-") == "") {
+			// Calls to the registered contact carry it as the extension,
+			// and the trunks' context gets an entry for it: "_" would make
+			// that a pattern, the special names would change what Asterisk
+			// does on hangup or timeout, and dashes alone are no name.
+			c.add(f+".contact_user", "must not start with _, be only dashes, or be one of a e h i o t T")
 		}
 		for j, m := range t.Match {
-			if _, err := netip.ParsePrefix(m); err == nil {
-				continue
+			field := fmt.Sprintf("%s.match[%d]", f, j)
+			if _, err := netip.ParsePrefix(m); err != nil {
+				c.host(field, m, true)
 			}
-			c.host(fmt.Sprintf("%s.match[%d]", f, j), m, true)
+			c.trunkSource(field, m, cfg.System.HTTP)
 		}
 		c.codecs(f+".codecs", t.Codecs)
 		if t.SRTP && t.Transport != TransportTLS {
@@ -240,6 +254,13 @@ func Validate(cfg Config) error {
 	if e.CallerID != "" && !reNumber.MatchString(e.CallerID) {
 		c.add("emergency.caller_id", "must be digits with an optional leading +")
 	}
+	for _, t := range cfg.Trunks {
+		if t.ID == e.TrunkID && t.FromUser != "" && !t.SendPAI {
+			// from_user replaces the caller ID in From, so the emergency
+			// caller ID would reach the provider nowhere.
+			c.add("emergency.trunk_id", "the trunk sets from_user, so it needs send_pai to carry the emergency caller ID")
+		}
+	}
 
 	fb := cfg.InboundFallback
 	seen := map[string]bool{}
@@ -251,6 +272,20 @@ func Validate(cfg Config) error {
 			c.add(f, "%q is listed twice", id)
 		}
 		seen[id] = true
+	}
+	if len(fb.DeviceIDs) > MaxRingDevices {
+		c.add("inbound_fallback.device_ids", "rings at most %d devices", MaxRingDevices)
+	}
+	if fb.Number != "" {
+		for _, t := range cfg.Trunks {
+			for _, did := range t.DIDs {
+				if sameNumber(fb.Number, did) {
+					// The provider sends the call back here, and the
+					// failsafe dials out again, until the channels run out.
+					c.add("inbound_fallback.number", "is %s's own number %s; the call would come back here", TrunkEndpoint(t.ID), did)
+				}
+			}
+		}
 	}
 	if (fb.Number == "") != (fb.TrunkID == "") {
 		c.add("inbound_fallback", "number and trunk_id go together")
@@ -276,6 +311,8 @@ func Validate(cfg Config) error {
 		hints[h.Extension] = true
 		if len(h.DeviceIDs) == 0 {
 			c.add(f+".device_ids", "needs at least one device")
+		} else if len(h.DeviceIDs) > MaxRingDevices {
+			c.add(f+".device_ids", "follows at most %d devices", MaxRingDevices)
 		}
 		seen := map[string]bool{}
 		for j, id := range h.DeviceIDs {
@@ -371,6 +408,13 @@ func (c *checker) system(s System) {
 	c.password("system.ari_password", s.ARIPassword, minARIPasswordLen)
 	if ip, err := netip.ParseAddr(s.HTTP.Address); err != nil || ip.Zone() != "" {
 		c.add("system.http.address", "must be an IP address")
+	} else if ip = ip.Unmap(); !ip.IsLoopback() && !(s.HTTP.AllowPrivateAddress && ip.IsPrivate()) {
+		// ARI runs on this server without TLS and controls every call.
+		if s.HTTP.AllowPrivateAddress {
+			c.add("system.http.address", "must be a loopback or a private address")
+		} else {
+			c.add("system.http.address", "must be a loopback address")
+		}
 	}
 	if s.HTTP.Port < 1 || s.HTTP.Port > 65535 {
 		c.add("system.http.port", "must be 1 to 65535")
@@ -384,6 +428,107 @@ func (c *checker) system(s System) {
 	if s.Realm != "" && !reToken.MatchString(s.Realm) {
 		c.add("system.realm", "must be 1 to 64 of A-Z a-z 0-9 . _ -")
 	}
+}
+
+// specialExtensions are the extension names Asterisk gives a meaning of its
+// own ("s" is the trunks' entry for calls without a number).
+var specialExtensions = map[string]bool{"a": true, "e": true, "h": true, "i": true, "o": true, "t": true, "T": true}
+
+// Limits for the networks a trunk's calls may come from. A wider network
+// would let far more than one provider call in without a password.
+const (
+	minTrunkPrefixIPv4 = 16
+	minTrunkPrefixIPv6 = 32
+)
+
+// notTrunkSources are the networks no provider calls from: requests from
+// them are the server's own (the web callers' WebSocket comes from the
+// loopback address), or no single host sends from them.
+var notTrunkSources = []struct {
+	prefix netip.Prefix
+	what   string
+}{
+	{netip.MustParsePrefix("0.0.0.0/8"), "the unspecified network"},
+	{netip.MustParsePrefix("127.0.0.0/8"), "the loopback network"},
+	{netip.MustParsePrefix("169.254.0.0/16"), "a link-local network"},
+	{netip.MustParsePrefix("224.0.0.0/4"), "a multicast network"},
+	{netip.MustParsePrefix("240.0.0.0/4"), "a reserved network"},
+	{netip.MustParsePrefix("::/128"), "the unspecified address"},
+	{netip.MustParsePrefix("::1/128"), "the loopback address"},
+	{netip.MustParsePrefix("::ffff:0:0/96"), "an IPv4-mapped network"},
+	{netip.MustParsePrefix("fe80::/10"), "a link-local network"},
+	{netip.MustParsePrefix("ff00::/8"), "a multicast network"},
+}
+
+// trunkSource checks a trunk's host or match entry. Every request from a
+// matching address is the trunk's, without a password, so it must name
+// one provider: no loopback, unspecified, link-local or multicast address,
+// no network wider than /16 (IPv4) or /32 (IPv6), and not the address of
+// Asterisk's HTTP server, which the web callers' requests come from. A
+// host name is checked by name only: "localhost" is refused, what other
+// names resolve to is not known here.
+func (c *checker) trunkSource(field, v string, http HTTPServer) {
+	if v == "" {
+		return
+	}
+	var p netip.Prefix
+	if ip, err := netip.ParseAddr(v); err == nil {
+		if ip.Zone() != "" {
+			return // refused by host
+		}
+		p = netip.PrefixFrom(ip, ip.BitLen())
+	} else if pp, err := netip.ParsePrefix(v); err == nil {
+		p = pp.Masked()
+		if p.Addr().Is4() && p.Bits() < minTrunkPrefixIPv4 || p.Addr().Is6() && p.Bits() < minTrunkPrefixIPv6 {
+			c.add(field, "is wider than /%d for IPv4 or /%d for IPv6", minTrunkPrefixIPv4, minTrunkPrefixIPv6)
+			return
+		}
+	} else {
+		name := strings.ToLower(strings.TrimSuffix(v, "."))
+		if name == "localhost" || strings.HasSuffix(name, ".localhost") {
+			c.add(field, "must not name the server itself")
+		}
+		return
+	}
+	for _, n := range notTrunkSources {
+		if n.prefix.Overlaps(p) {
+			c.add(field, "is in %s; no provider calls from there", n.what)
+			return
+		}
+	}
+	if ip, err := netip.ParseAddr(http.Address); err == nil && p.Contains(ip.Unmap()) {
+		c.add(field, "contains the address of Asterisk's HTTP server, which the web callers' requests come from")
+	}
+}
+
+// sameNumber reports whether two phone numbers are the same line: the same
+// digits once a leading "+" or "00" is dropped, or a national number with a
+// leading 0 whose rest ends the international one after a country code of
+// one to three digits.
+func sameNumber(a, b string) bool {
+	intl := func(n string) (string, bool) {
+		switch {
+		case strings.HasPrefix(n, "+"):
+			return n[1:], true
+		case strings.HasPrefix(n, "00"):
+			return n[2:], true
+		}
+		return n, false
+	}
+	da, ia := intl(a)
+	db, ib := intl(b)
+	if da == db {
+		return true
+	}
+	national := func(n, full string) bool {
+		if !strings.HasPrefix(n, "0") || strings.HasPrefix(n, "00") {
+			return false
+		}
+		rest := n[1:]
+		cc := len(full) - len(rest)
+		return rest != "" && cc >= 1 && cc <= 3 && strings.HasSuffix(full, rest)
+	}
+	return ib && !ia && national(a, db) || ia && !ib && national(b, da)
 }
 
 func sameBind(a, b string) bool {

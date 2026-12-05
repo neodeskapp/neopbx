@@ -20,6 +20,32 @@ folder at fixed places.
    `Reloader` the port to Asterisk provides. Files that Asterisk reads only at start set
    `RestartNeeded` instead; the server restarts Asterisk when it suits.
 
+### What Apply still owes
+
+Before the first file is renamed into place, Apply writes what it owes Asterisk into
+`.neopbx-pending` next to the files: the modules to reload and the files that need a restart, with
+the time they were written (`astconf.PendingFile`, JSON, mode 0640, names only). It takes each
+module off the list only once its reload succeeded, and removes the file when nothing is owed.
+
+- A reload that failed, or never ran because the context ended or the folder could not be synced,
+  stays owed. The next Apply reloads it even when no file changed, also after the server restarted.
+  `Result.Pending` names the modules still owed after an Apply.
+- A restart stays owed until the server says Asterisk started after the files were written:
+  `astconf.AsteriskStarted(dir, startedAt)` clears the list then. Until that, every Apply reports
+  `RestartNeeded` with the files.
+- Apply without a `Reloader` means Asterisk does not run. It owes nothing then, because Asterisk
+  reads every file when it starts, and it removes the list.
+- A list that does not read counts as owing every reload and a restart.
+
+`astconf.ReadPending` reads the list; `astconf.Plan` includes what is owed in `Reloaded` and
+`RestartNeeded`.
+
+When the `Reloader` can also list the PJSIP endpoints Asterisk runs (`astconf.EndpointLister`),
+Apply checks after reloading `res_pjsip.so` that the `dev-` and `trk-` endpoints are exactly the
+ones in the files. Asterisk keeps its old objects and still reports success when it refuses
+`pjsip.conf`, for example for an object defined twice; Apply then returns an error and the reload
+stays owed.
+
 `astconf.Plan` (or `Apply` with `DryRun`) reports what would change and what would reload, without
 writing anything. The result names files, never their content, because the files hold passwords.
 
@@ -38,7 +64,7 @@ folder the group Asterisk runs with and the setgid bit, so new files get that gr
 | `pjsip_devices.conf` | one endpoint, aor and auth per device (`dev-<id>`) | `res_pjsip.so` | reload |
 | `pjsip_trunks.conf` | endpoint, aor, auth, registration and identify per trunk (`trk-<id>`) | `res_pjsip.so` | reload |
 | `rtp.conf` | RTP port range, ICE, STUN | `res_rtp_asterisk.so` | reload |
-| `http.conf` | Asterisk's HTTP server for ARI and the WebSocket transport, on 127.0.0.1:8088 | `http` | reload |
+| `http.conf` | Asterisk's HTTP server for ARI and the WebSocket transport, on 127.0.0.1:8088 (see below) | `http` | reload |
 | `ari.conf` | the ARI user `neopbx` and its password | `res_ari.so` | reload |
 | `extensions.conf` | the dialplan: entry into Stasis, hints, failsafe | `pbx_config.so` | reload |
 | `musiconhold.conf` | music on hold classes | `res_musiconhold.so` | reload |
@@ -53,6 +79,12 @@ the module, when the file is missing. They change only with a new NeoPBX version
 
 A music on hold class plays the files in its folder. Asterisk skips a class whose folder is empty,
 and warns when no class is left, so every folder needs at least one sound file.
+
+Asterisk's HTTP server has no TLS and carries ARI, which controls every call. Validate takes only a
+loopback address for it. Tests and setups where the server reaches Asterisk over a private network
+of their own set `HTTPServer.AllowPrivateAddress`, which also takes a private address (10/8,
+172.16/12, 192.168/16, fc00::/7), never the unspecified or a public one. The Asterisk image does not
+expose the port.
 
 Passwords appear only where Asterisk needs them: device and trunk passwords in
 `pjsip_devices.conf` and `pjsip_trunks.conf`, the ARI password in `ari.conf`.
@@ -72,6 +104,7 @@ The names the call engine relies on (decision P8):
 | Context of device endpoints | `neopbx-devices`, which runs `Stasis(neopbx,device)` |
 | Context of trunk endpoints | `neopbx-trunks`, which runs `Stasis(neopbx,trunk)` |
 | Context phones subscribe to for BLF | `neopbx-hints` |
+| Context of SIP MESSAGE from every endpoint | `neopbx-messages`, which has no extensions |
 | ARI application and ARI user | `neopbx` |
 | Mailboxes for the message lamp | `<extension>@neopbx` |
 | Presence the engine sets | `CustomPresence:<extension>` |
@@ -86,10 +119,29 @@ The names the call engine relies on (decision P8):
   loopback address. Other devices can use SDES-SRTP, but only over TLS, because the keys travel in
   the SDP.
 - A device holds one registration by default; a newer one replaces it.
+- The TLS transport speaks TLS 1.2 and 1.3 (`method = sslv23`), as server for phones and as client
+  towards providers. `sslv23` takes every version OpenSSL allows, and the OpenSSL configuration of
+  the Asterisk build sets TLS 1.2 as the lowest (see asterisk-build.md). Without a method pjproject
+  would speak TLS 1.0 only.
+- Asterisk checks the certificate of every server it connects to over TLS (`verify_server = yes`):
+  it must chain to a trusted authority and name the host the trunk connects to. The trusted list is
+  `System.TLSCAFile`, else the system's `/etc/ssl/certs/ca-certificates.crt`. This covers every
+  connection Asterisk opens on the TLS transport, also one to a device; a TLS phone keeps its own
+  connection open with its registration, so Asterisk reaches it without opening a new one.
 - Trunks are found only by address (`identify_by = ip`, with an identify section for the host and
   any extra addresses) or, for registration trunks, by the line parameter in the contact. A From
   header that names a trunk is not enough, so nobody can call in as a trunk. Registration trunks
   keep retrying for good, also after the provider refused the login.
+- Every request from a trunk's address is that trunk's, without a password, so a trunk's host and
+  match entries must name one provider. Validate refuses loopback, unspecified, link-local,
+  multicast and reserved addresses, IPv4-mapped IPv6 addresses, networks wider than /16 (IPv4) or
+  /32 (IPv6), `localhost`, and any network that holds the address of Asterisk's HTTP server: the
+  server proxies the web callers' WebSocket from there. A host name is checked by name only; what
+  it resolves to is not known when the files are written.
+- The From user is looked at before the address (`endpoint_identifier_order = username,ip` in
+  `pjsip.conf`). A request that names a device gets that device's challenge, also when it comes
+  from a trunk's address. Asterisk sorts its identifiers when their modules load, so this order
+  takes effect at start.
 
 ## The dialplan
 
@@ -99,6 +151,15 @@ calls to it.
 - `neopbx-devices` and `neopbx-trunks` match every dialled string that starts with a digit, `*`, `#`
   or `+` (and `s` for trunks) and run `Stasis(neopbx,device)` or `Stasis(neopbx,trunk)`. The
   pattern does not match Asterisk's special extensions such as `h`.
+- A provider sends calls to the contact a registration trunk registered, so they arrive with its
+  contact user as the extension. `neopbx-trunks` has an entry for each contact user the pattern
+  does not match, such as sipgate's `inbound-calls`. Asterisk ignores dashes when it compares
+  extension names, so users that differ only in dashes share one entry.
+- `neopbx-messages` is the `message_context` of every device and trunk endpoint. It has no
+  extensions, so Asterisk answers every SIP MESSAGE with 404. Without it a MESSAGE would run the
+  call dialplan of the endpoint's `context` on a message channel, and with the server down the
+  failsafe would dial an emergency number or the inbound fallback for it. Chat over SIP MESSAGE
+  will route here once it is built.
 - `neopbx-hints` holds one hint per extension that has BLF: the state of its devices, plus
   `CustomPresence:<extension>` when the engine publishes presence.
 - When the engine hands a call back without sending it somewhere, the call ends.
@@ -116,6 +177,23 @@ When the server is down, no application is connected to ARI. `Stasis` then fails
 - From a trunk (`neopbx-failsafe-inbound`): the call rings the fallback destination, the listed
   devices together and an outside number through a trunk, for the set time. Without a fallback the
   call is refused with cause 34.
+
+What Validate refuses so the failsafe keeps working:
+
+- More than 100 fallback devices, or more than 100 devices in one hint. The fallback and each hint
+  are one dialplan line, and Asterisk skips a line longer than 8190 bytes with only a warning. The
+  writer also refuses any line longer than 8000 bytes.
+- A fallback number that is one of the trunks' own numbers, written as `+49...`, `0049...`,
+  `49...` or nationally with a leading 0: the provider would send the call straight back, and the
+  failsafe would dial out again until the channels run out. A number that forwards back to the
+  server, such as a mobile phone with call forwarding, loops the same way, and Validate cannot see
+  that.
+- An emergency trunk that sets `from_user` without `send_pai`. With `from_user`, the From header
+  carries the account's user instead of the caller ID, so the emergency caller ID reaches the
+  provider only in P-Asserted-Identity.
+- A trunk contact user that starts with `_`, is only dashes, or is one of Asterisk's special
+  extensions `a e h i o t T`. Calls to the registered contact carry it as the extension, and
+  `neopbx-trunks` gets an entry for each contact user its number pattern does not match.
 
 The tones are data too, per zone, in `astconf/tone_zones.json` (Germany first, values from
 Asterisk's sample file).
@@ -155,10 +233,23 @@ writes to it otherwise. Its files are included with `#tryinclude`, so a missing 
 | `custom/extensions*.conf` | at the end of `extensions.conf` | new contexts |
 | `custom/musiconhold*.conf` | at the end of `musiconhold.conf` | new classes |
 
-A section in `custom/` cannot change one NeoPBX wrote. The other files take no additions:
-`asterisk.conf`, `rtp.conf`, `http.conf` and `ari.conf` guard the server's own access to Asterisk,
-and the rest only keep Asterisk's defaults. NeoPBX reloads a module only when one of its own files changed; after changing
-a file in `custom/`, reload its module by hand (`asterisk -rx "module reload res_pjsip.so"`).
+Files in `custom/` must not use the names NeoPBX writes into the same configuration:
+
+- In `custom/pjsip*.conf`: `global` and anything that starts with `dev-`, `trk-` or `transport-`.
+  Asterisk refuses the whole of `pjsip.conf` when an object is defined twice, keeps the objects it
+  had and still reports the reload as a success, so no later device or trunk change would take
+  effect. `[dev-x](+)` would add options to NeoPBX's own endpoint.
+- In `custom/extensions*.conf`: `general` and every context that starts with `neopbx-`. A context
+  with a NeoPBX name merges into NeoPBX's context, so it could add numbers to the failsafe.
+
+Apply and Plan refuse to go on while such a section exists, also in a file one of them includes,
+and name the file, the line and the section. Nothing is written then. Other sections are fine: new
+PJSIP objects, new contexts, `[globals]`.
+
+The other files take no additions: `asterisk.conf`, `rtp.conf`, `http.conf` and `ari.conf` guard
+the server's own access to Asterisk, and the rest only keep Asterisk's defaults. NeoPBX reloads a
+module only when one of its own files changed or a reload is owed; after changing a file in
+`custom/`, reload its module by hand (`asterisk -rx "module reload res_pjsip.so"`).
 
 ## Tests
 
@@ -171,13 +262,22 @@ go test -tags asterisk -run TestRealAsterisk ./asterisk/astconf/   # needs Docke
 
 The golden files in `astconf/testdata/golden` are rendered from a sample with every kind of device
 and trunk, and were reviewed line by line against Asterisk 24's documentation. The test behind the
-`asterisk` tag loads the files into the real Asterisk image and checks that:
+`asterisk` tag loads the files into the real Asterisk image on internal Docker networks, which have
+no route outside. The providers and a phone are containers too, running the small SIP peer in
+`astconf/testdata/sippeer`, which the test builds. It checks that:
 
 - Asterisk starts without a warning or an error, and every module of the image's list runs;
 - the endpoints, transports, registration, identifies, hints, contexts and music on hold classes
   exist, and the ARI user signs in with its password and not with another;
 - with no application on ARI, 110 from a device goes out through the emergency trunk with the
-  emergency caller ID, and an inbound call rings the fallback (the trunks point at a loopback port
-  where nothing answers, so no call leaves the container);
+  emergency caller ID, and an inbound call rings the fallback; the fake provider receives both
+  INVITEs and answers them busy;
+- a SIP MESSAGE to 110 from a device and one from a trunk's address get 404 and make no call, and a
+  request from a trunk's address that names a device in From gets a challenge;
+- the TLS listener takes TLS 1.2 and 1.3 and refuses 1.0 and 1.1, a registration over TLS 1.3
+  reaches a provider whose certificate the test's authority signed, and a server with a
+  self-signed certificate gets no request;
 - a change reloads only the modules it touches, without a warning, and takes effect: after a
-  reload only the new ARI password works.
+  reload only the new ARI password works, and the longest inbound fallback still loads;
+- a custom section with a device's name stops Apply before it writes, and once it is gone a
+  removed device's endpoint is gone from Asterisk.
