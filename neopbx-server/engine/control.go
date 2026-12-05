@@ -131,10 +131,16 @@ func (e *Engine) makeCall(req CallRequest) (string, error) {
 		if req.DeviceID != "" && dev.ID != req.DeviceID {
 			continue
 		}
-		if !online(c, dev) {
+		known, on := endpointState(c, dev)
+		if !known {
 			continue
 		}
 		leg, err := c.Dial(dev, e.cfg.RingTimeout)
+		if err != nil && !on {
+			// Not registered: nothing rang, so the record does not list it.
+			c.dropLeg(leg)
+			continue
+		}
 		if c.caller == nil {
 			c.caller = leg
 		}

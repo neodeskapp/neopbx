@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"path"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -120,6 +121,17 @@ func (s *Sandbox) StartAsterisk(ctx context.Context, spec AsteriskSpec) (*Asteri
 		return a, err
 	}
 	if err := CheckNoDefaultRoute(routes); err != nil {
+		return a, fmt.Errorf("%s: %w", name, err)
+	}
+	// The file is missing when the container has no IPv6.
+	routes6, code, err := s.Docker.Exec(ctx, id, "sh", "-c", "cat /proc/net/ipv6_route 2>/dev/null || true")
+	if err != nil {
+		return a, err
+	}
+	if code != 0 {
+		return a, fmt.Errorf("%s: could not read the IPv6 routes (exit status %d)", name, code)
+	}
+	if err := CheckNoDefaultRoute6(routes6); err != nil {
 		return a, fmt.Errorf("%s: %w", name, err)
 	}
 	return a, nil
@@ -292,6 +304,34 @@ func (a *Asterisk) Stop(ctx context.Context) error {
 // Remove removes the container.
 func (a *Asterisk) Remove(ctx context.Context) error {
 	return a.s.Docker.RemoveContainer(ctx, a.ID)
+}
+
+// CheckNoDefaultRoute6 reads /proc/net/ipv6_route and fails when it holds
+// a default route (destination ::/0) that is not a reject route. The
+// kernel keeps an unreachable ::/0 on lo (flag RTF_REJECT, 0x0200) on every
+// system; that one sends nothing. An empty table passes.
+func CheckNoDefaultRoute6(routes string) error {
+	for _, l := range strings.Split(strings.TrimSpace(routes), "\n") {
+		if strings.TrimSpace(l) == "" {
+			continue
+		}
+		f := strings.Fields(l)
+		if len(f) != 10 || len(f[0]) != 32 {
+			return fmt.Errorf("sandbox: unreadable IPv6 route %q", l)
+		}
+		if f[0] != strings.Repeat("0", 32) || f[1] != "00" {
+			continue
+		}
+		flags, err := strconv.ParseUint(f[8], 16, 32)
+		if err != nil {
+			return fmt.Errorf("sandbox: unreadable IPv6 route %q", l)
+		}
+		if flags&0x0200 != 0 {
+			continue
+		}
+		return fmt.Errorf("sandbox: the container has an IPv6 default route through %s", f[9])
+	}
+	return nil
 }
 
 // CheckNoDefaultRoute reads /proc/net/route and fails when it holds a
