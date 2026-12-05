@@ -41,6 +41,7 @@ migration, a setting or an environment variable.
 | `console/lifecycle`, `console/passwordlinks`, `console/allowfrom` | Disable and delete, password links, the network allow list |
 | `auth/oidc`, `auth/ldap`, `console/identity`, `console/ssrfguard` | Sign-in through OpenID Connect providers and an LDAP directory, and where the server may connect to ([identity.md](identity.md)) |
 | `console/mail`, `console/brandmail`, `console/securitymail` | The mail settings, queue and transports, the one mail layout, the mails about accounts ([mail.md](mail.md)) |
+| `backup`, `backup/target` | Backups and restores, the schedule, the targets (folder, SFTP, S3) ([backup.md](backup.md)) |
 | `openapi` | The hand-written OpenAPI 3.1 file and its reader |
 | `console/contract` | The contract suite: one request per route and role, cases per area, goldens, and the check of every answer against openapi.json ([contract-tests.md](contract-tests.md)) |
 | `pbxcli`, `cmd/clidocs` | The command line `neopbx`, its command table and its reference ([cli.md](cli.md)) |
@@ -64,8 +65,10 @@ Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit 
 5. The port check: the listeners must not take a TCP port Asterisk uses: `NEOPBX_SIP_PORT`,
    `NEOPBX_SIP_TLS_PORT` and the port of `NEOPBX_ASTERISK_ARI_URL` (none with `NEOPBX_ASTERISK`
    off), and `NEOPBX_PORT`, `NEOPBX_HTTPS_PORT` and `NEOPBX_HTTP_PORT` must differ.
-6. The data folder is made (0750) whatever the database is, the store opened and migrated. A
-   warning names the data folder or the SQLite file when other accounts can open it.
+6. The data folder is made (0750) whatever the database is, and its lock taken (`DATA_DIR/.lock`).
+   A restore that waits for this start is swapped in ([backup.md](backup.md)). The store is opened
+   and migrated, and after a restore every session ends. A warning names the data folder or the
+   SQLite file when other accounts can open it.
 7. The configuration is read again with the saved settings, which win over the environment.
 8. The secret, the language files, the web app, the metrics, the event bus, the jobs, the clock check,
    the prompt catalogue and the media folder: sound packs installed, recordings loaded, music on
@@ -86,6 +89,7 @@ telling it anything (calls go on, new calls take the failsafe), then closes the 
 
 Commands: `neopbx-server version`, `help`, `migrate [--status]`, `config check`, `cert ...`,
 `env template`, `env add-missing FILE`, `reset-password USERNAME`, `console-allow-from show|clear`,
+`backup`, `backup list`, `restore FILE`,
 and `cli ...`, the command line, which also runs when the binary is started as `neopbx`
 ([cli.md](cli.md)).
 

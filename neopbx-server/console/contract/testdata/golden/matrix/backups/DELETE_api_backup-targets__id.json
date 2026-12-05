@@ -1,8 +1,9 @@
 {
- "id": "HEAD /api/phones/{id}/provisioning/qr",
+ "id": "DELETE /api/backup-targets/{id}",
  "request": {
-  "method": "HEAD",
-  "path": "/api/phones/999999999/provisioning/qr"
+  "method": "DELETE",
+  "path": "/api/backup-targets/999999999",
+  "body": {}
  },
  "answers": [
   {
@@ -27,13 +28,20 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -53,13 +61,16 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission backup.run.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
@@ -81,7 +92,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "backup_target_not_found",
+     "error": "There is no such backup target.",
+     "success": false
+    }
    }
   }
  ]

@@ -1,0 +1,108 @@
+package target
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+)
+
+// folder is a target folder on the server, such as a mounted network
+// drive.
+type folder struct{ dir string }
+
+func (f *folder) Put(ctx context.Context, name, path string) error {
+	if !IsBackupName(name) {
+		return fmt.Errorf("target: %q is not a backup's name", name)
+	}
+	if err := os.MkdirAll(f.dir, 0o700); err != nil {
+		return err
+	}
+	in, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	tmp := filepath.Join(f.dir, "."+name+".partial")
+	out, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, contextReader{ctx, in}); err != nil {
+		out.Close()
+		_ = os.Remove(tmp)
+		return err
+	}
+	if err := out.Sync(); err != nil {
+		out.Close()
+		_ = os.Remove(tmp)
+		return err
+	}
+	if err := out.Close(); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	return os.Rename(tmp, filepath.Join(f.dir, name))
+}
+
+func (f *folder) List(ctx context.Context) ([]Object, error) {
+	entries, err := os.ReadDir(f.dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return []Object{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	out := []Object{}
+	for _, e := range entries {
+		if !e.Type().IsRegular() || !IsBackupName(e.Name()) {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil {
+			continue
+		}
+		out = append(out, Object{Name: e.Name(), SizeBytes: info.Size(), ModifiedAt: info.ModTime().UTC()})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name > out[j].Name })
+	return out, nil
+}
+
+func (f *folder) Get(ctx context.Context, name string, w io.Writer) error {
+	if !IsBackupName(name) {
+		return fmt.Errorf("target: %q is not a backup's name", name)
+	}
+	in, err := os.Open(filepath.Join(f.dir, name))
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	_, err = io.Copy(w, contextReader{ctx, in})
+	return err
+}
+
+func (f *folder) Delete(ctx context.Context, name string) error {
+	if !IsBackupName(name) {
+		return fmt.Errorf("target: %q is not a backup's name", name)
+	}
+	return os.Remove(filepath.Join(f.dir, name))
+}
+
+func (f *folder) Close() error { return nil }
+
+// contextReader stops a copy when its context ends.
+type contextReader struct {
+	ctx context.Context
+	r   io.Reader
+}
+
+func (c contextReader) Read(p []byte) (int, error) {
+	if err := c.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return c.r.Read(p)
+}

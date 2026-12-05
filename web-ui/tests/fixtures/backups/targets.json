@@ -1,0 +1,36 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "1",
+				"name": "Fernhill NAS",
+				"kind": "folder",
+				"enabled": true,
+				"path": "/mnt/nas/neopbx",
+				"host": "",
+				"port": 0,
+				"user": "",
+				"folder": "",
+				"host_key": "",
+				"endpoint": "",
+				"region": "",
+				"bucket": "",
+				"prefix": "",
+				"path_style": false,
+				"access_key_id": "",
+				"allowed_networks": [],
+				"password_set": false,
+				"private_key_set": false,
+				"secret_access_key_set": false,
+				"created_at": "2026-12-05T15:59:45.407Z",
+				"updated_at": "2026-12-05T15:59:45.407Z",
+				"last_upload_at": null,
+				"last_error": null
+			}
+		],
+		"total": 1,
+		"limit": 50,
+		"offset": 0
+	}
+}
