@@ -368,8 +368,7 @@ control API is phase 9.
 ## Left for the parts after this one
 
 Console pages for all of the above; statuses and forwarding rules (they hook in as `engine.Next`
-and new applications); BLF and presence (the hints exist, the engine
-does not publish presence yet); music on hold management; codec and SRTP settings pages; bridges
+and new applications); BLF and presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings pages; bridges
 between servers; the Plusnet real-network test (the dry run is what it uses instead of dialling);
 provisioning; the web caller's routes on the short-lived credentials (#257); office hours for
 inbound rules; a second registrar and an alternative proxy for a trunk (#213); RFC 6140 bulk

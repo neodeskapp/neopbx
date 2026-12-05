@@ -84,17 +84,56 @@ func contactExtensions(cfg Config) []string {
 }
 
 func renderHints(w *confWriter, cfg Config) {
-	w.section(HintContext, "Hints for BLF keys and presence. Phones subscribe here (the endpoints'",
-		"subscribe_context).")
 	hints := append([]Hint(nil), cfg.Hints...)
 	sort.Slice(hints, func(i, j int) bool { return hints[i].Extension < hints[j].Extension })
-	for _, h := range hints {
+	line := func(h Hint) string {
 		devs := sortedEndpoints(h.DeviceIDs)
-		line := fmt.Sprintf("exten => %s,hint,%s", h.Extension, strings.Join(devs, "&"))
-		if h.Presence {
-			line += ",CustomPresence:" + h.Extension
+		if h.CustomState {
+			devs = append(devs, "Stasis:"+CustomStateName(h.Extension))
 		}
-		w.dialplan(line)
+		l := fmt.Sprintf("exten => %s,hint,%s", h.Extension, strings.Join(devs, "&"))
+		if h.Presence {
+			l += ",CustomPresence:" + h.Extension
+		}
+		return l
+	}
+	w.section(HintContext, "Hints for BLF keys and presence. Devices without a subscribe scope",
+		"subscribe here (the endpoints' subscribe_context).")
+	departments := map[string]bool{}
+	for _, h := range hints {
+		if h.Department == "" {
+			w.dialplan(line(h))
+		} else {
+			departments[h.Department] = true
+		}
+	}
+	for _, s := range cfg.SubscribeScopes {
+		for _, d := range s.Departments {
+			departments[d] = true
+		}
+	}
+	depIDs := make([]string, 0, len(departments))
+	for d := range departments {
+		depIDs = append(depIDs, d)
+	}
+	sort.Strings(depIDs)
+	for _, d := range depIDs {
+		w.section(DepartmentHintContext(d), "Hints of the extensions of department "+d+".")
+		for _, h := range hints {
+			if h.Department == d {
+				w.dialplan(line(h))
+			}
+		}
+	}
+	scopes := append([]SubscribeScope(nil), cfg.SubscribeScopes...)
+	sort.Slice(scopes, func(i, j int) bool { return scopes[i].ID < scopes[j].ID })
+	for _, s := range scopes {
+		w.section(SubscribeScopeContext(s.ID), "Devices whose people may see these departments subscribe here.")
+		deps := append([]string(nil), s.Departments...)
+		sort.Strings(deps)
+		for _, d := range deps {
+			w.obj("include", DepartmentHintContext(d))
+		}
 	}
 }
 

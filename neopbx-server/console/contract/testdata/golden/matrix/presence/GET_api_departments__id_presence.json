@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/outbound-rules/{id}",
+ "id": "GET /api/departments/{id}/presence",
  "request": {
-  "method": "HEAD",
-  "path": "/api/outbound-rules/999999999"
+  "method": "GET",
+  "path": "/api/departments/999999999/presence"
  },
  "answers": [
   {
@@ -27,13 +27,17 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "user",
-    "receptionist"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -53,11 +57,17 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission department.view.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
+    "receptionist",
     "group_admin",
     "manager",
     "system_admin",
@@ -81,7 +91,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "department_not_found",
+     "error": "This department does not exist.",
+     "success": false
+    }
    }
   }
  ]

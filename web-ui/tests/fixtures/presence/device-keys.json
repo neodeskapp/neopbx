@@ -1,0 +1,125 @@
+{
+	"success": true,
+	"data": {
+		"device_id": "4",
+		"device_name": "Desk phone",
+		"device_kind": "desk_phone",
+		"extension_id": "3",
+		"extension_number": "202",
+		"extension_name": "Lea Brandt",
+		"can_edit": true,
+		"max_keys": 200,
+		"keys": [
+			{
+				"position": 1,
+				"kind": "line",
+				"label": "",
+				"extension_id": null,
+				"number": "",
+				"name": "",
+				"value": "",
+				"line": 1
+			},
+			{
+				"position": 2,
+				"kind": "blf",
+				"label": "Clara",
+				"extension_id": "1",
+				"number": "200",
+				"name": "Clara Fernhill",
+				"value": "",
+				"line": 1
+			},
+			{
+				"position": 3,
+				"kind": "blf",
+				"label": "Jonas",
+				"extension_id": "2",
+				"number": "201",
+				"name": "Jonas Weber",
+				"value": "",
+				"line": 1
+			},
+			{
+				"position": 4,
+				"kind": "blf",
+				"label": "",
+				"extension_id": "4",
+				"number": "203",
+				"name": "Lukas Meyer",
+				"value": "",
+				"line": 1
+			},
+			{
+				"position": 5,
+				"kind": "blf",
+				"label": "Support",
+				"extension_id": "5",
+				"number": "300",
+				"name": "Mira Novak",
+				"value": "",
+				"line": 1
+			},
+			{
+				"position": 6,
+				"kind": "speed_dial",
+				"label": "Main number",
+				"extension_id": null,
+				"number": "",
+				"name": "",
+				"value": "+493023125000",
+				"line": 1
+			},
+			{
+				"position": 7,
+				"kind": "speed_dial",
+				"label": "Pick up",
+				"extension_id": null,
+				"number": "",
+				"name": "",
+				"value": "*20*",
+				"line": 1
+			},
+			{
+				"position": 8,
+				"kind": "intercom",
+				"label": "Call Clara",
+				"extension_id": "1",
+				"number": "200",
+				"name": "Clara Fernhill",
+				"value": "",
+				"line": 1
+			},
+			{
+				"position": 9,
+				"kind": "status",
+				"label": "Do not disturb",
+				"extension_id": null,
+				"number": "",
+				"name": "",
+				"value": "dnd",
+				"line": 1
+			},
+			{
+				"position": 10,
+				"kind": "none",
+				"label": "",
+				"extension_id": null,
+				"number": "",
+				"name": "",
+				"value": "",
+				"line": 1
+			},
+			{
+				"position": 11,
+				"kind": "voicemail",
+				"label": "",
+				"extension_id": null,
+				"number": "",
+				"name": "",
+				"value": "",
+				"line": 1
+			}
+		]
+	}
+}

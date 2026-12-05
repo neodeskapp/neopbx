@@ -108,7 +108,9 @@ The names the call engine relies on (decision P8):
 | Transports | `transport-udp`, `transport-tcp`, `transport-tls`, `transport-ws` |
 | Context of device endpoints | `neopbx-devices`, which runs `Stasis(neopbx,device)` |
 | Context of trunk endpoints | `neopbx-trunks`, which runs `Stasis(neopbx,trunk)` |
-| Context phones subscribe to for BLF | `neopbx-hints` |
+| Context phones subscribe to for BLF | `neopbx-blf-<scope id>` (a device's subscribe scope), else `neopbx-hints` |
+| Context of a department's hints | `neopbx-hints-d<department id>` |
+| Device state the server sets for an extension | `Stasis:ext-<extension>` |
 | Context of SIP MESSAGE from every endpoint | `neopbx-messages`, which has no extensions |
 | ARI application and ARI user | `neopbx` |
 | Mailboxes for the message lamp | `<extension>@neopbx` |
@@ -184,8 +186,15 @@ calls to it.
   call dialplan of the endpoint's `context` on a message channel, and with the server down the
   failsafe would dial an emergency number or the inbound fallback for it. Chat over SIP MESSAGE
   will route here once it is built.
-- `neopbx-hints` holds one hint per extension that has BLF: the state of its devices, plus
-  `CustomPresence:<extension>` when the engine publishes presence.
+- `neopbx-hints` holds the hints that name no department. With departments
+  (`Hint.Department`), each department's hints are in `neopbx-hints-d<id>`, and each subscribe
+  scope (`Config.SubscribeScopes`) is a context `neopbx-blf-<id>` that includes the hint contexts
+  of its departments. A device subscribes in its scope's context (`Device.SubscribeScope`), so a
+  phone cannot subscribe to an extension outside it. A hint holds the state of the extension's
+  devices, `Stasis:ext-<extension>` when the server adds its own state (`Hint.CustomState`; such a
+  hint may have no device), and `CustomPresence:<extension>` for presence. Device endpoints send
+  `early` for an extension that rings during a call (`notify_early_inuse_ringing`).
+  [presence.md](presence.md) describes the rules.
 - When the engine hands a call back without sending it somewhere, the call ends.
 
 ### Failsafe

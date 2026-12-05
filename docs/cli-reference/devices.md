@@ -43,6 +43,49 @@ Needs the permission device.edit; changes something, so the token needs read and
 neopbx devices delete 9 --yes
 ```
 
+### neopbx devices key-targets
+
+List the extensions a device's keys may show.
+
+```sh
+neopbx devices key-targets <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the device's id, from neopbx devices list |
+
+| Flag | What it is |
+|---|---|
+| `--search SEARCH` | part of the number or the name |
+| `--limit N` | how many rows one page holds (the server has a default and a maximum) |
+| `--offset N` | how many rows to skip |
+| `--all` | read every page from --offset on and show all rows |
+
+Needs a signed-in account; only reads. Calls `GET /api/devices/{id}/keys/targets`.
+
+```sh
+neopbx devices key-targets 9 --search ben
+```
+
+### neopbx devices keys
+
+Show a device's programmable keys in order.
+
+```sh
+neopbx devices keys <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the device's id, from neopbx devices list |
+
+Needs a signed-in account; only reads. Calls `GET /api/devices/{id}/keys`.
+
+```sh
+neopbx devices keys 9
+```
+
 ### neopbx devices list
 
 List devices, without their passwords.
@@ -98,6 +141,30 @@ Needs the permission device.edit; changes something, so the token needs read and
 
 ```sh
 neopbx devices password 9 --value sip_password
+```
+
+### neopbx devices set-keys
+
+Replace a device's programmable keys.
+
+The list replaces every key and its order sets the positions. BLF and intercom keys may only show extensions the device's person may see.
+
+```sh
+neopbx devices set-keys <id> --keys JSON [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the device's id, from neopbx devices list |
+
+| Flag | What it is |
+|---|---|
+| `--keys JSON` | the keys as a JSON list: [{"kind":"blf","extension_id":"5","label":"Ben"},{"kind":"speed_dial","value":"+493023125000"}] (required) |
+
+Needs a signed-in account; changes something, so the token needs read and write access. Calls `PUT /api/devices/{id}/keys`.
+
+```sh
+neopbx devices set-keys 9 --keys '[{"kind":"line"},{"kind":"blf","extension_id":"5"}]'
 ```
 
 ### neopbx devices show

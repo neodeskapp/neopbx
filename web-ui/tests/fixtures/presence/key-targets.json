@@ -1,0 +1,40 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"extension_id": "1",
+				"number": "200",
+				"name": "Clara Fernhill",
+				"department_id": "1"
+			},
+			{
+				"extension_id": "2",
+				"number": "201",
+				"name": "Jonas Weber",
+				"department_id": "1"
+			},
+			{
+				"extension_id": "3",
+				"number": "202",
+				"name": "Lea Brandt",
+				"department_id": "1"
+			},
+			{
+				"extension_id": "4",
+				"number": "203",
+				"name": "Lukas Meyer",
+				"department_id": "1"
+			},
+			{
+				"extension_id": "5",
+				"number": "300",
+				"name": "Mira Novak",
+				"department_id": "2"
+			}
+		],
+		"total": 9,
+		"limit": 5,
+		"offset": 0
+	}
+}

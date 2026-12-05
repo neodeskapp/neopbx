@@ -221,6 +221,17 @@ go eng.Run(ctx)
   and leaves its channels and bridge to the orphan check. The engine forgets the call when its bridge is gone and every leg is destroyed or
   has left the application. For a leg that left without `ChannelDestroyed` it waits two seconds
   for that event, to keep the cause it carries, and then forgets the call anyway.
+- A leg's `Held` follows the phone's hold (`ChannelHold`, `ChannelUnhold`); the live events
+  `call.held` and `call.resumed` and `CallSnapshot.Held` carry it.
+- A pickup code (`Config.Pickup`) moves the dialling phone's channel into a call that rings
+  elsewhere: the ringing devices stop as answered elsewhere and the call connects there with the
+  picking leg in the role `pickup` ([presence.md](presence.md)).
+- Transfers by phones are not carried out yet (phase 1). When a channel enters the application in
+  place of a leg, the engine adds it to the call as a leg with the role `transfer` and ends the
+  call: every leg hangs up, the transferring leg gets the result `transfer_unsupported`, the open
+  segment closes with the same word, the call keeps its outcome (`answered`) and is ended by the
+  side that transferred. The `;2` half of a blind transfer enters as a call from an unknown device
+  and ends with `failed`.
 - An answered call has its **parties**: the legs that talk, two or three. A transfer changes them,
   a merge makes three, and the caller's place (`Caller`) goes to whoever stays when the caller
   leaves. Hold, blind and attended transfers and calls of three are in [transfers.md](transfers.md).

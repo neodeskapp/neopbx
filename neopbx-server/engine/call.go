@@ -26,6 +26,9 @@ const (
 	// Asterisk put into the call in place of another leg when it carried
 	// out a phone's transfer itself (SIP REFER).
 	RoleTransfer LegRole = "transfer"
+	// RolePickup is a device's channel that picked up the call while it
+	// rang somewhere else (a pickup code).
+	RolePickup LegRole = "pickup"
 )
 
 // LegState is how far a leg got.
@@ -244,6 +247,9 @@ type Call struct {
 	// failed (see Call.retryCleanup); retries counts the runs.
 	retry   *timer
 	retries int
+	// pickedUp is set when a pickup code took the call while it rang: the
+	// devices that still ring stop as answered elsewhere.
+	pickedUp bool
 
 	// parties are the legs that talk once the call is answered: the
 	// caller's (or whoever took its place) and one other, or three in a
@@ -321,6 +327,10 @@ func (e *Engine) routeDeviceCall(c *Call, ch asterisk.Channel) {
 		from = Extension{ID: dev.ExtensionID}
 	}
 	c.setCaller(dev, from)
+	if code := e.cfg.Pickup.Code; code != "" && strings.HasPrefix(ch.Dialplan.Extension, code) {
+		e.pickup(c, from, ch.Dialplan.Extension, strings.TrimPrefix(ch.Dialplan.Extension, code))
+		return
+	}
 	c.publish(LiveCallStarted)
 	e.routeNumber(c, dev, from, ch.Dialplan.Extension, false)
 }
@@ -755,7 +765,11 @@ func (c *Call) Connect(leg *Leg) {
 	now := c.e.now()
 	leg.Result = LegAnswered
 	c.syncLeg(leg)
-	c.closeSegment("answered")
+	if c.pickedUp {
+		c.closeSegment("picked_up")
+	} else {
+		c.closeSegment("answered")
+	}
 	if err := c.ensureBridge(); err != nil {
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
 		return

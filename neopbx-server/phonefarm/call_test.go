@@ -488,6 +488,31 @@ func TestSubscribeMWI(t *testing.T) {
 	must(t, sub.Unsubscribe(ctx))
 }
 
+func TestRefreshRenewsASubscriptionInItsDialog(t *testing.T) {
+	t.Parallel()
+	reg := phonefarm.NewTestRegistrar(t, map[string]string{"alice": "secret-a"})
+	f := phonefarm.New(t, phonefarm.WithRegistrar(reg.Addr()))
+	ctx := f.Context()
+	alice := f.Phone("alice", phonefarm.Password("secret-a"), phonefarm.UserAgent("Digium D65"))
+	sub, err := alice.SubscribeMWI(ctx)
+	must(t, err)
+	_, err = sub.Wait(ctx, nil)
+	must(t, err)
+	must(t, sub.Refresh(ctx))
+	// The server's NOTIFY after the refresh lands in the same subscription:
+	// the refresh went inside the dialog.
+	seen := 0
+	_, err = sub.Wait(ctx, func(phonefarm.Notification) bool { seen++; return seen == 2 })
+	must(t, err)
+	if got := reg.LastUserAgent(); got != "Digium D65" {
+		t.Errorf("the registrar saw the User-Agent %q", got)
+	}
+	if tags := reg.SubscribeTags(); len(tags) < 2 || tags[len(tags)-1] == "" {
+		t.Errorf("the refresh was no SUBSCRIBE inside the dialog: To tags %q", tags)
+	}
+	must(t, sub.Unsubscribe(ctx))
+}
+
 // SDES-SRTP (#5): two phones set to SRTP agree on keys in SDP, and the
 // audio goes both ways encrypted. A phone that speaks only plain RTP and
 // one set to SRTP refuse each other with 488.
