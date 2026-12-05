@@ -75,6 +75,9 @@ What Asterisk 24.0.0 does, checked with the integration tests and the samples in
 
 - `Originate` to an endpoint that does not exist or has no registered contact fails at once with
   status 500 ("Allocation failed"), which is `ErrFailed`. No channel is made.
+- `POST /channels/create` answers before the channel has entered the application. A dial in that
+  moment fails with 409 "Channel not in Stasis application" (seen on a busy machine), so the client
+  tries the dial again with a short, growing pause for up to a second.
 - A dial whose far end hangs up or refuses the call sends no final `Dial` event. The cause of
   `ChannelHangupRequest` and `ChannelDestroyed` says why (17 busy, 18 no response, 21 declined).
   Only a far end that signals busy in-band, as the dialplan application `Busy()` does, gives a

@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 )
@@ -58,13 +59,33 @@ func (c *Client) Originate(ctx context.Context, req asterisk.OriginateRequest) (
 	if req.Timeout > 0 {
 		dq.Set("timeout", seconds(req.Timeout))
 	}
-	if err := c.do(ctx, "dial channel", http.MethodPost, ch(req.ID)+"/dial", dq, nil, nil, nil); err != nil {
+	if err := c.dialChannel(ctx, req.ID, dq); err != nil {
 		if herr := c.Hangup(context.WithoutCancel(ctx), req.ID, asterisk.CauseFailure); herr != nil && !errors.Is(herr, asterisk.ErrNotFound) {
 			c.log.Warn("could not hang up a channel whose dial failed", "channel", req.ID, "err", herr)
 		}
 		return asterisk.Channel{}, err
 	}
 	return w.model(), nil
+}
+
+// dialChannel dials a channel made with channels/create. Asterisk answers the
+// create request before the channel has entered the application, and a
+// dial in that moment fails with 409 "Channel not in Stasis application";
+// the call tests saw it on a busy machine. The dial is tried again with a
+// short, growing pause for up to a second, or until ctx ends.
+func (c *Client) dialChannel(ctx context.Context, id asterisk.ChannelID, q url.Values) error {
+	pause := 5 * time.Millisecond
+	deadline := c.clock.Now().Add(time.Second)
+	for {
+		err := c.do(ctx, "dial channel", http.MethodPost, ch(id)+"/dial", q, nil, nil, nil)
+		if !errors.Is(err, asterisk.ErrNotInApplication) || !c.clock.Now().Before(deadline) {
+			return err
+		}
+		if !c.sleep(ctx, pause) {
+			return err
+		}
+		pause = min(pause*2, 200*time.Millisecond)
+	}
 }
 
 // Channel returns a channel.

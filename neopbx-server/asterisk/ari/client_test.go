@@ -28,9 +28,11 @@ type ariServer struct {
 	t   *testing.T
 	srv *httptest.Server
 
-	mu         sync.Mutex
-	requests   []recorded
-	answers    map[string]answer
+	mu       sync.Mutex
+	requests []recorded
+	answers  map[string]answer
+	// first answers are given once each, before answers
+	first      map[string][]answer
 	rejectWS   int
 	wsAttempts int
 	conns      chan *websocket.Conn
@@ -88,6 +90,10 @@ func (s *ariServer) serve(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	s.requests = append(s.requests, recorded{Method: r.Method, Path: path, Query: r.URL.Query(), Body: string(body), Auth: r.Header.Get("Authorization")})
 	a, ok := s.answers[r.Method+" "+path]
+	if q := s.first[r.Method+" "+path]; len(q) > 0 {
+		a, ok = q[0], true
+		s.first[r.Method+" "+path] = q[1:]
+	}
 	s.mu.Unlock()
 	if !ok {
 		a = answer{status: http.StatusNoContent}
@@ -103,6 +109,16 @@ func (s *ariServer) answer(method, path string, status int, body string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.answers[method+" "+path] = answer{status, body}
+}
+
+// answerFirst gives an answer once, before the ones set with answer.
+func (s *ariServer) answerFirst(method, path string, status int, body string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.first == nil {
+		s.first = map[string][]answer{}
+	}
+	s.first[method+" "+path] = append(s.first[method+" "+path], answer{status, body})
 }
 
 func (s *ariServer) recorded() []recorded {
@@ -438,6 +454,43 @@ func TestOriginateCreatesThenDials(t *testing.T) {
 	}
 	if !strings.HasPrefix(create.Auth, "Basic ") {
 		t.Errorf("no basic auth: %q", create.Auth)
+	}
+}
+
+// Asterisk answers channels/create before the channel is in the
+// application; a dial in that moment gets 409 (the call tests saw it).
+func TestOriginateDialsAgainUntilTheChannelIsInTheApplication(t *testing.T) {
+	s := newARIServer(t)
+	c := s.client(t)
+	s.answer("POST", "/channels/create", 200, `{"id":"c1-1","name":"PJSIP/dev-b1-00000008","state":"Down"}`)
+	s.answerFirst("POST", "/channels/c1-1/dial", 409, `{"message":"Channel not in Stasis application"}`)
+	s.answerFirst("POST", "/channels/c1-1/dial", 409, `{"message":"Channel not in Stasis application"}`)
+	if _, err := c.Originate(t.Context(), asterisk.OriginateRequest{ID: "c1-1", Endpoint: "PJSIP/dev-b1"}); err != nil {
+		t.Fatal(err)
+	}
+	var dials int
+	for _, r := range s.recorded() {
+		switch {
+		case r.Path == "/channels/c1-1/dial":
+			dials++
+		case r.Method == "DELETE":
+			t.Errorf("the channel was hung up: %+v", r)
+		}
+	}
+	if dials != 3 {
+		t.Errorf("%d dials, want 3", dials)
+	}
+
+	// A channel that never enters the application gives up after a
+	// second.
+	s.answer("POST", "/channels/c1-1/dial", 409, `{"message":"Channel not in Stasis application"}`)
+	start := time.Now()
+	_, err := c.Originate(t.Context(), asterisk.OriginateRequest{ID: "c1-1", Endpoint: "PJSIP/dev-b1"})
+	if !errors.Is(err, asterisk.ErrNotInApplication) {
+		t.Fatalf("error %v, want not in the application", err)
+	}
+	if d := time.Since(start); d < time.Second || d > 3*time.Second {
+		t.Errorf("gave up after %v, want about a second", d)
 	}
 }
 
