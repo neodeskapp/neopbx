@@ -337,8 +337,12 @@ func Prepare(ctx context.Context, env Env, s *Staged, safetyBackup string) (*Pla
 // Cancel drops a prepared restore that has not started its swap.
 func Cancel(dataDir string) error {
 	p, err := readPlan(dataDir)
-	if err != nil || p == nil {
+	if err != nil {
 		return err
+	}
+	if p == nil {
+		// Staged but not prepared
+		return os.RemoveAll(filepath.Join(restoreDir(dataDir), stagedDirName))
 	}
 	if p.State != "prepared" {
 		return ErrPending
