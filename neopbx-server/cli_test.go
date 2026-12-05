@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -49,5 +50,22 @@ func TestCliAndLocalRunTheirCommands(t *testing.T) {
 	errOut.Reset()
 	if code := runCLI([]string{"nope"}, &out, &errOut); code != 2 || !strings.Contains(errOut.String(), `no command group "nope"`) {
 		t.Errorf("an unknown group: %d %q", code, errOut.String())
+	}
+}
+
+// `neopbx local` stops on an env file it cannot read, as the server's
+// commands do; a command for a server over HTTP does not read the file.
+func TestLocalStopsOnAnUnreadableEnvFile(t *testing.T) {
+	isolate(t)
+	missing := filepath.Join(t.TempDir(), "missing.env")
+	t.Setenv("NEOPBX_ENV_FILE", missing)
+	var out, errOut bytes.Buffer
+	if code := runCLI([]string{"local", "version"}, &out, &errOut); code != exitFailed || out.Len() != 0 || !strings.Contains(errOut.String(), "NEOPBX_ENV_FILE") {
+		t.Errorf("local version: %d %q %q", code, out.String(), errOut.String())
+	}
+	out.Reset()
+	errOut.Reset()
+	if code := runCLI([]string{"version"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), productversion.Product()) {
+		t.Errorf("version: %d %q %q", code, out.String(), errOut.String())
 	}
 }

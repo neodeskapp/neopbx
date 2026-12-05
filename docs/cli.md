@@ -4,7 +4,8 @@
 so), or as `neopbx-server cli ...` under any name, it is a client of the server's API: each
 command is one call of one route, with an API token. `neopbx local <command>` runs the server
 binary's own commands (`migrate`, `config check`, `env template`, ...) on the server machine; it
-reads the server's env file and needs no token.
+reads the server's env file and needs no token. Like the server's commands, it stops with status 1
+when `NEOPBX_ENV_FILE` names a file it cannot read.
 
 The code is in `neopbx-server/pbxcli`, the dispatch in `neopbx-server/cli.go`. The command line's
 own texts are English only. Sentences the server sends (errors, for example) arrive in the

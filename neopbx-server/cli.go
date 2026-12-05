@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"io"
 	"strings"
 
@@ -21,11 +22,15 @@ func cliName(arg0 string) bool {
 }
 
 // runCLI runs the command line. `neopbx local ...` reads the server's env
-// file first, as the server's own commands do; the other commands talk
-// to a server over HTTP and leave it alone.
+// file first and, as the server's own commands do, stops with status 1
+// when the file is named but cannot be read; the other commands talk to a
+// server over HTTP and leave it alone.
 func runCLI(args []string, stdout, stderr io.Writer) int {
 	if len(args) > 0 && args[0] == "local" {
-		loadEnvFile(stderr)
+		if err := loadEnvFile(); err != nil {
+			fmt.Fprintf(stderr, "neopbx: %v\n", err)
+			return exitFailed
+		}
 	}
 	env := pbxcli.OSEnv(version(), localCommands())
 	env.Stdout, env.Stderr = stdout, stderr
