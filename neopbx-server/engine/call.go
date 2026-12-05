@@ -218,6 +218,10 @@ type Call struct {
 	holdAlive bool
 	// onEnd runs once when the call ends (OnEnd).
 	onEnd []func(*Call)
+	// callerRinging is set while the caller hears ringing the engine
+	// started. A caller whose channel is up already (a call the API made,
+	// a queue's overflow) hears it in-band until it is stopped.
+	callerRinging bool
 }
 
 // newCall starts a call for a channel that entered the application.
@@ -658,6 +662,11 @@ func (c *Call) Connect(leg *Leg) {
 	if err := c.ensureBridge(); err != nil {
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
 		return
+	}
+	if c.callerRinging {
+		c.callerRinging = false
+		caller := c.caller.Channel
+		_ = c.Do("stop ringing", func(ctx context.Context, p asterisk.Port) error { return p.StopRing(ctx, caller) })
 	}
 	for _, l := range []*Leg{c.caller, leg} {
 		id := l.Channel

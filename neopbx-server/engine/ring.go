@@ -54,9 +54,11 @@ func (r *RingUser) Enter(c *Call) {
 		return
 	}
 	caller := c.Caller().Channel
-	c.Do("ring caller", func(ctx context.Context, p asterisk.Port) error {
+	if c.Do("ring caller", func(ctx context.Context, p asterisk.Port) error {
 		return p.Ring(ctx, caller)
-	})
+	}) == nil {
+		c.callerRinging = true
+	}
 	c.SetRinging(r.User.ID)
 	c.After("ring", r.Timeout)
 }
