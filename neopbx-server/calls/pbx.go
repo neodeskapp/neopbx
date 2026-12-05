@@ -1,0 +1,855 @@
+// Package calls is the harness of NeoPBX's call tests: calls between
+// virtual phones through the real call engine and a real Asterisk, with
+// the audio checked by frequency.
+//
+// A test describes users and their devices, and Start does the rest: it
+// writes Asterisk's configuration with astconf, starts NeoPBX's Asterisk
+// image in the sandbox (and the carrier simulator when the test asks for
+// trunks), runs the call engine in the test process with an in-memory
+// directory and journal, connects it over ARI, and registers a phone of
+// the phone farm for every device. Everything is removed when the test
+// ends; a failed test prints Asterisk's log, the events the engine got,
+// the call records and every phone's SIP log.
+//
+// The tests themselves are in this folder behind the build tag "calls" and
+// run inside the sandbox (see package sandbox). docs/call-tests.md
+// describes how to write one.
+package calls
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/netip"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/ari"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/calls/sandbox"
+	"github.com/neodeskapp/neopbx/neopbx-server/carriersim"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
+)
+
+// User is a user of the test's phone system.
+type User struct {
+	// ID is the user's id, lowercase letters and digits.
+	ID        string
+	Extension string
+	Name      string
+	// RingTimeout is the user's own ring time; zero means Setup's.
+	RingTimeout time.Duration
+	Devices     []Device
+}
+
+// Device is a device of a user: a PJSIP endpoint dev-<ID> and a phone of
+// the farm that registers there.
+type Device struct {
+	// ID is the device's id, lowercase letters and digits, unique in the
+	// test.
+	ID string
+	// Offline leaves the phone unregistered.
+	Offline bool
+	// EmergencyCallerID is the number the failsafe sends with this
+	// device's emergency calls; empty means Setup.EmergencyCallerID.
+	EmergencyCallerID string
+}
+
+// Setup describes the phone system of one test.
+type Setup struct {
+	Users []User
+	// RingTimeout is how long devices ring; zero means 20 seconds.
+	RingTimeout time.Duration
+	// Carrier starts the carrier simulator and connects NeoPBX to it
+	// with two trunks: "addr" (address-based, the emergency trunk) and
+	// "reg" (registration). Nil means no trunks.
+	Carrier *carriersim.Options
+	// EmergencyCallerID is the server's emergency caller ID, in the
+	// format the emergency trunk expects; empty means
+	// DefaultEmergencyCallerID. It needs Carrier.
+	EmergencyCallerID string
+	// Fallback lists the devices the failsafe rings for inbound calls
+	// when the engine is down. It needs Carrier.
+	Fallback []string
+	// NoEngine leaves the call engine stopped from the start, so every
+	// call takes the failsafe.
+	NoEngine bool
+	// PhoneTimeout is how long the contexts from Context last; zero means
+	// 15 seconds.
+	PhoneTimeout time.Duration
+}
+
+// DefaultEmergencyCallerID is the server's emergency caller ID when the
+// setup names none.
+const DefaultEmergencyCallerID = "+49305550199"
+
+// The trunk ids of the carrier simulator's trunks.
+const (
+	TrunkAddress      = "addr"
+	TrunkRegistration = "reg"
+)
+
+// PBX is the running phone system of one test.
+type PBX struct {
+	t     *testing.T
+	setup Setup
+
+	Sandbox  *sandbox.Sandbox
+	Asterisk *sandbox.Asterisk
+	// Carrier is the carrier simulator, when Setup asked for it.
+	Carrier   *carriersim.Sim
+	Farm      *phonefarm.Farm
+	Directory *engine.MemoryDirectory
+	Journal   *engine.MemoryJournal
+	// Config is the configuration astconf wrote.
+	Config astconf.Config
+
+	phones  map[string]*phonefarm.Phone
+	devices map[string]Device
+
+	confDir string
+	// ip is the Asterisk container's address, fixed before it starts
+	// because the configuration names it.
+	ip     string
+	proxy  *proxy
+	trace  *trace
+	live   *liveLog
+	ids    atomic.Int64
+	mu     sync.Mutex
+	run    *engineRun
+	ariURL string
+	port   *tracingPort
+}
+
+type engineRun struct {
+	eng    *engine.Engine
+	client *ari.Client
+	cancel context.CancelFunc
+	done   chan struct{}
+}
+
+func secret() string {
+	var b [12]byte
+	_, _ = rand.Read(b[:])
+	return "test-only-" + hex.EncodeToString(b[:])
+}
+
+// Start starts the phone system the setup describes. Phones of devices that
+// are not Offline are registered when it returns, and the engine is
+// connected to Asterisk unless the setup says NoEngine.
+func Start(t *testing.T, s Setup) *PBX {
+	t.Helper()
+	if s.RingTimeout == 0 {
+		s.RingTimeout = 20 * time.Second
+	}
+	if s.PhoneTimeout == 0 {
+		s.PhoneTimeout = 15 * time.Second
+	}
+	p := &PBX{
+		t:         t,
+		setup:     s,
+		Sandbox:   sandbox.Get(t),
+		Directory: engine.NewMemoryDirectory(),
+		Journal:   engine.NewMemoryJournal(),
+		phones:    map[string]*phonefarm.Phone{},
+		devices:   map[string]Device{},
+		trace:     &trace{},
+		live:      newLiveLog(),
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+
+	if s.Carrier != nil {
+		p.Carrier = carriersim.Start(t, *s.Carrier)
+	}
+	ip, err := p.Sandbox.NewIP(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.ip = ip
+	cfg, err := p.config(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Config = cfg
+	// The configuration folder lives in the test process, as it lives in
+	// the server, and is copied into the container. Later changes go
+	// through astconf.Apply the same way (Reconfigure).
+	p.confDir = t.TempDir()
+	files, err := astconf.Render(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := astconf.Apply(ctx, p.confDir, files, nil, astconf.Options{}); err != nil {
+		t.Fatal(err)
+	}
+	// The full log has the dialplan steps; a failed test prints it.
+	if err := os.WriteFile(filepath.Join(p.confDir, astconf.CustomDir, "logger_calls.conf"),
+		[]byte("full.log => notice,warning,error,verbose(3)\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	conf, err := readTree(p.confDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	music := sandbox.ToneWAV(MusicOnHoldTones, 10*time.Second)
+	p.Asterisk = sandbox.StartAsterisk(t, sandbox.AsteriskSpec{
+		Role: "pbx",
+		Uploads: []sandbox.Upload{
+			{Dir: sandbox.ConfigDir, Files: conf},
+			{Dir: "/var/lib", Files: map[string][]byte{"neopbx/moh/default/music.wav": music}},
+		},
+		LogFiles: []string{"full.log"},
+		IP:       p.ip,
+	})
+	if problems, err := p.Asterisk.Problems(ctx); err != nil {
+		t.Fatal(err)
+	} else if len(problems) > 0 {
+		t.Fatalf("Asterisk warned while loading NeoPBX's configuration:\n%s", strings.Join(problems, "\n"))
+	}
+	if p.Carrier != nil {
+		if err := p.Carrier.ConnectPBX(ctx, p.Asterisk.IP, 5060); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// ARI goes through a proxy in the test process, so a test can cut
+	// the engine's connection to Asterisk.
+	p.proxy, err = newProxy(p.Asterisk.IP + ":8088")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(p.proxy.Close)
+	p.ariURL = "http://" + p.proxy.Addr() + "/ari"
+
+	t.Cleanup(p.report)
+	if !s.NoEngine {
+		p.StartEngine()
+	}
+
+	p.Farm = phonefarm.New(t,
+		phonefarm.WithRegistrar(p.Asterisk.IP+":5060"),
+		phonefarm.WithIP(p.Sandbox.IP),
+		phonefarm.WithTimeout(s.PhoneTimeout))
+	for _, u := range s.Users {
+		for _, d := range u.Devices {
+			ph := p.Farm.Phone(astconf.DeviceEndpoint(d.ID),
+				phonefarm.Password(p.devicePassword(d.ID)),
+				phonefarm.DisplayName(u.Name))
+			p.phones[d.ID] = ph
+			if d.Offline {
+				continue
+			}
+			if err := ph.Register(ctx); err != nil {
+				t.Fatalf("register %s: %v", d.ID, err)
+			}
+			if err := p.waitOnline(ctx, d.ID); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	return p
+}
+
+// waitOnline waits until Asterisk reports the device's endpoint online.
+// Asterisk answers the REGISTER before it updates the endpoint's state,
+// and the engine rings only devices that are online.
+func (p *PBX) waitOnline(ctx context.Context, deviceID string) error {
+	u := "http://" + p.Asterisk.IP + ":8088/ari/endpoints/PJSIP/" + astconf.DeviceEndpoint(deviceID)
+	var last string
+	for {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		if err != nil {
+			return err
+		}
+		req.SetBasicAuth(astconf.ARIUser, p.Config.System.ARIPassword)
+		resp, err := http.DefaultClient.Do(req)
+		if err == nil {
+			var ep struct {
+				State string `json:"state"`
+			}
+			err = json.NewDecoder(resp.Body).Decode(&ep)
+			resp.Body.Close()
+			if err == nil && ep.State == "online" {
+				return nil
+			}
+			last = ep.State
+		}
+		if err != nil {
+			last = err.Error()
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("calls: device %s did not come online: %v (last %s)", deviceID, ctx.Err(), last)
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
+}
+
+// MusicOnHoldTones make up the music on hold of the test's Asterisk: a
+// chord that is no tone of the phone farm's table, so HearsOtherAudio
+// accepts it and no phone check takes it for a phone.
+var MusicOnHoldTones = []float64{523, 659, 784}
+
+func (p *PBX) devicePassword(id string) string { return "test-only-device-" + id }
+
+// config builds the configuration astconf writes.
+func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
+	s := p.setup
+	mods, err := p.Sandbox.ModuleList(ctx)
+	if err != nil {
+		return astconf.Config{}, err
+	}
+	cfg := astconf.Defaults()
+	cfg.Modules = mods
+	cfg.System.ARIPassword = secret()
+	// The engine runs in the test process, which reaches Asterisk over
+	// the sandbox network, not over the loopback address. ARI listens
+	// only on the container's address there.
+	cfg.System.HTTP.Address = p.ip
+	cfg.System.HTTP.AllowPrivateAddress = true
+	cfg.MusicOnHold = []astconf.MusicOnHoldClass{{Name: "default", Directory: "/var/lib/neopbx/moh/default", Sort: "alpha"}}
+	seen := map[string]bool{}
+	for _, u := range s.Users {
+		p.Directory.AddUser(engine.User{ID: u.ID, Extension: u.Extension, Name: u.Name, RingTimeout: u.RingTimeout})
+		var hint astconf.Hint
+		hint.Extension = u.Extension
+		for _, d := range u.Devices {
+			if seen[d.ID] {
+				return cfg, fmt.Errorf("calls: device %s is there twice", d.ID)
+			}
+			seen[d.ID] = true
+			p.devices[d.ID] = d
+			p.Directory.AddDevice(engine.Device{ID: d.ID, UserID: u.ID, Name: u.Name})
+			cfg.Devices = append(cfg.Devices, astconf.Device{
+				ID: d.ID, Extension: u.Extension, DisplayName: u.Name,
+				Password: p.devicePassword(d.ID), Transport: astconf.TransportUDP,
+				Codecs: []string{"ulaw", "alaw"}, EmergencyCallerID: d.EmergencyCallerID,
+			})
+			hint.DeviceIDs = append(hint.DeviceIDs, d.ID)
+		}
+		if len(hint.DeviceIDs) > 0 {
+			cfg.Hints = append(cfg.Hints, hint)
+		}
+	}
+	if p.Carrier == nil {
+		if s.EmergencyCallerID != "" || len(s.Fallback) > 0 {
+			return cfg, errors.New("calls: an emergency caller ID and a fallback need the carrier simulator")
+		}
+		return cfg, nil
+	}
+	host := p.Carrier.IP()
+	cfg.Trunks = []astconf.Trunk{
+		{
+			ID: TrunkAddress, Mode: astconf.TrunkAddress, Host: host, Port: 5060,
+			Transport: astconf.TransportUDP, Codecs: []string{"alaw", "ulaw"}, SendPAI: true,
+		},
+		{
+			ID: TrunkRegistration, Mode: astconf.TrunkRegister, Host: host, Port: 5060,
+			Transport: astconf.TransportUDP, Codecs: []string{"alaw", "ulaw"}, SendPAI: true,
+			Username: carriersim.RegistrationUser, Password: p.Carrier.RegistrationPassword(),
+			FromUser: carriersim.RegistrationUser, RegistrationSeconds: 120,
+		},
+	}
+	ecid := s.EmergencyCallerID
+	if ecid == "" {
+		ecid = DefaultEmergencyCallerID
+	}
+	cfg.Emergency = astconf.Emergency{Countries: []string{"DE"}, TrunkID: TrunkAddress, CallerID: ecid}
+	cfg.InboundFallback = astconf.InboundFallback{DeviceIDs: s.Fallback, RingSeconds: 30}
+	if err := CheckTrunkHosts(cfg, []string{host}); err != nil {
+		return cfg, err
+	}
+	return cfg, nil
+}
+
+// CheckTrunkHosts makes sure every trunk and every extra address a trunk
+// accepts calls from is one of the allowed addresses: the carrier
+// simulator in the sandbox. A test configuration that names anything else
+// is refused before Asterisk sees it.
+func CheckTrunkHosts(cfg astconf.Config, allowed []string) error {
+	ok := map[string]bool{}
+	for _, a := range allowed {
+		ip, err := netip.ParseAddr(a)
+		if err != nil {
+			return fmt.Errorf("calls: allowed trunk address %q is not an IP address", a)
+		}
+		ok[ip.String()] = true
+	}
+	for _, tr := range cfg.Trunks {
+		hosts := append([]string{tr.Host}, tr.Match...)
+		for _, h := range hosts {
+			ip, err := netip.ParseAddr(h)
+			if err != nil || !ok[ip.String()] {
+				return fmt.Errorf("calls: trunk %s points at %q, which is not the carrier simulator; call tests never reach a real provider", tr.ID, h)
+			}
+		}
+	}
+	if n := cfg.InboundFallback.Number; n != "" && cfg.InboundFallback.TrunkID == "" {
+		return fmt.Errorf("calls: the fallback number %s has no trunk", n)
+	}
+	return nil
+}
+
+// StartEngine starts the call engine and its ARI connection and waits until
+// the engine is connected.
+func (p *PBX) StartEngine() {
+	p.t.Helper()
+	p.mu.Lock()
+	if p.run != nil {
+		p.mu.Unlock()
+		p.t.Fatal("calls: the engine runs already")
+	}
+	logger := slog.New(slog.NewTextHandler(logWriter{p.trace}, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	client, err := ari.New(ari.Config{
+		URL:        p.ariURL,
+		Username:   astconf.ARIUser,
+		Password:   p.Config.System.ARIPassword,
+		Logger:     logger,
+		MinBackoff: 100 * time.Millisecond,
+		MaxBackoff: 500 * time.Millisecond,
+	})
+	if err != nil {
+		p.mu.Unlock()
+		p.t.Fatal(err)
+	}
+	port := newTracingPort(client, p.trace)
+	p.port = port
+	eng, err := engine.New(engine.Config{
+		Asterisk:    port,
+		Directory:   p.Directory,
+		Journal:     p.Journal,
+		Sink:        p.live,
+		Logger:      logger,
+		RingTimeout: p.setup.RingTimeout,
+		NewID:       func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
+	})
+	if err != nil {
+		p.mu.Unlock()
+		p.t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	r := &engineRun{eng: eng, client: client, cancel: cancel, done: make(chan struct{})}
+	var wg sync.WaitGroup
+	wg.Add(3)
+	go func() { defer wg.Done(); _ = client.Run(ctx) }()
+	go func() { defer wg.Done(); port.pump(ctx) }()
+	go func() {
+		defer wg.Done()
+		if err := eng.Run(ctx); err != nil {
+			p.trace.add("engine stopped: %v", err)
+		}
+	}()
+	go func() { wg.Wait(); close(r.done) }()
+	p.run = r
+	p.t.Cleanup(func() {
+		if twice := port.Twice(); len(twice) > 0 {
+			p.t.Errorf("calls: the engine got these events twice:\n%s", strings.Join(twice, "\n"))
+		}
+	})
+	since := p.live.mark()
+	p.mu.Unlock()
+	p.t.Cleanup(p.StopEngine)
+
+	wctx, wcancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer wcancel()
+	if _, err := p.live.wait(wctx, since, func(ev engine.LiveEvent) bool { return ev.Type == engine.LiveAsteriskRestored }); err != nil {
+		p.t.Fatalf("calls: the engine did not connect to Asterisk: %v", err)
+	}
+}
+
+// StopEngine stops the call engine and closes its ARI connection, as when
+// the server stops. Calls that are up stay up in Asterisk; new calls take
+// the failsafe. It waits until Asterisk has closed the application's
+// WebSocket session.
+func (p *PBX) StopEngine() {
+	p.mu.Lock()
+	r := p.run
+	p.run = nil
+	p.mu.Unlock()
+	if r == nil {
+		return
+	}
+	r.cancel()
+	<-r.done
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := p.waitNoSession(ctx); err != nil {
+		p.t.Error(err)
+	}
+}
+
+// hasApp reports whether the output of "ari show websocket sessions" has a
+// session for the application. After the session closes, Asterisk keeps
+// the application registered but inactive while it has subscriptions (the
+// engine subscribes to endpoint:PJSIP), and Stasis() refuses new calls.
+func hasApp(out string) bool {
+	for _, l := range strings.Split(out, "\n") {
+		f := strings.Fields(l)
+		if len(f) >= 5 && f[1] == "inbound" {
+			for _, app := range strings.Split(f[len(f)-1], ",") {
+				if app == asterisk.AppName {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// Engine returns the running engine, or nil.
+func (p *PBX) Engine() *engine.Engine {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.run == nil {
+		return nil
+	}
+	return p.run.eng
+}
+
+// CutAsterisk breaks the engine's connection to Asterisk: open connections
+// close and new ones are refused until RestoreAsterisk. Asterisk and the
+// calls in it go on. It returns when the engine has noticed and Asterisk
+// has closed the application's session, so new calls take the failsafe.
+func (p *PBX) CutAsterisk() {
+	p.t.Helper()
+	since := p.live.mark()
+	p.proxy.Cut()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	if _, err := p.live.wait(ctx, since, func(ev engine.LiveEvent) bool { return ev.Type == engine.LiveAsteriskLost }); err != nil {
+		p.t.Fatalf("calls: the engine did not notice the cut: %v", err)
+	}
+	if err := p.waitNoSession(ctx); err != nil {
+		p.t.Fatal(err)
+	}
+}
+
+// RestoreAsterisk lets the engine connect again and returns when it has.
+func (p *PBX) RestoreAsterisk() {
+	p.t.Helper()
+	since := p.live.mark()
+	p.proxy.Restore()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	if _, err := p.live.wait(ctx, since, func(ev engine.LiveEvent) bool { return ev.Type == engine.LiveAsteriskRestored }); err != nil {
+		p.t.Fatalf("calls: the engine did not connect again: %v", err)
+	}
+}
+
+// waitNoSession waits until Asterisk has no WebSocket session for the
+// application.
+func (p *PBX) waitNoSession(ctx context.Context) error {
+	for {
+		out, err := p.Asterisk.CLI(ctx, "ari show websocket sessions")
+		if err == nil && !hasApp(out) {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("calls: Asterisk still has a WebSocket session for the application: %v %q", err, out)
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
+}
+
+// Reconfigure changes the configuration the way the server does: change
+// the model, render it, and let astconf.Apply write the changed files and
+// reload the modules that read them. The files reach the container before
+// each reload.
+func (p *PBX) Reconfigure(ctx context.Context, change func(*astconf.Config)) (astconf.Result, error) {
+	change(&p.Config)
+	files, err := astconf.Render(p.Config)
+	if err != nil {
+		return astconf.Result{}, err
+	}
+	return astconf.Apply(ctx, p.confDir, files, containerReloader{p}, astconf.Options{})
+}
+
+// containerReloader copies the configuration folder into the container
+// and reloads a module through Asterisk's console.
+type containerReloader struct{ p *PBX }
+
+func (r containerReloader) ReloadModule(ctx context.Context, name string) error {
+	files, err := readTree(r.p.confDir)
+	if err != nil {
+		return err
+	}
+	if err := r.p.Asterisk.Put(ctx, sandbox.Upload{Dir: sandbox.ConfigDir, Files: files}); err != nil {
+		return err
+	}
+	out, err := r.p.Asterisk.CLI(ctx, "module reload "+name)
+	if err != nil {
+		return err
+	}
+	if !strings.Contains(out, "reloaded") {
+		return fmt.Errorf("calls: module reload %s: %s", name, strings.TrimSpace(out))
+	}
+	return nil
+}
+
+// readTree reads every file below dir by its slash-separated relative path.
+func readTree(dir string) (map[string][]byte, error) {
+	out := map[string][]byte{}
+	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel, err := filepath.Rel(dir, path)
+		if err != nil {
+			return err
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		out[filepath.ToSlash(rel)] = b
+		return nil
+	})
+	return out, err
+}
+
+// AddDevice gives a user of the setup another device while the system
+// runs: the directory learns it, astconf writes its endpoint and Asterisk
+// reloads PJSIP, and its phone registers unless the device is Offline.
+func (p *PBX) AddDevice(ctx context.Context, userID string, d Device) *phonefarm.Phone {
+	p.t.Helper()
+	u, err := p.Directory.User(ctx, userID)
+	if err != nil {
+		p.t.Fatalf("calls: no user %q", userID)
+	}
+	if _, ok := p.devices[d.ID]; ok {
+		p.t.Fatalf("calls: device %s is there already", d.ID)
+	}
+	p.devices[d.ID] = d
+	p.Directory.AddDevice(engine.Device{ID: d.ID, UserID: u.ID, Name: u.Name})
+	if _, err := p.Reconfigure(ctx, func(c *astconf.Config) {
+		c.Devices = append(c.Devices, astconf.Device{
+			ID: d.ID, Extension: u.Extension, DisplayName: u.Name,
+			Password: p.devicePassword(d.ID), Transport: astconf.TransportUDP,
+			Codecs: []string{"ulaw", "alaw"}, EmergencyCallerID: d.EmergencyCallerID,
+		})
+	}); err != nil {
+		p.t.Fatalf("calls: add device %s: %v", d.ID, err)
+	}
+	ph := p.Farm.Phone(astconf.DeviceEndpoint(d.ID), phonefarm.Password(p.devicePassword(d.ID)), phonefarm.DisplayName(u.Name))
+	p.phones[d.ID] = ph
+	if !d.Offline {
+		if err := ph.Register(ctx); err != nil {
+			p.t.Fatalf("register %s: %v", d.ID, err)
+		}
+		if err := p.waitOnline(ctx, d.ID); err != nil {
+			p.t.Fatal(err)
+		}
+	}
+	return ph
+}
+
+// WaitEvent waits until the engine has got an Asterisk event that match
+// accepts, since the engine started.
+func (p *PBX) WaitEvent(ctx context.Context, match func(asterisk.Event) bool) (asterisk.Event, error) {
+	p.mu.Lock()
+	port := p.port
+	p.mu.Unlock()
+	if port == nil {
+		return nil, errors.New("calls: the engine never ran")
+	}
+	return port.wait(ctx, match)
+}
+
+// Phone returns the phone of a device.
+func (p *PBX) Phone(deviceID string) *phonefarm.Phone {
+	p.t.Helper()
+	ph, ok := p.phones[deviceID]
+	if !ok {
+		p.t.Fatalf("calls: no device %q", deviceID)
+	}
+	return ph
+}
+
+// Context returns a context for phone steps; it ends after Setup's
+// PhoneTimeout or with the test.
+func (p *PBX) Context() context.Context { return p.Farm.Context() }
+
+// Live returns the live events the engine published so far.
+func (p *PBX) Live() []engine.LiveEvent { return p.live.all() }
+
+// WaitEnded waits until the call with the id (c1, c2, ... in the order
+// calls start) has ended and the engine has let go of it, and returns its
+// journal record.
+func (p *PBX) WaitEnded(ctx context.Context, id string) (engine.CallRecord, error) {
+	for {
+		rec, ok := p.Journal.Get(id)
+		if ok && rec.Ended() {
+			if eng := p.Engine(); eng != nil {
+				calls, err := eng.Calls(ctx)
+				if err == nil && !hasCall(calls, id) {
+					return rec, nil
+				}
+			} else {
+				return rec, nil
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return rec, fmt.Errorf("calls: call %s did not end: %w (record %s)", id, ctx.Err(), recordJSON(rec))
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
+}
+
+func hasCall(calls []engine.CallSnapshot, id string) bool {
+	for _, c := range calls {
+		if c.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// WaitRecord waits until the journal record of a call satisfies cond.
+func (p *PBX) WaitRecord(ctx context.Context, id string, cond func(engine.CallRecord) bool) (engine.CallRecord, error) {
+	for {
+		rec, ok := p.Journal.Get(id)
+		if ok && cond(rec) {
+			return rec, nil
+		}
+		select {
+		case <-ctx.Done():
+			return rec, fmt.Errorf("calls: record of %s: %w (record %s)", id, ctx.Err(), recordJSON(rec))
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
+}
+
+// AssertIdle checks that nothing of the test's calls is left: the engine
+// holds no call, leg, bridge, media or timer, and Asterisk has no channel
+// and no bridge.
+func (p *PBX) AssertIdle(ctx context.Context) {
+	p.t.Helper()
+	var last string
+	for {
+		last = p.leftovers(ctx)
+		if last == "" {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			p.t.Errorf("calls: left over: %s", last)
+			return
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
+}
+
+func (p *PBX) leftovers(ctx context.Context) string {
+	var parts []string
+	if eng := p.Engine(); eng != nil {
+		st, err := eng.Stats(ctx)
+		if err != nil {
+			return "engine: " + err.Error()
+		}
+		if st != (engine.Stats{}) {
+			parts = append(parts, fmt.Sprintf("engine %+v", st))
+		}
+	}
+	out, err := p.Asterisk.CLI(ctx, "core show channels count")
+	if err != nil {
+		return err.Error()
+	}
+	if !strings.Contains(out, "0 active channels") {
+		parts = append(parts, "Asterisk: "+strings.Join(strings.Fields(out), " "))
+	}
+	br, err := p.Asterisk.CLI(ctx, "bridge show all")
+	if err != nil {
+		return err.Error()
+	}
+	var bridges []string
+	for _, l := range strings.Split(br, "\n") {
+		if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "Bridge-ID") {
+			bridges = append(bridges, l)
+		}
+	}
+	if len(bridges) > 0 {
+		parts = append(parts, "bridges: "+strings.Join(bridges, " | "))
+	}
+	return strings.Join(parts, "; ")
+}
+
+// report prints what a failed test needs: the engine's events and log,
+// the call records and the live events.
+func (p *PBX) report() {
+	if !p.t.Failed() {
+		return
+	}
+	var b strings.Builder
+	b.WriteString("engine events and log:\n")
+	b.WriteString(p.trace.String())
+	b.WriteString("call records:\n")
+	for _, r := range p.Journal.All() {
+		b.WriteString(recordJSON(r))
+		b.WriteString("\n")
+	}
+	b.WriteString("live events:\n")
+	for _, ev := range p.live.all() {
+		id := ""
+		if ev.Call != nil {
+			id = ev.Call.ID + " " + string(ev.Call.State)
+		}
+		fmt.Fprintf(&b, "%s %s %s\n", engine.FormatTime(ev.At), ev.Type, id)
+	}
+	if p.Carrier != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		recs, err := p.Carrier.Records(ctx)
+		cancel()
+		b.WriteString("carrier simulator records:\n")
+		if err != nil {
+			fmt.Fprintf(&b, "%v\n", err)
+		}
+		for _, r := range recs {
+			fmt.Fprintf(&b, "%+v\n", r)
+		}
+	}
+	p.t.Log(b.String())
+}
+
+func recordJSON(r engine.CallRecord) string {
+	b, err := json.Marshal(r)
+	if err != nil {
+		return err.Error()
+	}
+	return string(b)
+}
+
+// Leg returns the leg record of a device in a call record.
+func Leg(rec engine.CallRecord, deviceID string) (engine.LegRecord, bool) {
+	for _, l := range rec.Legs {
+		if l.DeviceID == deviceID && l.Role == engine.RoleCallee {
+			return l, true
+		}
+	}
+	return engine.LegRecord{}, false
+}
+
+// Devices returns the ids of the devices of the setup, sorted.
+func (p *PBX) Devices() []string {
+	out := make([]string, 0, len(p.devices))
+	for id := range p.devices {
+		out = append(out, id)
+	}
+	sort.Strings(out)
+	return out
+}

@@ -916,6 +916,12 @@ func (c *Call) reinvite(ctx context.Context, dir Direction) error {
 	req.SetBody(offer.marshal())
 	c.p.bind(req)
 	c.logf("re-INVITE %s", dir)
+	// A context that has ended fails the request before it leaves: on a
+	// fast link the answer could otherwise beat sipgo's look at ctx.
+	if err := ctx.Err(); err != nil {
+		restore()
+		return fmt.Errorf("phonefarm: re-INVITE: %w", err)
+	}
 	res, err := c.dialog().Do(ctx, req)
 	if err != nil {
 		restore()

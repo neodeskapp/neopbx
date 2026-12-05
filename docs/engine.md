@@ -71,13 +71,18 @@ the error at once, so `Originate` never takes longer than its context allows.
 `Client.Run` keeps the connection up. When it breaks, the stream gets `ConnectionLost` and the
 client dials again with a growing pause. After each connect it subscribes the application to
 `endpoint:PJSIP` again (for registration events) and sends `ConnectionRestored`, also after the
-first connect.
+first connect. Asterisk refuses that subscription with 422 while no PJSIP endpoint exists, as on a
+new server without devices; the client then tries again with a growing pause while the connection
+lasts. A registration before the subscription works is not reported.
 
 What Asterisk 24.0.0 does, checked with the integration tests and the samples in
 `asterisk/ari/testdata/asterisk-24.0.0`, and what the fake does the same way:
 
 - `Originate` to an endpoint that does not exist or has no registered contact fails at once with
   status 500 ("Allocation failed"), which is `ErrFailed`. No channel is made.
+- `POST /channels/create` answers before the channel has entered the application. A dial in that
+  moment fails with 409 "Channel not in Stasis application" (seen on a busy machine), so the client
+  tries the dial again with a short, growing pause for up to a second.
 - A dial whose far end hangs up or refuses the call sends no final `Dial` event. The cause of
   `ChannelHangupRequest` and `ChannelDestroyed` says why (17 busy, 18 no response, 21 declined).
   Only a far end that signals busy in-band, as the dialplan application `Busy()` does, gives a
@@ -93,6 +98,18 @@ What Asterisk 24.0.0 does, checked with the integration tests and the samples in
   contain a comma. The client refuses one with `ErrInvalid`.
 - Channels stay in the application while no client is connected, and are still there after the
   reconnect.
+- Every event about a channel in the application comes twice, once for the channel and once for
+  its PJSIP endpoint, because the application also subscribes to `endpoint:PJSIP`. The two copies
+  are the same message byte for byte. The client drops a message that equals one of the last 16 it
+  read on the connection, so the engine gets each event once.
+- A phone that puts the call on hold sends `ChannelHold` and stops its audio. The mixing bridge
+  passes the hold on: Asterisk plays music on hold (the holding endpoint's `moh_suggest` class) to
+  the other channel, without a re-INVITE to its phone, until `ChannelUnhold`. The fake's `Hold` and
+  `Resume` do the same. The holding phone usually gets no audio, but a hold right after the bridge
+  formed was once seen to keep getting the other side's audio.
+- After the event socket closes, Asterisk keeps the application registered but inactive while it
+  has subscriptions (`endpoint:PJSIP`), so `ari show apps` still lists it. `Stasis()` fails all the
+  same. `ari show websocket sessions` shows whether a client is connected.
 - After `StasisEnd` Asterisk sends nothing more about a channel the application has no other
   subscription to (`app_send_end_msg` in `res/res_stasis.c`). Channels made with `Originate`
   have a second subscription and send `ChannelDestroyed`. A phone's channel that came in through
@@ -279,7 +296,7 @@ bob := ast.AddPhone("dev-b1", asterisk.Party{Name: "Bob", Number: "202"},
 | `RespondAfter` | waits that long before it rings or says busy |
 
 A phone can also act by hand: `Dial(number)`, `Answer()`, `HangUp()` (declines a ringing call),
-`SendDTMF`, `Hold`, `SetOnline(false)`, `Transfer(number)` and `AttendedTransfer()` (the events
+`SendDTMF`, `Hold` and `Resume` (the phone stops and starts its audio), `SetOnline(false)`, `Transfer(number)` and `AttendedTransfer()` (the events
 Asterisk sends for a phone's REFER), and `LeaveApplication()` (the channel leaves Stasis by
 itself, as when Asterisk moves it into a bridge outside the application).
 
@@ -325,9 +342,12 @@ Check that each new test fails when the behaviour it covers is broken, then rest
 
 ## Integration tests
 
-`asterisk/ari/integration_test.go` runs against a real Asterisk behind the build tag `asterisk`:
+`asterisk/ari/integration_test.go` runs against a real Asterisk behind the build tag `asterisk`.
+Without settings it starts NeoPBX's Asterisk image in the sandbox (see
+[call-tests.md](call-tests.md)); with `NEOPBX_TEST_ARI_URL` it runs against an Asterisk of your own:
 
 ```sh
+go test -tags asterisk ./asterisk/ari/
 NEOPBX_TEST_ARI_URL=http://127.0.0.1:8088/ari \
 NEOPBX_TEST_ARI_USER=neopbx NEOPBX_TEST_ARI_PASSWORD=example-secret \
 go test -tags asterisk ./asterisk/ari/
@@ -335,4 +355,6 @@ go test -tags asterisk ./asterisk/ari/
 
 They need only an ARI user, no dialplan and no phones: they use external media channels, which
 enter the application without SIP, to check the wire format, the order of events, bridges, playback
-and hang-up causes. Calls between phones are tested by the phone farm.
+and hang-up causes. Calls between phones through the engine are the call tests in
+`neopbx-server/calls` ([call-tests.md](call-tests.md)); CI runs both in the job "calls through
+Asterisk".
