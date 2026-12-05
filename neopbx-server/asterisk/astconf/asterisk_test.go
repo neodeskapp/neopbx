@@ -96,6 +96,25 @@ func (r dockerReloader) ReloadModule(_ context.Context, name string) error {
 	return nil
 }
 
+// PJSIPEndpoints lists the endpoints Asterisk runs, so Apply checks that
+// a res_pjsip.so reload took effect.
+func (r dockerReloader) PJSIPEndpoints(context.Context) ([]string, error) {
+	out, err := docker("exec", r.c.name, r.c.bin, "-rx", "pjsip show endpoints")
+	if err != nil {
+		return nil, fmt.Errorf("%v: %s", err, out)
+	}
+	var names []string
+	for _, l := range strings.Split(out, "\n") {
+		f := strings.Fields(l)
+		if len(f) < 2 || f[0] != "Endpoint:" || strings.HasPrefix(f[1], "<") {
+			continue
+		}
+		name, _, _ := strings.Cut(f[1], "/")
+		names = append(names, name)
+	}
+	return names, nil
+}
+
 func writeSelfSignedCert(t *testing.T, dir string) {
 	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -256,7 +275,7 @@ func TestRealAsterisk(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(etc, CustomDir, "extensions_test.conf"),
-		[]byte("[neopbx-test]\nexten => s,1,Wait(2)\n same => n,Hangup()\n"), 0o644); err != nil {
+		[]byte("[test-answer]\nexten => s,1,Wait(2)\n same => n,Hangup()\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -382,7 +401,7 @@ func TestRealAsterisk(t *testing.T) {
 	// a device goes out through the emergency trunk with the emergency
 	// caller ID, and an inbound call rings the fallback.
 	for _, endpoint := range []string{"Local/110@neopbx-devices", "Local/4930555@neopbx-trunks"} {
-		q := url.Values{"endpoint": {endpoint}, "context": {"neopbx-test"}, "extension": {"s"}, "priority": {"1"}}
+		q := url.Values{"endpoint": {endpoint}, "context": {"test-answer"}, "extension": {"s"}, "priority": {"1"}}
 		if code := ariCall(t, "POST", ari+"/channels?"+q.Encode(), cfg.System.ARIPassword); code != 200 {
 			t.Fatalf("originate %s: HTTP %d", endpoint, code)
 		}
@@ -484,6 +503,60 @@ func TestRealAsterisk(t *testing.T) {
 	}
 	if code := ariCall(t, "GET", ari+"/asterisk/info", oldARI); code != 401 {
 		t.Errorf("ARI with the old password after reload: HTTP %d", code)
+	}
+
+	// A custom PJSIP section with a NeoPBX name (#61) would make Asterisk
+	// refuse every later pjsip.conf while the reload reports success.
+	// Apply refuses before it writes anything.
+	custom := filepath.Join(etc, CustomDir, "pjsip_extra.conf")
+	if err := os.WriteFile(custom, []byte("[dev-d2b3]\ntype = endpoint\ncontext = neopbx-failsafe-inbound\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	removeDevice := func(c *Config, id string) {
+		var devs []Device
+		for _, d := range c.Devices {
+			if d.ID != id {
+				devs = append(devs, d)
+			}
+		}
+		c.Devices = devs
+		var fb []string
+		for _, d := range c.InboundFallback.DeviceIDs {
+			if d != id {
+				fb = append(fb, d)
+			}
+		}
+		c.InboundFallback.DeviceIDs = fb
+		for i := range c.Hints {
+			var h []string
+			for _, d := range c.Hints[i].DeviceIDs {
+				if d != id {
+					h = append(h, d)
+				}
+			}
+			c.Hints[i].DeviceIDs = h
+		}
+	}
+	removeDevice(&cfg, "d1a2")
+	files, err = Render(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Apply(context.Background(), etc, files, dockerReloader{c}, Options{}); err == nil ||
+		!strings.Contains(err.Error(), "[dev-d2b3] in custom/pjsip_extra.conf") {
+		t.Errorf("Apply with a conflicting custom section: %v", err)
+	}
+	mustContain(t, "endpoints while custom/ conflicts", c.cli("pjsip show endpoints"), "dev-d1a2")
+	if err := os.Remove(custom); err != nil {
+		t.Fatal(err)
+	}
+	// Without it the device goes, and the reloader's endpoint list proves
+	// that the reload took effect.
+	if _, err := Apply(context.Background(), etc, files, dockerReloader{c}, Options{}); err != nil {
+		t.Fatalf("Apply after the custom file went: %v", err)
+	}
+	if out := c.cli("pjsip show endpoints"); strings.Contains(out, "dev-d1a2") {
+		t.Errorf("dev-d1a2 still runs after it was removed:\n%s", out)
 	}
 }
 

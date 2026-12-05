@@ -237,7 +237,8 @@ func renderPJSIP(cfg Config) *confWriter {
 	w.directive("include", FilePJSIPDevices)
 	w.directive("include", FilePJSIPTrunks)
 	w.blank()
-	w.comment("Sections in these files add PJSIP objects. They cannot change the ones above.")
+	w.comment("Sections in these files add PJSIP objects. They must not use the names above",
+		"(global, dev-, trk-, transport-); custom/README says why.")
 	w.directive("tryinclude", CustomDir+"/pjsip*.conf")
 	return w
 }

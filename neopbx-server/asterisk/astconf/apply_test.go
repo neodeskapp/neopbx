@@ -142,7 +142,8 @@ func TestApplyFirstWriteAddsEverything(t *testing.T) {
 func TestApplyUnchangedDoesNothing(t *testing.T) {
 	dir := t.TempDir()
 	files := renderSample(t, nil)
-	if _, err := Apply(context.Background(), dir, files, &recordingReloader{}, Options{}); err != nil {
+	// Written before Asterisk's first start: nothing is owed.
+	if _, err := Apply(context.Background(), dir, files, nil, Options{}); err != nil {
 		t.Fatal(err)
 	}
 	r := &recordingReloader{}
@@ -196,7 +197,7 @@ func TestApplyReloadsOnlyWhatChanged(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
-			if _, err := Apply(context.Background(), dir, renderSample(t, nil), &recordingReloader{}, Options{}); err != nil {
+			if _, err := Apply(context.Background(), dir, renderSample(t, nil), nil, Options{}); err != nil {
 				t.Fatal(err)
 			}
 			r := &recordingReloader{}
@@ -315,8 +316,18 @@ type faultyFS struct {
 	osFS
 	failWrite  int
 	failRename int
+	failSync   int
 	writes     int
 	renames    int
+	syncs      int
+}
+
+func (f *faultyFS) SyncDir(dir string) error {
+	f.syncs++
+	if f.syncs == f.failSync {
+		return errors.New("sync failed")
+	}
+	return f.osFS.SyncDir(dir)
 }
 
 func (f *faultyFS) WriteFileSync(name string, data []byte, perm fs.FileMode) error {

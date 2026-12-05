@@ -20,6 +20,32 @@ folder at fixed places.
    `Reloader` the port to Asterisk provides. Files that Asterisk reads only at start set
    `RestartNeeded` instead; the server restarts Asterisk when it suits.
 
+### What Apply still owes
+
+Before the first file is renamed into place, Apply writes what it owes Asterisk into
+`.neopbx-pending` next to the files: the modules to reload and the files that need a restart, with
+the time they were written (`astconf.PendingFile`, JSON, mode 0640, names only). It takes each
+module off the list only once its reload succeeded, and removes the file when nothing is owed.
+
+- A reload that failed, or never ran because the context ended or the folder could not be synced,
+  stays owed. The next Apply reloads it even when no file changed, also after the server restarted.
+  `Result.Pending` names the modules still owed after an Apply.
+- A restart stays owed until the server says Asterisk started after the files were written:
+  `astconf.AsteriskStarted(dir, startedAt)` clears the list then. Until that, every Apply reports
+  `RestartNeeded` with the files.
+- Apply without a `Reloader` means Asterisk does not run. It owes nothing then, because Asterisk
+  reads every file when it starts, and it removes the list.
+- A list that does not read counts as owing every reload and a restart.
+
+`astconf.ReadPending` reads the list; `astconf.Plan` includes what is owed in `Reloaded` and
+`RestartNeeded`.
+
+When the `Reloader` can also list the PJSIP endpoints Asterisk runs (`astconf.EndpointLister`),
+Apply checks after reloading `res_pjsip.so` that the `dev-` and `trk-` endpoints are exactly the
+ones in the files. Asterisk keeps its old objects and still reports success when it refuses
+`pjsip.conf`, for example for an object defined twice; Apply then returns an error and the reload
+stays owed.
+
 `astconf.Plan` (or `Apply` with `DryRun`) reports what would change and what would reload, without
 writing anything. The result names files, never their content, because the files hold passwords.
 
@@ -201,10 +227,23 @@ writes to it otherwise. Its files are included with `#tryinclude`, so a missing 
 | `custom/extensions*.conf` | at the end of `extensions.conf` | new contexts |
 | `custom/musiconhold*.conf` | at the end of `musiconhold.conf` | new classes |
 
-A section in `custom/` cannot change one NeoPBX wrote. The other files take no additions:
-`asterisk.conf`, `rtp.conf`, `http.conf` and `ari.conf` guard the server's own access to Asterisk,
-and the rest only keep Asterisk's defaults. NeoPBX reloads a module only when one of its own files changed; after changing
-a file in `custom/`, reload its module by hand (`asterisk -rx "module reload res_pjsip.so"`).
+Files in `custom/` must not use the names NeoPBX writes into the same configuration:
+
+- In `custom/pjsip*.conf`: `global` and anything that starts with `dev-`, `trk-` or `transport-`.
+  Asterisk refuses the whole of `pjsip.conf` when an object is defined twice, keeps the objects it
+  had and still reports the reload as a success, so no later device or trunk change would take
+  effect. `[dev-x](+)` would add options to NeoPBX's own endpoint.
+- In `custom/extensions*.conf`: `general` and every context that starts with `neopbx-`. A context
+  with a NeoPBX name merges into NeoPBX's context, so it could add numbers to the failsafe.
+
+Apply and Plan refuse to go on while such a section exists, also in a file one of them includes,
+and name the file, the line and the section. Nothing is written then. Other sections are fine: new
+PJSIP objects, new contexts, `[globals]`.
+
+The other files take no additions: `asterisk.conf`, `rtp.conf`, `http.conf` and `ari.conf` guard
+the server's own access to Asterisk, and the rest only keep Asterisk's defaults. NeoPBX reloads a
+module only when one of its own files changed or a reload is owed; after changing a file in
+`custom/`, reload its module by hand (`asterisk -rx "module reload res_pjsip.so"`).
 
 ## Tests
 
@@ -217,13 +256,22 @@ go test -tags asterisk -run TestRealAsterisk ./asterisk/astconf/   # needs Docke
 
 The golden files in `astconf/testdata/golden` are rendered from a sample with every kind of device
 and trunk, and were reviewed line by line against Asterisk 24's documentation. The test behind the
-`asterisk` tag loads the files into the real Asterisk image and checks that:
+`asterisk` tag loads the files into the real Asterisk image on internal Docker networks, which have
+no route outside. The providers and a phone are containers too, running the small SIP peer in
+`astconf/testdata/sippeer`, which the test builds. It checks that:
 
 - Asterisk starts without a warning or an error, and every module of the image's list runs;
 - the endpoints, transports, registration, identifies, hints, contexts and music on hold classes
   exist, and the ARI user signs in with its password and not with another;
 - with no application on ARI, 110 from a device goes out through the emergency trunk with the
-  emergency caller ID, and an inbound call rings the fallback (the trunks point at a loopback port
-  where nothing answers, so no call leaves the container);
+  emergency caller ID, and an inbound call rings the fallback; the fake provider receives both
+  INVITEs and answers them busy;
+- a SIP MESSAGE to 110 from a device and one from a trunk's address get 404 and make no call, and a
+  request from a trunk's address that names a device in From gets a challenge;
+- the TLS listener takes TLS 1.2 and refuses 1.0 and 1.1, a registration over TLS reaches a
+  provider whose certificate the test's authority signed, and a server with a self-signed
+  certificate gets no request;
 - a change reloads only the modules it touches, without a warning, and takes effect: after a
-  reload only the new ARI password works.
+  reload only the new ARI password works, and the longest inbound fallback still loads;
+- a custom section with a device's name stops Apply before it writes, and once it is gone a
+  removed device's endpoint is gone from Asterisk.

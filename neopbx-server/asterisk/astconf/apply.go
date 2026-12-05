@@ -1,6 +1,7 @@
 package astconf
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Reloader asks the running Asterisk to reload one module. The port to
@@ -76,15 +78,20 @@ type Change struct {
 // files only, never their content, so it can be logged and shown.
 type Result struct {
 	Changes []Change `json:"changes"`
-	// Reloaded lists the modules reloaded, in order: in a dry run or with a
-	// nil Reloader, the ones that would be.
+	// Reloaded lists the modules reloaded, in order, for files that changed
+	// now or reloads an earlier Apply still owed: in a dry run or with a nil
+	// Reloader, the ones that would be.
 	Reloaded []string `json:"reloaded"`
-	// RestartNeeded is true when a changed file is read only when Asterisk
-	// starts. The files are written; the caller restarts Asterisk when it
-	// suits.
+	// RestartNeeded is true when a file read only when Asterisk starts
+	// changed, now or in an earlier Apply, and Asterisk has not started
+	// since (see AsteriskStarted). The files are written; the caller
+	// restarts Asterisk when it suits.
 	RestartNeeded bool `json:"restart_needed"`
-	// RestartFiles are the changed files that need the restart.
+	// RestartFiles are the files that need the restart.
 	RestartFiles []string `json:"restart_files"`
+	// Pending lists the modules whose reload failed or did not run. They
+	// stay in PendingFile, and the next Apply reloads them.
+	Pending []string `json:"pending"`
 	// CustomCreated is true when the custom/ folder was missing and was
 	// created with its README.
 	CustomCreated bool `json:"custom_created"`
@@ -165,23 +172,36 @@ const tmpSuffix = ".neopbx-tmp"
 // reloaded, each once, in a fixed order. A file read only at start sets
 // RestartNeeded instead.
 //
-// With a nil Reloader, as before Asterisk's first start, nothing reloads;
-// Reloaded still lists what a running Asterisk would reload.
+// What Apply owes Asterisk survives a failure and a restart of the server:
+// before the files are renamed into place, Apply records the reloads and
+// the restart it owes in PendingFile next to them, and it removes each
+// reload from there only once it succeeded. A later Apply reloads what is
+// still owed even when no file changed, and reports a restart owed until
+// AsteriskStarted says Asterisk started after the files were written.
 //
-// Apply never touches dir/custom/ except to create it, with a README, when
-// it is missing. Two Apply calls on one folder must not run at once; the
+// With a nil Reloader, as before Asterisk's first start, nothing reloads and
+// nothing is owed: Asterisk reads every file when it starts. Reloaded still
+// lists what a running Asterisk would reload. When the Reloader is also an
+// EndpointLister, Apply checks after reloading res_pjsip.so that Asterisk
+// runs exactly the device and trunk endpoints of the files.
+//
+// Apply refuses to go on when a file in dir/custom/ defines a section with
+// a name NeoPBX writes into the same configuration, and names the file.
+// It never touches dir/custom/ except to create it, with a README, when it
+// is missing. Two Apply calls on one folder must not run at once; the
 // server runs them one after the other.
 func Apply(ctx context.Context, dir string, files Files, r Reloader, opts Options) (Result, error) {
 	return applyWith(ctx, osFS{}, dir, files, r, opts)
 }
 
-// Plan reports what Apply would change, without writing or reloading.
+// Plan reports what Apply would change and reload, without writing or
+// reloading. Reloads and a restart an earlier Apply still owes count.
 func Plan(dir string, files Files) (Result, error) {
 	return applyWith(context.Background(), osFS{}, dir, files, nil, Options{DryRun: true})
 }
 
 func applyWith(ctx context.Context, fsys fileSystem, dir string, files Files, r Reloader, opts Options) (Result, error) {
-	res := Result{DryRun: opts.DryRun, Changes: []Change{}, Reloaded: []string{}, RestartFiles: []string{}}
+	res := Result{DryRun: opts.DryRun, Changes: []Change{}, Reloaded: []string{}, RestartFiles: []string{}, Pending: []string{}}
 	for _, name := range files.Names() {
 		if _, ok := fileOwners[name]; !ok {
 			return res, fmt.Errorf("astconf: %s is not a file NeoPBX writes", name)
@@ -215,13 +235,28 @@ func applyWith(ctx context.Context, fsys fileSystem, dir string, files Files, r 
 		}
 	}
 
-	// The reload plan.
+	// What an earlier Apply still owes.
+	owed, err := readPending(fsys, dir)
+	corrupt := errors.Is(err, errCorruptPending)
+	if corrupt {
+		owed = owedForCorrupt()
+	} else if err != nil {
+		return res, err
+	}
+
+	// The reload plan: what changed now and what is still owed.
 	modules := map[string]bool{}
+	restart := map[string]bool{}
+	for _, m := range owed.Reload {
+		modules[m] = true
+	}
+	for _, f := range owed.RestartFiles {
+		restart[f] = true
+	}
 	for _, c := range res.Changes {
 		o := fileOwners[c.File]
 		if o.restart {
-			res.RestartNeeded = true
-			res.RestartFiles = append(res.RestartFiles, c.File)
+			restart[c.File] = true
 		} else {
 			modules[o.module] = true
 		}
@@ -231,14 +266,24 @@ func applyWith(ctx context.Context, fsys fileSystem, dir string, files Files, r 
 			res.Reloaded = append(res.Reloaded, m)
 		}
 	}
+	for f := range restart {
+		res.RestartFiles = append(res.RestartFiles, f)
+	}
+	sort.Strings(res.RestartFiles)
+	res.RestartNeeded = len(res.RestartFiles) > 0
 
 	customDir := filepath.Join(dir, CustomDir)
-	_, err := fsys.Stat(customDir)
+	_, err = fsys.Stat(customDir)
 	needCustom := errors.Is(err, fs.ErrNotExist)
 	if err != nil && !needCustom {
 		return res, fmt.Errorf("astconf: %s: %w", CustomDir, err)
 	}
 	res.CustomCreated = needCustom
+	if !needCustom {
+		if err := checkCustom(fsys, dir); err != nil {
+			return res, err
+		}
+	}
 
 	if opts.DryRun {
 		return res, nil
@@ -273,7 +318,29 @@ func applyWith(ctx context.Context, fsys fileSystem, dir string, files Files, r 
 		}
 	}
 
-	// Rename them into place. On a failure, put back what was replaced.
+	// Record what this Apply owes before any file is in place, so a stop
+	// anywhere from here on leaves it on disk. Without a Reloader Asterisk
+	// does not run, and its start reads every file.
+	owe := Pending{Reload: append([]string(nil), res.Reloaded...), RestartFiles: append([]string(nil), res.RestartFiles...),
+		WrittenAt: owed.WrittenAt}
+	if len(todo) > 0 {
+		owe.WrittenAt = time.Now()
+	}
+	if r == nil {
+		owe = Pending{}
+	}
+	oldPending, oldPendingErr := fsys.ReadFile(filepath.Join(dir, PendingFile))
+	if corrupt || !samePending(owe, owed) {
+		if err := writePending(fsys, dir, owe); err != nil {
+			for _, q := range todo {
+				_ = fsys.Remove(tmpName(q.name))
+			}
+			return res, err
+		}
+	}
+
+	// Rename them into place. On a failure, put back what was replaced,
+	// and the record of what was owed before.
 	for i, p := range todo {
 		if err := fsys.Rename(tmpName(p.name), filepath.Join(dir, p.name)); err != nil {
 			var rollbackErrs []error
@@ -296,6 +363,9 @@ func applyWith(ctx context.Context, fsys fileSystem, dir string, files Files, r 
 			for _, q := range todo[i:] {
 				_ = fsys.Remove(tmpName(q.name))
 			}
+			if e := restorePending(fsys, dir, oldPending, oldPendingErr); e != nil {
+				rollbackErrs = append(rollbackErrs, e)
+			}
 			_ = fsys.SyncDir(dir)
 			err = fmt.Errorf("astconf: replace %s: %w", p.name, err)
 			if len(rollbackErrs) > 0 {
@@ -306,28 +376,76 @@ func applyWith(ctx context.Context, fsys fileSystem, dir string, files Files, r 
 	}
 	if len(todo) > 0 {
 		if err := fsys.SyncDir(dir); err != nil {
+			res.Pending = nonNil(owe.Reload)
 			return res, fmt.Errorf("astconf: sync %s: %w", dir, err)
 		}
 	}
+	if r == nil {
+		return res, nil
+	}
 
 	// Reload. Every module gets its reload even when one fails, so as much
-	// as possible of the new set is live.
+	// as possible of the new set is live. What fails stays owed.
 	var reloadErrs []error
-	if r != nil {
-		for _, m := range res.Reloaded {
-			if err := ctx.Err(); err != nil {
-				reloadErrs = append(reloadErrs, err)
-				break
-			}
-			if err := r.ReloadModule(ctx, m); err != nil {
-				reloadErrs = append(reloadErrs, fmt.Errorf("reload %s: %w", m, err))
-			}
+	var left []string
+	for i, m := range res.Reloaded {
+		if err := ctx.Err(); err != nil {
+			reloadErrs = append(reloadErrs, err)
+			left = append(left, res.Reloaded[i:]...)
+			break
+		}
+		err := r.ReloadModule(ctx, m)
+		if l, ok := r.(EndpointLister); ok && err == nil && m == "res_pjsip.so" {
+			err = checkEndpoints(ctx, l, files)
+		}
+		if err != nil {
+			reloadErrs = append(reloadErrs, fmt.Errorf("reload %s: %w", m, err))
+			left = append(left, m)
+		}
+	}
+	res.Pending = nonNil(left)
+	still := owe
+	still.Reload = left
+	if !samePending(still, owe) {
+		if err := writePending(fsys, dir, still); err != nil {
+			reloadErrs = append(reloadErrs, err)
 		}
 	}
 	if len(reloadErrs) > 0 {
 		return res, fmt.Errorf("astconf: files written, %w", errors.Join(reloadErrs...))
 	}
 	return res, nil
+}
+
+// samePending reports whether two records owe the same.
+func samePending(a, b Pending) bool {
+	return strings.Join(a.Reload, ",") == strings.Join(b.Reload, ",") &&
+		strings.Join(a.RestartFiles, ",") == strings.Join(b.RestartFiles, ",") &&
+		(a.Empty() || a.WrittenAt.Equal(b.WrittenAt))
+}
+
+// restorePending puts the state file back as it was before an Apply that
+// failed half way.
+func restorePending(fsys fileSystem, dir string, old []byte, readErr error) error {
+	target := filepath.Join(dir, PendingFile)
+	if errors.Is(readErr, fs.ErrNotExist) {
+		if err := fsys.Remove(target); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		return nil
+	}
+	if readErr != nil {
+		return readErr
+	}
+	cur, err := fsys.ReadFile(target)
+	if err == nil && bytes.Equal(cur, old) {
+		return nil
+	}
+	tmp := target + tmpSuffix
+	if err := fsys.WriteFileSync(tmp, old, FilePerm); err != nil {
+		return err
+	}
+	return fsys.Rename(tmp, target)
 }
 
 // Summary is a one-line description of a result for logs.
@@ -373,8 +491,11 @@ Files here are included at fixed places:
   extensions*.conf    at the end of extensions.conf: new contexts
   musiconhold*.conf   at the end of musiconhold.conf: new classes
 
-A section here cannot change one NeoPBX wrote: a second section with the
-same name and type is an error. The other files take no additions.
+Do not use the names NeoPBX writes: in pjsip*.conf "global" and names
+that start with dev-, trk- or transport-; in extensions*.conf "general"
+and contexts that start with neopbx-. NeoPBX refuses to write its files
+while such a section exists here, and says where. The other files take
+no additions.
 
 Asterisk reads these files when the module that owns them reloads, for
 example "module reload res_pjsip.so" for pjsip*.conf. NeoPBX reloads a
