@@ -35,12 +35,13 @@ var staticFiles = map[string]struct {
 	comment  string
 	sections []staticSection
 }{
-	"acl.conf":              {comment: "No named ACLs. Endpoints and ARI carry their own rules."},
-	"ccss.conf":             {comment: "Call completion keeps Asterisk's defaults.", sections: []staticSection{{name: "general"}}},
-	"chan_websocket.conf":   {comment: "No WebSocket media channels are configured."},
-	"features.conf":         {comment: "The call engine does transfers, parking and pickup; Asterisk's feature codes keep their defaults.", sections: []staticSection{{name: "general"}}},
-	"manager.conf":          {comment: "The manager interface (AMI) is off. NeoPBX uses ARI.", sections: []staticSection{{name: "general", options: [][2]string{{"enabled", "no"}, {"webenabled", "no"}}}}},
-	"pjproject.conf":        {comment: "PJPROJECT keeps its defaults."},
+	"acl.conf":            {comment: "No named ACLs. Endpoints and ARI carry their own rules."},
+	"ccss.conf":           {comment: "Call completion keeps Asterisk's defaults.", sections: []staticSection{{name: "general"}}},
+	"chan_websocket.conf": {comment: "No WebSocket media channels are configured."},
+	"features.conf":       {comment: "The call engine does transfers, parking and pickup; Asterisk's feature codes keep their defaults.", sections: []staticSection{{name: "general"}}},
+	"manager.conf":        {comment: "The manager interface (AMI) is off. NeoPBX uses ARI.", sections: []staticSection{{name: "general", options: [][2]string{{"enabled", "no"}, {"webenabled", "no"}}}}},
+	"pjproject.conf": {comment: "pjproject's errors (level 1) go to the log as warnings: any packet from the internet can make its SIP parser fail.", sections: []staticSection{{name: "log_mappings", options: [][2]string{
+		{"type", "log_mappings"}, {"asterisk_error", "0"}, {"asterisk_warning", "1,2"}}}}},
 	"pjsip_notify.conf":     {comment: "No NOTIFY types yet. Phone provisioning adds them."},
 	"res_fax.conf":          {comment: "Fax keeps Asterisk's defaults.", sections: []staticSection{{name: "general"}}},
 	"res_stun_monitor.conf": {comment: "No STUN monitor. The STUN server for ICE is in rtp.conf.", sections: []staticSection{{name: "general"}}},

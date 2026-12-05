@@ -71,7 +71,7 @@ folder the group Asterisk runs with and the setgid bit, so new files get that gr
 | `cdr.conf`, `cel.conf` | Asterisk's own call records, turned off | `cdr`, `cel` | reload |
 | `indications.conf` | call progress tones (dial tone, busy, ringing) of the server's tone zone | `indications` | reload |
 | `manager.conf` | the manager interface (AMI), turned off | Asterisk at start | restart |
-| `acl.conf`, `ccss.conf`, `chan_websocket.conf`, `features.conf`, `pjproject.conf`, `pjsip_notify.conf`, `res_fax.conf`, `res_stun_monitor.conf`, `stasis.conf`, `udptl.conf`, `websocket_client.conf` | Asterisk's defaults (T.38 on UDP 4000 to 4999) | their modules | restart |
+| `acl.conf`, `ccss.conf`, `chan_websocket.conf`, `features.conf`, `pjproject.conf`, `pjsip_notify.conf`, `res_fax.conf`, `res_stun_monitor.conf`, `stasis.conf`, `udptl.conf`, `websocket_client.conf` | Asterisk's defaults (T.38 on UDP 4000 to 4999), except that `pjproject.conf` logs pjproject's errors as warnings, because any packet from the internet can make its SIP parser fail | their modules | restart |
 
 The last row and `manager.conf` do not depend on the settings. They exist because every module the
 NeoPBX build loads looks for its file, and Asterisk logs a warning or an error, or refuses to load

@@ -28,6 +28,7 @@ import (
 	"encoding/pem"
 	"fmt"
 	"math/big"
+	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -375,6 +376,32 @@ func TestRealAsterisk(t *testing.T) {
 	}
 	mustContain(t, "rtp", c.cli("rtp show settings"), "10000", "10999")
 	mustContain(t, "cdr", c.cli("cdr show status"), "Logging:", "Disabled")
+
+	// A malformed packet such as internet scanners send (a CSeq number
+	// out of range, #153) is dropped with a warning and logs no ERROR.
+	malformed := "OPTIONS sip:100@" + astC.String() + " SIP/2.0\r\n" +
+		"Via: SIP/2.0/UDP " + phoneIP.String() + ":5070;branch=z9hG4bKscan\r\n" +
+		"From: <sip:scan@" + phoneIP.String() + ">;tag=scan\r\nTo: <sip:100@" + astC.String() + ">\r\n" +
+		"Call-ID: scan-153\r\nCSeq: 3534813644 OPTIONS\r\nMax-Forwards: 70\r\nContent-Length: 0\r\n\r\n"
+	logBeforeScan := c.file("/var/log/asterisk/messages.log")
+	if conn, err := net.Dial("udp", netip.AddrPortFrom(astC, 5060).String()); err != nil {
+		t.Errorf("udp to Asterisk: %v", err)
+	} else {
+		_, _ = conn.Write([]byte(malformed))
+		conn.Close()
+	}
+	var scanLog string
+	if !waitFor(10*time.Second, func() bool {
+		scanLog = strings.TrimPrefix(c.file("/var/log/asterisk/messages.log"), logBeforeScan)
+		return strings.Contains(scanLog, "Dropping")
+	}) {
+		t.Errorf("Asterisk did not log the malformed packet:\n%s", scanLog)
+	}
+	for _, l := range strings.Split(scanLog, "\n") {
+		if strings.Contains(l, " ERROR[") {
+			t.Errorf("a malformed packet logged an error: %s", l)
+		}
+	}
 
 	// TLS (#58, #109): the listener speaks TLS 1.2 and 1.3 and refuses
 	// older versions.
