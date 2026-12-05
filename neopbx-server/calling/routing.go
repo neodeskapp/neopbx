@@ -33,8 +33,36 @@ func checkDestination(ctx context.Context, q store.Querier, d *Destination) erro
 			}
 			return err
 		}
+	default:
+		if check, ok := kindChecks[d.Kind]; ok {
+			_, err := check(ctx, q, id)
+			return err
+		}
 	}
 	return nil
+}
+
+// KindCheck checks that the record of a destination kind a later feature
+// added exists, and returns its department. A missing record answers
+// ErrDestinationInvalid.
+type KindCheck func(ctx context.Context, q store.Querier, id int64) (departmentID int64, err error)
+
+var kindChecks = map[string]KindCheck{}
+
+// RegisterKind adds a destination kind (queue, ring group, IVR menu) to
+// Kinds, with the check the store runs on a destination of that kind.
+// Call it from the feature's package before the server starts.
+func RegisterKind(kind string, check KindCheck) {
+	if !slices.Contains(Kinds, kind) {
+		Kinds = append(Kinds, kind)
+	}
+	kindChecks[kind] = check
+}
+
+// CheckDestination checks that a destination exists, as DIDs and inbound
+// rules do; in multi-company mode it must lie in the department.
+func CheckDestination(ctx context.Context, q store.Querier, d *Destination, departmentID int64) error {
+	return checkDestinationIn(ctx, q, d, departmentID)
 }
 
 // DestinationDepartment is the department a destination belongs to.
@@ -50,6 +78,9 @@ func DestinationDepartment(ctx context.Context, q store.Querier, d Destination) 
 			return 0, ErrDestinationInvalid
 		}
 		return x.DepartmentID, nil
+	}
+	if check, ok := kindChecks[d.Kind]; ok {
+		return check(ctx, q, id)
 	}
 	return 0, ErrDestinationInvalid
 }

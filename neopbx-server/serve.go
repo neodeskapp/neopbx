@@ -28,6 +28,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/envfile"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/reload"
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
 	"github.com/neodeskapp/neopbx/neopbx-server/timesync"
@@ -237,7 +238,9 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	if err := calls.SeedRefusedRanges(ctx); err != nil {
 		log.Printf("WARN: the refused number ranges: %v", err)
 	}
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, registry)
+	queueService := queuestore.NewService(db, bus, serverzone.Location(), nil)
+	registry.Add("queues", queueService.Run)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, registry, queueService)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -250,7 +253,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Calling: calls, Certs: certManager,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Calling: calls, Queues: queueService, Certs: certManager,
 		Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {

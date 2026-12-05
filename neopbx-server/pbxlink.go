@@ -4,8 +4,10 @@ import (
 	"context"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"log"
 	"os"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/ari"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
@@ -14,6 +16,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 )
 
 // startPBX starts the link to Asterisk (package pbx) in the background:
@@ -22,7 +25,7 @@ import (
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
-	tlsSource pbx.TLSSource, calls *calling.Store, registry *jobs.Registry) (*pbx.Service, error) {
+	tlsSource pbx.TLSSource, calls *calling.Store, registry *jobs.Registry, qs *queuestore.Service) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -50,22 +53,30 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	source.Add(calls.Part())
 	journal := calling.NewJournal(db)
 	registry.Add("call journal", journal.Run)
+	// Queues add their destination kinds and numbers, and run inside the
+	// engine.
+	dests := engine.NewDestinations(30 * time.Second) // the engine's default ring time
+	qs.Manager.Register(dests)
 	svc, err := pbx.New(pbx.Options{
-		Directory: calls.Directory(),
-		Routing:   calls.Directory(),
-		Journal:   journal,
-		ConfigDir: cfg.AsteriskConfigDir,
-		Source:    source,
-		Link:      client,
-		Control:   pbx.Control{Path: cfg.AsteriskControl},
-		Bus:       bus,
-		Metrics:   mc.Asterisk(),
+		Directory:    qs.Manager.Directory(calls.Directory()),
+		Destinations: dests,
+		Routing:      calls.Directory(),
+		Journal:      journal,
+		ConfigDir:    cfg.AsteriskConfigDir,
+		Source:       source,
+		Link:         client,
+		Control:      pbx.Control{Path: cfg.AsteriskControl},
+		Bus:          bus,
+		Metrics:      mc.Asterisk(),
 	})
 	if err != nil {
 		return nil, err
 	}
 	calls.OnChange(svc.Changed)
 	svc.Start(ctx)
+	if err := qs.Manager.Attach(ctx, svc.Engine()); err != nil {
+		log.Printf("WARN: the queues could not start in the call engine: %v", err)
+	}
 	log.Printf("Asterisk: configuration in %s, ARI at %s, control socket %s", cfg.AsteriskConfigDir, cfg.AsteriskARIURL, cfg.AsteriskControl)
 	return svc, nil
 }

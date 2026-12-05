@@ -200,8 +200,9 @@ func writeCall(ctx context.Context, tx *store.Tx, r engine.CallRecord) error {
 			ms = s.EndedAt.Sub(s.StartedAt).Milliseconds()
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO call_segments (call_id, position, kind, extension_id, device_id, trunk_id,
-			started_at, ended_at, duration_ms, result) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			r.ID, i, s.Kind, s.UserID, s.DeviceID, s.TrunkID, store.TimeValue(s.StartedAt), timeOrNil(s.EndedAt), ms, s.Result); err != nil {
+			started_at, ended_at, duration_ms, result, target_kind, target_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			r.ID, i, s.Kind, s.UserID, s.DeviceID, s.TrunkID, store.TimeValue(s.StartedAt), timeOrNil(s.EndedAt), ms, s.Result,
+			string(s.Target.Kind), s.Target.ID); err != nil {
 			return err
 		}
 	}
@@ -267,6 +268,9 @@ type CallSegment struct {
 	EndedAt     *httpx.Time `json:"ended_at"`
 	DurationMS  int64       `json:"duration_ms"`
 	Result      string      `json:"result"`
+	// Target is the destination the stretch belongs to, such as the queue
+	// a caller waited in; nil for ringing and talking.
+	Target *Destination `json:"target"`
 }
 
 // CallFilter narrows the call journal.
@@ -397,8 +401,8 @@ func GetCall(ctx context.Context, q store.Querier, id string) (Call, bool, error
 	if err := rows.Err(); err != nil {
 		return c, false, err
 	}
-	rows, err = q.Query(ctx, `SELECT kind, extension_id, device_id, trunk_id, started_at, ended_at, duration_ms, result
-		FROM call_segments WHERE call_id = ? ORDER BY position`, id)
+	rows, err = q.Query(ctx, `SELECT kind, extension_id, device_id, trunk_id, started_at, ended_at, duration_ms, result,
+		target_kind, target_id FROM call_segments WHERE call_id = ? ORDER BY position`, id)
 	if err != nil {
 		return c, false, err
 	}
@@ -407,8 +411,13 @@ func GetCall(ctx context.Context, q store.Querier, id string) (Call, bool, error
 	for rows.Next() {
 		var s CallSegment
 		var ended httpx.Time
-		if err := rows.Scan(&s.Kind, &s.ExtensionID, &s.DeviceID, &s.TrunkID, &s.StartedAt, &ended, &s.DurationMS, &s.Result); err != nil {
+		var targetKind, targetID string
+		if err := rows.Scan(&s.Kind, &s.ExtensionID, &s.DeviceID, &s.TrunkID, &s.StartedAt, &ended, &s.DurationMS, &s.Result,
+			&targetKind, &targetID); err != nil {
 			return c, false, err
+		}
+		if targetKind != "" {
+			s.Target = &Destination{Kind: targetKind, ID: targetID}
 		}
 		s.EndedAt = optional(ended)
 		c.Segments = append(c.Segments, s)

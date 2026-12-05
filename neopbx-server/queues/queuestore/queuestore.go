@@ -1,0 +1,700 @@
+// Package queuestore keeps the call queues in the store: the queues with
+// their settings, their agents with skill level and login state, and the
+// extensions on a break. It checks every write, takes each queue's number
+// in the number space, and turns the tables into the Snapshot the engine's
+// queue Manager runs on. docs/queues.md describes the model.
+package queuestore
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues"
+)
+
+func init() {
+	calling.RegisterKind(queues.Kind, func(ctx context.Context, q store.Querier, id int64) (int64, error) {
+		var dept int64
+		err := q.QueryRow(ctx, `SELECT department_id FROM queues WHERE id = ?`, id).Scan(&dept)
+		if errors.Is(err, sql.ErrNoRows) {
+			return 0, calling.ErrDestinationInvalid
+		}
+		return dept, err
+	})
+}
+
+func problem(status int, code string) error { return &calling.Problem{Status: status, Code: code} }
+
+// The refusals of the package, by code; each has the text api_errors.<code>.
+var (
+	ErrQueueNotFound   = problem(http.StatusNotFound, "queue_not_found")
+	ErrStrategyInvalid = problem(http.StatusBadRequest, "queue_strategy_invalid")
+	ErrTimingInvalid   = problem(http.StatusBadRequest, "queue_timing_invalid")
+	ErrPromptInvalid   = problem(http.StatusBadRequest, "queue_prompt_invalid")
+	ErrCallbackInvalid = problem(http.StatusBadRequest, "queue_callback_invalid")
+	ErrPatternInvalid  = problem(http.StatusBadRequest, "queue_pattern_invalid")
+	ErrAgentInvalid    = problem(http.StatusBadRequest, "queue_agent_invalid")
+	ErrNotAnAgent      = problem(http.StatusNotFound, "queue_not_an_agent")
+	ErrQueueLoop       = problem(http.StatusBadRequest, "queue_loop")
+	ErrMusicInvalid    = problem(http.StatusBadRequest, "queue_music_invalid")
+	ErrLanguageInvalid = problem(http.StatusBadRequest, "queue_language_invalid")
+	ErrNoExtension     = problem(http.StatusConflict, "queue_no_extension")
+)
+
+// Refusals lists the refusals, so a test can check each has its text.
+var Refusals = []error{
+	ErrQueueNotFound, ErrStrategyInvalid, ErrTimingInvalid, ErrPromptInvalid, ErrCallbackInvalid,
+	ErrPatternInvalid, ErrAgentInvalid, ErrNotAnAgent, ErrQueueLoop, ErrMusicInvalid, ErrLanguageInvalid,
+	ErrNoExtension,
+}
+
+// Queue is a row of queues with its agents, as the API answers it.
+type Queue struct {
+	ID           int64  `json:"id,string"`
+	Number       string `json:"number"`
+	DepartmentID int64  `json:"department_id,string"`
+	Name         string `json:"name"`
+
+	Strategy          string `json:"strategy"`
+	Escalation        string `json:"escalation"`
+	EscalationSeconds int    `json:"escalation_seconds"`
+	RingSeconds       int    `json:"ring_seconds"`
+	MaxWaitSeconds    int    `json:"max_wait_seconds"`
+	MaxCallers        int    `json:"max_callers"`
+	WrapUpSeconds     int    `json:"wrap_up_seconds"`
+	Priority          int    `json:"priority"`
+	SLASeconds        int    `json:"sla_seconds"`
+	MissedCallsLogout int    `json:"missed_calls_logout"`
+
+	MusicClass              string   `json:"music_class"`
+	Language                string   `json:"language"`
+	IntroPrompt             string   `json:"intro_prompt"`
+	IntroFull               bool     `json:"intro_full"`
+	PositionIntervalSeconds int      `json:"position_interval_seconds"`
+	AnnounceWait            bool     `json:"announce_wait"`
+	ComfortPrompts          []string `json:"comfort_prompts"`
+	ComfortIntervalSeconds  int      `json:"comfort_interval_seconds"`
+	ComfortRandom           bool     `json:"comfort_random"`
+
+	Callback             string `json:"callback"`
+	CallbackAfterSeconds int    `json:"callback_after_seconds"`
+	CallbackKey          string `json:"callback_key"`
+	CallbackOnTimeout    bool   `json:"callback_on_timeout"`
+	CallbackPrefix       string `json:"callback_prefix"`
+
+	PriorityCallers []string `json:"priority_callers"`
+
+	TimeoutDestination  *calling.Destination `json:"timeout_destination"`
+	FullDestination     *calling.Destination `json:"full_destination"`
+	NoAgentsDestination *calling.Destination `json:"no_agents_destination"`
+
+	StatsReset string `json:"stats_reset"`
+
+	Agents []Agent `json:"agents"`
+
+	CreatedAt httpx.Time `json:"created_at"`
+	UpdatedAt httpx.Time `json:"updated_at"`
+}
+
+// Agent is an extension in a queue.
+type Agent struct {
+	ExtensionID int64  `json:"extension_id,string"`
+	Number      string `json:"number"`
+	Name        string `json:"name"`
+	Skill       int    `json:"skill"`
+	LoggedIn    bool   `json:"logged_in"`
+}
+
+// Defaults returns a new queue's settings.
+func Defaults() Queue {
+	return Queue{
+		Strategy: string(queues.RingAll), Escalation: string(queues.EscalateAvailability), EscalationSeconds: 30,
+		RingSeconds: 20, Callback: string(queues.CallbackOff), CallbackAfterSeconds: 120, CallbackKey: "2",
+		StatsReset: string(queues.ResetDaily), ComfortPrompts: []string{}, PriorityCallers: []string{}, Agents: []Agent{},
+	}
+}
+
+var (
+	rePrompt   = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{0,79}$`)
+	reMusic    = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,39}$`)
+	reLanguage = regexp.MustCompile(`^[a-z]{2}(-[A-Z]{2})?$`)
+	rePattern  = regexp.MustCompile(`^(\*|\*?\+?[0-9]{1,15}\*?)$`)
+	reKey      = regexp.MustCompile(`^[0-9*#]$`)
+	rePrefix   = regexp.MustCompile(`^[0-9]{0,4}$`)
+)
+
+func inRange(v, lo, hi int) bool { return v >= lo && v <= hi }
+
+// interval is zero (off) or between lo and hi.
+func interval(v, lo, hi int) bool { return v == 0 || inRange(v, lo, hi) }
+
+// check checks every field of a queue but its number, department and
+// destinations.
+func check(x *Queue) error {
+	if x.Name != strings.TrimSpace(x.Name) || x.Name == "" || utf8.RuneCountInString(x.Name) > 80 ||
+		strings.ContainsFunc(x.Name, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+		return calling.ErrNameInvalid
+	}
+	if !slices.Contains(queues.Strategies, queues.Strategy(x.Strategy)) ||
+		!slices.Contains(queues.Escalations, queues.Escalation(x.Escalation)) ||
+		!slices.Contains(queues.Resets, queues.Reset(x.StatsReset)) {
+		return ErrStrategyInvalid
+	}
+	if !inRange(x.RingSeconds, 5, 600) || !inRange(x.EscalationSeconds, 5, 3600) || !inRange(x.MaxWaitSeconds, 0, 86400) ||
+		!inRange(x.MaxCallers, 0, 1000) || !inRange(x.WrapUpSeconds, 0, 3600) || !inRange(x.Priority, 0, 100) ||
+		!inRange(x.SLASeconds, 0, 3600) || !inRange(x.MissedCallsLogout, 0, 20) ||
+		!interval(x.PositionIntervalSeconds, 15, 3600) || !interval(x.ComfortIntervalSeconds, 10, 3600) {
+		return ErrTimingInvalid
+	}
+	if x.MusicClass != "" && !reMusic.MatchString(x.MusicClass) {
+		return ErrMusicInvalid
+	}
+	if x.Language != "" && !reLanguage.MatchString(x.Language) {
+		return ErrLanguageInvalid
+	}
+	if x.IntroPrompt != "" && !rePrompt.MatchString(x.IntroPrompt) {
+		return ErrPromptInvalid
+	}
+	if len(x.ComfortPrompts) > 15 {
+		return ErrPromptInvalid
+	}
+	for _, p := range x.ComfortPrompts {
+		if !rePrompt.MatchString(p) {
+			return ErrPromptInvalid
+		}
+	}
+	if x.Callback != string(queues.CallbackOff) && x.Callback != string(queues.CallbackOffer) {
+		return ErrCallbackInvalid
+	}
+	if !inRange(x.CallbackAfterSeconds, 0, 3600) || !reKey.MatchString(x.CallbackKey) || !rePrefix.MatchString(x.CallbackPrefix) {
+		return ErrCallbackInvalid
+	}
+	if len(x.PriorityCallers) > 100 {
+		return ErrPatternInvalid
+	}
+	for _, p := range x.PriorityCallers {
+		if !rePattern.MatchString(p) {
+			return ErrPatternInvalid
+		}
+	}
+	if len(x.Agents) > 500 {
+		return ErrAgentInvalid
+	}
+	seen := map[int64]bool{}
+	for _, a := range x.Agents {
+		if seen[a.ExtensionID] || !inRange(a.Skill, 1, queues.MaxSkill) {
+			return ErrAgentInvalid
+		}
+		seen[a.ExtensionID] = true
+	}
+	return nil
+}
+
+// Store is the queues' part of the store. Changed tells the engine.
+type Store struct {
+	db  *store.DB
+	now func() time.Time
+	// Changed runs after every committed write that the engine must know.
+	onChange []func()
+}
+
+// New returns the store of the queues.
+func New(db *store.DB) *Store { return &Store{db: db, now: time.Now} }
+
+// SetClock sets the clock, for tests.
+func (s *Store) SetClock(now func() time.Time) { s.now = now }
+
+// OnChange adds a function that runs after Changed.
+func (s *Store) OnChange(fn func()) { s.onChange = append(s.onChange, fn) }
+
+// Changed says a write the engine must know was committed.
+func (s *Store) Changed() {
+	for _, fn := range s.onChange {
+		fn()
+	}
+}
+
+const columns = `q.id, q.number, q.department_id, q.name, q.strategy, q.escalation, q.escalation_seconds, q.ring_seconds,
+	q.max_wait_seconds, q.max_callers, q.wrap_up_seconds, q.priority, q.sla_seconds, q.missed_calls_logout,
+	q.music_class, q.language, q.intro_prompt, q.intro_full, q.position_interval_seconds, q.announce_wait,
+	q.comfort_prompts, q.comfort_interval_seconds, q.comfort_random, q.callback, q.callback_after_seconds,
+	q.callback_key, q.callback_on_timeout, q.callback_prefix, q.priority_callers, q.timeout_kind, q.timeout_id,
+	q.full_kind, q.full_id, q.no_agents_kind, q.no_agents_id, q.stats_reset, q.created_at, q.updated_at`
+
+func scan(r interface{ Scan(...any) error }) (Queue, error) {
+	var x Queue
+	var introFull, announce, random, onTimeout int
+	var comfort, prio string
+	var tk, ti, fk, fi, nk, ni string
+	err := r.Scan(&x.ID, &x.Number, &x.DepartmentID, &x.Name, &x.Strategy, &x.Escalation, &x.EscalationSeconds,
+		&x.RingSeconds, &x.MaxWaitSeconds, &x.MaxCallers, &x.WrapUpSeconds, &x.Priority, &x.SLASeconds,
+		&x.MissedCallsLogout, &x.MusicClass, &x.Language, &x.IntroPrompt, &introFull, &x.PositionIntervalSeconds,
+		&announce, &comfort, &x.ComfortIntervalSeconds, &random, &x.Callback, &x.CallbackAfterSeconds,
+		&x.CallbackKey, &onTimeout, &x.CallbackPrefix, &prio, &tk, &ti, &fk, &fi, &nk, &ni, &x.StatsReset,
+		&x.CreatedAt, &x.UpdatedAt)
+	if err != nil {
+		return x, err
+	}
+	x.IntroFull, x.AnnounceWait, x.ComfortRandom, x.CallbackOnTimeout = introFull == 1, announce == 1, random == 1, onTimeout == 1
+	x.ComfortPrompts, x.PriorityCallers = []string{}, []string{}
+	_ = json.Unmarshal([]byte(comfort), &x.ComfortPrompts)
+	_ = json.Unmarshal([]byte(prio), &x.PriorityCallers)
+	x.TimeoutDestination = dest(tk, ti)
+	x.FullDestination = dest(fk, fi)
+	x.NoAgentsDestination = dest(nk, ni)
+	x.Agents = []Agent{}
+	return x, nil
+}
+
+func dest(kind, id string) *calling.Destination {
+	if kind == "" {
+		return nil
+	}
+	return &calling.Destination{Kind: kind, ID: id}
+}
+
+func destCols(d *calling.Destination) (string, string) {
+	if d == nil {
+		return "", ""
+	}
+	return d.Kind, d.ID
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func jsonList(l []string) string {
+	if l == nil {
+		l = []string{}
+	}
+	b, _ := json.Marshal(l)
+	return string(b)
+}
+
+// Filter narrows a list of queues.
+type Filter struct {
+	// Search matches the number or the name.
+	Search       string
+	DepartmentID int64
+	// ExtensionID keeps the queues the extension is an agent of.
+	ExtensionID int64
+}
+
+// List lists the queues in scope by number, with their agents.
+func List(ctx context.Context, q store.Querier, scope access.Scope, f Filter, limit, offset int) ([]Queue, int, error) {
+	cond, args := scope.SQL("q.department_id")
+	if f.Search != "" {
+		cond += ` AND (q.number LIKE ? ESCAPE '\' OR lower(q.name) LIKE ? ESCAPE '\')`
+		like := "%" + store.EscapeLike(strings.ToLower(f.Search)) + "%"
+		args = append(args, like, like)
+	}
+	if f.DepartmentID != 0 {
+		cond += ` AND q.department_id = ?`
+		args = append(args, f.DepartmentID)
+	}
+	if f.ExtensionID != 0 {
+		cond += ` AND q.id IN (SELECT queue_id FROM queue_agents WHERE extension_id = ?)`
+		args = append(args, f.ExtensionID)
+	}
+	var total int
+	if err := q.QueryRow(ctx, `SELECT COUNT(*) FROM queues q WHERE `+cond, args...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("count queues: %w", err)
+	}
+	rows, err := q.Query(ctx, `SELECT `+columns+` FROM queues q WHERE `+cond+
+		` ORDER BY length(q.number), q.number LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("list queues: %w", err)
+	}
+	out := []Queue{}
+	for rows.Next() {
+		x, err := scan(rows)
+		if err != nil {
+			rows.Close()
+			return nil, 0, err
+		}
+		out = append(out, x)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	for i := range out {
+		if out[i].Agents, err = agents(ctx, q, out[i].ID); err != nil {
+			return nil, 0, err
+		}
+	}
+	return out, total, nil
+}
+
+func agents(ctx context.Context, q store.Querier, id int64) ([]Agent, error) {
+	rows, err := q.Query(ctx, `SELECT a.extension_id, e.number, e.name, a.skill, a.logged_in FROM queue_agents a
+		JOIN extensions e ON e.id = a.extension_id WHERE a.queue_id = ? ORDER BY a.position`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Agent{}
+	for rows.Next() {
+		var a Agent
+		var in int
+		if err := rows.Scan(&a.ExtensionID, &a.Number, &a.Name, &a.Skill, &in); err != nil {
+			return nil, err
+		}
+		a.LoggedIn = in == 1
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+// Get reads one queue with its agents.
+func Get(ctx context.Context, q store.Querier, id int64) (Queue, error) {
+	x, err := scan(q.QueryRow(ctx, `SELECT `+columns+` FROM queues q WHERE q.id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return x, ErrQueueNotFound
+	}
+	if err != nil {
+		return x, err
+	}
+	x.Agents, err = agents(ctx, q, id)
+	return x, err
+}
+
+// checkAll checks a queue against the store: its number, department,
+// agents and destinations, and that its destinations lead into no loop
+// of queues.
+func checkAll(ctx context.Context, q store.Querier, x *Queue) error {
+	if err := check(x); err != nil {
+		return err
+	}
+	if err := calling.CheckInternalNumber(ctx, q, x.Number, x.DepartmentID); err != nil {
+		return err
+	}
+	if _, found, err := access.GetDepartment(ctx, q, x.DepartmentID); err != nil {
+		return err
+	} else if !found {
+		return calling.ErrDepartmentInvalid
+	}
+	multi, err := access.MultiCompany(ctx, q)
+	if err != nil {
+		return err
+	}
+	for _, a := range x.Agents {
+		e, err := calling.GetExtension(ctx, q, a.ExtensionID)
+		if err != nil {
+			if errors.Is(err, calling.ErrExtensionNotFound) {
+				return ErrAgentInvalid
+			}
+			return err
+		}
+		if multi && e.DepartmentID != x.DepartmentID {
+			return ErrAgentInvalid
+		}
+	}
+	for _, d := range []*calling.Destination{x.TimeoutDestination, x.FullDestination, x.NoAgentsDestination} {
+		if d == nil {
+			continue
+		}
+		if err := calling.CheckDestination(ctx, q, d, x.DepartmentID); err != nil {
+			return err
+		}
+		if d.Kind == queues.Kind {
+			if err := noLoop(ctx, q, x.ID, d.ID); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// noLoop follows the queue destinations from next and refuses a chain
+// that comes back to self.
+func noLoop(ctx context.Context, q store.Querier, self int64, next string) error {
+	seen := map[string]bool{}
+	queue := []string{next}
+	for len(queue) > 0 {
+		id := queue[0]
+		queue = queue[1:]
+		if id == strconv.FormatInt(self, 10) {
+			return ErrQueueLoop
+		}
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		var tk, ti, fk, fi, nk, ni string
+		err := q.QueryRow(ctx, `SELECT timeout_kind, timeout_id, full_kind, full_id, no_agents_kind, no_agents_id
+			FROM queues WHERE id = ?`, id).Scan(&tk, &ti, &fk, &fi, &nk, &ni)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		for _, p := range [][2]string{{tk, ti}, {fk, fi}, {nk, ni}} {
+			if p[0] == queues.Kind {
+				queue = append(queue, p[1])
+			}
+		}
+	}
+	return nil
+}
+
+// Create makes a queue and takes its number.
+func (s *Store) Create(ctx context.Context, tx *store.Tx, x Queue) (int64, error) {
+	if err := checkAll(ctx, tx, &x); err != nil {
+		return 0, err
+	}
+	now := store.TimeValue(s.now())
+	tk, ti := destCols(x.TimeoutDestination)
+	fk, fi := destCols(x.FullDestination)
+	nk, ni := destCols(x.NoAgentsDestination)
+	id, err := tx.Insert(ctx, `INSERT INTO queues (number, department_id, name, strategy, escalation, escalation_seconds,
+		ring_seconds, max_wait_seconds, max_callers, wrap_up_seconds, priority, sla_seconds, missed_calls_logout,
+		music_class, language, intro_prompt, intro_full, position_interval_seconds, announce_wait, comfort_prompts,
+		comfort_interval_seconds, comfort_random, callback, callback_after_seconds, callback_key, callback_on_timeout,
+		callback_prefix, priority_callers, timeout_kind, timeout_id, full_kind, full_id, no_agents_kind, no_agents_id,
+		stats_reset, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		x.Number, x.DepartmentID, x.Name, x.Strategy, x.Escalation, x.EscalationSeconds, x.RingSeconds,
+		x.MaxWaitSeconds, x.MaxCallers, x.WrapUpSeconds, x.Priority, x.SLASeconds, x.MissedCallsLogout,
+		x.MusicClass, x.Language, x.IntroPrompt, boolInt(x.IntroFull), x.PositionIntervalSeconds,
+		boolInt(x.AnnounceWait), jsonList(x.ComfortPrompts), x.ComfortIntervalSeconds, boolInt(x.ComfortRandom),
+		x.Callback, x.CallbackAfterSeconds, x.CallbackKey, boolInt(x.CallbackOnTimeout), x.CallbackPrefix,
+		jsonList(x.PriorityCallers), tk, ti, fk, fi, nk, ni, x.StatsReset, now, now)
+	if err != nil {
+		return 0, err
+	}
+	if err := calling.Reserve(ctx, tx, x.Number, queues.Kind, id, x.DepartmentID, s.now); err != nil {
+		return 0, err
+	}
+	if err := s.writeAgents(ctx, tx, id, x.Agents); err != nil {
+		return 0, err
+	}
+	return id, nil
+}
+
+// Update saves a queue with its agents as they are given.
+func (s *Store) Update(ctx context.Context, tx *store.Tx, x Queue) error {
+	old, err := Get(ctx, tx, x.ID)
+	if err != nil {
+		return err
+	}
+	if err := checkAll(ctx, tx, &x); err != nil {
+		return err
+	}
+	tk, ti := destCols(x.TimeoutDestination)
+	fk, fi := destCols(x.FullDestination)
+	nk, ni := destCols(x.NoAgentsDestination)
+	if _, err := tx.Exec(ctx, `UPDATE queues SET number = ?, department_id = ?, name = ?, strategy = ?, escalation = ?,
+		escalation_seconds = ?, ring_seconds = ?, max_wait_seconds = ?, max_callers = ?, wrap_up_seconds = ?,
+		priority = ?, sla_seconds = ?, missed_calls_logout = ?, music_class = ?, language = ?, intro_prompt = ?,
+		intro_full = ?, position_interval_seconds = ?, announce_wait = ?, comfort_prompts = ?,
+		comfort_interval_seconds = ?, comfort_random = ?, callback = ?, callback_after_seconds = ?, callback_key = ?,
+		callback_on_timeout = ?, callback_prefix = ?, priority_callers = ?, timeout_kind = ?, timeout_id = ?,
+		full_kind = ?, full_id = ?, no_agents_kind = ?, no_agents_id = ?, stats_reset = ?, updated_at = ?
+		WHERE id = ?`,
+		x.Number, x.DepartmentID, x.Name, x.Strategy, x.Escalation, x.EscalationSeconds, x.RingSeconds,
+		x.MaxWaitSeconds, x.MaxCallers, x.WrapUpSeconds, x.Priority, x.SLASeconds, x.MissedCallsLogout,
+		x.MusicClass, x.Language, x.IntroPrompt, boolInt(x.IntroFull), x.PositionIntervalSeconds,
+		boolInt(x.AnnounceWait), jsonList(x.ComfortPrompts), x.ComfortIntervalSeconds, boolInt(x.ComfortRandom),
+		x.Callback, x.CallbackAfterSeconds, x.CallbackKey, boolInt(x.CallbackOnTimeout), x.CallbackPrefix,
+		jsonList(x.PriorityCallers), tk, ti, fk, fi, nk, ni, x.StatsReset, store.TimeValue(s.now()), x.ID); err != nil {
+		return err
+	}
+	if old.Number != x.Number || old.DepartmentID != x.DepartmentID {
+		if err := calling.Move(ctx, tx, queues.Kind, x.ID, x.Number, x.DepartmentID); err != nil {
+			return err
+		}
+	}
+	return s.writeAgents(ctx, tx, x.ID, x.Agents)
+}
+
+func (s *Store) writeAgents(ctx context.Context, tx *store.Tx, id int64, list []Agent) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM queue_agents WHERE queue_id = ?`, id); err != nil {
+		return err
+	}
+	for i, a := range list {
+		if _, err := tx.Exec(ctx, `INSERT INTO queue_agents (queue_id, extension_id, position, skill, logged_in)
+			VALUES (?, ?, ?, ?, ?)`, id, a.ExtensionID, i, a.Skill, boolInt(a.LoggedIn)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Delete removes a queue, frees its number and clears every destination
+// that pointed at it.
+func (s *Store) Delete(ctx context.Context, tx *store.Tx, id int64) error {
+	if _, err := Get(ctx, tx, id); err != nil {
+		return err
+	}
+	ref := strconv.FormatInt(id, 10)
+	for _, stmt := range []string{
+		`UPDATE dids SET destination_kind = '', destination_id = '' WHERE destination_kind = ? AND destination_id = ?`,
+		`UPDATE trunks SET default_destination_kind = '', default_destination_id = '' WHERE default_destination_kind = ? AND default_destination_id = ?`,
+		`DELETE FROM inbound_rules WHERE destination_kind = ? AND destination_id = ?`,
+		`UPDATE queues SET timeout_kind = '', timeout_id = '' WHERE timeout_kind = ? AND timeout_id = ?`,
+		`UPDATE queues SET full_kind = '', full_id = '' WHERE full_kind = ? AND full_id = ?`,
+		`UPDATE queues SET no_agents_kind = '', no_agents_id = '' WHERE no_agents_kind = ? AND no_agents_id = ?`,
+	} {
+		if _, err := tx.Exec(ctx, stmt, queues.Kind, ref); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM queues WHERE id = ?`, id); err != nil {
+		return err
+	}
+	return calling.Release(ctx, tx, queues.Kind, id)
+}
+
+// SetLogin logs an extension in or out of one queue (queueID > 0) or of
+// every queue it is an agent of. It answers ErrNotAnAgent when there is no
+// such membership, and reports which queues changed.
+func (s *Store) SetLogin(ctx context.Context, tx *store.Tx, queueID, extensionID int64, in bool) ([]int64, error) {
+	cond, args := `extension_id = ?`, []any{extensionID}
+	if queueID > 0 {
+		cond += ` AND queue_id = ?`
+		args = append(args, queueID)
+	}
+	rows, err := tx.Query(ctx, `SELECT queue_id, logged_in FROM queue_agents WHERE `+cond+` ORDER BY queue_id`, args...)
+	if err != nil {
+		return nil, err
+	}
+	var changed []int64
+	found := false
+	for rows.Next() {
+		var q int64
+		var v int
+		if err := rows.Scan(&q, &v); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		found = true
+		if (v == 1) != in {
+			changed = append(changed, q)
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if !found {
+		return nil, ErrNotAnAgent
+	}
+	for _, q := range changed {
+		if _, err := tx.Exec(ctx, `UPDATE queue_agents SET logged_in = ?, login_changed_at = ? WHERE queue_id = ? AND extension_id = ?`,
+			boolInt(in), store.TimeValue(s.now()), q, extensionID); err != nil {
+			return nil, err
+		}
+	}
+	return changed, nil
+}
+
+// SetBreak starts or ends an extension's break. It reports whether it
+// changed.
+func (s *Store) SetBreak(ctx context.Context, tx *store.Tx, extensionID int64, on bool) (bool, error) {
+	var n int
+	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM queue_breaks WHERE extension_id = ?`, extensionID).Scan(&n); err != nil {
+		return false, err
+	}
+	if (n > 0) == on {
+		return false, nil
+	}
+	if on {
+		_, err := tx.Exec(ctx, `INSERT INTO queue_breaks (extension_id, started_at) VALUES (?, ?)`, extensionID, store.TimeValue(s.now()))
+		return err == nil, err
+	}
+	_, err := tx.Exec(ctx, `DELETE FROM queue_breaks WHERE extension_id = ?`, extensionID)
+	return err == nil, err
+}
+
+// Break says whether an extension is on a break, and since when.
+func Break(ctx context.Context, q store.Querier, extensionID int64) (*httpx.Time, error) {
+	var t httpx.Time
+	err := q.QueryRow(ctx, `SELECT started_at FROM queue_breaks WHERE extension_id = ?`, extensionID).Scan(&t)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &t, nil
+}
+
+// Snapshot reads every queue for the engine.
+func (s *Store) Snapshot(ctx context.Context) (queues.Snapshot, error) {
+	var snap queues.Snapshot
+	err := s.db.InSnapshot(ctx, func(tx *store.Tx) error {
+		list, _, err := List(ctx, tx, access.Scope{All: true}, Filter{}, 1_000_000, 0)
+		if err != nil {
+			return err
+		}
+		for _, x := range list {
+			snap.Queues = append(snap.Queues, Engine(x))
+		}
+		snap.Breaks = map[string]bool{}
+		rows, err := tx.Query(ctx, `SELECT extension_id FROM queue_breaks`)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id int64
+			if err := rows.Scan(&id); err != nil {
+				return err
+			}
+			snap.Breaks[strconv.FormatInt(id, 10)] = true
+		}
+		return rows.Err()
+	})
+	return snap, err
+}
+
+func ref(d *calling.Destination) engine.Ref {
+	if d == nil {
+		return engine.Ref{}
+	}
+	return engine.Ref{Kind: engine.DestinationKind(d.Kind), ID: d.ID}
+}
+
+func secs(n int) time.Duration { return time.Duration(n) * time.Second }
+
+// Engine turns a stored queue into what the engine runs.
+func Engine(x Queue) queues.Queue {
+	q := queues.Queue{
+		ID: strconv.FormatInt(x.ID, 10), Number: x.Number, Name: x.Name, DepartmentID: strconv.FormatInt(x.DepartmentID, 10),
+		Strategy: queues.Strategy(x.Strategy), Escalation: queues.Escalation(x.Escalation), EscalationAfter: secs(x.EscalationSeconds),
+		Ring: secs(x.RingSeconds), MaxWait: secs(x.MaxWaitSeconds), MaxCallers: x.MaxCallers, WrapUp: secs(x.WrapUpSeconds),
+		Priority: x.Priority, SLA: secs(x.SLASeconds), MissedLogout: x.MissedCallsLogout,
+		Music: x.MusicClass, Language: x.Language, Intro: x.IntroPrompt, IntroFull: x.IntroFull,
+		PositionEvery: secs(x.PositionIntervalSeconds), AnnounceWait: x.AnnounceWait,
+		Comfort: x.ComfortPrompts, ComfortEvery: secs(x.ComfortIntervalSeconds), ComfortRandom: x.ComfortRandom,
+		Callback: queues.CallbackMode(x.Callback), CallbackAfter: secs(x.CallbackAfterSeconds), CallbackKey: x.CallbackKey,
+		CallbackOnTimeout: x.CallbackOnTimeout, CallbackPrefix: x.CallbackPrefix, PriorityCallers: x.PriorityCallers,
+		Timeout: ref(x.TimeoutDestination), Full: ref(x.FullDestination), NoAgents: ref(x.NoAgentsDestination),
+		StatsReset: queues.Reset(x.StatsReset),
+	}
+	for _, a := range x.Agents {
+		q.Agents = append(q.Agents, queues.Agent{ExtensionID: strconv.FormatInt(a.ExtensionID, 10), Skill: a.Skill, LoggedIn: a.LoggedIn})
+	}
+	return q
+}

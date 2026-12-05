@@ -35,10 +35,10 @@ type harness struct {
 	queues  []Queue
 	breaks  map[string]bool
 
-	mu       sync.Mutex
-	changes  []AgentChange
+	mu        sync.Mutex
+	changes   []AgentChange
 	published []LiveSummary
-	agentDev map[string]*fake.Phone
+	agentDev  map[string]*fake.Phone
 }
 
 func newHarness(t *testing.T) *harness {

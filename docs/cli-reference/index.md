@@ -37,6 +37,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [call-rules](call-rules.md) | Inbound and outbound rules, blocked numbers and refused ranges, with the dry run of a number. | 17 |
 | [emergency](emergency.md) | The emergency route and the calling settings: country, area code, journal retention. | 6 |
 | [calls](calls.md) | The call journal, the calls up now, and making and ending calls. | 5 |
+| [queues](queues.md) | Call queues: callers wait with music while agents are offered their calls. | 12 |
 
 ## Commands of the command line itself
 

@@ -74,6 +74,9 @@ type Options struct {
 	// RingTimeout is the engine's ring time when a user has none. Zero
 	// means the engine's default.
 	RingTimeout time.Duration
+	// Destinations is the engine's registry of destination kinds; nil
+	// knows extensions only.
+	Destinations *engine.Destinations
 }
 
 // RestartWhen says when Asterisk restarts.
@@ -300,14 +303,15 @@ func New(o Options) (*Service, error) {
 		dir = o.Directory
 	}
 	eng, err := engine.New(engine.Config{
-		Asterisk:    s.tap,
-		Routing:     o.Routing,
-		TrunkDown:   s.trunkDown,
-		Directory:   dir,
-		Journal:     o.Journal,
-		Sink:        o.Sink,
-		Clock:       o.Clock,
-		RingTimeout: o.RingTimeout,
+		Asterisk:     s.tap,
+		Routing:      o.Routing,
+		TrunkDown:    s.trunkDown,
+		Directory:    dir,
+		Journal:      o.Journal,
+		Sink:         o.Sink,
+		Clock:        o.Clock,
+		RingTimeout:  o.RingTimeout,
+		Destinations: o.Destinations,
 	})
 	if err != nil {
 		return nil, err

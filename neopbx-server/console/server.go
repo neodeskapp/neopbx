@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"net/http"
 	"time"
 
@@ -44,6 +45,9 @@ type Options struct {
 	PBX *pbx.Service
 	// Calling is the store of core calling; nil makes one on Store.
 	Calling *calling.Store
+	// Queues is the call queues' service; nil makes one on Store, without
+	// an engine.
+	Queues *queuestore.Service
 	// Certs holds the server's certificate. Nil makes a manager without
 	// Asterisk and background work, for tests.
 	Certs *certs.Manager
@@ -177,6 +181,9 @@ func New(o Options) (*Server, error) {
 				return nil, err
 			}
 		}
+		if o.Queues == nil {
+			o.Queues = queuestore.NewService(o.Store, o.Bus, nil, nil)
+		}
 		house = housekeeping.New(o.Store)
 		if auth != nil {
 			auth.Housekeeping(house)
@@ -209,6 +216,7 @@ func New(o Options) (*Server, error) {
 		Mail:         mailer,
 		PBX:          o.PBX,
 		Calling:      o.Calling,
+		Queues:       o.Queues,
 		Certs:        o.Certs,
 		Version:      o.Version,
 		Commit:       o.Commit,
