@@ -16,6 +16,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
+	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
 
 // startPBX starts the link to Asterisk (package pbx) in the background:
@@ -24,7 +25,7 @@ import (
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
-	tlsSource pbx.TLSSource, calls *calling.Store, pres *presence.Service, registry *jobs.Registry) (*pbx.Service, error) {
+	tlsSource pbx.TLSSource, calls *calling.Store, pres *presence.Service, push *webpush.Notifier, registry *jobs.Registry) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -72,7 +73,7 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Control:   pbx.Control{Path: cfg.AsteriskControl},
 		Bus:       bus,
 		Metrics:   mc.Asterisk(),
-		Sink:      pres,
+		Sink:      webpush.Tee{pres, push},
 		Observe:   pres.Observe,
 		Pickup:    engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},
 	})
