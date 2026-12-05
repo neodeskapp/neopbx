@@ -50,6 +50,11 @@ RUN built="${BUILD_DATE:-$(date -u +%Y-%m-%dT%H:%M:%S.000Z)}" \
 		-ldflags "-s -w -X main.Commit=${COMMIT} -X main.BuildDate=${built}" \
 		-o /out/neopbx-server .
 
+# ---- The binary alone, for the native install ----
+# docker buildx build -f docker/Dockerfile --target binary --output type=local,dest=dist .
+FROM scratch AS binary
+COPY --from=server /out/neopbx-server /neopbx-server
+
 # ---- The sound packs ----
 # The prompts and the music on hold, fetched from the registry by the
 # SHA-256 that neopbx-server/prompts/packs.json pins (docs/prompts.md).
@@ -92,7 +97,7 @@ LABEL org.opencontainers.image.title="neopbx" \
 	org.opencontainers.image.description="The NeoPBX server: call engine, API, command line and web console" \
 	org.opencontainers.image.source="https://github.com/neodeskapp/neopbx" \
 	org.opencontainers.image.licenses="AGPL-3.0-or-later" \
-	org.opencontainers.image.version="0.0.34"
+	org.opencontainers.image.version="0.0.38"
 
 # In a container the server listens on every address of its network; with
 # the compose file that is the host's network. The data folder is a volume.

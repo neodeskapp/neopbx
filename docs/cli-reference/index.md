@@ -31,6 +31,14 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [sessions](sessions.md) | Console sign-ins: the browsers an account is signed in on. | 3 |
 | [settings](settings.md) | Server settings: general, network for calls, appearance, sign-in. | 15 |
 | [users](users.md) | Accounts: create, change, disable, delete, and their system role. | 11 |
+| [extensions](extensions.md) | Extensions: the internal numbers of people, with their departments and accounts. | 6 |
+| [devices](devices.md) | Devices of extensions: phones, web callers and apps, each with its own SIP login. | 7 |
+| [numbers](numbers.md) | The number space: which internal numbers are taken and which are free. | 3 |
+| [trunks](trunks.md) | Trunks to providers, the provider templates they are made from, and the departments that may use them. | 9 |
+| [dids](dids.md) | DIDs: the providers' numbers that reach the server, and where their calls go. | 5 |
+| [call-rules](call-rules.md) | Inbound and outbound rules, blocked numbers and refused ranges, with the dry run of a number. | 17 |
+| [emergency](emergency.md) | The emergency route and the calling settings: country, area code, journal retention. | 6 |
+| [calls](calls.md) | The call journal, the calls up now, and making and ending calls. | 5 |
 
 ## Commands of the command line itself
 

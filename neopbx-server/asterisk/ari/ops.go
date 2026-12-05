@@ -354,8 +354,26 @@ func (c *Client) Play(ctx context.Context, req asterisk.PlayRequest) error {
 }
 
 // StopPlayback stops a playback.
+//
+// Asterisk 24 sends PlaybackStarted before the playback can be stopped:
+// play_on_channel in res_stasis_playback.c publishes the state "playing"
+// and only then marks the playback controllable, and a stop in between
+// fails with 500 "Could not stop playback" (#162). The stop is tried again
+// with a short, growing pause for up to a second, or until ctx ends.
 func (c *Client) StopPlayback(ctx context.Context, id asterisk.PlaybackID) error {
-	return c.do(ctx, "stop playback", http.MethodDelete, "playbacks/"+seg(string(id)), nil, nil, nil, nil)
+	pause := 5 * time.Millisecond
+	deadline := c.clock.Now().Add(time.Second)
+	for {
+		err := c.do(ctx, "stop playback", http.MethodDelete, "playbacks/"+seg(string(id)), nil, nil, nil, nil)
+		var aerr *asterisk.Error
+		if !errors.As(err, &aerr) || aerr.Status != http.StatusInternalServerError || !c.clock.Now().Before(deadline) {
+			return err
+		}
+		if !c.sleep(ctx, pause) {
+			return err
+		}
+		pause = min(pause*2, 200*time.Millisecond)
+	}
 }
 
 // Record records a channel or bridge.

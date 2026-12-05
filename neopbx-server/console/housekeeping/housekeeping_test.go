@@ -2,6 +2,7 @@ package housekeeping
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -50,10 +51,10 @@ func TestRunOnceDeletesWhatIsOlderThanTheRule(t *testing.T) {
 func TestAFailingRuleDoesNotStopTheOthers(t *testing.T) {
 	db := storetest.SQLite(t)
 	ctx := context.Background()
-	if _, err := db.Exec(ctx, `CREATE TABLE kept (created_at TEXT NOT NULL)`); err != nil {
+	if _, err := db.Exec(ctx, `CREATE TABLE kept (id INTEGER PRIMARY KEY, created_at TEXT NOT NULL)`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(ctx, `INSERT INTO kept VALUES ('2020-01-01T00:00:00.000Z')`); err != nil {
+	if _, err := db.Exec(ctx, `INSERT INTO kept (created_at) VALUES ('2020-01-01T00:00:00.000Z')`); err != nil {
 		t.Fatal(err)
 	}
 	s := New(db)
@@ -67,6 +68,44 @@ func TestAFailingRuleDoesNotStopTheOthers(t *testing.T) {
 	if len(res) != 1 || res[0].Name != "kept" || res[0].Deleted != 1 {
 		t.Errorf("results %+v", res)
 	}
+}
+
+// TestRunOnceDeletesInBatches checks #24: a rule with more old rows than
+// one batch deletes them all, one batch per statement, and keeps the new
+// ones.
+func TestRunOnceDeletesInBatches(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		ddl := db.Pick(`CREATE TABLE logs (key TEXT PRIMARY KEY, at TEXT NOT NULL)`,
+			`CREATE TABLE logs (key TEXT PRIMARY KEY, at TIMESTAMPTZ NOT NULL)`)
+		if _, err := db.Exec(ctx, ddl); err != nil {
+			t.Fatal(err)
+		}
+		now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
+		for i := 0; i < 25; i++ {
+			at := now.Add(-48 * time.Hour)
+			if i >= 23 {
+				at = now
+			}
+			if _, err := db.Exec(ctx, `INSERT INTO logs (key, at) VALUES (?, ?)`, fmt.Sprintf("k%02d", i), store.TimeValue(at)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		old := BatchSize
+		BatchSize = 4
+		t.Cleanup(func() { BatchSize = old })
+		s := New(db)
+		s.now = func() time.Time { return now }
+		s.Add(Rule{Name: "logs", Table: "logs", Column: "at", Key: "key", Keep: func(context.Context) time.Duration { return 24 * time.Hour }})
+		res, err := s.RunOnce(ctx)
+		if err != nil || len(res) != 1 || res[0].Deleted != 23 {
+			t.Fatalf("RunOnce = %+v, %v; want 23 rows deleted", res, err)
+		}
+		var left int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM logs`).Scan(&left); err != nil || left != 2 {
+			t.Errorf("%d rows left (%v), want 2", left, err)
+		}
+	})
 }
 
 func TestAddRefusesNamesThatAreNotPlain(t *testing.T) {

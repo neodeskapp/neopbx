@@ -81,6 +81,10 @@
 //	                                                 Default /usr/share/neopbx/sounds, where the image keeps them.
 //	NEOPBX_SIP_PORT              5060                Port of SIP over UDP and TCP. Saved: sip.port.
 //	NEOPBX_SIP_TLS_PORT          5061                Port of SIP over TLS. Saved: sip.tls_port.
+//	NEOPBX_SIP_IPV6              off                 SIP and audio over IPv6 next to IPv4: on, off, or auto, which is
+//	                                                 on when the machine has a public IPv6 address (not a private
+//	                                                 fc00::/7 or link-local one). Asterisk then gets an IPv6
+//	                                                 transport per SIP listener; the NAT settings stay on IPv4.
 //	NEOPBX_RTP_PORT_START        10000               First UDP port for audio and video. Saved: rtp.port_start.
 //	NEOPBX_RTP_PORT_END          10999               Last UDP port for audio and video. Saved: rtp.port_end.
 //	NEOPBX_EXTERNAL_ADDRESS      (none)              Public IP address or host name that phones outside the local

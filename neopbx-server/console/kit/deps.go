@@ -5,6 +5,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"net/http"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/certs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
@@ -46,6 +47,9 @@ type Deps struct {
 	// PBX is the link to Asterisk, nil when NEOPBX_ASTERISK is off. Its
 	// methods answer as "off" on nil.
 	PBX *pbx.Service
+	// Calling is the store of core calling: extensions, devices, trunks,
+	// DIDs, rules and the call journal. Nil without a store.
+	Calling *calling.Store
 
 	// Certs holds the server's certificate (package certs). nil in tests
 	// that do not need it.

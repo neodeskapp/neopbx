@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/departments/{id}",
+ "id": "GET /api/inbound-rules/{id}",
  "request": {
-  "method": "HEAD",
-  "path": "/api/departments/999999999"
+  "method": "GET",
+  "path": "/api/inbound-rules/999999999"
  },
  "answers": [
   {
@@ -27,12 +27,18 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "user"
+    "user",
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -52,12 +58,16 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission route.view.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "receptionist",
     "group_admin",
     "manager",
     "system_admin",
@@ -81,7 +91,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "rule_not_found",
+     "error": "This rule does not exist.",
+     "success": false
+    }
    }
   }
  ]

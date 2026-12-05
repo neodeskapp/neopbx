@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
@@ -57,6 +58,10 @@ var steps = []step{
 	{"settings", "the server's name, its time zone and formats, the office network, and a theme of Fernhill's own", seedSettings},
 	{"identity", "the OpenID Connect provider Fernhill Login and the directory, at devseed fake-idp when it runs", seedIdentity},
 	{"mail", "mail settings for a made-up mail server of Fernhill IT (the test stack writes mails into a folder) and an outbox", seedMail},
+	{"extensions", "extensions and devices for the seeded people", seedExtensions},
+	{"trunks", "two sample trunks from templates, both off, with DIDs from +49 30 23125", seedTrunks},
+	{"call-rules", "DID destinations, inbound and outbound rules, a blocked range, refused ranges, the emergency route", seedCallRules},
+	{"calls", "some calls in the call journal", seedCalls},
 }
 
 // seeder is what the steps share.
@@ -68,6 +73,11 @@ type seeder struct {
 	password, hash string
 	// departments by name, as the departments step made them.
 	departments map[string]int64
+	// calling is the store of core calling; extensions by number and
+	// trunks by a short name, as their steps made them.
+	calling    *calling.Store
+	extensions map[string]int64
+	trunks     map[string]int64
 }
 
 var actor = auditlog.Actor{Name: "devseed", Via: auditlog.ViaLocal}
@@ -101,7 +111,11 @@ func seed(ctx context.Context, db *store.DB, serverSecret, secrets string, out i
 	if err != nil {
 		return err
 	}
-	s := &seeder{secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{}}
+	calls, err := calling.New(db, serverSecret)
+	if err != nil {
+		return err
+	}
+	s := &seeder{secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{}, calling: calls}
 	for _, st := range steps {
 		var said string
 		err := db.InTx(ctx, func(tx *store.Tx) error {

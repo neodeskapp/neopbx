@@ -60,6 +60,11 @@ func TestNoLeaks(t *testing.T) {
 		x, y := ft.Phone("xavier"), ft.Phone("yvonne")
 		xo, _ := connect(t, ctx, x, y)
 		must(t, xo.HearsOnly(ctx, y.Tone()))
+
+		fw := phonefarm.New(t, phonefarm.WithTransport(phonefarm.WS))
+		w1, w2 := fw.Phone("walter"), fw.Phone("wanda")
+		wo, _ := connect(t, ctx, w1, w2)
+		must(t, wo.HearsOnly(ctx, w2.Tone()))
 	})
 
 	deadline := time.Now().Add(10 * time.Second)

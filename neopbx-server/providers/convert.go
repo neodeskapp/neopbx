@@ -88,6 +88,26 @@ func (t Template) ToTrunk(in Inputs) (astconf.Trunk, []string, error) {
 	if server.DNS == "srv" || server.DNS == "naptr_srv" || server.DNS == "via_proxy" {
 		trunk.Port = 0
 	}
+	if server.DNS == "address" && trunk.Port == 0 {
+		// Address records only: name the transport's port, so PJSIP does
+		// not look for SRV records.
+		trunk.Port = defaultPort(protocol)
+	}
+	if proxy := v.OutboundProxy; proxy != nil && !isFalse(transport.UseOutboundProxy) {
+		trunk.OutboundProxy = proxy.Host
+		if proxy.Input != "" {
+			trunk.OutboundProxy = values[proxy.Input]
+		}
+		switch proxy.DNS {
+		case "srv", "naptr_srv":
+			// PJSIP looks up SRV records for a host without a port.
+		default:
+			trunk.OutboundProxyPort = transport.ProxyPort
+			if trunk.OutboundProxyPort == 0 {
+				trunk.OutboundProxyPort = defaultPort(protocol)
+			}
+		}
+	}
 
 	unsupported := v.unsupported(transport, i, server)
 	if v.Auth != nil {
@@ -99,24 +119,75 @@ func (t Template) ToTrunk(in Inputs) (astconf.Trunk, []string, error) {
 		trunk.ContactUser = auth.ContactUser.resolve(values)
 		clientDomain := auth.ClientDomain.resolve(values)
 		if clientDomain != "" && clientDomain != trunk.FromDomain && (trunk.FromDomain != "" || clientDomain != host) {
-			unsupported = append(unsupported, "/auth/client_domain")
+			trunk.ClientDomain = clientDomain
 		}
+		trunk.ServerUser = auth.ServerUser.resolve(values)
+		trunk.ClientPort = auth.ClientPort
+		trunk.Realm = auth.Realm
 	}
 	if err := checkTrunkUsers(trunk); err != nil {
 		return astconf.Trunk{}, nil, err
 	}
-	if v.Registration != nil && v.Registration.ExpirySeconds != 0 {
-		seconds := v.Registration.ExpirySeconds
+	if r := v.Registration; r != nil && (r.ExpirySeconds != 0 || r.MinSeconds != 0 || r.MaxSeconds != 0) {
+		seconds := r.ExpirySeconds
+		if seconds == 0 {
+			seconds = 3600
+		}
+		seconds = max(seconds, r.MinSeconds)
+		if r.MaxSeconds != 0 {
+			seconds = min(seconds, r.MaxSeconds)
+		}
 		if seconds >= 60 && seconds <= 86400 {
 			trunk.RegistrationSeconds = seconds
 		} else {
 			unsupported = append(unsupported, "/registration/expiry_seconds")
 		}
 	}
-	if transport.SRTP != nil && transport.SRTP.Mode == "required" && transport.SRTP.Keying == "sdes" && trunk.Transport == astconf.TransportTLS {
-		trunk.SRTP = true
+	if srtp := transport.SRTP; srtp != nil && srtp.Keying == "sdes" && trunk.Transport == astconf.TransportTLS {
+		trunk.SRTP = srtp.Mode == "required"
+		trunk.SRTPOptional = srtp.Mode == "optional"
 	}
-	trunk.SendPAI = slices.ContainsFunc(v.CallerID, func(id Identity) bool { return id.Header == "pai" })
+	profile := v.profile()
+	trunk.SendPAI = profile.NetworkHeader == HeaderPAI
+	trunk.T38 = v.Media.T38 != nil && *v.Media.T38
+	if v.Media.DTMF != "" && v.Media.DTMF != "rfc4733" {
+		trunk.DTMF = v.Media.DTMF
+	}
+	if ka := v.KeepAlive; ka != nil {
+		seconds := 0
+		if ka.Seconds != nil {
+			seconds = *ka.Seconds
+		}
+		seconds = max(seconds, ka.MinSeconds)
+		switch ka.Method {
+		case "options":
+			if seconds > 0 {
+				trunk.QualifySeconds = seconds
+			}
+		case "crlf":
+			if seconds == 0 {
+				seconds = 90
+			}
+			trunk.KeepAliveSeconds = seconds
+			// OPTIONS only as a rare fallback: the registration shows
+			// whether the trunk is up.
+			trunk.QualifySeconds = -1
+		case "none":
+			trunk.QualifySeconds = -1
+		}
+	}
+	if st := v.SessionTimers; st != nil {
+		trunk.SessionTimers = st.Mode
+		if st.MinSeconds != 0 {
+			trunk.SessionMinSeconds = max(st.MinSeconds, 90)
+		}
+		if st.IntervalSeconds != 0 || trunk.SessionMinSeconds > 1800 {
+			trunk.SessionExpiresSeconds = max(st.IntervalSeconds, trunk.SessionMinSeconds, 90)
+		}
+	}
+	if n := v.NAT; n != nil && (isFalse(n.ForceRPort) || isFalse(n.RewriteContact) || isFalse(n.SymmetricRTP)) {
+		trunk.NATOff = true
+	}
 	for _, codec := range v.Media.Codecs {
 		switch codec {
 		case "amr", "amrwb", "evs", "clear_channel", "g726aal2", "g728":
@@ -234,47 +305,34 @@ func checkTrunkUsers(trunk astconf.Trunk) error {
 
 func (v Variant) unsupported(transport Transport, index int, server *Server) []string {
 	var paths []string
+	profile := v.profile()
 	for _, setting := range []struct {
 		path string
 		set  bool
 	}{
-		{"/outbound_proxy", v.OutboundProxy != nil && !isFalse(transport.UseOutboundProxy)},
-		{"/caller_id", len(v.CallerID) > 0},
-		{"/clir", v.CLIR != nil},
-		{"/inbound", len(v.Inbound) > 0},
-		{"/dial_formats", len(v.DialFormats) > 0},
-		{"/emergency", v.Emergency != nil},
-		{"/media/t38", v.Media.T38 != nil && *v.Media.T38},
-		{"/media/dtmf", v.Media.DTMF != "" && v.Media.DTMF != "rfc4733"},
-		{"/keep_alive", v.KeepAlive != nil && (v.KeepAlive.Method != "options" || v.KeepAlive.Seconds == nil || *v.KeepAlive.Seconds != 60 || v.KeepAlive.MinSeconds > 60)},
-		{"/session_timers", v.SessionTimers != nil},
-		{"/limits", v.Limits != nil},
-		{"/nat", v.NAT != nil && (isFalse(v.NAT.ForceRPort) || isFalse(v.NAT.RewriteContact) || isFalse(v.NAT.SymmetricRTP) || len(v.NAT.Notes) > 0)},
-		{"/quirks", len(v.Quirks) > 0},
+		{"/dial_formats", len(v.DialFormats) > 0 && profile.DialFormat == ""},
+		{"/caller_id", len(v.CallerID) > 0 && profile.CallerIDFormat == ""},
+		{"/inbound", len(v.Inbound) > 0 && profile.InboundSource == ""},
+		{"/keep_alive", v.KeepAlive != nil && v.KeepAlive.Method == "stun"},
 		{"/registration/method", v.Registration != nil && v.Registration.Method == "rfc6140"},
-		{"/registration/min_seconds", v.Registration != nil && v.Registration.MinSeconds != 0},
-		{"/registration/max_seconds", v.Registration != nil && v.Registration.MaxSeconds != 0},
-		{"/auth/realm", v.Auth != nil && v.Auth.Realm != ""},
-		{"/auth/server_user", v.Auth != nil && v.Auth.ServerUser != nil},
-		{"/auth/client_port", v.Auth != nil && v.Auth.ClientPort != 0},
 	} {
 		if setting.set {
 			paths = append(paths, setting.path)
 		}
 	}
-	if server.DNS == "naptr_srv" || (server.DNS == "address" && transport.Port == 0) {
-		serverPath := "/registrar"
-		if v.Mode == "address" {
-			serverPath = "/peer"
-		}
-		paths = append(paths, serverPath+"/dns")
-	}
 	transportPath := fmt.Sprintf("/transports/%d", index)
 	if transport.Scheme == "sips" {
 		paths = append(paths, transportPath+"/scheme")
 	}
-	if transport.SRTP != nil && (transport.SRTP.Mode == "optional" || (transport.SRTP.Mode == "required" && (transport.Protocol != "tls" || transport.SRTP.Keying != "sdes"))) {
+	if transport.SRTP != nil && transport.SRTP.Mode != "none" && (transport.Protocol != "tls" || transport.SRTP.Keying != "sdes") {
 		paths = append(paths, transportPath+"/srtp")
 	}
 	return paths
+}
+
+func defaultPort(protocol string) int {
+	if protocol == "tls" {
+		return 5061
+	}
+	return 5060
 }

@@ -32,9 +32,9 @@ type testNetwork struct {
 
 // newTestNetwork creates an internal network and removes it when the test
 // ends. Docker picks a free private subnet.
-func newTestNetwork(t *testing.T, name string) testNetwork {
+func newTestNetwork(t *testing.T, name string, extra ...string) testNetwork {
 	t.Helper()
-	if out, err := docker("network", "create", "--internal", name); err != nil {
+	if out, err := docker(append(append([]string{"network", "create", "--internal"}, extra...), name)...); err != nil {
 		t.Fatalf("network create %s: %v\n%s", name, err, out)
 	}
 	t.Cleanup(func() { _, _ = docker("network", "rm", name) })

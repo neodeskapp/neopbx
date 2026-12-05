@@ -41,6 +41,13 @@ The phone farm (`neopbx-server/phonefarm`) is a test harness and is not part of 
 | github.com/emiago/sipgo | BSD-2-Clause | SIP for the virtual phones |
 | github.com/icholy/digest | MIT | Digest authentication |
 | github.com/gobwas/ws, github.com/gobwas/httphead | MIT | Parts of sipgo |
+| github.com/pion/srtp/v3 | MIT | SDES-SRTP for the virtual phones |
+| github.com/pion/rtp, github.com/pion/rtcp, github.com/pion/logging, github.com/pion/randutil | MIT (rtcp also CC0-1.0) | Parts of pion/srtp |
+| github.com/pion/transport/v5 | MIT and BSD-3-Clause | Part of pion/srtp |
+
+`neopbx-server/phonefarm/g722.go` is ported from Asterisk's `codecs/g722` (SpanDSP by Steve
+Underwood, public domain, based on the CMU G.722 codec by Chengxiang Lu and Alex Hauptmann);
+`phonefarm/UPSTREAM.md` says what changed.
 
 ## Data
 

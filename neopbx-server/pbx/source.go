@@ -5,6 +5,8 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"net"
+	"net/netip"
 	"path/filepath"
 	"sync"
 
@@ -18,9 +20,9 @@ import (
 // numbers and devices up in. Both come from the same data, so a device
 // the engine knows is a device Asterisk knows.
 type Model struct {
-	Asterisk astconf.Config
-	Users    []engine.User
-	Devices  []engine.Device
+	Asterisk   astconf.Config
+	Extensions []engine.Extension
+	Devices    []engine.Device
 }
 
 // Source gives the current model. The service asks it at the start and
@@ -29,7 +31,7 @@ type Source interface {
 	Model(ctx context.Context) (Model, error)
 }
 
-// Part adds its data to the model: the extensions part adds users,
+// Part adds its data to the model: the extensions part adds extensions,
 // devices and hints, the trunks part adds trunks and the emergency route.
 // A part calls Service.Changed after its data changed.
 type Part interface {
@@ -97,6 +99,9 @@ func SystemConfig(cfg *config.Config, ariPassword string, modules []string) astc
 	s.RTPPortEnd = cfg.RTPPortEnd
 	s.ExternalAddress = cfg.ExternalAddress
 	s.LocalNetworks = append([]string(nil), cfg.LocalNetworks...)
+	if cfg.SIPIPv6 == "on" || (cfg.SIPIPv6 == "auto" && HasPublicIPv6()) {
+		s.IPv6Address = "::"
+	}
 	s.ARIPassword = ariPassword
 	s.HTTP = astconf.HTTPServer{Address: cfg.ARIHost, Port: cfg.ARIPort}
 	// The default class plays the music pack the server links there, or
@@ -104,6 +109,33 @@ func SystemConfig(cfg *config.Config, ariPassword string, modules []string) astc
 	c.MusicOnHold = []astconf.MusicOnHoldClass{{Name: "default", Directory: filepath.Join(cfg.MediaDir, "moh", "default"), Sort: "random"}}
 	c.Modules = append([]string(nil), modules...)
 	return c
+}
+
+// HasPublicIPv6 reports whether the machine has a public IPv6 address:
+// a global unicast address that is neither private (fc00::/7) nor
+// link-local. It decides NEOPBX_SIP_IPV6=auto. Asterisk shares the
+// server's network (decision P20), so the server's view is Asterisk's. A
+// test may replace it.
+var HasPublicIPv6 = func() bool {
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return false
+	}
+	for _, a := range addrs {
+		n, ok := a.(*net.IPNet)
+		if !ok {
+			continue
+		}
+		ip, ok := netip.AddrFromSlice(n.IP)
+		if ok && publicIPv6(ip) {
+			return true
+		}
+	}
+	return false
+}
+
+func publicIPv6(ip netip.Addr) bool {
+	return ip.Is6() && !ip.Is4In6() && ip.IsGlobalUnicast() && !ip.IsPrivate()
 }
 
 //go:embed modules.txt

@@ -121,9 +121,9 @@ func TestPromptReachesThePhone(t *testing.T) {
 	player := prompts.Player{Library: lib, Languages: []string{"de"}}
 	const kind engine.DestinationKind = "test-prompt"
 	pbx := calls.Start(t, calls.Setup{
-		Users: []calls.User{
-			{ID: "alice", Extension: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1", Codecs: []string{"ulaw"}}}},
-			{ID: "gina", Extension: "202", Name: "Gina Example", Devices: []calls.Device{{ID: "g1", Codecs: []string{"g722"}}}},
+		Extensions: []calls.Extension{
+			{ID: "alice", Number: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1", Codecs: []phonefarm.Codec{phonefarm.PCMU}}}},
+			{ID: "gina", Number: "202", Name: "Gina Example", Devices: []calls.Device{{ID: "g1", Codecs: []phonefarm.Codec{phonefarm.G722}}}},
 		},
 		Resolve: func(n string) (engine.Destination, bool) {
 			return engine.Destination{Kind: kind, Number: n}, n == "800"

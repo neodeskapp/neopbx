@@ -36,8 +36,8 @@ func TestAnnouncementPlaysPromptsAndEnds(t *testing.T) {
 	clk := clock.NewManual(start)
 	ast := fake.New(clk, fake.Options{MediaLength: time.Second})
 	directory := engine.NewMemoryDirectory()
-	directory.AddUser(engine.User{ID: "alice", Extension: "201", Name: "Alice"})
-	directory.AddDevice(engine.Device{ID: "a1", UserID: "alice", Name: "Alice"})
+	directory.AddExtension(engine.Extension{ID: "alice", Number: "201", Name: "Alice"})
+	directory.AddDevice(engine.Device{ID: "a1", ExtensionID: "alice", Name: "Alice"})
 	a1 := ast.AddPhone("dev-a1", asterisk.Party{Name: "Alice", Number: "201"}, fake.Behaviour{})
 
 	player := Player{Library: lib, Languages: Languages("", "de", "", "en"), Now: clk.Now}
@@ -109,8 +109,8 @@ func TestAnnouncementWithoutSoundsEndsTheCall(t *testing.T) {
 	clk := clock.NewManual(time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC))
 	ast := fake.New(clk, fake.Options{})
 	directory := engine.NewMemoryDirectory()
-	directory.AddUser(engine.User{ID: "alice", Extension: "201", Name: "Alice"})
-	directory.AddDevice(engine.Device{ID: "a1", UserID: "alice", Name: "Alice"})
+	directory.AddExtension(engine.Extension{ID: "alice", Number: "201", Name: "Alice"})
+	directory.AddDevice(engine.Device{ID: "a1", ExtensionID: "alice", Name: "Alice"})
 	a1 := ast.AddPhone("dev-a1", asterisk.Party{Name: "Alice", Number: "201"}, fake.Behaviour{})
 	player := Player{Library: lib, Languages: []string{"de"}}
 	journal := engine.NewMemoryJournal()

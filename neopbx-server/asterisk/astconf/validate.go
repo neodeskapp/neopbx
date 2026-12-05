@@ -6,6 +6,7 @@ import (
 	"net/netip"
 	"path"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode"
@@ -219,6 +220,55 @@ func Validate(cfg Config) error {
 		if t.RegistrationSeconds != 0 && t.Mode != TrunkRegister {
 			c.add(f+".registration_seconds", "only a registration trunk registers")
 		}
+		if t.OutboundProxy != "" {
+			c.host(f+".outbound_proxy", t.OutboundProxy, true)
+		}
+		if t.OutboundProxyPort < 0 || t.OutboundProxyPort > 65535 || (t.OutboundProxyPort != 0 && t.OutboundProxy == "") {
+			c.add(f+".outbound_proxy_port", "must be 0 to 65535, and only with an outbound proxy")
+		}
+		if t.ServerUser != "" && !reURIUser.MatchString(t.ServerUser) {
+			c.add(f+".server_user", "must be 1 to 64 of A-Z a-z 0-9 . _ ~ + -")
+		}
+		if t.ClientDomain != "" {
+			c.host(f+".client_domain", t.ClientDomain, true)
+		}
+		if t.ClientPort < 0 || t.ClientPort > 65535 {
+			c.add(f+".client_port", "must be 0 to 65535")
+		}
+		if (t.ServerUser != "" || t.ClientDomain != "" || t.ClientPort != 0) && t.Mode != TrunkRegister {
+			c.add(f+".client_domain", "only a registration trunk registers")
+		}
+		if t.Realm != "" {
+			if t.Password == "" {
+				c.add(f+".realm", "needs a password")
+			}
+			c.host(f+".realm", t.Realm, true)
+		}
+		if t.DTMF != "" && !dtmfModes[t.DTMF] {
+			c.add(f+".dtmf", "must be rfc4733, inband, info, auto or auto_info")
+		}
+		if t.SRTPOptional && t.Transport != TransportTLS {
+			c.add(f+".srtp_optional", "needs the tls transport, because the keys travel in the SDP")
+		}
+		if t.SRTPOptional && t.SRTP {
+			c.add(f+".srtp_optional", "SRTP is either required or optional")
+		}
+		if t.SessionTimers != "" && !sessionTimerModes[t.SessionTimers] {
+			c.add(f+".session_timers", "must be no, yes, required or always")
+		}
+		if t.SessionMinSeconds != 0 && (t.SessionMinSeconds < 90 || t.SessionMinSeconds > 86400) {
+			c.add(f+".session_min_seconds", "must be 0 or 90 to 86400")
+		}
+		if t.SessionExpiresSeconds != 0 && (t.SessionExpiresSeconds < 90 || t.SessionExpiresSeconds > 86400 ||
+			(t.SessionMinSeconds != 0 && t.SessionExpiresSeconds < t.SessionMinSeconds)) {
+			c.add(f+".session_expires_seconds", "must be 0 or 90 to 86400, and not below the minimum")
+		}
+		if t.QualifySeconds < -1 || t.QualifySeconds > 3600 {
+			c.add(f+".qualify_seconds", "must be -1, 0 or up to 3600")
+		}
+		if t.KeepAliveSeconds < 0 || t.KeepAliveSeconds > 3600 || (t.KeepAliveSeconds > 0 && t.KeepAliveSeconds < 10) {
+			c.add(f+".keep_alive_seconds", "must be 0 or 10 to 3600")
+		}
 		dids := map[string]bool{}
 		for j, n := range t.DIDs {
 			if !reNumber.MatchString(n) {
@@ -250,6 +300,29 @@ func Validate(cfg Config) error {
 		}
 		if len(emergencyNumberSet(e)) == 0 {
 			c.add("emergency.countries", "an emergency trunk needs at least one country or number")
+		}
+	}
+	for _, a := range sortedKeys(e.Aliases) {
+		n := e.Aliases[a]
+		if !reEmergencyNumber.MatchString(a) || !reEmergencyNumber.MatchString(n) {
+			c.add("emergency.aliases", "%q and %q must be 1 to 15 digits", a, n)
+		}
+	}
+	for i, d := range cfg.Devices {
+		if d.EmergencyTrunkID == "" {
+			continue
+		}
+		f := fmt.Sprintf("devices[%d].emergency_trunk_id", i)
+		if !trunks[d.EmergencyTrunkID] {
+			c.add(f, "no trunk %q", d.EmergencyTrunkID)
+		}
+		if e.TrunkID == "" {
+			c.add(f, "needs the server's emergency trunk, which every other device falls back to")
+		}
+		for _, t := range cfg.Trunks {
+			if t.ID == d.EmergencyTrunkID && t.FromUser != "" && !t.SendPAI {
+				c.add(f, "the trunk sets from_user, so it needs send_pai to carry the emergency caller ID")
+			}
 		}
 	}
 	if e.CallerID != "" && !reNumber.MatchString(e.CallerID) {
@@ -370,6 +443,11 @@ func (c *checker) system(s System) {
 	c.listener("system.udp", s.UDP)
 	c.listener("system.tcp", s.TCP)
 	c.listener("system.tls", s.TLS)
+	if s.IPv6Address != "" {
+		if ip, err := netip.ParseAddr(s.IPv6Address); err != nil || !ip.Is6() || ip.Is4In6() || ip.Zone() != "" {
+			c.add("system.ipv6_address", "must be an IPv6 address")
+		}
+	}
 	if s.TCP.Enabled && s.TLS.Enabled && s.TCP.Port == s.TLS.Port && sameBind(s.TCP.Address, s.TLS.Address) {
 		c.add("system.tls.port", "TCP already listens on %d", s.TLS.Port)
 	}
@@ -689,4 +767,13 @@ func freeTextProblem(s string) string {
 		return "must not start or end with white space"
 	}
 	return ""
+}
+
+func sortedKeys(m map[string]string) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
 }

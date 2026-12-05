@@ -26,6 +26,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.lang.strings_url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -58,6 +61,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.lang.strings_url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -579,7 +585,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=ed87099acda65a85"
+       "strings_url": "<volatile>"
       },
       "nav": [
        {
@@ -799,6 +805,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.lang.strings_url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -1320,7 +1329,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=ed87099acda65a85"
+       "strings_url": "<volatile>"
       },
       "nav": [
        {
@@ -1624,6 +1633,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.lang.strings_url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -2145,7 +2157,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=ed87099acda65a85"
+       "strings_url": "<volatile>"
       },
       "nav": [
        {
@@ -2615,6 +2627,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.lang.strings_url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -3136,7 +3151,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=ed87099acda65a85"
+       "strings_url": "<volatile>"
       },
       "nav": [
        {
@@ -3638,6 +3653,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.lang.strings_url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -4159,7 +4177,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=ed87099acda65a85"
+       "strings_url": "<volatile>"
       },
       "nav": [
        {
@@ -4705,6 +4723,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.lang.strings_url"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -4947,7 +4968,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=ed87099acda65a85"
+       "strings_url": "<volatile>"
       },
       "nav": [
        {
