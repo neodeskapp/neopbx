@@ -24,7 +24,7 @@ store of its own. The server wires it to the ARI client, the store and the event
 
 | Group | Operations |
 |---|---|
-| Channels | `Originate`, `Channel`, `Answer`, `Ring`, `StopRing`, `Progress`, `Hangup`, `Hold`, `Unhold`, `Mute`, `Unmute`, `SendDTMF`, `Variable`, `SetVariable`, `Redirect`, `Continue`, `StartMOH`, `StopMOH` |
+| Channels | `Originate`, `Channel`, `Answer`, `Ring`, `StopRing`, `Progress`, `Hangup`, `Hold`, `Unhold`, `Mute`, `Unmute`, `SendDTMF`, `Variable`, `SetVariable`, `Redirect`, `Continue`, `TransferProgress`, `StartMOH`, `StopMOH` |
 | Bridges | `CreateBridge`, `Bridge`, `AddToBridge`, `RemoveFromBridge`, `DestroyBridge`, `StartBridgeMOH`, `StopBridgeMOH` |
 | Media | `Play`, `StopPlayback`, `Record`, `StopRecording`, `CancelRecording` |
 | Listen and whisper | `Snoop` |
@@ -129,8 +129,16 @@ What Asterisk 24.0.0 does, checked with the integration tests and the samples in
   have a second subscription and send `ChannelDestroyed`. A phone's channel that came in through
   the dialplan sends it only through the `endpoint:PJSIP` subscription; without that
   subscription it sends nothing after `StasisEnd`.
-- A phone that transfers a call in a bridge of the application (SIP REFER) brings Local channels
-  into it. Blind: `Local/<number>@neopbx-devices;2` enters with the argument `device`, then `;1`
+- A REFER on a channel whose `PJSIP_TRANSFER_HANDLING()` is `ari-only` (Asterisk 22.3 and later)
+  sends `ChannelTransfer`: `referred_by` names the channel the REFER came in on and the channel
+  bridged with it, `refer_to` the number of a blind transfer, or for an attended one the Call-ID
+  of the dialog Replaces names with that dialog's channel and the channel bridged with it.
+  Asterisk answers the REFER with 202 and does nothing more until
+  `POST /channels/{id}/transfer_progress` reports `channel_answered`, `channel_declined` or
+  another state; it then sends the phone a NOTIFY and repeats `ChannelTransfer` with that `state`.
+  Samples are in `asterisk/ari/testdata/asterisk-24.0.0/ChannelTransfer-*.json`.
+- Without that handling, a phone that transfers a call in a bridge of the application (SIP REFER)
+  brings Local channels into it. Blind: `Local/<number>@neopbx-devices;2` enters with the argument `device`, then `;1`
   enters with no arguments and the transferring channel as `Replaced`, and takes its place in
   the bridge. Attended: `Local/_attended@transfer;1` and `;2` replace the transferring phone's
   channel in each of its two calls. Local channels send nothing after `StasisEnd`, and Asterisk
@@ -185,8 +193,10 @@ go eng.Run(ctx)
   (decision P8). `engine.MemoryDirectory` is the in-memory version.
 - `Journal.Save` gets the whole call record each time it changes and replaces the earlier version.
   `engine.MemoryJournal` keeps them in memory.
-- `Sink.Publish` gets live events (`call.started`, `call.ringing`, `call.answered`, `call.ended`,
-  `asterisk.lost`, `asterisk.restored`). It must not block.
+- `Sink.Publish` gets live events (`call.started`, `call.ringing`, `call.answered`, `call.held`,
+  `call.resumed`, `call.changed`, `call.ended`, `asterisk.lost`, `asterisk.restored`). It must not
+  block.
+- `Features` gives the settings for hold and transfer (`engine.Features`); nil means the defaults.
 
 ### The call model
 
@@ -222,6 +232,18 @@ go eng.Run(ctx)
   segment closes with the same word, the call keeps its outcome (`answered`) and is ended by the
   side that transferred. The `;2` half of a blind transfer enters as a call from an unknown device
   and ends with `failed`.
+- An answered call has its **parties**: the legs that talk, two or three. A transfer changes them,
+  a merge makes three, and the caller's place (`Caller`) goes to whoever stays when the caller
+  leaves. Hold, blind and attended transfers and calls of three are in [transfers.md](transfers.md).
+- The engine carries out every phone's transfer itself: it sets `PJSIP_TRANSFER_HANDLING()` to
+  `ari-only` on every leg, so a REFER arrives as `ChannelTransfer`. When a channel without it
+  enters the application in place of a leg (Asterisk carried the transfer out with Local
+  channels), the engine adds it as a leg with the role `transfer` and ends the call: every leg
+  hangs up, the transferring leg gets the result `transfer_unsupported`, the open segment closes
+  with the same word, the call keeps its outcome (`answered`) and is ended by the side that
+  transferred.
+- A call that was answered keeps the outcome `answered` however it ends, also when a transfer target
+  did not answer; the segments say what happened.
 
 How a phase 0 call goes:
 
@@ -334,7 +356,8 @@ bob := ast.AddPhone("dev-b1", asterisk.Party{Name: "Bob", Number: "202"},
 
 A phone can also act by hand: `Dial(number)`, `Answer()`, `HangUp()` (declines a ringing call),
 `SendDTMF`, `Hold` and `Resume` (the phone stops and starts its audio), `SetOnline(false)`, `Transfer(number)` and `AttendedTransfer()` (the events
-Asterisk sends for a phone's REFER), and `LeaveApplication()` (the channel leaves Stasis by
+Asterisk sends for a phone's REFER: `ChannelTransfer` when the engine set the `ari-only` handling,
+Local channels after `LetAsteriskTransfer`), and `LeaveApplication()` (the channel leaves Stasis by
 itself, as when Asterisk moves it into a bridge outside the application). `RequestHangup(id, cause)`
 hangs a channel up from outside the application, as Asterisk's console or its dial limit does, and
 `Replace()` plays another client taking the application over.
@@ -344,7 +367,7 @@ after its `StasisEnd` unless the application is subscribed to `endpoint:PJSIP`, 
 `fake.Options{NoEndpointSubscription: true}` turns off. `Stall(op, n)` makes the next `n`
 operations named `op` ("originate", "hang up channel", ...) hang like a request Asterisk does
 not answer, until their context ends. A test asserts on the phone (`Ringing`, `Calls`, `Hears`,
-`TalksTo`, `ShownCaller`, `ReceivedDTMF`), on the operations the engine called (`Actions`, `Did`,
+`TalksTo`, `ShownCaller`, `ConnectedLine`, `TransferStates`, `ReceivedDTMF`), on the operations the engine called (`Actions`, `Did`,
 `Count`) and on what is left (`Leftovers`). `Disconnect` and `Reconnect` drop the connection.
 
 The engine's own tests use a harness (`engine/harness_test.go`, inside the package) that runs the

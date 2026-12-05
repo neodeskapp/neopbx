@@ -75,6 +75,7 @@ Rules that keep these tests fast and stable:
 | Follow a call | `WaitRinging`, `WaitAnswered` (a `*StatusError` with the final code when the call fails), `WaitFailed` (returns the code), `WaitEnded`, `State`, `Status`, `EndedByRemote` |
 | End a call | `Hangup(ctx)`: CANCEL while it rings, BYE once answered |
 | Caller ID and headers | `Remote()` (user, display name, URI), `Header(name)`, `Headers(name)` of the INVITE (incoming) or the newest response (outgoing) |
+| Connected line | `Identity()` and `WaitIdentity(ctx, user)`: the P-Asserted-Identity of the far side's newest re-INVITE, which Asterisk sends after a transfer; `Remote()` until one came |
 | Hold | `Hold` (sendonly), `HoldInactive`, `Resume`; with an ended context they fail and send nothing; `RemoteHold()` and `WaitRemoteHold(ctx, held)` for the far side's hold |
 | Transfer | `Transfer(ctx, target)` (blind, REFER), `AttendedTransfer(ctx, consult)` (REFER with Replaces), `WaitTransferResult` (the final code from NOTIFY) |
 | Being transferred | a phone follows a REFER by itself, as a desk phone does; `WaitReferredCall` returns the new call, `Replaces()` names the call an incoming INVITE replaced |
@@ -99,6 +100,7 @@ the Goertzel algorithm measures how much of a block's energy lies at a given fre
 | `Hears(ctx, hz)` | the tone holds at least a quarter of the energy of every block in the stable window (200 ms by default). Other tones may be mixed in, as in a conference. |
 | `HearsOnly(ctx, hz)` | the tone holds at least 80 % and no other table tone more than 5 % of every block in the window. It fails at once when another table tone is present in the whole window: the audio is mixed or crossed. |
 | `HearsSilence(ctx)` | no block above -47 dBFS arrived for a whole window that starts when the check starts. Missing packets count as silence. |
+| `StopsHearing(ctx, hz)` | a whole window that starts when the check starts has none of the tone: a party that left a call of three is no longer heard. |
 | `HearsOtherAudio(ctx)` | in a doubled window, at least half of the blocks are audible and the table tones together hold less than half of their energy: music on hold, a prompt, a ring-back tone. |
 
 Audio counts only if it arrived in the last window and the newest block is at most 100 ms old,

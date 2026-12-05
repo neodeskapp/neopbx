@@ -209,12 +209,12 @@ func TestHoldShowsInTheLiveCall(t *testing.T) {
 	o.b1.Hold()
 	o.settle()
 	live := o.liveCalls()
-	if len(live) != 1 || !slices.Equal(live[0].Held, []string{"b1"}) {
+	if len(live) != 1 || !live[0].Held || live[0].HeldBy == nil || live[0].HeldBy.DeviceID != "b1" {
 		t.Fatalf("live calls %+v", live)
 	}
 	o.b1.Resume()
 	o.settle()
-	if live := o.liveCalls(); len(live[0].Held) != 0 {
+	if live := o.liveCalls(); live[0].Held || live[0].HeldBy != nil {
 		t.Fatalf("still held: %+v", live)
 	}
 	types := o.sink.Types("c1")

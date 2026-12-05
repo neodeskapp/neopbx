@@ -1,0 +1,43 @@
+package pbx
+
+import "context"
+
+// Hold puts a live call on hold for an extension's party (engine.Hold).
+func (s *Service) Hold(ctx context.Context, callID, extensionID string) error {
+	if s == nil {
+		return ErrOff
+	}
+	return s.eng.Hold(ctx, callID, extensionID)
+}
+
+// Resume takes a call off the hold Hold put it on.
+func (s *Service) Resume(ctx context.Context, callID, extensionID string) error {
+	if s == nil {
+		return ErrOff
+	}
+	return s.eng.Resume(ctx, callID, extensionID)
+}
+
+// Transfer hands the other party of an extension's call to a number.
+func (s *Service) Transfer(ctx context.Context, callID, extensionID, number string) error {
+	if s == nil {
+		return ErrOff
+	}
+	return s.eng.Transfer(ctx, callID, extensionID, number)
+}
+
+// JoinCalls connects the other parties of two calls of an extension.
+func (s *Service) JoinCalls(ctx context.Context, callID, otherID, extensionID string) error {
+	if s == nil {
+		return ErrOff
+	}
+	return s.eng.JoinCalls(ctx, callID, otherID, extensionID)
+}
+
+// Merge makes a conference of three from two calls of an extension.
+func (s *Service) Merge(ctx context.Context, callID, otherID, extensionID string) error {
+	if s == nil {
+		return ErrOff
+	}
+	return s.eng.Merge(ctx, callID, otherID, extensionID)
+}

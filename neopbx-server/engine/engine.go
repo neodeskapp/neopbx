@@ -108,6 +108,9 @@ type Config struct {
 	Next Next
 	// Pickup sets the pickup codes; the zero value turns them off.
 	Pickup Pickup
+	// Features gives the settings for hold and transfer. Nil means
+	// DefaultFeatures.
+	Features FeatureSource
 }
 
 // Engine is the call engine. Make one with New and start it with Run.
@@ -416,6 +419,9 @@ func (e *Engine) handle(ev asterisk.Event) {
 		e.reconcile(!e.replaced)
 		e.replaced = false
 		return
+	case asterisk.ChannelTransfer:
+		e.phoneTransfer(ev)
+		return
 	case asterisk.StasisStart:
 		if leg, ok := e.legs[ev.Channel.ID]; ok {
 			e.dispatch(leg, ev)
@@ -461,7 +467,11 @@ func (e *Engine) handle(ev asterisk.Event) {
 // application.
 func (e *Engine) dispatch(leg *Leg, ev asterisk.Event) {
 	c := leg.call
+	wasHeld := leg.held
 	leg.apply(ev, e.now())
+	if leg.held != wasHeld && !c.ended {
+		c.phoneHold(leg)
+	}
 	if c.ended {
 		// Late events of an ended call only complete its record.
 		if c.dirty {

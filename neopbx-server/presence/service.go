@@ -500,8 +500,10 @@ func entries(w *World, statuses map[int64]Status, calls []engine.CallSnapshot, o
 	}
 	for _, c := range calls {
 		held := map[int64]bool{}
-		for _, d := range c.Held {
-			if x, ok := devExt(d); ok {
+		if h := c.HeldBy; c.Held && h != nil {
+			if x, ok := extID(h.ExtensionID); ok {
+				held[x] = true
+			} else if x, ok := devExt(h.DeviceID); ok {
 				held[x] = true
 			}
 		}

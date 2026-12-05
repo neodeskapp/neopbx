@@ -340,7 +340,7 @@ func TestEntriesFollowTheCallsAndTheRegistrations(t *testing.T) {
 		// 400 calls Ben, Ben's phone rings.
 		{ID: "c1", State: engine.CallRinging, From: engine.Party{ExtensionID: ext(o.x400)}, Ringing: []string{dev(o.ben)}},
 		// Mira talks to someone outside and holds the call.
-		{ID: "c2", State: engine.CallTalking, From: engine.Party{ExtensionID: ext(o.mira)}, AnsweredBy: &engine.Party{TrunkID: "1"}, Held: []string{dev(o.mira)}},
+		{ID: "c2", State: engine.CallTalking, From: engine.Party{ExtensionID: ext(o.mira)}, AnsweredBy: &engine.Party{TrunkID: "1"}, Held: true, HeldBy: &engine.Party{ExtensionID: ext(o.mira), DeviceID: dev(o.mira)}},
 	}
 	got := map[string]Entry{}
 	for _, e := range entries(w, nil, calls, online, nil) {
@@ -357,7 +357,7 @@ func TestEntriesFollowTheCallsAndTheRegistrations(t *testing.T) {
 	check("300", LineOnHold, false)
 	check("201", LineOffline, false)
 	calls[0].State, calls[0].Ringing, calls[0].AnsweredBy = engine.CallTalking, nil, &engine.Party{ExtensionID: ext(o.ben)}
-	calls[1].Held = nil
+	calls[1].Held, calls[1].HeldBy = false, nil
 	got = map[string]Entry{}
 	for _, e := range entries(w, nil, calls, online, nil) {
 		got[e.Number] = e

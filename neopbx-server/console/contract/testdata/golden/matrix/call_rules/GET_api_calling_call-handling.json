@@ -1,0 +1,124 @@
+{
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/presence/PATCH_api_departments__id_presence.json
+ "id": "PATCH /api/departments/{id}/presence",
+ "request": {
+  "method": "PATCH",
+  "path": "/api/departments/999999999/presence",
+  "body": {}
+========
+ "id": "GET /api/calling/call-handling",
+ "request": {
+  "method": "GET",
+  "path": "/api/calling/call-handling"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/call_rules/GET_api_calling_call-handling.json
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "manager"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/presence/PATCH_api_departments__id_presence.json
+     "error": "You do not have the permission department.edit.",
+========
+     "error": "You do not have the permission server.config.",
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/call_rules/GET_api_calling_call-handling.json
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin",
+    "system_admin",
+    "owner"
+   ],
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/presence/PATCH_api_departments__id_presence.json
+     "code": "department_not_found",
+     "error": "This department does not exist.",
+     "success": false
+========
+     "data": {
+      "music_on_hold_class": "default",
+      "transfer_ring_back": true,
+      "transfer_ring_seconds": 25
+     },
+     "success": true
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/call_rules/GET_api_calling_call-handling.json
+    }
+   }
+  }
+ ]
+}

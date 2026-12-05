@@ -140,11 +140,15 @@ func renderHints(w *confWriter, cfg Config) {
 func renderFailsafe(w *confWriter, cfg Config) {
 	e := cfg.Emergency
 	numbers := emergencyNumberSet(e)
-	emergency := e.TrunkID != "" && len(numbers) > 0
+	routes := len(e.Route) > 0
+	for _, d := range cfg.Devices {
+		routes = routes || len(d.EmergencyRoute) > 0
+	}
+	emergency := routes && len(numbers) > 0
 
 	w.section(FailsafeDeviceContext,
 		"Failsafe for calls from devices: emergency numbers go out through the",
-		"emergency trunk, everything else is refused with cause 34 (no circuit).",
+		"emergency route, everything else is refused with cause 34 (no circuit).",
 	)
 	if emergency {
 		for _, n := range numbers {
@@ -160,20 +164,32 @@ func renderFailsafe(w *confWriter, cfg Config) {
 
 	if emergency {
 		w.section(FailsafeEmergencyContext,
-			"Emergency calls carry the device's emergency caller ID (set_var on its",
-			"endpoint) or the server's, and are never anonymous.",
+			"Emergency calls try the trunks of the device's emergency route (set_var on",
+			"its endpoint) or else of the server's, in turn, the next one after any",
+			"failure. Each trunk carries its own caller ID, and they are never anonymous.",
 		)
-		trunk := TrunkEndpoint(e.TrunkID)
+		trunk := func(i int) string { return fmt.Sprintf("%s%d", EmergencyTrunkVar, i) }
+		cid := func(i int) string { return fmt.Sprintf("%s%d", EmergencyCallerIDVar, i) }
 		for _, n := range numbers {
-			// A device of a department with its own emergency trunk names
-			// it in a channel variable; the others take the server's.
-			w.dialplan(fmt.Sprintf(`exten => %s,1,Set(%s=${IF($["${%s}" = ""]?%s:${%s})})`, n, EmergencyTrunkVar, EmergencyTrunkVar, trunk, EmergencyTrunkVar))
-			w.dialplan(fmt.Sprintf(` same => n,GotoIf($["${%s}" != ""]?cid)`, EmergencyCallerIDVar))
-			w.dialplan(fmt.Sprintf(" same => n,Set(%s=%s)", EmergencyCallerIDVar, e.CallerID))
-			w.dialplan(fmt.Sprintf(" same => n(cid),Set(CALLERID(num)=${%s})", EmergencyCallerIDVar))
-			w.dialplan(" same => n,Set(CALLERID(num-pres)=allowed)")
-			w.dialplan(fmt.Sprintf(" same => n,Dial(PJSIP/${EXTEN}@${%s})", EmergencyTrunkVar))
-			w.dialplan(" same => n,Hangup()")
+			w.dialplan(fmt.Sprintf(`exten => %s,1,GotoIf($["${%s}" != ""]?route)`, n, trunk(1)))
+			for i, hop := range e.Route {
+				w.dialplan(fmt.Sprintf(" same => n,Set(%s=%s)", trunk(i+1), TrunkEndpoint(hop.TrunkID)))
+				if hop.CallerID != "" {
+					w.dialplan(fmt.Sprintf(" same => n,Set(%s=%s)", cid(i+1), hop.CallerID))
+				}
+			}
+			w.dialplan(" same => n(route),Set(NPBX_HOP=1)")
+			w.dialplan(fmt.Sprintf(" same => n(next),Set(NPBX_TRUNK=${%s${NPBX_HOP}})", EmergencyTrunkVar))
+			w.dialplan(` same => n,GotoIf($["${NPBX_TRUNK}" = ""]?none)`)
+			w.dialplan(fmt.Sprintf(` same => n,GotoIf($["${%s${NPBX_HOP}}" = ""]?dial)`, EmergencyCallerIDVar))
+			w.dialplan(fmt.Sprintf(" same => n,Set(CALLERID(num)=${%s${NPBX_HOP}})", EmergencyCallerIDVar))
+			w.dialplan(" same => n(dial),Set(CALLERID(num-pres)=allowed)")
+			w.dialplan(" same => n,Dial(PJSIP/${EXTEN}@${NPBX_TRUNK})")
+			w.dialplan(` same => n,GotoIf($["${DIALSTATUS}" = "ANSWER"]?done)`)
+			w.dialplan(" same => n,Set(NPBX_HOP=$[${NPBX_HOP} + 1])")
+			w.dialplan(" same => n,Goto(next)")
+			w.dialplan(" same => n(none),Hangup(34)")
+			w.dialplan(" same => n(done),Hangup()")
 		}
 	}
 
