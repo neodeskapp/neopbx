@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
@@ -89,6 +91,10 @@ func runRealnet(args []string, stdout, stderr io.Writer) int {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
+	// A stopped run (systemctl stop, a closed ssh session) still removes
+	// what it made and gives the DID and the trunk their settings back
+	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	defer stop()
 	res := realnet.Run(ctx, realnet.Options{Settings: s, Probe: mode == "probe", ProbeAll: *all, Apply: *apply,
 		Call: *call, DryRun: *dryRun, Wait: *wait})
 	fmt.Fprint(stdout, res.Summary())
