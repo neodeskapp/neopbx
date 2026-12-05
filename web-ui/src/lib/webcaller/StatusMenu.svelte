@@ -7,7 +7,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { ApiError } from '#lib/api/client.ts';
-	import { getMyStatus, setMyStatus, STATUSES, type MyStatus, type StatusName } from '#lib/api/mystatus.ts';
+	import {
+		getMyStatus,
+		setStatus,
+		STATUSES,
+		type ExtensionStatus,
+		type StatusValue
+	} from '#lib/api/forwarding.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import MenuButton from '#lib/ui/MenuButton.svelte';
@@ -17,7 +23,7 @@
 
 	let { extensionId }: { extensionId: string } = $props();
 
-	const KEY: Record<StatusName, string> = {
+	const KEY: Record<StatusValue, string> = {
 		available: 'webcaller.status.available',
 		away: 'webcaller.lamp.away',
 		dnd: 'webcaller.lamp.dnd',
@@ -25,9 +31,9 @@
 		custom_2: 'webcaller.status.custom_2'
 	};
 
-	let status = $state.raw<MyStatus | null>(null);
+	let status = $state.raw<ExtensionStatus | null>(null);
 
-	function word(s: StatusName): string {
+	function word(s: StatusValue): string {
 		if (s === 'custom_1' && status?.names.custom_1) return status.names.custom_1;
 		if (s === 'custom_2' && status?.names.custom_2) return status.names.custom_2;
 		return t(KEY[s]);
@@ -39,9 +45,9 @@
 			.catch(() => undefined);
 	});
 
-	async function choose(s: StatusName) {
+	async function choose(s: StatusValue) {
 		try {
-			status = await setMyStatus(extensionId, s);
+			status = await setStatus(extensionId, { status: s, message: '' });
 			toast.success(t('webcaller.status.changed', { status: word(s) }));
 		} catch (err) {
 			toast.error(err instanceof ApiError ? err.message : t('webcaller.status.change_failed'));

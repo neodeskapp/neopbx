@@ -23,6 +23,7 @@ package webui
 
 import (
 	"embed"
+	"encoding/json"
 	"fmt"
 	"io"
 	"io/fs"
@@ -67,6 +68,10 @@ type Host struct {
 
 	mu   sync.Mutex
 	page *page
+	// pages are the patterns of routes.json; pagesRead says they were
+	// looked for (a build in the binary is read once).
+	pages     []*regexp.Regexp
+	pagesRead bool
 }
 
 type page struct {
@@ -107,6 +112,61 @@ func NewFS(fsys fs.FS, https bool) *Host {
 
 // HasBuild reports whether the Host has a build to serve.
 func (h *Host) HasBuild() bool { return h.files != nil }
+
+// HasPage reports whether the build has a page at the path p (a query is
+// ignored). known is false when the Host cannot tell: there is no build,
+// or the build has no routes.json, the list of its pages that the web
+// app's build writes next to index.html. The navigation uses this to leave
+// out entries whose page is not built yet.
+func (h *Host) HasPage(p string) (has, known bool) {
+	if h == nil || h.files == nil {
+		return false, false
+	}
+	if i := strings.IndexAny(p, "?#"); i >= 0 {
+		p = p[:i]
+	}
+	h.mu.Lock()
+	if !h.pagesRead || h.fromDisk {
+		h.pages, h.pagesRead = readPages(h.files), true
+	}
+	pages := h.pages
+	h.mu.Unlock()
+	if pages == nil {
+		return false, false
+	}
+	for _, re := range pages {
+		if re.MatchString(p) {
+			return true, true
+		}
+	}
+	return false, true
+}
+
+// readPages reads routes.json: a list of {id, pattern}, each pattern a
+// regular expression over the path. It returns nil when the file is
+// missing or does not read, and skips a pattern Go cannot compile.
+func readPages(files fs.FS) []*regexp.Regexp {
+	data, err := fs.ReadFile(files, "routes.json")
+	if err != nil {
+		return nil
+	}
+	var list []struct {
+		Pattern string `json:"pattern"`
+	}
+	if json.Unmarshal(data, &list) != nil || len(list) == 0 {
+		return nil
+	}
+	out := make([]*regexp.Regexp, 0, len(list))
+	for _, r := range list {
+		if re, err := regexp.Compile(r.Pattern); err == nil {
+			out = append(out, re)
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
 
 // serverPath reports a path the web app never answers.
 func serverPath(p string) bool {

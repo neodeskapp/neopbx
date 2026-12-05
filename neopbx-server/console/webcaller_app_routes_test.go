@@ -39,8 +39,8 @@ func TestWebCallerProfileNamesTheExtensionAndOnlyControlsTheServerHas(t *testing
 		}
 		f := me["features"].(map[string]any)
 		// No engine runs in this test: neither merge nor recording; the
-		// statuses part is not there either.
-		if f["merge"] != false || f["record"] != false || f["status"] != false || f["pickup_code"] != "*20*" {
+		// statuses part is on the server: its GET /api/me/status is there.
+		if f["merge"] != false || f["record"] != false || f["status"] != true || f["pickup_code"] != "*20*" {
 			t.Errorf("features %v", f)
 		}
 		if p := me["push"].(map[string]any); p["enabled"] != true || len(p["public_key"].(string)) != 87 {

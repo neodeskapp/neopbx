@@ -67,11 +67,28 @@
 	import ValueCopy from '#lib/ui/ValueCopy.svelte';
 	import ValueField from '#lib/ui/ValueField.svelte';
 	import Version from '#lib/ui/Version.svelte';
+	import DestinationPicker from '#lib/ivr/DestinationPicker.svelte';
+	import HoursStatus from '#lib/officehours/HoursStatus.svelte';
+	import WeekEditor from '#lib/officehours/WeekEditor.svelte';
 	import type { Column, SortState } from '#lib/ui/table.ts';
 
 	// Sample text: a developer page, so it is not in the translation files
+	let kitHours = $state<import('#lib/api/schedules.ts').ScheduleRange[]>([
+		{ day: 'monday', start: '08:00', end: '17:00' },
+		{ day: 'tuesday', start: '17:00', end: '08:00' }
+	]);
+	let kitBreaks = $state<import('#lib/api/schedules.ts').ScheduleRange[]>([
+		{ day: 'monday', start: '12:00', end: '12:30' }
+	]);
+	let kitDestination = $state('queue:4');
+	const kitTargets = [
+		{ value: 'extension:5', kind: 'extension', number: '202', name: 'Reception' },
+		{ value: 'ivr_menu:2', kind: 'ivr_menu', number: '801', name: 'Support menu' }
+	];
+
 	const S = {
 		kit: 'Component kit',
+		officeHours: 'Office hours and IVR menus',
 		buttons: 'Buttons',
 		iconButtons: 'Icon buttons',
 		menus: 'Menu button and menu',
@@ -1383,6 +1400,52 @@
 				key={(r) => r.id}
 				error={S.couldNotLoadDevices}
 				onretry={() => {}}
+			/>
+		</div>
+	</section>
+
+	<section class="kit-section" id="x-office-hours">
+		<h2>{S.officeHours}</h2>
+		<div class="kit-row">
+			<HoursStatus
+				value={{
+					state: 'open',
+					reason: 'hours',
+					holiday: '',
+					until: '2027-03-05T16:00:00.000Z',
+					time_zone: 'Europe/Berlin'
+				}}
+			/>
+			<HoursStatus
+				value={{
+					state: 'break',
+					reason: 'break',
+					holiday: '',
+					until: '2027-03-05T11:30:00.000Z',
+					time_zone: 'Europe/Berlin'
+				}}
+			/>
+			<HoursStatus
+				value={{
+					state: 'holiday',
+					reason: 'holiday',
+					holiday: 'Good Friday',
+					until: null,
+					time_zone: 'Europe/Berlin'
+				}}
+			/>
+			<HoursStatus
+				value={{ state: 'closed', reason: 'override', holiday: '', until: null, time_zone: 'Europe/Berlin' }}
+			/>
+		</div>
+		<WeekEditor bind:hours={kitHours} bind:breaks={kitBreaks} />
+		<WeekEditor hours={kitHours} breaks={kitBreaks} disabled />
+		<div class="kit-narrow">
+			<DestinationPicker
+				aria-label={S.officeHours}
+				targets={kitTargets}
+				none="-"
+				bind:value={kitDestination}
 			/>
 		</div>
 	</section>

@@ -198,6 +198,11 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "update", err)
 		return
 	}
+	// Office hours and IVR menus take the department's time zone and
+	// language; the engine reads them again.
+	if h.d.Calling != nil {
+		h.d.Calling.Changed()
+	}
 	d, _, err = access.GetDepartment(ctx, h.d.Store, d.ID)
 	if err != nil {
 		routeutil.Internal(w, r, "read", err)

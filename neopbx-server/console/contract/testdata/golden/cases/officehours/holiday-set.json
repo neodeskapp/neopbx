@@ -1,0 +1,185 @@
+{
+ "id": "officehours/holiday-set",
+ "request": {
+  "method": "GET",
+  "path": "/api/holiday-sets/de-by?year=2027"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission officehours.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist",
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "country": "DE",
+      "days": [
+       {
+        "date": "2027-01-01",
+        "name": "New Year's Day",
+        "set": "de-by"
+       },
+       {
+        "date": "2027-01-06",
+        "name": "Epiphany",
+        "set": "de-by"
+       },
+       {
+        "date": "2027-03-26",
+        "name": "Good Friday",
+        "set": "de-by"
+       },
+       {
+        "date": "2027-03-29",
+        "name": "Easter Monday",
+        "set": "de-by"
+       },
+       {
+        "date": "2027-05-01",
+        "name": "Labour Day",
+        "set": "de-by"
+       },
+       {
+        "date": "2027-05-06",
+        "name": "Ascension Day",
+        "set": "de-by"
+       },
+       {
+        "date": "2027-05-17",
+        "name": "Whit Monday",
+        "set": "de-by"
+       },
+       {
+        "date": "2027-05-27",
+        "name": "Corpus Christi",
+        "set": "de-by"
+       },
+       {
+        "date": "2027-08-15",
+        "name": "Assumption Day",
+        "set": "de-by"
+       },
+       {
+        "date": "2027-10-03",
+        "name": "Day of German Unity",
+        "set": "de-by"
+       },
+       {
+        "date": "2027-11-01",
+        "name": "All Saints' Day",
+        "set": "de-by"
+       },
+       {
+        "date": "2027-12-25",
+        "name": "Christmas Day",
+        "set": "de-by"
+       },
+       {
+        "date": "2027-12-26",
+        "name": "Second Day of Christmas",
+        "set": "de-by"
+       }
+      ],
+      "holidays": 4,
+      "id": "<id>",
+      "include": [
+       "de"
+      ],
+      "name": "Germany, Bayern",
+      "region": "BY",
+      "sources": [
+       "Gesetz über den Schutz der Sonn- und Feiertage (Feiertagsgesetz, FTG) Bayern, Art. 1. Assumption Day is a holiday in communities with a mainly Catholic population, which is most of them; Augsburg's peace festival (8 August) is left out because it holds in one city only",
+       "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+      ],
+      "year": 2027
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

@@ -26,6 +26,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/envfile"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
@@ -262,10 +263,13 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	if err := calls.SeedRefusedRanges(ctx); err != nil {
 		log.Printf("WARN: the refused number ranges: %v", err)
 	}
+	statuses := forwarding.New(db, bus)
+	calls.OnChange(statuses.Changed)
 	// BLF and presence follow the engine's live state and write their
 	// hints into Asterisk's configuration after core calling's.
-	pres := presence.New(presence.Options{DB: db, Bus: bus})
+	pres := presence.New(presence.Options{DB: db, Bus: bus, Statuses: forwarding.PresenceStatuses{S: statuses}})
 	calls.OnChange(pres.Invalidate)
+	statuses.OnChange(pres.StatusChanged)
 	registry.Add("presence", func(ctx context.Context) {
 		if err := pres.Run(ctx); err != nil {
 			log.Printf("WARN: presence: %v", err)
@@ -280,7 +284,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	}
 	notifier := webpush.NewNotifier(push)
 	registry.Add("web push", notifier.Run)
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, pres, notifier, registry)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, registry, mediaFolder.Library(), notifier)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed

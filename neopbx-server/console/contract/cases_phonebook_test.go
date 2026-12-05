@@ -35,7 +35,7 @@ func init() {
 		},
 		contract.Case{
 			Name: "add-bad-number", Method: "POST", Path: "/api/phonebook",
-			Body: map[string]any{"scope": "personal", "first_name": "Nobody", "numbers": []any{map[string]any{"kind": "work", "number": "hello"}}},
+			Body:  map[string]any{"scope": "personal", "first_name": "Nobody", "numbers": []any{map[string]any{"kind": "work", "number": "hello"}}},
 			Roles: contract.Roles("owner"),
 		},
 		contract.Case{Name: "search", Path: "/api/phonebook", Query: url.Values{"search": {"030 231252"}}},

@@ -158,11 +158,19 @@
         "name": "Ada Kim",
         "number": "302",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "ring_group",
+        "name": "Support line",
+        "number": "600",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 3
+      "total": 4
      },
      "success": true
     }
@@ -268,11 +276,59 @@
         "name": "Nora Wagner",
         "number": "500",
         "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "ring_group",
+        "name": "Support line",
+        "number": "600",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "ring_group",
+        "name": "Front desk",
+        "number": "601",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "paging_group",
+        "name": "Workshop speakers",
+        "number": "650",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "ivr_menu",
+        "name": "Main menu",
+        "number": "800",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "ivr_menu",
+        "name": "Support menu",
+        "number": "801",
+        "owner_id": "<id>"
+       },
+       {
+        "created_at": "<time>",
+        "department_id": "<id>",
+        "kind": "ivr_menu",
+        "name": "After hours",
+        "number": "802",
+        "owner_id": "<id>"
        }
       ],
       "limit": 100,
       "offset": 0,
-      "total": 9
+      "total": 15
      },
      "success": true
     }

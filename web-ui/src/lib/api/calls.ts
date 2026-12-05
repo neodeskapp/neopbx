@@ -34,7 +34,10 @@ export const CallSegment = v.object({
 	started_at: v.string(),
 	ended_at: v.nullable(v.string()),
 	duration_ms: v.number(),
-	result: v.string()
+	result: v.string(),
+	target_kind: v.string(),
+	target_id: v.string(),
+	detail: v.string()
 });
 
 export const Call = v.object({

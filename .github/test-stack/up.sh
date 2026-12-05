@@ -123,6 +123,8 @@ case "$cmd" in
             if grep -q '^#\? *NEOPBX_ASTERISK=' <<<"$template"; then
                 echo "NEOPBX_ASTERISK=off"
             fi
+            # Uploaded greetings go where Asterisk would read them
+            echo "NEOPBX_ASTERISK_SPOOL_DIR=$dir/spool"
             # Mails go into a folder the tests read, never to a mail server
             if grep -q '^#\? *NEOPBX_MAIL_SINK_DIR=' <<<"$template"; then
                 echo "NEOPBX_MAIL_SINK_DIR=$dir/mail"
