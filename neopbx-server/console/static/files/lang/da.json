@@ -252,7 +252,9 @@
     "token_too_many": "Din konto har nået grænsen for antal tokens. Tilbagekald først et token.",
     "totp_not_started": "Start først opsætningen af godkendelsesappen.",
     "username_invalid": "Et brugernavn er 1 til 64 små bogstaver, cifre, punktummer, bindestreger, understreger og @.",
-    "username_taken": "En anden konto har dette brugernavn."
+    "username_taken": "En anden konto har dette brugernavn.",
+    "webcaller_device_disabled": "Din webtelefon er slået fra. Bed en administrator om at slå den til.",
+    "webcaller_no_extension": "Din konto har intet lokalnummer, så du kan ikke ringe fra browseren endnu. Bed en administrator om at give dig et."
   },
   "audit": {
     "address": "Adresse",

@@ -252,7 +252,9 @@
     "token_too_many": "Tài khoản của bạn đã đạt giới hạn số token. Hãy thu hồi một token trước.",
     "totp_not_started": "Hãy bắt đầu thiết lập ứng dụng xác thực trước.",
     "username_invalid": "Tên người dùng gồm 1 đến 64 chữ thường, chữ số, dấu chấm, gạch ngang, gạch dưới và @.",
-    "username_taken": "Một tài khoản khác đã dùng tên người dùng này."
+    "username_taken": "Một tài khoản khác đã dùng tên người dùng này.",
+    "webcaller_device_disabled": "Điện thoại web của bạn đang tắt. Hãy nhờ quản trị viên bật lên.",
+    "webcaller_no_extension": "Tài khoản của bạn chưa có số máy lẻ nên bạn chưa thể gọi từ trình duyệt. Hãy nhờ quản trị viên cấp cho bạn một số."
   },
   "audit": {
     "address": "Địa chỉ",

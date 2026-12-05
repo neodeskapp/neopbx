@@ -252,7 +252,9 @@
     "token_too_many": "Akun Anda telah mencapai batas jumlah token. Cabut salah satu token terlebih dahulu.",
     "totp_not_started": "Mulai siapkan aplikasi autentikator terlebih dahulu.",
     "username_invalid": "Nama pengguna terdiri dari 1 sampai 64 huruf kecil, angka, titik, tanda hubung, garis bawah, dan @.",
-    "username_taken": "Akun lain sudah memakai nama pengguna ini."
+    "username_taken": "Akun lain sudah memakai nama pengguna ini.",
+    "webcaller_device_disabled": "Telepon web Anda dimatikan. Minta administrator untuk menyalakannya.",
+    "webcaller_no_extension": "Akun Anda tidak memiliki ekstensi, jadi Anda belum bisa menelepon dari peramban. Minta administrator untuk memberikannya."
   },
   "audit": {
     "address": "Alamat",

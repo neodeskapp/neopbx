@@ -252,7 +252,9 @@
     "token_too_many": "Your account holds the most tokens it may. Revoke one first.",
     "totp_not_started": "Start setting up the authenticator app first.",
     "username_invalid": "A username is 1 to 64 lower-case letters, digits, dots, dashes, underscores and @.",
-    "username_taken": "Another account has this username."
+    "username_taken": "Another account has this username.",
+    "webcaller_device_disabled": "Your web caller is switched off. Ask an administrator to switch it on.",
+    "webcaller_no_extension": "Your account has no extension, so you cannot call from the browser yet. Ask an administrator to give you one."
   },
   "audit": {
     "address": "Address",

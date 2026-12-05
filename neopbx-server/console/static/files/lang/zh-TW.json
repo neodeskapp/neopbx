@@ -252,7 +252,9 @@
     "token_too_many": "您的帳號已達到權杖數量上限。請先撤銷一個權杖。",
     "totp_not_started": "請先開始設定驗證器應用程式。",
     "username_invalid": "使用者名稱由 1 到 64 個小寫字母、數字、點、連字號、底線和 @ 組成。",
-    "username_taken": "其他帳號已使用此使用者名稱。"
+    "username_taken": "其他帳號已使用此使用者名稱。",
+    "webcaller_device_disabled": "你的網頁電話已關閉。請管理員將它開啟。",
+    "webcaller_no_extension": "你的帳戶沒有分機號碼，因此暫時無法從瀏覽器撥打電話。請管理員為你指派一個。"
   },
   "audit": {
     "address": "地址",

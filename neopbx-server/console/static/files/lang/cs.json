@@ -252,7 +252,9 @@
     "token_too_many": "Váš účet dosáhl maximálního počtu tokenů. Nejprve jeden zneplatněte.",
     "totp_not_started": "Nejprve začněte nastavovat ověřovací aplikaci.",
     "username_invalid": "Uživatelské jméno má 1 až 64 malých písmen, číslic, teček, pomlček, podtržítek a @.",
-    "username_taken": "Toto uživatelské jméno má jiný účet."
+    "username_taken": "Toto uživatelské jméno má jiný účet.",
+    "webcaller_device_disabled": "Tvůj webový telefon je vypnutý. Požádej správce, aby ho zapnul.",
+    "webcaller_no_extension": "Tvůj účet nemá linku, proto zatím nemůžeš volat z prohlížeče. Požádej správce, aby ti ji přidělil."
   },
   "audit": {
     "address": "Adresa",

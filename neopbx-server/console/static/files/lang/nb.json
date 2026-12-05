@@ -252,7 +252,9 @@
     "token_too_many": "Kontoen din har nådd grensen for antall tokener. Tilbakekall ett først.",
     "totp_not_started": "Begynn med å sette opp autentiseringsappen.",
     "username_invalid": "Et brukernavn har 1 til 64 små bokstaver, sifre, punktum, bindestreker, understreker og @.",
-    "username_taken": "En annen konto har dette brukernavnet."
+    "username_taken": "En annen konto har dette brukernavnet.",
+    "webcaller_device_disabled": "Nettelefonen din er slått av. Be en administrator om å slå den på.",
+    "webcaller_no_extension": "Kontoen din har ikke noe internnummer, så du kan ikke ringe fra nettleseren ennå. Be en administrator om å gi deg et."
   },
   "audit": {
     "address": "Adresse",

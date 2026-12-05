@@ -252,7 +252,9 @@
     "token_too_many": "Contul tău a atins limita de tokenuri. Revocă mai întâi un token.",
     "totp_not_started": "Începe mai întâi configurarea aplicației de autentificare.",
     "username_invalid": "Un nume de utilizator are între 1 și 64 de litere mici, cifre, puncte, cratime, liniuțe de subliniere și @.",
-    "username_taken": "Alt cont are deja acest nume de utilizator."
+    "username_taken": "Alt cont are deja acest nume de utilizator.",
+    "webcaller_device_disabled": "Telefonul tău web este oprit. Cere unui administrator să îl pornească.",
+    "webcaller_no_extension": "Contul tău nu are un interior, așa că nu poți încă suna din browser. Cere unui administrator să îți atribuie unul."
   },
   "audit": {
     "address": "Adresă",

@@ -252,7 +252,9 @@
     "token_too_many": "A fiókod elérte a tokenek megengedett számát. Először vonj vissza egyet.",
     "totp_not_started": "Először kezdd el beállítani a hitelesítő alkalmazást.",
     "username_invalid": "A felhasználónév 1–64 kisbetűből, számjegyből, pontból, kötőjelből, aláhúzásjelből és @-ből áll.",
-    "username_taken": "Egy másik fióknak már ez a felhasználóneve."
+    "username_taken": "Egy másik fióknak már ez a felhasználóneve.",
+    "webcaller_device_disabled": "A webes telefonod ki van kapcsolva. Kérd meg egy rendszergazdát, hogy kapcsolja be.",
+    "webcaller_no_extension": "A fiókodhoz nem tartozik mellék, ezért még nem tudsz a böngészőből telefonálni. Kérj egyet egy rendszergazdától."
   },
   "audit": {
     "address": "Cím",

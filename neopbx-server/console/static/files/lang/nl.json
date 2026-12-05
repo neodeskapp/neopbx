@@ -252,7 +252,9 @@
     "token_too_many": "Je account heeft het maximale aantal tokens bereikt. Trek eerst een token in.",
     "totp_not_started": "Begin eerst met het instellen van de authenticator-app.",
     "username_invalid": "Een gebruikersnaam bestaat uit 1 tot 64 kleine letters, cijfers, punten, streepjes, liggende streepjes en @.",
-    "username_taken": "Een ander account heeft deze gebruikersnaam."
+    "username_taken": "Een ander account heeft deze gebruikersnaam.",
+    "webcaller_device_disabled": "Je webtelefoon staat uit. Vraag een beheerder om hem aan te zetten.",
+    "webcaller_no_extension": "Je account heeft geen toestel, dus je kunt nog niet bellen vanuit de browser. Vraag een beheerder om er een toe te wijzen."
   },
   "audit": {
     "address": "Adres",

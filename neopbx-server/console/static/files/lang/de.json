@@ -252,7 +252,9 @@
     "token_too_many": "Dein Konto hat schon die meisten erlaubten Tokens. Widerrufe zuerst eines.",
     "totp_not_started": "Beginne zuerst mit der Einrichtung der Authenticator-App.",
     "username_invalid": "Ein Benutzername hat 1 bis 64 Kleinbuchstaben, Ziffern, Punkte, Bindestriche, Unterstriche und @.",
-    "username_taken": "Ein anderes Konto hat diesen Benutzernamen."
+    "username_taken": "Ein anderes Konto hat diesen Benutzernamen.",
+    "webcaller_device_disabled": "Dein Web-Telefon ist ausgeschaltet. Bitte einen Administrator, es einzuschalten.",
+    "webcaller_no_extension": "Dein Konto hat keine Nebenstelle, deshalb kannst du noch nicht im Browser telefonieren. Bitte einen Administrator, dir eine zu geben."
   },
   "audit": {
     "address": "Adresse",

@@ -252,7 +252,9 @@
     "token_too_many": "您的账户已达到令牌数量上限。请先撤销一个令牌。",
     "totp_not_started": "请先开始设置身份验证应用。",
     "username_invalid": "用户名由 1 到 64 个小写字母、数字、点、连字符、下划线和 @ 组成。",
-    "username_taken": "其他账户已使用此用户名。"
+    "username_taken": "其他账户已使用此用户名。",
+    "webcaller_device_disabled": "你的网页电话已关闭。请让管理员将其开启。",
+    "webcaller_no_extension": "你的账户没有分机号，因此暂时无法从浏览器拨打电话。请让管理员为你分配一个。"
   },
   "audit": {
     "address": "地址",

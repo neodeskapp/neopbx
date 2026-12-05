@@ -252,7 +252,9 @@
     "token_too_many": "Votre compte a atteint le nombre maximal de jetons. Révoquez-en un pour continuer.",
     "totp_not_started": "Commencez d'abord la configuration de l'application d'authentification.",
     "username_invalid": "Un nom d'utilisateur comporte de 1 à 64 lettres minuscules, chiffres, points, tirets, traits de soulignement et @.",
-    "username_taken": "Un autre compte a ce nom d'utilisateur."
+    "username_taken": "Un autre compte a ce nom d'utilisateur.",
+    "webcaller_device_disabled": "Votre téléphone web est désactivé. Demandez à un administrateur de l'activer.",
+    "webcaller_no_extension": "Votre compte n'a pas de poste, vous ne pouvez donc pas encore appeler depuis le navigateur. Demandez-en un à un administrateur."
   },
   "audit": {
     "address": "Adresse",

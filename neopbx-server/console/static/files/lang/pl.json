@@ -252,7 +252,9 @@
     "token_too_many": "Twoje konto ma już maksymalną liczbę tokenów. Najpierw unieważnij jeden z nich.",
     "totp_not_started": "Najpierw zacznij konfigurować aplikację uwierzytelniającą.",
     "username_invalid": "Nazwa użytkownika ma od 1 do 64 małych liter, cyfr, kropek, myślników, podkreśleń i @.",
-    "username_taken": "Inne konto ma już tę nazwę użytkownika."
+    "username_taken": "Inne konto ma już tę nazwę użytkownika.",
+    "webcaller_device_disabled": "Twój telefon w przeglądarce jest wyłączony. Poproś administratora o jego włączenie.",
+    "webcaller_no_extension": "Twoje konto nie ma numeru wewnętrznego, więc nie możesz jeszcze dzwonić z przeglądarki. Poproś administratora o jego przydzielenie."
   },
   "audit": {
     "address": "Adres",

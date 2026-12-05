@@ -56,6 +56,7 @@ type Collector struct {
 	auth *AuthMetrics
 	jobs *JobMetrics
 	ast  *AsteriskMetrics
+	sip  *SIPSocketMetrics
 }
 
 // New returns a Collector with the groups that s switches on.
@@ -96,6 +97,7 @@ func New(s Settings) *Collector {
 	}
 	if s.Asterisk {
 		c.ast = newAsteriskMetrics(c.reg)
+		c.sip = newSIPSocketMetrics(c.reg)
 	}
 	return c
 }

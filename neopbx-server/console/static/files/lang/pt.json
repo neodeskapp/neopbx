@@ -252,7 +252,9 @@
     "token_too_many": "A sua conta atingiu o limite de tokens. Revogue um para continuar.",
     "totp_not_started": "Comece primeiro a configurar a app de autenticação.",
     "username_invalid": "Um nome de utilizador tem 1 a 64 letras minúsculas, dígitos, pontos, hífenes, sublinhados e @.",
-    "username_taken": "Outra conta já tem este nome de utilizador."
+    "username_taken": "Outra conta já tem este nome de utilizador.",
+    "webcaller_device_disabled": "O seu telefone web está desligado. Peça a um administrador que o ligue.",
+    "webcaller_no_extension": "A sua conta não tem extensão, por isso ainda não pode ligar a partir do navegador. Peça a um administrador que lhe atribua uma."
   },
   "audit": {
     "address": "Endereço",

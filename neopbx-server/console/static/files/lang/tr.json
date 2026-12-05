@@ -252,7 +252,9 @@
     "token_too_many": "Hesabın belirteç sınırına ulaştı. Önce bir belirteci iptal et.",
     "totp_not_started": "Önce kimlik doğrulama uygulamasını ayarlamaya başla.",
     "username_invalid": "Kullanıcı adı 1 ile 64 arasında küçük harf, rakam, nokta, tire, alt çizgi ve @ içerir.",
-    "username_taken": "Bu kullanıcı adı başka bir hesapta var."
+    "username_taken": "Bu kullanıcı adı başka bir hesapta var.",
+    "webcaller_device_disabled": "Web telefonunuz kapalı. Bir yöneticiden açmasını isteyin.",
+    "webcaller_no_extension": "Hesabınızın dahili numarası yok, bu yüzden henüz tarayıcıdan arama yapamazsınız. Bir yöneticiden size bir tane vermesini isteyin."
   },
   "audit": {
     "address": "Adres",

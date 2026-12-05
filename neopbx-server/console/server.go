@@ -17,6 +17,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/sipws"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
@@ -47,6 +48,10 @@ type Options struct {
 
 	// Now is the clock of sign-in and sessions; nil is time.Now.
 	Now func() time.Time
+
+	// WebCaller configures the web caller's credentials and SIP socket;
+	// the zero value is the server's own (console/sipws).
+	WebCaller sipws.Options
 
 	// The seams where the sign-in part plugs in. When all are nil and the
 	// server has a store, console/authn fills them; a test may set its own.
@@ -89,6 +94,8 @@ type Server struct {
 	handler  http.Handler
 	sockets  *ws.Registry
 	pipeline http.Handler
+	// webCaller is the web caller's socket, nil without a store.
+	webCaller *sipws.Proxy
 }
 
 // New builds the console: its services, its routes and the pipeline.
@@ -159,6 +166,9 @@ func New(o Options) (*Server, error) {
 	}
 	registerRoutes(d, auth)
 	s := &Server{deps: d, auth: auth, sockets: sockets}
+	if auth != nil || o.WebCaller.Sessions != nil {
+		s.webCaller = sipws.Register(d, auth, o.WebCaller)
+	}
 	s.pipeline = s.buildPipeline(o, protector)
 	s.handler = s.measured(o.Metrics)
 	return s, nil
@@ -177,6 +187,9 @@ func (s *Server) Auth() *authn.Service { return s.auth }
 
 // Deps is the bundle the route groups got, for tests and the start.
 func (s *Server) Deps() *kit.Deps { return s.deps }
+
+// WebCaller is the web caller's SIP socket, nil without a store.
+func (s *Server) WebCaller() *sipws.Proxy { return s.webCaller }
 
 // Sockets is the websocket registry, which the start closes on stop.
 func (s *Server) Sockets() *ws.Registry { return s.sockets }

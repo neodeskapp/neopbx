@@ -252,7 +252,9 @@
     "token_too_many": "Il tuo account ha raggiunto il numero massimo di token. Revocane uno per continuare.",
     "totp_not_started": "Inizia prima a configurare l'app di autenticazione.",
     "username_invalid": "Un nome utente ha da 1 a 64 lettere minuscole, cifre, punti, trattini, trattini bassi e @.",
-    "username_taken": "Un altro account ha questo nome utente."
+    "username_taken": "Un altro account ha questo nome utente.",
+    "webcaller_device_disabled": "Il tuo telefono web è disattivato. Chiedi a un amministratore di attivarlo.",
+    "webcaller_no_extension": "Il tuo account non ha un interno, quindi non puoi ancora chiamare dal browser. Chiedine uno a un amministratore."
   },
   "audit": {
     "address": "Indirizzo",
