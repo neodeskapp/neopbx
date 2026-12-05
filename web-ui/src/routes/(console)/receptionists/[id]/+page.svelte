@@ -23,10 +23,7 @@
 		allMenus,
 		deleteMenu,
 		getMenu,
-		greetingPath,
-		removeGreeting,
 		updateMenu,
-		uploadGreeting,
 		type Extension,
 		type IVRLanguageRule,
 		type IVRMenu,
@@ -61,8 +58,6 @@
 	import DangerZone from '#lib/ui/DangerZone.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
 	import Field from '#lib/ui/Field.svelte';
-	import FilePicker from '#lib/ui/FilePicker.svelte';
-	import FormStatus from '#lib/ui/FormStatus.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import Input from '#lib/ui/Input.svelte';
 	import SaveBar from '#lib/ui/SaveBar.svelte';
@@ -72,6 +67,7 @@
 	import { createForm, FormError } from '#lib/ui/form.svelte.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
+	import GreetingRecording from './GreetingRecording.svelte';
 
 	const allowed = can('ivr.view');
 	const id = $derived(page.params.id ?? '');
@@ -277,51 +273,6 @@
 			.filter((l) => l.code === own || !form.values.greetings.some((g) => g.language === l.code))
 			.map((l) => ({ value: l.code, label: l.native }))
 	];
-	const hasRecording = (language: string) =>
-		menu?.greetings.some((g) => g.language === language && g.has_recording) ?? false;
-
-	let files = $state<Record<string, FileList | null>>({});
-	let recordingLine = $state<{ message: string; tone: 'ok' | 'error' | 'neutral' }>({
-		message: '',
-		tone: 'neutral'
-	});
-	let uploading = $state('');
-	let stamp = $state(Date.now());
-
-	async function upload(language: string) {
-		const file = files[language]?.[0];
-		if (!menu || !file) return;
-		uploading = language;
-		try {
-			const saved = await uploadGreeting(menu.id, language, file);
-			menu = saved;
-			stamp = Date.now();
-			files = { ...files, [language]: null };
-			recordingLine = { message: t('ivr.recording_uploaded'), tone: 'ok' };
-		} catch (err) {
-			recordingLine = { message: failureText(err, t('ivr.upload_failed')) ?? '', tone: 'error' };
-		} finally {
-			uploading = '';
-		}
-	}
-
-	async function dropRecording(language: string) {
-		if (!menu) return;
-		const ok = await confirm({
-			title: t('ivr.remove_recording_title'),
-			message: t('ivr.remove_recording_confirm'),
-			confirmLabel: t('ivr.remove_recording'),
-			danger: true
-		});
-		if (!ok) return;
-		try {
-			menu = await removeGreeting(menu.id, language);
-			recordingLine = { message: t('ivr.recording_removed'), tone: 'ok' };
-		} catch (err) {
-			recordingLine = { message: failureText(err, t('ivr.action_failed')) ?? '', tone: 'error' };
-		}
-	}
-
 	/* ── Languages by the caller's number ── */
 
 	function addRule() {
@@ -558,51 +509,16 @@
 										/>
 									{/if}
 								</div>
-								<div class="recording">
-									{#if hasRecording(g.language)}
-										<p class="recording-line">{t('ivr.recording_plays')}</p>
-										<audio
-											controls
-											preload="none"
-											src={link(greetingPath(menu.id, g.language)) + `?v=${stamp}`}
-											aria-label={t('ivr.listen', {
-												language: g.language ? languageName(g.language) : t('ivr.greeting_default')
-											})}
-										></audio>
-										{#if canEdit}
-											<Button
-												size="sm"
-												class="remove-recording"
-												icon={ICONS.delete}
-												onclick={() => void dropRecording(g.language)}
-												>{t('ivr.remove_recording_menu')}</Button
-											>
-										{/if}
-									{:else if canEdit && menu.greetings.some((x) => x.language === g.language)}
-										<Field label={t('ivr.recording_file')} hint={t('ivr.recording_hint')}>
-											{#snippet children(f)}<FilePicker
-													{...f}
-													class="recording-file"
-													accept="audio/wav,audio/x-wav,.wav"
-													bind:files={files[g.language]}
-												/>{/snippet}
-										</Field>
-										<Button
-											size="sm"
-											class="upload-recording"
-											icon={ICONS.upload}
-											busy={uploading === g.language}
-											disabled={!files[g.language]?.length}
-											onclick={() => void upload(g.language)}>{t('ivr.upload')}</Button
-										>
-									{:else if canEdit}
-										<p class="muted">{t('ivr.recording_after_save')}</p>
-									{/if}
-								</div>
+								<GreetingRecording
+									{menu}
+									language={g.language}
+									languageName={g.language ? languageName(g.language) : t('ivr.greeting_default')}
+									{canEdit}
+									onchanged={(m) => (menu = m)}
+								/>
 							</li>
 						{/each}
 					</ul>
-					<FormStatus message={recordingLine.message} tone={recordingLine.tone} />
 				</section>
 
 				<section class="section" aria-labelledby="behaviour-title">
@@ -813,18 +729,6 @@
 		align-items: end;
 		gap: 0 var(--space-4);
 	}
-	.recording {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2) var(--space-3);
-	}
-	.recording-line {
-		margin: 0;
-		flex-basis: 100%;
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-	}
 	.numbers {
 		display: flex;
 		flex-wrap: wrap;
@@ -838,8 +742,5 @@
 	}
 	.rules :global(.rule-pattern) {
 		width: 12rem;
-	}
-	audio {
-		max-width: 100%;
 	}
 </style>

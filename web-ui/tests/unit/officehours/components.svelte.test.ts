@@ -33,7 +33,7 @@ describe('WeekEditor', () => {
 			{ day: 'monday', start: '08:00', end: '17:00' },
 			{ day: 'tuesday', start: '08:00', end: '17:00' }
 		]);
-		await fireEvent.click(screen.getByRole('button', { name: 'Add a break on Monday' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Add break on Monday' }));
 		expect(props.breaks).toEqual([{ day: 'monday', start: '12:00', end: '12:30' }]);
 		await fireEvent.click(screen.getByRole('button', { name: 'Remove these hours on Monday' }));
 		expect(props.hours).toEqual([{ day: 'tuesday', start: '08:00', end: '17:00' }]);

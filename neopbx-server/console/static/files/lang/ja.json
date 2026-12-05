@@ -1196,7 +1196,7 @@
     "action_failed": "That did not work. Try again.",
     "add": "Add office hours",
     "add_break": "Add break",
-    "add_break_to": "Add a break on {day}",
+    "add_break_to": "Add break on {day}",
     "add_holiday": "Add holiday",
     "add_holiday_title": "Add a holiday",
     "add_note": "New office hours start with Monday to Friday, 08:00 to 17:00, and Germany's public holidays. Change both on their page.",

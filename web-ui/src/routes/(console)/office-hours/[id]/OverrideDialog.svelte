@@ -67,7 +67,7 @@
 	{#snippet footer()}
 		<Button onclick={onclose}>{t('common.cancel')}</Button>
 		<Button variant="primary" class="override-save" {busy} onclick={() => void save()}
-			>{target === 'open' ? t('officehours.open_now') : t('officehours.close_now')}</Button
+			>{target === 'open' ? t('officehours.open_now_title') : t('officehours.close_now_title')}</Button
 		>
 	{/snippet}
 </Dialog>
