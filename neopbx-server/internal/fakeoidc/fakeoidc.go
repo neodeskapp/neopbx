@@ -77,6 +77,7 @@ type Provider struct {
 	now    func() time.Time
 
 	mu       sync.Mutex
+	browser  string
 	next     *Person
 	spoil    Spoil
 	codes    map[string]grant
@@ -164,14 +165,29 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
+// SetBrowserURL sets the address browsers reach the provider at, when it
+// is not URL (a proxy in front): the authorization and sign-out endpoints
+// the discovery names are on it, the rest stays on URL for the server.
+func (p *Provider) SetBrowserURL(u string) {
+	p.mu.Lock()
+	p.browser = strings.TrimSuffix(u, "/")
+	p.mu.Unlock()
+}
+
 func (p *Provider) discovery(w http.ResponseWriter, _ *http.Request) {
+	p.mu.Lock()
+	browser := p.browser
+	p.mu.Unlock()
+	if browser == "" {
+		browser = p.URL
+	}
 	writeJSON(w, 200, map[string]any{
 		"issuer":                                p.URL,
-		"authorization_endpoint":                p.URL + "/authorize",
+		"authorization_endpoint":                browser + "/authorize",
 		"token_endpoint":                        p.URL + "/token",
 		"userinfo_endpoint":                     p.URL + "/userinfo",
 		"jwks_uri":                              p.URL + "/jwks",
-		"end_session_endpoint":                  p.URL + "/logout",
+		"end_session_endpoint":                  browser + "/logout",
 		"response_types_supported":              []string{"code"},
 		"subject_types_supported":               []string{"public"},
 		"id_token_signing_alg_values_supported": []string{"RS256"},
