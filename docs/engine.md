@@ -73,8 +73,12 @@ What Asterisk 24.0.0 does, checked with the integration tests and the samples in
 
 - `Originate` to an endpoint that does not exist or has no registered contact fails at once with
   status 500 ("Allocation failed"), which is `ErrFailed`. No channel is made.
-- A dial that fails or is cancelled sends no final `Dial` event. The cause of
+- A dial whose far end hangs up or refuses the call sends no final `Dial` event. The cause of
   `ChannelHangupRequest` and `ChannelDestroyed` says why (17 busy, 18 no response, 21 declined).
+  Only a far end that signals busy in-band, as the dialplan application `Busy()` does, gives a
+  final `Dial` with `BUSY` first.
+- A dial that reaches the timeout of `Originate` ends with a soft `ChannelHangupRequest` with cause
+  32 and a `ChannelDestroyed` with cause 19.
 - A hang-up through ARI sends `ChannelHangupRequest` with `soft` set and cause 32; only
   `ChannelDestroyed` carries the cause that was asked for.
 - Hanging up a channel in a bridge sends `ChannelHangupRequest`, `ChannelLeftBridge`, `StasisEnd`
