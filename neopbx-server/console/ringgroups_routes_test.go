@@ -102,8 +102,28 @@ func TestRingGroupRoutesKeepDepartmentsApart(t *testing.T) {
 			"member_ids": []string{head}}); a.code() != "members_invalid" {
 			t.Errorf("a member of another department: %d %s", a.status, a.raw)
 		}
+		// So is a no-answer destination she cannot see.
+		if a := gina.do("POST", "/api/ring-groups", map[string]any{"number": "310", "name": "Sales", "department_id": sales,
+			"no_answer_destination": map[string]any{"kind": "extension", "id": head}}); a.code() != "destination_invalid" {
+			t.Errorf("a no-answer destination of another department: %d %s", a.status, a.raw)
+		}
 		gina.do("POST", "/api/ring-groups", map[string]any{"number": "310", "name": "Sales", "department_id": sales,
 			"member_ids": []string{desk}}).want(t, 201, "own group")
+		// Paging groups of another department are out of reach the same way.
+		page := owner.do("POST", "/api/paging-groups", map[string]any{"number": "650", "name": "Head office floor"}).want(t, 201, "owner page").data()["id"].(string)
+		for _, method := range []string{"GET", "PATCH", "DELETE"} {
+			var body any
+			if method == "PATCH" {
+				body = map[string]any{"senders": "everyone"}
+			}
+			if a := gina.do(method, "/api/paging-groups/"+page, body); a.status != 404 {
+				t.Errorf("%s of a paging group of another department: %d %s", method, a.status, a.raw)
+			}
+		}
+		if a := gina.do("POST", "/api/paging-groups", map[string]any{"number": "350", "name": "Sales floor", "department_id": sales,
+			"member_ids": []string{head}}); a.code() != "members_invalid" {
+			t.Errorf("a paging group member of another department: %d %s", a.status, a.raw)
+		}
 		if list := gina.do("GET", "/api/ring-groups", nil).want(t, 200, "list").items(); len(list) != 1 {
 			t.Errorf("the group admin lists %v", list)
 		}
