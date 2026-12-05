@@ -1,0 +1,1 @@
+{"type":"ContactStatusChange","timestamp":"2026-12-05T09:59:00.000+0000","endpoint":{"technology":"PJSIP","resource":"dev-b1","state":"online","channel_ids":[]},"contact_info":{"uri":"sip:dev-b1@203.0.113.20:5060","contact_status":"Reachable","aor":"dev-b1","roundtrip_usec":"1520"},"asterisk_id":"02:42:ac:11:00:02","application":"neopbx"}

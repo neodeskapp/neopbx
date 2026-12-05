@@ -1,0 +1,1 @@
+{"type":"RecordingStarted","timestamp":"2026-12-05T10:00:05.000+0000","recording":{"name":"greeting-alice","format":"wav","state":"recording","target_uri":"channel:1764928800.12"},"asterisk_id":"02:42:ac:11:00:02","application":"neopbx"}
