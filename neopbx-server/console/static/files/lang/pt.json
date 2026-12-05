@@ -900,6 +900,7 @@
       "pictures_desc": "O teu logótipo na barra lateral e na página de início de sessão, e o ícone do separador do navegador. Sem eles, a consola mostra os do NeoPBX.",
       "pictures_now": "Um envio aplica-se de imediato.",
       "pictures_title": "Logótipos e ícone",
+      "theme_actions": "Ações para {name}",
       "theme_builtin": "NeoPBX (integrado)",
       "theme_create": "Criar tema",
       "theme_created": "Tema {name} criado. Escolhe-o em Tema em uso para o mostrar.",

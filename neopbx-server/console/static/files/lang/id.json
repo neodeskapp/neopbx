@@ -900,6 +900,7 @@
       "pictures_desc": "Logo milikmu di bilah samping dan halaman masuk, serta ikon tab browser. Tanpanya konsol menampilkan milik NeoPBX.",
       "pictures_now": "Unggahan langsung berlaku.",
       "pictures_title": "Logo dan ikon",
+      "theme_actions": "Tindakan untuk {name}",
       "theme_builtin": "NeoPBX (bawaan)",
       "theme_create": "Buat tema",
       "theme_created": "Tema {name} dibuat. Pilih di Tema yang dipakai untuk menampilkannya.",

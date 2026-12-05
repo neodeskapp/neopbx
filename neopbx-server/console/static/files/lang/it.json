@@ -900,6 +900,7 @@
       "pictures_desc": "Il tuo logo nella barra laterale e nella pagina di accesso, e l'icona della scheda del browser. Senza, la console mostra quelli di NeoPBX.",
       "pictures_now": "Un caricamento vale subito.",
       "pictures_title": "Loghi e icona",
+      "theme_actions": "Azioni per {name}",
       "theme_builtin": "NeoPBX (integrato)",
       "theme_create": "Crea tema",
       "theme_created": "Tema {name} creato. Sceglilo in Tema in uso per mostrarlo.",

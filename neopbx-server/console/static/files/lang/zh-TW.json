@@ -900,6 +900,7 @@
       "pictures_desc": "側邊欄和登入頁上的自有標誌，以及瀏覽器分頁的圖示。沒有時主控台顯示 NeoPBX 的。",
       "pictures_now": "上傳立即生效。",
       "pictures_title": "標誌和圖示",
+      "theme_actions": "{name} 的操作",
       "theme_builtin": "NeoPBX（內建）",
       "theme_create": "建立主題",
       "theme_created": "已建立主題 {name}。在「使用中的主題」中選擇即可顯示。",

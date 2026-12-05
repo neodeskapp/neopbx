@@ -900,6 +900,7 @@
       "pictures_desc": "サイドバーとサインインページの独自ロゴと、ブラウザーのタブのアイコン。なければ NeoPBX のものを表示します。",
       "pictures_now": "アップロードはすぐに反映されます。",
       "pictures_title": "ロゴとアイコン",
+      "theme_actions": "{name} の操作",
       "theme_builtin": "NeoPBX（組み込み）",
       "theme_create": "テーマを作成",
       "theme_created": "テーマ {name} を作成しました。表示するには「使用中のテーマ」で選んでください。",

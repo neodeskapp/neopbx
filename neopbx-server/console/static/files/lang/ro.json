@@ -901,6 +901,7 @@
       "pictures_desc": "Logo-ul tău în bara laterală și pe pagina de conectare, plus pictograma filei din browser. Fără ele, consola le arată pe cele NeoPBX.",
       "pictures_now": "O încărcare se aplică imediat.",
       "pictures_title": "Logo-uri și pictogramă",
+      "theme_actions": "Acțiuni pentru {name}",
       "theme_builtin": "NeoPBX (integrată)",
       "theme_create": "Creează tema",
       "theme_created": "Tema {name} a fost creată. Alege-o la Tema folosită ca să apară.",

@@ -900,6 +900,7 @@
       "pictures_desc": "Kenar çubuğunda ve giriş sayfasında kendi logon ile tarayıcı sekmesinin simgesi. Bunlar yoksa konsol NeoPBX'inkileri gösterir.",
       "pictures_now": "Yükleme hemen geçerli olur.",
       "pictures_title": "Logolar ve simge",
+      "theme_actions": "{name} için işlemler",
       "theme_builtin": "NeoPBX (yerleşik)",
       "theme_create": "Tema oluştur",
       "theme_created": "{name} teması oluşturuldu. Göstermek için Kullanılan tema altında seç.",

@@ -900,6 +900,7 @@
       "pictures_desc": "Dein eigenes Logo in der Seitenleiste und auf der Anmeldeseite sowie das Symbol im Browser-Tab. Ohne sie zeigt die Konsole die von NeoPBX.",
       "pictures_now": "Ein Hochladen gilt sofort.",
       "pictures_title": "Logos und Symbol",
+      "theme_actions": "Aktionen für {name}",
       "theme_builtin": "NeoPBX (eingebaut)",
       "theme_create": "Design anlegen",
       "theme_created": "Design {name} angelegt. Wähl es unter Verwendetes Design, um es zu zeigen.",

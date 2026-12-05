@@ -901,6 +901,7 @@
       "pictures_desc": "Vlastní logo v postranním panelu a na přihlašovací stránce a ikona karty prohlížeče. Bez nich konzole ukazuje ty od NeoPBX.",
       "pictures_now": "Nahrání platí hned.",
       "pictures_title": "Loga a ikona",
+      "theme_actions": "Akce pro {name}",
       "theme_builtin": "NeoPBX (vestavěný)",
       "theme_create": "Vytvořit motiv",
       "theme_created": "Motiv {name} vytvořen. Vyber ho v části Použitý motiv, aby se zobrazil.",

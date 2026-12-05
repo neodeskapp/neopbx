@@ -900,6 +900,7 @@
       "pictures_desc": "Je eigen logo in de zijbalk en op de aanmeldpagina, en het pictogram van het browsertabblad. Zonder toont de console die van NeoPBX.",
       "pictures_now": "Een upload geldt meteen.",
       "pictures_title": "Logo's en pictogram",
+      "theme_actions": "Acties voor {name}",
       "theme_builtin": "NeoPBX (ingebouwd)",
       "theme_create": "Thema maken",
       "theme_created": "Thema {name} gemaakt. Kies het bij Gebruikt thema om het te tonen.",

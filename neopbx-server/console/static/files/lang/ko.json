@@ -900,6 +900,7 @@
       "pictures_desc": "사이드바와 로그인 페이지의 로고, 그리고 브라우저 탭 아이콘입니다. 없으면 NeoPBX 것을 표시합니다.",
       "pictures_now": "올리면 바로 적용됩니다.",
       "pictures_title": "로고와 아이콘",
+      "theme_actions": "{name} 작업",
       "theme_builtin": "NeoPBX(기본)",
       "theme_create": "테마 만들기",
       "theme_created": "{name} 테마를 만들었습니다. 사용 중인 테마에서 고르면 표시됩니다.",

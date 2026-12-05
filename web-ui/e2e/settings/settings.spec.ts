@@ -8,7 +8,8 @@
  *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test settings
  */
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
-import { UI } from '../roles.ts';
+import { UI, authFile } from '../roles.ts';
+import { keptSession, write } from '../stack.ts';
 import { keepSettings, openTab, saveChanges } from './actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
@@ -160,17 +161,19 @@ test.describe('Appearance', () => {
 		await expect(sheet).toBeHidden();
 		await expect(page.getByText('Theme E2E sand made.', { exact: false })).toBeVisible();
 
-		await page.getByRole('button', { name: 'Edit E2E sand' }).click();
+		await page.getByRole('button', { name: 'Actions for E2E sand' }).click();
+		await page.getByRole('menuitem', { name: 'Edit E2E sand' }).click();
 		const edit = page.getByRole('dialog', { name: 'Edit theme' });
 		await edit.getByLabel('Name', { exact: true }).fill('E2E dune');
 		await edit.getByRole('button', { name: 'Save theme' }).click();
 		await expect(page.getByText('Theme E2E dune saved.')).toBeVisible();
 
-		await page.getByRole('button', { name: 'Delete E2E dune…' }).click();
+		await page.getByRole('button', { name: 'Actions for E2E dune' }).click();
+		await page.getByRole('menuitem', { name: 'Delete E2E dune…' }).click();
 		const ask = page.getByRole('dialog', { name: 'Delete the theme E2E dune?' });
 		await ask.getByRole('button', { name: 'Delete' }).click();
 		await expect(page.getByText('Theme E2E dune deleted.')).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Edit E2E dune' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Actions for E2E dune' })).toHaveCount(0);
 	});
 
 	test('a logo for dark backgrounds: an SVG with a script is refused, a clean one uploads and is removed', async ({
@@ -210,6 +213,12 @@ test.describe('Appearance', () => {
 
 test.describe('the account theme', () => {
 	test.use({ role: 'manager' });
+	// A run that stopped halfway leaves the account dark: start from the default
+	test.beforeEach(async ({ baseURL }) => {
+		const s = await keptSession(baseURL ?? '', authFile('manager'));
+		await write(s, 'PATCH', '/api/me', { theme: '' });
+		await s.ctx.dispose();
+	});
 	test('Dark in the account menu stays after a reload, on the account', async ({ page }) => {
 		await page.goto(`${UI}/`);
 		await page.getByRole('button', { name: /Mira Novak/ }).click();

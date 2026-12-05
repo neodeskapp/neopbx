@@ -900,6 +900,7 @@
       "pictures_desc": "Dit eget logo i sidepanelet og på login-siden samt ikonet i browserfanen. Uden dem viser konsollen NeoPBX'.",
       "pictures_now": "En upload gælder med det samme.",
       "pictures_title": "Logoer og ikon",
+      "theme_actions": "Handlinger for {name}",
       "theme_builtin": "NeoPBX (indbygget)",
       "theme_create": "Opret tema",
       "theme_created": "Temaet {name} er oprettet. Vælg det under Tema i brug for at vise det.",

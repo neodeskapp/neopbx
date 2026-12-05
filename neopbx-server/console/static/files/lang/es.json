@@ -900,6 +900,7 @@
       "pictures_desc": "Tu propio logotipo en la barra lateral y en la página de inicio de sesión, y el icono de la pestaña del navegador. Sin ellos la consola muestra los de NeoPBX.",
       "pictures_now": "Una subida se aplica al momento.",
       "pictures_title": "Logotipos e icono",
+      "theme_actions": "Acciones para {name}",
       "theme_builtin": "NeoPBX (integrado)",
       "theme_create": "Crear tema",
       "theme_created": "Tema {name} creado. Elígelo en Tema en uso para mostrarlo.",

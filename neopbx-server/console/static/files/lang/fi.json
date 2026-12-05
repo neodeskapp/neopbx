@@ -900,6 +900,7 @@
       "pictures_desc": "Oma logo sivupalkissa ja kirjautumissivulla sekä selaimen välilehden kuvake. Ilman niitä konsoli näyttää NeoPBX:n omat.",
       "pictures_now": "Lataus tulee voimaan heti.",
       "pictures_title": "Logot ja kuvake",
+      "theme_actions": "Toiminnot: {name}",
       "theme_builtin": "NeoPBX (sisäänrakennettu)",
       "theme_create": "Luo teema",
       "theme_created": "Teema {name} luotu. Valitse se kohdassa Käytössä oleva teema, niin se näkyy.",

@@ -900,6 +900,7 @@
       "pictures_desc": "侧边栏和登录页上的自有徽标，以及浏览器标签页的图标。没有时控制台显示 NeoPBX 的。",
       "pictures_now": "上传立即生效。",
       "pictures_title": "徽标和图标",
+      "theme_actions": "{name} 的操作",
       "theme_builtin": "NeoPBX（内置）",
       "theme_create": "创建主题",
       "theme_created": "已创建主题 {name}。在“正在使用的主题”中选择即可显示。",

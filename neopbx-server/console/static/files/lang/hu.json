@@ -900,6 +900,7 @@
       "pictures_desc": "Saját logó az oldalsávon és a bejelentkezési oldalon, valamint a böngészőlap ikonja. Nélkülük a konzol a NeoPBX-éit mutatja.",
       "pictures_now": "A feltöltés azonnal érvényes.",
       "pictures_title": "Logók és ikon",
+      "theme_actions": "Műveletek: {name}",
       "theme_builtin": "NeoPBX (beépített)",
       "theme_create": "Téma létrehozása",
       "theme_created": "A(z) {name} téma elkészült. A megjelenítéshez válaszd ki a Használt téma alatt.",

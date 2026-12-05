@@ -900,6 +900,7 @@
       "pictures_desc": "Logo riêng trên thanh bên và trang đăng nhập, cùng biểu tượng thẻ trình duyệt. Nếu không có, bảng điều khiển hiển thị của NeoPBX.",
       "pictures_now": "Tải lên có hiệu lực ngay.",
       "pictures_title": "Logo và biểu tượng",
+      "theme_actions": "Hành động cho {name}",
       "theme_builtin": "NeoPBX (có sẵn)",
       "theme_create": "Tạo giao diện",
       "theme_created": "Đã tạo giao diện {name}. Chọn ở Giao diện đang dùng để hiển thị.",

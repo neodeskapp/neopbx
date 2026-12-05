@@ -900,6 +900,7 @@
       "pictures_desc": "Your own logo in the sidebar and on the sign-in page, and the icon of the browser tab. Without them the console shows NeoPBX's.",
       "pictures_now": "An upload applies right away.",
       "pictures_title": "Logos and icon",
+      "theme_actions": "Actions for {name}",
       "theme_builtin": "NeoPBX (built in)",
       "theme_create": "Make theme",
       "theme_created": "Theme {name} made. Pick it under Theme in use to show it.",

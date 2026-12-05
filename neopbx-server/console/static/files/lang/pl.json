@@ -902,6 +902,7 @@
       "pictures_desc": "Własne logo na pasku bocznym i stronie logowania oraz ikona karty przeglądarki. Bez nich konsola pokazuje te od NeoPBX.",
       "pictures_now": "Przesłanie działa od razu.",
       "pictures_title": "Logo i ikona",
+      "theme_actions": "Akcje dla: {name}",
       "theme_builtin": "NeoPBX (wbudowany)",
       "theme_create": "Utwórz motyw",
       "theme_created": "Utworzono motyw {name}. Wybierz go w Używany motyw, aby go pokazać.",

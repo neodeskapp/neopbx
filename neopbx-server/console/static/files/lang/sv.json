@@ -900,6 +900,7 @@
       "pictures_desc": "Din egen logotyp i sidofältet och på inloggningssidan samt ikonen i webbläsarfliken. Utan dem visar konsolen NeoPBX:s.",
       "pictures_now": "En uppladdning gäller direkt.",
       "pictures_title": "Logotyper och ikon",
+      "theme_actions": "Åtgärder för {name}",
       "theme_builtin": "NeoPBX (inbyggt)",
       "theme_create": "Skapa tema",
       "theme_created": "Temat {name} är skapat. Välj det under Tema som används för att visa det.",

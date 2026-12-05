@@ -22,12 +22,14 @@
 	import { formatNumber } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
+	import { ICONS } from '#lib/util/display.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import ColorField from '#lib/ui/ColorField.svelte';
 	import FormStatus from '#lib/ui/FormStatus.svelte';
-	import IconButton from '#lib/ui/IconButton.svelte';
 	import Input from '#lib/ui/Input.svelte';
 	import ListRow from '#lib/ui/ListRow.svelte';
+	import MenuButton from '#lib/ui/MenuButton.svelte';
+	import MenuItem from '#lib/ui/MenuItem.svelte';
 	import RowList from '#lib/ui/RowList.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import States from '#lib/ui/States.svelte';
@@ -394,17 +396,18 @@
 								</span>
 							{/snippet}
 							{#snippet actions()}
-								<IconButton
-									icon="edit"
-									label={t('settings.appearance.theme_edit', { name: th.name })}
-									onclick={() => (sheet = { theme: th })}
-								/>
-								<IconButton
-									icon="delete"
-									label={t('settings.appearance.theme_delete_named', { name: th.name })}
-									disabled={th.id === current?.theme_id}
-									onclick={() => void removeTheme(th)}
-								/>
+								<MenuButton kebab label={t('settings.appearance.theme_actions', { name: th.name })}>
+									<MenuItem icon={ICONS.edit} haspopup="dialog" onselect={() => (sheet = { theme: th })}
+										>{t('settings.appearance.theme_edit', { name: th.name })}</MenuItem
+									>
+									<MenuItem
+										icon={ICONS.delete}
+										danger
+										disabled={th.id === current?.theme_id}
+										onselect={() => void removeTheme(th)}
+										>{t('settings.appearance.theme_delete_named', { name: th.name })}</MenuItem
+									>
+								</MenuButton>
 							{/snippet}
 						</ListRow>
 					{/each}

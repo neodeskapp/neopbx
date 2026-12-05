@@ -900,6 +900,7 @@
       "pictures_desc": "Ton propre logo dans la barre latérale et sur la page de connexion, et l'icône de l'onglet du navigateur. Sans eux, la console affiche ceux de NeoPBX.",
       "pictures_now": "Un envoi s'applique tout de suite.",
       "pictures_title": "Logos et icône",
+      "theme_actions": "Actions pour {name}",
       "theme_builtin": "NeoPBX (intégré)",
       "theme_create": "Créer le thème",
       "theme_created": "Thème {name} créé. Choisis-le dans Thème utilisé pour l'afficher.",
