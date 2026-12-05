@@ -136,6 +136,27 @@ const (
 	TransferDeclined    TransferState = "channel_declined"
 )
 
+// ChannelTalkingStarted says a channel began to talk: its audio rose above
+// the threshold of the dialplan function TALK_DETECT, which must be set on
+// the channel first (TalkDetectVar).
+type ChannelTalkingStarted struct {
+	At
+	Channel Channel
+}
+
+// ChannelTalkingFinished says a channel stopped talking. Duration is how
+// long it talked.
+type ChannelTalkingFinished struct {
+	At
+	Channel  Channel
+	Duration time.Duration
+}
+
+// TalkDetectVar turns talk detection on for a channel: written with the
+// value "" (Asterisk's defaults), Asterisk sends ChannelTalkingStarted and
+// ChannelTalkingFinished for it.
+const TalkDetectVar = "TALK_DETECT(set)"
+
 // ChannelVarset says a channel variable changed. Asterisk sends it only
 // for variables set with events turned on.
 type ChannelVarset struct {
@@ -248,31 +269,33 @@ type ConnectionRestored struct{ At }
 
 // Kind implementations.
 
-func (StasisStart) Kind() string          { return "StasisStart" }
-func (StasisEnd) Kind() string            { return "StasisEnd" }
-func (ChannelStateChange) Kind() string   { return "ChannelStateChange" }
-func (ChannelHangupRequest) Kind() string { return "ChannelHangupRequest" }
-func (ChannelDestroyed) Kind() string     { return "ChannelDestroyed" }
-func (ChannelDTMF) Kind() string          { return "ChannelDtmfReceived" }
-func (ChannelHold) Kind() string          { return "ChannelHold" }
-func (ChannelUnhold) Kind() string        { return "ChannelUnhold" }
-func (ChannelVarset) Kind() string        { return "ChannelVarset" }
-func (ChannelTransfer) Kind() string      { return "ChannelTransfer" }
-func (PlaybackStarted) Kind() string      { return "PlaybackStarted" }
-func (PlaybackFinished) Kind() string     { return "PlaybackFinished" }
-func (RecordingStarted) Kind() string     { return "RecordingStarted" }
-func (RecordingFinished) Kind() string    { return "RecordingFinished" }
-func (RecordingFailed) Kind() string      { return "RecordingFailed" }
-func (ChannelEnteredBridge) Kind() string { return "ChannelEnteredBridge" }
-func (ChannelLeftBridge) Kind() string    { return "ChannelLeftBridge" }
-func (BridgeDestroyed) Kind() string      { return "BridgeDestroyed" }
-func (EndpointStateChange) Kind() string  { return "EndpointStateChange" }
-func (ContactStatusChange) Kind() string  { return "ContactStatusChange" }
-func (Dial) Kind() string                 { return "Dial" }
-func (DeviceStateChanged) Kind() string   { return "DeviceStateChanged" }
-func (ApplicationReplaced) Kind() string  { return "ApplicationReplaced" }
-func (ConnectionLost) Kind() string       { return "ConnectionLost" }
-func (ConnectionRestored) Kind() string   { return "ConnectionRestored" }
+func (StasisStart) Kind() string            { return "StasisStart" }
+func (StasisEnd) Kind() string              { return "StasisEnd" }
+func (ChannelStateChange) Kind() string     { return "ChannelStateChange" }
+func (ChannelHangupRequest) Kind() string   { return "ChannelHangupRequest" }
+func (ChannelDestroyed) Kind() string       { return "ChannelDestroyed" }
+func (ChannelDTMF) Kind() string            { return "ChannelDtmfReceived" }
+func (ChannelHold) Kind() string            { return "ChannelHold" }
+func (ChannelUnhold) Kind() string          { return "ChannelUnhold" }
+func (ChannelVarset) Kind() string          { return "ChannelVarset" }
+func (ChannelTalkingStarted) Kind() string  { return "ChannelTalkingStarted" }
+func (ChannelTalkingFinished) Kind() string { return "ChannelTalkingFinished" }
+func (ChannelTransfer) Kind() string        { return "ChannelTransfer" }
+func (PlaybackStarted) Kind() string        { return "PlaybackStarted" }
+func (PlaybackFinished) Kind() string       { return "PlaybackFinished" }
+func (RecordingStarted) Kind() string       { return "RecordingStarted" }
+func (RecordingFinished) Kind() string      { return "RecordingFinished" }
+func (RecordingFailed) Kind() string        { return "RecordingFailed" }
+func (ChannelEnteredBridge) Kind() string   { return "ChannelEnteredBridge" }
+func (ChannelLeftBridge) Kind() string      { return "ChannelLeftBridge" }
+func (BridgeDestroyed) Kind() string        { return "BridgeDestroyed" }
+func (EndpointStateChange) Kind() string    { return "EndpointStateChange" }
+func (ContactStatusChange) Kind() string    { return "ContactStatusChange" }
+func (Dial) Kind() string                   { return "Dial" }
+func (DeviceStateChanged) Kind() string     { return "DeviceStateChanged" }
+func (ApplicationReplaced) Kind() string    { return "ApplicationReplaced" }
+func (ConnectionLost) Kind() string         { return "ConnectionLost" }
+func (ConnectionRestored) Kind() string     { return "ConnectionRestored" }
 
 // ChannelOf returns the channel an event is about and true, or false for
 // events that are not about one channel. For Dial it is the peer.
@@ -295,6 +318,10 @@ func ChannelOf(e Event) (Channel, bool) {
 	case ChannelUnhold:
 		return e.Channel, true
 	case ChannelTransfer:
+		return e.Channel, true
+	case ChannelTalkingStarted:
+		return e.Channel, true
+	case ChannelTalkingFinished:
 		return e.Channel, true
 	case ChannelVarset:
 		if e.Channel != nil {

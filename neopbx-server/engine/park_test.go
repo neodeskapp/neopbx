@@ -1,0 +1,382 @@
+package engine
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+)
+
+// extraNumbers is a directory that also knows the numbers of parking and
+// conference rooms, as the server's directory does.
+type extraNumbers struct {
+	Directory
+	resolve func(number string) (Ref, bool)
+}
+
+func (d extraNumbers) ResolveNumber(ctx context.Context, number string) (Destination, error) {
+	if ref, ok := d.resolve(number); ok {
+		return Destination{Kind: ref.Kind, ID: ref.ID, Number: number}, nil
+	}
+	return d.Directory.ResolveNumber(ctx, number)
+}
+
+// parkWorld is three users with two slots, 701 and 702.
+type parkWorld struct {
+	*threeUsers
+	slots   []ParkSlot
+	mu      sync.Mutex
+	changes []string
+}
+
+func newParkWorld(t *testing.T, slots []ParkSlot, change ...func(*Parking)) *parkWorld {
+	t.Helper()
+	w := &parkWorld{slots: slots}
+	p := &Parking{Source: StaticParkSlots(slots), OnChange: func(s ParkSlot, calls []ParkedCall) {
+		w.mu.Lock()
+		defer w.mu.Unlock()
+		var ids []string
+		for _, c := range calls {
+			ids = append(ids, c.CallID)
+		}
+		w.changes = append(w.changes, s.Number+"="+strings.Join(ids, ","))
+	}}
+	for _, fn := range change {
+		fn(p)
+	}
+	h := newHarness(t, func(c *Config) {
+		c.Features = StaticFeatures{F: DefaultFeatures()}
+		c.Parking = p
+		inner := c.Directory
+		c.Directory = extraNumbers{Directory: inner, resolve: func(n string) (Ref, bool) {
+			return ResolveParkNumber(n, DefaultParkCodes, slots)
+		}}
+	})
+	s := &threeUsers{harness: h}
+	s.alice = h.user("alice", "201", "Alice Example")
+	s.bob = h.user("bob", "202", "Bob Example")
+	s.carol = h.user("carol", "203", "Carol Example")
+	s.a1 = h.device(s.alice, "a1", fake.Behaviour{})
+	s.b1 = h.device(s.bob, "b1", fake.Behaviour{AnswerAfter: time.Second})
+	s.c1 = h.device(s.carol, "c1", fake.Behaviour{})
+	w.threeUsers = s
+	return w
+}
+
+func twoSlots() []ParkSlot {
+	return []ParkSlot{
+		{ID: "s1", Number: "701", Name: "Front desk", Timeout: time.Minute},
+		{ID: "s2", Number: "702", Name: "Back office", Timeout: time.Minute},
+	}
+}
+
+func (w *parkWorld) parked(slotID string) []ParkedCall {
+	w.t.Helper()
+	m, err := w.eng.Parked(context.Background())
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return m[slotID]
+}
+
+func TestABlindTransferToASlotParksTheCallAndDiallingTheSlotTakesIt(t *testing.T) {
+	w := newParkWorld(t, twoSlots())
+	w.talking()
+	if !w.b1.Transfer("701") {
+		t.Fatal("bob could not transfer")
+	}
+	w.settle()
+	if w.b1.Calls() != 0 {
+		t.Fatal("the parker still has the call")
+	}
+	if got := w.a1.Hears(); got != "moh" {
+		t.Fatalf("the parked party hears %q, want music on hold", got)
+	}
+	if got := w.ast.DeviceState("ext-701"); got != asterisk.DeviceInUse {
+		t.Errorf("slot lamp %q, want in use", got)
+	}
+	parked := w.parked("s1")
+	if len(parked) != 1 || parked[0].CallID != "c1" || parked[0].Parker.ExtensionID != "bob" || parked[0].Party.Extension != "201" {
+		t.Fatalf("parked %+v", parked)
+	}
+	if !parked[0].ReturnsAt.Equal(parked[0].ParkedAt.Add(time.Minute)) {
+		t.Errorf("returns at %v, parked at %v", parked[0].ReturnsAt, parked[0].ParkedAt)
+	}
+
+	w.advance(5 * time.Second)
+	w.c1.Dial("701")
+	w.settle()
+	if !w.c1.TalksTo(w.a1) || !w.a1.TalksTo(w.c1) {
+		t.Fatalf("carol and alice do not talk: carol hears %q, alice hears %q", w.c1.Hears(), w.a1.Hears())
+	}
+	if got := w.ast.DeviceState("ext-701"); got != asterisk.DeviceNotInUse {
+		t.Errorf("slot lamp %q after the retrieve, want not in use", got)
+	}
+	if len(w.parked("s1")) != 0 {
+		t.Error("the call is still parked")
+	}
+	w.a1.HangUp()
+	w.settle()
+	rec := w.call("c1")
+	wantSegments(t, rec, "ring:bob:answered", "talk:bob:transferred", "park:bob:retrieved", "talk:carol:answered")
+	retrieved := false
+	for _, l := range rec.Legs {
+		if l.Role == RoleRetrieve && l.DeviceID == "c1" {
+			retrieved = true
+		}
+	}
+	if !retrieved {
+		t.Errorf("no retrieve leg in %+v", rec.Legs)
+	}
+	if rec.Outcome != OutcomeAnswered {
+		t.Errorf("outcome %s", rec.Outcome)
+	}
+	w.mu.Lock()
+	changes := strings.Join(w.changes, " ")
+	w.mu.Unlock()
+	if changes != "701=c1 701=" {
+		t.Errorf("changes %q", changes)
+	}
+	w.assertClean()
+}
+
+func TestAParkedCallComesBackToTheParkerWhenItsTimeIsUp(t *testing.T) {
+	w := newParkWorld(t, twoSlots())
+	w.talking()
+	w.b1.Transfer("701")
+	w.settle()
+	w.b1.SetBehaviour(fake.Behaviour{})
+	w.advance(59 * time.Second)
+	if w.b1.Ringing() {
+		t.Fatal("the parker rings before the timeout")
+	}
+	w.advance(2 * time.Second)
+	if !w.b1.Ringing() {
+		t.Fatal("the parker does not ring after the timeout")
+	}
+	if got := w.b1.ShownCaller(); got.Number != "201" {
+		t.Errorf("the parker sees %+v, want the parked party", got)
+	}
+	if got := w.a1.Hears(); got != "moh" {
+		t.Errorf("the parked party hears %q while the parker rings", got)
+	}
+	if got := w.ast.DeviceState("ext-701"); got != asterisk.DeviceNotInUse {
+		t.Errorf("slot lamp %q while the call comes back", got)
+	}
+	w.b1.Answer()
+	w.settle()
+	if !w.a1.TalksTo(w.b1) {
+		t.Fatal("the parker and the parked party do not talk")
+	}
+	w.a1.HangUp()
+	w.settle()
+	wantSegments(t, w.call("c1"), "ring:bob:answered", "talk:bob:transferred", "park:bob:timeout", "ring:bob:answered", "talk:bob:answered")
+	w.assertClean()
+}
+
+func TestAParkedCallThatNobodyTakesBackEnds(t *testing.T) {
+	w := newParkWorld(t, twoSlots())
+	w.talking()
+	w.b1.Transfer("701")
+	w.settle()
+	w.b1.SetBehaviour(fake.Behaviour{})
+	w.advance(61*time.Second + 31*time.Second)
+	if w.a1.Calls() != 0 {
+		t.Fatal("the parked party is still there")
+	}
+	rec := w.call("c1")
+	if rec.Outcome != OutcomeAnswered || rec.EndedBy != EndedBySystem {
+		t.Errorf("outcome %s ended by %s", rec.Outcome, rec.EndedBy)
+	}
+	wantSegments(t, rec, "ring:bob:answered", "talk:bob:transferred", "park:bob:timeout", "ring:bob:no_answer")
+	w.assertClean()
+}
+
+func TestAFullSlotRefusesTheTransferAndThePhoneKeepsItsCall(t *testing.T) {
+	w := newParkWorld(t, twoSlots())
+	w.talking()
+	w.b1.Transfer("701")
+	w.settle()
+	// Carol calls bob and tries to park him on the same slot.
+	w.c1.Dial("202")
+	w.advance(time.Second)
+	w.c1.Transfer("701")
+	w.settle()
+	if got := w.c1.TransferStates(); len(got) != 1 || got[0] != asterisk.TransferDeclined {
+		t.Fatalf("carol's phone was told %v", got)
+	}
+	if !w.c1.TalksTo(w.b1) {
+		t.Fatal("carol lost her call")
+	}
+	if n := len(w.parked("s1")); n != 1 {
+		t.Errorf("%d calls on the slot", n)
+	}
+	// The park code without a slot takes the next free one.
+	w.c1.Transfer("*00*")
+	w.settle()
+	if p := w.parked("s2"); len(p) != 1 || p[0].Parker.ExtensionID != "carol" {
+		t.Fatalf("slot 702 holds %+v", p)
+	}
+}
+
+func TestTheRetrieveCodeTakesTheCallOneExtensionParked(t *testing.T) {
+	slots := []ParkSlot{{ID: "s1", Number: "701", Capacity: 2, Timeout: time.Minute}}
+	w := newParkWorld(t, slots)
+	w.talking() // c1: alice and bob
+	w.b1.Transfer("701")
+	w.settle()
+	w.advance(time.Second)
+	// c2: carol calls bob, bob answers, carol parks bob.
+	w.c1.Dial("202")
+	w.advance(time.Second)
+	w.c1.Transfer("701")
+	w.settle()
+	if n := len(w.parked("s1")); n != 2 {
+		t.Fatalf("%d calls on the slot, want 2", n)
+	}
+	// Carol takes back the call she parked (bob), not the older one bob
+	// parked (alice).
+	w.c1.Dial("*10*701*203")
+	w.settle()
+	parked := w.parked("s1")
+	if len(parked) != 1 || parked[0].CallID != "c1" {
+		t.Fatalf("still parked %+v, want only alice's call", parked)
+	}
+	if !w.c1.TalksTo(w.b1) {
+		t.Fatalf("carol does not talk with bob: she hears %q", w.c1.Hears())
+	}
+	if w.a1.Hears() != "moh" {
+		t.Errorf("alice hears %q, want still music", w.a1.Hears())
+	}
+}
+
+func TestDiallingAnEmptySlotSaysSoAndEnds(t *testing.T) {
+	spoken := ""
+	w := newParkWorld(t, twoSlots(), func(p *Parking) {
+		p.Speak = func(c *Call, items ...Say) ([]string, error) {
+			spoken = items[0].Key
+			return []string{"sound:park-empty"}, nil
+		}
+	})
+	w.c1.Dial("702")
+	w.settle()
+	if spoken != "park.empty" {
+		t.Errorf("spoke %q", spoken)
+	}
+	w.advance(10 * time.Second)
+	if w.c1.Calls() != 0 {
+		t.Fatal("the call goes on")
+	}
+	if rec := w.call("c1"); rec.Outcome != OutcomeNothingToPickUp {
+		t.Errorf("outcome %s", rec.Outcome)
+	}
+	w.assertClean()
+}
+
+func TestAnotherDepartmentMayNotTakeAParkedCall(t *testing.T) {
+	slots := []ParkSlot{{ID: "s1", Number: "701", DepartmentID: "sales", Timeout: time.Minute}}
+	w := newParkWorld(t, slots)
+	w.dir.AddExtension(Extension{ID: "alice", Number: "201", Name: "Alice Example", DepartmentID: "sales"})
+	w.dir.AddExtension(Extension{ID: "bob", Number: "202", Name: "Bob Example", DepartmentID: "sales"})
+	w.dir.AddExtension(Extension{ID: "carol", Number: "203", Name: "Carol Example", DepartmentID: "support"})
+	w.talking()
+	w.b1.Transfer("701")
+	w.settle()
+	w.c1.Dial("701")
+	w.settle()
+	if w.c1.TalksTo(w.a1) {
+		t.Fatal("carol of another department took the call")
+	}
+	if rec := w.call("c2"); rec.Outcome != OutcomePickupRefused {
+		t.Errorf("carol's call ended with %s", rec.Outcome)
+	}
+	if n := len(w.parked("s1")); n != 1 {
+		t.Errorf("%d calls parked", n)
+	}
+}
+
+func TestTheAPIParksOnTheFirstFreeSlotAndRingsWhoRetrieves(t *testing.T) {
+	w := newParkWorld(t, twoSlots())
+	w.talking()
+	ctx := context.Background()
+	got, err := w.eng.Park(ctx, "c1", "bob", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.SlotID != "s1" || got.Parker.ExtensionID != "bob" {
+		t.Fatalf("parked %+v", got)
+	}
+	if _, err := w.eng.Park(ctx, "c1", "bob", ""); !errors.Is(err, ErrNotParty) && !errors.Is(err, ErrNotAnswered) {
+		t.Errorf("a second park answered %v", err)
+	}
+	if err := w.eng.RetrieveParked(ctx, "carol", "c9"); !errors.Is(err, ErrNotParked) {
+		t.Errorf("retrieving an unknown call answered %v", err)
+	}
+	if err := w.eng.RetrieveParked(ctx, "carol", "c1"); err != nil {
+		t.Fatal(err)
+	}
+	w.settle()
+	if !w.c1.Ringing() {
+		t.Fatal("carol's phone does not ring")
+	}
+	w.c1.Answer()
+	w.settle()
+	if !w.c1.TalksTo(w.a1) {
+		t.Fatal("carol and alice do not talk")
+	}
+	wantSegments(t, w.call("c1"), "ring:bob:answered", "talk:bob:transferred", "park:bob:retrieved", "ring:carol:answered", "talk:carol:")
+}
+
+func TestASlotWithItsOwnMusicPlaysIt(t *testing.T) {
+	slots := []ParkSlot{{ID: "s1", Number: "701", MusicClass: "sales"}}
+	w := newParkWorld(t, slots)
+	w.talking()
+	w.b1.Transfer("701")
+	w.settle()
+	if !w.ast.Did("bridge-moh c1 sales") {
+		t.Errorf("no music of class sales in %v", w.ast.Actions())
+	}
+}
+
+func TestTheLampsAreSetAgainAfterAReconnect(t *testing.T) {
+	w := newParkWorld(t, twoSlots())
+	w.talking()
+	w.b1.Transfer("702")
+	w.settle()
+	before := w.ast.Count("device-state ext-702 INUSE")
+	w.ast.Disconnect()
+	w.settle()
+	w.ast.Reconnect()
+	w.settle()
+	if w.ast.Count("device-state ext-702 INUSE") <= before || !w.ast.Did("device-state ext-701 NOT_INUSE") {
+		t.Errorf("lamps not set again: %v", w.ast.Actions())
+	}
+}
+
+func TestParkNumbersAndCodesResolve(t *testing.T) {
+	slots := twoSlots()
+	cases := map[string]Ref{
+		"701":         {Kind: DestinationParkSlot, ID: "s1"},
+		"*00*":        {Kind: DestinationParkCode},
+		"*00*702":     {Kind: DestinationParkCode, ID: "s2"},
+		"*10*":        {Kind: DestinationRetrieveCode},
+		"*10*701":     {Kind: DestinationRetrieveCode, ID: "s1"},
+		"*10*701*202": {Kind: DestinationRetrieveCode, ID: "s1/202"},
+	}
+	for n, want := range cases {
+		got, ok := ResolveParkNumber(n, DefaultParkCodes, slots)
+		if !ok || got != want {
+			t.Errorf("%s resolves to %+v %v, want %+v", n, got, ok, want)
+		}
+	}
+	for _, n := range []string{"703", "*00*703", "*10*799", "*0"} {
+		if got, ok := ResolveParkNumber(n, DefaultParkCodes, slots); ok {
+			t.Errorf("%s resolves to %+v", n, got)
+		}
+	}
+}
