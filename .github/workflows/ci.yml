@@ -366,8 +366,8 @@ jobs:
           NEOPBX_ASTERISK_IMAGE: neopbx-asterisk:dev
         run: .github/test-stack/run.sh
 
-  # The console in Chromium: the kit against the fixture server, then every
-  # flow against seeded servers of the test stack (docs/test-stack.md),
+  # The console in Chromium: the kit and the console pages against the
+  # fixture server, then every flow against seeded servers of the test stack (docs/test-stack.md),
   # built once from this commit with the web app embedded
   e2e:
     name: browser tests against a seeded server
@@ -404,7 +404,7 @@ jobs:
           CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/neopbx-server" .
           CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed
 
-      - name: The kit against the fixture server
+      - name: The kit and the console pages against the fixture server
         working-directory: web-ui
         env:
           NEOPBX_FIXTURES: '1'
