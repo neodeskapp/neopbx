@@ -503,10 +503,18 @@ func TestOriginateHangsUpWhenTheDialFails(t *testing.T) {
 	if !errors.Is(err, asterisk.ErrConflict) {
 		t.Fatalf("error %v, want conflict", err)
 	}
-	reqs := s.recorded()
-	last := reqs[len(reqs)-1]
-	if last.Method != "DELETE" || last.Path != "/channels/c1-1" {
-		t.Errorf("last request %+v, want the hangup", last)
+	// The hang-up runs in the background.
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		reqs := s.recorded()
+		last := reqs[len(reqs)-1]
+		if last.Method == "DELETE" && last.Path == "/channels/c1-1" && last.Query["reason_code"][0] == "38" {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("last request %+v, want the hangup", last)
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
 }
 

@@ -150,7 +150,11 @@ func (p *Phone) Dial(number string) asterisk.ChannelID {
 	}
 	f.channels[c.ID] = c
 	p.channels = append(p.channels, c.ID)
+	if !c.inApp && !f.endpointWatchedLocked(c) {
+		f.quiet[c.ID] = true
+	}
 	if c.inApp {
+		c.subs = 1
 		f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel, Args: []string{"device"}})
 	}
 	return c.ID
@@ -355,4 +359,128 @@ func (f *Fake) peerLocked(c *channel) *channel {
 		}
 	}
 	return nil
+}
+
+// LeaveApplication takes the phone's newest call out of the application
+// by itself, without the engine asking: StasisEnd, and nothing more
+// about the channel unless it is watched otherwise (see the package
+// comment). Asterisk does this when a channel moves from a bridge of the
+// application into another bridge. The channel goes on outside the
+// application until the phone hangs up. It reports false when the
+// phone's newest call is not in the application.
+func (p *Phone) LeaveApplication() bool {
+	f := p.f
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c := p.currentLocked()
+	if c == nil || !c.inApp {
+		return false
+	}
+	if c.bridge != "" {
+		f.leaveBridgeLocked(c)
+	}
+	f.leaveAppLocked(c)
+	return true
+}
+
+// Transfer makes the phone transfer its newest call, which must be up and
+// in a bridge, to number with a blind transfer (SIP REFER), the way
+// Asterisk 24 does it for a channel in a bridge of the application:
+//
+//  1. A Local channel pair is made for number in the context
+//     neopbx-devices. Its ";2" half runs the dialplan there and enters the
+//     application as a call from a device (StasisStart with "device").
+//  2. Its ";1" half enters the application with no arguments and with the
+//     phone's channel as Replaced, and takes that channel's place in the
+//     bridge. The application loses its subscription to the phone's
+//     channel.
+//
+// The two Local channels end together, and send nothing after their
+// StasisEnd. The phone keeps its own channel until it or the engine hangs
+// up. Transfer reports false when the phone has no call in a bridge.
+func (p *Phone) Transfer(number string) bool {
+	f := p.f
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c := p.currentLocked()
+	if c == nil || c.bridge == "" || !c.inApp {
+		return false
+	}
+	target := "Local/" + number + "@neopbx-devices"
+	one, two := f.localPairLocked(target, asterisk.StateDown, asterisk.StateRing)
+	two.dialplan = asterisk.DialplanTarget{Context: "neopbx-devices", Extension: number, Priority: 1}
+	two.Dialplan = asterisk.DialplanLocation{Context: "neopbx-devices", Extension: number, Priority: 1}
+	f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: two.Channel, Args: []string{"device"}})
+	f.replaceLocked(c, one)
+	return true
+}
+
+// AttendedTransfer makes the phone join the far ends of its two newest
+// calls, both up and in bridges (SIP REFER with Replaces), the way
+// Asterisk 24 does it for channels in bridges of the application: a Local
+// channel pair "Local/_attended@transfer" whose ";1" half takes the place
+// of the phone's older channel and whose ";2" half takes the place of the
+// newer one. Both enter the application with no arguments and with the
+// channel they replace as Replaced. It reports false unless the phone has
+// two calls in bridges.
+func (p *Phone) AttendedTransfer() bool {
+	f := p.f
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var held []*channel
+	for _, id := range p.channels {
+		if c := f.channels[id]; c != nil && c.bridge != "" && c.inApp {
+			held = append(held, c)
+		}
+	}
+	if len(held) < 2 {
+		return false
+	}
+	first, consult := held[len(held)-2], held[len(held)-1]
+	one, two := f.localPairLocked("Local/_attended@transfer", asterisk.StateDown, asterisk.StateUp)
+	f.replaceLocked(consult, two)
+	f.replaceLocked(first, one)
+	return true
+}
+
+// localPairLocked makes the two halves of a Local channel, both in the
+// application.
+func (f *Fake) localPairLocked(base string, s1, s2 asterisk.ChannelState) (*channel, *channel) {
+	f.seq++
+	name := fmt.Sprintf("%s-%08x", base, f.seq)
+	mk := func(half string, st asterisk.ChannelState) *channel {
+		c := &channel{
+			Channel: asterisk.Channel{
+				ID:        f.newIDLocked(),
+				Name:      name + half,
+				State:     st,
+				Language:  "en",
+				CreatedAt: f.clock.Now(),
+			},
+			inApp: true,
+			subs:  1,
+			vars:  map[string]string{},
+		}
+		f.channels[c.ID] = c
+		return c
+	}
+	one, two := mk(";1", s1), mk(";2", s2)
+	one.localPeer, two.localPeer = two, one
+	return one, two
+}
+
+// replaceLocked puts local into old's place in its bridge, as a transfer
+// does: StasisStart with Replaced, the application stops watching old,
+// old leaves the bridge and local enters it.
+func (f *Fake) replaceLocked(old, local *channel) {
+	snap := old.Channel
+	f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: local.Channel, Replaced: &snap})
+	f.unsubscribeLocked(old)
+	b := old.bridge
+	f.leaveBridgeLocked(old)
+	if br := f.bridges[b]; br != nil {
+		br.Channels = append(br.Channels, local.ID)
+		local.bridge = b
+		f.emitLocked(asterisk.ChannelEnteredBridge{At: f.at(), Bridge: br.snapshot(), Channel: local.Channel})
+	}
 }

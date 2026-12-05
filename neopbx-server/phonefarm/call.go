@@ -526,8 +526,16 @@ func (c *Call) Answer(ctx context.Context) error {
 	c.notifyLocked()
 	c.mu.Unlock()
 
+	// The 200 OK goes out from a goroutine so that Answer can give up when
+	// ctx ends; sipgo keeps sending it until the ACK comes. The phone waits
+	// for the goroutine when it closes (shutdown ends the transaction, so
+	// it returns at sipgo's next retransmission at the latest).
 	errc := make(chan error, 1)
-	go func() { errc <- c.ss.RespondSDP(answer.marshal()) }()
+	c.p.wg.Add(1)
+	go func() {
+		defer c.p.wg.Done()
+		errc <- c.ss.RespondSDP(answer.marshal())
+	}()
 	select {
 	case err = <-errc:
 	case <-ctx.Done():
@@ -618,7 +626,11 @@ func (c *Call) Reject(ctx context.Context, code int) error {
 	c.mu.Unlock()
 	reason := reasonPhrase(code)
 	errc := make(chan error, 1)
-	go func() { errc <- c.ss.Respond(code, reason, nil) }()
+	c.p.wg.Add(1)
+	go func() {
+		defer c.p.wg.Done()
+		errc <- c.ss.Respond(code, reason, nil)
+	}()
 	var err error
 	select {
 	case err = <-errc:
@@ -651,11 +663,20 @@ func (c *Call) Hangup(ctx context.Context) error {
 	case Incoming:
 		return c.Reject(ctx, Unavailable)
 	}
+	c.mu.Lock()
+	target := c.target
+	c.mu.Unlock()
+	if target.Host == "" {
+		// An answer without Contact: the BYE goes where the INVITE went.
+		target = c.invite.Recipient
+	}
+	bye := sip.NewRequest(sip.BYE, target)
+	c.p.bind(bye)
 	var err error
 	if c.cs != nil {
-		err = c.cs.Bye(ctx)
+		err = c.cs.WriteBye(ctx, bye)
 	} else {
-		err = c.ss.Bye(ctx)
+		err = c.ss.WriteBye(ctx, bye)
 	}
 	c.logf("hung up")
 	c.endWith(0, "hung up", false)
@@ -856,6 +877,12 @@ func (c *Call) reinvite(ctx context.Context, dir Direction) error {
 	if err := c.established(); err != nil {
 		return err
 	}
+	// sipgo sends the request before it looks at the context, so with an
+	// ended context the far side could still get the re-INVITE and answer
+	// it while this phone reports a failure.
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("phonefarm: re-INVITE: %w", err)
+	}
 	c.mu.Lock()
 	if c.reinviting {
 		c.mu.Unlock()
@@ -887,6 +914,7 @@ func (c *Call) reinvite(ctx context.Context, dir Direction) error {
 	req := sip.NewRequest(sip.INVITE, target)
 	req.AppendHeader(sip.NewHeader("Content-Type", "application/sdp"))
 	req.SetBody(offer.marshal())
+	c.p.bind(req)
 	c.logf("re-INVITE %s", dir)
 	// A context that has ended fails the request before it leaves: on a
 	// fast link the answer could otherwise beat sipgo's look at ctx.
@@ -904,6 +932,7 @@ func (c *Call) reinvite(ctx context.Context, dir Direction) error {
 		return &StatusError{Method: "re-INVITE", Code: res.StatusCode, Reason: res.Reason}
 	}
 	ack := sip.NewRequest(sip.ACK, target)
+	c.p.bind(ack)
 	if err := c.dialog().WriteRequest(ack); err != nil {
 		c.logf("ACK failed: %v", err)
 	}

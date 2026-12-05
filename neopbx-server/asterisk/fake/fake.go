@@ -8,6 +8,17 @@
 // come in the order Asterisk sends them (for a hangup: ChannelHangupRequest,
 // ChannelLeftBridge, StasisEnd, ChannelDestroyed).
 //
+// Events reach the application the way Asterisk's subscriptions deliver
+// them. A channel that entered from the dialplan is watched only while it
+// is in the application: after its StasisEnd nothing more about it
+// arrives, ChannelDestroyed included, unless it is a PJSIP channel and the
+// application is subscribed to endpoint:PJSIP (as the ARI client does
+// after each connect; Options.NoEndpointSubscription turns that off).
+// Channels made through the port (Originate) have a second subscription
+// and are watched until they are destroyed. Local channels, which a
+// phone's transfer puts into the application (Phone.Transfer,
+// Phone.AttendedTransfer), send nothing after their StasisEnd.
+//
 // It records every operation the engine called (Actions), so a test can
 // assert on what the engine did, and it can drop the connection
 // (Disconnect, Reconnect) to test what the engine does when Asterisk is
@@ -50,6 +61,12 @@ type Fake struct {
 	mailboxes  map[string]asterisk.MailboxState
 	actions    []string
 	reloads    []string
+	stalls     map[string]int
+	// quiet holds channels whose events no longer reach the
+	// application.
+	quiet map[asterisk.ChannelID]bool
+
+	noEndpointSub bool
 
 	// MediaLength is how long each media URI of a playback plays.
 	mediaLength time.Duration
@@ -60,6 +77,10 @@ type Options struct {
 	// MediaLength is how long each media URI of a playback plays. The
 	// default is two seconds.
 	MediaLength time.Duration
+	// NoEndpointSubscription plays an application that is not subscribed
+	// to endpoint:PJSIP: a phone's channel that entered from the dialplan
+	// sends nothing after its StasisEnd, ChannelDestroyed included.
+	NoEndpointSubscription bool
 }
 
 // New returns a connected fake that uses clk for every delay.
@@ -78,7 +99,10 @@ func New(clk clock.Clock, opts Options) *Fake {
 		phones:      map[string]*Phone{},
 		devices:     map[string]asterisk.DeviceState{},
 		mailboxes:   map[string]asterisk.MailboxState{},
+		quiet:       map[asterisk.ChannelID]bool{},
 		mediaLength: opts.MediaLength,
+
+		noEndpointSub: opts.NoEndpointSubscription,
 	}
 }
 
@@ -104,6 +128,12 @@ type channel struct {
 	whisper   asterisk.Direction
 	dialplan  asterisk.DialplanTarget
 	destroyed bool
+	// subs counts the application's subscriptions to the channel: one
+	// while it is in the application, one more for channels made through
+	// the port.
+	subs int
+	// localPeer is the other half of a Local channel pair.
+	localPeer *channel
 }
 
 type bridge struct {
@@ -132,10 +162,19 @@ func (f *Fake) Events() <-chan asterisk.Event { return f.events }
 // Pending returns the number of events nobody has read yet.
 func (f *Fake) Pending() int { return len(f.events) }
 
-// emitLocked sends an event, or drops it while the connection is down.
+// emitLocked sends an event, or drops it while the connection is down
+// and when the application no longer watches the channel it is about.
+// Bridge events come through the bridge's subscription and always arrive.
 func (f *Fake) emitLocked(ev asterisk.Event) {
 	if !f.connected {
 		return
+	}
+	if ch, ok := asterisk.ChannelOf(ev); ok && f.quiet[ch.ID] {
+		switch ev.(type) {
+		case asterisk.ChannelEnteredBridge, asterisk.ChannelLeftBridge:
+		default:
+			return
+		}
 	}
 	select {
 	case f.events <- ev:
@@ -269,8 +308,33 @@ func (f *Fake) Reloads() []string {
 	return append([]string(nil), f.reloads...)
 }
 
-// check returns the error every operation gives while disconnected.
+// Stall makes the next n operations named op hang the way a request to an
+// Asterisk that does not answer hangs: each waits until its context ends
+// and then returns asterisk.ErrUnavailable, and changes nothing. op is the
+// name in the operation's errors, such as "originate", "hang up channel"
+// or "add channel to bridge". An operation whose context has no deadline
+// waits for good, which is the fault a test with Stall shows. The action
+// log gets "stalled <op>" for each.
+func (f *Fake) Stall(op string, n int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.stalls == nil {
+		f.stalls = map[string]int{}
+	}
+	f.stalls[op] += n
+}
+
+// checkLocked returns the error every operation gives while disconnected,
+// and stalls the operation when Stall asked for it.
 func (f *Fake) checkLocked(ctx context.Context, op string) error {
+	if f.stalls[op] > 0 {
+		f.stalls[op]--
+		f.recordLocked("stalled %s", op)
+		f.mu.Unlock()
+		<-ctx.Done()
+		f.mu.Lock()
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrUnavailable, Err: ctx.Err()}
+	}
 	if err := ctx.Err(); err != nil {
 		return &asterisk.Error{Op: op, Kind: asterisk.ErrUnavailable, Err: err}
 	}
@@ -375,20 +439,50 @@ func (f *Fake) hangupLocked(c *channel, cause asterisk.Cause, soft bool) {
 		}
 	}
 	if c.inApp {
-		c.inApp = false
-		f.emitLocked(asterisk.StasisEnd{At: f.at(), Channel: c.Channel})
+		f.leaveAppLocked(c)
 	}
 	delete(f.channels, c.ID)
 	if c.phone != nil {
 		c.phone.dropLocked(c.ID)
 	}
 	f.emitLocked(asterisk.ChannelDestroyed{At: f.at(), Channel: c.Channel, Cause: cause, CauseText: causeText(cause)})
+	delete(f.quiet, c.ID)
+	// The two halves of a Local channel end together.
+	if p := c.localPeer; p != nil && !p.destroyed {
+		f.hangupLocked(p, cause, false)
+	}
 	// Snoop channels end with the channel they snoop on.
 	for _, s := range f.channels {
 		if s.snoopOf == c.ID {
 			f.hangupLocked(s, asterisk.CauseNormal, false)
 		}
 	}
+}
+
+// leaveAppLocked takes a channel out of the application: StasisEnd, and
+// Asterisk drops the subscription the application had while the channel
+// was in it.
+func (f *Fake) leaveAppLocked(c *channel) {
+	c.inApp = false
+	f.emitLocked(asterisk.StasisEnd{At: f.at(), Channel: c.Channel})
+	f.unsubscribeLocked(c)
+}
+
+// unsubscribeLocked drops one subscription to a channel. When none is
+// left, only the endpoint subscription still brings its events.
+func (f *Fake) unsubscribeLocked(c *channel) {
+	if c.subs > 0 {
+		c.subs--
+	}
+	if c.subs == 0 && !f.endpointWatchedLocked(c) {
+		f.quiet[c.ID] = true
+	}
+}
+
+// endpointWatchedLocked reports whether the endpoint:PJSIP subscription
+// brings the channel's events.
+func (f *Fake) endpointWatchedLocked(c *channel) bool {
+	return !f.noEndpointSub && strings.HasPrefix(c.Name, "PJSIP/")
 }
 
 func causeText(c asterisk.Cause) string {

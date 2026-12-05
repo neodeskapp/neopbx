@@ -378,6 +378,12 @@ func (e *Engine) handle(ev asterisk.Event) {
 			e.dispatch(leg, ev)
 			return
 		}
+		if ev.Replaced != nil {
+			if old, ok := e.legs[ev.Replaced.ID]; ok {
+				old.call.transferred(old, ev)
+				return
+			}
+		}
 		e.newCall(ev)
 		return
 	case asterisk.BridgeDestroyed:
@@ -461,20 +467,51 @@ func (e *Engine) mediaEvent(key string, final bool, ev asterisk.Event) {
 	}
 }
 
+// leftGrace is how long the engine waits for the ChannelDestroyed of a
+// leg that left the application before it forgets the call anyway.
+const leftGrace = 2 * time.Second
+
 // maybeRemove forgets a call once it ended and Asterisk has nothing of it
-// left.
+// left: its bridge is gone and every leg is destroyed or left the
+// application.
+//
+// Asterisk sends ChannelDestroyed after StasisEnd only for channels the
+// application still has a subscription for: channels the engine made
+// (Originate), and PJSIP channels while the application is subscribed to
+// endpoint:PJSIP. A phone's channel without that subscription, and the
+// Local channels a transfer brings in, send nothing after StasisEnd. So
+// a leg that left counts as finished; when its ChannelDestroyed has not
+// come, the engine waits leftGrace for it, to keep the cause it carries,
+// and then forgets the call.
 func (e *Engine) maybeRemove(c *Call) {
 	if !c.ended || c.bridgeAlive {
 		return
 	}
+	waiting := false
 	for _, l := range c.legs {
-		if !l.Destroyed {
+		switch {
+		case l.Destroyed:
+		case l.Gone && l.left:
+			waiting = waiting || !c.forgetDue
+		default:
 			return
 		}
 	}
 	if _, ok := e.calls[c.ID]; !ok {
 		return
 	}
+	if waiting {
+		if c.forget == nil {
+			c.forget = e.after(leftGrace, func() {
+				c.forget = nil
+				c.forgetDue = true
+				e.maybeRemove(c)
+			})
+		}
+		return
+	}
+	e.cancel(c.forget)
+	c.forget = nil
 	delete(e.calls, c.ID)
 	for i, oc := range e.order {
 		if oc == c {
