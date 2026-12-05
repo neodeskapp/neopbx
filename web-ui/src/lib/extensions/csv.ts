@@ -91,6 +91,24 @@ export function toCsv(rows: readonly (readonly string[])[]): string {
 	return rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 
+/** Starts with a character a spreadsheet reads as a formula, after any single quotes */
+const FORMULA = /^'*[=+\-@\t\r]/;
+
+/**
+ * A text cell a spreadsheet opens as text, as the server's exports write
+ * it (exportfile.Text): a text that would start a formula gets a single
+ * quote in front. Only for names and addresses; numbers in E.164 start
+ * with "+" and stay as they are.
+ */
+export function textCell(value: string): string {
+	return FORMULA.test(value) ? `'${value}` : value;
+}
+
+/** The text a textCell holds: the single quote it put in front comes off */
+export function untext(cell: string): string {
+	return cell.startsWith("'") && FORMULA.test(cell) ? cell.slice(1) : cell;
+}
+
 /** Splits a name into a first name and the rest, as 3CX keeps them */
 export function splitName(name: string): [string, string] {
 	const n = name.trim().replace(/\s+/g, ' ');
@@ -113,12 +131,12 @@ export function extensionsCsv(list: readonly Extension[], ctx: ExportContext): s
 		const [first, last] = splitName(x.name);
 		rows.push([
 			x.number,
-			first,
-			last,
-			x.account_id ? ctx.email(x.account_id) : '',
+			textCell(first),
+			textCell(last),
+			textCell(x.account_id ? ctx.email(x.account_id) : ''),
 			x.outbound_caller_id,
 			ctx.dids(x.id).join(':'),
-			ctx.departmentName(x.department_id),
+			textCell(ctx.departmentName(x.department_id)),
 			x.enabled ? '0' : '1',
 			x.outbound_calls,
 			x.emergency_caller_id,
@@ -211,6 +229,8 @@ export function planImport(table: readonly (readonly string[])[], ctx: ImportCon
 		const i = col.get(name);
 		return i === undefined ? '' : (r[i] ?? '').trim();
 	};
+	/** A column Export CSV writes with textCell */
+	const text = (r: readonly string[], name: string) => untext(get(r, name));
 	const ignored = header.map((h) => h.trim()).filter((h) => h && !READ_COLUMNS.includes(h));
 	const byName = new Map(ctx.departments.map((d) => [d.name.trim().toLowerCase(), d]));
 	const defaultName = ctx.departments.find((d) => d.id === ctx.defaultDepartment)?.name ?? '';
@@ -218,13 +238,13 @@ export function planImport(table: readonly (readonly string[])[], ctx: ImportCon
 		const problems: RowProblem[] = [];
 		const number = get(r, 'Number');
 		if (!number) problems.push({ code: 'no_number' });
-		const email = get(r, 'EmailAddress').toLowerCase();
+		const email = text(r, 'EmailAddress').toLowerCase();
 		const account = email ? ctx.accounts.get(email) : undefined;
-		const name = `${get(r, 'FirstName')} ${get(r, 'LastName')}`.trim() || account?.name || '';
+		const name = `${text(r, 'FirstName')} ${text(r, 'LastName')}`.trim() || account?.name || '';
 		if (!name) problems.push({ code: 'no_name' });
 		let departmentId = ctx.defaultDepartment;
 		let department = defaultName;
-		const deptName = get(r, 'Department');
+		const deptName = text(r, 'Department');
 		if (deptName) {
 			const d = byName.get(deptName.toLowerCase());
 			if (d) {

@@ -199,6 +199,53 @@ describe('CSV in 3CX layout', () => {
 		expect(rows[2]?.slice(6)).toEqual(['Fernhill IT', '1', 'internal', '', '20']);
 	});
 
+	test('writes names a spreadsheet would run as formulas as text, and reads them back', () => {
+		const ctx = {
+			departmentName: () => '@Sales',
+			email: () => '=x@fernhill.example',
+			dids: () => []
+		};
+		const text = extensionsCsv(
+			[
+				ext({
+					name: '=HYPERLINK("http://example.com") -1',
+					account_id: '4',
+					outbound_caller_id: '+493023125000'
+				})
+			],
+			ctx
+		);
+		const row = parseCsv(text)[1];
+		expect(row?.slice(1, 7)).toEqual([
+			`'=HYPERLINK("http://example.com")`,
+			`'-1`,
+			`'=x@fernhill.example`,
+			'+493023125000',
+			'',
+			`'@Sales`
+		]);
+		const plan = planImport(parseCsv(text), {
+			departments: [{ id: '3', name: '@Sales' }],
+			defaultDepartment: '1',
+			accounts: new Map([['=x@fernhill.example', { id: '4', name: 'X' }]]),
+			dids: []
+		});
+		expect(plan.rows[0]?.item).toMatchObject({
+			name: '=HYPERLINK("http://example.com") -1',
+			department_id: '3',
+			account_id: '4',
+			outbound_caller_id: '+493023125000'
+		});
+		expect(
+			planImport(parseCsv("Number,FirstName\n200,'Clara"), {
+				departments: [],
+				defaultDepartment: '1',
+				accounts: new Map(),
+				dids: []
+			}).rows[0]?.item.name
+		).toBe("'Clara");
+	});
+
 	test('plans an import: departments, accounts by address, DIDs, and what keeps a row out', () => {
 		const table = parseCsv(
 			[

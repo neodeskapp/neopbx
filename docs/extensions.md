@@ -82,7 +82,9 @@ After the import, the matched DIDs are pointed at their new extensions (with num
 **Export CSV** writes the list as it is filtered, in the same columns: the 3CX columns `Number`,
 `FirstName`, `LastName`, `EmailAddress`, `OutboundCallerID`, `DID`, `Department`, `Disabled`,
 then `OutboundCalls`, `EmergencyCallerID` and `RingSeconds`. The name is split at its first space;
-the address is the linked account's.
+the address is the linked account's. A name, address or department that starts with `=`, `+`, `-`
+or `@` gets a single quote in front, so a spreadsheet opens it as text and not as a formula;
+Import CSV takes the quote off again.
 
 ## An extension's page
 
