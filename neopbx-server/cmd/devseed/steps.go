@@ -55,6 +55,7 @@ var steps = []step{
 	{"password-links", "an expired password link of a colleague", seedPasswordLinks},
 	{"settings", "the server's name, its time zone and formats, the office network, and a theme of Fernhill's own", seedSettings},
 	{"identity", "the OpenID Connect provider Fernhill Login and the directory, at devseed fake-idp when it runs", seedIdentity},
+	{"backups", "a folder target, a daily schedule, and after the steps two backups (one encrypted)", seedBackupSettings},
 }
 
 // seeder is what the steps share.
@@ -66,6 +67,9 @@ type seeder struct {
 	password, hash string
 	// departments by name, as the departments step made them.
 	departments map[string]int64
+	// offsite is the folder of the seeded backup target, next to the
+	// secrets folder.
+	offsite string
 }
 
 var actor = auditlog.Actor{Name: "devseed", Via: auditlog.ViaLocal}
@@ -99,7 +103,8 @@ func seed(ctx context.Context, db *store.DB, serverSecret, secrets string, out i
 	if err != nil {
 		return err
 	}
-	s := &seeder{secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{}}
+	s := &seeder{secrets: secrets, sealer: sealer, now: time.Now(), password: password, hash: hash, departments: map[string]int64{},
+		offsite: filepath.Join(filepath.Dir(filepath.Clean(secrets)), "offsite")}
 	for _, st := range steps {
 		var said string
 		err := db.InTx(ctx, func(tx *store.Tx) error {
