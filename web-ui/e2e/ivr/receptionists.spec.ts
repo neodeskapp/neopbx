@@ -79,6 +79,9 @@ test.describe('IVR menus as the owner', () => {
 			.getByRole('combobox', { name: 'What the menu says for key 3' })
 			.selectOption({ label: 'For technical support, press the key' });
 		const sent = nextRequest(page, 'PATCH', /^\/api\/ivr-menus\/\d+$/);
+		const answered = page.waitForResponse(
+			(r) => r.request().method() === 'PATCH' && /\/api\/ivr-menus\/\d+$/.test(r.url())
+		);
 		await page.getByRole('button', { name: 'Save the menu' }).click();
 		const options = bodyOf(await sent).options as {
 			key: string;
@@ -89,6 +92,7 @@ test.describe('IVR menus as the owner', () => {
 			destination: { kind: 'ivr_menu' },
 			prompt: 'ivr.option_support'
 		});
+		expect((await answered).ok()).toBe(true);
 		await page.reload();
 		await expect(page.getByRole('combobox', { name: 'Where key 3 sends the call' })).toHaveValue(
 			/^ivr_menu:/

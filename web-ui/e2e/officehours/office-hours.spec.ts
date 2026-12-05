@@ -59,10 +59,14 @@ test.describe('Office hours as the owner', () => {
 		await page.getByLabel('Saturday, open until').fill('14:00');
 		await page.getByRole('button', { name: 'Add break on Saturday' }).click();
 		const sent = nextRequest(page, 'PATCH', /^\/api\/schedules\/\d+$/);
+		const answered = page.waitForResponse(
+			(r) => r.request().method() === 'PATCH' && /\/api\/schedules\/\d+$/.test(r.url())
+		);
 		await page.getByRole('button', { name: 'Save the week and the holidays' }).click();
 		const body = bodyOf(await sent);
 		expect(body.hours).toContainEqual({ day: 'saturday', start: '10:00', end: '14:00' });
 		expect(body.breaks).toContainEqual({ day: 'saturday', start: '12:00', end: '12:30' });
+		expect((await answered).ok()).toBe(true);
 		await page.reload();
 		await expect(page.getByLabel('Saturday, open until')).toHaveValue('14:00');
 	});
