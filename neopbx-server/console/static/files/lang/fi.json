@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "rajaton kesto",
     "limits_desc": "Puhelupetoksia vastaan. Ne koskevat jokaista alanumeroa; osasto voi asettaa omansa. Hätäpuheluita ei koskaan rajoiteta.",
-    "limits_effect": "Koskee seuraavasta puhelusta alkaen",
+    "limits_effect": "Koskee seuraavasta puhelusta alkaen.",
     "limits_failed": "Puhelurajoja ei voitu ladata.",
     "limits_title": "Ulkopuheluiden rajat",
     "list_failed": "Osoiteluetteloa ei voitu ladata.",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "Tämä ei ole sähköpostiosoite.",
     "own_values": "Omat rajat",
     "policy_desc": "Jokaisen uuden salasanan tilille, joka kirjautuu tänne salasanalla, on täytettävä ne.",
-    "policy_effect": "Koskee uusia salasanoja",
+    "policy_effect": "Koskee uusia salasanoja.",
     "policy_failed": "Salasanasääntöjä ei voitu ladata.",
     "policy_title": "Salasanasäännöt",
     "reason": {

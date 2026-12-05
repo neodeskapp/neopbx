@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "ubegrænset længde",
     "limits_desc": "Mod opkaldssvindel. De gælder for alle lokalnumre; en afdeling kan sætte sine egne. Nødopkald begrænses aldrig.",
-    "limits_effect": "Gælder fra næste opkald",
+    "limits_effect": "Gælder fra næste opkald.",
     "limits_failed": "Opkaldsgrænserne kunne ikke indlæses.",
     "limits_title": "Grænser for eksterne opkald",
     "list_failed": "Adresselisten kunne ikke indlæses.",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "Det er ikke en mailadresse.",
     "own_values": "Egne grænser",
     "policy_desc": "Alle nye adgangskoder til en konto, der logger ind her med adgangskode, skal opfylde dem.",
-    "policy_effect": "Gælder for nye adgangskoder",
+    "policy_effect": "Gælder for nye adgangskoder.",
     "policy_failed": "Reglerne for adgangskoder kunne ikke indlæses.",
     "policy_title": "Regler for adgangskoder",
     "reason": {

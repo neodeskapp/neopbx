@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "sin límite de duración",
     "limits_desc": "Contra el fraude telefónico. Se aplican a cada extensión; un departamento puede fijar los suyos. Las llamadas de emergencia nunca se limitan.",
-    "limits_effect": "Se aplica desde la próxima llamada",
+    "limits_effect": "Se aplica desde la próxima llamada.",
     "limits_failed": "No se pudieron cargar los límites de llamadas.",
     "limits_title": "Límites de llamadas externas",
     "list_failed": "No se pudo cargar la lista de direcciones.",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "No es una dirección de correo.",
     "own_values": "Límites propios",
     "policy_desc": "Toda contraseña nueva de una cuenta que inicia sesión aquí con contraseña debe cumplirlas.",
-    "policy_effect": "Se aplica a contraseñas nuevas",
+    "policy_effect": "Se aplica a contraseñas nuevas.",
     "policy_failed": "No se pudieron cargar las reglas de contraseña.",
     "policy_title": "Reglas de contraseña",
     "reason": {

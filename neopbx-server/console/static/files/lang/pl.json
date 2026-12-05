@@ -1809,7 +1809,7 @@
     },
     "length_no_limit": "dowolna długość",
     "limits_desc": "Przeciw oszustwom telefonicznym. Obowiązują każdy numer wewnętrzny; dział może ustawić własne. Połączenia alarmowe nigdy nie są ograniczane.",
-    "limits_effect": "Obowiązuje od następnego połączenia",
+    "limits_effect": "Obowiązuje od następnego połączenia.",
     "limits_failed": "Nie udało się wczytać limitów połączeń.",
     "limits_title": "Limity połączeń zewnętrznych",
     "list_failed": "Nie udało się wczytać listy adresów.",
@@ -1835,7 +1835,7 @@
     "notify_to_invalid": "To nie jest adres e-mail.",
     "own_values": "Własne limity",
     "policy_desc": "Każde nowe hasło konta, które loguje się tu hasłem, musi je spełniać.",
-    "policy_effect": "Dotyczy nowych haseł",
+    "policy_effect": "Dotyczy nowych haseł.",
     "policy_failed": "Nie udało się wczytać zasad haseł.",
     "policy_title": "Zasady haseł",
     "reason": {

@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "sınırsız süre",
     "limits_desc": "Arama dolandırıcılığına karşı. Her dahili için geçerlidir; bir departman kendi sınırlarını koyabilir. Acil aramalar hiçbir zaman sınırlanmaz.",
-    "limits_effect": "Bir sonraki aramadan itibaren geçerli",
+    "limits_effect": "Bir sonraki aramadan itibaren geçerli.",
     "limits_failed": "Arama sınırları yüklenemedi.",
     "limits_title": "Dış arama sınırları",
     "list_failed": "Adres listesi yüklenemedi.",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "Bu bir e-posta adresi değil.",
     "own_values": "Kendi sınırları",
     "policy_desc": "Burada parolayla oturum açan bir hesabın her yeni parolası bunlara uymalıdır.",
-    "policy_effect": "Yeni parolalar için geçerli",
+    "policy_effect": "Yeni parolalar için geçerli.",
     "policy_failed": "Parola kuralları yüklenemedi.",
     "policy_title": "Parola kuralları",
     "reason": {

@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "durata illimitata",
     "limits_desc": "Contro le frodi telefoniche. Valgono per ogni interno; un reparto può impostare i propri. Le chiamate di emergenza non sono mai limitate.",
-    "limits_effect": "Vale dalla prossima chiamata",
+    "limits_effect": "Vale dalla prossima chiamata.",
     "limits_failed": "Impossibile caricare i limiti di chiamata.",
     "limits_title": "Limiti delle chiamate esterne",
     "list_failed": "Impossibile caricare l’elenco indirizzi.",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "Non è un indirizzo email.",
     "own_values": "Limiti propri",
     "policy_desc": "Ogni nuova password di un account che accede qui con password deve rispettarle.",
-    "policy_effect": "Si applica alle nuove password",
+    "policy_effect": "Si applica alle nuove password.",
     "policy_failed": "Impossibile caricare le regole per le password.",
     "policy_title": "Regole per le password",
     "reason": {

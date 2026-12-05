@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "時長不限",
     "limits_desc": "防止話費詐欺。適用於每個分機；部門可以設定自己的限制。緊急電話永不受限。",
-    "limits_effect": "從下一通電話起生效",
+    "limits_effect": "從下一通電話起生效。",
     "limits_failed": "無法載入通話限制。",
     "limits_title": "外線通話限制",
     "list_failed": "無法載入位址清單。",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "這不是郵件位址。",
     "own_values": "自有限制",
     "policy_desc": "在此以密碼登入的帳戶，其每個新密碼都必須符合這些規則。",
-    "policy_effect": "適用於新密碼",
+    "policy_effect": "適用於新密碼。",
     "policy_failed": "無法載入密碼規則。",
     "policy_title": "密碼規則",
     "reason": {

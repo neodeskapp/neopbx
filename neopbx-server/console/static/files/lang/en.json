@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "any length",
     "limits_desc": "Against toll fraud. They apply to every extension; a department can set its own. Emergency calls are never limited.",
-    "limits_effect": "Applies to the next call",
+    "limits_effect": "Applies to the next call.",
     "limits_failed": "The call limits could not be loaded.",
     "limits_title": "Limits of outside calls",
     "list_failed": "The address list could not be loaded.",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "This is no mail address.",
     "own_values": "Own limits",
     "policy_desc": "Every new password of an account that signs in with a password here must meet them.",
-    "policy_effect": "Applies to new passwords",
+    "policy_effect": "Applies to new passwords.",
     "policy_failed": "The password rules could not be loaded.",
     "policy_title": "Password rules",
     "reason": {

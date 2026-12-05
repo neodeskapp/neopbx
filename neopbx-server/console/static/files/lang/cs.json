@@ -1808,7 +1808,7 @@
     },
     "length_no_limit": "libovolná délka",
     "limits_desc": "Proti telefonním podvodům. Platí pro každou linku; oddělení může nastavit vlastní. Tísňová volání se nikdy neomezují.",
-    "limits_effect": "Platí od dalšího hovoru",
+    "limits_effect": "Platí od dalšího hovoru.",
     "limits_failed": "Limity hovorů se nepodařilo načíst.",
     "limits_title": "Limity odchozích hovorů",
     "list_failed": "Seznam adres se nepodařilo načíst.",
@@ -1834,7 +1834,7 @@
     "notify_to_invalid": "Toto není e-mailová adresa.",
     "own_values": "Vlastní limity",
     "policy_desc": "Každé nové heslo účtu, který se tu přihlašuje heslem, je musí splňovat.",
-    "policy_effect": "Platí pro nová hesla",
+    "policy_effect": "Platí pro nová hesla.",
     "policy_failed": "Pravidla hesel se nepodařilo načíst.",
     "policy_title": "Pravidla hesel",
     "reason": {

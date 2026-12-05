@@ -82,7 +82,7 @@
 	]);
 </script>
 
-{#snippet atCell(e: SecurityEvent)}<Time value={e.at} kind="dateTime" />{/snippet}
+{#snippet atCell(e: SecurityEvent)}<Time value={e.at} kind="dateTime" relative={false} />{/snippet}
 {#snippet kindCell(e: SecurityEvent)}<Status
 		tone={eventTone(e.kind)}
 		label={t(EVENT_KEY[e.kind])}

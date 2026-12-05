@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "không giới hạn thời lượng",
     "limits_desc": "Chống gian lận cước. Áp dụng cho mọi máy nhánh; một phòng ban có thể đặt giới hạn riêng. Cuộc gọi khẩn cấp không bao giờ bị giới hạn.",
-    "limits_effect": "Áp dụng từ cuộc gọi tiếp theo",
+    "limits_effect": "Áp dụng từ cuộc gọi tiếp theo.",
     "limits_failed": "Không tải được giới hạn cuộc gọi.",
     "limits_title": "Giới hạn cuộc gọi ra ngoài",
     "list_failed": "Không tải được danh sách địa chỉ.",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "Đây không phải địa chỉ email.",
     "own_values": "Giới hạn riêng",
     "policy_desc": "Mọi mật khẩu mới của tài khoản đăng nhập tại đây bằng mật khẩu đều phải đáp ứng các quy tắc này.",
-    "policy_effect": "Áp dụng cho mật khẩu mới",
+    "policy_effect": "Áp dụng cho mật khẩu mới.",
     "policy_failed": "Không tải được quy tắc mật khẩu.",
     "policy_title": "Quy tắc mật khẩu",
     "reason": {

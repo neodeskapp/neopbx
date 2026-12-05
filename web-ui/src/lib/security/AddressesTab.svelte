@@ -221,12 +221,15 @@
 					name: e.created_by_name
 				}
 			)}{/if}
-		<Time value={e.created_at} kind="dateTime" />
+		<Time value={e.created_at} kind="dateTime" relative={false} />
 	</span>
 {/snippet}
-{#snippet expiresCell(e: SecurityEntry)}
-	{#if e.expires_at}<Time value={e.expires_at} kind="dateTime" />{:else}{t('security.never')}{/if}
-{/snippet}
+{#snippet expiresCell(e: SecurityEntry)}<Time
+		value={e.expires_at}
+		kind="dateTime"
+		relative={false}
+		empty={t('security.never')}
+	/>{/snippet}
 {#snippet actionsCell(e: SecurityEntry)}
 	{#if writable}
 		<MenuButton kebab label={t('security.actions_for', { address: e.address })}>

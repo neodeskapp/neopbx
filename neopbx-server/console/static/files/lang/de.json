@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "beliebig lang",
     "limits_desc": "Gegen Gebührenbetrug. Die Grenzen gelten für jede Nebenstelle; eine Abteilung kann eigene setzen. Notrufe werden nie begrenzt.",
-    "limits_effect": "Gilt ab dem nächsten Anruf",
+    "limits_effect": "Gilt ab dem nächsten Anruf.",
     "limits_failed": "Die Anrufgrenzen ließen sich nicht laden.",
     "limits_title": "Grenzen für externe Anrufe",
     "list_failed": "Die Adressliste ließ sich nicht laden.",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "Das ist keine Mailadresse.",
     "own_values": "Eigene Grenzen",
     "policy_desc": "Jedes neue Passwort eines Kontos, das sich hier mit Passwort anmeldet, muss sie erfüllen.",
-    "policy_effect": "Gilt für neue Passwörter",
+    "policy_effect": "Gilt für neue Passwörter.",
     "policy_failed": "Die Passwortregeln ließen sich nicht laden.",
     "policy_title": "Passwortregeln",
     "reason": {

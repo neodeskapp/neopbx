@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "onbeperkte duur",
     "limits_desc": "Tegen belfraude. Ze gelden voor elk toestel; een afdeling kan eigen limieten instellen. Noodoproepen worden nooit beperkt.",
-    "limits_effect": "Geldt vanaf het volgende gesprek",
+    "limits_effect": "Geldt vanaf het volgende gesprek.",
     "limits_failed": "De gesprekslimieten konden niet worden geladen.",
     "limits_title": "Limieten voor externe gesprekken",
     "list_failed": "De adreslijst kon niet worden geladen.",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "Dit is geen mailadres.",
     "own_values": "Eigen limieten",
     "policy_desc": "Elk nieuw wachtwoord van een account dat zich hier met een wachtwoord aanmeldt, moet eraan voldoen.",
-    "policy_effect": "Geldt voor nieuwe wachtwoorden",
+    "policy_effect": "Geldt voor nieuwe wachtwoorden.",
     "policy_failed": "De wachtwoordregels konden niet worden geladen.",
     "policy_title": "Wachtwoordregels",
     "reason": {

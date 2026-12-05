@@ -1808,7 +1808,7 @@
     },
     "length_no_limit": "orice durată",
     "limits_desc": "Împotriva fraudei telefonice. Se aplică fiecărui interior; un departament își poate seta propriile limite. Apelurile de urgență nu sunt limitate niciodată.",
-    "limits_effect": "Se aplică de la următorul apel",
+    "limits_effect": "Se aplică de la următorul apel.",
     "limits_failed": "Limitele de apel nu s-au putut încărca.",
     "limits_title": "Limite pentru apelurile externe",
     "list_failed": "Lista de adrese nu s-a putut încărca.",
@@ -1834,7 +1834,7 @@
     "notify_to_invalid": "Aceasta nu este o adresă de e-mail.",
     "own_values": "Limite proprii",
     "policy_desc": "Orice parolă nouă a unui cont care se conectează aici cu parolă trebuie să le respecte.",
-    "policy_effect": "Se aplică parolelor noi",
+    "policy_effect": "Se aplică parolelor noi.",
     "policy_failed": "Regulile pentru parole nu s-au putut încărca.",
     "policy_title": "Reguli pentru parole",
     "reason": {

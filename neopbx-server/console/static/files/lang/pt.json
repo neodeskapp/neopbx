@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "duração ilimitada",
     "limits_desc": "Contra fraude telefônica. Valem para cada ramal; um departamento pode definir os seus. Chamadas de emergência nunca são limitadas.",
-    "limits_effect": "Vale a partir da próxima chamada",
+    "limits_effect": "Vale a partir da próxima chamada.",
     "limits_failed": "Não foi possível carregar os limites de chamadas.",
     "limits_title": "Limites de chamadas externas",
     "list_failed": "Não foi possível carregar a lista de endereços.",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "Isto não é um endereço de e-mail.",
     "own_values": "Limites próprios",
     "policy_desc": "Toda senha nova de uma conta que entra aqui com senha precisa cumpri-las.",
-    "policy_effect": "Vale para senhas novas",
+    "policy_effect": "Vale para senhas novas.",
     "policy_failed": "Não foi possível carregar as regras de senha.",
     "policy_title": "Regras de senha",
     "reason": {

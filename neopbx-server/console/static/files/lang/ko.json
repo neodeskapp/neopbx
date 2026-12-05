@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "길이 제한 없음",
     "limits_desc": "요금 사기를 막습니다. 모든 내선에 적용되며 부서별로 따로 정할 수 있습니다. 긴급 전화는 제한하지 않습니다.",
-    "limits_effect": "다음 통화부터 적용",
+    "limits_effect": "다음 통화부터 적용.",
     "limits_failed": "통화 제한을 불러오지 못했습니다.",
     "limits_title": "외부 통화 제한",
     "list_failed": "주소 목록을 불러오지 못했습니다.",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "메일 주소가 아닙니다.",
     "own_values": "자체 제한",
     "policy_desc": "여기서 비밀번호로 로그인하는 계정의 모든 새 비밀번호는 이 규칙을 지켜야 합니다.",
-    "policy_effect": "새 비밀번호에 적용",
+    "policy_effect": "새 비밀번호에 적용.",
     "policy_failed": "비밀번호 규칙을 불러오지 못했습니다.",
     "policy_title": "비밀번호 규칙",
     "reason": {

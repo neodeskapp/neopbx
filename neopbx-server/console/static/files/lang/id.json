@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "durasi tanpa batas",
     "limits_desc": "Melawan penipuan tarif. Berlaku untuk setiap ekstensi; departemen dapat menetapkan batasnya sendiri. Panggilan darurat tidak pernah dibatasi.",
-    "limits_effect": "Berlaku mulai panggilan berikutnya",
+    "limits_effect": "Berlaku mulai panggilan berikutnya.",
     "limits_failed": "Batas panggilan tidak dapat dimuat.",
     "limits_title": "Batas panggilan keluar",
     "list_failed": "Daftar alamat tidak dapat dimuat.",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "Ini bukan alamat email.",
     "own_values": "Batas sendiri",
     "policy_desc": "Setiap kata sandi baru dari akun yang masuk di sini dengan kata sandi harus memenuhinya.",
-    "policy_effect": "Berlaku untuk kata sandi baru",
+    "policy_effect": "Berlaku untuk kata sandi baru.",
     "policy_failed": "Aturan kata sandi tidak dapat dimuat.",
     "policy_title": "Aturan kata sandi",
     "reason": {

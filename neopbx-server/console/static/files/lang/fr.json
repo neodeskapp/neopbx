@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "durée illimitée",
     "limits_desc": "Contre la fraude téléphonique. Elles s’appliquent à chaque poste ; un service peut définir les siennes. Les appels d’urgence ne sont jamais limités.",
-    "limits_effect": "S’applique dès le prochain appel",
+    "limits_effect": "S’applique dès le prochain appel.",
     "limits_failed": "Les limites d’appels n’ont pas pu être chargées.",
     "limits_title": "Limites des appels externes",
     "list_failed": "La liste d’adresses n’a pas pu être chargée.",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "Ce n’est pas une adresse e-mail.",
     "own_values": "Limites propres",
     "policy_desc": "Chaque nouveau mot de passe d’un compte qui se connecte ici avec un mot de passe doit les respecter.",
-    "policy_effect": "S’applique aux nouveaux mots de passe",
+    "policy_effect": "S’applique aux nouveaux mots de passe.",
     "policy_failed": "Les règles de mot de passe n’ont pas pu être chargées.",
     "policy_title": "Règles de mot de passe",
     "reason": {

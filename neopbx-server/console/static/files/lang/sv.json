@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "valfri längd",
     "limits_desc": "Mot samtalsbedrägeri. De gäller varje anknytning; en avdelning kan sätta egna. Nödsamtal begränsas aldrig.",
-    "limits_effect": "Gäller från nästa samtal",
+    "limits_effect": "Gäller från nästa samtal.",
     "limits_failed": "Samtalsgränserna kunde inte läsas in.",
     "limits_title": "Gränser för externa samtal",
     "list_failed": "Adresslistan kunde inte läsas in.",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "Det är ingen e-postadress.",
     "own_values": "Egna gränser",
     "policy_desc": "Varje nytt lösenord för ett konto som loggar in här med lösenord måste uppfylla dem.",
-    "policy_effect": "Gäller nya lösenord",
+    "policy_effect": "Gäller nya lösenord.",
     "policy_failed": "Lösenordsreglerna kunde inte läsas in.",
     "policy_title": "Lösenordsregler",
     "reason": {

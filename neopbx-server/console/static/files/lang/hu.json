@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "korlátlan hossz",
     "limits_desc": "Telefonos csalás ellen. Minden mellékre vonatkoznak; egy osztály sajátot is beállíthat. A segélyhívásokat soha nem korlátozza a rendszer.",
-    "limits_effect": "A következő hívástól érvényes",
+    "limits_effect": "A következő hívástól érvényes.",
     "limits_failed": "A híváskorlátokat nem sikerült betölteni.",
     "limits_title": "Külső hívások korlátai",
     "list_failed": "A címlistát nem sikerült betölteni.",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "Ez nem e-mail-cím.",
     "own_values": "Saját korlátok",
     "policy_desc": "Minden olyan fiók új jelszavának meg kell felelnie nekik, amely itt jelszóval jelentkezik be.",
-    "policy_effect": "Az új jelszavakra vonatkozik",
+    "policy_effect": "Az új jelszavakra vonatkozik.",
     "policy_failed": "A jelszószabályokat nem sikerült betölteni.",
     "policy_title": "Jelszószabályok",
     "reason": {

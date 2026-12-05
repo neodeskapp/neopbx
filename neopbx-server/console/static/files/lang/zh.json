@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "时长不限",
     "limits_desc": "防止话费欺诈。适用于每个分机；部门可以设置自己的限制。紧急呼叫永不受限。",
-    "limits_effect": "从下一通电话起生效",
+    "limits_effect": "从下一通电话起生效。",
     "limits_failed": "无法加载通话限制。",
     "limits_title": "外线通话限制",
     "list_failed": "无法加载地址列表。",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "这不是邮件地址。",
     "own_values": "自有限制",
     "policy_desc": "在此用密码登录的账户，其每个新密码都必须符合这些规则。",
-    "policy_effect": "适用于新密码",
+    "policy_effect": "适用于新密码。",
     "policy_failed": "无法加载密码规则。",
     "policy_title": "密码规则",
     "reason": {

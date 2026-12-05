@@ -1807,7 +1807,7 @@
     },
     "length_no_limit": "ubegrenset lengde",
     "limits_desc": "Mot samtalesvindel. De gjelder for alle internnumre; en avdeling kan sette egne. Nødsamtaler begrenses aldri.",
-    "limits_effect": "Gjelder fra neste samtale",
+    "limits_effect": "Gjelder fra neste samtale.",
     "limits_failed": "Samtalegrensene kunne ikke lastes.",
     "limits_title": "Grenser for eksterne samtaler",
     "list_failed": "Adresselisten kunne ikke lastes.",
@@ -1833,7 +1833,7 @@
     "notify_to_invalid": "Dette er ikke en e-postadresse.",
     "own_values": "Egne grenser",
     "policy_desc": "Alle nye passord for en konto som logger på her med passord, må oppfylle dem.",
-    "policy_effect": "Gjelder nye passord",
+    "policy_effect": "Gjelder nye passord.",
     "policy_failed": "Passordreglene kunne ikke lastes.",
     "policy_title": "Passordregler",
     "reason": {
