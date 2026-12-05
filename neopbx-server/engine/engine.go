@@ -105,6 +105,9 @@ type Config struct {
 	// Next picks what follows when an application gives up. The default
 	// ends the call.
 	Next Next
+	// Features runs dial codes (*30 and the like) a device dials. Nil
+	// means no number is a feature code.
+	Features *Features
 }
 
 // Engine is the call engine. Make one with New and start it with Run.

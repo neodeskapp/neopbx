@@ -1,0 +1,156 @@
+package engine
+
+import (
+	"context"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+)
+
+// This file holds what features outside the engine package need to
+// forward calls (package forwarding: statuses and forwarding rules): call
+// values, the forward count with loop protection, the busy check of an
+// extension, and exported forms of the engine's own steps.
+
+// MaxForwards is how often one call may be forwarded. A forward past it
+// is refused, so forwards of forwards always end.
+const MaxForwards = 5
+
+// The segment kind of a forward and the results it can have besides the
+// condition that forwarded the call.
+const (
+	SegmentForward = "forward"
+	// ForwardLoop: the forward was refused because the call had been at
+	// that destination before.
+	ForwardLoop = "loop"
+	// ForwardLimit: the forward was refused because the call had been
+	// forwarded MaxForwards times.
+	ForwardLimit = "limit"
+)
+
+// Value returns a value a feature keeps on the call under key, nil when
+// there is none. Values live as long as the call.
+func (c *Call) Value(key string) any { return c.values[key] }
+
+// SetValue keeps a value on the call under key; nil removes it.
+func (c *Call) SetValue(key string, v any) {
+	if v == nil {
+		delete(c.values, key)
+		return
+	}
+	if c.values == nil {
+		c.values = map[string]any{}
+	}
+	c.values[key] = v
+}
+
+// Forward counts a forward of the call from one destination to another.
+// It reports "" when the forward may go ahead, ForwardLoop when the call
+// was at the target before (from counts as visited), and ForwardLimit
+// when the call was forwarded MaxForwards times already.
+func (c *Call) Forward(from, to Ref) string {
+	if c.visited == nil {
+		c.visited = map[Ref]bool{}
+	}
+	if !from.IsZero() {
+		c.visited[from] = true
+	}
+	switch {
+	case c.visited[to]:
+		return ForwardLoop
+	case c.forwards >= MaxForwards:
+		return ForwardLimit
+	}
+	c.visited[to] = true
+	c.forwards++
+	return ""
+}
+
+// Forwards returns how often the call was forwarded.
+func (c *Call) Forwards() int { return c.forwards }
+
+// ExtensionOnCall reports whether an extension is on another call: one
+// of its devices placed a call that goes on, or answered one.
+func (c *Call) ExtensionOnCall(userID string) bool {
+	if userID == "" {
+		return false
+	}
+	for _, other := range c.e.order {
+		if other == c || other.ended {
+			continue
+		}
+		for _, l := range other.legs {
+			if l.Gone || l.Device.UserID != userID {
+				continue
+			}
+			if l == other.caller && !other.precall || l.State == LegUp {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// DeviceOnline asks Asterisk whether a device is registered. An endpoint
+// Asterisk does not know counts as offline; any other error as online, so
+// the dial decides.
+func (c *Call) DeviceOnline(dev Device) bool { return online(c, dev) }
+
+// Routing returns the routing data; nil without a RoutingSource.
+func (c *Call) Routing() (*Routing, error) {
+	ctx, cancel := c.e.command()
+	defer cancel()
+	return c.e.routing(ctx)
+}
+
+// Destinations returns the engine's destination registry.
+func (c *Call) Destinations() *Destinations { return c.e.dests }
+
+// TrunkUnusable says why the call cannot use a trunk now (its call limit
+// or its department's is reached, or it is not registered), "" when it
+// can.
+func (c *Call) TrunkUnusable(trunkID string) string { return c.e.trunkUnusable(c, trunkID, false) }
+
+// ReleaseTrunk stops counting the call against the trunk its last trunk
+// leg used, after that leg ended without being answered.
+func (c *Call) ReleaseTrunk() { c.trunk, c.trunkDept = "", "" }
+
+// RingCaller lets the caller hear ringing.
+func (c *Call) RingCaller() {
+	caller := c.caller.Channel
+	c.Do("ring caller", func(ctx context.Context, p asterisk.Port) error { return p.Ring(ctx, caller) })
+}
+
+// StartRinging marks the call as ringing an extension: it opens a ring
+// segment for it (also when the call rang another extension before) and
+// tells the sink which devices ring.
+func (c *Call) StartRinging(userID string) {
+	c.state = CallRinging
+	c.openSegment("ring", userID, "")
+	c.publish(LiveCallRinging)
+}
+
+// AddSegment adds a segment of its own to the call's record that starts
+// and ends now, such as a forward. The open segment ends first, with
+// result closing.
+func (c *Call) AddSegment(kind, userID, closing, result string) {
+	c.closeSegment(closing)
+	c.openSegment(kind, userID, "")
+	c.closeSegment(result)
+}
+
+// CloseSegment ends the open segment with a result.
+func (c *Call) CloseSegment(result string) { c.closeSegment(result) }
+
+// NewForwardDial returns the application that places a forwarded call to
+// an outside number: the trunks of the decision in order, with failover,
+// as a dialled call would. It never makes an emergency call.
+func NewForwardDial(d Decision) Application { return newOutboundDial(d, false) }
+
+// Failover reports whether a trunk leg that failed this way may try the
+// next trunk: the provider could not take it, as opposed to the person
+// being busy or refusing.
+func Failover(cause asterisk.Cause, status asterisk.DialStatus) bool { return failover(cause, status) }
+
+// Screen says whether u may call an outside number (E.164): "" when it
+// may, else DecideBarred, DecideBlocked or DecideRefused.
+func (r *Routing) Screen(e164 string, u User) DecisionKind { return r.screen(e164, u) }

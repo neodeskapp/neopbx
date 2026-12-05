@@ -42,6 +42,9 @@ const (
 	// OutcomeTrunksFailed: every trunk the call could take failed or was
 	// full.
 	OutcomeTrunksFailed Outcome = "trunks_failed"
+	// OutcomeFeature: the caller dialled a feature code, such as a status
+	// change, and the feature ran.
+	OutcomeFeature Outcome = "feature"
 )
 
 // Direction says where a call comes from and goes to.

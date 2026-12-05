@@ -213,6 +213,11 @@ type Call struct {
 	// fired.
 	forget    *timer
 	forgetDue bool
+	// values are what features keep on the call (Value, SetValue);
+	// visited and forwards are its forwards so far (Forward).
+	values   map[string]any
+	visited  map[Ref]bool
+	forwards int
 }
 
 // newCall starts a call for a channel that entered the application.
@@ -286,6 +291,9 @@ func (c *Call) setCaller(dev Device, from User) {
 // number, an emergency number or an outside number, as Decide says.
 func (e *Engine) routeNumber(c *Call, dev Device, from User, number string, anonymous bool) {
 	c.rec.To = Party{Number: number}
+	if !anonymous && e.featureCall(c, dev, from, number) {
+		return
+	}
 	ctx, cancel := e.command()
 	routing, err := e.routing(ctx)
 	if err != nil {
