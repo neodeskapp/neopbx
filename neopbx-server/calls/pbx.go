@@ -24,6 +24,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -246,9 +247,47 @@ func Start(t *testing.T, s Setup) *PBX {
 			if err := ph.Register(ctx); err != nil {
 				t.Fatalf("register %s: %v", d.ID, err)
 			}
+			if err := p.waitOnline(ctx, d.ID); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 	return p
+}
+
+// waitOnline waits until Asterisk reports the device's endpoint online.
+// Asterisk answers the REGISTER before it updates the endpoint's state,
+// and the engine rings only devices that are online.
+func (p *PBX) waitOnline(ctx context.Context, deviceID string) error {
+	u := "http://" + p.Asterisk.IP + ":8088/ari/endpoints/PJSIP/" + astconf.DeviceEndpoint(deviceID)
+	var last string
+	for {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		if err != nil {
+			return err
+		}
+		req.SetBasicAuth(astconf.ARIUser, p.Config.System.ARIPassword)
+		resp, err := http.DefaultClient.Do(req)
+		if err == nil {
+			var ep struct {
+				State string `json:"state"`
+			}
+			err = json.NewDecoder(resp.Body).Decode(&ep)
+			resp.Body.Close()
+			if err == nil && ep.State == "online" {
+				return nil
+			}
+			last = ep.State
+		}
+		if err != nil {
+			last = err.Error()
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("calls: device %s did not come online: %v (last %s)", deviceID, ctx.Err(), last)
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
 }
 
 // MusicOnHoldTones make up the music on hold of the test's Asterisk: a
@@ -600,6 +639,9 @@ func (p *PBX) AddDevice(ctx context.Context, userID string, d Device) *phonefarm
 	if !d.Offline {
 		if err := ph.Register(ctx); err != nil {
 			p.t.Fatalf("register %s: %v", d.ID, err)
+		}
+		if err := p.waitOnline(ctx, d.ID); err != nil {
+			p.t.Fatal(err)
 		}
 	}
 	return ph
