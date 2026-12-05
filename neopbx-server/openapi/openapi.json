@@ -131,7 +131,8 @@
     {"name": "statuses", "x-displayName": "Statuses and forwarding", "description": "Statuses of extensions with their messages and temporary statuses, forwarding by status for no answer, busy and not registered, exceptions, the status schedule and the dial codes."},
     {"name": "ring_groups", "x-displayName": "Ring groups and paging", "description": "Ring groups with their strategies and no-answer destination, paging groups, and the intercom settings."},
     {"name": "office_hours", "x-displayName": "Office hours", "description": "Schedules with weekly hours, breaks, holidays and public holiday sets, which DIDs, inbound rules and IVR menus follow, and the override that opens or closes them by hand."},
-    {"name": "ivr", "x-displayName": "IVR menus", "description": "The digital receptionist: menus with a number, greetings per language, what each key does, direct dialling, timeouts and office hours."}
+    {"name": "ivr", "x-displayName": "IVR menus", "description": "The digital receptionist: menus with a number, greetings per language, what each key does, direct dialling, timeouts and office hours."},
+    {"name": "queues", "x-displayName": "Queues", "description": "Call queues: their settings and agents, the live state and counters, supervisors logging agents in and out, and an agent's own queues and break."}
   ],
   "paths": {
     "/api/health": {
@@ -18052,6 +18053,1332 @@
           }
         }
       }
+    },
+    "/api/queues": {
+      "get": {
+        "operationId": "listQueues",
+        "tags": [
+          "queues"
+        ],
+        "summary": "List queues",
+        "description": "The queues queue.view reaches, by number, each with its live numbers.",
+        "x-permission": "queue.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only queues whose number or name holds this."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department's."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/QueuePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createQueue",
+        "tags": [
+          "queues"
+        ],
+        "summary": "Add a queue",
+        "description": "Reserves the number in the number space. Settings left out take their defaults.",
+        "x-permission": "queue.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "description": "The queue's internal number, from the number space."
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "Empty or missing: the default department."
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "strategy": {
+                    "type": "string",
+                    "enum": [
+                      "ring_all",
+                      "hunt",
+                      "hunt_random_start",
+                      "round_robin",
+                      "longest_waiting",
+                      "least_talk_time",
+                      "fewest_answered",
+                      "hunt_by_threes_random",
+                      "hunt_by_threes_prioritized",
+                      "skills_ring_all",
+                      "skills_hunt_random_start",
+                      "skills_round_robin",
+                      "skills_fewest_answered"
+                    ],
+                    "description": "Which agents a waiting caller is offered to."
+                  },
+                  "escalation": {
+                    "type": "string",
+                    "enum": [
+                      "availability",
+                      "time",
+                      "cumulative"
+                    ],
+                    "description": "How the skills-based strategies move to the next skill level."
+                  },
+                  "escalation_seconds": {
+                    "type": "integer",
+                    "description": "For time and cumulative escalation: the wait after which the next level joins. 5 to 3600."
+                  },
+                  "ring_seconds": {
+                    "type": "integer",
+                    "description": "How long one offer rings an agent. 5 to 600."
+                  },
+                  "max_wait_seconds": {
+                    "type": "integer",
+                    "description": "The longest wait before the caller goes to the timeout destination; 0 is no limit."
+                  },
+                  "max_callers": {
+                    "type": "integer",
+                    "description": "How many callers may wait; 0 is no limit. Callers beyond it go to the full destination."
+                  },
+                  "wrap_up_seconds": {
+                    "type": "integer",
+                    "description": "The pause after a queue call before the agent gets the next one. 0 to 3600."
+                  },
+                  "priority": {
+                    "type": "integer",
+                    "description": "Agents in several queues get the callers of the queue with the higher priority first. 0 to 100."
+                  },
+                  "sla_seconds": {
+                    "type": "integer",
+                    "description": "The wait the queue aims to answer within; 0 sets none."
+                  },
+                  "missed_calls_logout": {
+                    "type": "integer",
+                    "description": "Log an agent out after this many offers in a row they did not take; 0 never."
+                  },
+                  "music_class": {
+                    "type": "string",
+                    "description": "The music on hold class; empty is the default class."
+                  },
+                  "language": {
+                    "type": "string",
+                    "description": "The prompts' language; empty is the server's."
+                  },
+                  "intro_prompt": {
+                    "type": "string",
+                    "description": "A prompt played when the caller enters; empty for none."
+                  },
+                  "intro_full": {
+                    "type": "boolean",
+                    "description": "Offer the caller only once the intro has played."
+                  },
+                  "position_interval_seconds": {
+                    "type": "integer",
+                    "description": "Announce the caller's place this often; 0 never, else 15 to 3600."
+                  },
+                  "announce_wait": {
+                    "type": "boolean",
+                    "description": "Add the expected wait to the position announcement."
+                  },
+                  "comfort_prompts": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Up to 15 prompts played one at a time while the caller waits."
+                  },
+                  "comfort_interval_seconds": {
+                    "type": "integer",
+                    "description": "How often a comfort prompt plays; 0 never, else 10 to 3600."
+                  },
+                  "comfort_random": {
+                    "type": "boolean",
+                    "description": "Play the comfort prompts in random order."
+                  },
+                  "callback": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "offer"
+                    ],
+                    "description": "offer: after callback_after_seconds the caller hears that a key books a callback and keeps their place."
+                  },
+                  "callback_after_seconds": {
+                    "type": "integer",
+                    "description": "The wait before the callback is offered. 0 to 3600."
+                  },
+                  "callback_key": {
+                    "type": "string",
+                    "description": "The key that books the callback: 0 to 9, * or #."
+                  },
+                  "callback_on_timeout": {
+                    "type": "boolean",
+                    "description": "Book a callback instead of the timeout destination when the maximum wait is reached."
+                  },
+                  "callback_prefix": {
+                    "type": "string",
+                    "description": "Up to four digits dialled before a callback number that is not in E.164."
+                  },
+                  "priority_callers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Caller number patterns whose callers wait ahead: a whole number, * for any, or digits with a * at the start or the end."
+                  },
+                  "timeout_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "full_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "no_agents_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where callers go when no agent is logged in; null lets them wait."
+                  },
+                  "stats_reset": {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "daily",
+                      "weekly",
+                      "monthly"
+                    ],
+                    "description": "When the live counters start again, at midnight in the server's time zone."
+                  },
+                  "agents": {
+                    "type": "array",
+                    "description": "The agents in order. An agent who stays keeps skill and login unless sent; a new one starts at skill 1, logged in.",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "extension_id"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "extension_id": {
+                          "type": "string",
+                          "description": "An id: digits as text."
+                        },
+                        "skill": {
+                          "type": "integer"
+                        },
+                        "logged_in": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "number",
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Queue"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/queues/{id}": {
+      "get": {
+        "operationId": "getQueue",
+        "tags": [
+          "queues"
+        ],
+        "summary": "Read a queue",
+        "description": "The queue with its settings and agents.",
+        "x-permission": "queue.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Queue"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateQueue",
+        "tags": [
+          "queues"
+        ],
+        "summary": "Change a queue",
+        "description": "Changes the members sent. agents replaces the list.",
+        "x-permission": "queue.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "description": "The queue's internal number, from the number space."
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "Empty or missing: the default department."
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "strategy": {
+                    "type": "string",
+                    "enum": [
+                      "ring_all",
+                      "hunt",
+                      "hunt_random_start",
+                      "round_robin",
+                      "longest_waiting",
+                      "least_talk_time",
+                      "fewest_answered",
+                      "hunt_by_threes_random",
+                      "hunt_by_threes_prioritized",
+                      "skills_ring_all",
+                      "skills_hunt_random_start",
+                      "skills_round_robin",
+                      "skills_fewest_answered"
+                    ],
+                    "description": "Which agents a waiting caller is offered to."
+                  },
+                  "escalation": {
+                    "type": "string",
+                    "enum": [
+                      "availability",
+                      "time",
+                      "cumulative"
+                    ],
+                    "description": "How the skills-based strategies move to the next skill level."
+                  },
+                  "escalation_seconds": {
+                    "type": "integer",
+                    "description": "For time and cumulative escalation: the wait after which the next level joins. 5 to 3600."
+                  },
+                  "ring_seconds": {
+                    "type": "integer",
+                    "description": "How long one offer rings an agent. 5 to 600."
+                  },
+                  "max_wait_seconds": {
+                    "type": "integer",
+                    "description": "The longest wait before the caller goes to the timeout destination; 0 is no limit."
+                  },
+                  "max_callers": {
+                    "type": "integer",
+                    "description": "How many callers may wait; 0 is no limit. Callers beyond it go to the full destination."
+                  },
+                  "wrap_up_seconds": {
+                    "type": "integer",
+                    "description": "The pause after a queue call before the agent gets the next one. 0 to 3600."
+                  },
+                  "priority": {
+                    "type": "integer",
+                    "description": "Agents in several queues get the callers of the queue with the higher priority first. 0 to 100."
+                  },
+                  "sla_seconds": {
+                    "type": "integer",
+                    "description": "The wait the queue aims to answer within; 0 sets none."
+                  },
+                  "missed_calls_logout": {
+                    "type": "integer",
+                    "description": "Log an agent out after this many offers in a row they did not take; 0 never."
+                  },
+                  "music_class": {
+                    "type": "string",
+                    "description": "The music on hold class; empty is the default class."
+                  },
+                  "language": {
+                    "type": "string",
+                    "description": "The prompts' language; empty is the server's."
+                  },
+                  "intro_prompt": {
+                    "type": "string",
+                    "description": "A prompt played when the caller enters; empty for none."
+                  },
+                  "intro_full": {
+                    "type": "boolean",
+                    "description": "Offer the caller only once the intro has played."
+                  },
+                  "position_interval_seconds": {
+                    "type": "integer",
+                    "description": "Announce the caller's place this often; 0 never, else 15 to 3600."
+                  },
+                  "announce_wait": {
+                    "type": "boolean",
+                    "description": "Add the expected wait to the position announcement."
+                  },
+                  "comfort_prompts": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Up to 15 prompts played one at a time while the caller waits."
+                  },
+                  "comfort_interval_seconds": {
+                    "type": "integer",
+                    "description": "How often a comfort prompt plays; 0 never, else 10 to 3600."
+                  },
+                  "comfort_random": {
+                    "type": "boolean",
+                    "description": "Play the comfort prompts in random order."
+                  },
+                  "callback": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "offer"
+                    ],
+                    "description": "offer: after callback_after_seconds the caller hears that a key books a callback and keeps their place."
+                  },
+                  "callback_after_seconds": {
+                    "type": "integer",
+                    "description": "The wait before the callback is offered. 0 to 3600."
+                  },
+                  "callback_key": {
+                    "type": "string",
+                    "description": "The key that books the callback: 0 to 9, * or #."
+                  },
+                  "callback_on_timeout": {
+                    "type": "boolean",
+                    "description": "Book a callback instead of the timeout destination when the maximum wait is reached."
+                  },
+                  "callback_prefix": {
+                    "type": "string",
+                    "description": "Up to four digits dialled before a callback number that is not in E.164."
+                  },
+                  "priority_callers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Caller number patterns whose callers wait ahead: a whole number, * for any, or digits with a * at the start or the end."
+                  },
+                  "timeout_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "full_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "no_agents_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where callers go when no agent is logged in; null lets them wait."
+                  },
+                  "stats_reset": {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "daily",
+                      "weekly",
+                      "monthly"
+                    ],
+                    "description": "When the live counters start again, at midnight in the server's time zone."
+                  },
+                  "agents": {
+                    "type": "array",
+                    "description": "The agents in order. An agent who stays keeps skill and login unless sent; a new one starts at skill 1, logged in.",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "extension_id"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "extension_id": {
+                          "type": "string",
+                          "description": "An id: digits as text."
+                        },
+                        "skill": {
+                          "type": "integer"
+                        },
+                        "logged_in": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Queue"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteQueue",
+        "tags": [
+          "queues"
+        ],
+        "summary": "Delete a queue",
+        "description": "Callers waiting in it go on with no answer. Its number becomes free; DIDs and queues that pointed at it lose that destination, inbound rules that did go.",
+        "x-permission": "queue.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/queues/{id}/live": {
+      "get": {
+        "operationId": "getQueueLive",
+        "tags": [
+          "queues"
+        ],
+        "summary": "Read a queue's live state",
+        "description": "Callers waiting in order, every agent's state and the counters, from the call engine.",
+        "x-permission": "queue.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/QueueLive"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/queues/{id}/counters/reset": {
+      "post": {
+        "operationId": "resetQueueCounters",
+        "tags": [
+          "queues"
+        ],
+        "summary": "Reset a queue's counters",
+        "description": "The live counters start again now.",
+        "x-permission": "queue.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/queues/{id}/agents/{extension_id}": {
+      "patch": {
+        "operationId": "setQueueAgent",
+        "tags": [
+          "queues"
+        ],
+        "summary": "Log an agent in or out",
+        "description": "A supervisor logs an agent into or out of the queue on their behalf.",
+        "x-permission": "queue.agents",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "extension_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The agent's extension id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "logged_in"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "logged_in": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/QueueAgent"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/me/queues": {
+      "get": {
+        "operationId": "listMyQueues",
+        "tags": [
+          "queues"
+        ],
+        "summary": "List one's own queues",
+        "description": "The queues one's own extension is an agent of, with the login and the live state. Needs an extension.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MyQueuePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/me/queues/{id}": {
+      "patch": {
+        "operationId": "setMyQueue",
+        "tags": [
+          "queues"
+        ],
+        "summary": "Log into or out of one of one's queues",
+        "description": "Changes one's own login in one queue.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "logged_in"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "logged_in": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MyQueue"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/me/agent": {
+      "get": {
+        "operationId": "getMyAgent",
+        "tags": [
+          "queues"
+        ],
+        "summary": "Read one's own agent state",
+        "description": "How many queues one is an agent of and logged into, and the break.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MyAgent"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "setMyAgent",
+        "tags": [
+          "queues"
+        ],
+        "summary": "Change one's own agent state",
+        "description": "on_break starts or ends a break, in which no queue offers calls; logged_in logs into or out of every queue.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "on_break": {
+                    "type": "boolean"
+                  },
+                  "logged_in": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MyAgent"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -21791,7 +23118,7 @@
         "properties": {
           "kind": {
             "type": "string",
-            "description": "The kind of destination: extension or ivr_menu; ring groups, queues and the rest add their kinds."
+            "description": "The kind of destination: extension, ring_group, paging_group, ivr_menu, queue, external_number or my_mobile; later features add their kinds."
           },
           "id": {
             "type": "string",
@@ -24907,6 +26234,967 @@
           "has_recording": {
             "type": "boolean",
             "description": "A recording was uploaded; it plays instead. Set by the upload route."
+          }
+        }
+      },
+      "Queue": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "department_id",
+          "name",
+          "strategy",
+          "escalation",
+          "escalation_seconds",
+          "ring_seconds",
+          "max_wait_seconds",
+          "max_callers",
+          "wrap_up_seconds",
+          "priority",
+          "sla_seconds",
+          "missed_calls_logout",
+          "music_class",
+          "language",
+          "intro_prompt",
+          "intro_full",
+          "position_interval_seconds",
+          "announce_wait",
+          "comfort_prompts",
+          "comfort_interval_seconds",
+          "comfort_random",
+          "callback",
+          "callback_after_seconds",
+          "callback_key",
+          "callback_on_timeout",
+          "callback_prefix",
+          "priority_callers",
+          "timeout_destination",
+          "full_destination",
+          "no_agents_destination",
+          "stats_reset",
+          "agents",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string",
+            "description": "The queue's internal number, from the number space."
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "ring_all",
+              "hunt",
+              "hunt_random_start",
+              "round_robin",
+              "longest_waiting",
+              "least_talk_time",
+              "fewest_answered",
+              "hunt_by_threes_random",
+              "hunt_by_threes_prioritized",
+              "skills_ring_all",
+              "skills_hunt_random_start",
+              "skills_round_robin",
+              "skills_fewest_answered"
+            ],
+            "description": "Which agents a waiting caller is offered to."
+          },
+          "escalation": {
+            "type": "string",
+            "enum": [
+              "availability",
+              "time",
+              "cumulative"
+            ],
+            "description": "How the skills-based strategies move to the next skill level."
+          },
+          "escalation_seconds": {
+            "type": "integer",
+            "description": "For time and cumulative escalation: the wait after which the next level joins. 5 to 3600."
+          },
+          "ring_seconds": {
+            "type": "integer",
+            "description": "How long one offer rings an agent. 5 to 600."
+          },
+          "max_wait_seconds": {
+            "type": "integer",
+            "description": "The longest wait before the caller goes to the timeout destination; 0 is no limit."
+          },
+          "max_callers": {
+            "type": "integer",
+            "description": "How many callers may wait; 0 is no limit. Callers beyond it go to the full destination."
+          },
+          "wrap_up_seconds": {
+            "type": "integer",
+            "description": "The pause after a queue call before the agent gets the next one. 0 to 3600."
+          },
+          "priority": {
+            "type": "integer",
+            "description": "Agents in several queues get the callers of the queue with the higher priority first. 0 to 100."
+          },
+          "sla_seconds": {
+            "type": "integer",
+            "description": "The wait the queue aims to answer within; 0 sets none."
+          },
+          "missed_calls_logout": {
+            "type": "integer",
+            "description": "Log an agent out after this many offers in a row they did not take; 0 never."
+          },
+          "music_class": {
+            "type": "string",
+            "description": "The music on hold class; empty is the default class."
+          },
+          "language": {
+            "type": "string",
+            "description": "The prompts' language; empty is the server's."
+          },
+          "intro_prompt": {
+            "type": "string",
+            "description": "A prompt played when the caller enters; empty for none."
+          },
+          "intro_full": {
+            "type": "boolean",
+            "description": "Offer the caller only once the intro has played."
+          },
+          "position_interval_seconds": {
+            "type": "integer",
+            "description": "Announce the caller's place this often; 0 never, else 15 to 3600."
+          },
+          "announce_wait": {
+            "type": "boolean",
+            "description": "Add the expected wait to the position announcement."
+          },
+          "comfort_prompts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 15 prompts played one at a time while the caller waits."
+          },
+          "comfort_interval_seconds": {
+            "type": "integer",
+            "description": "How often a comfort prompt plays; 0 never, else 10 to 3600."
+          },
+          "comfort_random": {
+            "type": "boolean",
+            "description": "Play the comfort prompts in random order."
+          },
+          "callback": {
+            "type": "string",
+            "enum": [
+              "off",
+              "offer"
+            ],
+            "description": "offer: after callback_after_seconds the caller hears that a key books a callback and keeps their place."
+          },
+          "callback_after_seconds": {
+            "type": "integer",
+            "description": "The wait before the callback is offered. 0 to 3600."
+          },
+          "callback_key": {
+            "type": "string",
+            "description": "The key that books the callback: 0 to 9, * or #."
+          },
+          "callback_on_timeout": {
+            "type": "boolean",
+            "description": "Book a callback instead of the timeout destination when the maximum wait is reached."
+          },
+          "callback_prefix": {
+            "type": "string",
+            "description": "Up to four digits dialled before a callback number that is not in E.164."
+          },
+          "priority_callers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Caller number patterns whose callers wait ahead: a whole number, * for any, or digits with a * at the start or the end."
+          },
+          "timeout_destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "full_destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "no_agents_destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where callers go when no agent is logged in; null lets them wait."
+          },
+          "stats_reset": {
+            "type": "string",
+            "enum": [
+              "never",
+              "daily",
+              "weekly",
+              "monthly"
+            ],
+            "description": "When the live counters start again, at midnight in the server's time zone."
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueAgent"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A call queue with its settings and agents."
+      },
+      "QueueAgent": {
+        "type": "object",
+        "required": [
+          "extension_id",
+          "number",
+          "name",
+          "skill",
+          "logged_in"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "skill": {
+            "type": "integer",
+            "description": "Skill level, 1 (best) to 5."
+          },
+          "logged_in": {
+            "type": "boolean"
+          }
+        },
+        "description": "An extension in a queue, in the queue's order."
+      },
+      "QueueListItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "department_id",
+          "name",
+          "strategy",
+          "escalation",
+          "escalation_seconds",
+          "ring_seconds",
+          "max_wait_seconds",
+          "max_callers",
+          "wrap_up_seconds",
+          "priority",
+          "sla_seconds",
+          "missed_calls_logout",
+          "music_class",
+          "language",
+          "intro_prompt",
+          "intro_full",
+          "position_interval_seconds",
+          "announce_wait",
+          "comfort_prompts",
+          "comfort_interval_seconds",
+          "comfort_random",
+          "callback",
+          "callback_after_seconds",
+          "callback_key",
+          "callback_on_timeout",
+          "callback_prefix",
+          "priority_callers",
+          "timeout_destination",
+          "full_destination",
+          "no_agents_destination",
+          "stats_reset",
+          "agents",
+          "created_at",
+          "updated_at",
+          "live"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string",
+            "description": "The queue's internal number, from the number space."
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "ring_all",
+              "hunt",
+              "hunt_random_start",
+              "round_robin",
+              "longest_waiting",
+              "least_talk_time",
+              "fewest_answered",
+              "hunt_by_threes_random",
+              "hunt_by_threes_prioritized",
+              "skills_ring_all",
+              "skills_hunt_random_start",
+              "skills_round_robin",
+              "skills_fewest_answered"
+            ],
+            "description": "Which agents a waiting caller is offered to."
+          },
+          "escalation": {
+            "type": "string",
+            "enum": [
+              "availability",
+              "time",
+              "cumulative"
+            ],
+            "description": "How the skills-based strategies move to the next skill level."
+          },
+          "escalation_seconds": {
+            "type": "integer",
+            "description": "For time and cumulative escalation: the wait after which the next level joins. 5 to 3600."
+          },
+          "ring_seconds": {
+            "type": "integer",
+            "description": "How long one offer rings an agent. 5 to 600."
+          },
+          "max_wait_seconds": {
+            "type": "integer",
+            "description": "The longest wait before the caller goes to the timeout destination; 0 is no limit."
+          },
+          "max_callers": {
+            "type": "integer",
+            "description": "How many callers may wait; 0 is no limit. Callers beyond it go to the full destination."
+          },
+          "wrap_up_seconds": {
+            "type": "integer",
+            "description": "The pause after a queue call before the agent gets the next one. 0 to 3600."
+          },
+          "priority": {
+            "type": "integer",
+            "description": "Agents in several queues get the callers of the queue with the higher priority first. 0 to 100."
+          },
+          "sla_seconds": {
+            "type": "integer",
+            "description": "The wait the queue aims to answer within; 0 sets none."
+          },
+          "missed_calls_logout": {
+            "type": "integer",
+            "description": "Log an agent out after this many offers in a row they did not take; 0 never."
+          },
+          "music_class": {
+            "type": "string",
+            "description": "The music on hold class; empty is the default class."
+          },
+          "language": {
+            "type": "string",
+            "description": "The prompts' language; empty is the server's."
+          },
+          "intro_prompt": {
+            "type": "string",
+            "description": "A prompt played when the caller enters; empty for none."
+          },
+          "intro_full": {
+            "type": "boolean",
+            "description": "Offer the caller only once the intro has played."
+          },
+          "position_interval_seconds": {
+            "type": "integer",
+            "description": "Announce the caller's place this often; 0 never, else 15 to 3600."
+          },
+          "announce_wait": {
+            "type": "boolean",
+            "description": "Add the expected wait to the position announcement."
+          },
+          "comfort_prompts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Up to 15 prompts played one at a time while the caller waits."
+          },
+          "comfort_interval_seconds": {
+            "type": "integer",
+            "description": "How often a comfort prompt plays; 0 never, else 10 to 3600."
+          },
+          "comfort_random": {
+            "type": "boolean",
+            "description": "Play the comfort prompts in random order."
+          },
+          "callback": {
+            "type": "string",
+            "enum": [
+              "off",
+              "offer"
+            ],
+            "description": "offer: after callback_after_seconds the caller hears that a key books a callback and keeps their place."
+          },
+          "callback_after_seconds": {
+            "type": "integer",
+            "description": "The wait before the callback is offered. 0 to 3600."
+          },
+          "callback_key": {
+            "type": "string",
+            "description": "The key that books the callback: 0 to 9, * or #."
+          },
+          "callback_on_timeout": {
+            "type": "boolean",
+            "description": "Book a callback instead of the timeout destination when the maximum wait is reached."
+          },
+          "callback_prefix": {
+            "type": "string",
+            "description": "Up to four digits dialled before a callback number that is not in E.164."
+          },
+          "priority_callers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Caller number patterns whose callers wait ahead: a whole number, * for any, or digits with a * at the start or the end."
+          },
+          "timeout_destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "full_destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "no_agents_destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where callers go when no agent is logged in; null lets them wait."
+          },
+          "stats_reset": {
+            "type": "string",
+            "enum": [
+              "never",
+              "daily",
+              "weekly",
+              "monthly"
+            ],
+            "description": "When the live counters start again, at midnight in the server's time zone."
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueAgent"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "live": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QueueLiveSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null while the call engine does not run."
+          }
+        },
+        "description": "A queue with its live numbers."
+      },
+      "QueuePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QueueListItem"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "QueueAgentCounts": {
+        "type": "object",
+        "required": [
+          "available",
+          "ringing",
+          "busy",
+          "wrap_up",
+          "on_break",
+          "logged_out"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "type": "integer"
+          },
+          "ringing": {
+            "type": "integer"
+          },
+          "busy": {
+            "type": "integer"
+          },
+          "wrap_up": {
+            "type": "integer"
+          },
+          "on_break": {
+            "type": "integer"
+          },
+          "logged_out": {
+            "type": "integer"
+          }
+        },
+        "description": "The agents by state."
+      },
+      "QueueCounters": {
+        "type": "object",
+        "required": [
+          "since",
+          "calls",
+          "answered",
+          "answered_in_sla",
+          "abandoned",
+          "timed_out",
+          "full",
+          "no_agents",
+          "missed",
+          "sla_breached",
+          "callbacks_booked",
+          "callbacks_answered",
+          "callbacks_failed",
+          "wait_ms",
+          "talk_ms",
+          "average_wait_ms",
+          "average_talk_ms",
+          "service_level_percent"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "calls": {
+            "type": "integer"
+          },
+          "answered": {
+            "type": "integer"
+          },
+          "answered_in_sla": {
+            "type": "integer"
+          },
+          "abandoned": {
+            "type": "integer"
+          },
+          "timed_out": {
+            "type": "integer"
+          },
+          "full": {
+            "type": "integer"
+          },
+          "no_agents": {
+            "type": "integer"
+          },
+          "missed": {
+            "type": "integer"
+          },
+          "sla_breached": {
+            "type": "integer"
+          },
+          "callbacks_booked": {
+            "type": "integer"
+          },
+          "callbacks_answered": {
+            "type": "integer"
+          },
+          "callbacks_failed": {
+            "type": "integer"
+          },
+          "wait_ms": {
+            "type": "integer"
+          },
+          "talk_ms": {
+            "type": "integer"
+          },
+          "average_wait_ms": {
+            "type": "integer"
+          },
+          "average_talk_ms": {
+            "type": "integer"
+          },
+          "service_level_percent": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Answered callers who waited no longer than the SLA time, in percent; null without an SLA breach or an answer within it."
+          }
+        },
+        "description": "The queue's counters since the last reset or the server's start."
+      },
+      "QueueLiveSummary": {
+        "type": "object",
+        "required": [
+          "waiting",
+          "longest_waiting_since",
+          "agents",
+          "counters"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "waiting": {
+            "type": "integer"
+          },
+          "longest_waiting_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "agents": {
+            "$ref": "#/components/schemas/QueueAgentCounts"
+          },
+          "counters": {
+            "$ref": "#/components/schemas/QueueCounters"
+          }
+        },
+        "description": "A queue's live numbers."
+      },
+      "QueueCaller": {
+        "type": "object",
+        "required": [
+          "position",
+          "number",
+          "name",
+          "waiting_since",
+          "priority",
+          "sla_breached",
+          "callback",
+          "ringing_extension_ids"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "position": {
+            "type": "integer"
+          },
+          "number": {
+            "type": "string",
+            "description": "The caller's number; empty when it is hidden."
+          },
+          "name": {
+            "type": "string"
+          },
+          "waiting_since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "priority": {
+            "type": "boolean"
+          },
+          "sla_breached": {
+            "type": "boolean"
+          },
+          "callback": {
+            "type": "boolean",
+            "description": "A booked callback that keeps the caller's place."
+          },
+          "ringing_extension_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "QueueLiveAgent": {
+        "type": "object",
+        "required": [
+          "extension_id",
+          "number",
+          "name",
+          "skill",
+          "state",
+          "wrap_up_until",
+          "answered",
+          "talk_ms",
+          "missed_in_row"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "skill": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "available",
+              "ringing",
+              "busy",
+              "wrap_up",
+              "on_break",
+              "logged_out"
+            ]
+          },
+          "wrap_up_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "answered": {
+            "type": "integer"
+          },
+          "talk_ms": {
+            "type": "integer"
+          },
+          "missed_in_row": {
+            "type": "integer"
+          }
+        }
+      },
+      "QueueLive": {
+        "type": "object",
+        "required": [
+          "queue_id",
+          "waiting",
+          "longest_waiting_since",
+          "agents",
+          "counters",
+          "callers",
+          "agent_states"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "queue_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "waiting": {
+            "type": "integer"
+          },
+          "longest_waiting_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "agents": {
+            "$ref": "#/components/schemas/QueueAgentCounts"
+          },
+          "counters": {
+            "$ref": "#/components/schemas/QueueCounters"
+          },
+          "callers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueCaller"
+            }
+          },
+          "agent_states": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueLiveAgent"
+            }
+          }
+        },
+        "description": "A queue's whole live state."
+      },
+      "MyQueue": {
+        "type": "object",
+        "required": [
+          "queue_id",
+          "number",
+          "name",
+          "skill",
+          "logged_in",
+          "state",
+          "waiting"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "queue_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "skill": {
+            "type": "integer"
+          },
+          "logged_in": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "available",
+              "ringing",
+              "busy",
+              "wrap_up",
+              "on_break",
+              "logged_out",
+              null
+            ],
+            "description": "Null while the call engine does not run."
+          },
+          "waiting": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Callers waiting; null while the call engine does not run."
+          }
+        }
+      },
+      "MyQueuePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MyQueue"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "MyAgent": {
+        "type": "object",
+        "required": [
+          "extension_id",
+          "queues",
+          "logged_in_queues",
+          "on_break",
+          "break_started_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "queues": {
+            "type": "integer"
+          },
+          "logged_in_queues": {
+            "type": "integer"
+          },
+          "on_break": {
+            "type": "boolean"
+          },
+          "break_started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
           }
         }
       }

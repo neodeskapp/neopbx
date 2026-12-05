@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"net/http"
 	"time"
 
@@ -51,6 +52,9 @@ type Options struct {
 	PBX *pbx.Service
 	// Calling is the store of core calling; nil makes one on Store.
 	Calling *calling.Store
+	// Queues is the call queues' service; nil makes one on Store, without
+	// an engine.
+	Queues *queuestore.Service
 	// Forwarding is the store of statuses and forwarding rules; nil makes
 	// one on Store.
 	Forwarding *forwarding.Store
@@ -203,6 +207,9 @@ func New(o Options) (*Server, error) {
 				return nil, err
 			}
 		}
+		if o.Queues == nil {
+			o.Queues = queuestore.NewService(o.Store, o.Bus, nil, nil)
+		}
 		if o.Presence == nil {
 			o.Presence = presence.New(presence.Options{DB: o.Store, Bus: o.Bus})
 			o.Calling.OnChange(o.Presence.Invalidate)
@@ -256,6 +263,7 @@ func New(o Options) (*Server, error) {
 		Mail:         mailer,
 		PBX:          o.PBX,
 		Calling:      o.Calling,
+		Queues:       o.Queues,
 		Forwarding:   o.Forwarding,
 		Presence:     o.Presence,
 		Certs:        o.Certs,

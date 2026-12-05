@@ -1,0 +1,103 @@
+package queues
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+)
+
+// The agents' feature codes. *62 logs the agent into every queue they
+// belong to, *63 out of every one; followed by a queue's number they log
+// into or out of that queue alone (*62801).
+const (
+	CodeLogin  = "*62"
+	CodeLogout = "*63"
+)
+
+// Directory wraps the engine's directory so a dialled queue number and the
+// agents' feature codes lead to the queue's destinations. Numbers the
+// wrapped directory knows win. It may be called from any goroutine.
+func (m *Manager) Directory(inner engine.Directory) engine.Directory {
+	return &directory{Directory: inner, m: m}
+}
+
+type directory struct {
+	engine.Directory
+	m *Manager
+}
+
+func (d *directory) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
+	dest, err := d.Directory.ResolveNumber(ctx, number)
+	if err == nil || !errors.Is(err, engine.ErrUnknown) {
+		return dest, err
+	}
+	d.m.mu.Lock()
+	id, ok := d.m.numbers[number]
+	d.m.mu.Unlock()
+	if ok {
+		return engine.Destination{Kind: Kind, ID: id, Number: number}, nil
+	}
+	for _, code := range []string{CodeLogin, CodeLogout} {
+		if rest, ok := strings.CutPrefix(number, code); ok {
+			return engine.Destination{Kind: KindAgentCode, ID: code + ":" + rest, Number: number}, nil
+		}
+	}
+	return dest, err
+}
+
+// resolveCode makes the application of a feature code.
+func (m *Manager) resolveCode(c *engine.Call, ref engine.Ref) (engine.Application, error) {
+	code, queue, _ := strings.Cut(ref.ID, ":")
+	return &codeApp{m: m, login: code == CodeLogin, queue: queue}, nil
+}
+
+// codeApp logs the calling extension in or out, says so and hangs up.
+type codeApp struct {
+	m        *Manager
+	login    bool
+	queue    string
+	playback asterisk.PlaybackID
+}
+
+func (a *codeApp) Name() string { return "queue_agent_code" }
+
+func (a *codeApp) Enter(c *engine.Call) {
+	ext := c.Record().From.ExtensionID
+	if ext == "" || !a.m.loginAll(ext, a.queue, a.login) {
+		c.End(engine.OutcomeUnknownNumber, engine.EndedBySystem, asterisk.CauseUnallocated)
+		return
+	}
+	if err := c.Answer(); err != nil {
+		c.End(engine.OutcomeFailed, engine.EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	prompt := PromptAgentLoggedOut
+	if a.login {
+		prompt = PromptAgentLoggedIn
+	}
+	id, err := a.m.opts.Announcer.Play(c, c.Caller(), "", Prompt{ID: prompt})
+	if err != nil {
+		c.End(engine.OutcomeAnswered, engine.EndedBySystem, asterisk.CauseNormal)
+		return
+	}
+	a.playback = id
+	if b, ok := a.m.opts.Announcer.(Bounded); ok {
+		c.After(timerPrompt, b.Length(Prompt{ID: prompt}))
+	}
+}
+
+func (a *codeApp) Event(c *engine.Call, _ *engine.Leg, ev asterisk.Event) {
+	if f, ok := ev.(asterisk.PlaybackFinished); ok && f.Playback.ID == a.playback {
+		c.End(engine.OutcomeAnswered, engine.EndedBySystem, asterisk.CauseNormal)
+	}
+}
+
+func (a *codeApp) Timer(c *engine.Call, name string) {
+	if name == timerPrompt {
+		stopPrompt(c, a.playback)
+	}
+}
+func (a *codeApp) Leave(*engine.Call) {}

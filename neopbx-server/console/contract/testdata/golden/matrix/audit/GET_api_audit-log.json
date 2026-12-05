@@ -567,6 +567,23 @@
         "via": "local"
        },
        {
+        "action": "devseed.queues_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "queues": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "queue",
+        "via": "local"
+       },
+       {
         "action": "devseed.ivr_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -868,7 +885,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 43
+      "total": 44
      },
      "success": true
     }
@@ -1536,6 +1553,23 @@
         "via": "local"
        },
        {
+        "action": "devseed.queues_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "queues": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "queue",
+        "via": "local"
+       },
+       {
         "action": "devseed.ivr_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1750,26 +1784,11 @@
         "target_id": "<id>",
         "target_type": "theme",
         "via": "local"
-       },
-       {
-        "action": "devseed.password_links_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {},
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "account",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 54
+      "total": 55
      },
      "success": true
     }

@@ -164,7 +164,7 @@ type LegRecord struct {
 // Segment is one stretch of a call: ringing an extension, talking to a device,
 // and later waiting in a queue or listening to a menu.
 type Segment struct {
-	Kind        string // ring, talk, dial (an outside number), hours, ivr
+	Kind        string // ring, talk, dial (an outside number), hours, ivr, queue, queue_offer
 	ExtensionID string
 	DeviceID    string
 	TrunkID     string
