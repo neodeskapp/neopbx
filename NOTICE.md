@@ -49,8 +49,22 @@ the GPL-2.0 and carry these parts, each with its licence under
   (GPL-3.0-or-later with the GCC Runtime Library Exception), libxml2 and
   Jansson (MIT), ICU (Unicode)
 
-[The Asterisk build notes](docs/asterisk-build.md#licences-of-the-bundled-libraries) describe the
-linking grants and where to find the corresponding source.
+The image adds the packages of its Debian 13 base, under their own licences
+(listed in `/usr/share/doc/neopbx-asterisk/debian-packages.txt` in the image).
+
+The complete corresponding source of each tarball and image is one source
+bundle per recipe ref, published next to the image as
+`ghcr.io/neodeskapp/neopbx-asterisk:<ref>-source` and next to the tarballs in
+the workflow run that built them. It holds the build recipe, the upstream
+sources, and the Ubuntu and Debian source packages of every bundled library
+and of the image's base. `share/neopbx/buildinfo.txt` and `SOURCE.txt` in the
+tarball, and the image's labels, name the bundle by reference and SHA-256 and
+name the git commit of the recipe.
+
+[The Asterisk build notes](docs/asterisk-build.md#getting-the-source) explain how to get the
+source, which licence terms the arrangement uses and what a redistributor must pass on;
+[the licence notes](docs/asterisk-build.md#licences-of-the-bundled-libraries) describe the
+linking grants.
 
 ## Libraries
 

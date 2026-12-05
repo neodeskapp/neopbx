@@ -4,6 +4,10 @@ NeoPBX is under the AGPL-3.0 (see [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md))
 binary includes the Go modules and the data listed here. Each licence allows use in an AGPL-3.0
 program. The full licence texts ship in each module's source.
 
+The Asterisk tarballs and the neopbx-asterisk image are separate programs with their own
+notices: `share/licenses/` and `share/neopbx/sources.txt` in the tarball list every component
+with its licence, and [NOTICE.md](NOTICE.md#asterisk) says where their source bundle is.
+
 ## Go modules of neopbx-server
 
 | Module | Licence | Used for |

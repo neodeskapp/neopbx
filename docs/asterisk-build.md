@@ -17,13 +17,16 @@ image is built from the same tarball.
 | Build system | `ubuntu:22.04` by digest in the `Dockerfile` | Docker |
 | Build packages | Ubuntu archive snapshot `20261201T000000Z` in `packages.sh` | apt's signature check |
 | Image base | `debian:13-slim` by digest in the `Dockerfile` | Docker |
+| Image packages | the Debian archive snapshot the base image names (`20261123T000000Z`), read by `image-packages.sh` | apt's signature check |
+| Sources of the bundled libraries | the same two snapshots; `manifest.txt` names each library's Ubuntu source package, `debian-sources.txt` every Debian source package of the image | apt's signature check, then SHA-256 against the signed index and each `.dsc` |
 
 `fetch.sh` downloads and checks all sources before anything is built. A wrong checksum, a bad
 signature or a signature by another key stops the build.
 
 The build writes fixed values into Asterisk's build information (host `neopbx-build`, user
 `neopbx`, date of the 24.0.0 release) and packs the tarball with sorted names, fixed times and
-owners. `share/neopbx/buildinfo.txt` in the tarball records every pin and the recipe ref.
+owners. `share/neopbx/buildinfo.txt` in the tarball records every pin, the recipe ref, the git
+commit and where the source is (see [Getting the source](#getting-the-source)).
 
 ## Building
 
@@ -34,14 +37,20 @@ docker/asterisk/get.sh --build  # always build here
 
 # the tarball for the host's architecture into dist/
 docker build docker/asterisk --target tarball --output type=local,dest=dist
-# the source archives the build used into dist/src/
+# the source bundle of tarball and image into dist/src/
 docker build docker/asterisk --target sources --output type=local,dest=dist/src
 ```
 
 The recipe ref is the Asterisk version and the first 12 hex digits of a hash over every file in
 `docker/asterisk/` except `test/` and `*.md`. Any change to the recipe gives a new ref, and only
-such a change does. Other jobs call `get.sh` (after `docker login ghcr.io`) to get exactly the image
-their checkout describes.
+such a change does. `.dockerignore` keeps the same files out of the build context, so the source
+bundle holds exactly the files the ref covers, and `ref.sh --dir <folder>` computes the ref of a
+plain folder, such as the bundle's `recipe/`. Other jobs call `get.sh` (after
+`docker login ghcr.io`) to get exactly the image their checkout describes.
+
+A local build without the workflow's build arguments writes `recipe_commit=unknown` into
+`buildinfo.txt` and leaves the image's source labels at `unknown`; the tarball still names its
+source bundle by ref and SHA-256.
 
 Build times of a cold build (no layer cache), tarball and image:
 
@@ -78,8 +87,24 @@ in both copies of `core-en_US.xml` when the generator used the filesystem's dire
    sets an `$ORIGIN`-relative RPATH on every binary, strips debug information and checks that every
    library resolves inside the tree or to glibc. It checks that the rebuilt libtiff is present and
    defines the `LIBTIFF_4.0` symbol versions Ubuntu's libspandsp asks for, and that no libjbig is
-   bundled. It collects each library's licence file.
-5. `pack.sh` writes `buildinfo.txt` and packs the tarball.
+   bundled. It collects each library's licence file and the licence texts in
+   `/usr/share/common-licenses` that those files refer to.
+5. `manifest.sh` maps every ELF file of the tree to its sources and licence with the rules in
+   `manifest.txt` and writes `share/neopbx/sources.txt`. It stops when a file has no rule, when a
+   library comes from another Ubuntu source package than its rule names, or when a rule matches
+   nothing.
+6. `fetch-sources.sh` downloads the Ubuntu source packages of the bundled libraries from the
+   build packages' snapshot. For the image, `image-packages.sh` installs `ca-certificates` from the
+   base image's Debian snapshot, records every installed package and stops when a source package
+   is missing from `debian-sources.txt`; `fetch-sources.sh` then downloads every line of that
+   list. apt checks each file against the snapshot's signed index, and the script checks the
+   SHA-256 again on disk.
+7. `source-bundle.sh` packs the source bundle (see [The source bundle](#the-source-bundle)). It
+   stops when the recipe does not hash to the ref the workflow passes, and runs `check-sources.sh`,
+   which stops when a file of the tree maps to a source the bundle lacks or a file of the bundle
+   fails its SHA-256 or its `.dsc`.
+8. `pack.sh` writes `buildinfo.txt` and `SOURCE.txt`, which name the bundle's SHA-256, and packs
+   the tarball.
 
 ## The tarball
 
@@ -93,9 +118,12 @@ in both copies of `core-en_US.xml` when the generator used the filesystem's dire
   share/asterisk/                    documentation, static-http, rest-api (read-only)
   share/neopbx/openssl.cnf            OpenSSL configuration for Asterisk
   share/neopbx/modules.txt           the module list
-  share/neopbx/buildinfo.txt         pins, recipe ref, architecture
+  share/neopbx/buildinfo.txt         pins, recipe ref and commit, source reference, architecture
+  share/neopbx/SOURCE.txt            where the source bundle is and how to download it
+  share/neopbx/sources.txt           each ELF file with its SHA-256, sources and licence
   share/neopbx/libraries.txt         each bundled library with its package and version
   share/licenses/                    licences of Asterisk, pjproject and each library
+  share/licenses/common-licenses/    the licence texts the Debian copyright files refer to
 ```
 
 It is built on Ubuntu 22.04, which has the oldest glibc (2.35) of the supported systems, and needs
@@ -136,7 +164,13 @@ TLS 1.2 and 1.3 and refuses 1.0 and 1.1. A transport without `method` still spea
 
 `ghcr.io/neodeskapp/neopbx-asterisk:<ref>`, locally `neopbx-asterisk:dev`.
 
-- Base `debian:13-slim` with `ca-certificates`, and the tarball unpacked to `/opt/neopbx/asterisk`.
+- Base `debian:13-slim` with `ca-certificates` from the base image's Debian snapshot, and the
+  tarball unpacked to `/opt/neopbx/asterisk`. `/usr/share/doc/neopbx-asterisk/debian-packages.txt`
+  lists every Debian package with its version and source package, and `SOURCE.txt` there is the
+  tarball's.
+- Labels name the source: `io.neopbx.source` (the registry reference), `io.neopbx.source-digest`
+  (the bundle's SHA-256), `io.neopbx.recipe-ref` and `org.opencontainers.image.revision` (the
+  commit). The build stops when they differ from the tarball's `buildinfo.txt`.
 - Runs as user `asterisk`, uid and gid 5060 (build arguments `UID` and `GID`).
 - No configuration inside. Mount the folder NeoPBX writes at `/etc/asterisk`; read-only is fine.
   Without `/etc/asterisk/asterisk.conf` the container stops at once with status 78.
@@ -190,11 +224,18 @@ module loads without errors: `asterisk.conf`, `modules.conf`, `logger.conf`, `ht
 
 `.github/workflows/asterisk-build.yml` runs on pushes to main that change `docker/asterisk/**` and
 by hand (`gh workflow run asterisk-build.yml --ref <branch>`). For amd64 (`ubuntu-24.04`) and arm64
-(`ubuntu-24.04-arm`) it builds the tarball, runs the distribution check, builds and smoke-tests the
-image. Every run uploads the tarballs and source archives as workflow artifacts. Runs on main
-also push the images by digest and tag the multi-arch image with the ref. They write the layer
-cache in the same package under `buildcache-amd64` and `buildcache-arm64`. Runs on other refs
-can read those caches. Nothing is tagged `latest`.
+(`ubuntu-24.04-arm`) it builds the source bundle and the tarball, checks the tarball against the
+bundle (`test/source-check.sh`), runs the distribution check, builds and smoke-tests the image and
+checks the image against the bundle. Every run uploads the tarballs and the source bundle as
+workflow artifacts, with the same retention. The publish job then checks that both tarballs name
+the bundle, this commit and the reference it publishes the bundle under.
+
+Runs on main also push the images by digest, then push the bundle as the OCI artifact
+`ghcr.io/neodeskapp/neopbx-asterisk:<ref>-source` and check that its blob digest is the one the
+tarballs name, and only then tag the multi-arch image with the ref and check that each
+platform's labels name that source. They write the layer cache in the same package under
+`buildcache-amd64` and `buildcache-arm64`. Runs on other refs can read those caches and write
+nothing to the registry. Nothing is tagged `latest`.
 
 The `asterisk` job in `ci.yml` runs on pull requests that change the recipe, and on every nightly
 and manual run: it builds amd64 with the registry layer cache, runs the distribution check and
@@ -205,7 +246,132 @@ A new GHCR package is private. Workflows of this repository can still pull it wi
 and linked to it through the `org.opencontainers.image.source` label. To let anyone pull it, an
 organisation owner opens the package settings
 (github.com/orgs/neodeskapp/packages/container/neopbx-asterisk/settings) and changes the
-visibility to public.
+visibility to public. The visibility covers the whole package, so the `-source` artifacts become
+public together with the images.
+
+Do not delete a `<ref>-source` version from the package while the `<ref>` image or a tarball of
+that ref is still offered anywhere.
+
+## Getting the source
+
+Each tarball and image names its source in `share/neopbx/buildinfo.txt` (in the image:
+`/opt/neopbx/asterisk/share/neopbx/buildinfo.txt`):
+
+```
+recipe_ref=24.0.0-<hash>
+recipe_commit=<git commit>
+recipe_url=https://github.com/neodeskapp/neopbx/tree/<git commit>/docker/asterisk
+source_ref=ghcr.io/neodeskapp/neopbx-asterisk:24.0.0-<hash>-source
+source_digest=sha256:<SHA-256 of the bundle>
+source_file=neopbx-asterisk-24.0.0-<hash>-source.tar
+```
+
+`share/neopbx/SOURCE.txt` next to it says the same in words, with the commands below filled in.
+The image carries the same values in its labels:
+
+```sh
+docker image inspect ghcr.io/neodeskapp/neopbx-asterisk:<ref> --format '{{json .Config.Labels}}'
+```
+
+Download the bundle with [oras](https://oras.land), by tag:
+
+```sh
+oras pull ghcr.io/neodeskapp/neopbx-asterisk:<ref>-source
+sha256sum neopbx-asterisk-<ref>-source.tar    # must equal source_digest
+```
+
+or with curl, by the digest in `buildinfo.txt` (the package must be public, or use a token with
+`read:packages`):
+
+```sh
+token=$(curl -fsS "https://ghcr.io/token?scope=repository:neodeskapp/neopbx-asterisk:pull" | jq -r .token)
+curl -fL -H "Authorization: Bearer $token" -o neopbx-asterisk-<ref>-source.tar \
+  https://ghcr.io/v2/neodeskapp/neopbx-asterisk/blobs/sha256:<SHA-256 of the bundle>
+```
+
+A tarball from a workflow run has the bundle next to it, as the artifact
+`neopbx-asterisk-<ref>-source` of the same run. To check that a tarball, a bundle and an image
+belong together, and that every ELF file maps to a source in the bundle:
+
+```sh
+docker/asterisk/test/source-check.sh [--image <image>] <tarball> neopbx-asterisk-<ref>-source.tar
+```
+
+To rebuild, unpack the bundle and build from its `recipe/` folder; `README.txt` in the bundle
+gives the commands. The build downloads the sources again from the same addresses and checks
+them against the same pins, so it makes the same bundle.
+
+### The source bundle
+
+`neopbx-asterisk-<ref>-source.tar` is one file per recipe ref for both architectures. It depends
+only on the recipe and the sources it names, not on the commit or the build machine; amd64 and
+arm64 builds of one ref make the same file, which the publish job checks.
+
+| Folder | Content |
+|---|---|
+| `recipe/` | `docker/asterisk/` as the build saw it: Dockerfile, scripts, patch, pins, keys, module list, manifest and configs. It hashes to the ref. |
+| `upstream/` | The Asterisk 24.0.0 release tarball and its signature, pjproject 2.17, libsrtp 2.8.1, the two files of the Opus module, unchanged. |
+| `ubuntu/` | The Ubuntu 22.04 source packages (`.dsc`, original and Debian tarballs) of every library in `lib/deps`, at the versions the build used, and Ubuntu's libtiff source the build patches and rebuilds. |
+| `debian/` | The Debian 13 source packages of every package in the image's Debian base, for amd64 and arm64, including the sources named in the packages' Built-Using and Static-Built-Using fields (the Rust crates and compiler behind `sqv`). |
+| `SOURCES` | One line per file: source and version, path, SHA-256 and where it was downloaded. |
+| `README.txt` | What the bundle is and how to rebuild. |
+
+The bundle holds the sources of the permissive libraries too (OpenSSL, ICU, libxml2 and the
+others): every bundled binary has its source in one place, and nobody has to sort out which
+licence asks for what.
+
+The tarball's `share/neopbx/sources.txt` maps each ELF file to its sources and licence, for
+example:
+
+```
+lib/deps/libspandsp.so.2 <sha256> ubuntu:spandsp=0.0.6+dfsg-2 LGPL-2.1-only
+lib/libasteriskpj.so.2 <sha256> asterisk=24.0.0,pjproject=2.17 GPL-2.0-only AND GPL-2.0-or-later
+```
+
+`manifest.txt` in the recipe holds the rules. A new library or program file stops the build
+until it has a rule with its source and licence.
+
+### Which licence terms the arrangement uses
+
+NeoPBX distributes the tarballs and images by offering them for download from a designated place
+(the registry package, a workflow run's artifacts, and release assets once releases exist) and
+offers the source bundle from the same place, under the same name, for as long as the binaries.
+It makes no written offer.
+
+| Licence | Parts | The option used |
+|---|---|---|
+| GPL-2.0 | Asterisk, pjproject (GPL-2.0-or-later), the Opus module; GPL-2.0 packages of the image's Debian base | Section 3, last paragraph: equivalent access to copy the source from the same place counts as distributing it. The source is the complete source of all modules, the interface definition files (the libraries' headers are in their source packages) and the scripts that control compilation and installation (`recipe/`). The bundle does not lean on the section's exception for operating system components: it holds the source of every library that ships with the executables, glibc in the image included. |
+| LGPL-2.1 | spandsp, libxcrypt; LGPL packages of the image's Debian base | Section 4 for the libraries themselves: equivalent access to the source from the same place. Section 6(d) for Asterisk, which links them: the materials of 6(a) (the libraries' complete source and Asterisk's complete source with the recipe, so a user can change a library and rebuild, or replace the shared library in `lib/deps`) from the same place. Section 6 also asks for a notice that the library is used and under the LGPL, and a copy of the licence: `share/neopbx/sources.txt` and the library's copyright file in `share/licenses/` give the notice, `share/licenses/common-licenses/LGPL-2.1` is the text. |
+| GPL-3.0-or-later with the GCC Runtime Library Exception 3.1 | libgcc_s, libstdc++ (from Ubuntu's gcc-12); GPL-3.0 packages of the image's Debian base, such as bash and coreutils | The exception (section 1) lets Asterisk's code that GCC combined with these libraries be conveyed under Asterisk's terms. The two library files are object code of GPL-3.0 works themselves; section 6(d): the Corresponding Source (Ubuntu's gcc-12 source package) is offered through the same place at no further charge. Neither the tarball nor the image is a User Product, so section 6 asks for no Installation Information. |
+| LGPL-3.0 | Libraries of the image's Debian base, such as GMP and Nettle (both also under GPL-2.0-or-later) | LGPL-3.0 adds permissions to GPL-3.0, so the libraries' object code follows GPL-3.0 section 6(d) as above. The Debian programs that link them are Combined Works under section 4(d)(0): the Minimal Corresponding Source and the programs' source are in the bundle, offered the way GPL-3.0 section 6(d) describes. The image has both licence texts in `/usr/share/common-licenses`. |
+
+The licence texts travel with the binaries in `share/licenses/`, and the Debian copyright files'
+references to `/usr/share/common-licenses` resolve in `share/licenses/common-licenses/`.
+
+The base image `debian:13-slim` carries no source itself. Its apt sources name the Debian
+archive snapshot it was made from (the comment `# http://snapshot.debian.org/archive/debian/20261123T000000Z`
+in `/etc/apt/sources.list.d/debian.sources`), and snapshot.debian.org keeps every source package
+of that snapshot. That is Debian's arrangement for the base image. NeoPBX's image redistributes
+the base image's layers, so the bundle carries those sources instead of pointing to a server
+NeoPBX does not run.
+
+### Redistributing the tarball or the image
+
+Whoever passes the tarball or the image on, changed or not, takes on the same duties:
+
+- Keep the licence files and source notes in it: `share/licenses/`, `share/neopbx/SOURCE.txt`,
+  `buildinfo.txt` and `sources.txt`, and in the image `/usr/share/doc/` and the labels.
+- Pass on the source bundle of the same ref: ship it with the binary (GPL-2.0 section 3(a),
+  LGPL-2.1 sections 4 and 6(a); GPL-3.0 section 6(a) on a physical medium, 6(d) for a download
+  that holds both), or, when offering the binary for download,
+  offer the bundle from the same place (GPL-2.0 section 3, last paragraph, LGPL-2.1 sections 4 and
+  6(d), GPL-3.0 section 6(d)). For an image copied to another registry, copy the source artifact
+  along: `oras copy ghcr.io/neodeskapp/neopbx-asterisk:<ref>-source <registry>/<name>:<ref>-source`.
+- A link to NeoPBX's registry alone is not enough for the GPL-2.0 parts: GPL-2.0 has no option for
+  a third party's server, and section 3(c) needs a written offer, which NeoPBX does not make.
+- A modified build is a new recipe with its own ref; its build makes its own bundle with
+  `--target sources`, which is the one to pass on. An image built on top of this one adds its own
+  layers, whose sources are the redistributor's to provide.
 
 ## The module list
 
@@ -339,19 +505,18 @@ turns AMI off (`manager.conf`: `enabled = no`) because nothing needs it, and tur
 ## Licences of the bundled libraries
 
 The tarball and image carry the notices for Asterisk and its bundled components under
-`share/licenses/`. The full shared library inventory is in `share/neopbx/libraries.txt`. The
-Asterisk build workflow keeps the Asterisk, pjproject, libsrtp, libtiff and Opus module source
-files as a workflow artifact, which GitHub deletes after 90 days. Ubuntu supplies the other
-library sources in the pinned snapshot. Nothing that ships with the binaries offers that source
-yet, and the image's Debian packages have no source note; #28 tracks both. NeoPBX runs Asterisk
-as a separate program and uses its network interfaces.
+`share/licenses/`. The full shared library inventory is in `share/neopbx/libraries.txt`, and
+`share/neopbx/sources.txt` maps every ELF file to its sources and licence. The source of all of it,
+and of the image's Debian base, is the source bundle of the same ref
+([Getting the source](#getting-the-source)). NeoPBX runs Asterisk as a separate program and uses
+its network interfaces.
 
 The bundled libraries under the GPL or LGPL are spandsp and libxcrypt (LGPL-2.1), and libgcc_s
 and libstdc++ (GPL-3.0-or-later with the GCC Runtime Library Exception, which allows linking
 them into programs under other licences). Each of them still requires its own source to be
-available to whoever receives the binary. The licence notes in `share/licenses/` are Debian's
-copyright files for the whole source package, so some name other licences for parts the tarball
-does not contain.
+available to whoever receives the binary; [the source offer](#which-licence-terms-the-arrangement-uses)
+says how. The licence notes in `share/licenses/` are Debian's copyright files for the whole source
+package, so some name other licences for parts the tarball does not contain.
 
 Asterisk is GPL-2.0-only. Its `LICENSE` says: "Specific permission is also granted to link
 Asterisk with OpenSSL, OpenH323 UniMRCP, and/or the UW IMAP Toolkit and distribute the resulting
@@ -436,9 +601,16 @@ should confirm the distribution terms for that combination. Sources: [Codec sour
 - Another Asterisk release: change the three `ASTERISK_*` lines, the pjproject lines if the release
   names a new pjproject in `third-party/versions.mak`, and `SOURCE_DATE_EPOCH`.
 - Another module: add it to `modules.txt` with its reason in the tables above. The build fails if
-  menuselect cannot build it; the tests fail if it does not load with the test configuration.
+  menuselect cannot build it; the tests fail if it does not load with the test configuration. A
+  module that pulls in a new library also needs a line in `manifest.txt` with the library's Ubuntu
+  source package and licence; the build names the file that lacks one.
 - Library security fixes: move `SNAPSHOT` in `packages.sh` forward. To update libtiff, also update
   its version and source checksums in `versions.env`.
+- Another base image: change the `RUN_BASE` digest. Its packages come from the Debian snapshot the
+  new base image names. The image build stops with the source packages missing from
+  `debian-sources.txt`; `test/debian-sources.sh <image>` prints the full list for amd64 and arm64
+  from an image built on the new base (it only reads the dpkg status file, so arm64 needs no
+  emulation).
 
 Each of these changes the recipe ref, so the build workflow publishes a new image on the next push
 to main.
