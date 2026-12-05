@@ -278,6 +278,19 @@ permissions chosen at creation that the creator still holds; a read-only token o
 of a disabled account, a revoked and an expired one answer 401 `token_invalid`. Tokens cannot make
 tokens or change the account's own sign-in data.
 
+| Route | Who |
+|---|---|
+| `POST /api/tokens` | token.create, browser sessions only |
+| `GET /api/tokens` | any account, for its own tokens; `all=1` (or `true`) needs token.manage from a system role |
+| `DELETE /api/tokens/{id}` | any account, for its own tokens; token.manage for anyone's |
+| `GET /api/tokens/current` | API tokens only: the token, its account and the permissions the request may use now |
+
+Listing and revoking one's own tokens needs no permission, so an account that lost token.create
+can still end the tokens it made. A token may always revoke itself, a read-only one too; it
+revokes the other tokens of its account only when it carries token.create, so a token given to
+one script cannot cut off the others. The command line's `login`, `whoami` and `logout --revoke`
+use the last two routes ([cli.md](cli.md)).
+
 ## Audit log
 
 `auditlog.Write` stores who (account, impersonator, `session`, `token`, `local` or `system`, the

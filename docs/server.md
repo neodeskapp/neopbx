@@ -37,6 +37,7 @@ migration, a setting or an environment variable.
 | `console/session`, `console/admintoken`, `console/auditlog` | Browser sessions, API tokens, the audit log |
 | `console/lifecycle`, `console/passwordlinks`, `console/allowfrom` | Disable and delete, password links, the network allow list |
 | `openapi` | The hand-written OpenAPI 3.1 file and its reader |
+| `pbxcli`, `cmd/clidocs` | The command line `neopbx`, its command table and its reference ([cli.md](cli.md)) |
 | `calls`, `calls/sandbox`, `calls/docker`, `carriersim` | Test tools: calls through a real Asterisk, the carrier simulator ([call-tests.md](call-tests.md)) |
 | `cmd/repotool` | Repository checks: `bump-version`, `check-js`, `i18n-check` |
 
@@ -69,7 +70,9 @@ The stop waits up to 15 seconds for requests, sockets and jobs, disconnects from
 telling it anything (calls go on, new calls take the failsafe), then closes the store.
 
 Commands: `neopbx-server version`, `help`, `migrate [--status]`, `config check`,
-`env template`, `env add-missing FILE`, `reset-password USERNAME`, `console-allow-from show|clear`.
+`env template`, `env add-missing FILE`, `reset-password USERNAME`, `console-allow-from show|clear`,
+and `cli ...`, the command line, which also runs when the binary is started as `neopbx`
+([cli.md](cli.md)).
 
 ## The link to Asterisk
 
@@ -117,6 +120,9 @@ with `kit.PageParams`.
    the file and the routes agree.
 3. Put every text a person reads into the language files and use `kit.T`.
 4. Test it through the whole pipeline like `console/server_test.go` does.
+5. Give it a command of the command line, or an exclusion with the reason, in
+   `pbxcli/commands.json`, and run `go run ./cmd/clidocs -out ../docs/cli-reference`
+   ([cli.md](cli.md) says how).
 
 ## How to add a migration
 

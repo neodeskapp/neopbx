@@ -57,6 +57,7 @@ func init() {
 			usage: "env template | env add-missing FILE   print the env file template, or add new settings to FILE",
 			run:   runEnv,
 		},
+		"cli": cliSubcommand(),
 	}
 }
 

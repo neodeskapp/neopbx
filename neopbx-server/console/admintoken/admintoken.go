@@ -22,7 +22,9 @@
 //   - a token of a disabled or deleted account, a revoked one and an
 //     expired one are refused;
 //   - routes that change the signed-in account's own sign-in (password,
-//     second factor, sessions, tokens, sign in as) do not take tokens.
+//     second factor, sessions, making tokens, sign in as) do not take
+//     tokens; a token may revoke itself, and the other tokens of its
+//     account when it carries token.create.
 package admintoken
 
 import (
