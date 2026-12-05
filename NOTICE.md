@@ -34,15 +34,17 @@ neopbx-asterisk container image, recipe in `docker/asterisk/`). They are under
 the GPL-2.0 and carry these parts, each with its licence under
 `share/licenses/` in the tarball:
 
-- pjproject (GPL-2.0), bundled by Asterisk
+- pjproject (GPL-2.0-or-later, with Teluu's linking exception), bundled by Asterisk
 - the open-source Opus codec module from traud/asterisk-opus (GPL-2.0)
 - libsrtp (BSD-3-Clause)
+- Ubuntu's patched libtiff (libtiff licence), rebuilt with JBIG support disabled
 - the shared libraries of Ubuntu 22.04 that Asterisk links, listed with their
   packages in `share/neopbx/libraries.txt`; among them OpenSSL (Apache-2.0),
   spandsp (LGPL-2.1), libxcrypt (LGPL-2.1), libxml2 and Jansson (MIT), ICU
-  (Unicode), and libjbig (GPL-2.0)
+  (Unicode)
 
-`docs/asterisk-build.md` says where the corresponding source is.
+[The Asterisk build notes](docs/asterisk-build.md#licences-of-the-bundled-libraries) describe the
+linking grants and where to find the corresponding source.
 
 ## Libraries
 
