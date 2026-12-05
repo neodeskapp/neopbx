@@ -94,9 +94,10 @@ What Asterisk 24.0.0 does, checked with the integration tests and the samples in
   its PJSIP endpoint, because the application also subscribes to `endpoint:PJSIP`. The two copies
   are the same message byte for byte. The client drops a message that equals one of the last 16 it
   read on the connection, so the engine gets each event once.
-- A phone that puts the call on hold sends `ChannelHold`. The application's bridge does not pass the
-  hold on to the other phone and plays no music: both sides hear silence until the engine starts
-  music on hold. The fake's `Hold` and `Resume` do the same.
+- A phone that puts the call on hold sends `ChannelHold` and stops its audio. The mixing bridge
+  passes the hold on: Asterisk plays music on hold (the holding endpoint's `moh_suggest` class) to
+  the other channel, without a re-INVITE to its phone, until `ChannelUnhold`. The fake's `Hold` and
+  `Resume` do the same.
 - After the event socket closes, Asterisk keeps the application registered but inactive while it
   has subscriptions (`endpoint:PJSIP`), so `ari show apps` still lists it. `Stasis()` fails all the
   same. `ari show websocket sessions` shows whether a client is connected.

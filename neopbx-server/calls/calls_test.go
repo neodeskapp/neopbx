@@ -377,19 +377,19 @@ func TestDTMFCrossesTheCall(t *testing.T) {
 	pbx.AssertIdle(ctx)
 }
 
-func TestHoldAndResume(t *testing.T) {
+func TestHoldPlaysMusicToTheOtherSide(t *testing.T) {
 	t.Parallel()
 	pbx := calls.Start(t, calls.Setup{Users: aliceAndBob()})
 	ctx := pbx.Context()
 	out, in := answered(t, pbx)
 	a1, b1 := pbx.Phone("a1"), pbx.Phone("b1")
 
-	// The application's bridge passes no hold on to bob's phone and plays
-	// no music by itself, and the engine of phase 0 starts none: both
-	// sides hear silence while alice holds.
+	// The mixing bridge passes alice's hold on: Asterisk plays music on
+	// hold to bob, without putting his phone on hold, and alice hears
+	// nothing.
 	must(t, out.Hold(ctx))
+	must(t, in.HearsOtherAudio(ctx))
 	must(t, out.HearsSilence(ctx))
-	must(t, in.HearsSilence(ctx))
 	if in.RemoteHold() {
 		t.Error("bob's phone was put on hold too")
 	}

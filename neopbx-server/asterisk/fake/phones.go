@@ -213,10 +213,9 @@ func (p *Phone) SendDTMF(digits string) bool {
 }
 
 // Hold puts the phone's newest call on hold from the phone's side. As with
-// a real phone and Asterisk 24, the phone stops sending audio and Asterisk
-// stops sending it any; the application's bridge plays no music on its
-// own, so the other side hears silence until the engine starts music on
-// hold.
+// a real phone and Asterisk 24, the phone stops sending audio and gets
+// none, and the bridge passes the hold on to the other channels, which
+// then hear music on hold from Asterisk.
 func (p *Phone) Hold() bool {
 	f := p.f
 	f.mu.Lock()
@@ -304,7 +303,10 @@ func (p *Phone) Hears() string {
 		if b := f.bridges[c.bridge]; b != nil && b.moh != "" {
 			return "moh"
 		}
-		if peer := f.peerLocked(c); peer != nil && peer.phone != nil && !peer.phoneHeld {
+		if peer := f.peerLocked(c); peer != nil && peer.phoneHeld {
+			return "moh"
+		}
+		if peer := f.peerLocked(c); peer != nil && peer.phone != nil {
 			return peer.phone.endpoint()
 		}
 	}

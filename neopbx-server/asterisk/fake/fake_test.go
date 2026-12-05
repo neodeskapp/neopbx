@@ -353,7 +353,7 @@ func drainEvents(f *Fake) []asterisk.Event {
 	}
 }
 
-func TestHoldFromThePhoneSilencesTheCall(t *testing.T) {
+func TestHoldFromThePhonePlaysMusicToTheOtherSide(t *testing.T) {
 	f, _ := newFake()
 	a := f.AddPhone("dev-a", asterisk.Party{}, Behaviour{})
 	b := f.AddPhone("dev-b", asterisk.Party{}, Behaviour{AnswerAfter: time.Millisecond})
@@ -366,9 +366,9 @@ func TestHoldFromThePhoneSilencesTheCall(t *testing.T) {
 	f.AddToBridge(ctx, "br", "leg", asterisk.BridgeOptions{})
 	drain(f)
 
-	// A phone that holds stops sending audio, and Asterisk stops sending
-	// it any. A bridge of the application plays no music on its own: the
-	// other side hears silence until the engine starts music on hold.
+	// A phone that holds stops sending audio and gets none. The bridge
+	// passes the hold on, and Asterisk plays music on hold to the other
+	// side (the call tests saw it with Asterisk 24).
 	if !a.Hold() {
 		t.Fatal("nothing to hold")
 	}
@@ -378,8 +378,8 @@ func TestHoldFromThePhoneSilencesTheCall(t *testing.T) {
 	if a.TalksTo(b) || b.TalksTo(a) {
 		t.Fatal("talking while a phone holds")
 	}
-	if got := b.Hears(); got != "silence" {
-		t.Errorf("the held side hears %s, want silence", got)
+	if got := b.Hears(); got != "moh" {
+		t.Errorf("the held side hears %s, want music on hold", got)
 	}
 	if got := a.Hears(); got != "silence" {
 		t.Errorf("the holding phone hears %s, want silence", got)
