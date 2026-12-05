@@ -134,17 +134,31 @@ func (e *Engine) routeTrunkCall(c *Call, ch asterisk.Channel) {
 		c.End(OutcomeBlocked, EndedBySystem, asterisk.CauseRejected)
 		return
 	}
-	// The DID's inbound rules first, then its own destination, then the
-	// trunk's default.
+	// The DID's inbound rules first, then its own destination by its
+	// office hours, then the trunk's default.
 	dest := t.Default
 	if hasDID {
-		if !did.Destination.IsZero() {
-			dest = did.Destination
-		}
+		matched := false
 		for _, r := range routing.Inbound {
-			if r.DID == did.Number && r.Schedule == "" && numbering.Match(r.Pattern, caller) {
-				dest = r.Destination
+			if r.DID != did.Number || !numbering.Match(r.Pattern, caller) {
+				continue
+			}
+			state, other := c.Hours(r.Hours)
+			if state == HoursOpen {
+				dest, matched = r.Destination, true
 				break
+			}
+			if !other.IsZero() {
+				dest, matched = other, true
+				break
+			}
+		}
+		if !matched {
+			if !did.Destination.IsZero() {
+				dest = did.Destination
+			}
+			if _, other := c.Hours(did.Hours); !other.IsZero() {
+				dest = other
 			}
 		}
 	}

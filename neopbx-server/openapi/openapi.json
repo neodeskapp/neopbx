@@ -8981,6 +8981,43 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "schedule_id": {
+                    "type": "string",
+                    "description": "The office hours (a schedule's id) calls follow; empty for none."
+                  },
+                  "closed_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where calls go while the office hours are not open; null keeps them where they go anyway."
+                  },
+                  "break_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where calls go during a break; null takes the closed destination."
+                  },
+                  "holiday_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where calls go on a holiday; null takes the closed destination."
                   }
                 }
               }
@@ -9162,6 +9199,43 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "schedule_id": {
+                    "type": "string",
+                    "description": "The office hours (a schedule's id) calls follow; empty for none."
+                  },
+                  "closed_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where calls go while the office hours are not open; null keeps them where they go anyway."
+                  },
+                  "break_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where calls go during a break; null takes the closed destination."
+                  },
+                  "holiday_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where calls go on a holiday; null takes the closed destination."
                   }
                 }
               }
@@ -9406,10 +9480,44 @@
                     "type": "string"
                   },
                   "schedule_id": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "The office hours (a schedule's id) calls follow; empty for none."
                   },
                   "destination": {
                     "$ref": "#/components/schemas/Destination"
+                  },
+                  "closed_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where calls go while the office hours are not open; null keeps them where they go anyway."
+                  },
+                  "break_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where calls go during a break; null takes the closed destination."
+                  },
+                  "holiday_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where calls go on a holiday; null takes the closed destination."
                   }
                 }
               }
@@ -9579,10 +9687,44 @@
                     "type": "string"
                   },
                   "schedule_id": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "The office hours (a schedule's id) calls follow; empty for none."
                   },
                   "destination": {
                     "$ref": "#/components/schemas/Destination"
+                  },
+                  "closed_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where calls go while the office hours are not open; null keeps them where they go anyway."
+                  },
+                  "break_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where calls go during a break; null takes the closed destination."
+                  },
+                  "holiday_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Where calls go on a holiday; null takes the closed destination."
                   }
                 }
               }
@@ -14516,7 +14658,7 @@
         "properties": {
           "kind": {
             "type": "string",
-            "description": "The kind of destination: extension now; ring groups, queues and the rest add their kinds."
+            "description": "The kind of destination: extension or ivr_menu; ring groups, queues and the rest add their kinds."
           },
           "id": {
             "type": "string",
@@ -15496,6 +15638,10 @@
           "department_id",
           "name",
           "destination",
+          "schedule_id",
+          "closed_destination",
+          "break_destination",
+          "holiday_destination",
           "created_at",
           "updated_at"
         ],
@@ -15529,6 +15675,43 @@
                 "type": "null"
               }
             ]
+          },
+          "schedule_id": {
+            "type": "string",
+            "description": "The office hours (a schedule's id) calls follow; empty for none."
+          },
+          "closed_destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where calls go while the office hours are not open; null keeps them where they go anyway."
+          },
+          "break_destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where calls go during a break; null takes the closed destination."
+          },
+          "holiday_destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where calls go on a holiday; null takes the closed destination."
           },
           "created_at": {
             "type": "string",
@@ -15570,6 +15753,9 @@
           "caller_pattern",
           "schedule_id",
           "destination",
+          "closed_destination",
+          "break_destination",
+          "holiday_destination",
           "created_at",
           "updated_at"
         ],
@@ -15599,7 +15785,40 @@
           },
           "schedule_id": {
             "type": "string",
-            "description": "Office hours, phase 3; empty."
+            "description": "The office hours (a schedule's id) the rule follows; empty for always. While they are not open the rule sends calls to the destination of the state, or does not apply when that state has none."
+          },
+          "closed_destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where calls go while the office hours are not open; null keeps them where they go anyway."
+          },
+          "break_destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where calls go during a break; null takes the closed destination."
+          },
+          "holiday_destination": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Destination"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where calls go on a holiday; null takes the closed destination."
           },
           "destination": {
             "$ref": "#/components/schemas/Destination"
@@ -16118,7 +16337,10 @@
           "started_at",
           "ended_at",
           "duration_ms",
-          "result"
+          "result",
+          "target_kind",
+          "target_id",
+          "detail"
         ],
         "additionalProperties": false,
         "properties": {
@@ -16133,6 +16355,14 @@
           },
           "trunk_id": {
             "type": "string"
+          },
+          "target_kind": {
+            "type": "string",
+            "description": "What the stretch was about: ivr_menu or schedule; empty for ringing and talking."
+          },
+          "target_id": {
+            "type": "string",
+            "description": "The id of what the stretch was about."
           },
           "started_at": {
             "type": "string",
@@ -16152,6 +16382,10 @@
           },
           "result": {
             "type": "string"
+          },
+          "detail": {
+            "type": "string",
+            "description": "What happened there, such as the keys pressed in an IVR menu, separated by commas."
           }
         }
       },

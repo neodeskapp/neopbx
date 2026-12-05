@@ -1,0 +1,134 @@
+{
+  "id": "us",
+  "country": "US",
+  "name": {
+    "en": "United States, federal holidays"
+  },
+  "sources": [
+    "5 U.S.C. 6103, and the U.S. Office of Personnel Management: Federal holidays, https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/"
+  ],
+  "holidays": [
+    {
+      "key": "new_year",
+      "name": {
+        "en": "New Year's Day"
+      },
+      "rule": {
+        "month": 1,
+        "day": 1,
+        "observed": "nearest_weekday"
+      }
+    },
+    {
+      "key": "mlk_day",
+      "name": {
+        "en": "Birthday of Martin Luther King, Jr."
+      },
+      "rule": {
+        "month": 1,
+        "weekday": "monday",
+        "nth": 3
+      }
+    },
+    {
+      "key": "washington",
+      "name": {
+        "en": "Washington's Birthday"
+      },
+      "rule": {
+        "month": 2,
+        "weekday": "monday",
+        "nth": 3
+      }
+    },
+    {
+      "key": "memorial_day",
+      "name": {
+        "en": "Memorial Day"
+      },
+      "rule": {
+        "month": 5,
+        "weekday": "monday",
+        "nth": -1
+      }
+    },
+    {
+      "key": "juneteenth",
+      "name": {
+        "en": "Juneteenth National Independence Day"
+      },
+      "rule": {
+        "month": 6,
+        "day": 19,
+        "observed": "nearest_weekday",
+        "from": 2021
+      }
+    },
+    {
+      "key": "independence_day",
+      "name": {
+        "en": "Independence Day"
+      },
+      "rule": {
+        "month": 7,
+        "day": 4,
+        "observed": "nearest_weekday"
+      }
+    },
+    {
+      "key": "labor_day",
+      "name": {
+        "en": "Labor Day"
+      },
+      "rule": {
+        "month": 9,
+        "weekday": "monday",
+        "nth": 1
+      }
+    },
+    {
+      "key": "columbus_day",
+      "name": {
+        "en": "Columbus Day"
+      },
+      "rule": {
+        "month": 10,
+        "weekday": "monday",
+        "nth": 2
+      }
+    },
+    {
+      "key": "veterans_day",
+      "name": {
+        "en": "Veterans Day"
+      },
+      "rule": {
+        "month": 11,
+        "day": 11,
+        "observed": "nearest_weekday"
+      }
+    },
+    {
+      "key": "thanksgiving",
+      "name": {
+        "en": "Thanksgiving Day"
+      },
+      "rule": {
+        "month": 11,
+        "weekday": "thursday",
+        "nth": 4
+      }
+    },
+    {
+      "key": "christmas",
+      "name": {
+        "en": "Christmas Day"
+      },
+      "rule": {
+        "month": 12,
+        "day": 25,
+        "observed": "nearest_weekday"
+      }
+    }
+  ]
+}

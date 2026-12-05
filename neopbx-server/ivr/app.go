@@ -1,0 +1,489 @@
+package ivr
+
+import (
+	"context"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+)
+
+// Menus gives the engine a menu by id, from memory. *Store is one.
+type Menus interface {
+	Menu(ctx context.Context, id int64) (Menu, error)
+}
+
+// Resolver is the engine's resolver of the kind "ivr_menu". Register it
+// with engine.Destinations.Register(ivr.Kind, resolver).
+type Resolver struct {
+	Menus   Menus
+	Speaker Speaker
+	// Recordings are the uploaded greetings; nil plays none.
+	Recordings *Recordings
+	// Extensions lists the extensions callers may dial during a menu
+	// (DirectDial); nil lets them dial none.
+	Extensions func(ctx context.Context) ([]engine.User, error)
+	// DefaultLanguage is the language of a menu that names none and of
+	// its department; "" is English.
+	DefaultLanguage func(departmentID int64) string
+	// DigitTimeout is how long the menu waits for the next digit of an
+	// extension number; zero means three seconds.
+	DigitTimeout time.Duration
+}
+
+// The journal segment of a menu and its results.
+const (
+	SegmentIVR = "ivr"
+
+	ResultKey        = "key"
+	ResultDirectDial = "direct_dial"
+	ResultTimeout    = "timeout"
+	ResultInvalid    = "invalid"
+	ResultLanguage   = "language"
+	ResultBack       = "back"
+	ResultEndCall    = "end_call"
+	ResultLoopLimit  = "loop_limit"
+	ResultHours      = "office_hours"
+)
+
+// The values the menus keep with a call.
+const (
+	valueVisits = "ivr.visits"
+	valuePath   = "ivr.path"
+)
+
+// Resolve makes the application of a menu.
+func (r *Resolver) Resolve(c *engine.Call, ref engine.Ref) (engine.Application, error) {
+	id, err := strconv.ParseInt(ref.ID, 10, 64)
+	if err != nil {
+		return nil, ErrNotFound
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	m, err := r.Menus.Menu(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	app := &menuApp{r: r, m: m, ref: engine.Ref{Kind: Kind, ID: ref.ID}}
+	if m.DirectDial && r.Extensions != nil {
+		users, err := r.Extensions(ctx)
+		if err == nil {
+			// In multi-company mode callers reach the menu's own company
+			// only.
+			multi := false
+			if routing := c.Routing(); routing != nil {
+				multi = routing.MultiCompany
+			}
+			dept := strconv.FormatInt(m.DepartmentID, 10)
+			app.extensions = map[string]engine.User{}
+			for _, u := range users {
+				if !multi || u.DepartmentID == dept {
+					app.extensions[u.Extension] = u
+				}
+			}
+		}
+	}
+	return app, nil
+}
+
+// The states of a menu.
+type menuState int
+
+const (
+	stateGreeting menuState = iota // the greeting plays; a key stops it
+	stateWaiting                   // waiting for a key
+	stateNotice                    // a short notice plays, then next runs
+)
+
+// menuApp is one call in one menu.
+type menuApp struct {
+	r          *Resolver
+	m          Menu
+	ref        engine.Ref
+	extensions map[string]engine.User
+
+	languages []string
+	state     menuState
+	playback  asterisk.PlaybackID
+	digits    string
+	entries   []string // what the caller entered in this menu, for the journal
+	noInput   int
+	invalid   int
+	next      func(c *engine.Call)
+}
+
+func (a *menuApp) Name() string { return "ivr_menu" }
+
+func (a *menuApp) Enter(c *engine.Call) {
+	visits, _ := strconv.Atoi(c.Value(valueVisits))
+	visits++
+	c.SetValue(valueVisits, strconv.Itoa(visits))
+	if visits > MaxVisits {
+		c.OpenSegment(SegmentIVR, a.ref)
+		c.CloseSegment(ResultLoopLimit, "")
+		c.End(engine.OutcomeNoRoute, engine.EndedBySystem, asterisk.CauseNormal)
+		return
+	}
+	// The menu's office hours come first: outside them the call goes
+	// where they say without a greeting.
+	if _, other := c.Hours(a.m.OfficeHours.Engine()); !other.IsZero() {
+		c.SendTo(other)
+		return
+	}
+	if err := c.Answer(); err != nil {
+		c.End(engine.OutcomeFailed, engine.EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	a.push(c)
+	a.languages = a.chooseLanguages(c)
+	c.OpenSegment(SegmentIVR, a.ref)
+	a.greet(c)
+}
+
+// push puts the menu on the call's path, for "back".
+func (a *menuApp) push(c *engine.Call) {
+	path := strings.Split(c.Value(valuePath), ",")
+	if path[0] == "" {
+		path = nil
+	}
+	if len(path) > 0 && path[len(path)-1] == a.ref.ID {
+		return
+	}
+	if len(path) >= MaxVisits {
+		path = path[1:]
+	}
+	c.SetValue(valuePath, strings.Join(append(path, a.ref.ID), ","))
+}
+
+// chooseLanguages orders the languages prompts play in: the call's (a key
+// or a rule of an earlier menu chose it), a rule of this menu by the
+// caller's number, the menu's, the department's, English.
+func (a *menuApp) chooseLanguages(c *engine.Call) []string {
+	call := c.Value(engine.ValueLanguage)
+	if call == "" {
+		if caller := c.CallerNumber(); caller != "" {
+			for _, rule := range a.m.LanguageRules {
+				if numbering.Match(rule.CallerPattern, caller) {
+					call = rule.Language
+					c.SetValue(engine.ValueLanguage, call)
+					break
+				}
+			}
+		}
+	}
+	dept := ""
+	if a.r.DefaultLanguage != nil {
+		dept = a.r.DefaultLanguage(a.m.DepartmentID)
+	}
+	var out []string
+	seen := map[string]bool{}
+	for _, l := range []string{call, a.m.Language, dept, "en"} {
+		if i := strings.IndexAny(l, "-_"); i > 0 {
+			l = l[:i]
+		}
+		if l != "" && !seen[l] {
+			seen[l] = true
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// greeting is the greeting of the call's first language, else the
+// menu's default one.
+func (a *menuApp) greeting() (Greeting, bool) {
+	for _, l := range a.languages {
+		for _, g := range a.m.Greetings {
+			if g.Language == l {
+				return g, true
+			}
+		}
+	}
+	for _, g := range a.m.Greetings {
+		if g.Language == "" {
+			return g, true
+		}
+	}
+	return Greeting{}, false
+}
+
+// greetingItems is what the greeting says.
+func (a *menuApp) greetingItems() []Item {
+	g, ok := a.greeting()
+	if !ok {
+		return nil
+	}
+	if g.HasRecording && a.r.Recordings != nil {
+		return []Item{{Media: a.r.Recordings.Media(a.m.ID, g.Language)}}
+	}
+	var items []Item
+	if g.Prompt != "" {
+		items = append(items, Item{Prompt: g.Prompt})
+	}
+	for _, o := range a.m.Options {
+		if o.Prompt != "" {
+			items = append(items, Item{Prompt: o.Prompt, Key: o.Key})
+		}
+	}
+	if a.m.DirectDial {
+		items = append(items, Item{Prompt: "ivr.dial_extension"})
+	}
+	return items
+}
+
+// say plays items to the caller; ok is false when there was nothing to
+// play.
+func (a *menuApp) say(c *engine.Call, items []Item) bool {
+	if len(items) == 0 || a.r.Speaker == nil {
+		return false
+	}
+	media, err := a.r.Speaker.Media(a.languages, items)
+	if err != nil {
+		c.Logger().Warn("the menu's prompts do not resolve", "menu", a.m.ID, "err", err)
+		return false
+	}
+	if len(media) == 0 {
+		return false
+	}
+	id, err := c.Play(c.Caller(), media...)
+	if err != nil {
+		c.Logger().Warn("the menu's greeting did not play", "menu", a.m.ID, "err", err)
+		return false
+	}
+	a.playback = id
+	return true
+}
+
+// greet plays the greeting, or waits for a key when there is none.
+func (a *menuApp) greet(c *engine.Call) {
+	a.digits = ""
+	if a.say(c, a.greetingItems()) {
+		a.state = stateGreeting
+		return
+	}
+	a.wait(c)
+}
+
+func (a *menuApp) wait(c *engine.Call) {
+	a.state, a.playback = stateWaiting, ""
+	c.After("input", time.Duration(a.m.TimeoutSeconds)*time.Second)
+}
+
+// notice plays a short prompt, then runs next; without media next runs
+// at once.
+func (a *menuApp) notice(c *engine.Call, prompt string, next func(c *engine.Call)) {
+	c.Cancel("input")
+	c.Cancel("digit")
+	if a.say(c, []Item{{Prompt: prompt}}) {
+		a.state, a.next = stateNotice, next
+		return
+	}
+	next(c)
+}
+
+func (a *menuApp) stopPlayback(c *engine.Call) {
+	if a.playback == "" {
+		return
+	}
+	id := a.playback
+	a.playback = ""
+	_ = c.Do("stop playback", func(ctx context.Context, p asterisk.Port) error { return p.StopPlayback(ctx, id) })
+}
+
+func (a *menuApp) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
+	switch ev := ev.(type) {
+	case asterisk.PlaybackFinished:
+		if ev.Playback.ID != a.playback {
+			return
+		}
+		a.playback = ""
+		switch a.state {
+		case stateGreeting:
+			a.wait(c)
+		case stateNotice:
+			next := a.next
+			a.next = nil
+			if next != nil {
+				next(c)
+			}
+		}
+	case asterisk.ChannelDTMF:
+		if leg != c.Caller() || a.state == stateNotice {
+			return
+		}
+		if a.state == stateGreeting {
+			a.stopPlayback(c)
+			a.state = stateWaiting
+		}
+		a.key(c, ev.Digit)
+	}
+}
+
+func (a *menuApp) Timer(c *engine.Call, name string) {
+	switch name {
+	case "input":
+		a.noInput++
+		if a.noInput > a.m.Repeats {
+			a.entries = append(a.entries, "")
+			a.leave(c, ResultTimeout, a.m.TimeoutDestination, "general.no_choice")
+			return
+		}
+		a.greet(c)
+	case "digit":
+		a.finish(c)
+	}
+}
+
+func (a *menuApp) Leave(c *engine.Call) {
+	a.stopPlayback(c)
+}
+
+// key takes one key the caller pressed.
+func (a *menuApp) key(c *engine.Call, k string) {
+	c.Cancel("input")
+	c.Cancel("digit")
+	if k == "#" && a.digits != "" {
+		a.finish(c)
+		return
+	}
+	a.digits += k
+	option, isOption := a.option(a.digits)
+	_, isNumber := a.extensions[a.digits]
+	longer := false
+	if a.m.DirectDial {
+		for n := range a.extensions {
+			if len(n) > len(a.digits) && strings.HasPrefix(n, a.digits) {
+				longer = true
+				break
+			}
+		}
+	}
+	switch {
+	case longer:
+		// More digits may follow: wait for them, then decide.
+		c.After("digit", a.digitTimeout())
+	case isOption:
+		a.choose(c, option)
+	case isNumber:
+		a.dial(c, a.digits)
+	default:
+		a.wrong(c)
+	}
+}
+
+func (a *menuApp) digitTimeout() time.Duration {
+	if a.r.DigitTimeout > 0 {
+		return a.r.DigitTimeout
+	}
+	return 3 * time.Second
+}
+
+// finish decides on the digits entered so far.
+func (a *menuApp) finish(c *engine.Call) {
+	if o, ok := a.option(a.digits); ok {
+		a.choose(c, o)
+		return
+	}
+	if _, ok := a.extensions[a.digits]; ok {
+		a.dial(c, a.digits)
+		return
+	}
+	a.wrong(c)
+}
+
+func (a *menuApp) option(digits string) (Option, bool) {
+	for _, o := range a.m.Options {
+		if o.Key == digits {
+			return o, true
+		}
+	}
+	return Option{}, false
+}
+
+// wrong counts a wrong entry: the caller hears so and the menu again,
+// until the menu takes no more.
+func (a *menuApp) wrong(c *engine.Call) {
+	a.entries = append(a.entries, a.digits)
+	a.digits = ""
+	a.invalid++
+	if a.invalid >= a.m.MaxInvalid {
+		a.leave(c, ResultInvalid, a.m.InvalidDestination, "general.too_many_attempts")
+		return
+	}
+	a.notice(c, "general.invalid_choice", a.greet)
+}
+
+// leave ends the menu after no key or wrong keys: to the destination, or
+// a goodbye and the end of the call.
+func (a *menuApp) leave(c *engine.Call, result string, dest *calling.Destination, goodbye string) {
+	c.CloseSegment(result, strings.Join(a.entries, ","))
+	if ref := refOf(dest); !ref.IsZero() {
+		c.SendTo(ref)
+		return
+	}
+	a.notice(c, goodbye, func(c *engine.Call) {
+		c.End(engine.OutcomeAnswered, engine.EndedBySystem, asterisk.CauseNormal)
+	})
+}
+
+func refOf(d *calling.Destination) engine.Ref {
+	if d == nil {
+		return engine.Ref{}
+	}
+	return engine.Ref{Kind: engine.DestinationKind(d.Kind), ID: d.ID}
+}
+
+// choose carries out an option.
+func (a *menuApp) choose(c *engine.Call, o Option) {
+	a.entries = append(a.entries, o.Key)
+	a.digits = ""
+	detail := strings.Join(a.entries, ",")
+	switch o.Action {
+	case ActionDestination:
+		c.CloseSegment(ResultKey, detail)
+		c.SendTo(refOf(o.Destination))
+	case ActionRepeat:
+		a.noInput, a.invalid = 0, 0
+		a.greet(c)
+	case ActionEndCall:
+		c.CloseSegment(ResultEndCall, detail)
+		a.notice(c, "general.goodbye", func(c *engine.Call) {
+			c.End(engine.OutcomeAnswered, engine.EndedBySystem, asterisk.CauseNormal)
+		})
+	case ActionLanguage:
+		c.SetValue(engine.ValueLanguage, o.Language)
+		c.CloseSegment(ResultLanguage, detail)
+		if o.Destination != nil {
+			c.SendTo(refOf(o.Destination))
+			return
+		}
+		c.SendTo(a.ref)
+	case ActionBack:
+		c.CloseSegment(ResultBack, detail)
+		path := strings.Split(c.Value(valuePath), ",")
+		if len(path) >= 2 {
+			prev := path[len(path)-2]
+			c.SetValue(valuePath, strings.Join(path[:len(path)-1], ","))
+			c.SendTo(engine.Ref{Kind: Kind, ID: prev})
+			return
+		}
+		// The first menu of the call has none to go back to: play it
+		// again.
+		c.OpenSegment(SegmentIVR, a.ref)
+		a.entries = nil
+		a.greet(c)
+	}
+}
+
+// dial sends the call to an extension the caller dialled.
+func (a *menuApp) dial(c *engine.Call, number string) {
+	u := a.extensions[number]
+	a.entries = append(a.entries, number)
+	a.digits = ""
+	c.CloseSegment(ResultDirectDial, strings.Join(a.entries, ","))
+	c.SendTo(engine.Ref{Kind: engine.DestinationExtension, ID: u.ID})
+}

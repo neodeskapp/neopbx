@@ -33,6 +33,9 @@ var (
 
 // snapshot is one reading of the tables.
 type snapshot struct {
+	// others are the internal numbers of kinds other than extensions
+	// (IVR menus, and later ring groups and queues), by number.
+	others   map[string]engine.Ref
 	users    map[string]engine.User
 	devices  map[string]engine.Device
 	byNumber map[string]string
@@ -97,6 +100,9 @@ func (d *Directory) ResolveNumber(ctx context.Context, number string) (engine.De
 	}
 	id, ok := snap.byNumber[number]
 	if !ok {
+		if ref, ok := snap.others[number]; ok {
+			return engine.Destination{Kind: ref.Kind, ID: ref.ID, Number: number}, nil
+		}
 		return engine.Destination{}, engine.ErrUnknown
 	}
 	u := snap.users[id]
@@ -181,10 +187,31 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
-	snap := &snapshot{users: map[string]engine.User{}, devices: map[string]engine.Device{}, byNumber: map[string]string{}}
+	snap := &snapshot{users: map[string]engine.User{}, devices: map[string]engine.Device{}, byNumber: map[string]string{},
+		others: map[string]engine.Ref{}}
 	r := &engine.Routing{Plan: plan, AreaCode: areaCode, MultiCompany: multi, Trunks: map[string]engine.Trunk{},
-		DIDs: map[string]engine.DID{}, DepartmentEmergency: map[string]engine.EmergencyRoute{}}
+		DIDs: map[string]engine.DID{}, DepartmentEmergency: map[string]engine.EmergencyRoute{}, Hours: s.schedules}
 	snap.routing = r
+
+	// The numbers of other kinds resolve to their destination; the
+	// engine's registry finds the application.
+	rows, err := q.Query(ctx, `SELECT number, kind, owner_id FROM numbers WHERE kind <> ?`, KindExtension)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var number, kind string
+		var owner int64
+		if err := rows.Scan(&number, &kind, &owner); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		snap.others[number] = engine.Ref{Kind: engine.DestinationKind(kind), ID: idText(owner)}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 
 	exts, _, err := ListExtensions(ctx, q, all, ExtensionFilter{}, 1000000, 0)
 	if err != nil {
@@ -225,7 +252,7 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 	didsOf := map[int64][]string{}
 	for _, d := range dids {
 		didsOf[d.TrunkID] = append(didsOf[d.TrunkID], d.Number)
-		ed := engine.DID{Number: d.Number, TrunkID: idText(d.TrunkID), DepartmentID: idText(d.DepartmentID)}
+		ed := engine.DID{Number: d.Number, TrunkID: idText(d.TrunkID), DepartmentID: idText(d.DepartmentID), Hours: d.OfficeHours.Engine()}
 		if d.Destination != nil {
 			ed.Destination = engine.Ref{Kind: engine.DestinationKind(d.Destination.Kind), ID: d.Destination.ID}
 		}
@@ -372,7 +399,7 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 	}
 	for _, rule := range inbound {
 		r.Inbound = append(r.Inbound, engine.InboundRule{ID: idText(rule.ID), DID: didNumber[rule.DIDID], Pattern: rule.CallerPattern,
-			Schedule: rule.ScheduleID, Destination: engine.Ref{Kind: engine.DestinationKind(rule.Destination.Kind), ID: rule.Destination.ID}})
+			Hours: rule.OfficeHours.Engine(), Destination: engine.Ref{Kind: engine.DestinationKind(rule.Destination.Kind), ID: rule.Destination.ID}})
 	}
 	outbound, _, err := ListOutboundRules(ctx, q, all, 100000, 0)
 	if err != nil {

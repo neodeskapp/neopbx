@@ -432,9 +432,11 @@ type didFields struct {
 	DepartmentID *string               `json:"department_id"`
 	Name         *string               `json:"name"`
 	Destination  **calling.Destination `json:"destination"`
+	calling.HoursPatch
 }
 
 func (f didFields) apply(d *calling.DID) error {
+	f.HoursPatch.Apply(&d.OfficeHours)
 	if f.Number != nil {
 		d.Number = *f.Number
 	}

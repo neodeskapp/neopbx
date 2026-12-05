@@ -76,16 +76,20 @@ type DID struct {
 	TrunkID      string
 	DepartmentID string
 	Destination  Ref
+	// Hours sends calls elsewhere outside office hours.
+	Hours Hours
 }
 
 // InboundRule sends calls to a DID whose caller matches Pattern
 // (numbering.Match) to Destination. Rules of one DID are tried in order.
-// Schedule is the office hours the rule follows (phase 3); "" always.
+// A rule with office hours (Hours.Schedule) sends calls to Destination
+// while they are open and to the destination of the state otherwise; a
+// state without a destination skips the rule.
 type InboundRule struct {
 	ID          string
 	DID         string
 	Pattern     string
-	Schedule    string
+	Hours       Hours
 	Destination Ref
 }
 
@@ -146,6 +150,9 @@ type Routing struct {
 	// department's own, whose empty fields take the server's.
 	Emergency           EmergencyRoute
 	DepartmentEmergency map[string]EmergencyRoute
+	// Hours answers the state of office hours; nil counts every schedule
+	// as open.
+	Hours HoursSource
 }
 
 // RoutingSource gives the current Routing.

@@ -213,6 +213,9 @@ type Call struct {
 	// fired.
 	forget    *timer
 	forgetDue bool
+	// values are what applications keep about the call while it lasts
+	// (Value, SetValue): the caller's language, the menus it went through.
+	values map[string]string
 }
 
 // newCall starts a call for a channel that entered the application.

@@ -73,11 +73,12 @@ type inboundFields struct {
 	Position      *int                 `json:"position"`
 	Name          *string              `json:"name"`
 	CallerPattern *string              `json:"caller_pattern"`
-	ScheduleID    *string              `json:"schedule_id"`
 	Destination   *calling.Destination `json:"destination"`
+	calling.HoursPatch
 }
 
 func (f inboundFields) apply(x *calling.InboundRule) error {
+	f.HoursPatch.Apply(&x.OfficeHours)
 	if f.DIDID != nil {
 		id, ok := routeutil.ParseID(*f.DIDID)
 		if !ok {
@@ -93,9 +94,6 @@ func (f inboundFields) apply(x *calling.InboundRule) error {
 	}
 	if f.CallerPattern != nil {
 		x.CallerPattern = *f.CallerPattern
-	}
-	if f.ScheduleID != nil {
-		x.ScheduleID = *f.ScheduleID
 	}
 	if f.Destination != nil {
 		x.Destination = *f.Destination

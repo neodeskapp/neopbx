@@ -1,0 +1,501 @@
+package ivr
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+)
+
+// The engine with menus on the fake Asterisk. Alice (201), Bob (202) and
+// Carol (203) have one phone each; menus have numbers 5xx.
+
+type menus map[int64]Menu
+
+func (m menus) Menu(_ context.Context, id int64) (Menu, error) {
+	x, ok := m[id]
+	if !ok {
+		return Menu{}, ErrNotFound
+	}
+	return x, nil
+}
+
+// directory resolves the menus' numbers besides the users.
+type directory struct {
+	*engine.MemoryDirectory
+	menus menus
+}
+
+func (d directory) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
+	for id, m := range d.menus {
+		if m.Number == number {
+			return engine.Destination{Kind: Kind, ID: fmt.Sprint(id), Number: number}, nil
+		}
+	}
+	return d.MemoryDirectory.ResolveNumber(ctx, number)
+}
+
+type hours map[string]engine.HoursState
+
+func (h hours) HoursState(_ context.Context, id string, _ time.Time) (engine.HoursState, error) {
+	return h[id], nil
+}
+
+type harness struct {
+	t                 *testing.T
+	clk               *clock.Manual
+	ast               *fake.Fake
+	dir               *engine.MemoryDirectory
+	journal           *engine.MemoryJournal
+	eng               *engine.Engine
+	menus             menus
+	hours             hours
+	alice, bob, carol *fake.Phone
+	trunk             *fake.Phone
+	speaker           ToneSpeaker
+	ids               int
+}
+
+const extBob = "202"
+
+func dest(kind, id string) *calling.Destination { return &calling.Destination{Kind: kind, ID: id} }
+
+func toExt(id string) *calling.Destination { return dest(calling.KindExtension, id) }
+
+func newHarness(t *testing.T, ms ...Menu) *harness {
+	t.Helper()
+	h := &harness{t: t, menus: menus{}, hours: hours{}}
+	for _, m := range ms {
+		if m.TimeoutSeconds == 0 {
+			m.TimeoutSeconds = 5
+		}
+		if m.MaxInvalid == 0 {
+			m.MaxInvalid = 3
+		}
+		h.menus[m.ID] = m
+	}
+	h.clk = clock.NewManual(time.Date(2027, 3, 3, 10, 0, 0, 0, time.UTC))
+	h.ast = fake.New(h.clk, fake.Options{MediaLength: 2 * time.Second})
+	h.dir = engine.NewMemoryDirectory()
+	h.journal = engine.NewMemoryJournal()
+	plan, err := numbering.Get("DE")
+	if err != nil {
+		t.Fatal(err)
+	}
+	routing := &engine.Routing{Plan: plan, Hours: h.hours,
+		Trunks: map[string]engine.Trunk{"1": {ID: "1", Name: "Carrier", Enabled: true, Inbound: true, Outbound: true,
+			InboundFormat: numbering.FormatE164, InboundSource: "request_uri"}},
+		DIDs: map[string]engine.DID{"+493023125100": {Number: "+493023125100", TrunkID: "1", DepartmentID: "1",
+			Destination: engine.Ref{Kind: Kind, ID: "1"}}},
+	}
+	h.speaker = ToneSpeaker{Dir: "/t", Tones: map[string]float64{
+		"ivr.welcome": 1550, "ivr.option_sales": 1700, "general.invalid_choice": 1900, "general.goodbye": 2000,
+		"general.too_many_attempts": 2200, "ivr.dial_extension": 2500, "general.no_choice": 2700,
+		"de:ivr.welcome": 2800,
+	}, Language: true}
+	res := &Resolver{Menus: h.menus, Speaker: h.speaker, Recordings: &Recordings{Dir: "/r"},
+		Extensions: func(context.Context) ([]engine.User, error) {
+			return []engine.User{
+				{ID: "alice", Extension: "201", DepartmentID: "1"},
+				{ID: "bob", Extension: "202", DepartmentID: "1"},
+				{ID: "carol", Extension: "2030", DepartmentID: "1"},
+			}, nil
+		}}
+	dests := engine.NewDestinations(30 * time.Second)
+	dests.Register(Kind, res)
+	h.eng, err = engine.New(engine.Config{
+		Asterisk: h.ast, Directory: directory{h.dir, h.menus}, Journal: h.journal, Clock: h.clk,
+		Routing: engine.StaticRouting{R: routing}, Destinations: dests,
+		Logger: slog.New(slog.NewTextHandler(testWriter{t}, &slog.HandlerOptions{Level: slog.LevelWarn})),
+		NewID: func() string {
+			h.ids++
+			return fmt.Sprintf("c%d", h.ids)
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { _ = h.eng.Run(ctx); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+	for _, u := range []struct{ id, ext, name string }{{"alice", "201", "Alice"}, {"bob", "202", "Bob"}, {"carol", "2030", "Carol"}} {
+		h.dir.AddUser(engine.User{ID: u.id, Extension: u.ext, Name: u.name, DepartmentID: "1"})
+		h.dir.AddDevice(engine.Device{ID: u.id[:1] + "1", UserID: u.id})
+	}
+	h.alice = h.ast.AddPhone("dev-a1", asterisk.Party{Name: "Alice", Number: "201"}, fake.Behaviour{})
+	h.bob = h.ast.AddPhone("dev-b1", asterisk.Party{Name: "Bob", Number: "202"}, fake.Behaviour{})
+	h.carol = h.ast.AddPhone("dev-c1", asterisk.Party{Name: "Carol", Number: "2030"}, fake.Behaviour{})
+	h.trunk = h.ast.AddPhone("trk-1", asterisk.Party{}, fake.Behaviour{})
+	return h
+}
+
+type testWriter struct{ t *testing.T }
+
+func (w testWriter) Write(p []byte) (int, error) {
+	w.t.Log(strings.TrimRight(string(p), "\n"))
+	return len(p), nil
+}
+
+func (h *harness) settle() {
+	h.t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := h.eng.Sync(ctx); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
+func (h *harness) advance(d time.Duration) {
+	h.t.Helper()
+	target := h.clk.Now().Add(d)
+	for {
+		h.settle()
+		next, ok := h.clk.Next()
+		if !ok || next.After(target) {
+			break
+		}
+		h.clk.Set(next)
+	}
+	h.clk.Set(target)
+	h.settle()
+}
+
+func (h *harness) record(id string) engine.CallRecord {
+	h.t.Helper()
+	r, ok := h.journal.Get(id)
+	if !ok {
+		h.t.Fatalf("no record of %s", id)
+	}
+	return r
+}
+
+// plays lists the tones of the playbacks so far, in order.
+func (h *harness) plays() []string {
+	var out []string
+	for _, a := range h.ast.Actions() {
+		if !strings.HasPrefix(a, "play ") {
+			continue
+		}
+		f := strings.Fields(a)
+		media := strings.Split(f[len(f)-1], ",")
+		for i, m := range media {
+			media[i] = strings.TrimPrefix(m, "sound:/t/")
+		}
+		out = append(out, strings.Join(media, "+"))
+	}
+	return out
+}
+
+func (h *harness) clean() {
+	h.t.Helper()
+	h.settle()
+	if left := h.ast.Leftovers(); len(left) != 0 {
+		h.t.Errorf("left in Asterisk: %v", left)
+	}
+	if st, _ := h.eng.Stats(context.Background()); st != (engine.Stats{}) {
+		h.t.Errorf("left in the engine: %+v", st)
+	}
+}
+
+func ivrSegments(rec engine.CallRecord) []engine.Segment {
+	var out []engine.Segment
+	for _, s := range rec.Segments {
+		if s.Kind == SegmentIVR {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func mainMenu() Menu {
+	return Menu{ID: 1, Number: "500", DepartmentID: 1, Name: "Main",
+		Greetings: []Greeting{{Prompt: "ivr.welcome"}},
+		Options: []Option{
+			{Key: "1", Action: ActionDestination, Destination: toExt("bob"), Prompt: "ivr.option_sales"},
+			{Key: "9", Action: ActionEndCall},
+		}}
+}
+
+func TestAKeySendsTheCallerToTheOptionsDestination(t *testing.T) {
+	h := newHarness(t, mainMenu())
+	h.alice.Dial("500")
+	h.settle()
+	if got := h.plays(); len(got) != 1 || got[0] != "1550+1700" {
+		t.Fatalf("greeting: %v", got)
+	}
+	h.advance(time.Second)
+	h.alice.SendDTMF("1")
+	h.settle()
+	if !h.bob.Ringing() {
+		t.Fatal("bob does not ring after 1")
+	}
+	if !h.ast.Did("stop-playback") {
+		t.Error("the greeting went on after the key")
+	}
+	h.bob.Answer()
+	h.settle()
+	h.alice.HangUp()
+	h.settle()
+	rec := h.record("c1")
+	segs := ivrSegments(rec)
+	if rec.Outcome != engine.OutcomeAnswered || len(segs) != 1 || segs[0].Result != ResultKey || segs[0].Detail != "1" ||
+		segs[0].Target != (engine.Ref{Kind: Kind, ID: "1"}) {
+		t.Fatalf("record %s %+v", rec.Outcome, rec.Segments)
+	}
+	h.clean()
+}
+
+func TestDirectDialReachesAnExtensionAndWaitsForMoreDigits(t *testing.T) {
+	m := mainMenu()
+	m.DirectDial = true
+	m.Options = append(m.Options, Option{Key: "2", Action: ActionDestination, Destination: toExt("alice")})
+	h := newHarness(t, m)
+	h.alice.Dial("500")
+	h.settle()
+	if got := h.plays(); got[0] != "1550+1700+2500" {
+		t.Fatalf("the spoken menu does not say callers may dial an extension: %v", got)
+	}
+	// "2" is an option and the start of 202 and 2030: the menu waits.
+	h.alice.SendDTMF("20")
+	h.settle()
+	if h.bob.Ringing() || h.carol.Ringing() {
+		t.Fatal("rang before the number was complete")
+	}
+	h.alice.SendDTMF("2")
+	h.settle()
+	if !h.bob.Ringing() {
+		t.Fatal("202 does not ring")
+	}
+	h.alice.HangUp()
+	h.settle()
+	if segs := ivrSegments(h.record("c1")); segs[0].Result != ResultDirectDial || segs[0].Detail != "202" {
+		t.Fatalf("segments %+v", segs)
+	}
+	h.clean()
+
+	// "203" may become 2030: after the digit timeout it is no number and
+	// counts as wrong; "2" alone after the timeout is the option.
+	h.bob.Dial("500")
+	h.settle()
+	h.bob.SendDTMF("2")
+	h.advance(3 * time.Second)
+	if !h.alice.Ringing() {
+		t.Fatal("option 2 did not take the call after the digit timeout")
+	}
+	h.bob.HangUp()
+	h.settle()
+	h.clean()
+}
+
+func TestNoKeyRepeatsTheMenuThenTakesTheTimeoutDestination(t *testing.T) {
+	m := mainMenu()
+	m.Repeats = 1
+	m.TimeoutDestination = toExt("carol")
+	h := newHarness(t, m)
+	h.alice.Dial("500")
+	h.advance(4*time.Second + 5*time.Second) // the greeting of two prompts, then the wait
+	if n := len(h.plays()); n != 2 {
+		t.Fatalf("the greeting played %d times after one timeout", n)
+	}
+	if h.carol.Ringing() {
+		t.Fatal("left after the first timeout")
+	}
+	h.advance(4*time.Second + 5*time.Second)
+	if !h.carol.Ringing() {
+		t.Fatalf("the timeout destination does not ring: %v", h.plays())
+	}
+	h.alice.HangUp()
+	h.settle()
+	if segs := ivrSegments(h.record("c1")); segs[0].Result != ResultTimeout {
+		t.Fatalf("segments %+v", segs)
+	}
+	h.clean()
+}
+
+func TestWrongKeysSayInvalidAndEndTheCallAfterTheLastTry(t *testing.T) {
+	m := mainMenu()
+	m.MaxInvalid = 2
+	h := newHarness(t, m)
+	h.alice.Dial("500")
+	h.settle()
+	h.alice.SendDTMF("7")
+	h.settle()
+	if got := h.plays(); got[len(got)-1] != "1900" {
+		t.Fatalf("no invalid notice: %v", got)
+	}
+	if !h.ast.Did("stop-playback c1-p1") {
+		t.Fatal("the greeting plays on under the notice")
+	}
+	h.advance(2 * time.Second) // the notice, then the greeting again
+	if got := h.plays(); got[len(got)-1] != "1550+1700" {
+		t.Fatalf("the menu does not play again: %v", got)
+	}
+	h.alice.SendDTMF("8")
+	h.settle()
+	if got := h.plays(); got[len(got)-1] != "2200" {
+		t.Fatalf("no last notice: %v", got)
+	}
+	h.advance(2 * time.Second)
+	if h.alice.Calls() != 0 {
+		t.Fatal("the call goes on after the last wrong key")
+	}
+	rec := h.record("c1")
+	if segs := ivrSegments(rec); segs[0].Result != ResultInvalid || segs[0].Detail != "7,8" || rec.Outcome != engine.OutcomeAnswered {
+		t.Fatalf("record %s %+v", rec.Outcome, segs)
+	}
+	h.clean()
+}
+
+func TestNestedMenusGoDeeperAndBack(t *testing.T) {
+	main := mainMenu()
+	main.Options = append(main.Options, Option{Key: "2", Action: ActionDestination, Destination: dest(Kind, "2")})
+	sub := Menu{ID: 2, Number: "501", DepartmentID: 1, Name: "Support", Greetings: []Greeting{{Prompt: "general.no_choice"}},
+		Options: []Option{{Key: "*", Action: ActionBack}, {Key: "1", Action: ActionDestination, Destination: toExt("carol")}}}
+	h := newHarness(t, main, sub)
+	h.alice.Dial("500")
+	h.settle()
+	h.alice.SendDTMF("2")
+	h.settle()
+	h.alice.SendDTMF("*")
+	h.settle()
+	h.alice.SendDTMF("2")
+	h.settle()
+	h.alice.SendDTMF("1")
+	h.settle()
+	if !h.carol.Ringing() {
+		t.Fatalf("carol does not ring; plays %v", h.plays())
+	}
+	h.alice.HangUp()
+	h.settle()
+	var path []string
+	for _, s := range ivrSegments(h.record("c1")) {
+		path = append(path, s.Target.ID+":"+s.Result+":"+s.Detail)
+	}
+	if strings.Join(path, " ") != "1:key:2 2:back:* 1:key:2 2:key:1" {
+		t.Fatalf("path %v", path)
+	}
+	h.clean()
+}
+
+func TestMenusThatSendCallersRoundEndTheCall(t *testing.T) {
+	a := mainMenu()
+	a.TimeoutDestination = dest(Kind, "2")
+	a.Repeats = 0
+	b := Menu{ID: 2, Number: "501", DepartmentID: 1, Name: "B", TimeoutDestination: dest(Kind, "1")}
+	h := newHarness(t, a, b)
+	h.alice.Dial("500")
+	h.advance(10 * time.Minute)
+	if h.alice.Calls() != 0 {
+		t.Fatal("the call still goes round")
+	}
+	segs := ivrSegments(h.record("c1"))
+	if len(segs) != MaxVisits+1 || segs[len(segs)-1].Result != ResultLoopLimit {
+		t.Fatalf("%d segments, last %+v", len(segs), segs[len(segs)-1])
+	}
+	h.clean()
+}
+
+func TestTheLanguageComesFromTheCallersNumberOrAKey(t *testing.T) {
+	m := mainMenu()
+	m.Greetings = []Greeting{{Prompt: "ivr.welcome"}, {Language: "de", Prompt: "ivr.welcome"}}
+	m.Options = []Option{{Key: "8", Action: ActionLanguage, Language: "de"}}
+	m.LanguageRules = []LanguageRule{{CallerPattern: "+43*", Language: "de"}}
+	h := newHarness(t, m)
+	// A caller from Austria hears the German greeting.
+	h.trunk.CallIn("+493023125100", asterisk.Party{Number: "+4312345678"}, nil)
+	h.settle()
+	if got := h.plays(); len(got) != 1 || got[0] != "2800" {
+		t.Fatalf("an Austrian caller hears %v", got)
+	}
+	h.trunk.HangUp()
+	h.settle()
+	h.clean()
+	// A caller from Germany hears English, presses 8 and hears German.
+	h.trunk.CallIn("+493023125100", asterisk.Party{Number: "+493023125999"}, nil)
+	h.settle()
+	h.trunk.SendDTMF("8")
+	h.settle()
+	got := h.plays()
+	if got[len(got)-2] != "1550" || got[len(got)-1] != "2800" {
+		t.Fatalf("after the language key: %v", got)
+	}
+	h.trunk.HangUp()
+	h.settle()
+	if segs := ivrSegments(h.record("c2")); segs[0].Result != ResultLanguage || len(segs) != 2 {
+		t.Fatalf("segments %+v", segs)
+	}
+	h.clean()
+}
+
+func TestAnUploadedGreetingReplacesTheSpokenMenu(t *testing.T) {
+	m := mainMenu()
+	m.Greetings = []Greeting{{Prompt: "ivr.welcome", HasRecording: true}}
+	h := newHarness(t, m)
+	h.alice.Dial("500")
+	h.settle()
+	if got := h.plays(); len(got) != 1 || got[0] != "sound:/r/ivr-1-default" {
+		t.Fatalf("plays %v", got)
+	}
+	h.alice.HangUp()
+	h.clean()
+}
+
+func TestOutsideItsHoursTheMenuSendsTheCallOnWithoutAGreeting(t *testing.T) {
+	m := mainMenu()
+	m.ScheduleID, m.ClosedDestination = "7", toExt("carol")
+	h := newHarness(t, m)
+	h.hours["7"] = engine.HoursClosed
+	h.alice.Dial("500")
+	h.settle()
+	if !h.carol.Ringing() || len(h.plays()) != 0 {
+		t.Fatalf("carol ringing %v, plays %v", h.carol.Ringing(), h.plays())
+	}
+	h.alice.HangUp()
+	h.clean()
+	h.hours["7"] = engine.HoursOpen
+	h.alice.Dial("500")
+	h.settle()
+	if h.carol.Ringing() || len(h.plays()) != 1 {
+		t.Fatalf("open: carol ringing %v, plays %v", h.carol.Ringing(), h.plays())
+	}
+	h.alice.HangUp()
+	h.clean()
+}
+
+func TestTheEndCallKeySaysGoodbye(t *testing.T) {
+	h := newHarness(t, mainMenu())
+	h.alice.Dial("500")
+	h.settle()
+	h.alice.SendDTMF("9")
+	h.settle()
+	if got := h.plays(); got[len(got)-1] != "2000" {
+		t.Fatalf("plays %v", got)
+	}
+	h.advance(2 * time.Second)
+	if h.alice.Calls() != 0 {
+		t.Fatal("the call goes on")
+	}
+	h.clean()
+}
+
+func TestACallerWhoHangsUpInTheMenuLeavesNothing(t *testing.T) {
+	h := newHarness(t, mainMenu())
+	h.alice.Dial("500")
+	h.settle()
+	h.alice.HangUp()
+	h.settle()
+	if rec := h.record("c1"); rec.Outcome != engine.OutcomeCancelled {
+		t.Errorf("outcome %s", rec.Outcome)
+	}
+	h.clean()
+}
