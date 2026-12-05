@@ -20,6 +20,9 @@ const (
 	RoleCaller LegRole = "caller"
 	// RoleCallee is a channel the engine dialled.
 	RoleCallee LegRole = "callee"
+	// RoleTransfer is a channel Asterisk put into the call in place of
+	// another leg when a phone transferred the call (SIP REFER).
+	RoleTransfer LegRole = "transfer"
 )
 
 // LegState is how far a leg got.
@@ -60,6 +63,11 @@ type Leg struct {
 	call   *Call
 	bridge asterisk.BridgeID
 	index  int // position in the call record's Legs
+	// left is set when the channel left the application, or Asterisk
+	// stopped telling the application about it. Asterisk may then send
+	// no ChannelDestroyed: it sends one after StasisEnd only for
+	// channels it still has a subscription for.
+	left bool
 }
 
 // apply updates the leg from an event.
@@ -88,8 +96,11 @@ func (l *Leg) apply(ev asterisk.Event, now time.Time) {
 			l.Cause = ev.Cause
 		}
 		l.gone(now)
+	case asterisk.StasisStart:
+		l.left = false
 	case asterisk.StasisEnd:
 		l.gone(now)
+		l.left = true
 	case asterisk.ChannelDestroyed:
 		if ev.Cause != 0 {
 			l.Cause = ev.Cause
@@ -183,6 +194,11 @@ type Call struct {
 	segment     int // index of the open segment, or -1
 	dest        Destination
 	endCause    asterisk.Cause
+	// forget waits for the ChannelDestroyed events of legs that left the
+	// application (see Engine.maybeRemove); forgetDue is set when it
+	// fired.
+	forget    *timer
+	forgetDue bool
 }
 
 // newCall starts a call for a channel that entered the application.

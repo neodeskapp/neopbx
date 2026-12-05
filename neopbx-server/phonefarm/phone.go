@@ -296,6 +296,9 @@ func (p *Phone) start() error {
 	p.srv.OnOptions(p.guard(func(req *sip.Request, tx sip.ServerTransaction) {
 		_ = tx.Respond(sip.NewResponseFromRequest(req, sip.StatusOK, "OK", nil))
 	}))
+	p.srv.OnNoRoute(p.guard(func(req *sip.Request, tx sip.ServerTransaction) {
+		respond(tx, req, sip.StatusMethodNotAllowed, "Method Not Allowed")
+	}))
 
 	p.wg.Add(1)
 	go func() {
@@ -336,10 +339,20 @@ func (p *Phone) start() error {
 // Close hangs up the phone's calls, ends its subscriptions and stops it.
 // Nothing of the phone keeps running afterwards: no goroutine, no socket.
 func (p *Phone) Close() error {
+	if p.hangUpAll() {
+		p.shutdown()
+	}
+	return nil
+}
+
+// hangUpAll marks the phone closed and hangs up its calls, giving each a
+// second, so a PBX does not keep channels. The phone keeps answering SIP
+// until shutdown. It returns false when the phone was closed before.
+func (p *Phone) hangUpAll() bool {
 	p.mu.Lock()
 	if p.closed {
 		p.mu.Unlock()
-		return nil
+		return false
 	}
 	p.closed = true
 	calls := make([]*Call, 0, len(p.calls))
@@ -348,7 +361,6 @@ func (p *Phone) Close() error {
 	}
 	p.mu.Unlock()
 
-	// Hang up what is still up, briefly, so a PBX does not keep channels.
 	var wg sync.WaitGroup
 	for _, c := range calls {
 		wg.Add(1)
@@ -360,17 +372,25 @@ func (p *Phone) Close() error {
 		}()
 	}
 	wg.Wait()
-	p.shutdown()
-	return nil
+	return true
 }
 
 // guard runs a SIP request handler unless the phone is stopping, and lets
 // shutdown wait for the handlers that run.
+//
+// sipgo reads each request on the phone's socket and hands it to a
+// goroutine of its own, which looks up a socket for the reply and only then
+// calls the handler. When the phone stops, shutdown empties sipgo's socket
+// pool, so a request that was read just before can find no socket and make
+// sipgo open a new one. shutdown cannot wait for that goroutine, but the
+// goroutine ends up here: closing sipgo's sockets again after the new one
+// exists leaves nothing behind.
 func (p *Phone) guard(h sipgo.RequestHandler) sipgo.RequestHandler {
 	return func(req *sip.Request, tx sip.ServerTransaction) {
 		p.mu.Lock()
 		if p.stopping {
 			p.mu.Unlock()
+			_ = p.ua.Close()
 			return
 		}
 		p.handlers.Add(1)
@@ -438,6 +458,17 @@ func (p *Phone) URI() string { return p.contact.Address.String() }
 func (p *Phone) Log() string { return p.log.String() }
 
 func (p *Phone) logf(format string, args ...any) { p.log.printf(format, args...) }
+
+// bind makes a request inside a call leave from the phone's own UDP socket.
+// sipgo's dialog sessions skip the client option that sets the local
+// address, and would otherwise send from a socket that last talked to the
+// far side's address, or open a new one when there is none, as with a far
+// side whose Contact is not the address it sends from.
+func (p *Phone) bind(req *sip.Request) {
+	if p.pconn != nil {
+		req.Laddr = sip.Addr{IP: p.ip, Port: p.port}
+	}
+}
 
 func (p *Phone) notifyLocked() {
 	close(p.changed)
