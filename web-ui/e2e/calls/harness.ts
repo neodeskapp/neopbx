@@ -295,6 +295,22 @@ async function recent(page: Page, callId: string, count: number): Promise<Block[
 	) as Promise<Block[]>;
 }
 
+/** The call's connection as the browser sees it, for a failed check. */
+async function connection(page: Page, callId: string): Promise<string> {
+	return page.evaluate(async (cid) => {
+		const w = window as unknown as {
+			neopbxWebCaller: { phone: { connection(id: string): RTCPeerConnection | null } };
+		};
+		const pc = w.neopbxWebCaller.phone.connection(cid);
+		if (!pc) return 'no connection';
+		let received = 'unknown';
+		(await pc.getStats()).forEach((s: { type: string; kind?: string; packetsReceived?: number }) => {
+			if (s.type === 'inbound-rtp' && s.kind === 'audio') received = String(s.packetsReceived);
+		});
+		return `connection ${pc.connectionState}, ICE ${pc.iceConnectionState}, audio packets received ${received}`;
+	}, callId);
+}
+
 /** The window of a check: 10 blocks, 200 ms. */
 const WINDOW = 10;
 
@@ -310,7 +326,8 @@ async function until(page: Page, callId: string, what: string, ok: (b: Block[]) 
 	for (;;) {
 		const last = await recent(page, callId, count);
 		if (last.length >= count && ok(last)) return;
-		if (Date.now() > deadline) throw new Error(`the browser ${what}; it hears ${describe(last)}`);
+		if (Date.now() > deadline)
+			throw new Error(`the browser ${what}; it hears ${describe(last)}; ${await connection(page, callId)}`);
 		await page.waitForTimeout(100);
 	}
 }
