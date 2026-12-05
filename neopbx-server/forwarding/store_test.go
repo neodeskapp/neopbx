@@ -327,3 +327,56 @@ func TestDeletingAnExtensionRemovesTheForwardsToIt(t *testing.T) {
 		}
 	})
 }
+
+// In multi-company mode a rule or an exception may not send calls to
+// another company's extension; in single-company mode it may.
+func TestForwardsStayInTheirCompany(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		var other int64
+		f.tx(func(tx *store.Tx) error {
+			d, _, err := access.GetDepartment(f.ctx, tx, f.main)
+			if err != nil {
+				return err
+			}
+			d.NumberRangeStart, d.NumberRangeEnd = "200", "299"
+			if err := access.UpdateDepartment(f.ctx, tx, d); err != nil {
+				return err
+			}
+			sales, err := access.CreateDepartment(f.ctx, tx, access.Department{Name: "Sales", NumberRangeStart: "300", NumberRangeEnd: "399"})
+			if err != nil {
+				return err
+			}
+			cs, err := calling.New(db, "test-only-server-secret-of-some-length")
+			if err != nil {
+				return err
+			}
+			other, err = cs.CreateExtension(f.ctx, tx, calling.Extension{Number: "301", DepartmentID: sales, Name: "Sven", Enabled: true})
+			return err
+		})
+		rule := func() error {
+			p := forwarding.DefaultProfile(forwarding.Available)
+			p.Forward.NoAnswer.Internal = &forwarding.Target{Kind: "extension", ID: itoa(other)}
+			return f.try(func(tx *store.Tx) error {
+				return f.s.UpdateForwarding(f.ctx, tx, f.alice, forwarding.ForwardingChange{Profiles: []forwarding.Profile{p}})
+			})
+		}
+		exception := func() error {
+			return f.try(func(tx *store.Tx) error {
+				_, err := f.s.CreateException(f.ctx, tx, forwarding.Exception{ExtensionID: f.alice,
+					Destination: forwarding.Target{Kind: "extension", ID: itoa(other)}})
+				return err
+			})
+		}
+		if err := rule(); err != nil {
+			t.Fatalf("single-company rule to another department: %v", err)
+		}
+		f.tx(func(tx *store.Tx) error { return access.SetMultiCompany(f.ctx, tx, true) })
+		if err := rule(); !errors.Is(err, forwarding.ErrTargetInvalid) {
+			t.Errorf("multi-company rule to another company: %v", err)
+		}
+		if err := exception(); !errors.Is(err, forwarding.ErrTargetInvalid) {
+			t.Errorf("multi-company exception to another company: %v", err)
+		}
+	})
+}
