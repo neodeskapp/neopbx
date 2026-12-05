@@ -1,0 +1,398 @@
+package target
+
+import (
+	"bytes"
+	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/xml"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/pkg/sftp"
+	"golang.org/x/crypto/ssh"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/ssrfguard"
+)
+
+const (
+	nameA = "neopbx-20261201-020000-scheduled-aaaaaa.tar"
+	nameB = "neopbx-20261202-020000-scheduled-bbbbbb.tar"
+)
+
+// AWS's published example of a signed GET (Amazon S3 API reference,
+// "Signature Calculations for the Authorization Header", GET Object).
+func TestSignatureMatchesAWSExample(t *testing.T) {
+	req, _ := http.NewRequest("GET", "https://examplebucket.s3.amazonaws.com/test.txt", nil)
+	req.Header.Set("Range", "bytes=0-9")
+	at := time.Date(2013, 5, 24, 0, 0, 0, 0, time.UTC)
+	sign(req, "us-east-1", "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", emptyHash, at)
+	want := "AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20130524/us-east-1/s3/aws4_request, " +
+		"SignedHeaders=host;range;x-amz-content-sha256;x-amz-date, " +
+		"Signature=f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41"
+	if got := req.Header.Get("Authorization"); got != want {
+		t.Errorf("Authorization\n got %s\nwant %s", got, want)
+	}
+}
+
+func backupFile(t *testing.T, content string) string {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), "b.tar")
+	if err := os.WriteFile(p, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+// exercise runs one round through a target: two puts, a list, a get, a
+// delete, and a refused name.
+func exercise(t *testing.T, tg Target) {
+	t.Helper()
+	ctx := context.Background()
+	if err := tg.Put(ctx, nameA, backupFile(t, "first backup")); err != nil {
+		t.Fatalf("put: %v", err)
+	}
+	if err := tg.Put(ctx, nameB, backupFile(t, "second backup, longer")); err != nil {
+		t.Fatalf("put: %v", err)
+	}
+	if err := tg.Put(ctx, "../escape.tar", backupFile(t, "x")); err == nil {
+		t.Errorf("a name outside the backups' was taken")
+	}
+	list, err := tg.List(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 2 || list[0].Name != nameB || list[1].Name != nameA || list[0].SizeBytes != 21 {
+		t.Fatalf("list %+v", list)
+	}
+	var got bytes.Buffer
+	if err := tg.Get(ctx, nameA, &got); err != nil || got.String() != "first backup" {
+		t.Fatalf("get: %q %v", got.String(), err)
+	}
+	if err := tg.Delete(ctx, nameA); err != nil {
+		t.Fatal(err)
+	}
+	list, err = tg.List(ctx)
+	if err != nil || len(list) != 1 || list[0].Name != nameB {
+		t.Fatalf("list after delete: %+v %v", list, err)
+	}
+}
+
+func TestFolderTarget(t *testing.T) {
+	dir := t.TempDir()
+	s := Settings{Kind: KindFolder, Path: dir}
+	if err := s.Check("/var/lib/neopbx/backups"); err != nil {
+		t.Fatal(err)
+	}
+	tg, err := Open(context.Background(), s, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "notes.txt"), []byte("not a backup"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	exercise(t, tg)
+	if err := (&Settings{Kind: KindFolder, Path: "/var/lib/neopbx/backups/"}).Check("/var/lib/neopbx/backups"); err == nil {
+		t.Errorf("the server's own backup folder was taken")
+	}
+	if err := (&Settings{Kind: KindFolder, Path: "backups"}).Check("/x"); err == nil {
+		t.Errorf("a relative path was taken")
+	}
+}
+
+// sftpServer is an SFTP server in the test process: password "secret"
+// for user "backup", files under root.
+type sftpServer struct {
+	addr    string
+	hostKey ssh.PublicKey
+	root    string
+}
+
+func startSFTP(t *testing.T) *sftpServer {
+	t.Helper()
+	_, priv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signer, err := ssh.NewSignerFromKey(priv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := &ssh.ServerConfig{
+		PasswordCallback: func(c ssh.ConnMetadata, pw []byte) (*ssh.Permissions, error) {
+			if c.User() == "backup" && string(pw) == "secret" {
+				return nil, nil
+			}
+			return nil, errors.New("no")
+		},
+	}
+	cfg.AddHostKey(signer)
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	var wg sync.WaitGroup
+	t.Cleanup(func() { ln.Close(); wg.Wait() })
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				serveSFTP(conn, cfg, root)
+			}()
+		}
+	}()
+	return &sftpServer{addr: ln.Addr().String(), hostKey: signer.PublicKey(), root: root}
+}
+
+func serveSFTP(conn net.Conn, cfg *ssh.ServerConfig, root string) {
+	defer conn.Close()
+	_, chans, reqs, err := ssh.NewServerConn(conn, cfg)
+	if err != nil {
+		return
+	}
+	go ssh.DiscardRequests(reqs)
+	for nc := range chans {
+		if nc.ChannelType() != "session" {
+			_ = nc.Reject(ssh.UnknownChannelType, "")
+			continue
+		}
+		ch, in, err := nc.Accept()
+		if err != nil {
+			return
+		}
+		go func() {
+			for req := range in {
+				ok := req.Type == "subsystem" && len(req.Payload) > 4 && string(req.Payload[4:]) == "sftp"
+				_ = req.Reply(ok, nil)
+			}
+		}()
+		srv, err := sftp.NewServer(ch, sftp.WithServerWorkingDirectory(root))
+		if err != nil {
+			return
+		}
+		_ = srv.Serve()
+		srv.Close()
+	}
+}
+
+func TestSFTPTarget(t *testing.T) {
+	srv := startSFTP(t)
+	host, port, _ := net.SplitHostPort(srv.addr)
+	s := Settings{Kind: KindSFTP, Host: host, User: "backup", Password: "secret", Folder: "pbx/backups"}
+	s.Port = mustAtoi(t, port)
+	if err := s.Check(""); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+
+	// Without a trusted key the target names the key it was shown
+	_, err := Open(ctx, s, Options{AllowLoopback: true})
+	var hk *HostKeyError
+	if !errors.As(err, &hk) || hk.Fingerprint != ssh.FingerprintSHA256(srv.hostKey) {
+		t.Fatalf("open without a host key: %v", err)
+	}
+	// Loopback is refused unless the networks allow it
+	s.HostKey = hk.Presented
+	if _, err := Open(ctx, s, Options{}); !errors.Is(err, ssrfguard.ErrBlocked) {
+		t.Fatalf("open on loopback without allowed networks: %v", err)
+	}
+	// A wrong password
+	wrong := s
+	wrong.Password = "nope"
+	if _, err := Open(ctx, wrong, Options{AllowLoopback: true}); err == nil {
+		t.Fatalf("a wrong password was taken")
+	}
+	tg, err := Open(ctx, s, Options{AllowLoopback: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tg.Close()
+	exercise(t, tg)
+	if _, err := os.Stat(filepath.Join(srv.root, "pbx/backups", nameB)); err != nil {
+		t.Errorf("the file is not on the server: %v", err)
+	}
+	// Another key than the trusted one
+	_, other, _ := ed25519.GenerateKey(rand.Reader)
+	otherSigner, _ := ssh.NewSignerFromKey(other)
+	s.HostKey = string(ssh.MarshalAuthorizedKey(otherSigner.PublicKey()))
+	if _, err := Open(ctx, s, Options{AllowLoopback: true}); !errors.Is(err, ErrHostKey) {
+		t.Errorf("open with another trusted key: %v", err)
+	}
+}
+
+func mustAtoi(t *testing.T, s string) int {
+	t.Helper()
+	n, err := strconv.Atoi(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+// fakeS3 is a bucket in memory behind the path-style API: PUT, GET,
+// DELETE and ListObjectsV2. It checks each request's signature and that
+// the body matches its signed hash.
+type fakeS3 struct {
+	mu      sync.Mutex
+	objects map[string][]byte
+	bucket  string
+	secret  string
+	region  string
+	bad     int
+}
+
+func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	body, _ := io.ReadAll(r.Body)
+	sum := sha256.Sum256(body)
+	if r.Header.Get("X-Amz-Content-Sha256") != hex.EncodeToString(sum[:]) {
+		f.fail(w, http.StatusBadRequest, "XAmzContentSHA256Mismatch")
+		return
+	}
+	check, _ := http.NewRequest(r.Method, "http://"+r.Host+r.URL.RequestURI(), nil)
+	for k, v := range r.Header {
+		if k != "Authorization" && k != "X-Amz-Date" && k != "X-Amz-Content-Sha256" && k != "User-Agent" && k != "Accept-Encoding" && k != "Content-Length" {
+			check.Header[k] = v
+		}
+	}
+	at, _ := time.Parse("20060102T150405Z", r.Header.Get("X-Amz-Date"))
+	sign(check, f.region, "AKIDTEST", f.secret, r.Header.Get("X-Amz-Content-Sha256"), at)
+	if check.Header.Get("Authorization") != r.Header.Get("Authorization") {
+		f.fail(w, http.StatusForbidden, "SignatureDoesNotMatch")
+		return
+	}
+	prefix := "/" + f.bucket + "/"
+	if !strings.HasPrefix(r.URL.Path, prefix) {
+		f.fail(w, http.StatusNotFound, "NoSuchBucket")
+		return
+	}
+	key := strings.TrimPrefix(r.URL.Path, prefix)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	switch {
+	case r.Method == http.MethodPut:
+		f.objects[key] = body
+	case r.Method == http.MethodGet && key == "" && r.URL.Query().Get("list-type") == "2":
+		type content struct {
+			Key          string
+			Size         int
+			LastModified string
+		}
+		var res struct {
+			XMLName     xml.Name `xml:"ListBucketResult"`
+			Contents    []content
+			IsTruncated bool
+		}
+		var keys []string
+		for k := range f.objects {
+			if strings.HasPrefix(k, r.URL.Query().Get("prefix")) {
+				keys = append(keys, k)
+			}
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			res.Contents = append(res.Contents, content{Key: k, Size: len(f.objects[k]), LastModified: "2026-12-05T10:00:00.000Z"})
+		}
+		_ = xml.NewEncoder(w).Encode(res)
+	case r.Method == http.MethodGet:
+		b, ok := f.objects[key]
+		if !ok {
+			f.fail(w, http.StatusNotFound, "NoSuchKey")
+			return
+		}
+		_, _ = w.Write(b)
+	case r.Method == http.MethodDelete:
+		delete(f.objects, key)
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func (f *fakeS3) fail(w http.ResponseWriter, status int, code string) {
+	f.bad++
+	w.WriteHeader(status)
+	_, _ = w.Write([]byte("<Error><Code>" + code + "</Code><Message>refused</Message></Error>"))
+}
+
+func TestS3Target(t *testing.T) {
+	fake := &fakeS3{objects: map[string][]byte{}, bucket: "pbx-backups", secret: "s3cret", region: "eu-central-1"}
+	srv := httptest.NewServer(fake)
+	defer srv.Close()
+	fake.objects["other/neopbx-20261130-020000-manual-cccccc.tar"] = []byte("another server's")
+
+	s := Settings{Kind: KindS3, Endpoint: srv.URL, Region: "eu-central-1", Bucket: "pbx-backups", Prefix: "fernhill/",
+		PathStyle: true, AccessKeyID: "AKIDTEST", SecretAccessKey: "s3cret", AllowedNetworks: []string{"127.0.0.1"}}
+	if err := s.Check(""); err != nil {
+		t.Fatal(err)
+	}
+	tg, err := Open(context.Background(), s, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	exercise(t, tg)
+	if _, ok := fake.objects["fernhill/"+nameB]; !ok {
+		t.Errorf("the object is not under the prefix: %v", keysOf(fake.objects))
+	}
+	if fake.bad != 0 {
+		t.Errorf("the fake refused %d requests", fake.bad)
+	}
+
+	wrong := s
+	wrong.SecretAccessKey = "nope"
+	tg, _ = Open(context.Background(), wrong, Options{})
+	var s3err *S3Error
+	if _, err := tg.List(context.Background()); !errors.As(err, &s3err) || s3err.Code != "SignatureDoesNotMatch" {
+		t.Errorf("a wrong secret key: %v", err)
+	}
+
+	// http only with allowed networks, and never to the metadata service
+	if err := (&Settings{Kind: KindS3, Endpoint: "http://storage.example.net", Bucket: "pbx-backups", AccessKeyID: "a", SecretAccessKey: "b"}).Check(""); err == nil {
+		t.Errorf("http without allowed networks was taken")
+	}
+	meta := s
+	meta.Endpoint = "http://169.254.169.254"
+	meta.AllowedNetworks = []string{"169.254.0.0/16"}
+	tg, err = Open(context.Background(), meta, Options{Timeout: time.Second})
+	if err == nil {
+		_, err = tg.List(context.Background())
+	}
+	if !errors.Is(err, ssrfguard.ErrBlocked) || !strings.Contains(err.Error(), "metadata") {
+		t.Errorf("the metadata address: %v", err)
+	}
+	u, _ := url.Parse(srv.URL)
+	public := s
+	public.AllowedNetworks = nil
+	public.Endpoint = "https://" + u.Host
+	tg, _ = Open(context.Background(), public, Options{Timeout: time.Second})
+	if _, err := tg.List(context.Background()); !errors.Is(err, ssrfguard.ErrBlocked) {
+		t.Errorf("loopback without allowed networks: %v", err)
+	}
+}
+
+func keysOf(m map[string][]byte) []string {
+	var out []string
+	for k := range m {
+		out = append(out, k)
+	}
+	return out
+}
