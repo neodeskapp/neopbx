@@ -1,0 +1,269 @@
+/**
+ * The extension pages against a seeded server (Fernhill IT, cmd/devseed):
+ * the list with its filters, the sheet, Add several, Import CSV, Export
+ * CSV, an extension's devices with their SIP login, the number plan and
+ * the extension on an account's page. The test stack runs without
+ * Asterisk, so every registration is "Not known". Each test uses numbers
+ * of its own and cleans up after itself.
+ *
+ *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test e2e/extensions
+ */
+import fs from 'node:fs';
+import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
+import { confirm, dialog, rowMenu, stepUp } from '../people/actions.ts';
+import { UI, e2ePassword } from '../roles.ts';
+import { deleteNumbers, makeExtension, more, openExtensions, sheet, toast } from './actions.ts';
+
+test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+
+test('lists the extensions, filters them in the address and opens one', async ({ page }) => {
+	await openExtensions(page);
+	await expect(page.getByRole('row', { name: /Clara Fernhill/ })).toBeVisible();
+	await page.getByRole('combobox', { name: 'Person' }).selectOption({ label: 'Without a person' });
+	await expect(page).toHaveURL(/link=none/);
+	await expect(page.getByRole('row', { name: /Clara Fernhill/ })).toHaveCount(0);
+	const door = page.getByRole('row', { name: /Door phone/ });
+	await expect(door.getByText('Off', { exact: true })).toBeVisible();
+	await expect(door.getByText('Internal only')).toBeVisible();
+	await expectNoAxeViolations(page);
+
+	await page.getByRole('combobox', { name: 'Status' }).selectOption({ label: 'Off' });
+	await expect(page).toHaveURL(/status=off/);
+	await expect(page.getByRole('row', { name: /Meeting room/ })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Clear filters' }).click();
+	await page.getByRole('searchbox', { name: 'Search number or name' }).fill('Meeting');
+	await expect(page).toHaveURL(/q=Meeting/);
+	await expect(page.getByRole('row', { name: /Door phone/ })).toHaveCount(0);
+	await page.getByRole('button', { name: /^210/ }).click();
+	await expect(page.getByRole('heading', { level: 1, name: '210 Meeting room' })).toBeVisible();
+	await expect(page.getByText('This server runs without Asterisk, so no device can register.')).toBeVisible();
+	await expect(page.getByRole('row', { name: /Conference phone/ }).getByText('Not known')).toBeVisible();
+	await expectNoAxeViolations(page);
+});
+
+test('adds an extension with the next free number, a DID and its caller ID, then deletes it', async ({
+	page,
+	baseURL
+}) => {
+	await deleteNumbers(baseURL!, ['260']);
+	await openExtensions(page);
+	await page.getByRole('button', { name: 'Add extension' }).click();
+	const s = sheet(page, 'Add extension');
+	const number = s.getByRole('textbox', { name: /^Number/ });
+	await expect(number).toHaveValue(/^[1-9]\d+$/);
+	await number.fill('260');
+	await s.getByRole('textbox', { name: /^Name/ }).fill('Training room');
+	await s.getByRole('checkbox', { name: /\+493023125005/ }).check();
+	await s.getByLabel('Outbound caller ID').selectOption('+493023125005');
+	await s.getByLabel('Outside calls').selectOption({ label: 'Own country only' });
+	await expectNoAxeViolations(page);
+	await s.getByRole('button', { name: 'Add extension' }).click();
+	await expect(toast(page, 'Extension 260 added.')).toBeVisible();
+
+	const row = page.getByRole('row', { name: /Training room/ });
+	await expect(row.getByText('+493023125005')).toBeVisible();
+	await expect(row.getByText('Own country only')).toBeVisible();
+	await row.getByRole('button', { name: /^260/ }).click();
+	await expect(page.getByRole('heading', { level: 1, name: '260 Training room' })).toBeVisible();
+	await expect(page.getByRole('table', { name: 'DIDs' }).getByText('+493023125005')).toBeVisible();
+
+	await page.getByRole('button', { name: 'Delete…' }).click();
+	await confirm(page, 'Delete this extension?', 'Delete extension');
+	await expect(page.getByRole('heading', { level: 1, name: 'Extensions' })).toBeVisible();
+	await expect(toast(page, 'Extension 260 deleted.')).toBeVisible();
+});
+
+test.describe('a taken number', () => {
+	test.use({ allowProblems: /409/ });
+
+	test('is refused at the number field', async ({ page }) => {
+		await openExtensions(page);
+		await page.getByRole('button', { name: 'Add extension' }).click();
+		const s = sheet(page, 'Add extension');
+		await s.getByRole('textbox', { name: /^Number/ }).fill('200');
+		await s.getByRole('textbox', { name: /^Name/ }).fill('Twin');
+		await s.getByRole('button', { name: 'Add extension' }).click();
+		await expect(s.getByText('This internal number belongs to something else already.')).toBeVisible();
+	});
+});
+
+test.describe('devices', () => {
+	// Show password asks for the password first: the server answers 403 step_up_required
+	test.use({ role: 'system_admin', allowProblems: /403.*password\/reveal|status of 403/ });
+
+	test('adds a device and shows its SIP login once, again after a step-up, and a new one', async ({
+		page,
+		baseURL
+	}) => {
+		await deleteNumbers(baseURL!, ['261']);
+		const id = await makeExtension(baseURL!, '261', 'Device test');
+		await page.goto(`${UI}/extensions/${id}`);
+		await expect(page.getByRole('heading', { level: 1, name: '261 Device test' })).toBeVisible();
+		await expect(page.locator('#devices').getByText('This extension has no devices yet.')).toBeVisible();
+
+		await page.getByRole('button', { name: 'Add device' }).click();
+		const add = dialog(page, 'Add a device');
+		await add.getByLabel('Kind').selectOption({ label: 'Other SIP device' });
+		await expect(add.getByLabel(/^Device/)).toHaveValue('Other SIP device');
+		await add.getByLabel('Transport').selectOption({ label: 'TCP' });
+		await add.getByRole('button', { name: 'Add device' }).click();
+
+		let login = dialog(page, 'SIP login of Other SIP device');
+		await expect(login.getByText(/Copy the password now/)).toBeVisible();
+		const first = (await login.getByText(/^[0-9a-f]{40}$/).textContent()) ?? '';
+		expect(first).toMatch(/^[0-9a-f]{40}$/);
+		await expect(login.getByText(/:5060$/)).toBeVisible();
+		await expect(login.getByRole('img', { name: /QR code with the SIP login/ })).toBeVisible();
+		await expectNoAxeViolations(page);
+		await login.getByRole('button', { name: 'Done' }).click();
+
+		const row = page.getByRole('row', { name: /Other SIP device/ });
+		await expect(row.getByText('TCP')).toBeVisible();
+		await expect(row.getByText('Not known')).toBeVisible();
+
+		await rowMenu(page, 'Actions for Other SIP device', 'Show password…');
+		// The step-up dialog comes unless this session proved its password in the last minutes
+		login = dialog(page, 'SIP login of Other SIP device');
+		const ask = dialog(page, 'Confirm it is you');
+		await expect(ask.or(login)).toBeVisible();
+		if (await ask.isVisible()) await stepUp(page, e2ePassword());
+		await expect(login.getByText(first)).toBeVisible();
+		await expect(login.getByText(/Copy the password now/)).toHaveCount(0);
+		await login.getByRole('button', { name: 'Done' }).click();
+
+		await rowMenu(page, 'Actions for Other SIP device', 'New password…');
+		await confirm(page, 'Make a new SIP password?', 'Make a new password');
+		login = dialog(page, 'SIP login of Other SIP device');
+		const second = (await login.getByText(/^[0-9a-f]{40}$/).textContent()) ?? '';
+		expect(second).toMatch(/^[0-9a-f]{40}$/);
+		expect(second).not.toBe(first);
+		await login.getByRole('button', { name: 'Done' }).click();
+
+		await rowMenu(page, 'Actions for Other SIP device', 'Delete…');
+		await confirm(page, 'Delete this device?', 'Delete device');
+		await expect(page.locator('#devices').getByText('This extension has no devices yet.')).toBeVisible();
+		await deleteNumbers(baseURL!, ['261']);
+	});
+});
+
+test('Add several checks first, leaves out a taken number and adds the rest', async ({ page, baseURL }) => {
+	await deleteNumbers(baseURL!, ['270', '271', '272']);
+	await makeExtension(baseURL!, '271', 'Already here');
+	await openExtensions(page);
+	await more(page, 'Add several…');
+	const s = sheet(page, 'Add several extensions');
+	await s.getByRole('textbox', { name: /^First number/ }).fill('270');
+	await s.getByRole('textbox', { name: /^How many/ }).fill('3');
+	await s.getByRole('textbox', { name: /^Name/ }).fill('Desk {number}');
+	await s.getByRole('button', { name: 'Check' }).click();
+	await expect(s.getByText('1 row is left out. Extensions to add: 2.')).toBeVisible();
+	const twin = s.getByRole('row', { name: /Desk 271/ });
+	await expect(twin.getByText('Left out')).toBeVisible();
+	await expect(twin.getByText('This internal number belongs to something else already.')).toBeVisible();
+	await expectNoAxeViolations(page);
+	await s.getByRole('button', { name: 'Add 2 extensions' }).click();
+	await expect(toast(page, '2 extensions added.')).toBeVisible();
+	await expect(page.getByRole('row', { name: /Desk 272/ })).toBeVisible();
+	await deleteNumbers(baseURL!, ['270', '271', '272']);
+});
+
+test('imports a CSV in 3CX layout after a preview of every row', async ({ page, baseURL }) => {
+	await deleteNumbers(baseURL!, ['280', '281']);
+	const csv = [
+		'Number,FirstName,LastName,EmailAddress,DID,Department,MAC',
+		'280,Import,One,,,Support,000b82000001',
+		'281,Import,Two,,+49 30 23125006,,',
+		'200,Taken,Row,,,,',
+		',No,Number,,,,'
+	].join('\r\n');
+	await openExtensions(page);
+	await more(page, 'Import CSV…');
+	const s = sheet(page, 'Import extensions');
+	await s
+		.getByLabel('CSV file')
+		.setInputFiles({ name: 'users.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+	await expect(s.getByText('Columns not read: MAC.')).toBeVisible();
+	await expect(s.getByText('2 rows are left out. Extensions to add: 2.')).toBeVisible();
+	await expect(s.getByRole('row', { name: /Import One/ }).getByText('Support')).toBeVisible();
+	await expect(s.getByRole('row', { name: /Import Two/ }).getByText('+493023125006')).toBeVisible();
+	await expect(s.getByText('The row has no number.')).toBeVisible();
+	await expectNoAxeViolations(page);
+	await s.getByRole('button', { name: 'Add 2 extensions' }).click();
+	await expect(toast(page, '2 extensions imported.')).toBeVisible();
+
+	await page.getByRole('searchbox', { name: 'Search number or name' }).fill('Import Two');
+	await expect(page).toHaveURL(/q=Import/);
+	await expect(page.getByRole('row', { name: /Import One/ })).toHaveCount(0);
+	await page
+		.getByRole('row', { name: /Import Two/ })
+		.getByRole('button', { name: /^281/ })
+		.click();
+	await expect(page.getByRole('heading', { level: 1, name: '281 Import Two' })).toBeVisible();
+	await expect(page.getByRole('table', { name: 'DIDs' }).getByText('+493023125006')).toBeVisible();
+	await deleteNumbers(baseURL!, ['280', '281']);
+});
+
+test('exports the filtered list as CSV in 3CX layout', async ({ page }) => {
+	await openExtensions(page, '?link=none');
+	await expect(page.getByRole('row', { name: /Meeting room/ })).toBeVisible();
+	const download = page.waitForEvent('download');
+	await more(page, 'Export CSV');
+	const file = await download;
+	expect(file.suggestedFilename()).toMatch(/^extensions-.*\.csv$/);
+	const text = fs.readFileSync((await file.path())!, 'utf8');
+	const lines = text.trim().split('\r\n');
+	expect(lines[0]).toBe(
+		'Number,FirstName,LastName,EmailAddress,OutboundCallerID,DID,Department,Disabled,OutboundCalls,EmergencyCallerID,RingSeconds'
+	);
+	expect(lines).toContain('210,Meeting,room,,,,Fernhill IT,0,national,,0');
+	expect(lines).toContain('211,Door,phone,,,,Fernhill IT,1,internal,,0');
+	expect(text).not.toContain('Clara');
+});
+
+test('the number plan shows the space, the free runs and what owns each number', async ({ page }) => {
+	await page.goto(`${UI}/extensions/plan`);
+	await expect(page.getByRole('heading', { level: 1, name: 'Number plan' })).toBeVisible();
+	await expect(page.getByText('Numbers 100 to 999, the default space.')).toBeVisible();
+	const free = page.getByRole('table', { name: 'Free numbers' });
+	await expect(free.getByRole('row', { name: '100 109 10' })).toBeVisible();
+	await expect(free.getByRole('row', { name: '111 111 1' })).toBeVisible();
+	await expectNoAxeViolations(page);
+	await page.getByRole('searchbox', { name: 'Search numbers and names' }).fill('Lea');
+	await expect(page).toHaveURL(/q=Lea/);
+	const taken = page.getByRole('table', { name: 'Taken numbers' });
+	await expect(taken.getByRole('row')).toHaveCount(2);
+	await taken.getByRole('link', { name: 'Lea Brandt' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: '202 Lea Brandt' })).toBeVisible();
+});
+
+test("an account's page shows the person's extension", async ({ page }) => {
+	await page.goto(`${UI}/users?q=e2e_receptionist`);
+	await page.getByRole('button', { name: 'Lea Brandt e2e_receptionist' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Lea Brandt' })).toBeVisible();
+	const section = page.locator('#extension');
+	await expect(section.getByText('3 devices')).toBeVisible();
+	await section.getByRole('link', { name: '202 Lea Brandt' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: '202 Lea Brandt' })).toBeVisible();
+});
+
+test.describe('a group admin of Sales', () => {
+	test.use({ role: 'group_admin' });
+
+	test("sees only Sales's extensions", async ({ page }) => {
+		await openExtensions(page);
+		await expect(page.getByRole('row', { name: /Tobias Lang/ })).toBeVisible();
+		await expect(page.getByRole('row', { name: /Clara Fernhill/ })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Add extension' })).toBeVisible();
+	});
+});
+
+test.describe('a user', () => {
+	test.use({ role: 'user' });
+
+	test('may not open the extensions', async ({ page }) => {
+		await page.goto(`${UI}/extensions`);
+		await expect(
+			page.getByRole('heading', { level: 1, name: "You don't have access to this page" })
+		).toBeVisible();
+	});
+});

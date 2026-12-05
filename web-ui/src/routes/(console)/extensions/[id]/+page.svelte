@@ -305,7 +305,7 @@
 					},
 					{ label: t('extensions.outbound'), value: t(OUTBOUND_KEY[extension.outbound_calls]) },
 					{
-						label: t('extensions.ring_seconds'),
+						label: t('extensions.ring_time'),
 						value: extension.ring_seconds ? formatDuration(extension.ring_seconds) : '',
 						empty: t('extensions.ring_default')
 					},
@@ -366,7 +366,7 @@
 
 {#snippet deviceNameCell(d: Device)}
 	<span class="cell-line">{d.name}</span>
-	<span class="cell-sub">{t(DEVICE_KIND_KEY[d.kind])}</span>
+	{#if d.name !== t(DEVICE_KIND_KEY[d.kind])}<span class="cell-sub">{t(DEVICE_KIND_KEY[d.kind])}</span>{/if}
 {/snippet}
 {#snippet deviceUserCell(d: Device)}<ValueCopy
 		value={d.sip_username}

@@ -138,10 +138,7 @@
 		untrack(() => void load());
 	});
 
-	const departmentOptions = $derived([
-		{ value: '', label: t('extensions.plan_department_default') },
-		...departments.map((d) => ({ value: d.id, label: d.name }))
-	]);
+	const departmentOptions = $derived(departments.map((d) => ({ value: d.id, label: d.name })));
 
 	const takenColumns = $derived<Column<NumberEntry>[]>([
 		{ id: 'number', label: t('extensions.col_number'), cell: takenNumber, class: 'col-nowrap' },
@@ -185,7 +182,7 @@
 					class="department-filter"
 					aria-label={t('extensions.filter_department')}
 					options={departmentOptions}
-					value={view.department}
+					value={view.department || space?.department_id || ''}
 					onchange={(e) => show({ ...view, department: e.currentTarget.value, page: 1 })}
 				/>
 			</Toolbar>

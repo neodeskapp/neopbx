@@ -271,7 +271,6 @@
 {#snippet departmentCell(x: Extension)}{departmentName(x.department_id)}{/snippet}
 
 {#snippet callerCell(x: Extension)}{#if x.outbound_caller_id}{x.outbound_caller_id}{:else}<Empty
-			word={t('extensions.caller_id_main')}
 		/>{/if}{/snippet}
 
 {#snippet outboundCell(x: Extension)}{t(OUTBOUND_KEY[x.outbound_calls])}{/snippet}
