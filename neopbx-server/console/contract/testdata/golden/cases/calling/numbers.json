@@ -104,8 +104,8 @@
         "created_at": "<time>",
         "department_id": "<id>",
         "kind": "queue",
-        "name": "",
-        "number": "810",
+        "name": "Sales",
+        "number": "710",
         "owner_id": "<id>"
        }
       ],
@@ -230,11 +230,7 @@
       ],
       "limit": 3,
       "offset": 0,
-<<<<<<< HEAD
-      "total": 12
-=======
-      "total": 15
->>>>>>> origin/main
+      "total": 18
      },
      "success": true
     }

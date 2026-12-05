@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/phones/HEAD_api_provisioning_settings.json
- "id": "HEAD /api/provisioning/settings",
- "request": {
-  "method": "HEAD",
-  "path": "/api/provisioning/settings"
-========
  "id": "HEAD /api/inbound-rules/{id}",
  "request": {
   "method": "HEAD",
   "path": "/api/inbound-rules/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/call_rules/HEAD_api_inbound-rules__id.json
  },
  "answers": [
   {
@@ -40,9 +33,7 @@
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -67,10 +58,12 @@
   },
   {
    "roles": [
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

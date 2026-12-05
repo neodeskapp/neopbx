@@ -1,16 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/queues/GET_api_queues__id.json
  "id": "GET /api/queues/{id}",
  "request": {
   "method": "GET",
   "path": "/api/queues/999999999"
-========
- "id": "PATCH /api/status-settings",
- "request": {
-  "method": "PATCH",
-  "path": "/api/status-settings",
-  "body": {}
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/statuses/PATCH_api_status-settings.json
  },
  "answers": [
   {
@@ -68,11 +60,7 @@
     "kind": "json",
     "json": {
      "code": "permission_denied",
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/queues/GET_api_queues__id.json
      "error": "You do not have the permission queue.view.",
-========
-     "error": "You do not have the permission server.config.",
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/statuses/PATCH_api_status-settings.json
      "success": false
     }
    }
@@ -105,17 +93,9 @@
    "body": {
     "kind": "json",
     "json": {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/queues/GET_api_queues__id.json
      "code": "queue_not_found",
      "error": "This queue does not exist.",
      "success": false
-========
-     "data": {
-      "custom_1": "",
-      "custom_2": ""
-     },
-     "success": true
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/statuses/PATCH_api_status-settings.json
     }
    }
   }

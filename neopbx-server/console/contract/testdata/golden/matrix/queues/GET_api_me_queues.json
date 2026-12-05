@@ -64,7 +64,7 @@
        {
         "logged_in": true,
         "name": "Sales",
-        "number": "810",
+        "number": "710",
         "queue_id": "<id>",
         "skill": 2,
         "state": null,
@@ -73,7 +73,7 @@
        {
         "logged_in": false,
         "name": "Billing questions",
-        "number": "820",
+        "number": "720",
         "queue_id": "<id>",
         "skill": 1,
         "state": null,
@@ -117,7 +117,7 @@
        {
         "logged_in": true,
         "name": "Support line",
-        "number": "800",
+        "number": "700",
         "queue_id": "<id>",
         "skill": 1,
         "state": null,
@@ -161,7 +161,7 @@
        {
         "logged_in": false,
         "name": "Sales",
-        "number": "810",
+        "number": "710",
         "queue_id": "<id>",
         "skill": 3,
         "state": null,
@@ -205,7 +205,7 @@
        {
         "logged_in": true,
         "name": "Sales",
-        "number": "810",
+        "number": "710",
         "queue_id": "<id>",
         "skill": 1,
         "state": null,
@@ -249,7 +249,7 @@
        {
         "logged_in": false,
         "name": "Support line",
-        "number": "800",
+        "number": "700",
         "queue_id": "<id>",
         "skill": 2,
         "state": null,
@@ -293,7 +293,7 @@
        {
         "logged_in": true,
         "name": "Support line",
-        "number": "800",
+        "number": "700",
         "queue_id": "<id>",
         "skill": 2,
         "state": null,

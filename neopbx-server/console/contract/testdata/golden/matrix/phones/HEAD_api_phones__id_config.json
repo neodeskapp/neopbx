@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/settings/HEAD_api_settings_general.json
- "id": "HEAD /api/settings/general",
+ "id": "HEAD /api/phones/{id}/config",
  "request": {
   "method": "HEAD",
-  "path": "/api/settings/general"
-========
- "id": "HEAD /api/settings/network",
- "request": {
-  "method": "HEAD",
-  "path": "/api/settings/network"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/settings/HEAD_api_settings_network.json
+  "path": "/api/phones/999999999/config"
  },
  "answers": [
   {
@@ -40,9 +33,7 @@
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -67,10 +58,12 @@
   },
   {
    "roles": [
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

@@ -2,7 +2,7 @@
  "id": "queues/seed-queue",
  "request": {
   "method": "GET",
-  "path": "/api/queues?q=820",
+  "path": "/api/queues?q=720",
   "notes": [
    "sent as owner in every role's turn"
   ]
@@ -84,7 +84,7 @@
         "music_class": "",
         "name": "Billing questions",
         "no_agents_destination": null,
-        "number": "820",
+        "number": "720",
         "position_interval_seconds": 0,
         "priority": 0,
         "priority_callers": [],

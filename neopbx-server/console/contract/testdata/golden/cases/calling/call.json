@@ -125,12 +125,8 @@
         "kind": "ring",
         "result": "answered",
         "started_at": "<time>",
-<<<<<<< HEAD
-        "target": null,
-=======
         "target_id": "",
         "target_kind": "",
->>>>>>> origin/main
         "trunk_id": ""
        },
        {
@@ -142,12 +138,8 @@
         "kind": "talk",
         "result": "answered",
         "started_at": "<time>",
-<<<<<<< HEAD
-        "target": null,
-=======
         "target_id": "",
         "target_kind": "",
->>>>>>> origin/main
         "trunk_id": ""
        }
       ],
@@ -220,12 +212,8 @@
         "kind": "ring",
         "result": "answered",
         "started_at": "<time>",
-<<<<<<< HEAD
-        "target": null,
-=======
         "target_id": "",
         "target_kind": "",
->>>>>>> origin/main
         "trunk_id": ""
        },
        {
@@ -237,12 +225,8 @@
         "kind": "talk",
         "result": "answered",
         "started_at": "<time>",
-<<<<<<< HEAD
-        "target": null,
-=======
         "target_id": "",
         "target_kind": "",
->>>>>>> origin/main
         "trunk_id": ""
        }
       ],
@@ -315,12 +299,8 @@
         "kind": "ring",
         "result": "answered",
         "started_at": "<time>",
-<<<<<<< HEAD
-        "target": null,
-=======
         "target_id": "",
         "target_kind": "",
->>>>>>> origin/main
         "trunk_id": ""
        },
        {
@@ -332,12 +312,8 @@
         "kind": "talk",
         "result": "answered",
         "started_at": "<time>",
-<<<<<<< HEAD
-        "target": null,
-=======
         "target_id": "",
         "target_kind": "",
->>>>>>> origin/main
         "trunk_id": ""
        }
       ],
