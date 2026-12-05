@@ -193,6 +193,7 @@ func Validate(cfg Config) error {
 		if t.ContactUser != "" && !reURIUser.MatchString(t.ContactUser) {
 			c.add(f+".contact_user", "must be 1 to 64 of A-Z a-z 0-9 . _ ~ + -")
 		} else if t.ContactUser != "" && (strings.HasPrefix(t.ContactUser, "_") || specialExtensions[t.ContactUser] ||
+			(cfg.Fax.Enabled && t.ContactUser == FaxDetectExtension) ||
 			strings.Trim(t.ContactUser, "-") == "") {
 			// Calls to the registered contact carry it as the extension,
 			// and the trunks' context gets an entry for it: "_" would make

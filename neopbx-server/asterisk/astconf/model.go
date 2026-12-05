@@ -119,6 +119,8 @@ type Config struct {
 	// presence (Device.SubscribeScope).
 	SubscribeScopes []SubscribeScope
 	MusicOnHold     []MusicOnHoldClass
+	// Fax writes the dialplan helpers for fax (fax.go).
+	Fax Fax
 	// Modules lists the Asterisk modules to load, with or without ".so".
 	// modules.conf turns autoload off and loads exactly these. The modules
 	// the generated files need are written as "require", so Asterisk stops
@@ -277,6 +279,9 @@ type Device struct {
 	// SubscribeScope is the id of the SubscribeScope the device subscribes
 	// in for BLF and presence. Empty means HintContext.
 	SubscribeScope string
+	// T38 turns on fax relay with T.38 over UDPTL, for a fax machine
+	// behind an analogue adapter.
+	T38 bool
 }
 
 // TrunkMode says how a trunk finds the provider.

@@ -43,6 +43,8 @@ func sampleConfig() Config {
 			Codecs:         []string{"g722", "alaw", "ulaw"},
 			EmergencyRoute: []EmergencyHop{{TrunkID: "t1", CallerID: "+49305550101"}},
 			Mailbox:        "100@neopbx",
+			// A phone with a port for a fax machine: T.38 on its endpoint.
+			T38: true,
 		},
 		{
 			ID:          "d2b3",
@@ -143,6 +145,7 @@ func sampleConfig() Config {
 		{Name: "jazz", Directory: "/var/lib/neopbx/moh/jazz", Sort: "alpha"},
 		{Name: "default", Directory: "/var/lib/neopbx/moh/default"},
 	}
+	cfg.Fax = Fax{Enabled: true}
 	cfg.Modules = append(sampleRequiredModules(), "bridge_native_rtp", "codec_alaw", "codec_ulaw", "codec_g722")
 	return cfg
 }
@@ -150,8 +153,8 @@ func sampleConfig() Config {
 // sampleRequiredModules lists what the sample's files need.
 func sampleRequiredModules() []string {
 	return []string{
-		"app_dial", "app_stasis", "bridge_simple", "chan_pjsip", "func_callerid", "func_presencestate",
-		"pbx_config", "res_ari", "res_http_websocket", "res_musiconhold", "res_mwi_external",
+		"app_dial", "app_stack", "app_stasis", "bridge_simple", "chan_pjsip", "func_callerid", "func_channel", "func_presencestate",
+		"pbx_config", "res_ari", "res_fax", "res_fax_spandsp", "res_http_websocket", "res_musiconhold", "res_mwi_external",
 		"res_pjsip", "res_pjsip_authenticator_digest", "res_pjsip_caller_id",
 		"res_pjsip_dialog_info_body_generator", "res_pjsip_endpoint_identifier_ip",
 		"res_pjsip_endpoint_identifier_user", "res_pjsip_exten_state", "res_pjsip_mwi",
