@@ -1462,7 +1462,7 @@
     },
     {
       "name": "settings",
-      "summary": "Server settings: sign-in, sessions and the lockout.",
+      "summary": "Server settings: general, network for calls, appearance, sign-in.",
       "commands": [
         {
           "name": "settings accounts",
@@ -1486,6 +1486,472 @@
           "examples": [
             "neopbx settings accounts",
             "neopbx settings accounts --value session_idle_seconds"
+          ]
+        },
+        {
+          "name": "settings appearance",
+          "action": "appearance",
+          "summary": "Show the console's appearance: product name, theme, accents, pictures and themes.",
+          "usage": "neopbx settings appearance [flags]",
+          "method": "GET",
+          "path": "/api/settings/appearance",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings appearance",
+            "neopbx settings appearance --value themes"
+          ]
+        },
+        {
+          "name": "settings appearance-set",
+          "action": "appearance-set",
+          "summary": "Change the console's appearance. Give only what changes.",
+          "description": "Colours that break the console's contrast rule are refused with the pair that fails.",
+          "usage": "neopbx settings appearance-set [flags]",
+          "method": "PATCH",
+          "path": "/api/settings/appearance",
+          "args": [],
+          "flags": [
+            {
+              "name": "app-name",
+              "in": "body",
+              "type": "string",
+              "help": "the product name; empty for NeoPBX",
+              "field": "app_name"
+            },
+            {
+              "name": "app-description",
+              "in": "body",
+              "type": "string",
+              "help": "a short description of the console",
+              "field": "app_description"
+            },
+            {
+              "name": "footer-text",
+              "in": "body",
+              "type": "string",
+              "help": "the line under the navigation",
+              "field": "footer_text"
+            },
+            {
+              "name": "theme-mode",
+              "in": "body",
+              "type": "string",
+              "help": "the console's default theme",
+              "enum": [
+                "light",
+                "dark",
+                "system"
+              ],
+              "field": "theme_mode"
+            },
+            {
+              "name": "theme-id",
+              "in": "body",
+              "type": "string",
+              "help": "the theme in use, from neopbx settings appearance; empty for the built-in one",
+              "field": "theme_id"
+            },
+            {
+              "name": "accent-light",
+              "in": "body",
+              "type": "string",
+              "help": "the accent on the light theme, #rrggbb; empty for the theme's own",
+              "field": "accent_light"
+            },
+            {
+              "name": "accent-dark",
+              "in": "body",
+              "type": "string",
+              "help": "the accent on the dark theme, #rrggbb; empty for the theme's own",
+              "field": "accent_dark"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings appearance-set --app-name 'Fernhill Phone' --accent-light '#0b5c2e'"
+          ]
+        },
+        {
+          "name": "settings general",
+          "action": "general",
+          "summary": "Show the general settings: server name, default language, time zone, formats.",
+          "usage": "neopbx settings general [flags]",
+          "method": "GET",
+          "path": "/api/settings/general",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings general",
+            "neopbx settings general --value time_zone"
+          ]
+        },
+        {
+          "name": "settings general-set",
+          "action": "general-set",
+          "summary": "Change the general settings. Give only what changes; each applies right away.",
+          "usage": "neopbx settings general-set [flags]",
+          "method": "PATCH",
+          "path": "/api/settings/general",
+          "args": [],
+          "flags": [
+            {
+              "name": "server-name",
+              "in": "body",
+              "type": "string",
+              "help": "a name for this server, shown on the sign-in page",
+              "field": "server_name"
+            },
+            {
+              "name": "default-language",
+              "in": "body",
+              "type": "string",
+              "help": "the language of a request that names none (de, en)",
+              "field": "default_language"
+            },
+            {
+              "name": "time-zone",
+              "in": "body",
+              "type": "string",
+              "help": "the server's time zone (Europe/Berlin)",
+              "field": "time_zone"
+            },
+            {
+              "name": "default-formats",
+              "in": "body",
+              "type": "string",
+              "help": "the locale for dates and numbers of accounts that chose none (de-DE); empty for the language's",
+              "field": "default_formats"
+            },
+            {
+              "name": "default-clock",
+              "in": "body",
+              "type": "string",
+              "help": "12h, 24h, or empty for what the formats say",
+              "field": "default_clock"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings general-set --time-zone Europe/Berlin --default-language de"
+          ]
+        },
+        {
+          "name": "settings network",
+          "action": "network",
+          "summary": "Show the network settings for calls: SIP ports, audio ports, external address, local networks.",
+          "usage": "neopbx settings network [flags]",
+          "method": "GET",
+          "path": "/api/settings/network",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings network"
+          ]
+        },
+        {
+          "name": "settings network-set",
+          "action": "network-set",
+          "summary": "Change the network settings for calls. Give only what changes.",
+          "description": "The server checks the values, saves them and applies Asterisk's configuration at once. The SIP ports, the external address and the local networks take effect after a restart of Asterisk: the answer's apply.restart_needed says so; run neopbx pbx restart.",
+          "usage": "neopbx settings network-set [flags]",
+          "method": "PATCH",
+          "path": "/api/settings/network",
+          "args": [],
+          "flags": [
+            {
+              "name": "sip-port",
+              "in": "body",
+              "type": "int",
+              "help": "SIP over UDP and TCP",
+              "field": "sip_port"
+            },
+            {
+              "name": "sip-tls-port",
+              "in": "body",
+              "type": "int",
+              "help": "SIP over TLS",
+              "field": "sip_tls_port"
+            },
+            {
+              "name": "rtp-port-start",
+              "in": "body",
+              "type": "int",
+              "help": "the first UDP port for audio",
+              "field": "rtp_port_start"
+            },
+            {
+              "name": "rtp-port-end",
+              "in": "body",
+              "type": "int",
+              "help": "the last UDP port for audio",
+              "field": "rtp_port_end"
+            },
+            {
+              "name": "external-address",
+              "in": "body",
+              "type": "string",
+              "help": "the public IP address or host name; empty for none",
+              "field": "external_address"
+            },
+            {
+              "name": "local-networks",
+              "in": "body",
+              "type": "list",
+              "help": "networks in CIDR form that reach the server without NAT",
+              "field": "local_networks"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings network-set --external-address 203.0.113.10 --local-networks 192.168.10.0/24,10.0.0.0/8"
+          ]
+        },
+        {
+          "name": "settings picture-remove",
+          "action": "picture-remove",
+          "summary": "Remove an uploaded logo or the favicon; the console shows NeoPBX's again.",
+          "usage": "neopbx settings picture-remove \u003ckind\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/settings/appearance/files/{kind}",
+          "args": [
+            {
+              "name": "kind",
+              "help": "logo, logo_dark or favicon"
+            }
+          ],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx settings picture-remove logo_dark --yes"
+          ]
+        },
+        {
+          "name": "settings picture-upload",
+          "action": "picture-upload",
+          "summary": "Upload a logo or the favicon.",
+          "description": "Logos: SVG, PNG, JPEG or WebP up to 512 KiB. The favicon: SVG or PNG up to 128 KiB. SVG files with scripts or outside links are refused with those parts named.",
+          "usage": "neopbx settings picture-upload \u003ckind\u003e --content-type image/svg+xml|image/png|image/jpeg|image/webp --data-base64 DATA_BASE64 [flags]",
+          "method": "PUT",
+          "path": "/api/settings/appearance/files/{kind}",
+          "args": [
+            {
+              "name": "kind",
+              "help": "logo, logo_dark or favicon"
+            }
+          ],
+          "flags": [
+            {
+              "name": "content-type",
+              "in": "body",
+              "type": "string",
+              "help": "the file's type",
+              "required": true,
+              "enum": [
+                "image/svg+xml",
+                "image/png",
+                "image/jpeg",
+                "image/webp"
+              ],
+              "field": "content_type"
+            },
+            {
+              "name": "data-base64",
+              "in": "body",
+              "type": "string",
+              "help": "the file in base64",
+              "required": true,
+              "field": "data_base64"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings picture-upload logo --content-type image/svg+xml --data-base64 \"$(base64 -w0 logo.svg)\""
+          ]
+        },
+        {
+          "name": "settings theme-create",
+          "action": "theme-create",
+          "summary": "Make a theme from the colours of a light and a dark palette.",
+          "description": "Every colour of both palettes as #rrggbb; neopbx settings appearance --value builtin shows the built-in ones to start from.",
+          "usage": "neopbx settings theme-create --name NAME --light JSON --dark JSON [flags]",
+          "method": "POST",
+          "path": "/api/settings/appearance/themes",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the theme's name",
+              "required": true
+            },
+            {
+              "name": "light",
+              "in": "body",
+              "type": "json",
+              "help": "the light palette as JSON",
+              "required": true
+            },
+            {
+              "name": "dark",
+              "in": "body",
+              "type": "json",
+              "help": "the dark palette as JSON",
+              "required": true
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings theme-create --name Fernhill --light \"$(cat light.json)\" --dark \"$(cat dark.json)\""
+          ]
+        },
+        {
+          "name": "settings theme-delete",
+          "action": "theme-delete",
+          "summary": "Delete a theme that is not in use.",
+          "usage": "neopbx settings theme-delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/settings/appearance/themes/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the theme's id, from neopbx settings appearance"
+            }
+          ],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx settings theme-delete 3 --yes"
+          ]
+        },
+        {
+          "name": "settings theme-update",
+          "action": "theme-update",
+          "summary": "Change a theme's name or colours.",
+          "usage": "neopbx settings theme-update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/settings/appearance/themes/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the theme's id, from neopbx settings appearance"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the theme's name"
+            },
+            {
+              "name": "light",
+              "in": "body",
+              "type": "json",
+              "help": "the light palette as JSON"
+            },
+            {
+              "name": "dark",
+              "in": "body",
+              "type": "json",
+              "help": "the dark palette as JSON"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings theme-update 3 --name 'Fernhill green'"
           ]
         }
       ]
@@ -2064,11 +2530,19 @@
     {
       "route": "PATCH /api/settings/accounts",
       "reason": "Changing the sign-in settings needs a step-up in the browser; API tokens cannot use it. neopbx settings accounts shows them; on the server, neopbx local console-allow-from clear empties the allow list."
+    },
+    {
+      "route": "GET /branding/logo",
+      "reason": "The console's colours and icon, which every page of the web console loads in the browser."
+    },
+    {
+      "route": "GET /branding/logo-dark",
+      "reason": "The console's colours and icon, which every page of the web console loads in the browser."
     }
   ],
   "counts": {
-    "commands": 49,
-    "excluded": 33,
+    "commands": 60,
+    "excluded": 35,
     "groups": 12
   }
 }

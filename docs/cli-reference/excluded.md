@@ -50,6 +50,8 @@ Signing in and out, second factors, passwords and step-up happen in the browser;
 The console's colours and icon, which every page of the web console loads in the browser.
 
 - `GET /branding/favicon.svg`
+- `GET /branding/logo`
+- `GET /branding/logo-dark`
 - `GET /css/branding.css`
 
 The console's idle warning reads its browser session here; a token has no session. neopbx whoami checks the token.

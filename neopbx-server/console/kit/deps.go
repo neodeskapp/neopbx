@@ -55,6 +55,20 @@ type Deps struct {
 	Restart func()
 }
 
+// DefaultLanguage is the language of a request that names none: the one
+// Settings › General saved, else the start's.
+func (d *Deps) DefaultLanguage() string {
+	if d.I18n != nil {
+		if def := d.I18n.Default(); def != "" {
+			return def
+		}
+	}
+	if d.Config != nil && d.Config.DefaultLanguage != "" {
+		return d.Config.DefaultLanguage
+	}
+	return "en"
+}
+
 // Job adds background work that runs while the server does. run must
 // return when its context ends.
 func (d *Deps) Job(name string, run func(ctx context.Context)) {

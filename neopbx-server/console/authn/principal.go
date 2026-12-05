@@ -327,6 +327,21 @@ func (s *Service) SessionOnly(next http.Handler) http.Handler {
 // StepUpWindow is how long a step-up counts.
 const StepUpWindow = 5 * time.Minute
 
+// SessionSteppedUp reports whether a request may do what a browser
+// session needs a step-up for: true for an API token (made for scripts on
+// purpose), and for a session whose step-up is within StepUpWindow.
+// Decision P26: restarting Asterisk at once is such an action.
+func (s *Service) SessionSteppedUp(r *http.Request) bool {
+	p := From(r)
+	if p == nil {
+		return false
+	}
+	if p.Session == nil {
+		return p.Token != nil
+	}
+	return !p.Session.StepUpAt.IsZero() && s.now().Sub(p.Session.StepUpAt) <= StepUpWindow
+}
+
 // RequireStepUp is a guard for sensitive routes: the person proved the
 // password (and second factor) again within StepUpWindow. It includes
 // SessionOnly.
