@@ -25,6 +25,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -117,13 +119,15 @@ type PBX struct {
 	phones  map[string]*phonefarm.Phone
 	devices map[string]Device
 
-	proxy  *proxy
-	trace  *trace
-	live   *liveLog
-	ids    atomic.Int64
-	mu     sync.Mutex
-	run    *engineRun
-	ariURL string
+	confDir string
+	proxy   *proxy
+	trace   *trace
+	live    *liveLog
+	ids     atomic.Int64
+	mu      sync.Mutex
+	run     *engineRun
+	ariURL  string
+	port    *tracingPort
 }
 
 type engineRun struct {
@@ -172,16 +176,26 @@ func Start(t *testing.T, s Setup) *PBX {
 		t.Fatal(err)
 	}
 	p.Config = cfg
+	// The configuration folder lives in the test process, as it lives in
+	// the server, and is copied into the container. Later changes go
+	// through astconf.Apply the same way (Reconfigure).
+	p.confDir = t.TempDir()
 	files, err := astconf.Render(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	conf := map[string][]byte{}
-	for name, b := range files {
-		conf[name] = b
+	if _, err := astconf.Apply(ctx, p.confDir, files, nil, astconf.Options{}); err != nil {
+		t.Fatal(err)
 	}
 	// The full log has the dialplan steps; a failed test prints it.
-	conf[astconf.CustomDir+"/logger_calls.conf"] = []byte("full.log => notice,warning,error,verbose(3)\n")
+	if err := os.WriteFile(filepath.Join(p.confDir, astconf.CustomDir, "logger_calls.conf"),
+		[]byte("full.log => notice,warning,error,verbose(3)\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	conf, err := readTree(p.confDir)
+	if err != nil {
+		t.Fatal(err)
+	}
 	music := sandbox.ToneWAV(MusicOnHoldTones, 10*time.Second)
 	p.Asterisk = sandbox.StartAsterisk(t, sandbox.AsteriskSpec{
 		Role: "pbx",
@@ -363,6 +377,7 @@ func (p *PBX) StartEngine() {
 		p.t.Fatal(err)
 	}
 	port := newTracingPort(client, p.trace)
+	p.port = port
 	eng, err := engine.New(engine.Config{
 		Asterisk:    port,
 		Directory:   p.Directory,
@@ -499,6 +514,107 @@ func (p *PBX) waitNoSession(ctx context.Context) error {
 		case <-time.After(50 * time.Millisecond):
 		}
 	}
+}
+
+// Reconfigure changes the configuration the way the server does: change
+// the model, render it, and let astconf.Apply write the changed files and
+// reload the modules that read them. The files reach the container before
+// each reload.
+func (p *PBX) Reconfigure(ctx context.Context, change func(*astconf.Config)) (astconf.Result, error) {
+	change(&p.Config)
+	files, err := astconf.Render(p.Config)
+	if err != nil {
+		return astconf.Result{}, err
+	}
+	return astconf.Apply(ctx, p.confDir, files, containerReloader{p}, astconf.Options{})
+}
+
+// containerReloader copies the configuration folder into the container
+// and reloads a module through Asterisk's console.
+type containerReloader struct{ p *PBX }
+
+func (r containerReloader) ReloadModule(ctx context.Context, name string) error {
+	files, err := readTree(r.p.confDir)
+	if err != nil {
+		return err
+	}
+	if err := r.p.Asterisk.Put(ctx, sandbox.Upload{Dir: sandbox.ConfigDir, Files: files}); err != nil {
+		return err
+	}
+	out, err := r.p.Asterisk.CLI(ctx, "module reload "+name)
+	if err != nil {
+		return err
+	}
+	if !strings.Contains(out, "reloaded") {
+		return fmt.Errorf("calls: module reload %s: %s", name, strings.TrimSpace(out))
+	}
+	return nil
+}
+
+// readTree reads every file below dir by its slash-separated relative path.
+func readTree(dir string) (map[string][]byte, error) {
+	out := map[string][]byte{}
+	err := filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel, err := filepath.Rel(dir, path)
+		if err != nil {
+			return err
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		out[filepath.ToSlash(rel)] = b
+		return nil
+	})
+	return out, err
+}
+
+// AddDevice gives a user of the setup another device while the system
+// runs: the directory learns it, astconf writes its endpoint and Asterisk
+// reloads PJSIP, and its phone registers unless the device is Offline.
+func (p *PBX) AddDevice(ctx context.Context, userID string, d Device) *phonefarm.Phone {
+	p.t.Helper()
+	u, err := p.Directory.User(ctx, userID)
+	if err != nil {
+		p.t.Fatalf("calls: no user %q", userID)
+	}
+	if _, ok := p.devices[d.ID]; ok {
+		p.t.Fatalf("calls: device %s is there already", d.ID)
+	}
+	p.devices[d.ID] = d
+	p.Directory.AddDevice(engine.Device{ID: d.ID, UserID: u.ID, Name: u.Name})
+	if _, err := p.Reconfigure(ctx, func(c *astconf.Config) {
+		c.Devices = append(c.Devices, astconf.Device{
+			ID: d.ID, Extension: u.Extension, DisplayName: u.Name,
+			Password: p.devicePassword(d.ID), Transport: astconf.TransportUDP,
+			Codecs: []string{"ulaw", "alaw"}, EmergencyCallerID: d.EmergencyCallerID,
+		})
+	}); err != nil {
+		p.t.Fatalf("calls: add device %s: %v", d.ID, err)
+	}
+	ph := p.Farm.Phone(astconf.DeviceEndpoint(d.ID), phonefarm.Password(p.devicePassword(d.ID)), phonefarm.DisplayName(u.Name))
+	p.phones[d.ID] = ph
+	if !d.Offline {
+		if err := ph.Register(ctx); err != nil {
+			p.t.Fatalf("register %s: %v", d.ID, err)
+		}
+	}
+	return ph
+}
+
+// WaitEvent waits until the engine has got an Asterisk event that match
+// accepts, since the engine started.
+func (p *PBX) WaitEvent(ctx context.Context, match func(asterisk.Event) bool) (asterisk.Event, error) {
+	p.mu.Lock()
+	port := p.port
+	p.mu.Unlock()
+	if port == nil {
+		return nil, errors.New("calls: the engine never ran")
+	}
+	return port.wait(ctx, match)
 }
 
 // Phone returns the phone of a device.

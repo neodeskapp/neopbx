@@ -3,8 +3,11 @@
 package calls_test
 
 import (
+	"context"
 	"testing"
+	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/calls"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 )
@@ -86,4 +89,33 @@ func TestNewEngineClearsCallsItDoesNotKnow(t *testing.T) {
 	must(t, out.WaitEnded(ctx))
 	must(t, in.WaitEnded(ctx))
 	pbx.AssertIdle(ctx)
+}
+
+// Asterisk refuses the engine's subscription to endpoint:PJSIP while no
+// PJSIP endpoint exists. Registrations of the first device must still
+// reach the engine once the client has subscribed again.
+func TestEngineHearsRegistrationsOnceTheFirstDeviceExists(t *testing.T) {
+	t.Parallel()
+	pbx := calls.Start(t, calls.Setup{Users: []calls.User{{ID: "alice", Extension: "201", Name: "Alice Example"}}})
+	ctx := pbx.Context()
+	phone := pbx.AddDevice(ctx, "alice", calls.Device{ID: "a1", Offline: true})
+	registered := func(ev asterisk.Event) bool {
+		c, ok := ev.(asterisk.ContactStatusChange)
+		return ok && c.Endpoint.Resource == "dev-a1"
+	}
+	// The client tries the subscription again after a short pause; a
+	// registration before that is not seen, so register until one is.
+	for {
+		must(t, phone.Register(ctx))
+		wctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		_, err := pbx.WaitEvent(wctx, registered)
+		cancel()
+		if err == nil {
+			return
+		}
+		if ctx.Err() != nil {
+			t.Fatal("the engine heard nothing of the device's registrations")
+		}
+		must(t, phone.Unregister(ctx))
+	}
 }

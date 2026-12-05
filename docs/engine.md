@@ -66,7 +66,9 @@ configuration, for no gain on one host.
 `Client.Run` keeps the connection up. When it breaks, the stream gets `ConnectionLost` and the
 client dials again with a growing pause. After each connect it subscribes the application to
 `endpoint:PJSIP` again (for registration events) and sends `ConnectionRestored`, also after the
-first connect.
+first connect. Asterisk refuses that subscription with 422 while no PJSIP endpoint exists, as on a
+new server without devices; the client then tries again with a growing pause while the connection
+lasts. A registration before the subscription works is not reported.
 
 What Asterisk 24.0.0 does, checked with the integration tests and the samples in
 `asterisk/ari/testdata/asterisk-24.0.0`, and what the fake does the same way:

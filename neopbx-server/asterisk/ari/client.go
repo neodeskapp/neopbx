@@ -24,7 +24,10 @@
 // Run keeps the WebSocket open. When it breaks, the stream gets
 // ConnectionLost and Run dials again with a growing pause (MinBackoff to
 // MaxBackoff). After each successful dial it subscribes the application
-// to the configured event sources again and sends ConnectionRestored.
+// to the configured event sources again and sends ConnectionRestored. When
+// Asterisk refuses the subscription (it refuses endpoint:PJSIP while there
+// is no PJSIP endpoint), Run tries again with a growing pause while the
+// connection lasts.
 // Asterisk keeps the application's channels and bridges while no client
 // is connected: bridged calls go on talking, events in between are lost,
 // and the engine checks its calls against Asterisk after the reconnect.
@@ -196,13 +199,13 @@ func (c *Client) Run(ctx context.Context) error {
 			continue
 		}
 		backoff = c.cfg.MinBackoff
-		c.subscribe(ctx)
+		subscribed := c.subscribe(ctx, true)
 		up = true
 		if !c.emit(ctx, asterisk.ConnectionRestored{At: c.at()}) {
 			conn.CloseNow()
 			return nil
 		}
-		err = c.read(ctx, conn)
+		err = c.read(ctx, conn, subscribed)
 		conn.CloseNow()
 		if ctx.Err() != nil {
 			return nil
@@ -267,25 +270,55 @@ func (c *Client) dial(ctx context.Context) (*websocket.Conn, error) {
 	return conn, nil
 }
 
-// subscribe subscribes the application to the configured event sources.
-func (c *Client) subscribe(ctx context.Context) {
+// subscribe subscribes the application to the configured event sources
+// and reports whether that worked. Asterisk 24 refuses endpoint:PJSIP with
+// 422 while no PJSIP endpoint exists, as on a new server without devices.
+func (c *Client) subscribe(ctx context.Context, warn bool) bool {
 	if len(c.cfg.Subscriptions) == 0 {
-		return
+		return true
 	}
 	sctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	q := url.Values{"eventSource": {strings.Join(c.cfg.Subscriptions, ",")}}
 	if err := c.do(sctx, "subscribe", http.MethodPost, "applications/"+seg(c.cfg.App)+"/subscription", q, nil, nil, nil); err != nil {
-		c.log.Warn("could not subscribe to event sources", "sources", c.cfg.Subscriptions, "err", err)
+		if warn {
+			c.log.Warn("could not subscribe to event sources; trying again while connected", "sources", c.cfg.Subscriptions, "err", err)
+		}
+		return false
+	}
+	return true
+}
+
+// resubscribe tries the subscription again with a growing pause until it
+// works or ctx ends, so registration events start once the first PJSIP
+// endpoint exists.
+func (c *Client) resubscribe(ctx context.Context) {
+	pause := c.cfg.MinBackoff
+	for {
+		if !c.sleep(ctx, pause) {
+			return
+		}
+		if c.subscribe(ctx, false) {
+			c.log.Info("subscribed to event sources", "sources", c.cfg.Subscriptions)
+			return
+		}
+		pause = min(pause*2, c.cfg.MaxBackoff)
 	}
 }
 
 // read reads events until the connection breaks or ctx ends. A ping
 // that gets no answer within PingInterval breaks the connection.
-func (c *Client) read(ctx context.Context, conn *websocket.Conn) error {
+func (c *Client) read(ctx context.Context, conn *websocket.Conn, subscribed bool) error {
 	rctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	var wg sync.WaitGroup
+	if !subscribed {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			c.resubscribe(rctx)
+		}()
+	}
 	wg.Add(1)
 	go func() {
 		defer wg.Done()

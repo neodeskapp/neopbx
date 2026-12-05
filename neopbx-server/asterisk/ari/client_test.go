@@ -311,6 +311,49 @@ func TestEventsThatArriveTwiceAreDeliveredOnce(t *testing.T) {
 	}
 }
 
+// Asterisk 24 refuses endpoint:PJSIP with 422 while no PJSIP endpoint
+// exists (the call tests saw it on a server without devices). The client
+// keeps trying while it is connected.
+func TestSubscriptionIsTriedAgainUntilAsteriskTakesIt(t *testing.T) {
+	s := newARIServer(t)
+	const path = "/applications/neopbx/subscription"
+	s.answer("POST", path, http.StatusUnprocessableEntity, `{"message":"Event source does not exist"}`)
+	c := s.client(t)
+	run(t, c)
+	accept(t, s)
+	if ev := next(t, c); ev.Kind() != "ConnectionRestored" {
+		t.Fatalf("got %s, want ConnectionRestored", ev.Kind())
+	}
+	subs := func() int {
+		n := 0
+		for _, r := range s.recorded() {
+			if r.Path == path {
+				n++
+			}
+		}
+		return n
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for subs() < 3 {
+		if time.Now().After(deadline) {
+			t.Fatalf("%d subscription attempts, want the client to keep trying", subs())
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	s.answer("POST", path, http.StatusNoContent, "")
+	for n := subs(); ; n = subs() {
+		// Once Asterisk takes it, the client stops: no attempt within ten
+		// of its longest pauses.
+		time.Sleep(200 * time.Millisecond)
+		if subs() == n {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the client kept subscribing after Asterisk took it")
+		}
+	}
+}
+
 func TestRunReconnectsAndResubscribesAfterTheConnectionDrops(t *testing.T) {
 	s := newARIServer(t)
 	c := s.client(t)

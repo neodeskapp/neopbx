@@ -49,13 +49,15 @@ type tracingPort struct {
 	t      *trace
 	events chan asterisk.Event
 
-	mu     sync.Mutex
-	recent []asterisk.Event
-	twice  []string
+	mu      sync.Mutex
+	recent  []asterisk.Event
+	twice   []string
+	seen    []asterisk.Event
+	changed chan struct{}
 }
 
 func newTracingPort(p asterisk.Port, t *trace) *tracingPort {
-	return &tracingPort{Port: p, t: t, events: make(chan asterisk.Event, 1024)}
+	return &tracingPort{Port: p, t: t, events: make(chan asterisk.Event, 1024), changed: make(chan struct{})}
 }
 
 func (p *tracingPort) Events() <-chan asterisk.Event { return p.events }
@@ -93,6 +95,32 @@ func (p *tracingPort) checkTwice(ev asterisk.Event) {
 	p.recent = append(p.recent, ev)
 	if len(p.recent) > 16 {
 		p.recent = p.recent[1:]
+	}
+	p.seen = append(p.seen, ev)
+	close(p.changed)
+	p.changed = make(chan struct{})
+}
+
+// wait waits for an event that match accepts among all events so far and
+// the ones to come.
+func (p *tracingPort) wait(ctx context.Context, match func(asterisk.Event) bool) (asterisk.Event, error) {
+	next := 0
+	for {
+		p.mu.Lock()
+		for ; next < len(p.seen); next++ {
+			if match(p.seen[next]) {
+				ev := p.seen[next]
+				p.mu.Unlock()
+				return ev, nil
+			}
+		}
+		ch := p.changed
+		p.mu.Unlock()
+		select {
+		case <-ch:
+		case <-ctx.Done():
+			return nil, fmt.Errorf("calls: no such event: %w", ctx.Err())
+		}
 	}
 }
 

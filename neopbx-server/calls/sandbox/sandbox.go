@@ -77,6 +77,9 @@ func Main(m *testing.M) int {
 	return code
 }
 
+// Inside reports whether the process runs in the sandbox's test container.
+func Inside() bool { return os.Getenv(envInside) != "" }
+
 // Image returns the name of the Asterisk image the tests use.
 func Image() string {
 	if v := os.Getenv(EnvImage); v != "" {
