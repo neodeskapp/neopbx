@@ -77,6 +77,11 @@ type Options struct {
 	// RingTimeout is the engine's ring time when a user has none. Zero
 	// means the engine's default.
 	RingTimeout time.Duration
+	// Destinations is the engine's registry of destination kinds; nil
+	// means the engine's default (an extension rings its devices).
+	Destinations *engine.Destinations
+	// DialCodes runs dial codes; nil means none.
+	DialCodes *engine.DialCodes
 	// Pickup sets the engine's pickup codes; the zero value turns them
 	// off.
 	Pickup engine.Pickup
@@ -336,16 +341,18 @@ func New(o Options) (*Service, error) {
 		dir = o.Directory
 	}
 	eng, err := engine.New(engine.Config{
-		Features:    o.Features,
-		Asterisk:    s.tap,
-		Routing:     o.Routing,
-		TrunkDown:   s.trunkDown,
-		Directory:   dir,
-		Journal:     o.Journal,
-		Sink:        o.Sink,
-		Clock:       o.Clock,
-		RingTimeout: o.RingTimeout,
-		Pickup:      o.Pickup,
+		Features:     o.Features,
+		Asterisk:     s.tap,
+		Routing:      o.Routing,
+		TrunkDown:    s.trunkDown,
+		Directory:    dir,
+		Journal:      o.Journal,
+		Sink:         o.Sink,
+		Clock:        o.Clock,
+		RingTimeout:  o.RingTimeout,
+		Pickup:       o.Pickup,
+		Destinations: o.Destinations,
+		DialCodes:    o.DialCodes,
 	})
 	if err != nil {
 		return nil, err

@@ -93,7 +93,10 @@ Support, Sales has an outbound rule and an emergency caller ID of its own, one r
 the refused ranges of Germany are in, and the journal has four calls. Five more calls show hold and
 transfers (transfers.md): a call from outside that Lea holds and hands blind to Jonas, Mira's
 attended transfer of Ben to Clara with its consultation call, and Jonas's conference of three. The
-call handling settings have a transfer ring time of 25 seconds.
+call handling settings have a transfer ring time of 25 seconds. Four people have a status
+other than available (Mira Novak is on do not disturb, Ben Schulz at lunch until two hours after
+the seed), and extension 200 has forwarding rules, a mobile number from +49 30 23125, two
+exceptions and a status schedule (forwarding.md).
 
 The secrets folder holds:
 

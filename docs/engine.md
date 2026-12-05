@@ -298,6 +298,10 @@ type Application interface {
 - It ends in one of three ways: `c.Enter(next)` hands the call to another application, `c.GiveUp`
   says it could not place the call (the engine asks `Config.Next`, then ends the call), and `c.End`
   ends it.
+- Dial codes (`*32`) run through `Config.Features`: a feature registers its handler with
+  `Features.Handle`, the codes come from the feature code table ([forwarding.md](forwarding.md)).
+- `Call.Forward` counts forwards and refuses loops and chains longer than `MaxForwards`; every
+  feature that sends a call on uses it.
 - A destination kind maps to an application in `Config.Route`. What follows a give-up (forwarding,
   voicemail after no answer) comes from `Config.Next`.
 

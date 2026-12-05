@@ -150,6 +150,11 @@ type Setup struct {
 	// once the carrier simulator runs. Nil means internal calls only.
 	// SimRouting is the routing of the simulator's two trunks.
 	Routing func(p *PBX) *engine.Routing
+	// Destinations makes the engine's registry of destination kinds, and
+	// DialCodes its dial codes; both are called once, after Routing. Nil
+	// means the engine's defaults.
+	Destinations func(p *PBX) *engine.Destinations
+	DialCodes    func(p *PBX) *engine.DialCodes
 	// Features are the engine's settings for hold and transfer; nil means
 	// engine.DefaultFeatures.
 	Features *engine.Features
@@ -213,7 +218,9 @@ type PBX struct {
 	run    *engineRun
 	ariURL string
 	// routing is what Setup.Routing gave.
-	routing *engine.Routing
+	routing   *engine.Routing
+	dests     *engine.Destinations
+	dialCodes *engine.DialCodes
 	// emergencyCallerID is the server's emergency caller ID.
 	emergencyCallerID string
 	port              *tracingPort
@@ -336,6 +343,12 @@ func Start(t *testing.T, s Setup) *PBX {
 	t.Cleanup(p.report)
 	if s.Routing != nil {
 		p.routing = s.Routing(p)
+	}
+	if s.Destinations != nil {
+		p.dests = s.Destinations(p)
+	}
+	if s.DialCodes != nil {
+		p.dialCodes = s.DialCodes(p)
 	}
 	if !s.NoEngine {
 		p.StartEngine()
@@ -674,17 +687,19 @@ func (p *PBX) StartEngine() {
 		features = engine.StaticFeatures{F: *p.setup.Features}
 	}
 	eng, err := engine.New(engine.Config{
-		Features:    features,
-		Routing:     routing,
-		Asterisk:    port,
-		Directory:   directory,
-		Route:       p.setup.Route,
-		Journal:     p.Journal,
-		Sink:        p.live,
-		Logger:      logger,
-		RingTimeout: p.setup.RingTimeout,
-		Pickup:      p.setup.Pickup,
-		NewID:       func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
+		Features:     features,
+		Routing:      routing,
+		Asterisk:     port,
+		Directory:    directory,
+		Route:        p.setup.Route,
+		Journal:      p.Journal,
+		Sink:         p.live,
+		Logger:       logger,
+		RingTimeout:  p.setup.RingTimeout,
+		Pickup:       p.setup.Pickup,
+		Destinations: p.dests,
+		DialCodes:    p.dialCodes,
+		NewID:        func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
 	})
 	if err != nil {
 		p.mu.Unlock()

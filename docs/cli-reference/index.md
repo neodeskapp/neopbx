@@ -41,6 +41,9 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [call-rules](call-rules.md) | Inbound and outbound rules, blocked numbers and refused ranges, with the dry run of a number. | 17 |
 | [emergency](emergency.md) | The emergency route and the calling settings: country, area code, journal retention. | 6 |
 | [calls](calls.md) | The call journal, the calls up now, and making, holding, transferring, merging and ending calls. | 11 |
+| [statuses](statuses.md) | Statuses of extensions: available, away, do not disturb and two of your own, with a message and an end. | 6 |
+| [forwarding](forwarding.md) | Where an extension's calls go per status on no answer, busy and not registered, its exceptions and its status schedule. | 9 |
+| [dial-codes](dial-codes.md) | The dial codes phones use to start features, such as *32 for do not disturb. | 2 |
 | [presence](presence.md) | BLF and presence: what extensions are doing right now. | 2 |
 
 ## Commands of the command line itself

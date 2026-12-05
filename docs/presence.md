@@ -12,7 +12,7 @@ the message lamp comes from. The code is in `neopbx-server/presence` (the model,
 
 | Member | Comes from |
 |---|---|
-| `status`, `status_message` | the status part, through the interface `presence.Statuses`: `available`, `away`, `dnd` or the name of another status; `available` while no status part is wired in |
+| `status`, `status_message` | the statuses people set, through the interface `presence.Statuses` (`forwarding.PresenceStatuses`): `available`, `away`, `dnd`, `custom_1` or `custom_2` |
 | `line` | the call engine's live events and the registrations: `offline` (no device registered), `idle`, `ringing` (a call rings there), `calling` (its own call rings elsewhere), `in_call`, `on_hold` (its phone holds the call) |
 | `ringing` | a call rings at the extension now, also while it is in another call |
 | `devices_online` | the devices whose PJSIP endpoint is registered |
@@ -85,7 +85,9 @@ What a phone sees, as the call tests check it through Asterisk 24:
 
 ## Pickup
 
-Pickup is a feature code of the call engine (`engine.Pickup`), `*20*` (`presence.PickupCode`):
+Pickup is a feature code of the call engine (`engine.Pickup`), `*20*` by default. Its code is the
+`pickup` row of the dial code table ([forwarding.md](forwarding.md#dial-codes)), so an admin can
+change it; without that row pickup is off. `presence.PickupCode` is the default the seed's keys use:
 
 - `*20*202` picks up the call that has rung longest at extension 202 (directed pickup). A BLF key
   dials it when a phone is set to pick up with that code.
