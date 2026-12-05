@@ -3411,7 +3411,7 @@
         "operationId": "getPBXStatus",
         "tags": ["pbx"],
         "summary": "The state of the link to Asterisk",
-        "description": "Whether the ARI connection is up and since when, Asterisk's version and start, the applied configuration's revision and whether the files on disk still match it, whether Asterisk needs a restart and why, the last failed apply, and counts of registered devices and active calls. With `NEOPBX_ASTERISK` off only `enabled` is false and the rest is empty. Needs the permission `server.config`. While the server has no account system yet, it also answers requests from the server's own machine (a loopback peer without proxy headers).",
+        "description": "Whether the ARI connection is up and since when, Asterisk's version and start, the applied configuration's revision and whether the files on disk still match it, whether Asterisk needs a restart and why, the last failed apply, and counts of registered devices and active calls. With `NEOPBX_ASTERISK` off only `enabled` is false and the rest is empty. Needs the permission `server.config`.",
         "x-permission": "server.config",
         "security": [{ "session": [] }, { "apiToken": [] }],
         "responses": {
@@ -3438,7 +3438,7 @@
         "operationId": "applyPBXConfig",
         "tags": ["pbx"],
         "summary": "Write Asterisk's configuration now",
-        "description": "Builds Asterisk's configuration from the server's data, writes the files that differ from the ones on disk (files changed by hand included; `custom/` is never touched) and reloads the modules that read them. The server does this by itself after every change; this route does it at once, after an apply that runs. Files that Asterisk reads only at its start are written and named in `restart_files`. Needs the permission `server.config`. While the server has no account system yet, it also answers requests from the server's own machine (a loopback peer without proxy headers).",
+        "description": "Builds Asterisk's configuration from the server's data, writes the files that differ from the ones on disk (files changed by hand included; `custom/` is never touched) and reloads the modules that read them. The server does this by itself after every change; this route does it at once, after an apply that runs. Files that Asterisk reads only at its start are written and named in `restart_files`. Needs the permission `server.config`.",
         "x-permission": "server.config",
         "security": [{ "session": [] }, { "apiToken": [] }],
         "responses": {
@@ -3485,7 +3485,7 @@
         "operationId": "restartAsterisk",
         "tags": ["pbx"],
         "summary": "Restart Asterisk",
-        "description": "Asks Asterisk over its control socket to restart in place. `idle` restarts once no call is up (Asterisk keeps taking calls until then); `now` restarts at once and ends every call. Changes to the transports, `asterisk.conf` and `modules.conf` take effect only after a restart; the server never restarts Asterisk by itself. Needs the permission `server.config`. While the server has no account system yet, it also answers requests from the server's own machine (a loopback peer without proxy headers).",
+        "description": "Asks Asterisk over its control socket to restart in place. `idle` restarts once no call is up (Asterisk keeps taking calls until then); `now` restarts at once and ends every call. Changes to the transports, `asterisk.conf` and `modules.conf` take effect only after a restart; the server never restarts Asterisk by itself. Needs the permission `server.config`.",
         "x-permission": "server.config",
         "security": [{ "session": [] }, { "apiToken": [] }],
         "requestBody": {

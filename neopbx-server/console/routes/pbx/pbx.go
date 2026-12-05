@@ -1,32 +1,20 @@
 // Package pbx holds the routes of the server's link to Asterisk: its
 // status, an apply of the configuration now, and a restart of Asterisk.
 //
-// # Who may call them
-//
 // Every route asks for the permission server.config (the system admin's
-// settings permission), through kit's permission guard, so the route
-// table and openapi.json name it. Once the sign-in part sets the
-// permission seam (kit.Deps.Permitted), that guard is the only way in:
-// a request without a session or token gets 401, one without the
-// permission 403.
-//
-// Until then the build has no account system, and nobody can be signed
-// in. So that the link can be watched and fixed during development, the
-// routes then also answer requests made on the server's own machine:
-// a request whose TCP peer is a loopback address and that carries no
-// proxy header (Forwarded, X-Forwarded-For, X-Real-IP), so a reverse
-// proxy on the same machine does not open them to the network. The
-// writes still need the CSRF token or a bearer header. This path closes
-// by itself when Permitted is set.
+// settings permission) through kit's permission guard, so the route
+// table and openapi.json name it. A request without a session or token
+// gets 401, one without the permission 403. Every change writes an
+// audit entry.
 package pbx
 
 import (
 	"errors"
-	"log"
-	"net"
 	"net/http"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	link "github.com/neodeskapp/neopbx/neopbx-server/pbx"
@@ -41,51 +29,18 @@ type handlers struct{ d *kit.Deps }
 func Register(d *kit.Deps) {
 	h := &handlers{d: d}
 	guard := d.RequirePermission(Permission)
-	d.Router.Get("/api/pbx/status", h.status, h.localWithoutAccounts(h.status), guard)
-	d.Router.Post("/api/pbx/apply", h.apply, h.localWithoutAccounts(h.apply), guard)
-	d.Router.Post("/api/pbx/restart", h.restart, h.localWithoutAccounts(h.restart), guard)
+	d.Router.Get("/api/pbx/status", h.status, guard)
+	d.Router.Post("/api/pbx/apply", h.apply, guard)
+	d.Router.Post("/api/pbx/restart", h.restart, guard)
 }
 
-// localWithoutAccounts lets a request from the server's own machine
-// straight to fn while the build has no account system; every other
-// request goes on to the permission guard. See the package comment.
-func (h *handlers) localWithoutAccounts(fn http.HandlerFunc) kit.Middleware {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if h.d.Permitted == nil && kit.Who(r) == nil && fromThisMachine(r) {
-				fn(w, r)
-				return
-			}
-			next.ServeHTTP(w, r)
-		})
+// audit writes an audit entry for a change of state, with the action
+// written literally at each call.
+func (h *handlers) audit(r *http.Request, action string, details map[string]any) {
+	if h.d.Store == nil {
+		return
 	}
-}
-
-// fromThisMachine reports whether the TCP peer is a loopback address and
-// no proxy forwarded the request.
-func fromThisMachine(r *http.Request) bool {
-	for _, h := range []string{"Forwarded", "X-Forwarded-For", "X-Real-IP"} {
-		if r.Header.Get(h) != "" {
-			return false
-		}
-	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		host = r.RemoteAddr
-	}
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback()
-}
-
-// audit records a change of state. The audit log's table comes with the
-// sign-in part; until then the entry goes to the server's log under
-// [audit], with the action written literally at each call.
-func audit(r *http.Request, action string, details map[string]any) {
-	who := "local"
-	if id := kit.Who(r); id != nil {
-		who = id.Username
-	}
-	log.Printf("[audit] %s by %s from %s %v", action, who, kit.ClientIP(r), details)
+	_ = auditlog.Write(r.Context(), h.d.Store, authn.Actor(r), auditlog.Entry{Action: action, TargetType: "asterisk", Details: details})
 }
 
 type statusAnswer struct {
@@ -253,7 +208,7 @@ func (h *handlers) apply(w http.ResponseWriter, r *http.Request) {
 	var ae *link.ApplyError
 	switch {
 	case errors.As(err, &ae):
-		audit(r, "pbx.config_apply_failed", map[string]any{"code": ae.Code})
+		h.audit(r, "pbx.config_apply_failed", map[string]any{"error": ae.Code})
 		status := http.StatusInternalServerError
 		switch ae.Code {
 		case link.ErrCodeInvalid:
@@ -280,7 +235,7 @@ func (h *handlers) apply(w http.ResponseWriter, r *http.Request) {
 		out.Changes = append(out.Changes, changeAnswer{File: c.File, Kind: c.Kind})
 	}
 	if len(res.Changes) > 0 {
-		audit(r, "pbx.config_applied", map[string]any{"revision": res.Revision, "files": len(res.Changes)})
+		h.audit(r, "pbx.config_applied", map[string]any{"revision": res.Revision, "files": len(res.Changes)})
 	}
 	kit.OK(w, r, out)
 }
@@ -325,6 +280,6 @@ func (h *handlers) restart(w http.ResponseWriter, r *http.Request) {
 		kit.FailCode(w, r, http.StatusBadGateway, kit.T(r, "api_errors.pbx_restart_failed", nil), "restart_failed")
 		return
 	}
-	audit(r, "pbx.restart_requested", map[string]any{"when": string(when)})
+	h.audit(r, "pbx.restart_requested", map[string]any{"when": string(when)})
 	kit.JSON(w, r, http.StatusAccepted, accepted{Success: true, Data: restartRequested{When: string(when), RequestedAt: httpx.TimeOf(at)}})
 }

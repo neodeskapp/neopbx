@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"os"
 	"path/filepath"
 	"strings"
@@ -302,6 +303,49 @@ func withAsterisk(t *testing.T) string {
 	return etc
 }
 
+// ownerGet runs the first-run setup on the server at addr and returns a
+// GET that sends the owner's session.
+func ownerGet(t *testing.T, addr string) func(path string, v any) int {
+	t.Helper()
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &http.Client{Jar: jar}
+	base := "http://" + addr
+	res, err := c.Get(base + "/api/auth/state")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var state struct {
+		Data struct {
+			CSRFToken string `json:"csrf_token"`
+		} `json:"data"`
+	}
+	_ = json.NewDecoder(res.Body).Decode(&state)
+	res.Body.Close()
+	req, _ := http.NewRequest("POST", base+"/api/setup", strings.NewReader(`{"username":"olivia","password":"owner-password-1"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-CSRF-Token", state.Data.CSRFToken)
+	if res, err = c.Do(req); err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != 201 {
+		t.Fatalf("setup: %d", res.StatusCode)
+	}
+	return func(path string, v any) int {
+		t.Helper()
+		res, err := c.Get(base + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		_ = json.NewDecoder(res.Body).Decode(v)
+		return res.StatusCode
+	}
+}
+
 // With Asterisk unreachable the server writes Asterisk's configuration,
 // serves the console and says the link is down; the ARI password is made
 // with mode 0600 and appears only in ari.conf.
@@ -315,16 +359,7 @@ func TestServeWithoutAsteriskReachable(t *testing.T) {
 			t.Errorf("exit %d", code)
 		}
 	}()
-	get := func(path string, v any) int {
-		t.Helper()
-		res, err := http.Get("http://" + addr + path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer res.Body.Close()
-		_ = json.NewDecoder(res.Body).Decode(v)
-		return res.StatusCode
-	}
+	get := ownerGet(t, addr)
 	var health struct {
 		Data struct {
 			Asterisk string `json:"asterisk"`
@@ -386,17 +421,11 @@ func TestServeWithAsteriskOff(t *testing.T) {
 		close(stop)
 		waitExit(t, exit)
 	}()
-	res, err := http.Get("http://" + addr + "/api/pbx/status")
-	if err != nil {
-		t.Fatal(err)
-	}
 	var body struct {
 		Data map[string]any `json:"data"`
 	}
-	_ = json.NewDecoder(res.Body).Decode(&body)
-	res.Body.Close()
-	if res.StatusCode != 200 || body.Data["enabled"] != false || body.Data["link"] != nil {
-		t.Errorf("status %d %v", res.StatusCode, body.Data)
+	if code := ownerGet(t, addr)("/api/pbx/status", &body); code != 200 || body.Data["enabled"] != false || body.Data["link"] != nil {
+		t.Errorf("status %d %v", code, body.Data)
 	}
 	if entries, _ := os.ReadDir(etc); len(entries) != 0 {
 		t.Errorf("wrote %d files with Asterisk off", len(entries))

@@ -32,7 +32,7 @@ network and the server shares that network namespace, so ARI on `127.0.0.1:8088`
 |---|---|---|
 | `NEOPBX_ASTERISK` | `on` | `off` runs the server without Asterisk: nothing is written, no link is made, `GET /api/pbx/status` says `"enabled": false`. For work on the console and for tests. |
 | `NEOPBX_ASTERISK_CONFIG_DIR` | `/etc/asterisk` | Asterisk's configuration folder. Written into `asterisk.conf` as `astetcdir`. |
-| `NEOPBX_ASTERISK_ARI_URL` | `http://127.0.0.1:8088` | Asterisk's HTTP server, `http://<IP address>:<port>`. The server connects to ARI there and writes the same address into `http.conf`, so Asterisk listens on it. Keep it on a loopback address. |
+| `NEOPBX_ASTERISK_ARI_URL` | `http://127.0.0.1:8088` | Asterisk's HTTP server, `http://<IP address>:<port>`. The server connects to ARI there and writes the same address into `http.conf`, so Asterisk listens on it. It must be a loopback address: ARI speaks plain HTTP. |
 | `NEOPBX_ASTERISK_SPOOL_DIR` | `/var/spool/asterisk` | Written into `asterisk.conf` as `astspooldir`. |
 | `NEOPBX_ASTERISK_CONTROL` | `/run/asterisk/asterisk.ctl` | The control socket. Its folder becomes `astrundir` and its name `astctl`. |
 | `NEOPBX_SIP_PORT` | `5060` | SIP over UDP and TCP. Saved: `sip.port`. |
@@ -113,12 +113,9 @@ ten seconds: Asterisk waits that long for the ARI application's task processor o
 `registered_devices` and `active_calls`. `POST /api/pbx/apply` applies at once and answers what
 changed. The OpenAPI file describes every member.
 
-All three routes ask for the permission `server.config`. Until the sign-in part sets the permission
-seam, the build has no account system; the routes then also answer requests from the server's own
-machine: a loopback peer without `Forwarded`, `X-Forwarded-For` or `X-Real-IP`. This path closes by
-itself once the seam is set. Changes are written to the server's log under `[audit]` with the
-actions `pbx.config_applied`, `pbx.config_apply_failed` and `pbx.restart_requested` until the audit
-log's table exists.
+All three routes ask for the permission `server.config`, which the owner and system admins hold.
+Changes go into the audit log with the actions `pbx.config_applied`, `pbx.config_apply_failed` and
+`pbx.restart_requested`.
 
 `GET /api/health` gains `"asterisk"`: `connected`, `disconnected` or `off`. It does not change the
 health status: the server serves without Asterisk.
