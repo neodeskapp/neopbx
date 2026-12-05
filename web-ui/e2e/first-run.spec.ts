@@ -23,7 +23,7 @@ test('the seeded server refuses the setup, on the page and through the API', asy
 	await expectNoAxeViolations(page);
 	const api = await request.newContext({ baseURL, extraHTTPHeaders: { Accept: 'application/json' } });
 	const r = await api.post('/api/setup', {
-		data: { username: 'intruder', password: 'intruder-pass-1' },
+		data: { username: 'intruder', password: 'x'.repeat(12) },
 		headers: { 'X-CSRF-Token': await csrfOf(api) }
 	});
 	expect(r.status()).toBe(409);

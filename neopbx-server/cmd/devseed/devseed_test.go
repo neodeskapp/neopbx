@@ -18,7 +18,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 )
 
-const testSecret = "0123456789abcdef0123456789abcdef"
+// testSecret is a server secret for the tests: 32 characters, the least the server takes
+var testSecret = strings.Repeat("t", 32)
 
 func TestMain(m *testing.M) {
 	auth.UseTestCost()
