@@ -133,10 +133,12 @@ var Kinds = []string{KindExtension}
 
 // Extension is a row of extensions.
 type Extension struct {
-	ID                int64      `json:"id,string"`
-	Number            string     `json:"number"`
-	DepartmentID      int64      `json:"department_id,string"`
-	AccountID         *int64     `json:"account_id,string"`
+	ID           int64  `json:"id,string"`
+	Number       string `json:"number"`
+	DepartmentID int64  `json:"department_id,string"`
+	AccountID    *int64 `json:"account_id,string"`
+	// AccountName is the linked account's name, "" without one.
+	AccountName       string     `json:"account_name"`
 	Name              string     `json:"name"`
 	Enabled           bool       `json:"enabled"`
 	OutboundCallerID  string     `json:"outbound_caller_id"`

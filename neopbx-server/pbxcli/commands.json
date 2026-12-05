@@ -2475,9 +2475,28 @@
           "type": "string",
           "help": "only this department's",
           "field": "department_id"
+        },
+        {
+          "name": "account",
+          "in": "query",
+          "type": "string",
+          "help": "only this account's extension",
+          "field": "account_id"
+        },
+        {
+          "name": "enabled",
+          "in": "query",
+          "type": "bool",
+          "help": "true: only extensions that are on; false: only those that are off"
+        },
+        {
+          "name": "linked",
+          "in": "query",
+          "type": "bool",
+          "help": "true: only extensions with an account; false: only those without one"
         }
       ],
-      "examples": ["neopbx extensions list", "neopbx extensions list --search 20 --value number"]
+      "examples": ["neopbx extensions list", "neopbx extensions list --search 20 --value number", "neopbx extensions list --linked false"]
     },
     {
       "name": "extensions create",
@@ -2570,6 +2589,24 @@
         }
       ],
       "examples": ["neopbx extensions create-many --items '[{\"number\":\"301\",\"name\":\"Desk 1\"},{\"number\":\"302\",\"name\":\"Desk 2\"}]'"]
+    },
+    {
+      "name": "extensions check-many",
+      "summary": "Check what extensions create-many would do with each item, without making anything.",
+      "route": "POST /api/extensions/bulk/check",
+      "permission": "extension.edit",
+      "rows": "items",
+      "columns": ["index", "number", "ok", "code", "error"],
+      "flags": [
+        {
+          "name": "items",
+          "in": "body",
+          "type": "json",
+          "help": "the extensions as a JSON list, as for extensions create-many",
+          "required": true
+        }
+      ],
+      "examples": ["neopbx extensions check-many --items '[{\"number\":\"210\",\"name\":\"Reception\"}]'"]
     },
     {
       "name": "extensions show",
@@ -2691,6 +2728,24 @@
         }
       ],
       "examples": ["neopbx devices list --extension 5"]
+    },
+    {
+      "name": "devices registrations",
+      "summary": "Show which devices are registered.",
+      "route": "GET /api/devices/registrations",
+      "permission": "device.view",
+      "rows": "items",
+      "columns": ["device_id", "state"],
+      "flags": [
+        {
+          "name": "extension",
+          "in": "query",
+          "type": "string",
+          "help": "only this extension's devices",
+          "field": "extension_id"
+        }
+      ],
+      "examples": ["neopbx devices registrations --extension 5"]
     },
     {
       "name": "devices create",
@@ -2848,7 +2903,29 @@
       "permission": "extension.view",
       "list": true,
       "columns": ["number", "kind", "owner_id", "name", "department_id"],
-      "examples": ["neopbx numbers list --all"]
+      "flags": [
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "only numbers that start with this, or whose owner's name holds it",
+          "field": "q"
+        },
+        {
+          "name": "kind",
+          "in": "query",
+          "type": "string",
+          "help": "only numbers of this kind, such as extension"
+        },
+        {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "help": "only this department's",
+          "field": "department_id"
+        }
+      ],
+      "examples": ["neopbx numbers list --all", "neopbx numbers list --search 2"]
     },
     {
       "name": "numbers free",
@@ -2871,6 +2948,24 @@
         }
       ],
       "examples": ["neopbx numbers free --count 3"]
+    },
+    {
+      "name": "numbers space",
+      "summary": "Show a department's number space: how many numbers are taken and free, and the free runs.",
+      "route": "GET /api/numbers/space",
+      "permission": "extension.view",
+      "rows": "ranges",
+      "columns": ["start", "end", "count"],
+      "flags": [
+        {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "help": "the department; the default one when left out",
+          "field": "department_id"
+        }
+      ],
+      "examples": ["neopbx numbers space", "neopbx numbers space --department 3 --json"]
     },
     {
       "name": "numbers show",
@@ -3197,9 +3292,24 @@
           "type": "string",
           "help": "only this trunk's",
           "field": "trunk_id"
+        },
+        {
+          "name": "destination-kind",
+          "in": "query",
+          "type": "string",
+          "help": "with --destination-id: only DIDs that lead there",
+          "field": "destination_kind",
+          "enum": ["extension"]
+        },
+        {
+          "name": "destination-id",
+          "in": "query",
+          "type": "string",
+          "help": "with --destination-kind: the destination's id",
+          "field": "destination_id"
         }
       ],
-      "examples": ["neopbx dids list --trunk 2"]
+      "examples": ["neopbx dids list --trunk 2", "neopbx dids list --destination-kind extension --destination-id 5"]
     },
     {
       "name": "dids create",

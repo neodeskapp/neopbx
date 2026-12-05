@@ -11,16 +11,26 @@ import (
 
 const extensionColumns = `e.id, e.number, e.department_id, e.account_id, e.name, e.enabled, e.outbound_caller_id,
 	e.emergency_caller_id, e.outbound_calls, e.ring_seconds,
-	(SELECT COUNT(*) FROM devices d WHERE d.extension_id = e.id), e.created_at, e.updated_at`
+	(SELECT COUNT(*) FROM devices d WHERE d.extension_id = e.id), e.created_at, e.updated_at,
+	COALESCE(a.first_name, ''), COALESCE(a.last_name, ''), COALESCE(a.username, '')`
+
+// extensionsFrom is the FROM of every read of extensionColumns: the linked
+// account gives the extension its person's name.
+const extensionsFrom = ` FROM extensions e LEFT JOIN accounts a ON a.id = e.account_id`
 
 func scanExtension(s interface{ Scan(...any) error }) (Extension, error) {
 	var x Extension
 	var account *int64
 	var enabled int
+	var first, last, username string
 	err := s.Scan(&x.ID, &x.Number, &x.DepartmentID, &account, &x.Name, &enabled, &x.OutboundCallerID,
-		&x.EmergencyCallerID, &x.OutboundCalls, &x.RingSeconds, &x.Devices, &x.CreatedAt, &x.UpdatedAt)
+		&x.EmergencyCallerID, &x.OutboundCalls, &x.RingSeconds, &x.Devices, &x.CreatedAt, &x.UpdatedAt,
+		&first, &last, &username)
 	x.AccountID = account
 	x.Enabled = enabled == 1
+	if account != nil {
+		x.AccountName = access.DisplayName(first, last, username)
+	}
 	return x, err
 }
 
@@ -29,6 +39,13 @@ type ExtensionFilter struct {
 	// Search matches the number or the name.
 	Search       string
 	DepartmentID int64
+	// AccountID keeps the extension of one account.
+	AccountID int64
+	// Enabled keeps the extensions that are on (true) or off (false).
+	Enabled *bool
+	// Linked keeps the extensions with (true) or without (false) an
+	// account.
+	Linked *bool
 }
 
 // ListExtensions lists the extensions in scope by number.
@@ -43,11 +60,26 @@ func ListExtensions(ctx context.Context, q store.Querier, scope access.Scope, f 
 		cond += ` AND e.department_id = ?`
 		args = append(args, f.DepartmentID)
 	}
+	if f.AccountID != 0 {
+		cond += ` AND e.account_id = ?`
+		args = append(args, f.AccountID)
+	}
+	if f.Enabled != nil {
+		cond += ` AND e.enabled = ?`
+		args = append(args, boolInt(*f.Enabled))
+	}
+	if f.Linked != nil {
+		if *f.Linked {
+			cond += ` AND e.account_id IS NOT NULL`
+		} else {
+			cond += ` AND e.account_id IS NULL`
+		}
+	}
 	total, err := count(ctx, q, `SELECT COUNT(*) FROM extensions e WHERE `+cond, args...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("count extensions: %w", err)
 	}
-	rows, err := q.Query(ctx, `SELECT `+extensionColumns+` FROM extensions e WHERE `+cond+
+	rows, err := q.Query(ctx, `SELECT `+extensionColumns+extensionsFrom+` WHERE `+cond+
 		` ORDER BY length(e.number), e.number LIMIT ? OFFSET ?`, append(args, limit, offset)...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list extensions: %w", err)
@@ -66,7 +98,7 @@ func ListExtensions(ctx context.Context, q store.Querier, scope access.Scope, f 
 
 // GetExtension reads one extension.
 func GetExtension(ctx context.Context, q store.Querier, id int64) (Extension, error) {
-	x, err := scanExtension(q.QueryRow(ctx, `SELECT `+extensionColumns+` FROM extensions e WHERE e.id = ?`, id))
+	x, err := scanExtension(q.QueryRow(ctx, `SELECT `+extensionColumns+extensionsFrom+` WHERE e.id = ?`, id))
 	if isNoRows(err) {
 		return x, ErrExtensionNotFound
 	}
@@ -76,7 +108,7 @@ func GetExtension(ctx context.Context, q store.Querier, id int64) (Extension, er
 // ExtensionOfAccount returns the extension of an account; found is false
 // when it has none.
 func ExtensionOfAccount(ctx context.Context, q store.Querier, accountID int64) (Extension, bool, error) {
-	x, err := scanExtension(q.QueryRow(ctx, `SELECT `+extensionColumns+` FROM extensions e WHERE e.account_id = ?`, accountID))
+	x, err := scanExtension(q.QueryRow(ctx, `SELECT `+extensionColumns+extensionsFrom+` WHERE e.account_id = ?`, accountID))
 	if isNoRows(err) {
 		return x, false, nil
 	}

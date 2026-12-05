@@ -53,6 +53,8 @@ neopbx dids list [flags]
 | Flag | What it is |
 |---|---|
 | `--trunk TRUNK` | only this trunk's |
+| `--destination-kind extension` | with --destination-id: only DIDs that lead there |
+| `--destination-id DESTINATION_ID` | with --destination-kind: the destination's id |
 | `--limit N` | how many rows one page holds (the server has a default and a maximum) |
 | `--offset N` | how many rows to skip |
 | `--all` | read every page from --offset on and show all rows |
@@ -61,6 +63,7 @@ Needs the permission number.view; only reads. Calls `GET /api/dids`.
 
 ```sh
 neopbx dids list --trunk 2
+neopbx dids list --destination-kind extension --destination-id 5
 ```
 
 ### neopbx dids show

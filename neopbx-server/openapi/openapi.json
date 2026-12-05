@@ -6701,6 +6701,33 @@
             "description": "Only this department's."
           },
           {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this account's extension."
+          },
+          {
+            "name": "enabled",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: only extensions that are on; false: only those that are off."
+          },
+          {
+            "name": "linked",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: only extensions with an account; false: only those without one."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -6989,6 +7016,120 @@
           },
           "415": {
             "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/extensions/bulk/check": {
+      "post": {
+        "operationId": "checkExtensions",
+        "tags": [
+          "extensions"
+        ],
+        "summary": "Check a bulk request without making anything",
+        "description": "Answers, for every item of a POST /api/extensions/bulk request, whether it would be made and why not. The items are tried in order, so one that repeats an earlier item's number is refused as in the real request. Nothing is kept and nothing is written to the audit log. At most 500.",
+        "x-permission": "extension.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "number",
+                        "name"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "number": {
+                          "type": "string"
+                        },
+                        "department_id": {
+                          "type": "string",
+                          "description": "Empty or missing: the default department."
+                        },
+                        "account_id": {
+                          "type": "string",
+                          "description": "Empty removes the link."
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "outbound_caller_id": {
+                          "type": "string"
+                        },
+                        "emergency_caller_id": {
+                          "type": "string"
+                        },
+                        "outbound_calls": {
+                          "type": "string"
+                        },
+                        "ring_seconds": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ExtensionBulkCheck"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -7429,6 +7570,73 @@
         }
       }
     },
+    "/api/devices/registrations": {
+      "get": {
+        "operationId": "listDeviceRegistrations",
+        "tags": [
+          "extensions"
+        ],
+        "summary": "Show whether devices are registered",
+        "description": "The devices device.view reaches, each online or offline as Asterisk reports its endpoint; unknown while the server has no connection to Asterisk or runs without it. Cheap enough to ask every few seconds.",
+        "x-permission": "device.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "extension_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this extension's devices."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DeviceRegistrations"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/devices/{id}": {
       "get": {
         "operationId": "getDevice",
@@ -7818,6 +8026,33 @@
         ],
         "parameters": [
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only numbers that start with this, or whose owner's name holds it."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only numbers of this kind, such as extension."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department's."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -7947,6 +8182,73 @@
           },
           "404": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/numbers/space": {
+      "get": {
+        "operationId": "numberSpace",
+        "tags": [
+          "extensions"
+        ],
+        "summary": "Show a department's number space",
+        "description": "The department's number range, or 100 to 999 when it has none, with how many numbers are taken, free and reserved for emergency calls, and the free numbers in runs. A number taken by another department counts as taken.",
+        "x-permission": "extension.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The department; the default one when missing."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/NumberSpace"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -8873,6 +9175,27 @@
               "type": "string"
             },
             "description": "Only this trunk's."
+          },
+          {
+            "name": "destination_kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "extension"
+              ]
+            },
+            "description": "With destination_id: only DIDs that lead there, such as the DIDs of one extension."
+          },
+          {
+            "name": "destination_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "With destination_kind: the id of the destination."
           },
           {
             "name": "limit",
@@ -14532,6 +14855,7 @@
           "number",
           "department_id",
           "account_id",
+          "account_name",
           "name",
           "enabled",
           "outbound_caller_id",
@@ -14562,6 +14886,10 @@
               "null"
             ],
             "description": "The account the extension belongs to, null for none."
+          },
+          "account_name": {
+            "type": "string",
+            "description": "The linked account's name; empty without one."
           },
           "name": {
             "type": "string"
@@ -14638,6 +14966,57 @@
           }
         },
         "description": "The extensions a bulk request made, in the order sent."
+      },
+      "ExtensionBulkCheck": {
+        "type": "object",
+        "required": [
+          "items",
+          "valid"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "index",
+                "number",
+                "ok",
+                "code",
+                "error"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "description": "The item's place in the request, counted from 0."
+                },
+                "number": {
+                  "type": "string",
+                  "description": "The number the item asked for."
+                },
+                "ok": {
+                  "type": "boolean",
+                  "description": "The bulk request would make this item."
+                },
+                "code": {
+                  "type": "string",
+                  "description": "Why not, as a stable word; empty when ok."
+                },
+                "error": {
+                  "type": "string",
+                  "description": "Why not, as a sentence in the request language; empty when ok."
+                }
+              }
+            }
+          },
+          "valid": {
+            "type": "integer",
+            "description": "How many items would be made."
+          }
+        },
+        "description": "What a bulk request would do with each item."
       },
       "Device": {
         "type": "object",
@@ -14754,7 +15133,9 @@
           "credential_expires_at",
           "created_at",
           "updated_at",
-          "sip_password"
+          "sip_password",
+          "sip_server",
+          "sip_port"
         ],
         "additionalProperties": false,
         "properties": {
@@ -14824,9 +15205,62 @@
           "sip_password": {
             "type": "string",
             "description": "The SIP password. Shown on creation, after a new one is made and on a reveal; store it now."
+          },
+          "sip_server": {
+            "type": "string",
+            "description": "The name a device set up by hand registers at: the host of the console's public address, else the external address, else the host the request came to."
+          },
+          "sip_port": {
+            "type": "integer",
+            "description": "The SIP port of the device's transport; 0 for WebSocket, which goes through the console's address."
           }
         },
         "description": "A device with its SIP password."
+      },
+      "DeviceRegistrations": {
+        "type": "object",
+        "required": [
+          "asterisk",
+          "items"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "asterisk": {
+            "type": "string",
+            "enum": [
+              "off",
+              "connected",
+              "disconnected"
+            ],
+            "description": "off: the server runs without Asterisk."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "device_id",
+                "state"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "device_id": {
+                  "type": "string",
+                  "description": "An id: digits as text."
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "online",
+                    "offline",
+                    "unknown"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "Whether devices are registered."
       },
       "NumberEntry": {
         "type": "object",
@@ -14903,6 +15337,75 @@
             "description": "Free numbers, lowest first, in the department's range or 100 to 999."
           }
         }
+      },
+      "NumberSpace": {
+        "type": "object",
+        "required": [
+          "department_id",
+          "start",
+          "end",
+          "own_range",
+          "taken",
+          "free",
+          "reserved",
+          "ranges"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "start": {
+            "type": "string",
+            "description": "The first number of the space."
+          },
+          "end": {
+            "type": "string",
+            "description": "The last number of the space."
+          },
+          "own_range": {
+            "type": "boolean",
+            "description": "The space is the department's number range; false: the default space, 100 to 999."
+          },
+          "taken": {
+            "type": "integer",
+            "description": "Numbers of the space something owns, in any department."
+          },
+          "free": {
+            "type": "integer",
+            "description": "Numbers of the space nobody owns."
+          },
+          "reserved": {
+            "type": "integer",
+            "description": "Numbers of the space nobody can take: the emergency numbers."
+          },
+          "ranges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "start",
+                "end",
+                "count"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "start": {
+                  "type": "string"
+                },
+                "end": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "The free numbers in runs, both ends included."
+          }
+        },
+        "description": "A department's space of internal numbers."
       },
       "NumberLookup": {
         "type": "object",

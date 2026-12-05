@@ -93,17 +93,38 @@ func Move(ctx context.Context, tx *store.Tx, kind string, ownerID int64, number 
 	return err
 }
 
+// NumberFilter narrows a list of the number space.
+type NumberFilter struct {
+	// Search matches the start of the number or a part of the owner's
+	// name.
+	Search       string
+	Kind         string
+	DepartmentID int64
+}
+
 // ListNumbers lists the numbers in scope by number, with the name of what
 // owns them.
-func ListNumbers(ctx context.Context, q store.Querier, scope access.Scope, limit, offset int) ([]NumberEntry, int, error) {
+func ListNumbers(ctx context.Context, q store.Querier, scope access.Scope, f NumberFilter, limit, offset int) ([]NumberEntry, int, error) {
 	cond, args := scope.SQL("n.department_id")
-	total, err := count(ctx, q, `SELECT COUNT(*) FROM numbers n WHERE `+cond, args...)
+	if f.Search != "" {
+		cond += ` AND (n.number LIKE ? ESCAPE '\' OR lower(COALESCE(e.name, '')) LIKE ? ESCAPE '\')`
+		args = append(args, store.EscapeLike(f.Search)+"%", "%"+store.EscapeLike(strings.ToLower(f.Search))+"%")
+	}
+	if f.Kind != "" {
+		cond += ` AND n.kind = ?`
+		args = append(args, f.Kind)
+	}
+	if f.DepartmentID != 0 {
+		cond += ` AND n.department_id = ?`
+		args = append(args, f.DepartmentID)
+	}
+	from := ` FROM numbers n LEFT JOIN extensions e ON n.kind = 'extension' AND e.id = n.owner_id WHERE ` + cond
+	total, err := count(ctx, q, `SELECT COUNT(*)`+from, args...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("count numbers: %w", err)
 	}
-	rows, err := q.Query(ctx, `SELECT n.number, n.kind, n.owner_id, n.department_id, COALESCE(e.name, ''), n.created_at
-		FROM numbers n LEFT JOIN extensions e ON n.kind = 'extension' AND e.id = n.owner_id
-		WHERE `+cond+` ORDER BY length(n.number), n.number LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	rows, err := q.Query(ctx, `SELECT n.number, n.kind, n.owner_id, n.department_id, COALESCE(e.name, ''), n.created_at`+
+		from+` ORDER BY length(n.number), n.number LIMIT ? OFFSET ?`, append(args, limit, offset)...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list numbers: %w", err)
 	}
