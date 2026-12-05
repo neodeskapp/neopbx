@@ -1,0 +1,657 @@
+{
+ "id": "GET /api/permissions",
+ "request": {
+  "method": "GET",
+  "path": "/api/permissions"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission role.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "permissions": [
+       {
+        "about": "See the accounts of a department.",
+        "name": "account.view",
+        "section": "users",
+        "system": false
+       },
+       {
+        "about": "Add accounts to a department.",
+        "name": "account.create",
+        "section": "users",
+        "system": false
+       },
+       {
+        "about": "Change accounts: names, contact, status, password links, second factor.",
+        "name": "account.edit",
+        "section": "users",
+        "system": false
+       },
+       {
+        "about": "Delete accounts.",
+        "name": "account.delete",
+        "section": "users",
+        "system": false
+       },
+       {
+        "about": "See and end other people's sessions.",
+        "name": "account.sessions",
+        "section": "users",
+        "system": false
+       },
+       {
+        "about": "Sign in as another account (step-up first).",
+        "name": "account.impersonate",
+        "section": "users",
+        "system": true
+       },
+       {
+        "about": "See departments and their members.",
+        "name": "department.view",
+        "section": "departments",
+        "system": false
+       },
+       {
+        "about": "Add departments.",
+        "name": "department.create",
+        "section": "departments",
+        "system": true
+       },
+       {
+        "about": "Change a department's settings.",
+        "name": "department.edit",
+        "section": "departments",
+        "system": false
+       },
+       {
+        "about": "Delete empty departments.",
+        "name": "department.delete",
+        "section": "departments",
+        "system": true
+       },
+       {
+        "about": "Add and remove members of a department.",
+        "name": "department.members",
+        "section": "departments",
+        "system": false
+       },
+       {
+        "about": "See roles and their permissions.",
+        "name": "role.view",
+        "section": "roles",
+        "system": false
+       },
+       {
+        "about": "Give department roles up to one's own rank.",
+        "name": "role.assign",
+        "section": "roles",
+        "system": false
+       },
+       {
+        "about": "Change role permissions, panel access and custom roles.",
+        "name": "role.edit",
+        "section": "roles",
+        "system": true
+       },
+       {
+        "about": "See extensions.",
+        "name": "extension.view",
+        "section": "extensions",
+        "system": false
+       },
+       {
+        "about": "Add and change extensions.",
+        "name": "extension.edit",
+        "section": "extensions",
+        "system": false
+       },
+       {
+        "about": "Delete extensions.",
+        "name": "extension.delete",
+        "section": "extensions",
+        "system": false
+       },
+       {
+        "about": "See phones and other devices.",
+        "name": "device.view",
+        "section": "phones",
+        "system": false
+       },
+       {
+        "about": "Add, change, provision and restart devices.",
+        "name": "device.edit",
+        "section": "phones",
+        "system": false
+       },
+       {
+        "about": "See the status and presence of others.",
+        "name": "presence.view",
+        "section": "",
+        "system": false
+       },
+       {
+        "about": "Set the status and forwarding of others.",
+        "name": "status.edit",
+        "section": "",
+        "system": false
+       },
+       {
+        "about": "See office hours and holidays.",
+        "name": "officehours.view",
+        "section": "office_hours",
+        "system": false
+       },
+       {
+        "about": "Change office hours and holidays.",
+        "name": "officehours.edit",
+        "section": "office_hours",
+        "system": false
+       },
+       {
+        "about": "Switch a department to open, closed or break by hand.",
+        "name": "officehours.override",
+        "section": "office_hours",
+        "system": false
+       },
+       {
+        "about": "See ring groups.",
+        "name": "ringgroup.view",
+        "section": "ring_groups",
+        "system": false
+       },
+       {
+        "about": "Change ring groups.",
+        "name": "ringgroup.edit",
+        "section": "ring_groups",
+        "system": false
+       },
+       {
+        "about": "See queues, their agents and the wallboard.",
+        "name": "queue.view",
+        "section": "queues",
+        "system": false
+       },
+       {
+        "about": "Change queues.",
+        "name": "queue.edit",
+        "section": "queues",
+        "system": false
+       },
+       {
+        "about": "Log agents in and out of queues.",
+        "name": "queue.agents",
+        "section": "queues",
+        "system": false
+       },
+       {
+        "about": "See digital receptionists.",
+        "name": "ivr.view",
+        "section": "receptionists",
+        "system": false
+       },
+       {
+        "about": "Change digital receptionists.",
+        "name": "ivr.edit",
+        "section": "receptionists",
+        "system": false
+       },
+       {
+        "about": "See call flows.",
+        "name": "callflow.view",
+        "section": "call_flows",
+        "system": false
+       },
+       {
+        "about": "Change call flows.",
+        "name": "callflow.edit",
+        "section": "call_flows",
+        "system": false
+       },
+       {
+        "about": "See prompts and prompt sets.",
+        "name": "prompt.view",
+        "section": "prompts",
+        "system": false
+       },
+       {
+        "about": "Upload and change prompts.",
+        "name": "prompt.edit",
+        "section": "prompts",
+        "system": false
+       },
+       {
+        "about": "See the company phonebook.",
+        "name": "phonebook.view",
+        "section": "phonebook",
+        "system": false
+       },
+       {
+        "about": "Change the company phonebook.",
+        "name": "phonebook.edit",
+        "section": "phonebook",
+        "system": false
+       },
+       {
+        "about": "See trunks and bridges.",
+        "name": "trunk.view",
+        "section": "trunks",
+        "system": false
+       },
+       {
+        "about": "Add and change trunks and bridges.",
+        "name": "trunk.edit",
+        "section": "trunks",
+        "system": true
+       },
+       {
+        "about": "See numbers (DIDs).",
+        "name": "number.view",
+        "section": "numbers",
+        "system": false
+       },
+       {
+        "about": "Assign and change numbers.",
+        "name": "number.edit",
+        "section": "numbers",
+        "system": false
+       },
+       {
+        "about": "See inbound and outbound rules.",
+        "name": "route.view",
+        "section": "call_rules",
+        "system": false
+       },
+       {
+        "about": "Change inbound and outbound rules.",
+        "name": "route.edit",
+        "section": "call_rules",
+        "system": false
+       },
+       {
+        "about": "See the calls of others, live and in the log.",
+        "name": "call.view",
+        "section": "live_calls",
+        "system": false
+       },
+       {
+        "about": "Pick up, transfer, divert, park and end the calls of others.",
+        "name": "call.control",
+        "section": "live_calls",
+        "system": false
+       },
+       {
+        "about": "Listen, whisper and barge in.",
+        "name": "call.listen",
+        "section": "live_calls",
+        "system": false
+       },
+       {
+        "about": "Play and download the recordings of others.",
+        "name": "recording.view",
+        "section": "recordings",
+        "system": false
+       },
+       {
+        "about": "Delete recordings.",
+        "name": "recording.delete",
+        "section": "recordings",
+        "system": false
+       },
+       {
+        "about": "Listen to the voicemail of others and shared boxes.",
+        "name": "voicemail.view",
+        "section": "voicemail",
+        "system": false
+       },
+       {
+        "about": "Change voicemail boxes and greetings of others.",
+        "name": "voicemail.edit",
+        "section": "voicemail",
+        "system": false
+       },
+       {
+        "about": "See received and sent faxes of others.",
+        "name": "fax.view",
+        "section": "fax",
+        "system": false
+       },
+       {
+        "about": "Send faxes from the console.",
+        "name": "fax.send",
+        "section": "fax",
+        "system": false
+       },
+       {
+        "about": "Run call, queue and chat reports.",
+        "name": "report.view",
+        "section": "reports",
+        "system": false
+       },
+       {
+        "about": "Schedule reports by mail.",
+        "name": "report.schedule",
+        "section": "reports",
+        "system": false
+       },
+       {
+        "about": "See shared chats and conversations of the department.",
+        "name": "chat.view",
+        "section": "chat",
+        "system": false
+       },
+       {
+        "about": "Change chat channels, live chat and SMS settings.",
+        "name": "chat.edit",
+        "section": "chat",
+        "system": false
+       },
+       {
+        "about": "See video meetings.",
+        "name": "meeting.view",
+        "section": "meetings",
+        "system": false
+       },
+       {
+        "about": "Change meeting settings.",
+        "name": "meeting.edit",
+        "section": "meetings",
+        "system": false
+       },
+       {
+        "about": "See webhooks, lookup providers, LDAP and OIDC.",
+        "name": "integration.view",
+        "section": "integrations",
+        "system": true
+       },
+       {
+        "about": "Change webhooks, lookup providers, LDAP and OIDC.",
+        "name": "integration.edit",
+        "section": "integrations",
+        "system": true
+       },
+       {
+        "about": "Make API tokens with one's own permissions.",
+        "name": "token.create",
+        "section": "tokens",
+        "system": false
+       },
+       {
+        "about": "See and revoke everyone's API tokens.",
+        "name": "token.manage",
+        "section": "tokens",
+        "system": true
+       },
+       {
+        "about": "Read the audit log.",
+        "name": "audit.view",
+        "section": "audit",
+        "system": false
+       },
+       {
+        "about": "Read the event and activity logs.",
+        "name": "log.view",
+        "section": "logs",
+        "system": true
+       },
+       {
+        "about": "See backups and their schedule.",
+        "name": "backup.view",
+        "section": "backup",
+        "system": true
+       },
+       {
+        "about": "Make, restore and schedule backups.",
+        "name": "backup.run",
+        "section": "backup",
+        "system": true
+       },
+       {
+        "about": "Change the server's settings, security and updates.",
+        "name": "server.config",
+        "section": "settings",
+        "system": true
+       },
+       {
+        "about": "Read GET /metrics.",
+        "name": "metrics.view",
+        "section": "",
+        "system": true
+       }
+      ],
+      "sections": [
+       {
+        "key": "users",
+        "read": "account.view",
+        "write": "account.edit"
+       },
+       {
+        "key": "departments",
+        "read": "department.view",
+        "write": "department.edit"
+       },
+       {
+        "key": "roles",
+        "read": "role.view",
+        "write": "role.edit"
+       },
+       {
+        "key": "extensions",
+        "read": "extension.view",
+        "write": "extension.edit"
+       },
+       {
+        "key": "phones",
+        "read": "device.view",
+        "write": "device.edit"
+       },
+       {
+        "key": "office_hours",
+        "read": "officehours.view",
+        "write": "officehours.edit"
+       },
+       {
+        "key": "ring_groups",
+        "read": "ringgroup.view",
+        "write": "ringgroup.edit"
+       },
+       {
+        "key": "queues",
+        "read": "queue.view",
+        "write": "queue.edit"
+       },
+       {
+        "key": "receptionists",
+        "read": "ivr.view",
+        "write": "ivr.edit"
+       },
+       {
+        "key": "call_flows",
+        "read": "callflow.view",
+        "write": "callflow.edit"
+       },
+       {
+        "key": "prompts",
+        "read": "prompt.view",
+        "write": "prompt.edit"
+       },
+       {
+        "key": "phonebook",
+        "read": "phonebook.view",
+        "write": "phonebook.edit"
+       },
+       {
+        "key": "trunks",
+        "read": "trunk.view",
+        "write": "trunk.edit"
+       },
+       {
+        "key": "numbers",
+        "read": "number.view",
+        "write": "number.edit"
+       },
+       {
+        "key": "call_rules",
+        "read": "route.view",
+        "write": "route.edit"
+       },
+       {
+        "key": "live_calls",
+        "read": "call.view",
+        "write": "call.control"
+       },
+       {
+        "key": "recordings",
+        "read": "recording.view",
+        "write": "recording.delete"
+       },
+       {
+        "key": "voicemail",
+        "read": "voicemail.view",
+        "write": "voicemail.edit"
+       },
+       {
+        "key": "fax",
+        "read": "fax.view",
+        "write": "fax.send"
+       },
+       {
+        "key": "reports",
+        "read": "report.view",
+        "write": "report.schedule"
+       },
+       {
+        "key": "chat",
+        "read": "chat.view",
+        "write": "chat.edit"
+       },
+       {
+        "key": "meetings",
+        "read": "meeting.view",
+        "write": "meeting.edit"
+       },
+       {
+        "key": "integrations",
+        "read": "integration.view",
+        "write": "integration.edit"
+       },
+       {
+        "key": "tokens",
+        "read": "token.create",
+        "write": "token.create"
+       },
+       {
+        "key": "audit",
+        "read": "audit.view",
+        "write": null
+       },
+       {
+        "key": "logs",
+        "read": "log.view",
+        "write": null
+       },
+       {
+        "key": "backup",
+        "read": "backup.view",
+        "write": "backup.run"
+       },
+       {
+        "key": "settings",
+        "read": "server.config",
+        "write": "server.config"
+       }
+      ]
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

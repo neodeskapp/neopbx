@@ -1,0 +1,379 @@
+{
+ "id": "tokens/current",
+ "request": {
+  "method": "GET",
+  "path": "/api/tokens/current",
+  "notes": [
+   "header Authorization: Bearer {secret:token}",
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out",
+    "user",
+    "receptionist"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "account": {
+       "clock": "",
+       "created_at": "<time>",
+       "disabled_at": null,
+       "display_name": "Tobias Lang",
+       "email": "tobias.lang@fernhill.example",
+       "first_name": "Tobias",
+       "formats": "",
+       "has_password": true,
+       "id": "<id>",
+       "identity_provider_id": "",
+       "identity_provider_name": "",
+       "identity_source": "local",
+       "language": "en",
+       "last_name": "Lang",
+       "last_sign_in_at": "<time>",
+       "memberships": [
+        {
+         "department_id": "<id>",
+         "department_name": "Sales",
+         "role": "group_admin",
+         "role_label": "Group admin"
+        }
+       ],
+       "password_changed_at": "<time>",
+       "second_factor": "",
+       "status": "active",
+       "system_role": "",
+       "system_role_label": "",
+       "time_zone": "",
+       "updated_at": "<time>",
+       "username": "e2e_group_admin"
+      },
+      "api_token": {
+       "created_at": "<time>",
+       "expires_at": null,
+       "full": false,
+       "id": "{token_id}",
+       "last_used_at": null,
+       "last_used_ip": "",
+       "name": "Wallboard script",
+       "permissions": [
+        "account.view"
+       ],
+       "read_only": true,
+       "revoked_at": null,
+       "user_id": "<id>",
+       "username": "e2e_group_admin"
+      },
+      "permissions": [
+       "account.view"
+      ]
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "account": {
+       "clock": "",
+       "created_at": "<time>",
+       "disabled_at": null,
+       "display_name": "Mira Novak",
+       "email": "mira.novak@fernhill.example",
+       "first_name": "Mira",
+       "formats": "",
+       "has_password": true,
+       "id": "<id>",
+       "identity_provider_id": "",
+       "identity_provider_name": "",
+       "identity_source": "local",
+       "language": "en",
+       "last_name": "Novak",
+       "last_sign_in_at": "<time>",
+       "memberships": [
+        {
+         "department_id": "<id>",
+         "department_name": "Support",
+         "role": "manager",
+         "role_label": "Manager"
+        }
+       ],
+       "password_changed_at": "<time>",
+       "second_factor": "",
+       "status": "active",
+       "system_role": "",
+       "system_role_label": "",
+       "time_zone": "",
+       "updated_at": "<time>",
+       "username": "e2e_manager"
+      },
+      "api_token": {
+       "created_at": "<time>",
+       "expires_at": null,
+       "full": false,
+       "id": "{token_id}",
+       "last_used_at": null,
+       "last_used_ip": "",
+       "name": "Wallboard script",
+       "permissions": [
+        "account.view"
+       ],
+       "read_only": true,
+       "revoked_at": null,
+       "user_id": "<id>",
+       "username": "e2e_manager"
+      },
+      "permissions": [
+       "account.view"
+      ]
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "account": {
+       "clock": "",
+       "created_at": "<time>",
+       "disabled_at": null,
+       "display_name": "Jonas Weber",
+       "email": "jonas.weber@fernhill.example",
+       "first_name": "Jonas",
+       "formats": "",
+       "has_password": true,
+       "id": "<id>",
+       "identity_provider_id": "",
+       "identity_provider_name": "",
+       "identity_source": "local",
+       "language": "en",
+       "last_name": "Weber",
+       "last_sign_in_at": "<time>",
+       "memberships": [
+        {
+         "department_id": "<id>",
+         "department_name": "Fernhill IT",
+         "role": "user",
+         "role_label": "User"
+        }
+       ],
+       "password_changed_at": "<time>",
+       "second_factor": "",
+       "status": "active",
+       "system_role": "system_admin",
+       "system_role_label": "System admin",
+       "time_zone": "",
+       "updated_at": "<time>",
+       "username": "e2e_system_admin"
+      },
+      "api_token": {
+       "created_at": "<time>",
+       "expires_at": null,
+       "full": false,
+       "id": "{token_id}",
+       "last_used_at": null,
+       "last_used_ip": "",
+       "name": "Wallboard script",
+       "permissions": [
+        "account.view"
+       ],
+       "read_only": true,
+       "revoked_at": null,
+       "user_id": "<id>",
+       "username": "e2e_system_admin"
+      },
+      "permissions": [
+       "account.view"
+      ]
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "account": {
+       "clock": "",
+       "created_at": "<time>",
+       "disabled_at": null,
+       "display_name": "Clara Fernhill",
+       "email": "clara.fernhill@fernhill.example",
+       "first_name": "Clara",
+       "formats": "",
+       "has_password": true,
+       "id": "<id>",
+       "identity_provider_id": "",
+       "identity_provider_name": "",
+       "identity_source": "local",
+       "language": "en",
+       "last_name": "Fernhill",
+       "last_sign_in_at": "<time>",
+       "memberships": [
+        {
+         "department_id": "<id>",
+         "department_name": "Fernhill IT",
+         "role": "user",
+         "role_label": "User"
+        }
+       ],
+       "password_changed_at": "<time>",
+       "second_factor": "",
+       "status": "active",
+       "system_role": "owner",
+       "system_role_label": "Owner",
+       "time_zone": "",
+       "updated_at": "<time>",
+       "username": "e2e_owner"
+      },
+      "api_token": {
+       "created_at": "<time>",
+       "expires_at": null,
+       "full": false,
+       "id": "{token_id}",
+       "last_used_at": null,
+       "last_used_ip": "",
+       "name": "Wallboard script",
+       "permissions": [
+        "account.view"
+       ],
+       "read_only": true,
+       "revoked_at": null,
+       "user_id": "<id>",
+       "username": "e2e_owner"
+      },
+      "permissions": [
+       "account.view"
+      ]
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

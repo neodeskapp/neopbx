@@ -1,0 +1,45 @@
+package contract
+
+// The tables of the matrix and the coverage check. Every entry names a
+// route as openapi.json writes it; planProblems and CheckCoverage fail on
+// one that does not exist.
+
+// matrixSkips are the routes the matrix sends nothing to, each with its
+// reason. A route goes here when a placeholder request would change what
+// the rest of the run sees: it ends the role's session, or the sessions of
+// everyone. A route on this list needs a case.
+var matrixSkips = []Exclusion{
+	{"POST /api/auth/logout", "ends the role's session; cases/auth covers it"},
+	{"POST /api/auth/logout-everywhere", "ends every session of the role's account; cases/auth covers it"},
+}
+
+// caseExclusions are the routes no case covers, each with its reason. The
+// matrix still sends to them.
+var caseExclusions = []Exclusion{}
+
+// matrixRouteParams points a route's path parameters at something that
+// exists, by route and parameter name. Every other parameter is MissingID.
+var matrixRouteParams = map[string]map[string]string{}
+
+// matrixQueries gives a route a query.
+var matrixQueries = map[string]string{}
+
+// matrixVolatile are marks set by hand for a matrix route (jsonpath.go),
+// each with its reason.
+var matrixVolatile = map[string][]string{
+	// The whole description: a golden of it would only repeat openapi.json
+	"GET /api/openapi.json": {"$"},
+	// The texts of the console, in English for a language it does not
+	// have: a golden would only repeat the language file
+	"GET /api/console/strings/{lang}": {"$"},
+	// The metrics change with every request; cases/system/metrics reads them
+	"GET /metrics": {"$"},
+	// The seed points the provider and the directory at the fake ones of
+	// the test stack, on ports that change from run to run
+	"GET /api/settings/oidc/providers": {"data.items[*].issuer_url"},
+	"GET /api/settings/ldap":           {"data.port"},
+}
+
+// matrixVolatileHeaders are headers of a matrix route that only have to
+// be present.
+var matrixVolatileHeaders = map[string][]string{}
