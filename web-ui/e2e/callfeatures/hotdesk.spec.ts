@@ -1,0 +1,113 @@
+/**
+ * Hot desking against a seeded server (.github/test-stack/up.sh): the two
+ * shared desk phones of extension 290 with Mira logged in at the first,
+ * Jonas logged in at the second and out again, a logout time changed, a
+ * new desk phone shared and no longer shared, a simple PIN refused before
+ * it is sent, and who may see the page. The specs change the same desks,
+ * so they run in order.
+ *
+ *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test callfeatures
+ */
+import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
+import { bodyOf, confirm, dialog, nextRequest, open, rowMenu } from '../people/actions.ts';
+import { deleteDevice, makeDeskPhone, pick, said } from './actions.ts';
+
+test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+test.describe.configure({ mode: 'serial' });
+
+test('lists the shared phones, who is logged in and the dial code, and axe finds nothing', async ({
+	page
+}) => {
+	await open(page, '/hot-desking', 'Hot desking');
+	await expect(said(page, '2 shared phones')).toBeVisible();
+	const window = page.getByRole('row', { name: /Desk by the window/ });
+	await expect(window).toContainText('Mira Novak (300)');
+	await expect(window).toContainText('18:00');
+	await expect(window).toContainText('290');
+	await expect(page.getByRole('row', { name: /Desk by the door/ })).toContainText('Nobody');
+	await expect(page.getByRole('region', { name: 'Logging in by phone' })).toContainText('*77*');
+	await expectNoAxeViolations(page);
+});
+
+test('logs Jonas in at the free desk and out again', async ({ page }) => {
+	await open(page, '/hot-desking', 'Hot desking');
+	await rowMenu(page, 'Actions for Desk by the door', 'Log someone in…');
+	const d = dialog(page, 'Log someone in at Desk by the door');
+	await pick(d.getByRole('combobox', { name: /^Extension/ }), /^201 /);
+	const login = nextRequest(page, 'POST', /^\/api\/hotdesk\/devices\/\d+\/login$/);
+	await d.getByRole('button', { name: 'Log in' }).click();
+	expect(bodyOf(await login)).toHaveProperty('extension_id');
+	await expect(said(page, /is logged in at Desk by the door\./)).toBeVisible();
+	const door = page.getByRole('row', { name: /Desk by the door/ });
+	await expect(door).toContainText('(201)');
+
+	const logout = nextRequest(page, 'POST', /^\/api\/hotdesk\/devices\/\d+\/logout$/);
+	await rowMenu(page, 'Actions for Desk by the door', 'Log out');
+	await logout;
+	await expect(said(page, 'Desk by the door is logged out.')).toBeVisible();
+	await expect(door).toContainText('Nobody');
+});
+
+test('changes the logout time of a desk', async ({ page }) => {
+	await open(page, '/hot-desking', 'Hot desking');
+	await rowMenu(page, 'Actions for Desk by the door', 'Change logout time…');
+	const d = dialog(page, 'Logout time of Desk by the door');
+	await d.getByLabel(/^Logs out at/).fill('19:30');
+	const saved = nextRequest(page, 'PUT', /^\/api\/hotdesk\/devices\/\d+$/);
+	await d.getByRole('button', { name: 'Save' }).click();
+	expect(bodyOf(await saved)).toEqual({ logout_time: '19:30' });
+	const door = page.getByRole('row', { name: /Desk by the door/ });
+	await expect(door).toContainText('19:30');
+
+	await rowMenu(page, 'Actions for Desk by the door', 'Change logout time…');
+	await d.getByLabel(/^Logs out at/).fill('18:00');
+	await d.getByRole('button', { name: 'Save' }).click();
+	await expect(door).toContainText('18:00');
+});
+
+test('shares a new desk phone and stops sharing it', async ({ page, baseURL }) => {
+	const id = await makeDeskPhone(baseURL!, '290', 'E2E spare desk');
+	try {
+		await open(page, '/hot-desking', 'Hot desking');
+		await page.getByRole('button', { name: 'Share a phone' }).click();
+		const d = dialog(page, 'Share a desk phone');
+		await pick(d.getByRole('combobox', { name: /^Phone/ }), /E2E spare desk/);
+		const shared = nextRequest(page, 'PUT', new RegExp(`^/api/hotdesk/devices/${id}$`));
+		await d.getByRole('button', { name: 'Share' }).click();
+		await shared;
+		await expect(said(page, 'E2E spare desk is shared now.')).toBeVisible();
+		await expect(said(page, '3 shared phones')).toBeVisible();
+
+		await rowMenu(page, 'Actions for E2E spare desk', 'Stop sharing…');
+		await confirm(page, 'Stop sharing the phone?', 'Stop sharing');
+		await expect(said(page, 'E2E spare desk is no longer shared.')).toBeVisible();
+		await expect(page.getByRole('row', { name: /E2E spare desk/ })).toHaveCount(0);
+	} finally {
+		await deleteDevice(baseURL!, id);
+	}
+});
+
+test('a simple PIN is refused before it is sent', async ({ page }) => {
+	await open(page, '/hot-desking', 'Hot desking');
+	let sent = false;
+	page.on('request', (r) => {
+		if (r.method() === 'PATCH' && r.url().endsWith('/hotdesk')) sent = true;
+	});
+	await page.getByRole('button', { name: 'Who may log in…' }).click();
+	const d = dialog(page, 'Who may log in at shared phones');
+	await pick(d.getByRole('combobox', { name: /^Extension/ }), /^202 /);
+	await d.getByRole('checkbox', { name: /May log in at shared phones/ }).check();
+	await d.getByLabel(/^PIN/).fill('1111');
+	await d.getByRole('button', { name: 'Save' }).click();
+	await expect(d.getByText(/This PIN is too simple/)).toBeVisible();
+	await d.getByRole('button', { name: 'Cancel' }).click();
+	expect(sent).toBe(false);
+});
+
+test.describe('as a person without device permissions', () => {
+	test.use({ role: 'user' });
+
+	test('finds no hot desking page', async ({ page }) => {
+		await open(page, '/hot-desking', "You don't have access to this page");
+	});
+});

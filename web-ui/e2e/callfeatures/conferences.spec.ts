@@ -1,0 +1,192 @@
+/**
+ * Conference rooms against a seeded server (.github/test-stack/up.sh):
+ * the seeded rooms and a room's page, a room added with a PIN and deleted
+ * again, a simple PIN refused before it is sent, and the live list with
+ * who speaks and the moderator's actions. The test stack runs without
+ * Asterisk, so the live list here comes from a canned answer, and the
+ * server refuses a moderator's action with its reason; the Go call tests
+ * (calls/parkconf_test.go) run rooms through Asterisk.
+ *
+ *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test callfeatures
+ */
+import type { Page } from '@playwright/test';
+import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
+import { bodyOf, confirm, dialog, nextRequest, open } from '../people/actions.ts';
+import { ownerApi, read, roomId, said } from './actions.ts';
+
+test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+test.describe.configure({ mode: 'serial' });
+
+/** A room an earlier, broken run left behind would refuse the number */
+test.beforeAll(async ({ baseURL }) => {
+	const page = await read<{ items: { id: string; number: string }[] }>(
+		baseURL!,
+		'/api/conference-rooms?limit=100'
+	);
+	const s = await ownerApi(baseURL!);
+	for (const room of page.items.filter((x) => x.number === '890'))
+		await s.ctx.delete(`/api/conference-rooms/${room.id}`, { headers: { 'X-CSRF-Token': s.csrf } });
+});
+
+/** Two people in the room: Mira speaks as a moderator, a caller from outside listens muted */
+function people(roomId: string, over: { muted?: boolean; locked?: boolean } = {}) {
+	const now = Date.now();
+	return {
+		room_id: roomId,
+		locked: over.locked ?? false,
+		started_at: new Date(now - 120_000).toISOString(),
+		can_moderate: true,
+		participants: [
+			{
+				call_id: 'e2e-caller',
+				name: '',
+				number: '+493023125992',
+				extension_id: '',
+				extension: '',
+				role: 'participant',
+				muted: over.muted ?? false,
+				talking: false,
+				joined_at: new Date(now - 60_000).toISOString()
+			},
+			{
+				call_id: 'e2e-mira',
+				name: 'Mira Novak',
+				number: '300',
+				extension_id: '1',
+				extension: '300',
+				role: 'moderator',
+				muted: false,
+				talking: true,
+				joined_at: new Date(now - 120_000).toISOString()
+			}
+		]
+	};
+}
+
+async function cannedPeople(page: Page, id: string, answer = people(id)) {
+	await page.route(new RegExp(`/api/conference-rooms/${id}/participants$`), (route) =>
+		route.request().method() === 'GET'
+			? route.fulfill({ json: { success: true, data: answer } })
+			: route.fallback()
+	);
+}
+
+test('lists the seeded rooms, opens one with its settings, and axe finds nothing', async ({ page }) => {
+	await open(page, '/conference-rooms', 'Conference rooms');
+	await expect(said(page, '3 rooms')).toBeVisible();
+	const weekly = page.getByRole('row', { name: /Weekly team call/ });
+	await expect(weekly).toContainText('800');
+	await expect(weekly).toContainText('Asks for a PIN');
+	await expect(weekly).toContainText('Nobody');
+	await expectNoAxeViolations(page);
+
+	await weekly.click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Weekly team call' })).toBeVisible();
+	await expect(said(page, 'Nobody is in the room. People join by dialling 800.')).toBeVisible();
+	const settings = page.getByRole('region', { name: 'Settings' });
+	await expect(settings).toContainText('Participant and moderator PIN');
+	await expect(settings).toContainText('Always open');
+	await expectNoAxeViolations(page);
+});
+
+test('adds a room with a PIN, refuses a simple one first, and deletes the room', async ({ page }) => {
+	await open(page, '/conference-rooms', 'Conference rooms');
+	await page.getByRole('button', { name: 'Add room' }).click();
+	const sheet = dialog(page, 'Add a conference room');
+	await sheet.getByRole('textbox', { name: /^Number/ }).fill('890');
+	await sheet.getByRole('textbox', { name: /^Name/ }).fill('E2E review');
+	await sheet.getByLabel(/^Participant PIN/).fill('1234');
+	let sent = false;
+	const watch = (r: { method(): string; url(): string }) => {
+		if (r.method() === 'POST' && r.url().endsWith('/api/conference-rooms')) sent = true;
+	};
+	page.on('request', watch);
+	await sheet.getByRole('button', { name: 'Add room' }).click();
+	await expect(sheet.getByText(/This PIN is too simple/)).toBeVisible();
+	expect(sent).toBe(false);
+	page.off('request', watch);
+
+	await sheet.getByLabel(/^Participant PIN/).fill('582946');
+	await sheet.getByRole('checkbox', { name: 'Participants join muted' }).check();
+	await sheet.getByRole('checkbox', { name: 'Pass keys on to the others' }).check();
+	const added = nextRequest(page, 'POST', /^\/api\/conference-rooms$/);
+	await sheet.getByRole('button', { name: 'Add room' }).click();
+	expect(bodyOf(await added)).toMatchObject({
+		number: '890',
+		name: 'E2E review',
+		participant_pin: '582946',
+		mute_on_join: true,
+		dtmf_passthrough: true
+	});
+	await expect(page.getByRole('heading', { level: 1, name: 'E2E review' })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Settings' })).toContainText('Participant PIN');
+
+	await page.getByRole('button', { name: 'Delete room…' }).click();
+	await confirm(page, 'Delete the room?', 'Delete room');
+	await expect(said(page, 'E2E review was deleted.')).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Conference rooms' })).toBeVisible();
+	await expect(page.getByRole('row', { name: /E2E review/ })).toHaveCount(0);
+});
+
+test('shows who is in the room, moderators first, and who speaks', async ({ page, baseURL }) => {
+	const id = await roomId(baseURL!, '800');
+	await cannedPeople(page, id, people(id, { muted: true, locked: true }));
+	await open(page, `/conference-rooms/${id}`, 'Weekly team call');
+	const list = page.getByRole('table', { name: 'In the room now' });
+	await expect(said(page, '2 people')).toBeVisible();
+	await expect(page.getByText('Locked', { exact: true })).toBeVisible();
+	const rows = list.getByRole('row');
+	await expect(rows.nth(1)).toContainText('Mira Novak');
+	await expect(rows.nth(1)).toContainText('Moderator');
+	await expect(rows.nth(1)).toContainText('Speaking');
+	await expect(rows.nth(2)).toContainText('+493023125992');
+	await expect(rows.nth(2)).toContainText('Muted');
+	await expect(page.getByRole('button', { name: 'Unlock' })).toBeVisible();
+	await expectNoAxeViolations(page);
+});
+
+test('mutes a person and says so', async ({ page, baseURL }) => {
+	const id = await roomId(baseURL!, '800');
+	await cannedPeople(page, id);
+	await page.route(new RegExp(`/api/conference-rooms/${id}/participants/e2e-caller$`), (route) =>
+		route.fulfill({ json: { success: true, data: people(id, { muted: true }) } })
+	);
+	await open(page, `/conference-rooms/${id}`, 'Weekly team call');
+	await page.getByRole('button', { name: 'Actions for +493023125992' }).click();
+	const muted = nextRequest(
+		page,
+		'PATCH',
+		new RegExp(`^/api/conference-rooms/${id}/participants/e2e-caller$`)
+	);
+	await page.getByRole('menuitem', { name: 'Mute', exact: true }).click();
+	expect(bodyOf(await muted)).toEqual({ muted: true });
+	await expect(said(page, '+493023125992 is muted.')).toBeVisible();
+});
+
+test.describe('without Asterisk', () => {
+	test.use({ allowProblems: /http 409: POST .*\/api\/conference-rooms\/\d+\/(mute|lock|end)|status of 409/ });
+
+	test('mute everyone and end are refused with the reason', async ({ page, baseURL }) => {
+		const id = await roomId(baseURL!, '800');
+		await cannedPeople(page, id);
+		await open(page, `/conference-rooms/${id}`, 'Weekly team call');
+		const all = nextRequest(page, 'POST', new RegExp(`^/api/conference-rooms/${id}/mute$`));
+		await page.getByRole('button', { name: 'Mute everyone', exact: true }).click();
+		expect(bodyOf(await all)).toEqual({ muted: true });
+		await expect(said(page, 'This server runs without Asterisk.')).toBeVisible();
+
+		await page.getByRole('button', { name: 'End conference…' }).click();
+		const ended = nextRequest(page, 'POST', new RegExp(`^/api/conference-rooms/${id}/end$`));
+		await confirm(page, 'End the conference?', 'End conference');
+		await ended;
+		await expect(said(page, 'This server runs without Asterisk.')).toBeVisible();
+	});
+});
+
+test.describe('as a person without conference permissions', () => {
+	test.use({ role: 'user' });
+
+	test('finds no conference rooms page', async ({ page }) => {
+		await open(page, '/conference-rooms', "You don't have access to this page");
+	});
+});
