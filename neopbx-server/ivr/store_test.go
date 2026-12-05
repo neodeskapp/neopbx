@@ -55,6 +55,18 @@ func TestTheStoreKeepsMenusInTheNumberSpace(t *testing.T) {
 		if err := in(func(tx *store.Tx) error { id, err = s.Create(ctx, tx, m); return err }); err != nil {
 			t.Fatal(err)
 		}
+		// The number space names the menu's number by the menu.
+		numbers, _, err := calling.ListNumbers(ctx, db, access.Scope{All: true}, 100, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		named := false
+		for _, n := range numbers {
+			named = named || n.Number == "500" && n.Name == "Main"
+		}
+		if !named {
+			t.Errorf("the number space does not name the menu's number: %+v", numbers)
+		}
 		got, err := Get(ctx, db, id)
 		if err != nil {
 			t.Fatal(err)

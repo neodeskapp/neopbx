@@ -35,6 +35,8 @@ func init() {
 			IDColumn: c + "_id", OnRelease: calling.ReleaseClear})
 	}
 	calling.RegisterDestinationRelease(releaseOptions)
+	// The number space names an IVR menu's number by the menu.
+	calling.RegisterNumberNames(string(Kind), "ivr_menus")
 }
 
 // releaseOptions takes the keys that send calls to a destination that is
