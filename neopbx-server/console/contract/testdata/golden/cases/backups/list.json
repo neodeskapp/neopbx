@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/settings/accounts",
+ "id": "backups/list",
  "request": {
-  "method": "HEAD",
-  "path": "/api/settings/accounts"
+  "method": "GET",
+  "path": "/api/backups"
  },
  "answers": [
   {
@@ -26,8 +26,19 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].database",
+    "data.items[*].files_bytes",
+    "data.items[*].files_count",
+    "data.items[*].size_bytes"
+   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -54,8 +65,19 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].database",
+    "data.items[*].files_bytes",
+    "data.items[*].files_count",
+    "data.items[*].size_bytes"
+   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission backup.view.",
+     "success": false
+    }
    }
   },
   {
@@ -80,8 +102,75 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items[*].database",
+    "data.items[*].files_bytes",
+    "data.items[*].files_count",
+    "data.items[*].size_bytes"
+   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "contents": [
+         "database",
+         "keys"
+        ],
+        "created_at": "<time>",
+        "database": "<volatile>",
+        "encrypted": true,
+        "files_bytes": 0,
+        "files_count": 0,
+        "id": "{backup}",
+        "kind": "manual",
+        "left_out": [
+         {
+          "group": "settings_file",
+          "reason": "not_found"
+         }
+        ],
+        "name": "Before the phone rollout",
+        "product_version": "<version>",
+        "schema_version": 9,
+        "secret_matches": true,
+        "size_bytes": 0
+       },
+       {
+        "contents": [
+         "database"
+        ],
+        "created_at": "<time>",
+        "database": "<volatile>",
+        "encrypted": false,
+        "files_bytes": 0,
+        "files_count": 0,
+        "id": "{backup_plain}",
+        "kind": "scheduled",
+        "left_out": [
+         {
+          "group": "keys",
+          "reason": "passphrase"
+         },
+         {
+          "group": "settings_file",
+          "reason": "not_found"
+         }
+        ],
+        "name": "",
+        "product_version": "<version>",
+        "schema_version": 9,
+        "secret_matches": true,
+        "size_bytes": 0
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 2
+     },
+     "success": true
+    }
    }
   }
  ]

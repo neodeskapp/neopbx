@@ -599,6 +599,40 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'settings.calling.failsafe_title',
 		['settings.calling.fallback_help'],
 		'server.config'
+	],
+	[
+		'backups',
+		'backup-schedule-enabled',
+		'backups.schedule_enabled',
+		'backups.schedule_title',
+		['backups.schedule_enabled_help'],
+		'backup.view'
+	],
+	['backups', 'backup-frequency', 'backups.frequency', 'backups.schedule_title', [], 'backup.view'],
+	['backups', 'backup-time', 'backups.time', 'backups.schedule_title', ['backups.time_help'], 'backup.view'],
+	[
+		'backups',
+		'backup-keep-count',
+		'backups.keep_count',
+		'backups.schedule_title',
+		['backups.keep_count_help'],
+		'backup.view'
+	],
+	[
+		'backups',
+		'backup-keep-days',
+		'backups.keep_days',
+		'backups.schedule_title',
+		['backups.keep_days_help'],
+		'backup.view'
+	],
+	[
+		'backups',
+		'backup-schedule-passphrase',
+		'backups.schedule_passphrase',
+		'backups.schedule_title',
+		['backups.schedule_passphrase_none'],
+		'backup.view'
 	]
 ];
 
@@ -614,5 +648,6 @@ export const TAB_IDS: Readonly<Record<string, string>> = {
 	mail: 'mail-test mail-outbox mail-server-group mail-sender-group mail-notices-group',
 	general: 'address-group',
 	calling: 'calling-numbers-group calling-journal-group calling-failsafe-group',
-	certificates: 'certificate-in-use certificate-host certificate-source certificate-use cert-acme-order'
+	certificates: 'certificate-in-use certificate-host certificate-source certificate-use cert-acme-order',
+	backups: 'backups-list backup-schedule backup-targets'
 };

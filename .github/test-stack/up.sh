@@ -102,8 +102,8 @@ case "$cmd" in
         mkdir -p "$dir/data" "$dir/secrets" "$dir/logs" "$dir/mail"
         chmod 700 "$dir" "$dir/secrets" "$dir/mail"
         port="$(free_port)"
-        # Read once: with pipefail, "env template | grep -q" fails when
-        # grep stops reading before the server has written everything.
+        # Read once: grep -q in a pipe would end the writer early, which
+        # pipefail counts as a failure
         template="$("$bin/neopbx-server" env template 2>/dev/null || true)"
         {
             echo "NEOPBX_HOST=127.0.0.1"
@@ -158,6 +158,15 @@ case "$cmd" in
                 exit 1
             fi
             echo "NEOPBX_DATABASE_URL=postgres://postgres:$password@127.0.0.1:$pgport/postgres?sslmode=disable" >>"$dir/env"
+            # Backups need pg_dump and psql of the server's version: the
+            # ones of its image, on the host's network
+            mkdir -p "$dir/pgbin"
+            for tool in pg_dump psql; do
+                printf '#!/bin/sh\nexec docker run --rm -i --network host -e PGPASSWORD -e PGCONNECT_TIMEOUT -e PGAPPNAME postgres:17-alpine %s "$@"\n' \
+                    "$tool" >"$dir/pgbin/$tool"
+                chmod 755 "$dir/pgbin/$tool"
+            done
+            echo "NEOPBX_POSTGRES_BIN_DIR=$dir/pgbin" >>"$dir/env"
         fi
         chmod 600 "$dir/env"
         (
