@@ -303,3 +303,33 @@ func TestSQLiteFilesAreMadeForTheOwnerOnly(t *testing.T) {
 		}
 	}
 }
+
+// A copy that fails leaves no empty file behind that would look like a
+// copy, and leaves a file that was there before alone.
+func TestAFailedCopyLeavesNoFile(t *testing.T) {
+	dir := t.TempDir()
+	db, err := store.OpenSQLite(filepath.Join(dir, "neopbx.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	copyPath := filepath.Join(dir, "copy.db")
+	if err := db.CopySQLiteTo(ctx, copyPath); err == nil {
+		t.Fatal("a copy with a cancelled context worked")
+	}
+	if _, err := os.Stat(copyPath); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the failed copy left %s: %v", filepath.Base(copyPath), err)
+	}
+	there := filepath.Join(dir, "there.db")
+	if err := os.WriteFile(there, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.CopySQLiteTo(ctx, there); err == nil {
+		t.Fatal("a copy with a cancelled context worked")
+	}
+	if _, err := os.Stat(there); err != nil {
+		t.Errorf("the failed copy removed a file it did not make: %v", err)
+	}
+}

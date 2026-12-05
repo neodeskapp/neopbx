@@ -87,7 +87,7 @@ func Open(ctx context.Context, db envvar.Database, defaultPath string) (*DB, err
 // them. The mode of a file that exists is left as it is.
 func OpenSQLite(path string) (*DB, error) {
 	if path != ":memory:" {
-		if err := createPrivate(path); err != nil {
+		if _, err := createPrivate(path); err != nil {
 			return nil, fmt.Errorf("open sqlite %q: %w", path, err)
 		}
 	}
@@ -105,16 +105,17 @@ func OpenSQLite(path string) (*DB, error) {
 }
 
 // createPrivate makes an empty file at path with mode 0600 when there is
-// none. The SQLite driver would make it 0644.
-func createPrivate(path string) error {
+// none, and reports whether it made one. The SQLite driver would make it
+// 0644.
+func createPrivate(path string) (bool, error) {
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if errors.Is(err, fs.ErrExist) {
-		return nil
+		return false, nil
 	}
 	if err != nil {
-		return err
+		return false, err
 	}
-	return f.Close()
+	return true, f.Close()
 }
 
 func openSQLiteHandle(dsn string, conns int) (*sql.DB, error) {
@@ -329,16 +330,28 @@ func (d *DB) InSnapshot(ctx context.Context, fn func(tx *Tx) error) error {
 
 // CopySQLiteTo writes a consistent copy of the SQLite database to a new
 // file with VACUUM INTO, on a connection of its own that reads beside the
-// others, so writes do not wait for the copy. A new file gets mode 0600.
-// On PostgreSQL it fails.
+// others, so writes do not wait for the copy. A new file gets mode 0600
+// and is removed again when the copy fails. On PostgreSQL it fails.
 func (d *DB) CopySQLiteTo(ctx context.Context, path string) error {
 	if d.dialect != SQLite || d.sqliteDSN == "" {
 		return errors.New("copy the database: not SQLite")
 	}
-	if err := createPrivate(path); err != nil {
+	made, err := createPrivate(path)
+	if err != nil {
 		return fmt.Errorf("copy the database: %w", err)
 	}
-	handle, err := openSQLiteHandle(d.sqliteDSN, 1)
+	if err := vacuumInto(ctx, d.sqliteDSN, path); err != nil {
+		// An empty file left behind would look like a copy
+		if made {
+			_ = os.Remove(path)
+		}
+		return err
+	}
+	return nil
+}
+
+func vacuumInto(ctx context.Context, dsn, path string) error {
+	handle, err := openSQLiteHandle(dsn, 1)
 	if err != nil {
 		return err
 	}
