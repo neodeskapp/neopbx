@@ -98,6 +98,10 @@ The sign-in page's state and its CSRF token, for a browser before it signs in.
 
 - `GET /api/auth/state`
 
+The web caller's own SIP login, for browser sessions only: the socket that uses it needs the session cookie, and an API token is refused.
+
+- `POST /api/webcaller/credentials`
+
 Turning another account's second factor off needs a step-up in the browser; API tokens cannot use it. On the server: neopbx local reset-password USERNAME --remove-second-factor.
 
 - `DELETE /api/users/{id}/second-factor`

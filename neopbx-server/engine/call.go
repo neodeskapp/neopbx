@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 )
 
 // LegRole says what a leg is in its call.
@@ -304,6 +305,12 @@ func (e *Engine) routeDeviceCall(c *Call, ch asterisk.Channel) {
 	dev, err := dir.DeviceByResource(ctx, resource)
 	if err != nil {
 		cancel()
+		if !errors.Is(err, ErrUnknown) {
+			// No directory to route with (the store could not be read
+			// yet): the failsafe still passes emergency calls.
+			c.toFailsafe(ch.Dialplan.Extension, err)
+			return
+		}
 		e.log.Warn("call from an endpoint that is no known device", "call", c.ID, "endpoint", ch.Endpoint(), "err", err)
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseRejected)
 		return
@@ -341,14 +348,14 @@ func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string,
 	if err != nil {
 		cancel()
 		e.log.Error("routing data failed", "call", c.ID, "err", err)
-		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+		c.toFailsafe(number, err)
 		return
 	}
 	d, err := Decide(ctx, e.cfg.Directory, routing, from, dev, number, anonymous)
 	cancel()
 	if err != nil {
 		e.log.Error("directory failed", "call", c.ID, "number", number, "err", err)
-		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+		c.toFailsafe(number, err)
 		return
 	}
 	c.rec.Anonymous = d.Anonymous
@@ -399,6 +406,29 @@ func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string,
 	}
 	c.save()
 	c.Enter(app)
+}
+
+// toFailsafe hands the caller's channel to Asterisk's failsafe dialplan
+// for the dialled number, because the engine has no data to route it
+// with. The failsafe sends emergency numbers out through the emergency
+// route and refuses every other number, so no emergency call is lost to a
+// database that cannot be read. The call ends here for the engine.
+func (c *Call) toFailsafe(number string, why error) {
+	c.Logger().Warn("no data to route with, the failsafe takes the call", "number", number, "err", why)
+	ch := c.caller.Channel
+	err := c.Do("continue in the failsafe", func(ctx context.Context, p asterisk.Port) error {
+		return p.Continue(ctx, ch, asterisk.DialplanTarget{Context: astconf.FailsafeDeviceContext, Extension: number, Priority: 1})
+	})
+	if err != nil {
+		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	c.caller.Result = LegFailsafe
+	c.caller.gone(c.e.now())
+	c.caller.left = true
+	c.syncLeg(c.caller)
+	c.rec.To = Party{Number: number}
+	c.End(OutcomeFailsafe, EndedBySystem, 0)
 }
 
 // routing returns the current routing data; nil without a RoutingSource.

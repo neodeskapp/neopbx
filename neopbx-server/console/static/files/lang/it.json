@@ -470,7 +470,9 @@
     "trunk_not_found": "Questo trunk non esiste.",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "Un nome utente ha da 1 a 64 lettere minuscole, cifre, punti, trattini, trattini bassi e @.",
-    "username_taken": "Un altro account ha questo nome utente."
+    "username_taken": "Un altro account ha questo nome utente.",
+    "webcaller_device_disabled": "Il tuo telefono web è disattivato. Chiedi a un amministratore di attivarlo.",
+    "webcaller_no_extension": "Il tuo account non ha un interno, quindi non puoi ancora chiamare dal browser. Chiedine uno a un amministratore."
   },
   "audit": {
     "address": "Indirizzo",
@@ -505,6 +507,7 @@
     "area_setup": "Installazione",
     "area_token": "Token API",
     "area_trunk": "Trunk",
+    "area_webcaller": "Telefono web",
     "as_by": "Fatto da {admin} con accesso come questo account",
     "col_action": "Azione",
     "col_target": "Oggetto",
@@ -2029,6 +2032,62 @@
     "skip_to_content": "Vai al contenuto principale",
     "start_failed": "Impossibile avviare la console."
   },
+  "softphone": {
+    "call": {
+      "active": "In chiamata",
+      "connecting": "Connessione in corso",
+      "dialing": "Chiamata in corso",
+      "ended": "Terminata",
+      "held": "In attesa",
+      "recovering": "Riconnessione",
+      "remote_held": "Messo in attesa dall'altra parte",
+      "ringing_in": "Chiamata in arrivo",
+      "ringing_out": "Squilla"
+    },
+    "end": {
+      "answered_elsewhere": "Risposto su un altro dispositivo.",
+      "busy": "La linea era occupata.",
+      "declined": "La chiamata è stata rifiutata.",
+      "failed": "La chiamata non è riuscita.",
+      "local": "Hai terminato la chiamata.",
+      "microphone": "La chiamata richiede un microfono.",
+      "network": "La connessione è stata persa.",
+      "no_answer": "Nessuno ha risposto.",
+      "not_found": "Questo numero non esiste.",
+      "remote": "L'altra parte ha riagganciato.",
+      "transferred": "La chiamata è stata trasferita.",
+      "unavailable": "Non è stato possibile raggiungere nessuno."
+    },
+    "error": {
+      "device_disabled": "Il tuo telefono web è disattivato. Chiedi a un amministratore di attivarlo.",
+      "microphone_denied": "Il browser blocca il microfono. Consentilo nelle impostazioni del sito.",
+      "microphone_unavailable": "Nessun microfono trovato, oppure un altro programma lo sta usando.",
+      "network": "Il server non è raggiungibile.",
+      "no_extension": "Il tuo account non ha ancora un interno. Chiedine uno a un amministratore.",
+      "registration_refused": "Il centralino ha rifiutato l'accesso.",
+      "replaced": "Il telefono web è stato aperto in un altro browser o scheda.",
+      "server": "Il server ha inviato una risposta inattesa.",
+      "signed_out": "Sei stato disconnesso. Accedi di nuovo per ricevere chiamate.",
+      "unsupported_browser": "Questo browser non può effettuare chiamate."
+    },
+    "microphone": {
+      "asking": "In attesa della tua risposta",
+      "denied": "Bloccato",
+      "granted": "Consentito",
+      "unavailable": "Non disponibile",
+      "unknown": "Non ancora chiesto"
+    },
+    "registration": {
+      "connecting": "Connessione in corso",
+      "failed": "Fermato",
+      "fetching_credentials": "Recupero delle credenziali",
+      "off": "Non connesso",
+      "other_tab": "In uso in un'altra scheda",
+      "reconnecting": "Connessione persa, nuovo tentativo",
+      "registered": "Pronto per le chiamate",
+      "registering": "Accesso al centralino"
+    }
+  },
   "stepup": {
     "code": "Codice della tua app",
     "code_hint": "Oppure uno dei tuoi codici di recupero.",
@@ -2273,5 +2332,44 @@
     "breadcrumb": "Percorso",
     "open_menu": "Apri menu",
     "resize_sidebar": "Ridimensiona barra laterale"
+  },
+  "web_caller_dev": {
+    "action_failed": "Non ha funzionato. Riprova.",
+    "allow_microphone": "Consenti il microfono",
+    "answer": "Rispondi",
+    "audio_title": "Audio",
+    "call": "Chiama",
+    "call_title": "Effettua una chiamata",
+    "calls_title": "Chiamate",
+    "connect": "Connetti",
+    "connect_calls": "Collega con {number}",
+    "connection_title": "Connessione",
+    "decline": "Rifiuta",
+    "default_device": "Predefinito del browser",
+    "description": "Per sviluppatori: mostra lo stato del telefono web e permette di effettuare chiamate. Le build di produzione non includono questa pagina.",
+    "device_unnamed": "Dispositivo {n}",
+    "disconnect": "Disconnetti",
+    "extension": "Interno {extension}, {name}",
+    "hang_up": "Riaggancia",
+    "hold": "Metti in attesa",
+    "keys": "Tasti",
+    "keys_invalid": "Usa cifre, * e #.",
+    "microphone": "Microfono",
+    "mute": "Disattiva il microfono",
+    "no_calls": "Nessuna chiamata.",
+    "number": "Numero",
+    "number_hint": "Un interno o un numero esterno.",
+    "number_invalid": "Usa cifre, * e #, con un + all'inizio per un numero internazionale.",
+    "quality": "Andata e ritorno {rtt}, jitter {jitter}, {loss} persi, codec {codec}",
+    "quality_unknown": "Ancora nessun dato sulla qualità.",
+    "resume": "Riprendi",
+    "ringer": "Squilla su",
+    "send_keys": "Invia tasti",
+    "speaker": "Altoparlante",
+    "take_over": "Usalo in questa scheda",
+    "title": "Pagina di prova del telefono web",
+    "transfer": "Trasferisci",
+    "transfer_to": "Trasferisci a",
+    "unknown_caller": "Chiamante sconosciuto"
   }
 }
