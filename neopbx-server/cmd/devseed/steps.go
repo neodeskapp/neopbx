@@ -49,6 +49,7 @@ var steps = []step{
 	{"second-factor", "an e2e account with TOTP and recovery codes", seedSecondFactor},
 	{"colleagues", "people of Fernhill IT who have not set a password yet, and one disabled", seedColleagues},
 	{"password-links", "an expired password link of a colleague", seedPasswordLinks},
+	{"identity", "the OpenID Connect provider Fernhill Login and the directory, at devseed fake-idp when it runs", seedIdentity},
 }
 
 // seeder is what the steps share.
