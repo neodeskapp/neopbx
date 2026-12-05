@@ -4,7 +4,7 @@
  * greetings and the box's settings with its PIN; the list of mailboxes
  * with a shared mailbox made and deleted; the server's settings; and what
  * a user sees. The seed leaves four messages in Clara's box (200), two in
- * Ben's (301) and two in the shared box 610 of Support, which Ben and
+ * Ben's (301) and two in the shared box 690 of Support, which Ben and
  * Mira listen to. The tests change the server's data, so they run in
  * order.
  *
@@ -81,11 +81,11 @@ test.describe('My voicemail', () => {
 		await expect(page.getByRole('row', { name: /Lena Brandt/ })).toBeVisible();
 		await rowMenu(page, 'Actions for the message from Lena Brandt', 'Forward…');
 		const d = dialog(page, 'Forward the message');
-		await d.getByRole('combobox', { name: /To the mailbox/ }).selectOption({ label: '610 Support mailbox' });
+		await d.getByRole('combobox', { name: /To the mailbox/ }).selectOption({ label: '690 Support mailbox' });
 		const sent = nextRequest(page, 'POST', /^\/api\/voicemail\/messages\/\d+\/forward$/);
 		await d.getByRole('button', { name: 'Forward' }).click();
 		expect(bodyOf(await sent).box_id).toBeTruthy();
-		await expectToast(page, 'A copy went to 610 Support mailbox.');
+		await expectToast(page, 'A copy went to 690 Support mailbox.');
 	});
 
 	test('deletes a message after asking', async ({ page }) => {
@@ -137,7 +137,7 @@ test.describe('My voicemail', () => {
 test.describe('Mailboxes', () => {
 	test('lists the boxes, adds a shared mailbox with a member and deletes it', async ({ page }) => {
 		await open(page, '/voicemail/boxes', 'Mailboxes');
-		await expect(page.getByRole('row', { name: /^610 Support mailbox/ })).toContainText('Shared mailbox');
+		await expect(page.getByRole('row', { name: /^690 Support mailbox/ })).toContainText('Shared mailbox');
 		await expect(page.getByRole('row', { name: /^200 Clara Fernhill/ })).toContainText(
 			'Mailbox of an extension'
 		);
@@ -145,18 +145,18 @@ test.describe('Mailboxes', () => {
 		await page.getByRole('button', { name: 'Add shared mailbox' }).click();
 		const s = sheet(page, 'Add a shared mailbox');
 		await s.getByRole('textbox', { name: 'Name' }).fill('Accounting mailbox');
-		await s.getByRole('textbox', { name: /^Number/ }).fill('620');
+		await s.getByRole('textbox', { name: /^Number/ }).fill('691');
 		const sent = nextRequest(page, 'POST', /^\/api\/voicemail\/boxes$/);
 		await s.getByRole('button', { name: 'Add shared mailbox' }).click();
 		expect(bodyOf(await sent)).toMatchObject({
 			name: 'Accounting mailbox',
-			number: '620',
+			number: '691',
 			delivery: 'notify'
 		});
 		await expectToast(page, 'Accounting mailbox was added.');
-		await rowMenu(page, 'Actions for 620 Accounting mailbox', 'Delete…');
+		await rowMenu(page, 'Actions for 691 Accounting mailbox', 'Delete…');
 		await confirm(page, 'Delete this mailbox?', 'Delete mailbox');
-		await expectToast(page, '620 Accounting mailbox was deleted.');
+		await expectToast(page, '691 Accounting mailbox was deleted.');
 	});
 
 	test('the settings tab saves how long messages stay', async ({ page }) => {
@@ -181,7 +181,7 @@ test.describe('As a user', () => {
 		const picker = page.getByRole('group', { name: 'Mailbox' });
 		await expect(picker.getByRole('button', { name: /^301/ })).toHaveAttribute('aria-pressed', 'true');
 		await expect(page.getByRole('row', { name: /Ines Kowalski/ })).toBeVisible();
-		await picker.getByRole('button', { name: /^610 Support mailbox/ }).click();
+		await picker.getByRole('button', { name: /^690 Support mailbox/ }).click();
 		await expect(page.getByRole('row', { name: /Tobias Reuter/ })).toBeVisible();
 		await expect(page.getByRole('tab', { name: 'Settings' })).toHaveCount(0);
 		await page.goto(page.url().replace(/\/voicemail.*$/, '/voicemail/boxes'));

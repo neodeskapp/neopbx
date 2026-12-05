@@ -196,7 +196,7 @@ neopbx voicemail messages 3 --heard new
 neopbx voicemail listen 41 -o message.wav
 neopbx voicemail upload-greeting 3 unavailable --file greeting.wav
 neopbx voicemail set-pin 3 --pin-stdin
-neopbx voicemail create-box --number 610 --name "Support mailbox" --members 4,7
+neopbx voicemail create-box --number 690 --name "Support mailbox" --members 4,7
 neopbx voicemail set-settings --retention-days 90 --callback true
 ```
 

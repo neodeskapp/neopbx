@@ -59,7 +59,7 @@ neopbx voicemail create-box --number NUMBER --name NAME [flags]
 Needs the permission voicemail.edit; changes something, so the token needs read and write access. Calls `POST /api/voicemail/boxes`.
 
 ```sh
-neopbx voicemail create-box --number 600 --name Support --members 4,7
+neopbx voicemail create-box --number 690 --name Support --members 4,7
 ```
 
 ### neopbx voicemail delete

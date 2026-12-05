@@ -25,7 +25,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts/pack"
 )
 
-const testSecret = "0123456789abcdef0123456789abcdef"
+const testSecret = "voicemail-test-secret-of-some-length"
 
 var start = time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
 

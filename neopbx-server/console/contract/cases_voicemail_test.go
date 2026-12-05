@@ -34,7 +34,7 @@ func tone() []byte {
 }
 
 // Voicemail. The seed gives every extension a box, leaves messages in the
-// boxes of 200 (e2e_owner), 301 (e2e_user) and the shared box 610 of
+// boxes of 200 (e2e_owner), 301 (e2e_user) and the shared box 690 of
 // Support, and records the owner's unavailable greeting. Each role reads
 // its own boxes and the owner's box (404 unless it may listen there), and
 // the cases that change something work on a shared box the owner makes

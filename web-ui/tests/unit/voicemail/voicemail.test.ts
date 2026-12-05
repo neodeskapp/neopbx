@@ -32,7 +32,7 @@ describe('callers and boxes', () => {
 	});
 
 	test('a box is its number and name', () => {
-		expect(boxLabel({ number: '610', name: 'Support mailbox' })).toBe('610 Support mailbox');
+		expect(boxLabel({ number: '690', name: 'Support mailbox' })).toBe('690 Support mailbox');
 	});
 
 	test('the page opens the box the address names, else the own box, else the first', () => {

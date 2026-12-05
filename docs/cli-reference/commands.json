@@ -11855,7 +11855,7 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx voicemail create-box --number 600 --name Support --members 4,7"
+            "neopbx voicemail create-box --number 690 --name Support --members 4,7"
           ]
         },
         {
