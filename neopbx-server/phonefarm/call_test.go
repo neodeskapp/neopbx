@@ -192,8 +192,13 @@ func TestFailedHoldKeepsAudio(t *testing.T) {
 
 	gone, cancel := context.WithCancel(ctx)
 	cancel()
-	if err := out.Hold(gone); err == nil {
-		t.Fatal("hold with an ended context succeeded")
+	if err := out.Hold(gone); !errors.Is(err, context.Canceled) {
+		t.Fatalf("hold with an ended context gives %v, want context.Canceled", err)
+	}
+	// Nothing goes out once the context has ended. A re-INVITE sent anyway
+	// would hold bob's side while alice thinks the hold failed.
+	if err := in.WaitRemoteHold(short(t), true); err == nil {
+		t.Fatal("bob got the re-INVITE of a hold whose context had ended")
 	}
 	if err := in.HearsSilence(short(t)); err == nil {
 		t.Fatal("alice stopped sending after a hold that failed")

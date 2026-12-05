@@ -856,6 +856,12 @@ func (c *Call) reinvite(ctx context.Context, dir Direction) error {
 	if err := c.established(); err != nil {
 		return err
 	}
+	// sipgo sends the request before it looks at the context, so with an
+	// ended context the far side could still get the re-INVITE and answer
+	// it while this phone reports a failure.
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("phonefarm: re-INVITE: %w", err)
+	}
 	c.mu.Lock()
 	if c.reinviting {
 		c.mu.Unlock()
