@@ -3,9 +3,11 @@
 package calls_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/calls"
 	"github.com/neodeskapp/neopbx/neopbx-server/carriersim"
 )
@@ -157,6 +159,7 @@ func TestFailsafeRingsTheFallbackForInboundCalls(t *testing.T) {
 	if rec.DialStatus != "ANSWER" {
 		t.Errorf("the carrier's call to NeoPBX ended with %q, want ANSWER", rec.DialStatus)
 	}
+	wantInboundTrunk(t, pbx, calls.TrunkAddress)
 	pbx.AssertIdle(ctx)
 }
 
@@ -194,5 +197,24 @@ func TestFailsafeInboundThroughTheRegistrationTrunk(t *testing.T) {
 	if !rec.Answered() || rec.DialStatus != "ANSWER" {
 		t.Errorf("record %+v", rec)
 	}
+	wantInboundTrunk(t, pbx, calls.TrunkRegistration)
 	pbx.AssertIdle(ctx)
+}
+
+// wantInboundTrunk checks that NeoPBX took the inbound call on the trunk:
+// both trunks lead to the same simulator, the registration trunk's calls
+// are told apart by the line parameter of its contact.
+func wantInboundTrunk(t *testing.T, pbx *calls.PBX, trunk string) {
+	t.Helper()
+	full, err := pbx.Asterisk.ReadFile(context.Background(), "/var/log/asterisk/full.log")
+	must(t, err)
+	want := `Stasis("PJSIP/` + astconf.TrunkEndpoint(trunk) + `-`
+	if !strings.Contains(full, want) {
+		t.Errorf("the inbound call did not come in on the trunk %s", trunk)
+	}
+	for _, other := range []string{calls.TrunkAddress, calls.TrunkRegistration} {
+		if other != trunk && strings.Contains(full, `Stasis("PJSIP/`+astconf.TrunkEndpoint(other)+`-`) {
+			t.Errorf("the inbound call came in on the trunk %s", other)
+		}
+	}
 }
