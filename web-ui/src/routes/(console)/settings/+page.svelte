@@ -7,6 +7,8 @@
                     the console address, multi-company mode
     Appearance      product name, theme, accents, logos, favicon, own themes
     Network         SIP and audio ports, external address, local networks
+    Certificates    the certificate of HTTPS and SIP over TLS, its source
+                    and host name
     Sign-in         sessions, lockout, the mandatory second factor, passkey
                     sign-in, the network allow list
     Single sign-on  OpenID Connect providers (integration.view)
@@ -48,11 +50,13 @@
 	import SignInTab from '#lib/settings/tabs/SignInTab.svelte';
 	import SsoTab from '#lib/settings/tabs/SsoTab.svelte';
 	import DirectoryTab from '#lib/settings/tabs/DirectoryTab.svelte';
+	import CertificatesTab from '#lib/settings/tabs/CertificatesTab.svelte';
 
 	const PARTS: Record<TabId, Component> = {
 		general: GeneralTab,
 		appearance: AppearanceTab,
 		network: NetworkTab,
+		certificates: CertificatesTab,
 		signin: SignInTab,
 		sso: SsoTab,
 		directory: DirectoryTab,

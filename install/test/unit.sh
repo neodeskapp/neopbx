@@ -54,7 +54,7 @@ write_env >/dev/null
 after=$(cat "$DIR/.env")
 check "an existing file keeps every line it had" "$before" "$(head -n "$(wc -l <<<"$before")" <<<"$after")"
 check "the keys it lacks are added once" \
-	"SERVER_IMAGE SERVER_TAG ASTERISK_IMAGE ASTERISK_TAG DATA_ROOT NEOPBX_RTP_PORT_START NEOPBX_RTP_PORT_END NEOPBX_LOCAL_NETWORKS NEOPBX_TRUST_PROXY NEOPBX_TIMEZONE NEOPBX_LOG_LEVEL" \
+	"SERVER_IMAGE SERVER_TAG ASTERISK_IMAGE ASTERISK_TAG DATA_ROOT NEOPBX_HTTPS NEOPBX_HTTPS_PORT NEOPBX_HTTP_PORT NEOPBX_PUBLIC_HOST NEOPBX_RTP_PORT_START NEOPBX_RTP_PORT_END NEOPBX_LOCAL_NETWORKS NEOPBX_TRUST_PROXY NEOPBX_TIMEZONE NEOPBX_LOG_LEVEL" \
 	"$(tail -n +"$(($(wc -l <<<"$before") + 1))" <<<"$after" | sed -n 's/^#\{0,1\} \{0,1\}\([A-Z][A-Z0-9_]*\)=.*/\1/p' | xargs)"
 check "an added key keeps the template's form (set or commented out)" "NEOPBX_RTP_PORT_START=10000 # NEOPBX_TRUST_PROXY=off" \
 	"$(grep -E '^(NEOPBX_RTP_PORT_START|# NEOPBX_TRUST_PROXY)=' "$DIR/.env" | xargs)"
@@ -98,6 +98,36 @@ check "new image, no call up: recreate it" recreate "$(asterisk_plan new old tru
 check "new image, calls up: wait" wait "$(asterisk_plan new old true 2 false)"
 check "new image, calls up, --force: recreate it" recreate "$(asterisk_plan new old true 2 true)"
 check "same image, --force: hand it to compose" recreate "$(asterisk_plan same same true 0 true)"
+
+# --- HTTPS ---
+
+printf 'NEOPBX_HTTPS=on\nNEOPBX_PUBLIC_HOST=pbx.example.com\n' >"$DIR/.env"
+check "the console's address with HTTPS" "https://pbx.example.com/" "$(console_url)"
+printf 'NEOPBX_HTTPS_PORT=8443\n' >>"$DIR/.env"
+check "the console's address with HTTPS on another port" "https://pbx.example.com:8443/" "$(console_url)"
+printf 'NEOPBX_HTTPS=off\n' >>"$DIR/.env"
+check "the console's address without HTTPS" "http://pbx.example.com:3376/" "$(console_url)"
+
+# ports: check_ports while one program listens on TCP $busy_port
+ports() {
+	(
+		ss() {
+			[ "$1" = -Hltn ] && printf 'LISTEN 0 4096 0.0.0.0:%s 0.0.0.0:*\n' "$busy_port"
+			true
+		}
+		check_ports
+	) 2>&1
+}
+printf 'NEOPBX_HTTPS=on\n' >"$DIR/.env"
+busy_port=443
+check "HTTPS on: a program on 443 stops the install" yes "$(grep -q 'TCP 443' <<<"$(ports)" && echo yes || echo no)"
+busy_port=80
+check "HTTPS on: a program on 80 stops the install" yes "$(grep -q 'TCP 80' <<<"$(ports)" && echo yes || echo no)"
+printf 'NEOPBX_HTTP_PORT=0\n' >>"$DIR/.env"
+check "HTTPS on without the HTTP port: 80 may be taken" no "$(grep -q 'TCP 80' <<<"$(ports)" && echo yes || echo no)"
+printf 'NEOPBX_HTTPS=off\n' >>"$DIR/.env"
+busy_port=443
+check "HTTPS off: 443 may be taken" no "$(grep -q 'TCP 443' <<<"$(ports)" && echo yes || echo no)"
 
 # --- The calls Asterisk has up ---
 

@@ -17,8 +17,10 @@ What is there today, plainly:
   signature it can check (#121). It installs images you load from tarballs (`--images-from`), or
   the builds of main from the registry (`--pull`). Natively it installs files you have
   (`--from`), or the build of main the script pins by its SHA-256 (`--download`).
-- **Plain HTTP.** The server listens on port 3376 without TLS. Put a reverse proxy with HTTPS in
-  front of it (see [HTTPS](#https)). Certificates and ACME inside NeoPBX are a later part.
+- **HTTPS by NeoPBX.** The server answers HTTPS on port 443 with its own certificate: a
+  self-signed one until you set the host name and choose Let's Encrypt (see [HTTPS](#https)).
+  Port 3376 stays plain HTTP for a reverse proxy. The native install does not turn HTTPS on yet:
+  it serves plain HTTP on port 3376 until its server unit may open ports below 1024 for it (#207).
 - **Linux only.** Both containers use the host's network. Docker Desktop on Windows and macOS
   runs containers in a virtual machine, whose network is not the computer's, so phones cannot
   reach Asterisk there the way this compose file expects.
@@ -42,16 +44,17 @@ through Docker's port mapping.
 
 | Port | Protocol | Who listens | On | Setting | What for |
 |---|---|---|---|---|---|
-| 3376 | TCP | server | all addresses (`NEOPBX_HOST`) | `NEOPBX_PORT` | Console, API, web caller, provisioning; plain HTTP |
+| 443 | TCP | server | all addresses (`NEOPBX_HOST`) | `NEOPBX_HTTPS_PORT` | Console, API, web caller, provisioning over HTTPS (`NEOPBX_HTTPS`) |
+| 80 | TCP | server | all addresses | `NEOPBX_HTTP_PORT` | Let's Encrypt's HTTP-01 challenges; everything else is sent to HTTPS |
+| 3376 | TCP | server | all addresses | `NEOPBX_PORT` | The same over plain HTTP, for a reverse proxy |
 | 5060 | UDP and TCP | Asterisk | all addresses | `NEOPBX_SIP_PORT` | SIP for phones and trunks |
-| 5061 | TCP | Asterisk | all addresses, once TLS is on | `NEOPBX_SIP_TLS_PORT` | SIP over TLS (not yet turned on) |
+| 5061 | TCP | Asterisk | all addresses | `NEOPBX_SIP_TLS_PORT` | SIP over TLS with the server's certificate (`NEOPBX_SIP_TLS`) |
 | 10000 to 10999 | UDP | Asterisk | all addresses | `NEOPBX_RTP_PORT_START`, `NEOPBX_RTP_PORT_END` | Audio and video (RTP) |
 | 4000 to 4999 | UDP | Asterisk | all addresses, per fax call | (fixed) | T.38 fax |
 | 8088 | TCP | Asterisk | 127.0.0.1 only | `NEOPBX_ASTERISK_ARI_URL` | ARI, for the server only |
 
-Open 5060 and the RTP range in the firewall for phones and trunks. Keep 3376 closed to the
-internet and reach the console through the reverse proxy. SIP and RTP values saved in the
-console win over the settings file.
+Open 80, 443, 5060, 5061 and the RTP range in the firewall for phones, trunks and browsers. Keep
+3376 closed to the internet. SIP and RTP values saved in the console win over the settings file.
 
 ## Install
 
@@ -124,19 +127,46 @@ A lost password: `docker exec -it -u neopbx neopbx-server neopbx-server reset-pa
 
 ## HTTPS
 
-The server speaks plain HTTP on 3376. People should sign in over HTTPS, and the web caller
-needs HTTPS: browsers allow the microphone only on secure pages. Until NeoPBX gets its own certificates, put a reverse proxy in front of it.
+People sign in over HTTPS, and the web caller needs it: browsers allow the microphone only on
+secure pages. Phones use the same certificate for SIP over TLS. The Docker install turns HTTPS on
+(`NEOPBX_HTTPS=on` in `.env`) and starts with a self-signed certificate, so the first visit shows
+a browser warning.
 
-With the proxy on the same machine, let the server listen on the loopback address only and trust
-the proxy, in `/opt/neopbx/.env`:
+For a certificate browsers and phones trust:
+
+1. Point a DNS name at the machine, such as `pbx.example.com`, and open ports 80 and 443.
+2. In the console, Settings, Certificates: set the public host name, choose Let's Encrypt, enter a
+   mail address for its notices, save. Or on the command line:
+
+   ```sh
+   neopbx certificates settings --public-host pbx.example.com --acme-email admin@example.com
+   neopbx certificates use --source acme
+   ```
+
+3. The order takes a few seconds. The server renews the certificate by itself 30 days before its
+   end and hands it to Asterisk.
+
+You can also upload a certificate and key, or name files another tool renews.
+[certificates.md](certificates.md) describes the sources, the checks and the renewal.
+
+The server container keeps one capability, `NET_BIND_SERVICE`, so it can open 80 and 443 as its
+own user (`compose.yml` adds it, the entrypoint passes it on as an ambient capability).
+
+### Behind your own reverse proxy
+
+Set `NEOPBX_HTTPS=off`, let the server listen on the loopback address only and trust the proxy, in
+`/opt/neopbx/.env`:
 
 ```sh
+NEOPBX_HTTPS=off
 NEOPBX_HOST=127.0.0.1
 NEOPBX_TRUST_PROXY=loopback
 ```
 
-Then `sudo bash /opt/neopbx/neopbx-docker.sh update` applies them. A Caddy configuration for a
-name that points at the machine:
+Then `sudo bash /opt/neopbx/neopbx-docker.sh update` applies them. The server still makes a
+certificate for SIP over TLS; upload the proxy's certificate or name its files there (source
+`uploaded` or `files`) so phones see the same one. A Caddy configuration for a name that points
+at the machine:
 
 ```
 pbx.example.net {
@@ -158,7 +188,10 @@ change touches.
 | `SERVER_IMAGE`, `SERVER_TAG` | `ghcr.io/neodeskapp/neopbx`, the version of `compose.yml` | The server image. `SERVER_TAG=dev` follows main; set `ASTERISK_TAG` to the ref main's `compose.yml` names along with it. |
 | `ASTERISK_IMAGE`, `ASTERISK_TAG` | `ghcr.io/neodeskapp/neopbx-asterisk`, the recipe of `compose.yml` | The Asterisk image. |
 | `DATA_ROOT` | `./data` | The data folders, relative to `/opt/neopbx` or absolute. |
-| `NEOPBX_PORT` | `3376` | The server's port. |
+| `NEOPBX_PORT` | `3376` | The server's plain HTTP port. |
+| `NEOPBX_HTTPS` | `on` | HTTPS with the server's certificate; `off` behind your own proxy. |
+| `NEOPBX_HTTPS_PORT`, `NEOPBX_HTTP_PORT` | `443`, `80` | The HTTPS port and the port for Let's Encrypt and the redirect (`0`: none). |
+| `NEOPBX_PUBLIC_HOST` | none | The host name of the certificate. The console can save it too. |
 | `NEOPBX_HOST` | `0.0.0.0` (the image's) | The server's address; `127.0.0.1` behind a local proxy. |
 | `NEOPBX_SIP_PORT`, `NEOPBX_SIP_TLS_PORT` | `5060`, `5061` | SIP ports. |
 | `NEOPBX_RTP_PORT_START`, `NEOPBX_RTP_PORT_END` | `10000`, `10999` | The RTP range. |
@@ -177,8 +210,10 @@ Everything lives in `/opt/neopbx`:
 /opt/neopbx/
   compose.yml, neopbx-docker.sh, .env
   data/                    root 0700
-    neopbx/                the server's data: database, secret, ARI password
-    asterisk/etc/          Asterisk's configuration, written by the server
+    neopbx/                the server's data: database, secret, ARI password,
+                           certs/ with the certificates and their keys (0600)
+    asterisk/etc/          Asterisk's configuration, written by the server, and
+                           keys/neopbx-tls.pem, the certificate for SIP over TLS (0640)
     asterisk/spool/        recordings and faxes
     asterisk/lib/          Asterisk's own database
 ```
@@ -206,8 +241,9 @@ Who makes them: the manager script makes the folders with these owners before th
 The server container's entrypoint starts as root, checks the same owners and modes at every
 start, fixes a folder whose top has another owner (a restored backup, a new bind mount) with
 everything below it, and then runs the server as `neopbx`. It keeps only the capabilities this
-needs (CHOWN, FOWNER, FSETID, SETUID, SETGID) and a read-only root file system. The Asterisk
-container keeps no capabilities. The tmpfs volume is made with uid, gid and mode 5060:5060 0750.
+needs (CHOWN, FOWNER, FSETID, SETUID, SETGID, and NET_BIND_SERVICE, which the server process
+keeps for ports 80 and 443) and a read-only root file system. The Asterisk container keeps no
+capabilities. The tmpfs volume is made with uid, gid and mode 5060:5060 0750.
 The end-to-end test checks every row of the table, the processes' users and groups, and the
 socket's mode.
 
@@ -336,7 +372,7 @@ P20), and its failsafe dialplan carries emergency and inbound calls then.
 
 It needs Debian 12 or 13 or Ubuntu 22.04 or 24.04 on amd64 or arm64, with systemd, and nothing
 else installed that listens on the [ports](#ports). The ports are the same as in the Docker
-install. Asterisk from the distribution must not be installed: the installer refuses an
+install, without 443 and 80: the native server serves plain HTTP on 3376 until #207. Asterisk from the distribution must not be installed: the installer refuses an
 `asterisk.service` and an `/etc/asterisk` NeoPBX did not write.
 
 ### Install natively
@@ -559,7 +595,7 @@ so a checkout installs the images that belong to it. `repotool bump-version` mov
 with every version; CI fails when the Asterisk tag is not what `docker/asterisk/ref.sh` prints,
 so a recipe change updates `compose.yml` in the same pull request.
 
-The server image: Alpine with `ca-certificates`, `tzdata` and `su-exec`, the static binary at
+The server image: Alpine with `ca-certificates`, `tzdata`, `su-exec` and `setpriv`, the static binary at
 `/usr/local/bin/neopbx-server` and as `neopbx` (the command line), data under `/var/lib/neopbx`,
 a health check on `/api/health`, no secrets inside (the server makes its secret and the ARI
 password in the data folder at the first start). The web app and the Go binary are built on the
@@ -602,5 +638,4 @@ system's official image. The container is a test bed, not a supported way to run
   for both the Docker and the native install.
 - The installer's terminal logo, which the owner draws (#122). The header is one plain line.
 - Backup and restore commands (#123).
-- HTTPS inside NeoPBX, with ACME and certificates handed to Asterisk: a later part of phase 1.
 - The server deleting the first owner password file after the password changed (#124).

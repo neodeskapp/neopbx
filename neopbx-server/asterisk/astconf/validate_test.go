@@ -27,6 +27,7 @@ func TestValidateRefuses(t *testing.T) {
 		{"SRTP over UDP", "devices[1].srtp", func(c *Config) { c.Devices[1].SRTP = true }},
 		{"SRTP on a WebRTC device", "devices[0].srtp", func(c *Config) { c.Devices[0].SRTP = true }},
 		{"device on a turned-off transport", "devices[2].transport", func(c *Config) { c.System.TLS.Enabled = false }},
+		{"certificate id that is no SHA-256", "system.tls_cert_id", func(c *Config) { c.System.TLSCertID = "abc\n[evil]" }},
 		{"ws device without the WebSocket", "devices[0].transport", func(c *Config) { c.System.WebSocket = false }},
 		{"two devices with one id", "devices[1].id", func(c *Config) { c.Devices[1].ID = c.Devices[0].ID }},
 		{"short device password", "devices[1].password", func(c *Config) { c.Devices[1].Password = "short" }},
