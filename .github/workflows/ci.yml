@@ -160,15 +160,16 @@ jobs:
         working-directory: neopbx-server
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
-      # The store, migration and housekeeping tests run on both databases
-      # here; the go job runs them on SQLite only
+      # The store, migration and housekeeping tests, and the start of the
+      # main package, run on both databases here; the go job runs them on
+      # SQLite only
       - name: Store tests on SQLite and PostgreSQL
         working-directory: neopbx-server
         env:
           NEOPBX_TEST_POSTGRES_DSN: postgres://neopbx:neopbx@127.0.0.1:5432/neopbx_test?sslmode=disable
         run: |
           set -o pipefail
-          go test -race -count=1 -v -run . ./console/store/... ./console/housekeeping/... ./console/ 2>&1 | tee "$RUNNER_TEMP/store.log"
+          go test -race -count=1 -v -run . ./console/store/... ./console/housekeeping/... ./console/ . 2>&1 | tee "$RUNNER_TEMP/store.log"
           if grep -q -- "--- SKIP" "$RUNNER_TEMP/store.log"; then
             echo "A PostgreSQL test was skipped although the server runs"
             exit 1
@@ -545,8 +546,45 @@ jobs:
       - name: Install, sign in, update, stop the server, start, uninstall
         run: sudo install/test/e2e.sh "$RUNNER_TEMP/images"
 
+  # The contract suite (docs/contract-tests.md): the matrix of one request
+  # per route and role and the cases of every area against fresh seeded
+  # servers of the test stack, every answer held against its golden and
+  # against openapi.json, on SQLite and on PostgreSQL
+  contract:
+    name: contract on ${{ matrix.db }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [sqlite, postgres]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: Build the server and devseed
+        working-directory: neopbx-server
+        run: |
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/neopbx-server" .
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed
+
+      - name: Every route has a case or a reason
+        working-directory: neopbx-server/console/contract
+        run: go test -tags contract -count=1 -run '^TestEveryRouteIsCovered$' -v
+
+      - name: The matrix and the cases
+        env:
+          STACK_DB: ${{ matrix.db }}
+        run: .github/test-stack/contract.sh all "$RUNNER_TEMP/bin"
+
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, e2e, install-checks, install]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, contract, e2e, install-checks, install]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest
