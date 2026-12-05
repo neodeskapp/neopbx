@@ -277,11 +277,11 @@ func renderTransports(cfg Config) *confWriter {
 		if t == TransportTLS {
 			w.set("cert_file", s.TLSCertFile)
 			w.set("priv_key_file", s.TLSKeyFile)
-			// Without a method pjproject speaks TLS 1.0 only. Asterisk has
-			// no option for a range, and "sslv23" would take the lower
-			// limit from the OpenSSL configuration, so the transport
-			// speaks exactly TLS 1.2.
-			w.set("method", "tlsv1_2")
+			// Without a method pjproject speaks TLS 1.0 only. "sslv23"
+			// takes every version OpenSSL allows, and the bundled
+			// OpenSSL's configuration sets TLS 1.2 as the lowest (decision
+			// P27), so the transport speaks TLS 1.2 and 1.3.
+			w.set("method", "sslv23")
 			// Asterisk checks the certificate of every server it connects
 			// to, a trunk's provider above all, against this list and the
 			// name it connects to.

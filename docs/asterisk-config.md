@@ -119,9 +119,10 @@ The names the call engine relies on (decision P8):
   loopback address. Other devices can use SDES-SRTP, but only over TLS, because the keys travel in
   the SDP.
 - A device holds one registration by default; a newer one replaces it.
-- The TLS transport speaks TLS 1.2 (`method = tlsv1_2`), as server for phones and as client towards
-  providers. Without a method pjproject would speak TLS 1.0 only. Asterisk has no option for a
-  range of versions, so TLS 1.3 is not offered.
+- The TLS transport speaks TLS 1.2 and 1.3 (`method = sslv23`), as server for phones and as client
+  towards providers. `sslv23` takes every version OpenSSL allows, and the OpenSSL configuration of
+  the Asterisk build sets TLS 1.2 as the lowest (see asterisk-build.md). Without a method pjproject
+  would speak TLS 1.0 only.
 - Asterisk checks the certificate of every server it connects to over TLS (`verify_server = yes`):
   it must chain to a trusted authority and name the host the trunk connects to. The trusted list is
   `System.TLSCAFile`, else the system's `/etc/ssl/certs/ca-certificates.crt`. This covers every
@@ -273,9 +274,9 @@ no route outside. The providers and a phone are containers too, running the smal
   INVITEs and answers them busy;
 - a SIP MESSAGE to 110 from a device and one from a trunk's address get 404 and make no call, and a
   request from a trunk's address that names a device in From gets a challenge;
-- the TLS listener takes TLS 1.2 and refuses 1.0 and 1.1, a registration over TLS reaches a
-  provider whose certificate the test's authority signed, and a server with a self-signed
-  certificate gets no request;
+- the TLS listener takes TLS 1.2 and 1.3 and refuses 1.0 and 1.1, a registration over TLS 1.3
+  reaches a provider whose certificate the test's authority signed, and a server with a
+  self-signed certificate gets no request;
 - a change reloads only the modules it touches, without a warning, and takes effect: after a
   reload only the new ARI password works, and the longest inbound fallback still loads;
 - a custom section with a device's name stops Apply before it writes, and once it is gone a

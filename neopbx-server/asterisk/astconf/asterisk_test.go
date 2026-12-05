@@ -370,24 +370,28 @@ func TestRealAsterisk(t *testing.T) {
 	mustContain(t, "rtp", c.cli("rtp show settings"), "10000", "10999")
 	mustContain(t, "cdr", c.cli("cdr show status"), "Logging:", "Disabled")
 
-	// TLS (#58): the listener speaks TLS 1.2 and refuses older versions.
+	// TLS (#58, #109): the listener speaks TLS 1.2 and 1.3 and refuses
+	// older versions.
 	tlsAddr := netip.AddrPortFrom(astA, 5061).String()
-	if err := tlsHandshake(tlsAddr, tls.VersionTLS12); err != nil {
-		t.Errorf("TLS 1.2 to Asterisk: %v", err)
+	for _, v := range []uint16{tls.VersionTLS12, tls.VersionTLS13} {
+		if err := tlsHandshake(tlsAddr, v); err != nil {
+			t.Errorf("TLS version %x to Asterisk: %v", v, err)
+		}
 	}
 	for _, v := range []uint16{tls.VersionTLS10, tls.VersionTLS11} {
 		if err := tlsHandshake(tlsAddr, v); err == nil {
 			t.Errorf("Asterisk accepted TLS version %x", v)
 		}
 	}
-	// Outbound (#58, #59): the registration reaches the provider whose
-	// certificate the CA signed, over TLS 1.2. The server with the
-	// self-signed certificate gets a handshake and not a single request.
+	// Outbound (#58, #59, #109): the registration reaches the provider
+	// whose certificate the CA signed, over TLS 1.3, which the provider
+	// offers. The server with the self-signed certificate gets a handshake
+	// and not a single request.
 	if !waitFor(15*time.Second, func() bool { return len(providerA.lines("REQ REGISTER")) > 0 }) {
 		t.Errorf("no REGISTER reached the TLS provider:\n%s", providerA.output())
 	}
-	if v := providerA.lines("TLS "); len(v) == 0 || v[0] != "TLS 303" {
-		t.Errorf("TLS to the provider: %v, want TLS 1.2 (303)", v)
+	if v := providerA.lines("TLS "); len(v) == 0 || v[0] != "TLS 304" {
+		t.Errorf("TLS to the provider: %v, want TLS 1.3 (304)", v)
 	}
 	c.cli("pjsip qualify trk-t3")
 	if !waitFor(15*time.Second, func() bool {

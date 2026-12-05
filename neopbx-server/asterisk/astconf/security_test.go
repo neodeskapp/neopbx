@@ -85,7 +85,8 @@ func sectionOptions(t *testing.T, file []byte, name string) map[string][]string 
 }
 
 // TestTLSTransportSpeaksTLS12AndVerifiesServers checks #58 and #59: the
-// TLS transport names TLS 1.2 (pjproject's default is TLS 1.0 only),
+// TLS transport names method sslv23, which with the bundled OpenSSL's
+// configuration means TLS 1.2 and 1.3 (pjproject's default is TLS 1.0 only),
 // checks the certificate of every server it connects to, and always has a
 // list of certificate authorities.
 func TestTLSTransportSpeaksTLS12AndVerifiesServers(t *testing.T) {
@@ -102,7 +103,7 @@ func TestTLSTransportSpeaksTLS12AndVerifiesServers(t *testing.T) {
 				t.Fatal("no TLS transport")
 			}
 			for opt, want := range map[string]string{
-				"method":        "tlsv1_2",
+				"method":        "sslv23",
 				"verify_server": "yes",
 				"ca_list_file":  tc.want,
 			} {
