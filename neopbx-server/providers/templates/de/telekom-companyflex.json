@@ -1,0 +1,207 @@
+{
+  "format": 1,
+  "id": "telekom-companyflex",
+  "country": "DE",
+  "provider": "Deutsche Telekom",
+  "product": "CompanyFlex SIP-Trunk",
+  "sources": [
+    {
+      "url": "https://www.telekom.de/hilfe/downloads/1tr119",
+      "read_date": "2026-12-05"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "tel.t-online.de"
+      },
+      "transports": [
+        {
+          "protocol": "tls",
+          "scheme": "sip",
+          "srtp": {
+            "mode": "required",
+            "keying": "sdes"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "scheme": "sip",
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "recommended_transport": "tls",
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "auth_username": {
+          "input": "auth_login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        },
+        "client_domain": {
+          "input": "service_host"
+        }
+      },
+      "outbound_proxy": {
+        "input": "proxy",
+        "dns": "naptr_srv"
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "display"
+        },
+        {
+          "header": "pai",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network",
+          "use": "accepted"
+        },
+        {
+          "header": "ppi",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network",
+          "use": "accepted"
+        }
+      ],
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "e164"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "notes": "Dial the short code. Telekom determines location first by source IP, then by caller identity."
+      },
+      "keep_alive": {
+        "method": "crlf",
+        "min_seconds": 30
+      },
+      "limits": {
+        "max_registrations": 1,
+        "notes": "Register once per pilot number. Redundant trunks use separate pilots. Channel limits may be set per redundant trunk."
+      },
+      "quirks": [
+        "Enter the pilot number as the SIP user, and the complete telephony username including its domain as the digest user.",
+        "Use the assigned primary or secondary outbound proxy for each trunk. The proxy uses NAPTR and SRV to select ports and targets.",
+        "Only TLS with SRTP is supported on another carrier’s access line. T.38 is only available on the clear path between compatible trunks.",
+        "SIP OPTIONS is only a fallback diagnostic and may run no more often than every 120 seconds on the active registration connection.",
+        "An SDP answer should select one audio codec per media line. Use 20 ms packetization.",
+        "Telekom’s inbound INVITE example carries an Accept-Contact description for the pilot number."
+      ],
+      "media": {
+        "codecs": [
+          "g722",
+          "alaw"
+        ],
+        "codec_order": "preferred",
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.pilot_number",
+          "required": true
+        },
+        {
+          "id": "auth_login",
+          "label_key": "providers.fields.telephony_username",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.telephony_password",
+          "required": true
+        },
+        {
+          "id": "proxy",
+          "label_key": "providers.fields.account_proxy",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.telekom.de/hilfe/downloads/1tr119"
+        ],
+        "/caller_id": [
+          "https://www.telekom.de/hilfe/downloads/1tr119"
+        ],
+        "/dial_formats": [
+          "https://www.telekom.de/hilfe/downloads/1tr119"
+        ],
+        "/emergency": [
+          "https://www.telekom.de/hilfe/downloads/1tr119"
+        ],
+        "/inbound": [
+          "https://www.telekom.de/hilfe/downloads/1tr119"
+        ],
+        "/keep_alive": [
+          "https://www.telekom.de/hilfe/downloads/1tr119"
+        ],
+        "/limits": [
+          "https://www.telekom.de/hilfe/downloads/1tr119"
+        ],
+        "/media": [
+          "https://www.telekom.de/hilfe/downloads/1tr119"
+        ],
+        "/mode": [
+          "https://www.telekom.de/hilfe/downloads/1tr119"
+        ],
+        "/outbound_proxy": [
+          "https://www.telekom.de/hilfe/downloads/1tr119"
+        ],
+        "/quirks": [
+          "https://www.telekom.de/hilfe/downloads/1tr119"
+        ],
+        "/recommended_transport": [
+          "https://www.telekom.de/hilfe/downloads/1tr119"
+        ],
+        "/registrar": [
+          "https://www.telekom.de/hilfe/downloads/1tr119"
+        ],
+        "/transports": [
+          "https://www.telekom.de/hilfe/downloads/1tr119"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/emergency/location_required",
+        "/media/opus",
+        "/nat",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/0/port",
+        "/transports/1/port"
+      ]
+    }
+  ]
+}

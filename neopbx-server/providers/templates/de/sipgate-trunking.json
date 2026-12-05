@@ -1,0 +1,292 @@
+{
+  "format": 1,
+  "id": "sipgate-trunking",
+  "country": "DE",
+  "provider": "sipgate",
+  "product": "trunking",
+  "sources": [
+    {
+      "url": "https://help.sipgate.de/trunking/konfiguration-sipgate-trunking",
+      "read_date": "2026-12-05"
+    },
+    {
+      "url": "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking",
+      "read_date": "2026-12-05"
+    }
+  ],
+  "variants": [
+    {
+      "id": "tls",
+      "mode": "register",
+      "registrar": {
+        "host": "sipgate.de"
+      },
+      "transports": [
+        {
+          "protocol": "tls",
+          "port": 5061,
+          "proxy_port": 5061,
+          "scheme": "sip",
+          "srtp": {
+            "mode": "required",
+            "keying": "sdes"
+          }
+        }
+      ],
+      "recommended_transport": "tls",
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "auth_username": {
+          "input": "login"
+        },
+        "from_user": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        },
+        "contact_user": {
+          "literal": "inbound-calls"
+        },
+        "server_user": {
+          "input": "login"
+        },
+        "client_port": 5061
+      },
+      "outbound_proxy": {
+        "host": "sip.sipgate.de"
+      },
+      "match": [
+        "sip.sipgate.de"
+      ],
+      "caller_id": [
+        {
+          "header": "ppi",
+          "formats": [
+            "e164_no_plus"
+          ],
+          "purpose": "display"
+        }
+      ],
+      "inbound": [
+        {
+          "source": "request_uri"
+        }
+      ],
+      "session_timers": {
+        "mode": "no"
+      },
+      "nat": {
+        "notes": [
+          "Enable contact rewriting if inbound calls fail to reach the PBX."
+        ]
+      },
+      "quirks": [
+        "Use loose routing for the TLS outbound proxy. sipgate sends inbound calls over the connection the PBX opens."
+      ],
+      "media": {
+        "codecs": [
+          "g722",
+          "alaw",
+          "ulaw",
+          "g726aal2",
+          "gsm",
+          "ilbc"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": true,
+        "dtmf": "auto"
+      },
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
+        ],
+        "/caller_id": [
+          "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
+        ],
+        "/inbound": [
+          "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
+        ],
+        "/match": [
+          "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
+        ],
+        "/media": [
+          "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
+        ],
+        "/mode": [
+          "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
+        ],
+        "/nat": [
+          "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
+        ],
+        "/outbound_proxy": [
+          "https://help.sipgate.de/trunking/konfiguration-sipgate-trunking"
+        ],
+        "/quirks": [
+          "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
+        ],
+        "/recommended_transport": [
+          "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
+        ],
+        "/registrar": [
+          "https://help.sipgate.de/trunking/konfiguration-sipgate-trunking"
+        ],
+        "/session_timers": [
+          "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
+        ],
+        "/transports": [
+          "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking",
+          "https://help.sipgate.de/trunking/konfiguration-sipgate-trunking"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound/0/format",
+        "/keep_alive",
+        "/limits",
+        "/media/opus",
+        "/outbound_proxy/dns",
+        "/registrar/dns",
+        "/registration"
+      ]
+    },
+    {
+      "id": "udp",
+      "mode": "register",
+      "registrar": {
+        "host": "sipgate.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "recommended_transport": "udp",
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "auth_username": {
+          "input": "login"
+        },
+        "from_user": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "ppi",
+          "formats": [
+            "e164_no_plus"
+          ],
+          "purpose": "display"
+        }
+      ],
+      "inbound": [
+        {
+          "source": "request_uri"
+        }
+      ],
+      "media": {
+        "codecs": [
+          "g722",
+          "alaw",
+          "ulaw",
+          "g726aal2",
+          "gsm",
+          "ilbc"
+        ],
+        "codec_order": "listed",
+        "g722": true
+      },
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking",
+          "https://help.sipgate.de/trunking/konfiguration-sipgate-trunking"
+        ],
+        "/caller_id": [
+          "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
+        ],
+        "/inbound": [
+          "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
+        ],
+        "/media": [
+          "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
+        ],
+        "/mode": [
+          "https://help.sipgate.de/trunking/konfiguration-sipgate-trunking"
+        ],
+        "/recommended_transport": [
+          "https://help.sipgate.de/trunking/konfiguration-sipgate-trunking"
+        ],
+        "/registrar": [
+          "https://help.sipgate.de/trunking/konfiguration-sipgate-trunking"
+        ],
+        "/transports": [
+          "https://help.sipgate.de/trunking/konfiguration-sipgate-trunking"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound/0/format",
+        "/keep_alive",
+        "/limits",
+        "/media/dtmf",
+        "/media/opus",
+        "/media/t38",
+        "/nat",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

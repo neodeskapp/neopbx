@@ -1,0 +1,342 @@
+{
+  "format": 1,
+  "id": "easybell-sip-trunk",
+  "country": "DE",
+  "provider": "easybell",
+  "product": "SIP-Trunk",
+  "sources": [
+    {
+      "url": "https://www.easybell.de/hilfe/telefon-konfiguration/allgemein/so-koennen-sie-telefonie-verschluesseln/",
+      "read_date": "2026-12-05"
+    },
+    {
+      "url": "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/asterisk-telefonanlagen/",
+      "read_date": "2026-12-05"
+    },
+    {
+      "url": "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/",
+      "read_date": "2026-12-05"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "voip.easybell.de",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "alternate_ports": [
+            5064
+          ],
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "alternate_ports": [
+            5064
+          ],
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tls",
+          "port": 5061,
+          "scheme": "sip",
+          "srtp": {
+            "mode": "required",
+            "keying": "sdes"
+          }
+        }
+      ],
+      "recommended_transport": "udp",
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        },
+        "contact_user": {
+          "input": "primary_number",
+          "format": "international_00"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "pai",
+          "formats": [
+            "international_00"
+          ],
+          "purpose": "display"
+        }
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "notes": "Dial emergency short codes as written."
+      },
+      "registration": {
+        "expiry_seconds": 1800
+      },
+      "nat": {
+        "force_rport": true,
+        "symmetric_rtp": true
+      },
+      "quirks": [
+        "Put the trunk head number first in the number list. The FreePBX profile uses that number with an international 00 prefix in the registration Contact."
+      ],
+      "media": {
+        "codecs": [
+          "g722",
+          "alaw",
+          "ulaw"
+        ],
+        "codec_order": "preferred",
+        "g722": true
+      },
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/"
+        ],
+        "/caller_id": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/"
+        ],
+        "/emergency": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/asterisk-telefonanlagen/"
+        ],
+        "/media": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/"
+        ],
+        "/mode": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/"
+        ],
+        "/nat": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/asterisk-telefonanlagen/"
+        ],
+        "/quirks": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/"
+        ],
+        "/recommended_transport": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/"
+        ],
+        "/registrar": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/allgemein/so-koennen-sie-telefonie-verschluesseln/"
+        ],
+        "/registration": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/asterisk-telefonanlagen/"
+        ],
+        "/transports": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/",
+          "https://www.easybell.de/hilfe/telefon-konfiguration/allgemein/so-koennen-sie-telefonie-verschluesseln/",
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/asterisk-telefonanlagen/"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/dial_formats",
+        "/inbound",
+        "/keep_alive",
+        "/limits",
+        "/media/dtmf",
+        "/media/opus",
+        "/media/t38",
+        "/outbound_proxy",
+        "/session_timers"
+      ]
+    },
+    {
+      "id": "separate-auth",
+      "mode": "register",
+      "registrar": {
+        "host": "voip.easybell.de",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "alternate_ports": [
+            5064
+          ],
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "alternate_ports": [
+            5064
+          ],
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tls",
+          "port": 5061,
+          "scheme": "sip",
+          "srtp": {
+            "mode": "required",
+            "keying": "sdes"
+          }
+        }
+      ],
+      "recommended_transport": "udp",
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        },
+        "contact_user": {
+          "input": "primary_number",
+          "format": "international_00"
+        },
+        "auth_username": {
+          "input": "auth_login"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "pai",
+          "formats": [
+            "international_00"
+          ],
+          "purpose": "display"
+        }
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "notes": "Dial emergency short codes as written."
+      },
+      "registration": {
+        "expiry_seconds": 1800
+      },
+      "nat": {
+        "force_rport": true,
+        "symmetric_rtp": true
+      },
+      "quirks": [
+        "Put the trunk head number first in the number list. The FreePBX profile uses that number with an international 00 prefix in the registration Contact.",
+        "Use this variant if the account supplies a separate digest username and registration identity."
+      ],
+      "media": {
+        "codecs": [
+          "g722",
+          "alaw",
+          "ulaw"
+        ],
+        "codec_order": "preferred",
+        "g722": true
+      },
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "auth_login",
+          "label_key": "providers.fields.separate_sip_auth_user",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/asterisk-telefonanlagen/",
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/"
+        ],
+        "/caller_id": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/"
+        ],
+        "/emergency": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/asterisk-telefonanlagen/"
+        ],
+        "/media": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/"
+        ],
+        "/mode": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/"
+        ],
+        "/nat": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/asterisk-telefonanlagen/"
+        ],
+        "/quirks/0": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/"
+        ],
+        "/quirks/1": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/asterisk-telefonanlagen/"
+        ],
+        "/recommended_transport": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/"
+        ],
+        "/registrar": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/allgemein/so-koennen-sie-telefonie-verschluesseln/"
+        ],
+        "/registration": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/asterisk-telefonanlagen/"
+        ],
+        "/transports": [
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/freepbx/",
+          "https://www.easybell.de/hilfe/telefon-konfiguration/allgemein/so-koennen-sie-telefonie-verschluesseln/",
+          "https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/asterisk-telefonanlagen/"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/dial_formats",
+        "/inbound",
+        "/keep_alive",
+        "/limits",
+        "/media/dtmf",
+        "/media/opus",
+        "/media/t38",
+        "/outbound_proxy",
+        "/session_timers"
+      ]
+    }
+  ]
+}
