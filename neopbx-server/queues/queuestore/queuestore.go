@@ -27,15 +27,38 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/queues"
 )
 
+// The queue is a destination kind of core calling, and a queue's three
+// destinations are references the delete of any destination releases.
 func init() {
-	calling.RegisterKind(queues.Kind, func(ctx context.Context, q store.Querier, id int64) (int64, error) {
+	calling.RegisterDestinationKind(calling.DestinationKind{Name: queues.Kind, Department: func(ctx context.Context, q store.Querier, id int64) (int64, error) {
 		var dept int64
 		err := q.QueryRow(ctx, `SELECT department_id FROM queues WHERE id = ?`, id).Scan(&dept)
 		if errors.Is(err, sql.ErrNoRows) {
 			return 0, calling.ErrDestinationInvalid
 		}
 		return dept, err
-	})
+	}})
+	for _, c := range []string{"timeout", "full", "no_agents"} {
+		calling.RegisterDestinationColumns(calling.DestinationColumns{Table: "queues", KindColumn: c + "_kind", IDColumn: c + "_id",
+			OnRelease: calling.ReleaseClear})
+	}
+}
+
+// checkDestination checks that a destination exists and, in multi-company
+// mode, that it lies in the queue's department.
+func checkDestination(ctx context.Context, q store.Querier, d *calling.Destination, departmentID int64) error {
+	dept, err := calling.DestinationDepartment(ctx, q, *d)
+	if err != nil {
+		return err
+	}
+	multi, err := access.MultiCompany(ctx, q)
+	if err != nil || !multi {
+		return err
+	}
+	if dept != departmentID {
+		return calling.ErrDestinationInvalid
+	}
+	return nil
 }
 
 func problem(status int, code string) error { return &calling.Problem{Status: status, Code: code} }
@@ -413,7 +436,7 @@ func checkAll(ctx context.Context, q store.Querier, x *Queue) error {
 		if d == nil {
 			continue
 		}
-		if err := calling.CheckDestination(ctx, q, d, x.DepartmentID); err != nil {
+		if err := checkDestination(ctx, q, d, x.DepartmentID); err != nil {
 			return err
 		}
 		if d.Kind == queues.Kind {
@@ -547,18 +570,8 @@ func (s *Store) Delete(ctx context.Context, tx *store.Tx, id int64) error {
 	if _, err := Get(ctx, tx, id); err != nil {
 		return err
 	}
-	ref := strconv.FormatInt(id, 10)
-	for _, stmt := range []string{
-		`UPDATE dids SET destination_kind = '', destination_id = '' WHERE destination_kind = ? AND destination_id = ?`,
-		`UPDATE trunks SET default_destination_kind = '', default_destination_id = '' WHERE default_destination_kind = ? AND default_destination_id = ?`,
-		`DELETE FROM inbound_rules WHERE destination_kind = ? AND destination_id = ?`,
-		`UPDATE queues SET timeout_kind = '', timeout_id = '' WHERE timeout_kind = ? AND timeout_id = ?`,
-		`UPDATE queues SET full_kind = '', full_id = '' WHERE full_kind = ? AND full_id = ?`,
-		`UPDATE queues SET no_agents_kind = '', no_agents_id = '' WHERE no_agents_kind = ? AND no_agents_id = ?`,
-	} {
-		if _, err := tx.Exec(ctx, stmt, queues.Kind, ref); err != nil {
-			return err
-		}
+	if _, err := calling.ReleaseDestination(ctx, tx, calling.Destination{Kind: queues.Kind, ID: strconv.FormatInt(id, 10)}); err != nil {
+		return err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM queues WHERE id = ?`, id); err != nil {
 		return err

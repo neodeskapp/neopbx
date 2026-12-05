@@ -165,8 +165,8 @@ func writeCall(ctx context.Context, tx *store.Tx, r engine.CallRecord) error {
 	if _, err := tx.Exec(ctx, `DELETE FROM call_segments WHERE call_id = ?`, r.ID); err != nil {
 		return err
 	}
-	args := []any{r.ID, deptID(r.DepartmentID), string(r.Direction), r.From.Number, r.From.Name, r.From.UserID, r.From.DeviceID,
-		r.To.Number, r.To.Name, r.To.UserID, answered.UserID, answered.DeviceID, r.TrunkID, r.DID, r.OutboundRuleID,
+	args := []any{r.ID, deptID(r.DepartmentID), string(r.Direction), r.From.Number, r.From.Name, r.From.ExtensionID, r.From.DeviceID,
+		r.To.Number, r.To.Name, r.To.ExtensionID, answered.ExtensionID, answered.DeviceID, r.TrunkID, r.DID, r.OutboundRuleID,
 		r.CallerIDReceived, presented, boolInt(r.Anonymous), boolInt(r.Emergency), store.TimeValue(r.StartedAt),
 		timeOrNil(r.AnsweredAt), timeOrNil(r.EndedAt), r.RingDuration().Milliseconds(), r.TalkDuration().Milliseconds(),
 		string(r.Outcome), string(r.EndedBy), int(r.Cause)}
@@ -189,7 +189,7 @@ func writeCall(ctx context.Context, tx *store.Tx, r engine.CallRecord) error {
 	for i, l := range r.Legs {
 		if _, err := tx.Exec(ctx, `INSERT INTO call_legs (call_id, position, channel_id, role, extension_id, device_id, trunk_id,
 			number, started_at, ringing_at, answered_at, ended_at, result, cause) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			r.ID, i, string(l.Channel), string(l.Role), l.UserID, l.DeviceID, l.TrunkID, l.Number, store.TimeValue(l.StartedAt),
+			r.ID, i, string(l.Channel), string(l.Role), l.ExtensionID, l.DeviceID, l.TrunkID, l.Number, store.TimeValue(l.StartedAt),
 			timeOrNil(l.RingingAt), timeOrNil(l.AnsweredAt), timeOrNil(l.EndedAt), string(l.Result), int(l.Cause)); err != nil {
 			return err
 		}
@@ -201,7 +201,7 @@ func writeCall(ctx context.Context, tx *store.Tx, r engine.CallRecord) error {
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO call_segments (call_id, position, kind, extension_id, device_id, trunk_id,
 			started_at, ended_at, duration_ms, result, target_kind, target_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			r.ID, i, s.Kind, s.UserID, s.DeviceID, s.TrunkID, store.TimeValue(s.StartedAt), timeOrNil(s.EndedAt), ms, s.Result,
+			r.ID, i, s.Kind, s.ExtensionID, s.DeviceID, s.TrunkID, store.TimeValue(s.StartedAt), timeOrNil(s.EndedAt), ms, s.Result,
 			string(s.Target.Kind), s.Target.ID); err != nil {
 			return err
 		}

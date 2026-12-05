@@ -4,6 +4,7 @@ package calls_test
 
 import (
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -23,13 +24,13 @@ func must(t *testing.T, err error) {
 }
 
 // alice (201, device a1) and bob (202, devices as given).
-func aliceAndBob(bob ...calls.Device) []calls.User {
+func aliceAndBob(bob ...calls.Device) []calls.Extension {
 	if len(bob) == 0 {
 		bob = []calls.Device{{ID: "b1"}}
 	}
-	return []calls.User{
-		{ID: "alice", Extension: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1"}}},
-		{ID: "bob", Extension: "202", Name: "Bob Example", Devices: bob},
+	return []calls.Extension{
+		{ID: "alice", Number: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1"}}},
+		{ID: "bob", Number: "202", Name: "Bob Example", Devices: bob},
 	}
 }
 
@@ -76,7 +77,7 @@ func wantLeg(t *testing.T, rec engine.CallRecord, device string, result engine.L
 
 func TestCallBetweenTwoPhones(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceAndBob()})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceAndBob()})
 	ctx := pbx.Context()
 	a1, b1 := pbx.Phone("a1"), pbx.Phone("b1")
 
@@ -105,7 +106,7 @@ func TestCallBetweenTwoPhones(t *testing.T) {
 
 func TestCallerHangsUp(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceAndBob()})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceAndBob()})
 	ctx := pbx.Context()
 	out, in := answered(t, pbx)
 	must(t, in.HearsOnly(ctx, pbx.Phone("a1").Tone()))
@@ -123,7 +124,7 @@ func TestCallerHangsUp(t *testing.T) {
 
 func TestFirstDeviceToAnswerWins(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceAndBob(calls.Device{ID: "b1"}, calls.Device{ID: "b2"})})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceAndBob(calls.Device{ID: "b1"}, calls.Device{ID: "b2"})})
 	ctx := pbx.Context()
 	a1, b2 := pbx.Phone("a1"), pbx.Phone("b2")
 
@@ -159,7 +160,7 @@ func TestFirstDeviceToAnswerWins(t *testing.T) {
 
 func TestCallerGivesUpWhileItRings(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceAndBob()})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceAndBob()})
 	ctx := pbx.Context()
 	out, err := pbx.Phone("a1").Dial(ctx, "202")
 	must(t, err)
@@ -186,7 +187,7 @@ func TestCallerGivesUpWhileItRings(t *testing.T) {
 
 func TestNobodyAnswersBeforeTheRingTimeout(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceAndBob(), RingTimeout: 3 * time.Second})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceAndBob(), RingTimeout: 3 * time.Second})
 	ctx := pbx.Context()
 	out, err := pbx.Phone("a1").Dial(ctx, "202")
 	must(t, err)
@@ -213,7 +214,7 @@ func TestNobodyAnswersBeforeTheRingTimeout(t *testing.T) {
 
 func TestBusyOnEveryDevice(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceAndBob(calls.Device{ID: "b1"}, calls.Device{ID: "b2"})})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceAndBob(calls.Device{ID: "b1"}, calls.Device{ID: "b2"})})
 	ctx := pbx.Context()
 	out, err := pbx.Phone("a1").Dial(ctx, "202")
 	must(t, err)
@@ -237,7 +238,7 @@ func TestBusyOnEveryDevice(t *testing.T) {
 
 func TestOneDeviceBusyAndOneRinging(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceAndBob(calls.Device{ID: "b1"}, calls.Device{ID: "b2"})})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceAndBob(calls.Device{ID: "b1"}, calls.Device{ID: "b2"})})
 	ctx := pbx.Context()
 	a1, b2 := pbx.Phone("a1"), pbx.Phone("b2")
 	out, err := a1.Dial(ctx, "202")
@@ -276,7 +277,7 @@ func TestOneDeviceBusyAndOneRinging(t *testing.T) {
 
 func TestCalleeNotRegistered(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceAndBob(calls.Device{ID: "b1", Offline: true})})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceAndBob(calls.Device{ID: "b1", Offline: true})})
 	ctx := pbx.Context()
 	out, err := pbx.Phone("a1").Dial(ctx, "202")
 	must(t, err)
@@ -296,7 +297,7 @@ func TestCalleeNotRegistered(t *testing.T) {
 
 func TestUnknownNumber(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceAndBob()})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceAndBob()})
 	ctx := pbx.Context()
 	out, err := pbx.Phone("a1").Dial(ctx, "299")
 	must(t, err)
@@ -316,11 +317,11 @@ func TestUnknownNumber(t *testing.T) {
 
 func TestTwoCallsAtOnceDoNotHearEachOther(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: []calls.User{
-		{ID: "alice", Extension: "201", Name: "Alice", Devices: []calls.Device{{ID: "a1"}}},
-		{ID: "bob", Extension: "202", Name: "Bob", Devices: []calls.Device{{ID: "b1"}}},
-		{ID: "carol", Extension: "203", Name: "Carol", Devices: []calls.Device{{ID: "c1"}}},
-		{ID: "dave", Extension: "204", Name: "Dave", Devices: []calls.Device{{ID: "d1"}}},
+	pbx := calls.Start(t, calls.Setup{Extensions: []calls.Extension{
+		{ID: "alice", Number: "201", Name: "Alice", Devices: []calls.Device{{ID: "a1"}}},
+		{ID: "bob", Number: "202", Name: "Bob", Devices: []calls.Device{{ID: "b1"}}},
+		{ID: "carol", Number: "203", Name: "Carol", Devices: []calls.Device{{ID: "c1"}}},
+		{ID: "dave", Number: "204", Name: "Dave", Devices: []calls.Device{{ID: "d1"}}},
 	}})
 	ctx := pbx.Context()
 	a1, b1, c1, d1 := pbx.Phone("a1"), pbx.Phone("b1"), pbx.Phone("c1"), pbx.Phone("d1")
@@ -361,7 +362,7 @@ func TestTwoCallsAtOnceDoNotHearEachOther(t *testing.T) {
 
 func TestDTMFCrossesTheCall(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceAndBob()})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceAndBob()})
 	ctx := pbx.Context()
 	out, in := answered(t, pbx)
 	must(t, out.SendDTMF(ctx, "159#"))
@@ -379,7 +380,7 @@ func TestDTMFCrossesTheCall(t *testing.T) {
 
 func TestHoldPlaysMusicToTheOtherSide(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: aliceAndBob()})
+	pbx := calls.Start(t, calls.Setup{Extensions: aliceAndBob()})
 	ctx := pbx.Context()
 	out, in := answered(t, pbx)
 	a1, b1 := pbx.Phone("a1"), pbx.Phone("b1")
@@ -402,5 +403,77 @@ func TestHoldPlaysMusicToTheOtherSide(t *testing.T) {
 	must(t, out.WaitEnded(ctx))
 	_, err := pbx.WaitEnded(ctx, "c1")
 	must(t, err)
+	pbx.AssertIdle(ctx)
+}
+
+// Desk phones on SIP over TLS with SDES-SRTP call each other and a phone
+// on plain RTP, through the engine, with audio both ways (#5). The SRTP
+// phones refuse plain RTP, so a call that works was encrypted on their
+// side.
+func TestSRTPDeskPhonesOverTLS(t *testing.T) {
+	t.Parallel()
+	pbx := calls.Start(t, calls.Setup{Extensions: []calls.Extension{
+		{ID: "alice", Number: "201", Name: "Alice", Devices: []calls.Device{{ID: "a1", SRTP: true}}},
+		{ID: "bob", Number: "202", Name: "Bob", Devices: []calls.Device{{ID: "b1", SRTP: true}}},
+		{ID: "carol", Number: "203", Name: "Carol", Devices: []calls.Device{{ID: "c1"}}},
+	}})
+	ctx := pbx.Context()
+	a1, b1, c1 := pbx.Phone("a1"), pbx.Phone("b1"), pbx.Phone("c1")
+
+	out, err := a1.Dial(ctx, "202")
+	must(t, err)
+	in, err := b1.WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	must(t, out.HearsOnly(ctx, b1.Tone()))
+	must(t, in.HearsOnly(ctx, a1.Tone()))
+	must(t, out.Hangup(ctx))
+	if _, err := pbx.WaitEnded(ctx, "c1"); err != nil {
+		t.Fatal(err)
+	}
+
+	out, err = c1.Dial(ctx, "201")
+	must(t, err)
+	in, err = a1.WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	must(t, out.HearsOnly(ctx, a1.Tone()))
+	must(t, in.HearsOnly(ctx, c1.Tone()))
+	must(t, in.Hangup(ctx))
+	rec, err := pbx.WaitEnded(ctx, "c2")
+	must(t, err)
+	if rec.Outcome != engine.OutcomeAnswered {
+		t.Errorf("outcome %s", rec.Outcome)
+	}
+	if !strings.Contains(a1.Log(), "Via: SIP/2.0/TLS") || !strings.Contains(a1.Log(), "RTP/SAVP") {
+		t.Error("a1 did not call over TLS with SRTP")
+	}
+	pbx.AssertIdle(ctx)
+}
+
+// A phone that speaks only G.722 calls a phone that speaks only G.711:
+// Asterisk transcodes, and the tones arrive both ways (#7).
+func TestG722PhoneCallsAG711Phone(t *testing.T) {
+	t.Parallel()
+	pbx := calls.Start(t, calls.Setup{Extensions: []calls.Extension{
+		{ID: "alice", Number: "201", Name: "Alice", Devices: []calls.Device{{ID: "a1", Codecs: []phonefarm.Codec{phonefarm.G722}}}},
+		{ID: "bob", Number: "202", Name: "Bob", Devices: []calls.Device{{ID: "b1", Codecs: []phonefarm.Codec{phonefarm.PCMA}}}},
+	}})
+	ctx := pbx.Context()
+	a1, b1 := pbx.Phone("a1"), pbx.Phone("b1")
+	out, err := a1.Dial(ctx, "202")
+	must(t, err)
+	in, err := b1.WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	must(t, out.HearsOnly(ctx, b1.Tone()))
+	must(t, in.HearsOnly(ctx, a1.Tone()))
+	if !strings.Contains(a1.Log(), "media: G722/9") {
+		t.Error("a1 did not use G.722")
+	}
+	must(t, out.Hangup(ctx))
+	if _, err := pbx.WaitEnded(ctx, "c1"); err != nil {
+		t.Fatal(err)
+	}
 	pbx.AssertIdle(ctx)
 }

@@ -241,3 +241,117 @@ func TestNilReloaderOwesNothing(t *testing.T) {
 		t.Errorf("owed after an apply without Asterisk: %+v, %v", p, err)
 	}
 }
+
+// A change of an option Asterisk reads only at start owes a restart,
+// although its file reloads (#126). Other changes of the file only reload.
+func TestAStartOnlyOptionOwesARestart(t *testing.T) {
+	dir := freshFolder(t)
+	files := renderSample(t, nil)
+	const order = "endpoint_identifier_order = username,ip"
+	if !strings.Contains(string(files[FilePJSIP]), order) {
+		t.Fatalf("pjsip.conf has no %q", order)
+	}
+	older := Files{}
+	for n, b := range files {
+		older[n] = b
+	}
+	older[FilePJSIP] = []byte(strings.Replace(string(files[FilePJSIP]), order, "endpoint_identifier_order = ip,username", 1))
+	ctx := context.Background()
+	if _, err := Apply(ctx, dir, older, &recordingReloader{}, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := AsteriskStarted(dir, time.Now().Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	res, err := Apply(ctx, dir, files, &recordingReloader{}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.RestartNeeded || !reflect.DeepEqual(res.RestartFiles, []string{FilePJSIP}) || !reflect.DeepEqual(res.Reloaded, []string{"res_pjsip.so"}) {
+		t.Fatalf("result %+v, want a reload of res_pjsip.so and a restart for pjsip.conf", res)
+	}
+	p, err := ReadPending(dir)
+	if err != nil || !reflect.DeepEqual(p.RestartFiles, []string{FilePJSIP}) {
+		t.Fatalf("pending %+v, %v", p, err)
+	}
+	if _, err := AsteriskStarted(dir, time.Now().Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	other := renderSample(t, func(c *Config) { c.System.UserAgent = "NeoPBX test" })
+	res, err = Apply(ctx, dir, other, &recordingReloader{}, Options{})
+	if err != nil || res.RestartNeeded || !reflect.DeepEqual(res.Reloaded, []string{"res_pjsip.so"}) {
+		t.Fatalf("another pjsip.conf change: %+v, %v", res, err)
+	}
+}
+
+// startDuringRename is a file system on which Asterisk starts while Apply
+// renames the files into place: after the first rename of a
+// configuration file, before the last.
+type startDuringRename struct {
+	osFS
+	renames   int
+	startedAt time.Time
+}
+
+func (f *startDuringRename) Rename(from, to string) error {
+	err := f.osFS.Rename(from, to)
+	if filepath.Base(to) != PendingFile {
+		f.renames++
+		if f.renames == 1 {
+			time.Sleep(2 * time.Millisecond)
+			f.startedAt = time.Now()
+			time.Sleep(2 * time.Millisecond)
+		}
+	}
+	return err
+}
+
+// An Asterisk that started while Apply put the files in place may have
+// read old ones: its start does not end what is owed (#127).
+func TestAStartWhileFilesAreRenamedEndsNothing(t *testing.T) {
+	dir := freshFolder(t)
+	files := renderSample(t, func(c *Config) {
+		c.System.ExternalAddress = "203.0.113.11"
+		c.System.RTPPortEnd = 11999
+	})
+	fsys := &startDuringRename{}
+	if _, err := applyWith(context.Background(), fsys, dir, files, &recordingReloader{fail: map[string]bool{"res_rtp_asterisk.so": true}}, Options{}); err == nil {
+		t.Fatal("the failing reload did not fail")
+	}
+	if fsys.renames < 2 {
+		t.Fatalf("%d files renamed, want two or more", fsys.renames)
+	}
+	p, err := AsteriskStarted(dir, fsys.startedAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(p.RestartFiles, []string{FilePJSIPTransport}) || !reflect.DeepEqual(p.Reload, []string{"res_rtp_asterisk.so"}) {
+		t.Errorf("a start during the renames ended what is owed: %+v", p)
+	}
+}
+
+// An Apply that changes only a file that reloads, while a restart is owed,
+// does not move the restart's time: a start between the two ends the
+// restart (#127).
+func TestAReloadOnlyApplyKeepsTheOwedRestartsTime(t *testing.T) {
+	dir := freshFolder(t)
+	ctx := context.Background()
+	restart := renderSample(t, func(c *Config) { c.System.ExternalAddress = "203.0.113.11" })
+	if res, err := Apply(ctx, dir, restart, &recordingReloader{}, Options{}); err != nil || !res.RestartNeeded {
+		t.Fatalf("%+v, %v", res, err)
+	}
+	time.Sleep(5 * time.Millisecond)
+	started := time.Now() // Asterisk restarts; the server does not hear of it yet.
+	time.Sleep(5 * time.Millisecond)
+	rtp := renderSample(t, func(c *Config) {
+		c.System.ExternalAddress = "203.0.113.11"
+		c.System.RTPPortEnd = 11999
+	})
+	if res, err := Apply(ctx, dir, rtp, &recordingReloader{}, Options{}); err != nil || !reflect.DeepEqual(res.Changes, []Change{{File: FileRTP, Kind: "changed"}}) {
+		t.Fatalf("%+v, %v", res, err)
+	}
+	p, err := AsteriskStarted(dir, started)
+	if err != nil || !p.Empty() {
+		t.Fatalf("the restart that happened is still owed: %+v, %v", p, err)
+	}
+}

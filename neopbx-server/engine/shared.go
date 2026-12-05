@@ -52,10 +52,10 @@ func (e *Engine) Now() time.Time { return e.now() }
 func (e *Engine) BusyExtensions() map[string]bool {
 	out := map[string]bool{}
 	for _, l := range e.legs {
-		if l.Gone || l.Device.UserID == "" || l.call.ended {
+		if l.Gone || l.Device.ExtensionID == "" || l.call.ended {
 			continue
 		}
-		out[l.Device.UserID] = true
+		out[l.Device.ExtensionID] = true
 	}
 	return out
 }
@@ -127,10 +127,6 @@ func (e *Engine) OnCallEnd(fn func(*Call)) {
 // CloseSegment closes the open segment with a result.
 func (c *Call) CloseSegment(result string) { c.closeSegment(result) }
 
-// Online reports whether a device is registered, as the ring application
-// sees it.
-func (c *Call) Online(dev Device) bool { return online(c, dev) }
-
 // HoldID returns the id of the call's holding bridge, "" when it has none.
 func (c *Call) HoldID() asterisk.BridgeID {
 	if !c.holdAlive {
@@ -188,10 +184,11 @@ func (c *Call) ReleaseHold() {
 // Ringer rings the devices of one extension as legs of a call that stays in
 // its application: the shared "ring an extension" step of queues and ring
 // groups. The application hands it the events of its legs (Update) and
-// stops it when it moves on (Stop).
+// stops it when it moves on (Stop). It rings the extension's own devices
+// and never follows the extension's forwarding.
 type Ringer struct {
-	User User
-	Legs []*Leg
+	Extension Extension
+	Legs      []*Leg
 }
 
 // RingOutcome is what an event meant for a Ringer.
@@ -207,25 +204,31 @@ const (
 	RingFailed
 )
 
-// RingExtension dials every online device of u, each with Asterisk's ring
-// limit set from timeout. It returns nil when no device could ring.
-func (c *Call) RingExtension(u User, timeout time.Duration) *Ringer {
+// RingDevices dials the devices of x as RingExtension does, each with
+// Asterisk's ring limit set from timeout. It returns nil when no device
+// could ring.
+func (c *Call) RingDevices(x Extension, timeout time.Duration) *Ringer {
 	ctx, cancel := c.e.command()
-	devices, err := c.Directory().Devices(ctx, u.ID)
+	devices, err := c.Directory().Devices(ctx, x.ID)
 	cancel()
 	if err != nil {
-		c.Logger().Warn("could not list the extension's devices", "extension", u.ID, "err", err)
+		c.Logger().Warn("could not list the extension's devices", "extension", x.ID, "err", err)
 		return nil
 	}
-	r := &Ringer{User: u}
+	r := &Ringer{Extension: x}
 	for _, dev := range devices {
-		if !online(c, dev) {
+		known, on := endpointState(c, dev)
+		if !known {
 			continue
 		}
 		leg, err := c.Dial(dev, timeout)
-		if err == nil {
-			r.Legs = append(r.Legs, leg)
+		if err != nil {
+			if !on {
+				c.dropLeg(leg)
+			}
+			continue
 		}
+		r.Legs = append(r.Legs, leg)
 	}
 	if len(r.Legs) == 0 {
 		return nil

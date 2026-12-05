@@ -50,6 +50,11 @@ RUN built="${BUILD_DATE:-$(date -u +%Y-%m-%dT%H:%M:%S.000Z)}" \
 		-ldflags "-s -w -X main.Commit=${COMMIT} -X main.BuildDate=${built}" \
 		-o /out/neopbx-server .
 
+# ---- The binary alone, for the native install ----
+# docker buildx build -f docker/Dockerfile --target binary --output type=local,dest=dist .
+FROM scratch AS binary
+COPY --from=server /out/neopbx-server /neopbx-server
+
 # ---- The runtime ----
 FROM ${RUN_BASE} AS image
 # The server's own user, and Asterisk's group, which it must be a member of:
@@ -80,7 +85,7 @@ LABEL org.opencontainers.image.title="neopbx" \
 	org.opencontainers.image.description="The NeoPBX server: call engine, API, command line and web console" \
 	org.opencontainers.image.source="https://github.com/neodeskapp/neopbx" \
 	org.opencontainers.image.licenses="AGPL-3.0-or-later" \
-	org.opencontainers.image.version="0.0.35"
+	org.opencontainers.image.version="0.0.40"
 
 # In a container the server listens on every address of its network; with
 # the compose file that is the host's network. The data folder is a volume.

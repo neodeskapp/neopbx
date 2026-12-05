@@ -271,7 +271,7 @@ func TestCallerBooksACallbackAndKeepsTheirPlace(t *testing.T) {
 	found := false
 	for _, r := range h.journal.All() {
 		for _, s := range r.Segments {
-			if s.Kind == SegmentCallback && s.Target.ID == "q1" && s.UserID == "a1" {
+			if s.Kind == SegmentCallback && s.Target.ID == "q1" && s.ExtensionID == "a1" {
 				found = true
 			}
 		}
@@ -353,8 +353,8 @@ func TestCallersWithoutANumberAreNotOfferedACallback(t *testing.T) {
 	h.m.opts.Announcer = rec
 	ag := h.agents(1, fake.Behaviour{})
 	k := h.callers(1)
-	h.dir.AddUser(engine.User{ID: "anon"})
-	h.dir.AddDevice(engine.Device{ID: "danon", UserID: "anon"})
+	h.dir.AddExtension(engine.Extension{ID: "anon"})
+	h.dir.AddDevice(engine.Device{ID: "danon", ExtensionID: "anon"})
 	anon := h.ast.AddPhone(engine.EndpointPrefix+"danon", asterisk.Party{}, fake.Behaviour{})
 	h.load(h.queue("q1", "801", RingAll, 1, func(q *Queue) {
 		q.Callback, q.CallbackAfter, q.CallbackKey = CallbackOffer, 5*time.Second, "2"

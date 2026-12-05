@@ -41,11 +41,11 @@ func withQueues(t *testing.T, qs ...queues.Queue) (*queues.Manager, func(*engine
 
 // queueUsers are alice (201, a1), the caller, and the agents bob (202, b1)
 // and carol (203, c1).
-func queueUsers() []calls.User {
-	return []calls.User{
-		{ID: "alice", Extension: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1"}}},
-		{ID: "bob", Extension: "202", Name: "Bob Example", Devices: []calls.Device{{ID: "b1"}}},
-		{ID: "carol", Extension: "203", Name: "Carol Example", Devices: []calls.Device{{ID: "c1"}}},
+func queueUsers() []calls.Extension {
+	return []calls.Extension{
+		{ID: "alice", Number: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1"}}},
+		{ID: "bob", Number: "202", Name: "Bob Example", Devices: []calls.Device{{ID: "b1"}}},
+		{ID: "carol", Number: "203", Name: "Carol Example", Devices: []calls.Device{{ID: "c1"}}},
 	}
 }
 
@@ -62,7 +62,7 @@ func support(change func(*queues.Queue)) queues.Queue {
 func TestQueueCallerHearsMusicUntilTheNextAgentAnswers(t *testing.T) {
 	t.Parallel()
 	m, hook := withQueues(t, support(nil))
-	pbx := calls.Start(t, calls.Setup{Users: queueUsers(), Engine: hook})
+	pbx := calls.Start(t, calls.Setup{Extensions: queueUsers(), Engine: hook})
 	ctx := pbx.Context()
 
 	out, err := pbx.Phone("a1").Dial(ctx, "801")
@@ -85,7 +85,7 @@ func TestQueueCallerHearsMusicUntilTheNextAgentAnswers(t *testing.T) {
 	rec, err := pbx.WaitEnded(ctx, "c1")
 	must(t, err)
 	wantOutcome(t, rec, engine.OutcomeAnswered, engine.EndedByCaller)
-	if rec.AnsweredBy == nil || rec.AnsweredBy.UserID != "carol" {
+	if rec.AnsweredBy == nil || rec.AnsweredBy.ExtensionID != "carol" {
 		t.Errorf("answered by %+v", rec.AnsweredBy)
 	}
 	var offers, talk int
@@ -119,7 +119,7 @@ func TestQueueCallerHearsTheirPosition(t *testing.T) {
 			q.Agents[i].LoggedIn = false
 		}
 	}))
-	pbx := calls.Start(t, calls.Setup{Users: queueUsers(), Engine: hook})
+	pbx := calls.Start(t, calls.Setup{Extensions: queueUsers(), Engine: hook})
 	ctx := pbx.Context()
 	out, err := pbx.Phone("a1").Dial(ctx, "801")
 	must(t, err)
@@ -141,7 +141,7 @@ func TestQueueCallbackRingsTheAgentAndThenTheCaller(t *testing.T) {
 		q.Agents = q.Agents[:1]
 		q.Agents[0].LoggedIn = false
 	}))
-	pbx := calls.Start(t, calls.Setup{Users: queueUsers(), Engine: hook})
+	pbx := calls.Start(t, calls.Setup{Extensions: queueUsers(), Engine: hook})
 	ctx := pbx.Context()
 
 	// Alice waits, hears the offer and books the callback.

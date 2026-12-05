@@ -222,9 +222,10 @@ func TestALegThatLeftKeepsTheCauseOfALateChannelDestroyed(t *testing.T) {
 	s.b2.SetOnline(false)
 	s.a1.Dial("202")
 	s.settle()
-	// RingUser.Leave hangs b1 up, then Call.End's clean-up the caller and
-	// b1 again: all three get no answer.
-	s.ast.Stall("hang up channel", 3)
+	// RingExtension.Leave hangs b1 up, then Call.End's clean-up the caller and
+	// b1 again, then the clean-up's retries after one and three seconds
+	// try b1 twice more: all five get no answer.
+	s.ast.Stall("hang up channel", 5)
 	s.advance(30 * time.Second)
 	if !s.b1.Ringing() {
 		t.Fatalf("b1 stopped ringing although its hang-up stalled: %v", s.ast.Actions())

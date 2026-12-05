@@ -224,6 +224,7 @@
     "department_name_taken": "この名前は別の部署が使っています。",
     "department_not_empty": "この部署にはまだメンバーがいます。",
     "department_not_found": "この部署は存在しません。",
+    "destination_in_use": "ほかの設定がまだここに通話を送っています。先に変更してください。",
     "destination_invalid": "宛先が存在しないか、別の会社に属しています。",
     "device_fixed": "デバイスは内線と種類を変えられません。代わりに新しいデバイスを追加してください。",
     "device_kind_invalid": "デバイスの種類は desk_phone、web、app、adapter、sip のいずれかです。",

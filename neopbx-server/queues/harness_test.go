@@ -129,8 +129,8 @@ func (h *harness) advance(d time.Duration) {
 
 // ext adds an extension with one device and returns its phone.
 func (h *harness) ext(id, number string, b fake.Behaviour) *fake.Phone {
-	h.dir.AddUser(engine.User{ID: id, Extension: number, Name: "Ext " + number})
-	h.dir.AddDevice(engine.Device{ID: "d" + id, UserID: id})
+	h.dir.AddExtension(engine.Extension{ID: id, Number: number, Name: "Ext " + number})
+	h.dir.AddDevice(engine.Device{ID: "d" + id, ExtensionID: id})
 	p := h.ast.AddPhone(engine.EndpointPrefix+"d"+id, asterisk.Party{Name: "Ext " + number, Number: number}, b)
 	h.agentDev[id] = p
 	return p

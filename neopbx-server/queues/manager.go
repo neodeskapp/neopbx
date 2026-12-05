@@ -710,13 +710,13 @@ func (m *Manager) offer(cl *caller, mb *member) bool {
 	c := cl.call
 	cl.tried[mb.ext] = true
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-	u, err := c.Directory().User(ctx, mb.ext)
+	u, err := c.Directory().Extension(ctx, mb.ext)
 	cancel()
 	if err != nil {
 		m.log.Warn("queue agent is no extension", "queue", cl.q.cfg.ID, "extension", mb.ext, "err", err)
 		return false
 	}
-	r := c.RingExtension(u, cl.q.cfg.Ring)
+	r := c.RingDevices(u, cl.q.cfg.Ring)
 	if r == nil {
 		return false
 	}

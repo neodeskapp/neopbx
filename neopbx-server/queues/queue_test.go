@@ -33,7 +33,7 @@ func TestCallerWaitsWithMusicUntilAnAgentAnswers(t *testing.T) {
 	k[0].HangUp()
 	h.settle()
 	rec := h.rec("c1")
-	if rec.Outcome != engine.OutcomeAnswered || rec.AnsweredBy == nil || rec.AnsweredBy.UserID != "a1" {
+	if rec.Outcome != engine.OutcomeAnswered || rec.AnsweredBy == nil || rec.AnsweredBy.ExtensionID != "a1" {
 		t.Fatalf("record: outcome %s, answered by %+v", rec.Outcome, rec.AnsweredBy)
 	}
 	var kinds []string
@@ -44,7 +44,7 @@ func TestCallerWaitsWithMusicUntilAnAgentAnswers(t *testing.T) {
 	if !eq(kinds, want) {
 		t.Fatalf("segments %v, want %v", kinds, want)
 	}
-	if rec.Segments[0].Target != (engine.Ref{Kind: Kind, ID: "q1"}) || rec.Segments[0].UserID != "a1" {
+	if rec.Segments[0].Target != (engine.Ref{Kind: Kind, ID: "q1"}) || rec.Segments[0].ExtensionID != "a1" {
 		t.Fatalf("offer segment %+v", rec.Segments[0])
 	}
 	c := h.counters("q1")

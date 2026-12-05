@@ -455,16 +455,16 @@ func (h *handlers) decide(w http.ResponseWriter, r *http.Request, emergencyOnly 
 	}
 	dir := h.s.Directory()
 	ctx := r.Context()
-	u, err := dir.User(ctx, idText(x.ID))
+	u, err := dir.Extension(ctx, idText(x.ID))
 	if err != nil {
 		// A disabled extension calls nobody; the dry run shows what its
 		// settings would do.
-		u = engine.User{ID: idText(x.ID), Extension: x.Number, Name: x.Name, DepartmentID: idText(x.DepartmentID),
+		u = engine.Extension{ID: idText(x.ID), Number: x.Number, Name: x.Name, DepartmentID: idText(x.DepartmentID),
 			OutboundCallerID: x.OutboundCallerID, EmergencyCallerID: x.EmergencyCallerID, OutboundCalls: x.OutboundCalls}
 	}
 	var dev engine.Device
 	if in.DeviceID != "" {
-		if dev, err = dir.DeviceByResource(ctx, engine.EndpointPrefix+in.DeviceID); err != nil || dev.UserID != u.ID {
+		if dev, err = dir.DeviceByResource(ctx, engine.EndpointPrefix+in.DeviceID); err != nil || dev.ExtensionID != u.ID {
 			problem(w, r, calling.ErrDeviceNotFound)
 			return
 		}
@@ -487,7 +487,7 @@ func (h *handlers) decide(w http.ResponseWriter, r *http.Request, emergencyOnly 
 		Anonymous: d.Anonymous, RuleID: d.RuleID, Trunks: []dryRunTrunk{}}
 	if d.Kind == engine.DecideInternal {
 		out.Destination = &dryRunDestination{Kind: string(d.Destination.Kind), ID: d.Destination.ID,
-			Number: d.Destination.Number, Name: d.Destination.User.Name}
+			Number: d.Destination.Number, Name: d.Destination.Extension.Name}
 	}
 	for _, c := range d.Trunks {
 		out.Trunks = append(out.Trunks, dryRunTrunk{TrunkID: c.TrunkID, TrunkName: routing.Trunks[c.TrunkID].Name, Number: c.Number,

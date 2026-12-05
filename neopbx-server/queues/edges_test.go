@@ -224,7 +224,7 @@ func TestRejectedOfferMovesToTheNextAgent(t *testing.T) {
 	var res []string
 	for _, l := range rec.Legs {
 		if l.Role == engine.RoleCallee {
-			res = append(res, l.UserID+":"+string(l.Result))
+			res = append(res, l.ExtensionID+":"+string(l.Result))
 		}
 	}
 	if want := []string{"a1:rejected", "a2:cancelled"}; !slices.Equal(res, want) {

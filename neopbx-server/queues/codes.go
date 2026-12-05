@@ -65,7 +65,7 @@ type codeApp struct {
 func (a *codeApp) Name() string { return "queue_agent_code" }
 
 func (a *codeApp) Enter(c *engine.Call) {
-	ext := c.Record().From.UserID
+	ext := c.Record().From.ExtensionID
 	if ext == "" || !a.m.loginAll(ext, a.queue, a.login) {
 		c.End(engine.OutcomeUnknownNumber, engine.EndedBySystem, asterisk.CauseUnallocated)
 		return
