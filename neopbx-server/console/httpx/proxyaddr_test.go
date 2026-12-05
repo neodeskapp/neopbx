@@ -38,6 +38,15 @@ func TestClientIP(t *testing.T) {
 		{"single address", "10.0.0.2", "10.0.0.2:4000", map[string]string{"X-Forwarded-For": "203.0.113.9"}, "203.0.113.9"},
 		{"no header", "1", "198.51.100.1:4000", nil, "198.51.100.1"},
 		{"ipv6 socket", "loopback", "[::1]:4000", map[string]string{"X-Forwarded-For": "2001:db8::7"}, "2001:db8::7"},
+		// Some proxies write the client's port into the header
+		{"hop count drops the port of an entry", "1", "127.0.0.1:4000", map[string]string{"X-Forwarded-For": "203.0.113.7:51234"}, "203.0.113.7"},
+		{"hop count drops the port of an ipv6 entry", "1", "127.0.0.1:4000", map[string]string{"X-Forwarded-For": "[2001:db8::7]:51234"}, "2001:db8::7"},
+		{"ranges drop the port of the client", "loopback", "127.0.0.1:4000", map[string]string{"X-Forwarded-For": "203.0.113.7:51234"}, "203.0.113.7"},
+		{"ranges drop the port of an ipv6 client", "loopback", "127.0.0.1:4000", map[string]string{"X-Forwarded-For": "[2001:db8::7]:51234"}, "2001:db8::7"},
+		{"ranges trust an inner proxy written with its port", "loopback, 10.0.0.0/8", "127.0.0.1:4000", map[string]string{"X-Forwarded-For": "203.0.113.7:51234, 10.0.0.2:5000"}, "203.0.113.7"},
+		{"ranges trust an inner ipv6 proxy written with its port", "loopback, fc00::/7", "[::1]:4000", map[string]string{"X-Forwarded-For": "[2001:db8::7]:1, [fd00::2]:5000"}, "2001:db8::7"},
+		{"an ipv4-mapped entry is ipv4", "1", "127.0.0.1:4000", map[string]string{"X-Forwarded-For": "[::ffff:203.0.113.7]:80"}, "203.0.113.7"},
+		{"an entry that is no address stays as written and untrusted", "loopback, 10.0.0.0/8", "127.0.0.1:4000", map[string]string{"X-Forwarded-For": "203.0.113.7, unknown, 10.0.0.2"}, "unknown"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

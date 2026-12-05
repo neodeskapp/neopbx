@@ -29,6 +29,10 @@ func TestRightmostSkipsOnlyTrustedHops(t *testing.T) {
 		{"10.0.0.2", []string{"10.0.0.8", "10.0.0.9"}, inTen, "10.0.0.8"},
 		{"198.51.100.9", []string{"203.0.113.7"}, inTen, "198.51.100.9"},
 		{"10.0.0.2", nil, inTen, "10.0.0.2"},
+		// Ports are dropped before the trust check and in the answer
+		{"10.0.0.2", []string{"203.0.113.7:51234", "10.0.0.9:5000"}, inTen, "203.0.113.7"},
+		{"10.0.0.2", []string{"[2001:db8::7]:51234"}, inTen, "2001:db8::7"},
+		{"10.0.0.2", []string{"203.0.113.7", "not-an-address"}, inTen, "not-an-address"},
 		// A hop count: the socket and the next hop speak for the one before
 		{"203.0.113.1", []string{"6.6.6.6", "203.0.113.7", "203.0.113.8"}, func(_ string, hop int) bool { return hop < 2 }, "203.0.113.7"},
 	}
