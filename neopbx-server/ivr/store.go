@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"regexp"
 	"slices"
 	"strconv"
@@ -22,18 +21,47 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
-// ErrInUse refuses to delete a menu something still sends calls to.
-var ErrInUse = &Problem{http.StatusConflict, "ivr_menu_in_use"}
-
 func init() {
-	Refusals = append(Refusals, ErrInUse)
-	calling.RegisterKind(Kind, func(ctx context.Context, q store.Querier, id int64) (int64, error) {
-		m, err := Get(ctx, q, id)
-		if errors.Is(err, ErrNotFound) {
-			return 0, calling.ErrDestinationInvalid
+	calling.RegisterDestinationKind(calling.DestinationKind{Name: Kind,
+		Department: func(ctx context.Context, q store.Querier, id int64) (int64, error) {
+			m, err := Get(ctx, q, id)
+			if errors.Is(err, ErrNotFound) {
+				return 0, calling.ErrDestinationInvalid
+			}
+			return m.DepartmentID, err
+		}})
+	for _, c := range []string{"timeout", "invalid", "closed", "break", "holiday"} {
+		calling.RegisterDestinationColumns(calling.DestinationColumns{Table: "ivr_menus", KindColumn: c + "_kind",
+			IDColumn: c + "_id", OnRelease: calling.ReleaseClear})
+	}
+	calling.RegisterDestinationRelease(releaseOptions)
+}
+
+// releaseOptions takes the keys that send calls to a destination that is
+// being deleted out of every menu.
+func releaseOptions(ctx context.Context, tx *store.Tx, d calling.Destination) (calling.Released, error) {
+	var out calling.Released
+	all, _, err := List(ctx, tx, access.Scope{All: true}, 1000000, 0)
+	if err != nil {
+		return out, err
+	}
+	for _, m := range all {
+		kept := m.Options[:0:0]
+		for _, o := range m.Options {
+			if o.Destination != nil && *o.Destination == d {
+				out.Cleared++
+				continue
+			}
+			kept = append(kept, o)
 		}
-		return m.DepartmentID, err
-	})
+		if len(kept) == len(m.Options) {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `UPDATE ivr_menus SET options = ? WHERE id = ?`, jsonText(kept), m.ID); err != nil {
+			return out, err
+		}
+	}
+	return out, nil
 }
 
 // Store reads and writes menus. Writes take the route's transaction;
@@ -436,77 +464,19 @@ func (s *Store) SetRecording(ctx context.Context, tx *store.Tx, id int64, langua
 	return err
 }
 
-// Uses lists what sends calls to a menu: DIDs, inbound rules, trunks and
-// other menus.
-func Uses(ctx context.Context, q store.Querier, id int64) ([]string, error) {
-	text := strconv.FormatInt(id, 10)
-	var out []string
-	for _, query := range []string{
-		`SELECT 'did ' || number FROM dids WHERE (destination_kind = ? AND destination_id = ?) OR (closed_kind = ? AND closed_id = ?)
-			OR (break_kind = ? AND break_id = ?) OR (holiday_kind = ? AND holiday_id = ?)`,
-		`SELECT 'inbound rule ' || id FROM inbound_rules WHERE (destination_kind = ? AND destination_id = ?) OR (closed_kind = ? AND closed_id = ?)
-			OR (break_kind = ? AND break_id = ?) OR (holiday_kind = ? AND holiday_id = ?)`,
-	} {
-		rows, err := q.Query(ctx, query, Kind, text, Kind, text, Kind, text, Kind, text)
-		if err != nil {
-			return nil, err
-		}
-		for rows.Next() {
-			var s string
-			if err := rows.Scan(&s); err != nil {
-				rows.Close()
-				return nil, err
-			}
-			out = append(out, s)
-		}
-		rows.Close()
-		if err := rows.Err(); err != nil {
-			return nil, err
-		}
-	}
-	n, err := count(ctx, q, `SELECT COUNT(*) FROM trunks WHERE default_destination_kind = ? AND default_destination_id = ?`, Kind, text)
-	if err != nil {
-		return nil, err
-	}
-	if n > 0 {
-		out = append(out, "trunk")
-	}
-	all, _, err := List(ctx, q, access.Scope{All: true}, 1000000, 0)
-	if err != nil {
-		return nil, err
-	}
-	points := func(d *calling.Destination) bool { return d != nil && d.Kind == Kind && d.ID == text }
-	for _, x := range all {
-		if x.ID == id {
-			continue
-		}
-		used := points(x.TimeoutDestination) || points(x.InvalidDestination) || points(x.ClosedDestination) ||
-			points(x.BreakDestination) || points(x.HolidayDestination)
-		for _, o := range x.Options {
-			used = used || points(o.Destination)
-		}
-		if used {
-			out = append(out, "ivr menu "+x.Number)
-		}
-	}
-	return out, nil
-}
-
-// Delete removes a menu nothing sends calls to, and frees its number.
+// Delete removes a menu and frees its number. What sent calls to it lets
+// go: DIDs and trunks lose the destination, inbound rules go, keys of
+// other menus are taken out (calling.ReleaseDestination).
 func (s *Store) Delete(ctx context.Context, tx *store.Tx, id int64) error {
-	uses, err := Uses(ctx, tx, id)
-	if err != nil {
-		return err
-	}
-	if len(uses) > 0 {
-		return ErrInUse
-	}
 	res, err := tx.Exec(ctx, `DELETE FROM ivr_menus WHERE id = ?`, id)
 	if err != nil {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
+	}
+	if _, err := calling.ReleaseDestination(ctx, tx, calling.Destination{Kind: Kind, ID: strconv.FormatInt(id, 10)}); err != nil {
+		return err
 	}
 	return calling.Release(ctx, tx, Kind, id)
 }

@@ -103,11 +103,11 @@ func newHarness(t *testing.T, ms ...Menu) *harness {
 		"de:ivr.welcome": 2800,
 	}, Language: true}
 	res := &Resolver{Menus: h.menus, Speaker: h.speaker, Recordings: &Recordings{Dir: "/r"},
-		Extensions: func(context.Context) ([]engine.User, error) {
-			return []engine.User{
-				{ID: "alice", Extension: "201", DepartmentID: "1"},
-				{ID: "bob", Extension: "202", DepartmentID: "1"},
-				{ID: "carol", Extension: "2030", DepartmentID: "1"},
+		Extensions: func(context.Context) ([]engine.Extension, error) {
+			return []engine.Extension{
+				{ID: "alice", Number: "201", DepartmentID: "1"},
+				{ID: "bob", Number: "202", DepartmentID: "1"},
+				{ID: "carol", Number: "2030", DepartmentID: "1"},
 			}, nil
 		}}
 	dests := engine.NewDestinations(30 * time.Second)
@@ -129,8 +129,8 @@ func newHarness(t *testing.T, ms ...Menu) *harness {
 	go func() { _ = h.eng.Run(ctx); close(done) }()
 	t.Cleanup(func() { cancel(); <-done })
 	for _, u := range []struct{ id, ext, name string }{{"alice", "201", "Alice"}, {"bob", "202", "Bob"}, {"carol", "2030", "Carol"}} {
-		h.dir.AddUser(engine.User{ID: u.id, Extension: u.ext, Name: u.name, DepartmentID: "1"})
-		h.dir.AddDevice(engine.Device{ID: u.id[:1] + "1", UserID: u.id})
+		h.dir.AddExtension(engine.Extension{ID: u.id, Number: u.ext, Name: u.name, DepartmentID: "1"})
+		h.dir.AddDevice(engine.Device{ID: u.id[:1] + "1", ExtensionID: u.id})
 	}
 	h.alice = h.ast.AddPhone("dev-a1", asterisk.Party{Name: "Alice", Number: "201"}, fake.Behaviour{})
 	h.bob = h.ast.AddPhone("dev-b1", asterisk.Party{Name: "Bob", Number: "202"}, fake.Behaviour{})

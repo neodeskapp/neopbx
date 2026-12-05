@@ -124,8 +124,6 @@ func TestTheStoreKeepsMenusInTheNumberSpace(t *testing.T) {
 		if _, found, _ := calling.Lookup(ctx, db, "500"); found {
 			t.Fatal("500 is still taken after the renumber")
 		}
-		// A menu others send calls to stays.
-		want(t, in(func(tx *store.Tx) error { return s.Delete(ctx, tx, second) }), ErrInUse)
 		// The engine reads from memory until the cache is emptied.
 		if m, err := s.Menu(ctx, id); err != nil || m.Number != "510" {
 			t.Fatalf("engine %+v %v", m, err)
@@ -161,16 +159,21 @@ func TestTheStoreKeepsMenusInTheNumberSpace(t *testing.T) {
 		if uses, _ := schedules.Uses(ctx, db, sched); len(uses) != 1 || uses[0].Kind != schedules.UseIVRMenu {
 			t.Fatalf("uses %+v", uses)
 		}
-		// Deleting frees the number.
-		got.Options = got.Options[:1]
-		if err := in(func(tx *store.Tx) error { return s.Update(ctx, tx, got) }); err != nil {
-			t.Fatal(err)
-		}
+		// Deleting frees the number, and the key that went there goes.
 		if err := in(func(tx *store.Tx) error { return s.Delete(ctx, tx, second) }); err != nil {
 			t.Fatal(err)
 		}
 		if _, found, _ := calling.Lookup(ctx, db, "501"); found {
 			t.Fatal("501 is still taken after the delete")
+		}
+		got, _ = Get(ctx, db, id)
+		for _, o := range got.Options {
+			if o.Destination != nil && o.Destination.Kind == Kind {
+				t.Fatalf("a key still goes to the deleted menu: %+v", got.Options)
+			}
+		}
+		if len(got.Options) != 2 {
+			t.Fatalf("options %+v", got.Options)
 		}
 	})
 }

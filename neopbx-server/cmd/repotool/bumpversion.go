@@ -71,6 +71,9 @@ var versionRules = []versionRule{
 	// The installer and the Docker manager say which version they are
 	{path: "install/install.sh", extract: firstGroup(reScriptVersion), apply: replaceGroup(reScriptVersion)},
 	{path: "install/neopbx-docker.sh", extract: firstGroup(reScriptVersion), apply: replaceGroup(reScriptVersion)},
+	// The native manager says which version it is; the build it pins to
+	// download is written by native-pins, not here
+	{path: "install/neopbx.sh", extract: firstGroup(reScriptVersion), apply: replaceGroup(reScriptVersion)},
 }
 
 var (

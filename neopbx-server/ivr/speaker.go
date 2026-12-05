@@ -3,6 +3,9 @@ package ivr
 import (
 	"hash/fnv"
 	"sort"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 )
 
 // Item is one thing a menu says: a prompt of the catalogue, with the key
@@ -125,4 +128,36 @@ func formatHz(hz float64) string {
 		n /= 10
 	}
 	return string(digits)
+}
+
+// PromptSpeaker speaks the prompts of the catalogue from the server's
+// sound packs and prompt sets (package prompts). Each prompt is resolved
+// on its own, so one a language lacks is left out and the rest still
+// play.
+type PromptSpeaker struct {
+	Library *prompts.Library
+	// Set is the prompt set whose recordings win; 0 for none.
+	Set int64
+}
+
+// Media resolves the items in the first language that has each.
+func (p PromptSpeaker) Media(languages []string, items []Item) ([]string, error) {
+	var out []string
+	for _, it := range items {
+		if it.Media != "" {
+			out = append(out, it.Media)
+			continue
+		}
+		var vars map[string]prompts.Value
+		if it.Key != "" {
+			vars = map[string]prompts.Value{"key": prompts.Key(it.Key)}
+		}
+		media, _, err := p.Library.Media(prompts.Request{Items: []prompts.Item{prompts.Say(it.Prompt, vars)},
+			Languages: languages, Set: p.Set, Now: time.Now()})
+		if err != nil {
+			continue
+		}
+		out = append(out, media...)
+	}
+	return out, nil
 }

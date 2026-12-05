@@ -180,9 +180,9 @@ func (c *Call) sendTo(ref Ref) {
 	c.dest = Destination{Kind: ref.Kind, ID: ref.ID}
 	if ref.Kind == DestinationExtension {
 		ctx, cancel := c.e.command()
-		if u, err := c.Directory().User(ctx, ref.ID); err == nil {
-			c.dest.User, c.dest.Number = u, u.Extension
-			c.rec.To.UserID, c.rec.To.Extension, c.rec.To.Name = u.ID, u.Extension, u.Name
+		if u, err := c.Directory().Extension(ctx, ref.ID); err == nil {
+			c.dest.Extension, c.dest.Number = u, u.Number
+			c.rec.To.ExtensionID, c.rec.To.Extension, c.rec.To.Name = u.ID, u.Number, u.Name
 			if c.rec.DepartmentID == "" {
 				c.rec.DepartmentID = u.DepartmentID
 			}

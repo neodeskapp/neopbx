@@ -26,7 +26,7 @@ type Resolver struct {
 	Recordings *Recordings
 	// Extensions lists the extensions callers may dial during a menu
 	// (DirectDial); nil lets them dial none.
-	Extensions func(ctx context.Context) ([]engine.User, error)
+	Extensions func(ctx context.Context) ([]engine.Extension, error)
 	// DefaultLanguage is the language of a menu that names none and of
 	// its department; "" is English.
 	DefaultLanguage func(departmentID int64) string
@@ -79,10 +79,10 @@ func (r *Resolver) Resolve(c *engine.Call, ref engine.Ref) (engine.Application, 
 				multi = routing.MultiCompany
 			}
 			dept := strconv.FormatInt(m.DepartmentID, 10)
-			app.extensions = map[string]engine.User{}
+			app.extensions = map[string]engine.Extension{}
 			for _, u := range users {
 				if !multi || u.DepartmentID == dept {
-					app.extensions[u.Extension] = u
+					app.extensions[u.Number] = u
 				}
 			}
 		}
@@ -104,7 +104,7 @@ type menuApp struct {
 	r          *Resolver
 	m          Menu
 	ref        engine.Ref
-	extensions map[string]engine.User
+	extensions map[string]engine.Extension
 
 	languages []string
 	state     menuState

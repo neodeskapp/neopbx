@@ -417,6 +417,7 @@
 				<Select
 					small
 					class="calendar-year"
+					width="short"
 					aria-label={t('officehours.year')}
 					options={yearOptions}
 					bind:value={year}
@@ -504,6 +505,11 @@
 {/if}
 
 <style>
+	.schedule-page > form {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-6);
+	}
 	.note {
 		margin: 0 0 var(--space-3);
 		color: var(--text-muted);

@@ -79,10 +79,10 @@ func ivrSetup(menus menuStore, change func(r *engine.Routing)) calls.Setup {
 	s.Engine = func(p *calls.PBX, cfg *engine.Config) {
 		dests := engine.NewDestinations(20 * time.Second)
 		dests.Register(ivr.Kind, &ivr.Resolver{Menus: menus, Speaker: speaker,
-			Extensions: func(context.Context) ([]engine.User, error) {
-				var out []engine.User
+			Extensions: func(context.Context) ([]engine.Extension, error) {
+				var out []engine.Extension
 				for _, u := range outsideUsers() {
-					out = append(out, engine.User{ID: u.ID, Extension: u.Extension, DepartmentID: u.DepartmentID})
+					out = append(out, engine.Extension{ID: u.ID, Number: u.Number, DepartmentID: u.DepartmentID})
 				}
 				return out, nil
 			}})

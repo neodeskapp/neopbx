@@ -101,7 +101,7 @@ var errNotAllowed = errors.New("the caller may not switch these office hours")
 
 func (a *overrideApp) save(ctx context.Context, c *engine.Call) error {
 	rec := c.Record()
-	ext, err := strconv.ParseInt(rec.From.UserID, 10, 64)
+	ext, err := strconv.ParseInt(rec.From.ExtensionID, 10, 64)
 	if err != nil || rec.Direction != engine.DirectionInternal {
 		return errNotAllowed
 	}

@@ -70,7 +70,7 @@ func TestDuringOfficeHoursADIDRingsItsDestination(t *testing.T) {
 }
 
 func TestABreakAndAHolidayTakeTheirOwnDestinationOrTheClosedOne(t *testing.T) {
-	carol := User{ID: "carol", Extension: "203", Name: "Carol", DepartmentID: "d1"}
+	carol := Extension{ID: "carol", Number: "203", Name: "Carol", DepartmentID: "d1"}
 	for _, tc := range []struct {
 		state   HoursState
 		holiday bool
@@ -88,7 +88,7 @@ func TestABreakAndAHolidayTakeTheirOwnDestinationOrTheClosedOne(t *testing.T) {
 					r.DIDs["+493023125001"] = d
 				}
 			})
-			h.dir.AddUser(carol)
+			h.dir.AddExtension(carol)
 			c1 := h.device(carol, "c1", fake.Behaviour{})
 			h.callDID()
 			got := map[string]bool{"bob": h.b1.Ringing(), "carol": c1.Ringing(), "alice": h.a1.Ringing()}
@@ -104,7 +104,7 @@ func TestABreakAndAHolidayTakeTheirOwnDestinationOrTheClosedOne(t *testing.T) {
 }
 
 func TestAnInboundRuleWithOfficeHoursAppliesOnlyWhileTheyAreOpenUnlessItHasAClosedDestination(t *testing.T) {
-	carol := User{ID: "carol", Extension: "203", Name: "Carol", DepartmentID: "d1"}
+	carol := Extension{ID: "carol", Number: "203", Name: "Carol", DepartmentID: "d1"}
 	for _, tc := range []struct {
 		name   string
 		state  HoursState
@@ -121,7 +121,7 @@ func TestAnInboundRuleWithOfficeHoursAppliesOnlyWhileTheyAreOpenUnlessItHasAClos
 				r.Inbound = []InboundRule{{ID: "r1", DID: "+493023125001", Pattern: "*",
 					Hours: Hours{Schedule: "s1", Closed: tc.closed}, Destination: Ref{Kind: DestinationExtension, ID: "bob"}}}
 			})
-			h.dir.AddUser(carol)
+			h.dir.AddExtension(carol)
 			c1 := h.device(carol, "c1", fake.Behaviour{})
 			h.callDID()
 			got := map[string]bool{"bob": h.b1.Ringing(), "carol": c1.Ringing(), "alice": h.a1.Ringing()}

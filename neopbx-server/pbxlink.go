@@ -7,6 +7,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ivrmenus"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/ivr"
+	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 	"log"
 	"os"
@@ -26,7 +27,7 @@ import (
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
-	tlsSource pbx.TLSSource, calls *calling.Store, registry *jobs.Registry) (*pbx.Service, error) {
+	tlsSource pbx.TLSSource, calls *calling.Store, registry *jobs.Registry, voice *prompts.Library) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -55,13 +56,17 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	journal := calling.NewJournal(db)
 	registry.Add("call journal", journal.Run)
 	// IVR menus are a destination kind of their own. Their prompts play
-	// through the prompts part once it is wired in; until then a menu
-	// plays its uploaded greeting and takes keys.
+	// from the sound packs and prompt sets; without a library a menu plays
+	// its uploaded greeting and takes keys.
 	menus := ivr.New(db)
 	calls.OnChange(menus.Invalidate)
+	var speaker ivr.Speaker = ivr.RecordingsOnly
+	if voice != nil {
+		speaker = ivr.PromptSpeaker{Library: voice}
+	}
 	resolvers := map[engine.DestinationKind]engine.Resolver{
 		ivr.Kind: &ivr.Resolver{
-			Menus: menus, Speaker: ivr.RecordingsOnly,
+			Menus: menus, Speaker: speaker,
 			Recordings:      &ivr.Recordings{Dir: ivrmenus.GreetingsDir(cfg.AsteriskSpoolDir)},
 			Extensions:      calls.Directory().Extensions,
 			DefaultLanguage: menus.DepartmentLanguage,

@@ -231,9 +231,9 @@ func inExtensions(list, number string) bool {
 	return false
 }
 
-// matches reports whether an outbound rule takes a dialled number from a
-// user.
-func (o OutboundRule) matches(dialled string, u User) bool {
+// matches reports whether an outbound rule takes a dialled number from an
+// extension.
+func (o OutboundRule) matches(dialled string, u Extension) bool {
 	if o.DepartmentID != "" && o.DepartmentID != u.DepartmentID {
 		return false
 	}
@@ -246,5 +246,5 @@ func (o OutboundRule) matches(dialled string, u User) bool {
 	if o.MaxLength > 0 && len(dialled) > o.MaxLength {
 		return false
 	}
-	return o.Extensions == "" || inExtensions(o.Extensions, u.Extension)
+	return o.Extensions == "" || inExtensions(o.Extensions, u.Number)
 }

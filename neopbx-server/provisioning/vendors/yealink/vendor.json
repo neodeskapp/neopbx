@@ -1,0 +1,74 @@
+{
+  "id": "yealink",
+  "name": "Yealink",
+  "sources": [
+    {"title": "Administrator's Guide for SIP-T2 & T3 & T4 & T5 & CP92X & CP935W IP Phones", "version": "86.60, November 2022", "url": "https://support.yealink.com/docs/sip-t26p/administrators-guide-for-sip-t2-t3-t4-t5-cp92x-cp935w-ip-phones-v86-60-pdf/5668c336f8264079b3311d6facbb5754"},
+    {"title": "Yealink SIP IP Phones Auto Provisioning Guide", "version": "1.3", "url": "https://support-cdn.yealink.com/attachment/upload/attachment/2021-5-26/3/4f5307bc-1b1d-4cb9-aadf-b6981b76d9f7/Yealink+SIP+IP+Phones+Auto+Provisioning+Guide+V1.3.pdf"},
+    {"title": "API for Yealink Management Cloud Service", "version": "38.10.0.2", "url": "https://support-cdn.yealink.com/attachment/document/20230424/e25e1e2a-1d55-48ee-ad4e-99ab1bef51ea.pdf"}
+  ],
+  "client_ca": [],
+  "check_sync": {"resync": "check-sync;reboot=false", "reboot": "check-sync;reboot=true"},
+  "redirect": "yealink-rps",
+  "pnp": true,
+  "maps": {
+    "language": {
+      "ar": "Arabic", "cs": "Czech", "de": "German", "en": "English", "es": "Spanish", "fr": "French",
+      "it": "Italian", "pl": "Polish", "pt": "Portuguese", "tr": "Turkish", "zh": "Chinese_S", "zh-TW": "Chinese_T"
+    },
+    "tones": {
+      "AT": "Austria", "BE": "Belgium", "CH": "Switzerland", "CZ": "Czech", "DE": "Germany", "DK": "Denmark",
+      "ES": "Spain", "FI": "Finland", "FR": "France", "GB": "Great Britain", "GR": "Greece", "HU": "Hungary",
+      "IT": "Italy", "NL": "Netherlands", "NO": "Norway", "PT": "Portugal", "SE": "Sweden", "US": "United States"
+    },
+    "time_zone_offset": {
+      "Europe/Amsterdam": "+1", "Europe/Athens": "+2", "Europe/Berlin": "+1", "Europe/Brussels": "+1",
+      "Europe/Budapest": "+1", "Europe/Copenhagen": "+1", "Europe/Dublin": "0", "Europe/Helsinki": "+2",
+      "Europe/Lisbon": "0", "Europe/London": "0", "Europe/Luxembourg": "+1", "Europe/Madrid": "+1",
+      "Europe/Paris": "+1", "Europe/Prague": "+1", "Europe/Rome": "+1", "Europe/Stockholm": "+1",
+      "Europe/Vienna": "+1", "Europe/Warsaw": "+1", "Europe/Zurich": "+1", "America/New_York": "-5",
+      "Etc/UTC": "0", "UTC": "0"
+    },
+    "time_zone_name": {
+      "Europe/Amsterdam": "Netherlands(Amsterdam)", "Europe/Athens": "Greece(Athens)", "Europe/Berlin": "Germany(Berlin)",
+      "Europe/Brussels": "Belgium(Brussels)", "Europe/Budapest": "Hungary(Budapest)", "Europe/Copenhagen": "Denmark(Kopenhagen)",
+      "Europe/Dublin": "Ireland(Dublin)", "Europe/Helsinki": "Finland(Helsinki)", "Europe/Lisbon": "Portugal(Lisboa,Porto,Funchal)",
+      "Europe/London": "United Kingdom(London)", "Europe/Luxembourg": "Luxembourg(Luxembourg)", "Europe/Madrid": "Spain(Madrid)",
+      "Europe/Paris": "France(Paris)", "Europe/Prague": "Czech Republic(Prague)", "Europe/Rome": "Italy(Rome)",
+      "Europe/Stockholm": "Sweden(Stockholm)", "Europe/Vienna": "Austria(Vienna)", "Europe/Warsaw": "Poland(Warsaw)",
+      "Europe/Zurich": "Switzerland(Bern)", "America/New_York": "United States-Eastern Time",
+      "Etc/UTC": "GMT", "UTC": "GMT"
+    }
+  },
+  "models": [
+    {"id": "yealink-t57w", "name": "T57W", "family": "T5", "user_agent_model": "T57W", "lines": 16, "line_keys": 29,
+     "expansion": {"name": "EXP50", "modules": 3, "keys": 60}, "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+     "tls_versions": ["1.2", "1.3"], "srtp": true, "vars": {"common_file": "y000000000097.cfg"}},
+    {"id": "yealink-t54w", "name": "T54W", "family": "T5", "user_agent_model": "T54W", "lines": 16, "line_keys": 27,
+     "expansion": {"name": "EXP50", "modules": 3, "keys": 60}, "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+     "tls_versions": ["1.2", "1.3"], "srtp": true, "vars": {"common_file": "y000000000096.cfg"}},
+    {"id": "yealink-t53w", "name": "T53W", "family": "T5", "user_agent_model": "T53W", "lines": 12, "line_keys": 21,
+     "expansion": {"name": "EXP50", "modules": 3, "keys": 60}, "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+     "tls_versions": ["1.2", "1.3"], "srtp": true, "vars": {"common_file": "y000000000095.cfg"}},
+    {"id": "yealink-t48u", "name": "T48U", "family": "T4", "user_agent_model": "T48U", "lines": 16, "line_keys": 29,
+     "expansion": {"name": "EXP50", "modules": 3, "keys": 60}, "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+     "tls_versions": ["1.2", "1.3"], "srtp": true, "vars": {"common_file": "y000000000109.cfg"}},
+    {"id": "yealink-t46u", "name": "T46U", "family": "T4", "user_agent_model": "T46U", "lines": 16, "line_keys": 27,
+     "expansion": {"name": "EXP50", "modules": 3, "keys": 60}, "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+     "tls_versions": ["1.2", "1.3"], "srtp": true, "vars": {"common_file": "y000000000108.cfg"}},
+    {"id": "yealink-t43u", "name": "T43U", "family": "T4", "user_agent_model": "T43U", "lines": 12, "line_keys": 21,
+     "expansion": {"name": "EXP50", "modules": 3, "keys": 60}, "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+     "tls_versions": ["1.2", "1.3"], "srtp": true, "vars": {"common_file": "y000000000107.cfg"}},
+    {"id": "yealink-t42u", "name": "T42U", "family": "T4", "user_agent_model": "T42U", "lines": 12, "line_keys": 15,
+     "expansion": null, "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+     "tls_versions": ["1.2", "1.3"], "srtp": true, "vars": {"common_file": "y000000000116.cfg"}},
+    {"id": "yealink-t33g", "name": "T33G", "family": "T3", "user_agent_model": "T33G", "lines": 4, "line_keys": 12,
+     "expansion": null, "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+     "tls_versions": ["1.2", "1.3"], "srtp": true, "vars": {"common_file": "y000000000124.cfg"}},
+    {"id": "yealink-t31g", "name": "T31G", "family": "T3", "user_agent_model": "T31G", "lines": 2, "line_keys": 2,
+     "expansion": null, "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+     "tls_versions": ["1.2", "1.3"], "srtp": true, "vars": {"common_file": "y000000000123.cfg"}},
+    {"id": "yealink-t31p", "name": "T31P", "family": "T3", "user_agent_model": "T31P", "lines": 2, "line_keys": 2,
+     "expansion": null, "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+     "tls_versions": ["1.2", "1.3"], "srtp": true, "vars": {"common_file": "y000000000123.cfg"}}
+  ]
+}

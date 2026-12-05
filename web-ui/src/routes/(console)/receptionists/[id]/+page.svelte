@@ -612,6 +612,7 @@
 								<Select
 									small
 									class="rule-language"
+									width="medium"
 									aria-label={t('ivr.rule_language_of', { n: formatNumber(i + 1) })}
 									options={languageOptions}
 									value={r.language}
@@ -677,10 +678,18 @@
 		color: var(--text-muted);
 	}
 	.plain {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-6);
 		border: 0;
 		margin: 0;
 		padding: 0;
 		min-width: 0;
+	}
+	.menu-page > form {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
 	}
 	.table-wrap {
 		overflow-x: auto;

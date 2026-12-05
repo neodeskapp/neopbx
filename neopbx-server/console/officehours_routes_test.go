@@ -103,7 +103,7 @@ func wav() []byte {
 }
 
 // upload sends a file as multipart/form-data.
-func (c *client) upload(method, path, field string, content []byte) answer {
+func (c *client) uploadWAV(method, path, field string, content []byte) answer {
 	c.t.Helper()
 	var body bytes.Buffer
 	mw := multipart.NewWriter(&body)
@@ -127,7 +127,7 @@ func (c *client) upload(method, path, field string, content []byte) answer {
 	return answer{status: res.StatusCode, header: res.Header, raw: raw}
 }
 
-func TestIVRMenuRoutesKeepGreetingsAndRefuseDeletingAMenuInUse(t *testing.T) {
+func TestIVRMenuRoutesKeepGreetingsAndReleaseWhatSendsCallsToADeletedMenu(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		spool := t.TempDir()
 		s := newServer(t, db, map[string]string{"NEOPBX_ASTERISK_SPOOL_DIR": spool})
@@ -144,10 +144,10 @@ func TestIVRMenuRoutesKeepGreetingsAndRefuseDeletingAMenuInUse(t *testing.T) {
 			t.Fatalf("500 in the number space: %v", lookup)
 		}
 		// The greeting in German is uploaded, listened to and removed.
-		if a := owner.upload("PUT", "/api/ivr-menus/"+id+"/greetings/de/recording", "file", []byte("not audio")); a.status != 400 {
+		if a := owner.uploadWAV("PUT", "/api/ivr-menus/"+id+"/greetings/de/recording", "file", []byte("not audio")); a.status != 400 {
 			t.Fatalf("not audio: %d %s", a.status, a.raw)
 		}
-		up := owner.upload("PUT", "/api/ivr-menus/"+id+"/greetings/de/recording", "file", wav())
+		up := owner.uploadWAV("PUT", "/api/ivr-menus/"+id+"/greetings/de/recording", "file", wav())
 		if up.status != 200 || !strings.Contains(string(up.raw), `"has_recording":true`) {
 			t.Fatalf("upload: %d %s", up.status, up.raw)
 		}
@@ -159,20 +159,25 @@ func TestIVRMenuRoutesKeepGreetingsAndRefuseDeletingAMenuInUse(t *testing.T) {
 		if a := owner.do("GET", "/api/ivr-menus/"+id+"/greetings/de/recording", nil); a.status != 404 {
 			t.Fatalf("after remove: %d", a.status)
 		}
-		// A DID that sends calls to the menu keeps it.
+		// A DID that sends calls to the menu loses the destination when the
+		// menu goes; a DID to a menu that does not exist is refused.
 		trunk := owner.do("POST", "/api/trunks", map[string]any{"name": "Carrier", "template_id": "generic", "transport": "udp",
 			"settings": map[string]any{"mode": "address", "host": "192.0.2.10", "caller_id_mode": "pai"}}).want(t, 201, "trunk").data()["id"].(string)
-		owner.do("POST", "/api/dids", map[string]any{"number": "+493023125100", "trunk_id": trunk,
-			"destination": map[string]any{"kind": "ivr_menu", "id": id}}).want(t, 201, "did")
-		if a := owner.do("DELETE", "/api/ivr-menus/"+id, nil); a.code() != "ivr_menu_in_use" {
-			t.Fatalf("delete in use: %d %s", a.status, a.raw)
-		}
+		did := owner.do("POST", "/api/dids", map[string]any{"number": "+493023125100", "trunk_id": trunk,
+			"destination": map[string]any{"kind": "ivr_menu", "id": id}}).want(t, 201, "did").data()["id"].(string)
 		if a := owner.do("POST", "/api/dids", map[string]any{"number": "+493023125101", "trunk_id": trunk,
 			"destination": map[string]any{"kind": "ivr_menu", "id": "999"}}); a.code() != "destination_invalid" {
 			t.Fatalf("a DID to a menu that does not exist: %d %s", a.status, a.raw)
 		}
+		owner.do("DELETE", "/api/ivr-menus/"+id, nil).want(t, 200, "delete")
+		if d := owner.do("GET", "/api/dids/"+did, nil).want(t, 200, "did").data(); d["destination"] != nil {
+			t.Fatalf("the DID still goes to the deleted menu: %v", d["destination"])
+		}
+		if lookup := owner.do("GET", "/api/numbers/500", nil).want(t, 200, "number").data(); lookup["free"] != true {
+			t.Fatalf("500 after the delete: %v", lookup)
+		}
 		log := owner.do("GET", "/api/audit-log?limit=50", nil).want(t, 200, "audit")
-		for _, action := range []string{"ivr_menu.created", "ivr_menu.greeting_uploaded", "ivr_menu.greeting_removed"} {
+		for _, action := range []string{"ivr_menu.created", "ivr_menu.greeting_uploaded", "ivr_menu.greeting_removed", "ivr_menu.deleted"} {
 			if !strings.Contains(string(log.raw), `"`+action+`"`) {
 				t.Errorf("no audit entry %s", action)
 			}

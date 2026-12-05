@@ -11,6 +11,17 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 )
 
+func init() {
+	// The destinations of office hours let go like the rest when their
+	// destination goes.
+	for _, table := range []string{"dids", "inbound_rules"} {
+		for _, c := range []string{"closed", "break", "holiday"} {
+			RegisterDestinationColumns(DestinationColumns{Table: table, KindColumn: c + "_kind", IDColumn: c + "_id",
+				OnRelease: ReleaseClear})
+		}
+	}
+}
+
 // hoursColumns are the columns of OfficeHours in dids, inbound_rules and
 // ivr_menus, after a table's alias and a dot.
 func hoursColumns(alias string) string {
