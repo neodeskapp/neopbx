@@ -84,6 +84,11 @@
       "name": "identity",
       "x-displayName": "Single sign-on and directory",
       "description": "Sign-in through OpenID Connect providers and an LDAP directory, and their settings."
+    },
+    {
+      "name": "backups",
+      "x-displayName": "Backups",
+      "description": "Backups of the whole install, their restore, the schedule and the targets they are copied to (docs/backup.md)."
     }
   ],
   "paths": {
@@ -5513,6 +5518,681 @@
           "504": { "$ref": "#/components/responses/Error" }
         }
       }
+    },
+    "/api/backups": {
+      "get": {
+        "operationId": "listBackups",
+        "tags": ["backups"],
+        "summary": "The server's backups",
+        "description": "The backup files in the server's backup folder (NEOPBX_BACKUP_DIR), newest first, with what their manifests say. Needs `backup.view`.",
+        "x-permission": "backup.view",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/BackupPage" } }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "post": {
+        "operationId": "createBackup",
+        "tags": ["backups"],
+        "summary": "Make a backup",
+        "description": "Starts a backup in the background and answers its operation; GET /api/backups/status says when it is done. With a passphrase (at least 12 characters) the backup is encrypted and holds the server secret, the ARI password, the certificates and the settings file; without one it holds none of them. `leave_out` names optional groups (recordings) to leave out. `target_ids` are targets to copy it to. One backup or restore runs at a time (409 `backup_busy`). Needs `backup.run`.",
+        "x-permission": "backup.run",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string", "description": "At most 100 characters." },
+                  "passphrase": { "type": "string" },
+                  "leave_out": { "type": "array", "items": { "type": "string" } },
+                  "target_ids": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Started; poll GET /api/backups/status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/BackupOperation" } }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backups/status": {
+      "get": {
+        "operationId": "backupStatus",
+        "tags": ["backups"],
+        "summary": "What runs and what ran",
+        "description": "The running operation, the last finished one, the schedule's next run, the last restore (or the one that waits for the restart), the backup folder with its free space, and the groups a backup would hold now with their sizes. Needs `backup.view`.",
+        "x-permission": "backup.view",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/BackupStatus" } }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backups/upload": {
+      "post": {
+        "operationId": "uploadBackup",
+        "tags": ["backups"],
+        "summary": "Upload a backup",
+        "description": "The body is a backup file (`application/x-tar` or `application/octet-stream`), at most NEOPBX_BACKUP_UPLOAD_MAX_BYTES. Its manifest is checked and it is kept under its id; the same backup again answers the one there. The payload is checked when it is restored. A browser session needs a step-up first (403 `step_up_required`); an API token does not (decision P26). Needs `backup.run`.",
+        "x-permission": "backup.run",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-tar": { "schema": { "type": "string", "contentMediaType": "application/x-tar" } },
+            "application/octet-stream": { "schema": { "type": "string", "contentMediaType": "application/octet-stream" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/Backup" } }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backups/schedule": {
+      "get": {
+        "operationId": "getBackupSchedule",
+        "tags": ["backups"],
+        "summary": "The backup schedule",
+        "description": "When the server makes backups by itself, how many it keeps, where it copies them. Needs `backup.view`.",
+        "x-permission": "backup.view",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/BackupSchedule" } }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "put": {
+        "operationId": "setBackupSchedule",
+        "tags": ["backups"],
+        "summary": "Change the backup schedule",
+        "description": "Saves the whole schedule. `time` is HH:MM in the server's time zone (an hourly schedule uses its minutes), `weekday` 0 (Sunday) to 6 for a weekly one. `keep_count` and `keep_days` remove older scheduled backups here and on the targets; at least one is above 0. `passphrase` left out keeps the saved one, an empty string removes it; it is stored sealed and never answered. Needs `backup.run`.",
+        "x-permission": "backup.run",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["enabled", "frequency", "time"],
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": { "type": "boolean" },
+                  "frequency": { "enum": ["hourly", "daily", "weekly"] },
+                  "time": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" },
+                  "weekday": { "type": "integer", "minimum": 0, "maximum": 6 },
+                  "keep_count": { "type": "integer", "minimum": 0 },
+                  "keep_days": { "type": "integer", "minimum": 0 },
+                  "leave_out": { "type": "array", "items": { "type": "string" } },
+                  "target_ids": { "type": "array", "items": { "type": "string" } },
+                  "passphrase": { "type": ["string", "null"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/BackupSchedule" } }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "422": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backups/{id}": {
+      "get": {
+        "operationId": "getBackup",
+        "tags": ["backups"],
+        "summary": "One backup",
+        "description": "Needs `backup.view`.",
+        "x-permission": "backup.view",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/Backup" } }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteBackup",
+        "tags": ["backups"],
+        "summary": "Delete a backup",
+        "description": "Removes the file from the server's backup folder; copies on targets stay. Needs `backup.run`.",
+        "x-permission": "backup.run",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true } }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backups/{id}/download": {
+      "get": {
+        "operationId": "downloadBackup",
+        "tags": ["backups"],
+        "summary": "Download a backup",
+        "description": "The backup file as `application/x-tar`. It holds the whole install. A browser session needs a step-up first (403 `step_up_required`); an API token does not (decision P26). Needs `backup.run`.",
+        "x-permission": "backup.run",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": { "application/x-tar": { "schema": { "type": "string", "contentMediaType": "application/x-tar" } } }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backups/{id}/restore": {
+      "post": {
+        "operationId": "restoreBackup",
+        "tags": ["backups"],
+        "summary": "Restore a backup",
+        "description": "Checks the backup in the background (manifest, version, checksums, passphrase, the server secret), makes a safety backup of a server that has accounts, prepares the swap and restarts the server, which swaps the backup in at its start, updates the database and ends every session. A backup of a newer NeoPBX, of another database kind or with a wrong passphrase fails the operation and changes nothing. `secret` is the old server's secret for a backup without keys made by another server. A browser session needs a step-up first (403 `step_up_required`); an API token does not (decision P26). Needs `backup.run`.",
+        "x-permission": "backup.run",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": { "passphrase": { "type": "string" }, "secret": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Started; poll GET /api/backups/status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/BackupOperation" } }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backup-targets": {
+      "get": {
+        "operationId": "listBackupTargets",
+        "tags": ["backups"],
+        "summary": "Backup targets",
+        "description": "Places backups are copied to: a folder, an SFTP server or S3-compatible storage. Secrets are never answered; `*_set` says whether one is stored. Needs `backup.view`.",
+        "x-permission": "backup.view",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/BackupTargetPage" } }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "post": {
+        "operationId": "createBackupTarget",
+        "tags": ["backups"],
+        "summary": "Add a backup target",
+        "description": "Checks the settings without connecting; POST /api/backup-targets/{id}/test connects. Secrets are stored sealed with the server secret. Needs `backup.run`.",
+        "x-permission": "backup.run",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "kind"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string", "description": "A name of at most 100 characters, unique." },
+                  "kind": { "enum": ["folder", "sftp", "s3"] },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Off keeps the target without copying to it. Default on."
+                  },
+                  "path": { "type": "string", "description": "folder: an absolute path on the server." },
+                  "host": { "type": "string", "description": "sftp: host name or address." },
+                  "port": { "type": "integer", "description": "sftp: the port, 22 when 0." },
+                  "user": { "type": "string", "description": "sftp: the user name." },
+                  "folder": { "type": "string", "description": "sftp: the folder on the server, made when missing." },
+                  "host_key": {
+                    "type": "string",
+                    "description": "sftp: the server's public key in authorized_keys form that the admin trusts. Empty until a test names it."
+                  },
+                  "password": {
+                    "type": "string",
+                    "description": "sftp: write only. Empty in a PATCH keeps the stored one."
+                  },
+                  "private_key": {
+                    "type": "string",
+                    "description": "sftp: an unencrypted private key in PEM. Write only; empty in a PATCH keeps the stored one."
+                  },
+                  "endpoint": {
+                    "type": "string",
+                    "description": "s3: https://host[:port]; http only with allowed networks."
+                  },
+                  "region": { "type": "string", "description": "s3: the region, us-east-1 when empty." },
+                  "bucket": { "type": "string" },
+                  "prefix": { "type": "string", "description": "s3: a folder in the bucket." },
+                  "path_style": {
+                    "type": "boolean",
+                    "description": "s3: the bucket in the path (MinIO and most servers) instead of the host name."
+                  },
+                  "access_key_id": { "type": "string" },
+                  "secret_access_key": { "type": "string", "description": "s3: write only. Empty in a PATCH keeps the stored one." },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Private networks or addresses the target may reach; the server reaches only public addresses otherwise, and never cloud metadata addresses."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/BackupTarget" } }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backup-targets/{id}": {
+      "get": {
+        "operationId": "getBackupTarget",
+        "tags": ["backups"],
+        "summary": "One backup target",
+        "description": "Needs `backup.view`.",
+        "x-permission": "backup.view",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/BackupTarget" } }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "patch": {
+        "operationId": "updateBackupTarget",
+        "tags": ["backups"],
+        "summary": "Change a backup target",
+        "description": "Replaces the target's settings; a secret left empty keeps the stored one while the kind stays. Needs `backup.run`.",
+        "x-permission": "backup.run",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "kind"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string", "description": "A name of at most 100 characters, unique." },
+                  "kind": { "enum": ["folder", "sftp", "s3"] },
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Off keeps the target without copying to it. Default on."
+                  },
+                  "path": { "type": "string", "description": "folder: an absolute path on the server." },
+                  "host": { "type": "string", "description": "sftp: host name or address." },
+                  "port": { "type": "integer", "description": "sftp: the port, 22 when 0." },
+                  "user": { "type": "string", "description": "sftp: the user name." },
+                  "folder": { "type": "string", "description": "sftp: the folder on the server, made when missing." },
+                  "host_key": {
+                    "type": "string",
+                    "description": "sftp: the server's public key in authorized_keys form that the admin trusts. Empty until a test names it."
+                  },
+                  "password": {
+                    "type": "string",
+                    "description": "sftp: write only. Empty in a PATCH keeps the stored one."
+                  },
+                  "private_key": {
+                    "type": "string",
+                    "description": "sftp: an unencrypted private key in PEM. Write only; empty in a PATCH keeps the stored one."
+                  },
+                  "endpoint": {
+                    "type": "string",
+                    "description": "s3: https://host[:port]; http only with allowed networks."
+                  },
+                  "region": { "type": "string", "description": "s3: the region, us-east-1 when empty." },
+                  "bucket": { "type": "string" },
+                  "prefix": { "type": "string", "description": "s3: a folder in the bucket." },
+                  "path_style": {
+                    "type": "boolean",
+                    "description": "s3: the bucket in the path (MinIO and most servers) instead of the host name."
+                  },
+                  "access_key_id": { "type": "string" },
+                  "secret_access_key": { "type": "string", "description": "s3: write only. Empty in a PATCH keeps the stored one." },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": { "type": "string" },
+                    "description": "Private networks or addresses the target may reach; the server reaches only public addresses otherwise, and never cloud metadata addresses."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/BackupTarget" } }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteBackupTarget",
+        "tags": ["backups"],
+        "summary": "Remove a backup target",
+        "description": "The files on it stay. A target the schedule copies to is refused (409 `backup_target_in_use`). Needs `backup.run`.",
+        "x-permission": "backup.run",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true } }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/backup-targets/{id}/test": {
+      "post": {
+        "operationId": "testBackupTarget",
+        "tags": ["backups"],
+        "summary": "Test a backup target",
+        "description": "Connects and lists the backups there. A failure is an answer too: `ok` false with the reason; an SFTP server whose host key is not the trusted one answers `backup_target_host_key` with the key it showed, so the admin can compare the fingerprint and trust it. Needs `backup.run`.",
+        "x-permission": "backup.run",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/BackupTargetTest" } }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
     }
   },
   "components": {
@@ -7803,6 +8483,312 @@
             "type": "array",
             "items": { "type": "string" },
             "description": "The person's groups: names from the group search, else DNs."
+          }
+        }
+      },
+      "Backup": {
+        "type": "object",
+        "description": "A backup file, as its manifest describes it.",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "created_at",
+          "product_version",
+          "schema_version",
+          "database",
+          "encrypted",
+          "contents",
+          "left_out",
+          "size_bytes",
+          "files_count",
+          "files_bytes",
+          "secret_matches"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "Also the file name without `.tar`." },
+          "name": { "type": "string" },
+          "kind": {
+            "enum": ["manual", "scheduled", "safety"],
+            "description": "`safety`: made by a restore of the install it replaced."
+          },
+          "created_at": { "type": "string", "format": "date-time" },
+          "product_version": { "type": "string" },
+          "schema_version": { "type": "integer" },
+          "database": { "enum": ["sqlite", "postgres"] },
+          "encrypted": {
+            "type": "boolean",
+            "description": "Made with a passphrase; only then does it hold the keys and the settings file."
+          },
+          "contents": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The groups in it: database, keys, settings_file, asterisk_custom and those of later features."
+          },
+          "left_out": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["group", "reason"],
+              "additionalProperties": false,
+              "properties": { "group": { "type": "string" }, "reason": { "enum": ["passphrase", "not_found", "asked"] } }
+            }
+          },
+          "size_bytes": { "type": "integer" },
+          "files_count": { "type": "integer" },
+          "files_bytes": { "type": "integer" },
+          "secret_matches": {
+            "type": "boolean",
+            "description": "This server has the secret the backup's database needs, so a backup without keys restores here."
+          }
+        }
+      },
+      "BackupPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": { "items": { "items": { "$ref": "#/components/schemas/Backup" } } },
+        "unevaluatedProperties": false
+      },
+      "BackupOperation": {
+        "type": "object",
+        "description": "A backup or restore the server runs in the background.",
+        "required": [
+          "id",
+          "kind",
+          "trigger",
+          "state",
+          "step",
+          "started_at",
+          "finished_at",
+          "backup_id",
+          "safety_backup_id",
+          "error_code",
+          "error",
+          "uploads"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "enum": ["backup", "restore"] },
+          "trigger": { "enum": ["manual", "schedule"] },
+          "state": {
+            "enum": ["running", "succeeded", "failed", "restarting"],
+            "description": "`restarting`: a restore is prepared and the server restarts to swap it in."
+          },
+          "step": {
+            "type": "string",
+            "description": "What runs: database, upload, retention, check, safety_backup, prepare."
+          },
+          "started_at": { "type": "string", "format": "date-time" },
+          "finished_at": { "type": ["string", "null"], "format": "date-time" },
+          "backup_id": { "type": ["string", "null"] },
+          "safety_backup_id": { "type": ["string", "null"] },
+          "error_code": { "type": ["string", "null"] },
+          "error": { "type": ["string", "null"], "description": "The error for people, in the request language." },
+          "uploads": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["target_id", "target_name", "ok", "error"],
+              "additionalProperties": false,
+              "properties": {
+                "target_id": { "type": "string" },
+                "target_name": { "type": "string" },
+                "ok": { "type": "boolean" },
+                "error": { "type": ["string", "null"] }
+              }
+            }
+          }
+        }
+      },
+      "BackupStatus": {
+        "type": "object",
+        "required": [
+          "running",
+          "last",
+          "next_run_at",
+          "last_restore",
+          "folder",
+          "free_bytes",
+          "contents",
+          "passphrase_min_length",
+          "upload_max_bytes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "running": { "oneOf": [{ "$ref": "#/components/schemas/BackupOperation" }, { "type": "null" }] },
+          "last": { "oneOf": [{ "$ref": "#/components/schemas/BackupOperation" }, { "type": "null" }] },
+          "next_run_at": { "type": ["string", "null"], "format": "date-time" },
+          "last_restore": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "required": [
+                  "backup_id",
+                  "backup_created_at",
+                  "restored_at",
+                  "safety_backup_id",
+                  "restart_pending",
+                  "restored_env_file",
+                  "requested_by",
+                  "backup_product_version"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "backup_id": { "type": "string" },
+                  "backup_created_at": { "type": "string", "format": "date-time" },
+                  "restored_at": {
+                    "type": "string",
+                    "description": "When it was swapped in; 0001-01-01T00:00:00.000Z while restart_pending."
+                  },
+                  "safety_backup_id": { "type": ["string", "null"] },
+                  "restart_pending": { "type": "boolean" },
+                  "restored_env_file": {
+                    "type": ["string", "null"],
+                    "description": "Where the backup's settings file was put; it is never swapped in."
+                  },
+                  "requested_by": { "type": "string" },
+                  "backup_product_version": { "type": "string" }
+                }
+              }
+            ]
+          },
+          "folder": { "type": "string" },
+          "free_bytes": { "type": ["integer", "null"] },
+          "contents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["group", "size_bytes", "optional", "key"],
+              "additionalProperties": false,
+              "properties": {
+                "group": { "type": "string" },
+                "size_bytes": {
+                  "type": ["integer", "null"],
+                  "description": "null when it cannot be known before (a PostgreSQL database)."
+                },
+                "optional": { "type": "boolean" },
+                "key": { "type": "boolean", "description": "Only in a backup with a passphrase." }
+              }
+            }
+          },
+          "passphrase_min_length": { "type": "integer" },
+          "upload_max_bytes": { "type": "integer" }
+        }
+      },
+      "BackupSchedule": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "frequency",
+          "time",
+          "weekday",
+          "keep_count",
+          "keep_days",
+          "leave_out",
+          "target_ids",
+          "passphrase_set",
+          "time_zone",
+          "next_run_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "frequency": { "enum": ["hourly", "daily", "weekly"] },
+          "time": { "type": "string" },
+          "weekday": { "type": "integer" },
+          "keep_count": { "type": "integer" },
+          "keep_days": { "type": "integer" },
+          "leave_out": { "type": "array", "items": { "type": "string" } },
+          "target_ids": { "type": "array", "items": { "type": "string" } },
+          "passphrase_set": { "type": "boolean" },
+          "time_zone": { "type": "string" },
+          "next_run_at": { "type": ["string", "null"], "format": "date-time" }
+        }
+      },
+      "BackupTarget": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "enabled",
+          "path",
+          "host",
+          "port",
+          "user",
+          "folder",
+          "host_key",
+          "endpoint",
+          "region",
+          "bucket",
+          "prefix",
+          "path_style",
+          "access_key_id",
+          "allowed_networks",
+          "password_set",
+          "private_key_set",
+          "secret_access_key_set",
+          "created_at",
+          "updated_at",
+          "last_upload_at",
+          "last_error"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "kind": { "enum": ["folder", "sftp", "s3"] },
+          "enabled": { "type": "boolean" },
+          "path": { "type": "string" },
+          "host": { "type": "string" },
+          "port": { "type": "integer" },
+          "user": { "type": "string" },
+          "folder": { "type": "string" },
+          "host_key": { "type": "string" },
+          "endpoint": { "type": "string" },
+          "region": { "type": "string" },
+          "bucket": { "type": "string" },
+          "prefix": { "type": "string" },
+          "path_style": { "type": "boolean" },
+          "access_key_id": { "type": "string" },
+          "allowed_networks": { "type": "array", "items": { "type": "string" } },
+          "password_set": { "type": "boolean" },
+          "private_key_set": { "type": "boolean" },
+          "secret_access_key_set": { "type": "boolean" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" },
+          "last_upload_at": { "type": ["string", "null"], "format": "date-time" },
+          "last_error": { "type": ["string", "null"], "description": "Why the last copy failed, null after a good one." }
+        }
+      },
+      "BackupTargetPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": { "items": { "items": { "$ref": "#/components/schemas/BackupTarget" } } },
+        "unevaluatedProperties": false
+      },
+      "BackupTargetTest": {
+        "type": "object",
+        "required": ["ok", "backups_count", "error_code", "error", "host_key"],
+        "additionalProperties": false,
+        "properties": {
+          "ok": { "type": "boolean" },
+          "backups_count": { "type": "integer" },
+          "error_code": { "type": ["string", "null"], "description": "backup_target_failed or backup_target_host_key." },
+          "error": { "type": ["string", "null"] },
+          "host_key": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "required": ["presented", "fingerprint"],
+                "additionalProperties": false,
+                "properties": { "presented": { "type": "string" }, "fingerprint": { "type": "string" } }
+              }
+            ]
           }
         }
       }
