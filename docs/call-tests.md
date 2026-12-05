@@ -252,6 +252,7 @@ result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Record
 | `calls/failsafe_test.go` | with the engine stopped: an emergency call reaches the emergency trunk with the device's or the server's caller ID and audio both ways, other numbers are refused, inbound calls through either trunk ring the fallback with audio |
 | `calls/store_failsafe_test.go` | with the engine stopped and the configuration calling.Part writes from a store: an emergency call through a department's own trunk on a server without one (in the 0112 form), the next trunk after a 503, and the server's trunk once it has one |
 | `calls/sandbox_test.go` | the guard |
+| `calls/attack` | a SIP scanner in a container of its own blocked through Asterisk's security events and ACL while a real phone keeps calling, the block through a server stop and restart, an allow entry ([security.md](security.md)) |
 | `calls/browsercalls` | the web caller in Chromium: calls both ways, hold, keys, mute, two tabs, a dropped socket, sign-out ([web-caller.md](web-caller.md)) |
 | `carriersim/sim_test.go` | the simulator: tone, ringing, busy and failing numbers, number formats, the emergency sink with and without operator, phones calling each other, both trunks and every caller ID format |
 | `phonefarm/asterisk_calls_test.go` | the phone farm through Asterisk: registration, audio, hold, DTMF |

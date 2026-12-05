@@ -1,0 +1,246 @@
+# Attack protection
+
+A phone system on the internet is scanned within minutes of going online (#153): scripts try
+extension numbers and common passwords over SIP, and try to sign in to the web console. NeoPBX
+answers with one address list that both Asterisk and the console enforce, automatic blocks after
+failed requests, address lists fetched from feeds, password rules, and limits of outside calls
+against toll fraud. This page describes how they work and where the code is.
+
+| Package | What it is |
+|---|---|
+| `neopbx-server/security` | The address list, the automatic blocks, feeds, events, notices, the password rules, the call limits and the `pbx.Part` |
+| `neopbx-server/asterisk/ami` | A small client of Asterisk's manager interface that reads the security events |
+| `neopbx-server/console/routes/security` | The API, the pipeline's step that refuses blocked addresses, and the check of new passwords |
+| `neopbx-server/engine` (`guard.go`) | The call guard the engine and the dry runs ask before an outside call |
+| `web-ui/src/lib/security`, `web-ui/src/routes/(console)/security` | The Security page |
+
+## The address list
+
+An entry allows or blocks one address, a network in CIDR form or a range (`203.0.113.10-203.0.113.20`),
+IPv4 or IPv6. It has a reason, a source (`manual`, `local` for a command on the server, or the
+automatic protection: `sip_password`, `sip_unknown_user`, `sip_bad_request`, `web_sign_in`), who made
+it and when it ends (or never). The table is `security_addresses`; a range is stored as written and
+turned into the fewest networks that cover it exactly.
+
+- **An allow entry wins** over every block, also over automatic blocks and feeds.
+- Networks wider than /8 (IPv4) or /16 (IPv6) are refused, so one typing error cannot shut out half
+  the internet. Loopback and unspecified addresses are never blocked: the server reaches Asterisk
+  and proxies the web caller from there.
+- An entry whose time ran out is deleted within 15 seconds (`Service.Expire`) and an event says so.
+
+The server keeps the list in memory (`security.Matcher`: a map for single addresses, the networks
+narrowest first) and reads it again after each change. Every change renews the row
+`security.list_revision` of `server_config`, so a change made by another process (the local command
+below) reaches a running server within 15 seconds.
+
+### Where it is enforced
+
+1. **Asterisk's SIP ACL.** `security.Part` writes the blocked networks into `pjsip_acl.conf` as a
+   PJSIP `type=acl` section (`neopbx-addresses`), followed by the allowed networks and every literal
+   address of a trunk's host and match entries as `permit`. Asterisk takes the last rule that holds
+   an address, so allow entries and providers always pass. `res_pjsip.so` reloads; requests from a
+   denied address get 403 before any authentication. The file stays in Asterisk when the server
+   stops, so blocks hold while the server is down or restarting. The ACL holds at most 20000
+   networks: entries first, then feed networks until it is full; the status page counts what was
+   left out (the console still refuses those). A network that holds Asterisk's HTTP address is
+   never denied.
+2. **The console's request pipeline.** The step "address list" comes right after the security
+   headers, before sign-in and before any body is read: a blocked address gets 403 `address_blocked`
+   under `/api` and a plain 403 elsewhere. The web caller's and the console's WebSockets are checked
+   the same way before the upgrade.
+
+nftables sets were considered and left out: they need root or `CAP_NET_ADMIN`, the server runs
+unprivileged and in Docker shares Asterisk's network namespace without those rights, and a
+privileged helper would be a new way into the machine. Asterisk's ACL refuses a scanner's request
+after parsing it, which costs little, and survives a server stop. An admin who wants the kernel to
+drop the packets can feed the list to their own firewall (#405).
+
+### The admin's own address
+
+No change made in the console or the API can block the address of the request that makes it: a
+block entry that holds it is refused, and so is deleting an allow entry that keeps it open (409
+`security_locks_you_out`). The check builds the list as it would be after the change
+(`Service.WouldBlock`). A feed never blocks the address of the person who adds or fetches it, nor a
+known address (below).
+
+The way back in for an admin blocked by the automatic protection or a feed is on the server:
+
+```sh
+neopbx-server security show 198.51.100.7
+neopbx-server security unblock 198.51.100.7 --reason "Office"
+neopbx-server security list
+```
+
+`unblock` deletes every block entry that holds the address and adds an allow entry for it; the
+running server and Asterisk follow within 15 seconds. The console's network allow list has its own
+escape, `neopbx-server console-allow-from clear` (accounts.md).
+
+## Automatic blocks
+
+### SIP
+
+Asterisk's security event framework reports failed authentication. ARI carries none of these events
+(`events.json` of Asterisk 24 has no security event), but the manager interface (AMI) has the class
+`security`, and `res_security_log` writes the same events to the `security` log channel. NeoPBX
+reads them from AMI: the configuration writer turns the manager on, on the address of Asterisk's
+HTTP server (127.0.0.1 by default), port `NEOPBX_ASTERISK_AMI_PORT` (5038; 0 turns it off), with one
+user `neopbx-security` that may read the security class and send no command (`write = none`). Its
+password is derived from the ARI password, so the server keeps no second file. `asterisk/ami`
+logs in with `Events: security`, sends a Ping every 30 seconds and connects again with a growing
+pause. No log file is parsed.
+
+| Event of PJSIP | Counts as |
+|---|---|
+| `ChallengeResponseFailed`, `InvalidPassword` | a wrong password (`sip_password`) |
+| `InvalidAccountID` | a user that does not exist (`sip_unknown_user`) |
+| `RequestBadFormat`, `RequestNotAllowed`, `AuthMethodNotAllowed`, `UnexpectedAddress`, `InvalidTransport` | a refused request (`sip_bad_request`) |
+| `SuccessfulAuth` | makes the address known |
+| `FailedACL`, `ChallengeSent` | nothing: blocked already, or the first answer to every request |
+
+The address comes from `RemoteAddress` (`IPV4/UDP/203.0.113.7/5060`). Each address counts per kind;
+an IPv6 address counts as its /64, because a host usually holds a whole /64. When an address reaches
+the limit of its kind within the window, it is blocked for the block time.
+
+### The console
+
+Every failed sign-in that authn records counts against its address (`web_sign_in`); a successful
+one makes the address known. The account and address lockouts of authn stay as they are; the web
+block reaches further: the console, the API and the web caller refuse the address entirely.
+
+### Settings
+
+`GET` and `PATCH /api/security/settings`, keys `security.*` of `server_config`:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `sip_password_failures` | 10 | wrong SIP passwords within the window that block an address; 0 is off |
+| `sip_unknown_users` | 5 | requests for SIP users that do not exist |
+| `sip_bad_requests` | 20 | malformed or refused requests |
+| `sip_window_seconds` | 600 | the window the SIP failures count in |
+| `sip_block_seconds` | 86400 | how long a SIP block lasts; 0 until someone deletes it |
+| `web_failures`, `web_window_seconds`, `web_block_seconds` | 20, 900, 3600 | the same for sign-ins |
+| `trust_known_addresses` | on | spare an address a device registered or an account signed in from within 24 hours |
+| `notify_mail`, `notify_interval_seconds`, `notify_to` | on, 3600, empty | the mails below |
+
+A known address that reaches a limit is not blocked; an event `spared` says so once per window.
+This keeps an office behind one NAT address working when one phone has a wrong password. A limit
+of requests per second before any authentication (3CX's rate barriers) is not built yet (#409).
+
+### Events, audit and notices
+
+`security_events` keeps what the protection did, 90 days (`GET /api/security/events`): `blocked`
+(with the attempts counted and the last user name), `spared`, `expired`, `feed_fetched`,
+`feed_failed`. Each automatic block also writes the audit entry `security.address_blocked` with the
+actor "attack protection" and publishes `security_address_blocked` on the event bus; an expiry
+publishes `security_address_unblocked`. Changes people make write `security.address_added`,
+`security.address_changed`, `security.address_removed`, `security.settings_changed`,
+`security.feed_added`, `security.feed_changed`, `security.feed_removed`, `security.feed_fetched`,
+`security.password_policy_changed`, `security.call_limits_changed`,
+`security.department_call_limits_changed` and, on the server, `security.address_unblocked_locally`.
+
+With `notify_mail` on, the admins get at most one mail per `notify_interval_seconds` with every
+block since the last mail (in the server's default language, `server.mail.security_blocked.*`),
+sent to `notify_to` or to every active owner and system admin with a mail address. A failed send
+keeps the blocks for the next try; a scan of thousands of addresses lists the last 200.
+
+## Feeds
+
+3CX's global blacklist is 3CX's own service. NeoPBX offers the generic form: a feed is a list of
+addresses to block that the server fetches from an https address the admin names, one address,
+network or range per line, comments after `#` or `;`. At most 20 feeds, 100000 networks per feed,
+8 MB per list; refreshed every `refresh_seconds` (15 minutes to 7 days). The fetch goes through the
+server's SSRF guard, so it cannot reach private or local addresses. A failed fetch keeps the last
+good list and stores the error. Networks that hold a known address are left out, and so is the
+address of the person who adds or fetches the feed. Feed networks block like entries but never
+reach the audit log one by one; the fetch does.
+
+## Password rules
+
+`GET` and `PUT /api/security/password-policy`: the fewest characters (8 to 128), upper and lower
+case, a digit, a character that is no letter or digit, no common password (also with digits added
+at the end; the list is `security/common_passwords.txt`), and no username in the password. They
+apply on every path that sets a password of a local account: the first-run setup, a new account, a
+password link and the own password change. The default is auth's length rule alone, so passwords
+and scripts that worked before keep working; 3CX's rule (10 characters with upper and lower case)
+is one save away. The pages that set a password still show the length rule alone (#408).
+
+A sign-in with a password that breaks the rules flags the account in `weak_passwords` (with a
+digest of the stored hash, so a new password makes the flag stale by itself);
+`GET /api/security/weak-passwords` lists them, and admins send a password link from Users.
+
+## Limits of outside calls
+
+The engine asks a `CallGuard` (`engine/guard.go`) before every outside call; `security.CallLimits`
+is the server's. `calling.Store.SetGuard` puts it into every reading of the directory, so the
+engine and the dry run of `POST /api/outbound-rules/dry-run` ask the same guard. Emergency calls
+never meet it.
+
+| Limit | Per | What happens |
+|---|---|---|
+| Allowed countries | server, department | an international number of another country is refused before any trunk (`country_refused`, outcome `blocked`). The server's own country is always allowed; an empty list allows all |
+| Outside calls at once | extension | a call beyond it ends with outcome `limited` |
+| Longest outside call | extension | an answered outside call ends after it, the talk segment closes with `max_duration`; internal calls have no limit yet (#406) |
+| Minutes per day to national, mobile and foreign numbers | extension | once spent, the next call of that kind is refused (`limited`) until midnight in the server's time zone |
+
+The country codes and the regions that use them are data (`security/countries.go`, from ITU-T
+E.164; no code is the start of another). National, mobile and foreign come from the server's number
+plan (`numbering`). The minutes of the day are summed from the call journal every 30 seconds, so a
+call that is still up counts once it ended (#407); the limit is a stand-in for a spending limit, which
+needs prices NeoPBX does not know. A department may set any of its own values
+(`department_call_limits`, null takes the server's). The defaults: every country, three calls at
+once, three hours per call, no daily minutes. 3CX has no time-of-day rule for outside calls; office
+hours belong to call routing.
+
+## Console access restrictions and secure SIP
+
+The network allow list for the console (3CX's console restriction) is the sign-in setting
+`console.allow_from` (Settings › Sign-in, accounts.md), with its own lock-out guard. TLS for SIP and
+SRTP per device and trunk are core calling and certificates (asterisk-config.md, certificates.md).
+
+## The API and the command line
+
+| Routes | Permission |
+|---|---|
+| `/api/security/status`, `/api/security/addresses`, `/api/security/addresses/{id}`, `/api/security/addresses/check` | server.config |
+| `/api/security/settings`, `/api/security/events` | server.config |
+| `/api/security/feeds`, `/api/security/feeds/{id}`, `/api/security/feeds/{id}/fetch` | server.config |
+| `/api/security/password-policy`, `/api/security/weak-passwords` | server.config |
+| `/api/security/call-limits`, `/api/security/call-limits/departments/{id}`, `/api/security/countries` | server.config |
+
+Every change needs a step-up in a browser session and none with an API token (decision P26).
+The command line has the group `neopbx security` (`neopbx security list`, `add`, `remove`, `check`,
+`settings-set`, `feed-add`, `password-policy-set`, `call-limits-set`, ...); docs/cli-reference has
+every command.
+
+## The console page
+
+Security (`/security`, server.config, in the System section) has six tabs: Addresses (the state of
+the protection, the list with its filters, adding, changing the end and removing entries, and a
+check of one address), Automatic blocks, Feeds, Events, Passwords (the rules and the flagged
+accounts) and Call limits (the server's limits and each department's own).
+
+## Tests
+
+```sh
+cd neopbx-server
+go test ./security/ ./engine/ ./console/ -run 'Security|Address|Guard|Password|Feed|ACL|Block|Limits'
+go test -tags calls ./calls/attack/
+cd ../web-ui && npx vitest run tests/unit/security
+NEOPBX_URL=... E2E_SECRETS_DIR=... npx playwright test e2e/security
+```
+
+- `security/*_test.go`: the address forms, ranges and the allow rule; blocks after wrong passwords,
+  unknown users and refused requests, only within the window, by /64 for IPv6; known and allowed
+  addresses spared; the block survives a restart and ends with its time; the local unblock reaches
+  a running server; feeds; notices at most once per interval; the ACL written for Asterisk; the
+  password rules; the call limits from the journal (SQLite and PostgreSQL).
+- `engine/guard_test.go`: the guard against the fake Asterisk: countries refused before any trunk,
+  calls at once and daily minutes, the maximum duration, and emergency calls past every limit.
+- `console/security_routes_test.go`: through the whole pipeline: the address list cannot lock the
+  admin out, blocked addresses get 403 everywhere, failed sign-ins block an address, the routes need
+  server.config and a step-up, and the password rules on every path that sets a password.
+- `calls/attack`: a scanner in its own container registers with wrong passwords and unknown users
+  through the real Asterisk; its security events arrive over AMI, its address is blocked in the
+  ACL, the right password from there is refused, a real phone on another address registers and
+  calls with audio both ways, the block holds while the server is stopped and a new server writes
+  the same ACL, and an allow entry lets the scanner in again. The manager user's command is refused.
