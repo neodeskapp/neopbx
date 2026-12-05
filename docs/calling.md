@@ -235,9 +235,9 @@ the calls of the departments it reaches. `GET /api/calls/live` answers from the 
 
 | Area | Routes | Permissions |
 |---|---|---|
-| Extensions | `/api/extensions`, `/api/extensions/bulk`, `/api/extensions/{id}` | extension.view, extension.edit, extension.delete |
-| Devices | `/api/devices`, `/api/devices/{id}`, `/api/devices/{id}/password`, `/api/devices/{id}/password/reveal` | device.view, device.edit |
-| Number space | `/api/numbers`, `/api/numbers/free`, `/api/numbers/{number}` | extension.view |
+| Extensions | `/api/extensions`, `/api/extensions/bulk`, `/api/extensions/bulk/check`, `/api/extensions/{id}` | extension.view, extension.edit, extension.delete |
+| Devices | `/api/devices`, `/api/devices/registrations`, `/api/devices/{id}`, `/api/devices/{id}/password`, `/api/devices/{id}/password/reveal` | device.view, device.edit |
+| Number space | `/api/numbers`, `/api/numbers/free`, `/api/numbers/space`, `/api/numbers/{number}` | extension.view |
 | Provider templates | `/api/providers`, `/api/providers/{id}` | trunk.view |
 | Trunks | `/api/trunks`, `/api/trunks/{id}`, `/api/trunks/{id}/status`, `/api/trunks/{id}/departments` | trunk.view, trunk.edit (system) |
 | DIDs | `/api/dids`, `/api/dids/{id}` | number.view, number.edit |
@@ -282,7 +282,8 @@ a call. The full call control API is phase 9.
 
 ## Left for the parts after this one
 
-Console pages for all of the above; statuses and forwarding rules (they hook in as `engine.Next`
+Console pages for trunks, DIDs, rules and the rest (the pages for extensions, devices and the number
+plan are in [extensions.md](extensions.md)); statuses and forwarding rules (they hook in as `engine.Next`
 and new applications); hold and transfer features; BLF and presence (the hints exist, the engine
 does not publish presence yet); music on hold management; codec and SRTP settings pages; bridges
 between servers; the Plusnet real-network test (the dry run is what it uses instead of dialling);

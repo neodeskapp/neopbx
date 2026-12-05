@@ -86,7 +86,10 @@ Two trunks from templates are there and off, with made-up logins: "Plusnet main 
 IT, Support and Accounting, and "Telekom sales line" for Sales, each with ten DIDs from +49 30
 23125 000 and 100. Some DIDs point at extensions, anonymous callers on the main number go to
 Support, Sales has an outbound rule and an emergency caller ID of its own, one range is blocked,
-the refused ranges of Germany are in, and the journal has four calls.
+the refused ranges of Germany are in, and the journal has four calls. The step `extension-pages`
+adds extensions of rooms and things without a person (210 Meeting room, 211 Door phone switched
+off, 212 Warehouse, 310 Support hotline desk) with call barring and devices of every kind, and gives
+200, 202 and 400 an outbound caller ID from their DIDs.
 
 The secrets folder holds:
 

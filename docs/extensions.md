@@ -1,0 +1,164 @@
+# Extensions, devices and the number plan
+
+This page describes the console pages for extensions and their devices, and the number plan. The
+model behind them (one number space, an extension per person, devices as PJSIP endpoints) is in
+[calling.md](calling.md). The website's docs page is written from this one.
+
+## Who sees what
+
+| Page | Address | Needs |
+|---|---|---|
+| Extensions | `/extensions` | extension.view; extension.edit to add and change, extension.delete to delete |
+| An extension | `/extensions/<id>` | extension.view; device.view for its devices, device.edit to change them; number.view for its DIDs |
+| Number plan | `/extensions/plan` | extension.view |
+| An account's extension | `/users/<id>`, section Extension | account.view and extension.view; extension.edit to add one |
+
+A department role sees the extensions of its departments only, as everywhere (accounts.md). The
+page hides what the permissions would refuse; the server checks every request anyway.
+
+## The extension list
+
+- Search matches the number or the name. The filters are the department, whether the extension is
+  on and whether it belongs to a person. Search, filters and the page live in the address
+  (`/extensions?q=&department=&status=on|off&link=person|none&page=`), so Back undoes a filter and a
+  link shows the same list.
+- Each row shows the number, the name (with the person's name when it differs, or "No person"),
+  the department, the outbound caller ID, the outside calls it may make, the number of devices
+  and whether it is on. A click opens the extension.
+- Add extension opens the sheet. More holds Add several, Import CSV, Export CSV and the number plan.
+
+## Adding and changing an extension
+
+The sheet asks for:
+
+| Field | What it does |
+|---|---|
+| Number | 2 to 8 digits, not starting with 0, not an emergency number. A new extension gets the next free number of its department (`GET /api/numbers/free`); the hint names the next few. In multi-company mode it lies in the department's range. |
+| Name | Shown on phones and in the phonebook. Picking a person fills an empty name with theirs. |
+| Department | Only when the person sees more than one. |
+| Person | The account the extension belongs to: active accounts of the department, or with a system role, that have no extension yet. A person has at most one extension. |
+| Outbound caller ID | One of the department's DIDs, or the trunk's main number. A trunk presents it only when it is one of its own numbers (calling.md). |
+| DIDs that ring here | With number.edit: the department's DIDs as checkboxes. A ticked DID leads to this extension; unticking one that led here makes it lead nowhere. Each change is a `PATCH /api/dids/{id}` after the extension is saved. |
+| Outside calls | All numbers, own country only, or internal only. Emergency calls always go through. |
+| Emergency caller ID | E.164; empty takes the department's or the server's. |
+| Ring time | Seconds the devices ring before the call counts as unanswered; 0 is the server's default. |
+| On | An extension that is off keeps its settings; its devices cannot register. |
+
+A refusal of the server lands on its field: a taken number on Number, an account that already has
+an extension on Person.
+
+On an account's page the section Extension shows the person's extension with a link, or Add
+extension, which opens the same sheet with the account filled in.
+
+## Add several and Import CSV
+
+Both check before they make anything. They send the rows to `POST /api/extensions/bulk/check`,
+which tries every row in order in a transaction it rolls back, and answers for each row whether
+`POST /api/extensions/bulk` would make it and why not. The preview shows every row with what will
+happen; Add makes only the rows the server would make, in one request.
+
+**Add several** makes extensions with numbers in a row: the first number (the next free one is
+filled in), how many (1 to 100), a name with `{number}` in it, the department and the outside
+calls.
+
+**Import CSV** reads a file in the column layout of 3CX's user export and bulk import (V20), so a
+list from 3CX imports as it is:
+
+| Column | Read as |
+|---|---|
+| `Number` | The extension's number. A row without one is left out. |
+| `FirstName`, `LastName` | The name, joined with a space; without both, the name of the matched account. |
+| `EmailAddress` | Links the extension to the account with that address, if there is one. |
+| `OutboundCallerID` | The outbound caller ID; spaces, dashes and brackets go, 00 becomes +. |
+| `DID` | One or more DIDs, joined with `:`, as 3CX writes them. Each is matched to a DID here by its number, or for 3CX's masks (`*4930...`) and numbers without the country code by the one DID whose number ends in its digits. A DID that does not match is named in the preview and left out; the row is still made. |
+| `Department` | The department by name; a name that does not exist leaves the row out. Rows without the column take the department chosen in the sheet. |
+| `Disabled` | `1` makes the extension off. |
+| `OutboundCalls`, `EmergencyCallerID`, `RingSeconds` | NeoPBX's own columns, as Export CSV writes them. |
+
+Other columns (phones, voicemail, BLF keys, roles) are named in the preview as not read. The file
+may use commas or semicolons and may start with a byte order mark; at most 500 rows are read.
+After the import, the matched DIDs are pointed at their new extensions (with number.edit).
+
+**Export CSV** writes the list as it is filtered, in the same columns: the 3CX columns `Number`,
+`FirstName`, `LastName`, `EmailAddress`, `OutboundCallerID`, `DID`, `Department`, `Disabled`,
+then `OutboundCalls`, `EmergencyCallerID` and `RingSeconds`. The name is split at its first space;
+the address is the linked account's.
+
+## An extension's page
+
+The facts, the devices and the DIDs that lead to the extension, then switching it off and deleting
+it apart at the end. Deleting an extension deletes its devices and frees its number; DIDs and
+inbound rules that pointed at it lose that destination (calling.md).
+
+### Devices
+
+Each device is its own PJSIP endpoint with its own SIP login, and all of an extension's devices
+ring together.
+
+- **Add device** asks for the kind (desk phone, web caller, phone app, analogue adapter, other SIP
+  device), a name and the transport (UDP, TCP, TLS; WebSocket only for the web caller and the
+  apps). The server makes the password and the page shows the SIP login once.
+- **The SIP login** shows the server and port (`sip_server`, `sip_port` of the answer: the host of
+  the console's public address, else the NAT settings' external address, else the host the console
+  was reached at, and the SIP port of the device's transport), the transport, the user name, which
+  is also the auth name (`dev-<id>`), and the password, each with Copy. For a phone app or another
+  SIP device it adds a QR code that holds all of it as a SIP URI,
+  `sip:dev-12:<password>@pbx.example.com:5060;transport=udp`, for softphones that read account QR
+  codes. Closing the dialog forgets the password.
+- **Show password** shows it again. A browser session proves the person's password first (the
+  step-up of accounts.md); the reveal is written to the audit log.
+- **New password** makes a new one after a question; the old one stops working at the next apply
+  of Asterisk's configuration, within seconds.
+- **Edit** changes the name, the transport, the device's emergency caller ID and whether it is on.
+  The kind stays; a device of another kind is a new device.
+- **Registration** comes from Asterisk's endpoint events, which the link to Asterisk follows
+  (pbx-link.md). The page asks `GET /api/devices/registrations?extension_id=` every five seconds:
+  Registered, Not registered, or Not known while the server has no connection to Asterisk or runs
+  without it, with a sentence that says which.
+
+Provisioning of desk phones (templates, MAC addresses, provisioning URLs) is the phones part
+(PHN rows of the parity ledger).
+
+## The number plan
+
+`/extensions/plan` shows, for a department:
+
+- its space: the department's number range, or 100 to 999 when it has none, with how many numbers
+  are free, taken and kept for emergency calls (`GET /api/numbers/space`). A number another
+  department took counts as taken: the space is one for the whole server.
+- the free numbers in runs, both ends included.
+- every taken number with its kind and owner, searched by the start of the number or the owner's
+  name (`GET /api/numbers?q=&kind=&department_id=`), each extension linked to its page.
+
+In multi-company mode each company keeps to its range; a department's range is set on its page
+(only by a system role, decision P22).
+
+## The API added for these pages
+
+| Route | What it does |
+|---|---|
+| `GET /api/extensions?account_id=&enabled=&linked=` | More filters of the list; every extension now names its account (`account_name`). |
+| `POST /api/extensions/bulk/check` | What a bulk request would do with each item; changes nothing and writes no audit entry. |
+| `GET /api/devices/registrations?extension_id=` | Whether each device in scope is registered; `asterisk` says `off`, `connected` or `disconnected`. |
+| `GET /api/numbers/space?department_id=` | A department's number space with its free runs. |
+| `GET /api/numbers?q=&kind=&department_id=` | Filters of the number space. |
+| `GET /api/dids?destination_kind=&destination_id=` | The DIDs that lead to one destination. |
+
+The answers that carry a device's password (create, new password, reveal) also carry `sip_server`
+and `sip_port`. The command line has `neopbx extensions check-many`, `neopbx devices registrations`,
+`neopbx numbers space` and the new flags of `extensions list`, `numbers list` and `dids list`
+([cli-reference](cli-reference/index.md)).
+
+## Tests
+
+```sh
+cd neopbx-server
+go test ./calling ./pbx ./console -run 'BulkCheck|ExtensionListFilters|NumberSpace|DIDsListByDestination|NewDeviceSays|DeviceRegistrations'
+cd ../web-ui
+npx vitest run tests/unit/extensions tests/unit/api-schemas.test.ts
+npx playwright test e2e/extensions --project chromium   # against a seeded test stack, test-stack.md
+```
+
+The seed step `extension-pages` of `cmd/devseed` adds extensions of rooms and things (one off, with
+call barring), outbound caller IDs from the seeded DIDs and devices of every kind, so the pages
+and the screenshots have data.
