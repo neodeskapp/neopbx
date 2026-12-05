@@ -26,6 +26,27 @@ trap cleanup EXIT
 "$here/make-config.sh" "$conf"
 
 failed=()
+
+# The libraries built from source carry Ubuntu's hardening (#101): full
+# RELRO with BIND_NOW. The host needs readelf (binutils).
+libs=$(mktemp -d)
+tar -xzf "$tarball" -C "$libs" --wildcards '*/libtiff.so.*' '*/libsrtp2.so.*'
+for lib in $(find "$libs" -type f -name 'lib*.so.*'); do
+	if ! readelf -d "$lib" | grep -Eq 'BIND_NOW|FLAGS_1.*NOW'; then
+		echo "distro-check: $(basename "$lib") is linked without BIND_NOW"
+		failed+=("hardening")
+	fi
+	if ! readelf -lW "$lib" | grep -q GNU_RELRO; then
+		echo "distro-check: $(basename "$lib") has no RELRO"
+		failed+=("hardening")
+	fi
+done
+if [ -z "$(find "$libs" -type f -name 'lib*.so.*')" ]; then
+	echo "distro-check: the tarball has no libtiff or libsrtp"
+	failed+=("hardening")
+fi
+rm -rf "$libs"
+
 for image in "${images[@]}"; do
 	echo "=== $image"
 	if docker run -d --name "$name" \

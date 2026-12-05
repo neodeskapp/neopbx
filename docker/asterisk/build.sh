@@ -16,13 +16,21 @@ rm -rf /build /stage /usr/local/lib/libsrtp2* /usr/local/include/srtp2 /usr/loca
 mkdir -p /build /stage
 cd /build
 
+# The two libraries built from source get the hardening flags Ubuntu builds
+# its own packages with (#101): above all -z now (BIND_NOW) on top of the
+# compiler's defaults. No LTO, so the objects stay as before.
+hardening() {
+	DEB_BUILD_MAINT_OPTIONS="hardening=+all optimize=-lto" dpkg-buildflags --get "$1"
+}
+lib_flags=(CFLAGS="$(hardening CFLAGS)" CPPFLAGS="$(hardening CPPFLAGS)" LDFLAGS="$(hardening LDFLAGS)")
+
 # libsrtp with OpenSSL as its crypto backend, as a shared library in
 # /usr/local. bundle.sh carries it along like the other libraries.
 tar -xzf "/src/libsrtp-$LIBSRTP_VERSION.tar.gz"
 # set -e does not apply inside a subshell followed by ||, hence the &&.
 (
 	cd "libsrtp-$LIBSRTP_VERSION" &&
-		./configure --prefix=/usr/local --enable-openssl > /build/libsrtp.log 2>&1 &&
+		env "${lib_flags[@]}" ./configure --prefix=/usr/local --enable-openssl > /build/libsrtp.log 2>&1 &&
 		make -j"$(nproc)" shared_library >> /build/libsrtp.log 2>&1 &&
 		make install >> /build/libsrtp.log 2>&1
 ) || {
@@ -37,7 +45,7 @@ dpkg-source -x "/src/tiff/tiff_$TIFF_VERSION.dsc" /build/tiff > /build/tiff.log 
 # Only the library: the helper programs in libtiff/ need port/ as well.
 (
 	cd /build/tiff &&
-		./configure --prefix=/usr/local --enable-ld-version-script --disable-jbig --disable-cxx \
+		env "${lib_flags[@]}" ./configure --prefix=/usr/local --enable-ld-version-script --disable-jbig --disable-cxx \
 			--disable-static >> /build/tiff.log 2>&1 &&
 		make -j"$(nproc)" -C libtiff libtiff.la >> /build/tiff.log 2>&1 &&
 		make -C libtiff install-libLTLIBRARIES >> /build/tiff.log 2>&1
@@ -150,7 +158,6 @@ make -j"$(nproc)" "${dirs[@]}" > /build/make.log 2>&1 || {
 	tail -120 /build/make.log >&2
 	exit 1
 }
-
 make "${dirs[@]}" DESTDIR=/stage install > /build/install.log 2>&1 || {
 	tail -40 /build/install.log
 	exit 1
