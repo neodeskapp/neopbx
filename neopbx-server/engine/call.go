@@ -199,6 +199,10 @@ type Call struct {
 	// fired.
 	forget    *timer
 	forgetDue bool
+	// retry runs the clean-up again when a hang-up or the bridge's removal
+	// failed (see Call.retryCleanup); retries counts the runs.
+	retry   *timer
+	retries int
 }
 
 // newCall starts a call for a channel that entered the application.
@@ -661,6 +665,7 @@ func (c *Call) End(outcome Outcome, by EndedBy, cause asterisk.Cause) {
 	c.save()
 	c.publish(LiveCallEnded)
 	c.e.maybeRemove(c)
+	c.retryCleanup()
 }
 
 func callerResult(o Outcome) LegResult {
@@ -703,6 +708,57 @@ func (c *Call) cleanup() {
 			c.bridgeAlive = false
 		}
 	}
+}
+
+// cleanupTries is how often the engine tries the clean-up of an ended
+// call again before it leaves what is left to the orphan check.
+const cleanupTries = 5
+
+// unclean reports whether a leg the engine had to hang up is still there,
+// or the bridge it had to destroy.
+func (c *Call) unclean() bool {
+	if c.bridgeAlive {
+		return true
+	}
+	for _, l := range c.legs {
+		if !l.Gone {
+			return true
+		}
+	}
+	return false
+}
+
+// retryCleanup runs the clean-up of an ended call again when a hang-up or
+// the bridge's removal failed, for example because the request hit the
+// command timeout. The pause doubles from one second. After cleanupTries
+// runs the engine forgets the call and leaves its channels and bridge to
+// the orphan check.
+func (c *Call) retryCleanup() {
+	if !c.ended || c.retry != nil || !c.unclean() {
+		return
+	}
+	if _, ok := c.e.calls[c.ID]; !ok {
+		return
+	}
+	c.retry = c.e.after(time.Second<<c.retries, func() {
+		c.retry = nil
+		if _, ok := c.e.calls[c.ID]; !ok {
+			return
+		}
+		c.retries++
+		c.cleanup()
+		c.e.maybeRemove(c)
+		if !c.unclean() {
+			return
+		}
+		if c.retries >= cleanupTries {
+			c.Logger().Warn("could not clean up an ended call; leaving it to the orphan check")
+			c.e.forgetCall(c)
+			c.e.findOrphans()
+			return
+		}
+		c.retryCleanup()
+	})
 }
 
 func (c *Call) openSegment(kind, userID, deviceID string) {

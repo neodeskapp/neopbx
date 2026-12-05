@@ -198,7 +198,9 @@ go eng.Run(ctx)
   hang-up.
 - `Call.End` ends a call: the application leaves, every remaining leg hangs up (the caller with the
   call's cause, the others with normal clearing), the bridge is destroyed and the journal gets the
-  final record. The engine forgets the call when its bridge is gone and every leg is destroyed or
+  final record. When a hang-up or the bridge's removal fails (Asterisk did not answer in time), the
+  engine tries the clean-up again after 1, 2, 4, 8 and 16 seconds; after that it forgets the call
+  and leaves its channels and bridge to the orphan check. The engine forgets the call when its bridge is gone and every leg is destroyed or
   has left the application. For a leg that left without `ChannelDestroyed` it waits two seconds
   for that event, to keep the cause it carries, and then forgets the call anyway.
 - Transfers by phones are not carried out yet (phase 1). When a channel enters the application in

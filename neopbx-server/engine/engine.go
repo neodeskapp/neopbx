@@ -513,8 +513,15 @@ func (e *Engine) maybeRemove(c *Call) {
 		}
 		return
 	}
+	e.forgetCall(c)
+}
+
+// forgetCall drops a call and everything the engine keeps of it.
+func (e *Engine) forgetCall(c *Call) {
 	e.cancel(c.forget)
 	c.forget = nil
+	e.cancel(c.retry)
+	c.retry = nil
 	delete(e.calls, c.ID)
 	for i, oc := range e.order {
 		if oc == c {
