@@ -150,6 +150,10 @@ type Setup struct {
 	// once the carrier simulator runs. Nil means internal calls only.
 	// SimRouting is the routing of the simulator's two trunks.
 	Routing func(p *PBX) *engine.Routing
+	// Extend adds destination kinds to the engine's registry and may wrap
+	// its directory, each time an engine starts: ring groups, paging and
+	// intercom register their resolvers this way. Nil keeps the defaults.
+	Extend func(p *PBX, dests *engine.Destinations, dir engine.Directory) engine.Directory
 	// Destinations makes the engine's registry of destination kinds, and
 	// DialCodes its dial codes; both are called once, after Routing. Nil
 	// means the engine's defaults.
@@ -163,6 +167,11 @@ type Setup struct {
 	// that takes the configuration from the store's calling.Part puts it
 	// in here. The trunks it leaves must still point at the simulator.
 	Configure func(p *PBX, cfg *astconf.Config) error
+
+	// Engine may change the engine's configuration before each start:
+	// destination kinds of later features, a directory that knows their
+	// numbers.
+	Engine func(p *PBX, cfg *engine.Config)
 }
 
 // resolver is the directory of a test with Setup.Resolve in front.
@@ -686,7 +695,14 @@ func (p *PBX) StartEngine() {
 	if p.setup.Features != nil {
 		features = engine.StaticFeatures{F: *p.setup.Features}
 	}
-	eng, err := engine.New(engine.Config{
+	dests := p.dests
+	if dests == nil {
+		dests = engine.NewDestinations(p.setup.RingTimeout)
+	}
+	if p.setup.Extend != nil {
+		directory = p.setup.Extend(p, dests, directory)
+	}
+	cfg := engine.Config{
 		Features:     features,
 		Routing:      routing,
 		Asterisk:     port,
@@ -697,10 +713,14 @@ func (p *PBX) StartEngine() {
 		Logger:       logger,
 		RingTimeout:  p.setup.RingTimeout,
 		Pickup:       p.setup.Pickup,
-		Destinations: p.dests,
+		Destinations: dests,
 		DialCodes:    p.dialCodes,
 		NewID:        func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
-	})
+	}
+	if p.setup.Engine != nil {
+		p.setup.Engine(p, &cfg)
+	}
+	eng, err := engine.New(cfg)
 	if err != nil {
 		p.mu.Unlock()
 		p.t.Fatal(err)

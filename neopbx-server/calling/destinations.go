@@ -79,7 +79,21 @@ var destinations = struct {
 	kinds    map[string]DestinationKind
 	columns  []DestinationColumns
 	settings []DestinationSetting
+	releases []ReleaseFunc
 }{kinds: map[string]DestinationKind{}}
+
+// ReleaseFunc lets go of references to a destination that are not a pair
+// of columns, such as the keys of IVR menus kept as JSON. It runs in the
+// transaction of the delete and counts what it changed.
+type ReleaseFunc func(ctx context.Context, tx *store.Tx, d Destination) (Released, error)
+
+// RegisterDestinationRelease adds a ReleaseFunc that ReleaseDestination
+// runs after the columns and settings.
+func RegisterDestinationRelease(fn ReleaseFunc) {
+	destinations.Lock()
+	defer destinations.Unlock()
+	destinations.releases = append(destinations.releases, fn)
+}
 
 // RegisterDestinationKind adds a kind of destination. Call it from an init
 // function of the package that owns the kind's table, so the kind is
@@ -232,6 +246,7 @@ func ReleaseDestination(ctx context.Context, tx *store.Tx, d Destination) (Relea
 	destinations.RLock()
 	columns := slices.Clone(destinations.columns)
 	settings := slices.Clone(destinations.settings)
+	releases := slices.Clone(destinations.releases)
 	destinations.RUnlock()
 	var out Released
 	for _, c := range columns {
@@ -277,6 +292,14 @@ func ReleaseDestination(ctx context.Context, tx *store.Tx, d Destination) (Relea
 		}
 		n, _ := res.RowsAffected()
 		out.Cleared += int(n)
+	}
+	for _, fn := range releases {
+		r, err := fn(ctx, tx, d)
+		if err != nil {
+			return out, err
+		}
+		out.Cleared += r.Cleared
+		out.Deleted += r.Deleted
 	}
 	return out, nil
 }

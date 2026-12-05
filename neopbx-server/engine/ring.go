@@ -22,6 +22,10 @@ type RingExtension struct {
 	// leaveResult is what the legs that still ring get when the
 	// application leaves without a winner.
 	leaveResult LegResult
+	// tones is set when the caller was answered before the ringing (an
+	// IVR menu answered it): Asterisk then plays the ringing tone into the
+	// call, which must stop when the application leaves.
+	tones bool
 }
 
 // NewRingExtension returns the application that rings u's devices for timeout.
@@ -75,6 +79,9 @@ func (r *RingExtension) Enter(c *Call) {
 	if !c.bridgeMOH {
 		// A party that waits for a transfer target hears music instead.
 		caller := c.Caller().Channel
+		// A caller an IVR menu answered hears the ringing tone inside
+		// the call; it must stop when the application leaves.
+		r.tones = c.Caller().State == LegUp
 		c.Do("ring caller", func(ctx context.Context, p asterisk.Port) error {
 			return p.Ring(ctx, caller)
 		})
@@ -190,6 +197,12 @@ func (r *RingExtension) Timer(c *Call, name string) {
 
 // Leave stops the devices that still ring.
 func (r *RingExtension) Leave(c *Call) {
+	if r.tones && !c.Caller().Gone {
+		caller := c.Caller().Channel
+		c.Do("stop ringing caller", func(ctx context.Context, p asterisk.Port) error {
+			return p.StopRing(ctx, caller)
+		})
+	}
 	for _, l := range r.legs {
 		if l == r.winner || l.Gone {
 			continue

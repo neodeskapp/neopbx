@@ -102,6 +102,11 @@ waiting for its first fetch with its window open, and a Grandstream GRP2624 with
 fetch log has their requests, one refusal and a scanner's guess, and the address for phones is
 `https://pbx.fernhill.example`.
 
+Ring groups (ring-groups.md): 600 "Support line" rings 300 to 302 at once and sends unanswered
+calls to 202; 601 "Front desk" hunts 202, 203 and 200 in that order and then goes to the support
+line; the paging group 650 "Workshop speakers" reaches 200, 201 and 203, and only 202 may page it.
+The DID +49 30 23125 005 rings the support line.
+
 The secrets folder holds:
 
 | File                           | What                                                                                       |
