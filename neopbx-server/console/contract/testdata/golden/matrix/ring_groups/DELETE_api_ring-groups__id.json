@@ -1,8 +1,9 @@
 {
- "id": "HEAD /api/users/{id}/sessions",
+ "id": "DELETE /api/ring-groups/{id}",
  "request": {
-  "method": "HEAD",
-  "path": "/api/users/999999999/sessions"
+  "method": "DELETE",
+  "path": "/api/ring-groups/999999999",
+  "body": {}
  },
  "answers": [
   {
@@ -27,7 +28,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -53,7 +59,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission ringgroup.edit.",
+     "success": false
+    }
    }
   },
   {
@@ -81,7 +92,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "ring_group_not_found",
+     "error": "This ring group does not exist.",
+     "success": false
+    }
    }
   }
  ]

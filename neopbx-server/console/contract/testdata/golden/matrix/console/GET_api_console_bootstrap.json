@@ -221,6 +221,10 @@
          "section": "ring_groups"
         },
         {
+         "prefix": "/paging-groups",
+         "section": "ring_groups"
+        },
+        {
          "prefix": "/queues",
          "section": "queues"
         },
@@ -962,6 +966,10 @@
         },
         {
          "prefix": "/ring-groups",
+         "section": "ring_groups"
+        },
+        {
+         "prefix": "/paging-groups",
          "section": "ring_groups"
         },
         {
@@ -1793,6 +1801,10 @@
          "section": "ring_groups"
         },
         {
+         "prefix": "/paging-groups",
+         "section": "ring_groups"
+        },
+        {
          "prefix": "/queues",
          "section": "queues"
         },
@@ -2196,6 +2208,17 @@
           "keywords": "",
           "page": "ring-groups",
           "text": "Ring groups"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/paging-groups",
+          "icon": "cell_tower",
+          "keywords": "",
+          "page": "paging-groups",
+          "text": "Paging groups"
          },
          {
           "bottom": false,
@@ -2787,6 +2810,10 @@
          "section": "ring_groups"
         },
         {
+         "prefix": "/paging-groups",
+         "section": "ring_groups"
+        },
+        {
          "prefix": "/queues",
          "section": "queues"
         },
@@ -3190,6 +3217,17 @@
           "keywords": "",
           "page": "ring-groups",
           "text": "Ring groups"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/paging-groups",
+          "icon": "cell_tower",
+          "keywords": "",
+          "page": "paging-groups",
+          "text": "Paging groups"
          },
          {
           "bottom": false,
@@ -3813,6 +3851,10 @@
          "section": "ring_groups"
         },
         {
+         "prefix": "/paging-groups",
+         "section": "ring_groups"
+        },
+        {
          "prefix": "/queues",
          "section": "queues"
         },
@@ -4216,6 +4258,17 @@
           "keywords": "",
           "page": "ring-groups",
           "text": "Ring groups"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/paging-groups",
+          "icon": "cell_tower",
+          "keywords": "",
+          "page": "paging-groups",
+          "text": "Paging groups"
          },
          {
           "bottom": false,
@@ -5007,6 +5060,17 @@
           "keywords": "",
           "page": "ring-groups",
           "text": "Ring groups"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/paging-groups",
+          "icon": "cell_tower",
+          "keywords": "",
+          "page": "paging-groups",
+          "text": "Paging groups"
          },
          {
           "bottom": false,
