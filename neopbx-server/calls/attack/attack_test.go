@@ -256,6 +256,10 @@ func TestASIPScannerIsBlockedAndARealPhoneKeepsCalling(t *testing.T) {
 		t.Fatalf("the manager interface did not connect; manager.conf:\n%s", conf)
 	}
 	checkAMIUserSendsNoCommand(t, net.JoinHostPort(p.Asterisk.IP, "5038"))
+	// The server reloads the manager over ARI when manager.conf changes.
+	if err := p.ARI().ReloadModule(ctx, "manager"); err != nil {
+		t.Fatalf("reload the manager over ARI: %v", err)
+	}
 
 	sc := startScanner(t, p.Sandbox, p.Asterisk.IP+":5060")
 	// Wrong passwords for a real device, then users that do not exist.
