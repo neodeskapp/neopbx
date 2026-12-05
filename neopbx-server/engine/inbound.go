@@ -1,0 +1,170 @@
+package engine
+
+import (
+	"context"
+	"regexp"
+	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+)
+
+var reSIPUser = regexp.MustCompile(`sips?:([^@;>]+)@`)
+
+// headerNumber reads the user part of a SIP URI in a header value, such as
+// "<sip:+493023125000@example.net>;tag=1".
+func headerNumber(v string) string {
+	if m := reSIPUser.FindStringSubmatch(v); m != nil {
+		return m[1]
+	}
+	return strings.TrimSpace(v)
+}
+
+// calledNumber reads the number a trunk's call is for, where the
+// provider puts it.
+func (e *Engine) calledNumber(c *Call, ch asterisk.Channel, t Trunk) string {
+	read := func(name string) string {
+		var v string
+		c.Do("read header", func(ctx context.Context, p asterisk.Port) error {
+			var err error
+			v, err = p.Variable(ctx, ch.ID, "PJSIP_HEADER(read,"+name+")")
+			return err
+		})
+		return headerNumber(v)
+	}
+	switch t.InboundSource {
+	case "to":
+		if n := read("To"); n != "" {
+			return n
+		}
+	case "header":
+		if t.InboundHeader != "" {
+			if n := read(t.InboundHeader); n != "" {
+				return n
+			}
+		}
+	}
+	n := ch.Dialplan.Extension
+	if n == "" || n == "s" || strings.Trim(n, "+0123456789") != "" {
+		// A call to the registered contact ("s", "inbound-calls") names
+		// the number in To.
+		if to := read("To"); to != "" {
+			return to
+		}
+	}
+	return n
+}
+
+// routeTrunkCall handles a call that came in from a trunk: it finds the
+// DID it is for, refuses blocked callers and calls over the trunk's
+// limit, applies the DID's inbound rules and sends the call to its
+// destination.
+func (e *Engine) routeTrunkCall(c *Call, ch asterisk.Channel) {
+	c.rec.Direction = DirectionInbound
+	ctx, cancel := e.command()
+	routing, err := e.routing(ctx)
+	cancel()
+	resource := strings.TrimPrefix(ch.Endpoint(), "PJSIP/")
+	id, isTrunk := strings.CutPrefix(resource, TrunkEndpointPrefix)
+	if err != nil || routing == nil || routing.Plan == nil || !isTrunk {
+		if err != nil {
+			e.log.Error("routing data failed", "call", c.ID, "err", err)
+		}
+		c.End(OutcomeNoRoute, EndedBySystem, asterisk.CauseNoRoute)
+		return
+	}
+	t, ok := routing.Trunks[id]
+	if !ok {
+		e.log.Warn("call from an unknown trunk", "call", c.ID, "endpoint", ch.Endpoint())
+		c.End(OutcomeNoRoute, EndedBySystem, asterisk.CauseNoRoute)
+		return
+	}
+	plan := routing.Plan
+	c.caller.Trunk = t.ID
+	c.rec.TrunkID = t.ID
+	c.rec.CallerIDReceived = ch.Caller.Number
+	caller, known := plan.Received(ch.Caller.Number, t.InboundFormat)
+	c.rec.Anonymous = !known
+	c.rec.From = Party{Number: caller, Name: ch.Caller.Name, TrunkID: t.ID}
+	c.caller.Number = caller
+	if known {
+		c.shownNumber = plan.Display(caller)
+	} else {
+		c.shownNumber = "anonymous"
+	}
+	c.syncLeg(c.caller)
+
+	raw := e.calledNumber(c, ch, t)
+	called, _ := plan.Received(raw, t.InboundFormat)
+	if called == "" {
+		called = raw
+	}
+	c.rec.DID = called
+	c.rec.To = Party{Number: called}
+	did, hasDID := routing.DIDs[called]
+	c.rec.DepartmentID = did.DepartmentID
+	c.publish(LiveCallStarted)
+
+	refuse := t.RefuseCause
+	if refuse == 0 {
+		refuse = asterisk.CauseUnallocated
+	}
+	if !t.Enabled || !t.Inbound {
+		c.End(OutcomeNoRoute, EndedBySystem, refuse)
+		return
+	}
+	if t.CallLimit > 0 && e.trunkCalls(t.ID, "") >= t.CallLimit {
+		e.noteTrunkFailure(t.ID, "call_limit")
+		c.End(OutcomeBusy, EndedBySystem, asterisk.CauseBusy)
+		return
+	}
+	if limit := t.Departments[did.DepartmentID]; hasDID && limit > 0 && e.trunkCalls(t.ID, did.DepartmentID) >= limit {
+		e.noteTrunkFailure(t.ID, "department_call_limit")
+		c.End(OutcomeBusy, EndedBySystem, asterisk.CauseBusy)
+		return
+	}
+	c.trunk, c.trunkDept = t.ID, did.DepartmentID
+	if routing.blocked(caller, "inbound", did.DepartmentID) {
+		c.End(OutcomeBlocked, EndedBySystem, asterisk.CauseRejected)
+		return
+	}
+	dest := t.Default
+	if hasDID && !did.Destination.IsZero() {
+		dest = did.Destination
+		for _, r := range routing.Inbound {
+			if r.DID == did.Number && r.Schedule == "" && numbering.Match(r.Pattern, caller) {
+				dest = r.Destination
+				break
+			}
+		}
+	}
+	if dest.IsZero() {
+		c.End(OutcomeUnknownNumber, EndedBySystem, refuse)
+		return
+	}
+	c.sendTo(dest)
+}
+
+// sendTo sends the call to a destination through the registry.
+func (c *Call) sendTo(ref Ref) {
+	app, err := c.e.dests.Application(c, ref)
+	if err != nil || app == nil {
+		c.Logger().Warn("destination does not resolve", "kind", ref.Kind, "id", ref.ID, "err", err)
+		c.End(OutcomeNoRoute, EndedBySystem, asterisk.CauseNoRoute)
+		return
+	}
+	c.dest = Destination{Kind: ref.Kind, ID: ref.ID}
+	if ref.Kind == DestinationExtension {
+		ctx, cancel := c.e.command()
+		if u, err := c.Directory().User(ctx, ref.ID); err == nil {
+			c.dest.User, c.dest.Number = u, u.Extension
+			c.rec.To.UserID, c.rec.To.Extension, c.rec.To.Name = u.ID, u.Extension, u.Name
+			if c.rec.DepartmentID == "" {
+				c.rec.DepartmentID = u.DepartmentID
+			}
+		}
+		cancel()
+	}
+	c.save()
+	c.Enter(app)
+}

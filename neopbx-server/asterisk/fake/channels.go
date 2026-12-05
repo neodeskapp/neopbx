@@ -48,6 +48,14 @@ func (f *Fake) Originate(ctx context.Context, req asterisk.OriginateRequest) (as
 		caller:   req.Caller,
 		vars:     map[string]string{},
 	}
+	if strings.Contains(req.Endpoint, "@") {
+		vars := map[string]string{}
+		for k, v := range req.Variables {
+			vars[k] = v
+		}
+		c.number = strings.TrimSuffix(strings.TrimPrefix(req.Endpoint, "PJSIP/"), "@"+ph.resource)
+		ph.dials = append(ph.dials, Dialled{Number: c.number, CallerID: req.CallerID, Variables: vars})
+	}
 	for k, v := range req.Variables {
 		c.vars[k] = v
 		switch k {
@@ -74,7 +82,14 @@ func (f *Fake) dialLocked(c *channel, timeout time.Duration) {
 	c.dialing = true
 	f.emitLocked(asterisk.Dial{At: f.at(), Caller: f.snapshotLocked(c.caller), Peer: c.Channel, Status: asterisk.DialStarted, DialString: strings.TrimPrefix(ph.endpoint(), "PJSIP/")})
 	b := ph.behaviour
+	if nb, ok := ph.numbers[c.number]; ok && c.number != "" {
+		b = nb
+	}
+	c.behaviour = &b
 	switch {
+	case b.FailCause != 0:
+		f.afterLocked(c, b.RespondAfter, func() { f.hangupLocked(c, b.FailCause, false) })
+		return
 	case b.Busy:
 		f.afterLocked(c, b.RespondAfter, func() { f.hangupLocked(c, asterisk.CauseBusy, false) })
 		return
@@ -112,7 +127,9 @@ func (f *Fake) answerByPhoneLocked(c *channel) {
 	c.dialing = false
 	f.setStateLocked(c, asterisk.StateUp)
 	f.emitLocked(asterisk.Dial{At: f.at(), Caller: f.snapshotLocked(c.caller), Peer: c.Channel, Status: asterisk.DialAnswer})
-	if c.phone != nil {
+	if c.behaviour != nil {
+		f.afterAnswerLocked(c, *c.behaviour)
+	} else if c.phone != nil {
 		f.afterAnswerLocked(c, c.phone.behaviour)
 	}
 }

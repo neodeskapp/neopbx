@@ -44,7 +44,7 @@ func (d *directory) set(users []engine.User, devices []engine.Device) {
 func (d *directory) ResolveNumber(_ context.Context, number string) (engine.Destination, error) {
 	for _, u := range d.data.Load().users {
 		if u.Extension == number {
-			return engine.Destination{Kind: engine.DestinationUser, Number: number, User: u}, nil
+			return engine.Destination{Kind: engine.DestinationExtension, ID: u.ID, Number: number, User: u}, nil
 		}
 	}
 	return engine.Destination{}, engine.ErrUnknown
