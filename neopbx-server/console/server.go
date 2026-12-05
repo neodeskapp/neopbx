@@ -5,11 +5,13 @@
 package console
 
 import (
+	"context"
 	"fmt"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"net/http"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/certs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/brandmail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
@@ -42,6 +44,9 @@ type Options struct {
 	PBX *pbx.Service
 	// Calling is the store of core calling; nil makes one on Store.
 	Calling *calling.Store
+	// Certs holds the server's certificate. Nil makes a manager without
+	// Asterisk and background work, for tests.
+	Certs *certs.Manager
 	// Secret signs the CSRF tokens (config.LoadSecret).
 	Secret string
 
@@ -105,6 +110,33 @@ func New(o Options) (*Server, error) {
 	cfg := o.Config
 	if cfg == nil || o.I18n == nil || o.WebUI == nil || o.Jobs == nil {
 		return nil, fmt.Errorf("console: Config, I18n, WebUI and Jobs are required")
+	}
+	if o.Certs == nil {
+		// A console without the start's manager (a test) gets one of its
+		// own in the data folder, from the settings it was given.
+		db := o.Store
+		m, err := certs.NewManager(certs.Options{DataDir: cfg.DataDir,
+			Load: func(ctx context.Context) (certs.Settings, error) {
+				if db == nil {
+					return cfg.CertSettings(), nil
+				}
+				saved, err := db.AllConfig(ctx)
+				if err != nil {
+					return certs.Settings{}, err
+				}
+				c, err := cfg.Reload(saved)
+				if err != nil {
+					return certs.Settings{}, err
+				}
+				return c.CertSettings(), nil
+			}})
+		if err != nil {
+			return nil, err
+		}
+		if err := m.Load(context.Background()); err != nil {
+			return nil, err
+		}
+		o.Certs = m
 	}
 	var auth *authn.Service
 	if o.Store != nil {
@@ -177,6 +209,7 @@ func New(o Options) (*Server, error) {
 		Mail:         mailer,
 		PBX:          o.PBX,
 		Calling:      o.Calling,
+		Certs:        o.Certs,
 		Version:      o.Version,
 		Commit:       o.Commit,
 		BuildDate:    o.BuildDate,

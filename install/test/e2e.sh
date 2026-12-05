@@ -3,7 +3,7 @@
 # The Docker install from start to end, on this machine: install with the
 # images in IMAGES (tarballs made by docker save), sign in, update, stop the
 # server alone, start, uninstall, install again over the kept data, purge.
-# It takes the host's ports 3376, 5060, 5061, 8088 and 10000-10999: run it on
+# It takes the host's ports 80, 443, 3376, 5060, 5061, 8088 and 10000-10999: run it on
 # a CI runner or inside a container with its own network (docker-in-docker),
 # never on a machine where other stacks use those ports.
 #
@@ -153,6 +153,19 @@ pass "the failsafe dialplan is loaded"
 bash "$manager" status >"$work/status.out" 2>&1
 grep -q 'Calls:    0 up' "$work/status.out" || fail "status does not count the calls: $(cat "$work/status.out")"
 pass "status names the calls"
+
+step "HTTPS and SIP over TLS with the server's certificate"
+[ "$(mode $DIR/data/neopbx/certs/self_signed/key.pem)" = "5061:5061 600" ] ||
+	fail "the certificate's key is $(mode $DIR/data/neopbx/certs/self_signed/key.pem)"
+[ "$(mode $DIR/data/asterisk/etc/keys/neopbx-tls.pem)" = "5061:5060 640" ] ||
+	fail "Asterisk's copy of the certificate is $(mode $DIR/data/asterisk/etc/keys/neopbx-tls.pem)"
+docker exec "$SERVER" grep -Eq '^CapAmb:[[:space:]]*0000000000000400$' /proc/1/status ||
+	fail "the server does not hold NET_BIND_SERVICE alone: $(docker exec "$SERVER" grep '^Cap' /proc/1/status)"
+curl -fsSk https://127.0.0.1/api/health | grep -q '"status":"ok"' || fail "HTTPS on port 443 does not answer"
+redirect=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' -H 'Host: pbx.example.com' http://127.0.0.1/users)
+[ "$redirect" = "301 https://pbx.example.com/users" ] || fail "port 80 answers $redirect"
+ast "pjsip show transports" | grep -q 'transport-tls' || fail "Asterisk has no TLS transport"
+pass "HTTPS on 443 and the redirect on 80; Asterisk's TLS transport with the certificate the server wrote"
 
 step "update with a new server image: the server is recreated, Asterisk keeps running"
 keep_logs

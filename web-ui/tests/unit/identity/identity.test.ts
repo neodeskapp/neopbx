@@ -244,6 +244,7 @@ describe('the tabs of Settings', () => {
 			'general',
 			'appearance',
 			'network',
+			'certificates',
 			'signin',
 			'mail'
 		]);

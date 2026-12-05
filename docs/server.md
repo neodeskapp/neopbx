@@ -1,7 +1,7 @@
 # The server
 
 `neopbx-server` is one Go module and one binary: the API, the web console and the web caller on
-one HTTP listener (port 3376 by default), with SQLite or PostgreSQL as its one store. This page is
+one HTTP listener (port 3376 by default) and, with `NEOPBX_HTTPS` on, on HTTPS (port 443), with SQLite or PostgreSQL as its one store. This page is
 for people who work on the server: where things are, how a start runs, and how to add a route, a
 migration, a setting or an environment variable.
 
@@ -25,6 +25,7 @@ migration, a setting or an environment variable.
 | `console/static` | The console's own files in the binary (`files/lang`, `files/themes`) |
 | `console/webui`, `console/embedfs`, `cmd/embed-webui` | The web app in the binary or on disk |
 | `console/jobs`, `console/housekeeping` | Background jobs and the deletion of old rows |
+| `certs` | The server's certificate: the store in the data folder, the sources (ACME, uploaded, files, self-signed), renewal, the HTTPS listener's TLS settings, the copy for Asterisk ([certificates.md](certificates.md)) |
 | `pbx` | The link to Asterisk: writes its configuration, keeps the ARI connection, runs the call engine, restarts Asterisk on request ([pbx-link.md](pbx-link.md)) |
 | `asterisk`, `asterisk/ari`, `asterisk/astconf`, `asterisk/fake`, `engine` | The port to Asterisk, the configuration writer and the call engine ([engine.md](engine.md), [asterisk-config.md](asterisk-config.md)) |
 | `events` | The in-process event bus |
@@ -58,24 +59,28 @@ Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit 
 2. Flags set their variables (a flag wins). The log starts as text.
 3. The env file gets the settings of this release it lacks, as commented-out lines.
 4. The configuration is read from the environment; every value that does not read is named.
-5. The port check: the listener must not take a TCP port Asterisk uses: `NEOPBX_SIP_PORT`,
+5. The port check: the listeners must not take a TCP port Asterisk uses: `NEOPBX_SIP_PORT`,
    `NEOPBX_SIP_TLS_PORT` and the port of `NEOPBX_ASTERISK_ARI_URL` (none with `NEOPBX_ASTERISK`
-   off).
+   off), and `NEOPBX_PORT`, `NEOPBX_HTTPS_PORT` and `NEOPBX_HTTP_PORT` must differ.
 6. The data folder is made (0750) whatever the database is, the store opened and migrated. A
    warning names the data folder or the SQLite file when other accounts can open it.
 7. The configuration is read again with the saved settings, which win over the environment.
 8. The secret, the language files, the web app, the metrics, the event bus, the jobs, the clock check.
-9. The link to Asterisk starts in the background (package `pbx`, [pbx-link.md](pbx-link.md)): the
-   first apply of Asterisk's configuration, the ARI connection with retries, the call engine. Only
-   an ARI password file that cannot be read or made stops the start.
-10. The console's handler, the listener, the jobs start.
-11. SIGHUP reads the saved settings and the language files again. SIGINT and SIGTERM stop with
-    status 0, a restart the server asked for stops with status 3.
+9. The certificate is loaded (package `certs`): the chosen source's, else a self-signed one it
+   makes, and a copy goes into Asterisk's folder. A data folder it cannot write stops the start.
+10. The link to Asterisk starts in the background (package `pbx`, [pbx-link.md](pbx-link.md)): the
+    first apply of Asterisk's configuration, the ARI connection with retries, the call engine. Only
+    an ARI password file that cannot be read or made stops the start.
+11. The console's handler, the listeners, the jobs start: `NEOPBX_PORT`, and with `NEOPBX_HTTPS` on
+    the HTTPS port and the HTTP port for ACME and the redirect. A port that cannot be opened stops
+    the start.
+12. SIGHUP reads the saved settings, the certificates and the language files again. SIGINT and
+    SIGTERM stop with status 0, a restart the server asked for stops with status 3.
 
 The stop waits up to 15 seconds for requests, sockets and jobs, disconnects from Asterisk without
 telling it anything (calls go on, new calls take the failsafe), then closes the store.
 
-Commands: `neopbx-server version`, `help`, `migrate [--status]`, `config check`,
+Commands: `neopbx-server version`, `help`, `migrate [--status]`, `config check`, `cert ...`,
 `env template`, `env add-missing FILE`, `reset-password USERNAME`, `console-allow-from show|clear`,
 and `cli ...`, the command line, which also runs when the binary is started as `neopbx`
 ([cli.md](cli.md)).

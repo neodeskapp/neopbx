@@ -243,6 +243,12 @@ func renderPJSIP(cfg Config) *confWriter {
 		// shortest sets it.
 		w.setInt("keep_alive_interval", ka)
 	}
+	if s.TLSCertID != "" {
+		w.blank()
+		w.comment("The TLS transport's certificate. A new one changes this line, and the",
+			"reload of res_pjsip reads the certificate and key files again.",
+			"sha256 "+s.TLSCertID)
+	}
 	w.blank()
 	w.directive("include", FilePJSIPTransport)
 	w.directive("include", FilePJSIPDevices)

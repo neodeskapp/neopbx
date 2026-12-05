@@ -22,7 +22,7 @@ import (
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
-	calls *calling.Store, registry *jobs.Registry) (*pbx.Service, error) {
+	tlsSource pbx.TLSSource, calls *calling.Store, registry *jobs.Registry) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -42,6 +42,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		}
 		return config.Load(os.Getenv, saved)
 	}, password)
+	if tlsSource != nil {
+		source.Add(pbx.TLSPart{Source: tlsSource})
+	}
 	// Core calling writes its devices, trunks and failsafe into the
 	// configuration and gives the engine its directory and journal.
 	source.Add(calls.Part())

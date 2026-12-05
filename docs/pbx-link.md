@@ -17,7 +17,7 @@ They share these folders, and both must see each one under the same path:
 
 | Folder | Setting | Who writes | What is in it |
 |---|---|---|---|
-| `/etc/asterisk` | `NEOPBX_ASTERISK_CONFIG_DIR` | the server | Asterisk's configuration; `custom/` for local additions, never touched by the server |
+| `/etc/asterisk` | `NEOPBX_ASTERISK_CONFIG_DIR` | the server | Asterisk's configuration; `keys/neopbx-tls.pem`, the certificate for SIP over TLS; `custom/` for local additions, never touched by the server |
 | `/var/spool/asterisk` | `NEOPBX_ASTERISK_SPOOL_DIR` | Asterisk | recordings and faxes |
 | `/var/lib/asterisk` | | Asterisk | Asterisk's own database, music on hold |
 | `/run/asterisk` | `NEOPBX_ASTERISK_CONTROL` | Asterisk | the control socket `asterisk.ctl` |
@@ -36,7 +36,8 @@ network and the server shares that network namespace, so ARI on `127.0.0.1:8088`
 | `NEOPBX_ASTERISK_SPOOL_DIR` | `/var/spool/asterisk` | Written into `asterisk.conf` as `astspooldir`. |
 | `NEOPBX_ASTERISK_CONTROL` | `/run/asterisk/asterisk.ctl` | The control socket. Its folder becomes `astrundir` and its name `astctl`. |
 | `NEOPBX_SIP_PORT` | `5060` | SIP over UDP and TCP. Saved: `sip.port`. |
-| `NEOPBX_SIP_TLS_PORT` | `5061` | SIP over TLS, once the certificate part turns TLS on. Saved: `sip.tls_port`. |
+| `NEOPBX_SIP_TLS_PORT` | `5061` | SIP over TLS. Saved: `sip.tls_port`. |
+| `NEOPBX_SIP_TLS` | `on` | The TLS transport with the server's certificate ([certificates.md](certificates.md)). Saved: `sip.tls`. |
 | `NEOPBX_RTP_PORT_START`, `NEOPBX_RTP_PORT_END` | `10000`, `10999` | The UDP ports for audio and video. Saved: `rtp.port_start`, `rtp.port_end`. |
 | `NEOPBX_EXTERNAL_ADDRESS` | | The public IP address or host name for phones outside the local networks. Saved: `nat.external_address`. |
 | `NEOPBX_LOCAL_NETWORKS` | | Networks in CIDR form, comma separated, that reach the server without NAT. Saved: `nat.local_networks`. |
@@ -159,6 +160,10 @@ source.Add(extensions{db})
 // after a change in a route:
 svc.Changed()
 ```
+
+The certificate is the first part the server adds: `pbx.TLSPart` with the certificate manager
+(package `certs`) turns the TLS transport on with the file the manager wrote. A new certificate
+changes only its id in `pjsip.conf`, so `res_pjsip.so` reloads and reads the file again.
 
 Parts run in the order they were added and see what the earlier ones filled in, so the trunks part
 can set `m.Asterisk.Emergency.TrunkID` after the extensions part added the devices. A part must

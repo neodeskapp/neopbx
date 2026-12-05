@@ -272,6 +272,57 @@ func TestControlSendDoesNotWaitForTheCommand(t *testing.T) {
 	}
 }
 
+type fakeTLS struct {
+	file, id string
+	ok       bool
+}
+
+func (f fakeTLS) AsteriskTLS() (string, string, bool) { return f.file, f.id, f.ok }
+
+// The TLS part turns the transport on with the certificate's file in
+// Asterisk's folder and its id, and leaves it off without one; the
+// files render and a new id changes only pjsip.conf, which reloads.
+func TestTLSPartTurnsTheTransportOn(t *testing.T) {
+	env := map[string]string{"NEOPBX_ASTERISK_CONFIG_DIR": "/srv/asterisk/etc"}
+	render := func(src fakeTLS) (astconf.System, astconf.Files) {
+		s := NewSettingsSource(func(context.Context) (*config.Config, error) {
+			return config.Load(func(k string) string { return env[k] }, nil)
+		}, testPassword)
+		s.Add(TLSPart{Source: src})
+		m, err := s.Model(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		files, err := astconf.Render(m.Asterisk)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return m.Asterisk.System, files
+	}
+	if sys, files := render(fakeTLS{}); sys.TLS.Enabled || strings.Contains(string(files[astconf.FilePJSIPTransport]), "transport-tls") {
+		t.Error("TLS is on without a certificate")
+	}
+	id1, id2 := strings.Repeat("a", 64), strings.Repeat("b", 64)
+	sys, first := render(fakeTLS{"keys/neopbx-tls.pem", id1, true})
+	want := "/srv/asterisk/etc/keys/neopbx-tls.pem"
+	if !sys.TLS.Enabled || sys.TLS.Port != 5061 || sys.TLSCertFile != want || sys.TLSKeyFile != want || sys.TLSCertID != id1 {
+		t.Fatalf("system %+v", sys)
+	}
+	if !strings.Contains(string(first[astconf.FilePJSIPTransport]), "[transport-tls]") {
+		t.Errorf("transports:\n%s", first[astconf.FilePJSIPTransport])
+	}
+	_, second := render(fakeTLS{"keys/neopbx-tls.pem", id2, true})
+	var differ []string
+	for name := range first {
+		if string(first[name]) != string(second[name]) {
+			differ = append(differ, name)
+		}
+	}
+	if len(differ) != 1 || differ[0] != astconf.FilePJSIP {
+		t.Errorf("a new certificate changes %v, want only %s", differ, astconf.FilePJSIP)
+	}
+}
+
 func TestParseRegistrations(t *testing.T) {
 	text := ` <Registration/ServerURI..............................>  <Auth..........>  <Status.......>
 ==========================================================================================

@@ -1,8 +1,12 @@
 {
- "id": "HEAD /api/trunks",
+ "id": "certificates/upload-no-certificate",
  "request": {
-  "method": "HEAD",
-  "path": "/api/trunks"
+  "method": "POST",
+  "path": "/api/certificates/upload",
+  "body": {
+   "certificate_pem": "not a certificate",
+   "private_key_pem": "not a key"
+  }
  },
  "answers": [
   {
@@ -27,13 +31,17 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "user",
-    "receptionist"
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -53,15 +61,19 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "group_admin",
-    "manager"
+    "system_admin"
    ],
-   "status": 200,
+   "status": 403,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -79,35 +91,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
-   }
-  },
-  {
-   "roles": [
-    "system_admin",
-    "owner"
-   ],
-   "status": 200,
-   "headers": {
-    "cache-control": "no-store",
-    "content-encoding": "gzip",
-    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "application/json; charset=utf-8",
-    "cross-origin-opener-policy": "same-origin",
-    "cross-origin-resource-policy": "same-origin",
-    "etag": "<present>",
-    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
-    "ratelimit-remaining": "<n>",
-    "ratelimit-reset": "<n>",
-    "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "DENY"
-   },
-   "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "step_up_required",
+     "error": "Confirm your password first.",
+     "success": false
+    }
    }
   }
  ]

@@ -8,6 +8,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/branding"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/certificates"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/departments"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/identity"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/languages"
@@ -38,6 +39,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service) {
 	}
 	brand := newBranding(d)
 	signin.Register(d, a)
+	certificates.Register(d, a)
 	shell.Register(d, a, brand)
 	settings.Register(d, a, brand)
 	users.Register(d, a)
