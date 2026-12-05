@@ -268,6 +268,11 @@ func (r *reader) ariURL(env string) (string, string, int) {
 	if err != nil || ip.Zone() != "" {
 		return bad()
 	}
+	if !ip.IsLoopback() {
+		// Asterisk listens on this address with ARI over plain HTTP.
+		r.fail(env, "%q is not a loopback address: Asterisk's HTTP server and ARI stay on this machine", v)
+		return "http://127.0.0.1:8088", "127.0.0.1", 8088
+	}
 	port, err := strconv.Atoi(u.Port())
 	if err != nil || port < 1 || port > 65535 {
 		return bad()

@@ -243,7 +243,8 @@ func TestAsteriskSettings(t *testing.T) {
 			t.Errorf("%s=%s: %v", name, value, err)
 		}
 	}
-	for _, u := range []string{"https://127.0.0.1:8088", "http://u:p@127.0.0.1:8088", "http://127.0.0.1:8088/ari", "http://127.0.0.1"} {
+	for _, u := range []string{"https://127.0.0.1:8088", "http://u:p@127.0.0.1:8088", "http://127.0.0.1:8088/ari", "http://127.0.0.1",
+		"http://0.0.0.0:8088", "http://192.0.2.1:8088", "http://[2001:db8::1]:8088"} {
 		if _, err := Load(env(map[string]string{"NEOPBX_ASTERISK_ARI_URL": u}), nil); err == nil {
 			t.Errorf("ARI URL %s was taken", u)
 		}

@@ -65,7 +65,7 @@
 //	                                                 folder under this path.
 //	NEOPBX_ASTERISK_ARI_URL      http://127.0.0...   Asterisk's HTTP server for ARI, http://<IP address>:<port>. The
 //	                                                 server writes this address into http.conf, so Asterisk listens
-//	                                                 there. Keep it on a loopback address.
+//	                                                 there. It must be a loopback address.
 //	NEOPBX_ASTERISK_SPOOL_DIR    /var/spool/...      Asterisk's spool folder, where recordings and faxes land. Both
 //	                                                 must see it under this path.
 //	NEOPBX_ASTERISK_CONTROL      /run/asterisk/...   Asterisk's control socket (asterisk.ctl). The server restarts
