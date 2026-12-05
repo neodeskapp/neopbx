@@ -19,7 +19,7 @@ repo=$(cd "$here/../.." && pwd)
 image=${1:?usage: native-container.sh IMAGE FIRST SECOND}
 first=$(cd "${2:?usage: native-container.sh IMAGE FIRST SECOND}" && pwd)
 second=$(cd "${3:?usage: native-container.sh IMAGE FIRST SECOND}" && pwd)
-prefix=${NEOPBX_TEST_PREFIX:-neopbx-native-}
+prefix=${NATIVE_TEST_PREFIX:-neopbx-native-}
 tag=$prefix$(tr -c 'a-z0-9\n' - <<<"$image")
 name=$prefix$$
 
