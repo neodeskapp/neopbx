@@ -87,7 +87,9 @@ export const Bootstrap = v.object({
 		/** How the person reads dates and numbers: IANA zone ('' for the browser's), Formats, Clock */
 		time_zone: v.string(),
 		formats: v.string(),
-		clock: v.string()
+		clock: v.string(),
+		/** The account's own theme: '' follows the console's default */
+		theme: v.string()
 	}),
 	permissions: v.array(v.string()),
 	access: v.nullable(PanelAccess),
@@ -117,6 +119,10 @@ export const Bootstrap = v.object({
 	app_version: v.string(),
 	/** The server's time zone: schedules, backups and reports count their days in it */
 	server_time_zone: v.string(),
+	/** Settings › General: the server's name ('' for none), default formats and clock ('' for none) */
+	server_name: v.string(),
+	default_formats: v.string(),
+	default_clock: v.string(),
 	/** The Formats locales Your account › Preferences offers */
 	formats_locales: v.array(v.string()),
 	/** Only while an admin views the console as this account (Sign in as) */

@@ -32,7 +32,7 @@
 		try {
 			await startSession();
 			const boot = session.raw;
-			if (boot) initTheme(boot.branding.theme_mode, boot.palettes);
+			if (boot) initTheme(boot.branding.theme_mode, boot.palettes, boot.user.theme);
 			initPresence();
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {

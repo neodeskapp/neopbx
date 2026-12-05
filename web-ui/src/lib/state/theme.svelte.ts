@@ -1,40 +1,14 @@
 /**
- * Theme: the console default (Settings › Appearance) or this browser's own
- * choice (light or dark, from the top bar). The choice never changes the
- * console-wide setting, so every role may use it. /console-boot.js applies
- * it before first paint; this module keeps it in step afterwards.
+ * Theme: the console's default (Settings › Appearance) or the signed-in
+ * account's own choice: light, dark or the system's. The choice is kept
+ * on the account (PATCH /api/me, `theme`), so it follows the person to
+ * every browser and never to the next person on a shared one.
+ * /console-boot.js applies the server's answer before the first paint;
+ * this module keeps it in step afterwards. Saving is shell/theme-choice.ts.
  */
 
-import { readPref, writePref, PREF } from '#lib/util/storage.ts';
-
-export type ThemeChoice = 'default' | 'light' | 'dark';
+export type ThemeChoice = 'default' | 'light' | 'dark' | 'system';
 type Palette = Record<string, string> | null;
-
-const VARS: Record<string, string> = {
-	bgPrimary: '--bg-primary',
-	bgSecondary: '--bg-secondary',
-	bgTertiary: '--bg-tertiary',
-	bgElevated: '--bg-elevated',
-	textPrimary: '--text-primary',
-	textSecondary: '--text-secondary',
-	accentBlue: '--accent-blue',
-	accentBlueHover: '--accent-blue-hover',
-	accentBlueMuted: '--accent-blue-muted',
-	accentGreen: '--accent-green',
-	accentGreenHover: '--accent-green-hover',
-	accentGreenMuted: '--accent-green-muted',
-	accentRed: '--accent-red',
-	accentRedHover: '--accent-red-hover',
-	accentRedMuted: '--accent-red-muted',
-	accentYellow: '--accent-yellow',
-	accentYellowHover: '--accent-yellow-hover',
-	accentYellowMuted: '--accent-yellow-muted',
-	accentPurple: '--accent-purple',
-	accentPurpleHover: '--accent-purple-hover',
-	accentPurpleMuted: '--accent-purple-muted',
-	borderPrimary: '--border-primary',
-	borderSecondary: '--border-secondary'
-};
 
 class Theme {
 	choice = $state<ThemeChoice>('default');
@@ -48,75 +22,51 @@ export const theme = new Theme();
 
 let mq: MediaQueryList | null = null;
 
-function readChoice(): ThemeChoice {
-	const v = readPref(PREF.theme);
-	return v === 'light' || v === 'dark' ? v : 'default';
-}
-
 function systemDark(): boolean {
 	return !!mq?.matches;
 }
 
-function clearInline(root: HTMLElement): void {
-	for (const name of Object.values(VARS)) root.style.removeProperty(name);
+/** The account's stored theme as a choice: '' and anything unknown follow the console */
+export function choiceOf(stored: string | null | undefined): ThemeChoice {
+	return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'default';
+}
+
+/** The mode a choice shows: the console's for 'default' */
+export function modeOf(choice: ThemeChoice, consoleMode: string): string {
+	return choice === 'default' ? consoleMode || 'system' : choice;
 }
 
 /** Apply the current choice to <html> */
 export function applyTheme(): void {
 	const root = document.documentElement;
-	clearInline(root);
-	let shown: 'light' | 'dark';
-	if (theme.choice === 'default') {
-		root.removeAttribute('data-theme-default');
-		root.setAttribute('data-theme-mode', theme.consoleMode);
-		shown =
-			theme.consoleMode === 'dark'
-				? 'dark'
-				: theme.consoleMode === 'system' && systemDark()
-					? 'dark'
-					: 'light';
-		root.style.colorScheme = '';
-	} else {
-		root.setAttribute('data-theme-default', theme.consoleMode);
-		root.setAttribute('data-theme-mode', theme.choice);
-		shown = theme.choice;
-		const palette = theme.palettes[theme.choice];
-		if (palette)
-			for (const [k, name] of Object.entries(VARS)) if (palette[k]) root.style.setProperty(name, palette[k]);
-		root.style.colorScheme = shown;
-	}
+	const mode = modeOf(theme.choice, theme.consoleMode);
+	const shown: 'light' | 'dark' = mode === 'dark' || (mode === 'system' && systemDark()) ? 'dark' : 'light';
+	root.setAttribute('data-theme-mode', mode);
 	root.setAttribute('data-theme', shown);
+	root.style.colorScheme = shown;
 	theme.shown = shown;
 }
 
-export function initTheme(consoleMode: string, palettes: { light: Palette; dark: Palette }): void {
+/** consoleMode: the console's default; own: the account's stored theme ('' or none before sign-in) */
+export function initTheme(
+	consoleMode: string,
+	palettes: { light: Palette; dark: Palette },
+	own: string | null = ''
+): void {
 	theme.consoleMode = consoleMode || 'system';
 	theme.palettes = palettes;
-	theme.choice = readChoice();
+	theme.choice = choiceOf(own);
 	if (!mq && typeof window.matchMedia === 'function') {
 		mq = window.matchMedia('(prefers-color-scheme: dark)');
 		mq.addEventListener('change', () => {
-			if (theme.choice === 'default' && theme.consoleMode === 'system') applyTheme();
+			if (modeOf(theme.choice, theme.consoleMode) === 'system') applyTheme();
 		});
 	}
-	// Another tab changed the choice
-	window.addEventListener('storage', (e) => {
-		if (e.key === PREF.theme) {
-			theme.choice = readChoice();
-			applyTheme();
-		}
-	});
 	applyTheme();
 }
 
-/** This browser's choice; 'default' follows the console again */
+/** Show a choice; 'default' follows the console again. Saving it is chooseTheme's. */
 export function setTheme(next: ThemeChoice): void {
 	theme.choice = next;
-	writePref(PREF.theme, next === 'default' ? null : next);
 	applyTheme();
-}
-
-/** Top bar button: console default → light → dark → console default */
-export function cycleTheme(): void {
-	setTheme(theme.choice === 'default' ? 'light' : theme.choice === 'light' ? 'dark' : 'default');
 }

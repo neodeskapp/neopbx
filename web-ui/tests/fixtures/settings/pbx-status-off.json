@@ -1,0 +1,12 @@
+{
+	"success": true,
+	"data": {
+		"enabled": false,
+		"link": null,
+		"asterisk": null,
+		"config": null,
+		"restart": null,
+		"registered_devices": 0,
+		"active_calls": 0
+	}
+}

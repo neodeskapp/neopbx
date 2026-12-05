@@ -3,7 +3,10 @@
   at a time (?tab=, General without one; lib/settings/tabs.ts). Each tab is
   its own component in lib/settings/tabs/ and loads its data:
 
-    General   multi-company mode
+    General     server name, default language, time zone, formats,
+                multi-company mode
+    Appearance  product name, theme, accents, logos, favicon, own themes
+    Network     SIP and audio ports, external address, local networks
     Sign-in   sessions, lockout, the mandatory second factor, the network
               allow list
 
@@ -20,10 +23,17 @@
 	import SettingsPageFrame from '#lib/settings/SettingsPageFrame.svelte';
 	import { TABS, TAB_TITLE, parseTab, tabDescKey, tabSearch, type TabId } from '#lib/settings/tabs.ts';
 	import Tabs from '#lib/ui/Tabs.svelte';
+	import AppearanceTab from '#lib/settings/tabs/AppearanceTab.svelte';
 	import GeneralTab from '#lib/settings/tabs/GeneralTab.svelte';
+	import NetworkTab from '#lib/settings/tabs/NetworkTab.svelte';
 	import SignInTab from '#lib/settings/tabs/SignInTab.svelte';
 
-	const PARTS: Record<TabId, Component> = { general: GeneralTab, signin: SignInTab };
+	const PARTS: Record<TabId, Component> = {
+		general: GeneralTab,
+		appearance: AppearanceTab,
+		network: NetworkTab,
+		signin: SignInTab
+	};
 
 	const tab = $derived(parseTab(page.url.searchParams.get('tab')));
 	const Part = $derived(PARTS[tab]);

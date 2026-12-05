@@ -1,0 +1,10 @@
+{
+	"success": true,
+	"data": {
+		"server_name": "Fernhill IT head office",
+		"default_language": "en",
+		"time_zone": "Europe/Berlin",
+		"default_formats": "de-DE",
+		"default_clock": ""
+	}
+}
