@@ -114,8 +114,8 @@ func TestStatusAndForwardingRoutesFollowOwnershipAndDepartments(t *testing.T) {
 		owner.do("PATCH", "/api/feature-codes/"+id, map[string]any{"code": "*70"}).want(t, 200, "owner changes a dial code")
 
 		log := string(owner.do("GET", "/api/audit-log?limit=100", nil).want(t, 200, "audit").raw)
-		for _, action := range []string{"extension.status_changed", "extension.forwarding_updated", "forward_exception.created",
-			"status_schedule.created", "feature_code.updated"} {
+		for _, action := range []string{"extension.status_changed", "extension.forwarding_updated", "extension.forward_exception_created",
+			"extension.status_schedule_created", "settings.feature_code_updated"} {
 			if !strings.Contains(log, `"`+action+`"`) {
 				t.Errorf("no audit entry %s", action)
 			}

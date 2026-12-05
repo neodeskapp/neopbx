@@ -402,7 +402,7 @@ func (h *handlers) createException(w http.ResponseWriter, r *http.Request) {
 		if id, err = h.s.CreateException(r.Context(), tx, x); err != nil {
 			return err
 		}
-		return audit(r, tx, auditlog.Entry{Action: "forward_exception.created", TargetType: "extension", TargetID: idText(ext.ID),
+		return audit(r, tx, auditlog.Entry{Action: "extension.forward_exception_created", TargetType: "extension", TargetID: idText(ext.ID),
 			DepartmentID: ext.DepartmentID, Details: map[string]any{"exception_id": idText(id), "caller_pattern": x.CallerPattern,
 				"destination_kind": x.Destination.Kind}})
 	}) {
@@ -448,7 +448,7 @@ func (h *handlers) updateException(w http.ResponseWriter, r *http.Request) {
 		if err := h.s.UpdateException(r.Context(), tx, x); err != nil {
 			return err
 		}
-		return audit(r, tx, auditlog.Entry{Action: "forward_exception.updated", TargetType: "extension", TargetID: idText(ext.ID),
+		return audit(r, tx, auditlog.Entry{Action: "extension.forward_exception_updated", TargetType: "extension", TargetID: idText(ext.ID),
 			DepartmentID: ext.DepartmentID, Details: map[string]any{"exception_id": idText(x.ID)}})
 	}) {
 		return
@@ -474,7 +474,7 @@ func (h *handlers) deleteException(w http.ResponseWriter, r *http.Request) {
 		if err := forwarding.DeleteException(r.Context(), tx, ext.ID, x.ID); err != nil {
 			return err
 		}
-		return audit(r, tx, auditlog.Entry{Action: "forward_exception.deleted", TargetType: "extension", TargetID: idText(ext.ID),
+		return audit(r, tx, auditlog.Entry{Action: "extension.forward_exception_deleted", TargetType: "extension", TargetID: idText(ext.ID),
 			DepartmentID: ext.DepartmentID, Details: map[string]any{"exception_id": idText(x.ID)}})
 	}) {
 		return
@@ -517,7 +517,7 @@ func (h *handlers) createSchedule(w http.ResponseWriter, r *http.Request) {
 		if id, err = h.s.CreateScheduleEntry(r.Context(), tx, e); err != nil {
 			return err
 		}
-		return audit(r, tx, auditlog.Entry{Action: "status_schedule.created", TargetType: "extension", TargetID: idText(ext.ID),
+		return audit(r, tx, auditlog.Entry{Action: "extension.status_schedule_created", TargetType: "extension", TargetID: idText(ext.ID),
 			DepartmentID: ext.DepartmentID, Details: map[string]any{"entry_id": idText(id), "time": e.Time, "status": in.Status}})
 	}) {
 		return
@@ -549,7 +549,7 @@ func (h *handlers) deleteSchedule(w http.ResponseWriter, r *http.Request) {
 		if err := forwarding.DeleteScheduleEntry(r.Context(), tx, ext.ID, e.ID); err != nil {
 			return err
 		}
-		return audit(r, tx, auditlog.Entry{Action: "status_schedule.deleted", TargetType: "extension", TargetID: idText(ext.ID),
+		return audit(r, tx, auditlog.Entry{Action: "extension.status_schedule_deleted", TargetType: "extension", TargetID: idText(ext.ID),
 			DepartmentID: ext.DepartmentID, Details: map[string]any{"entry_id": idText(e.ID)}})
 	}) {
 		return
@@ -597,7 +597,7 @@ func (h *handlers) updateCode(w http.ResponseWriter, r *http.Request) {
 		if err := h.s.UpdateFeatureCode(r.Context(), tx, c); err != nil {
 			return err
 		}
-		return audit(r, tx, auditlog.Entry{Action: "feature_code.updated", TargetType: "feature_code", TargetID: idText(c.ID),
+		return audit(r, tx, auditlog.Entry{Action: "settings.feature_code_updated", TargetType: "settings", TargetID: idText(c.ID),
 			Details: map[string]any{"feature": c.Feature, "dial_code": c.Code, "previous": before.Code, "enabled": c.Enabled}})
 	}) {
 		return
@@ -642,7 +642,7 @@ func (h *handlers) updateSettings(w http.ResponseWriter, r *http.Request) {
 		if err := forwarding.SetServerNames(r.Context(), tx, cur, time.Now()); err != nil {
 			return err
 		}
-		return audit(r, tx, auditlog.Entry{Action: "status_settings.updated", TargetType: "settings", TargetID: "statuses",
+		return audit(r, tx, auditlog.Entry{Action: "settings.status_names_updated", TargetType: "settings", TargetID: "statuses",
 			Details: map[string]any{"custom_1": cur.Custom1, "custom_2": cur.Custom2}})
 	}) {
 		return

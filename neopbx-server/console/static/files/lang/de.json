@@ -823,7 +823,7 @@
     "exception_add": "Ausnahme hinzufügen",
     "exception_add_title": "Ausnahme hinzufügen",
     "exception_delete": "Löschen",
-    "exception_delete_confirm": "Die Ausnahme {name} löschen? Ihre Anrufe folgen dann wieder den Statusregeln.",
+    "exception_delete_confirm": "Die Ausnahme {name} löschen? Die Anrufe, die sie traf, folgen dann wieder den Statusregeln.",
     "exception_delete_menu": "Löschen…",
     "exception_delete_title": "Ausnahme löschen",
     "exception_deleted": "Ausnahme gelöscht.",
