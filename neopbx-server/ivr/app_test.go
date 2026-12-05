@@ -244,6 +244,11 @@ func TestAKeySendsTheCallerToTheOptionsDestination(t *testing.T) {
 	}
 	h.bob.Answer()
 	h.settle()
+	// The caller was answered by the menu: Asterisk plays the ringing
+	// tone into the call, which stops once Bob answers.
+	if !h.ast.Did("stop-ring") || h.alice.Hears() != "PJSIP/dev-b1" {
+		t.Errorf("after the answer the caller hears %s; actions %v", h.alice.Hears(), h.ast.Actions())
+	}
 	h.alice.HangUp()
 	h.settle()
 	rec := h.record("c1")
