@@ -24,6 +24,18 @@ export const ImpersonationStatus = v.object({
 });
 export type ImpersonationStatus = v.InferOutput<typeof ImpersonationStatus>;
 
+/**
+ * Starts viewing the console as the account (account.impersonate, an
+ * account the admin may manage, a reason). Needs a step-up: the caller
+ * wraps it in withStepUp.
+ */
+export function startImpersonation(userId: string, reason: string): Promise<ImpersonationStatus> {
+	return api(wrapped(ImpersonationStatus), '/api/impersonation/start', {
+		method: 'POST',
+		body: { user_id: userId, reason }
+	});
+}
+
 /** 15 minutes more, once */
 export function extendImpersonation(): Promise<ImpersonationStatus> {
 	return api(wrapped(ImpersonationStatus), '/api/impersonation/extend', { method: 'POST' });
