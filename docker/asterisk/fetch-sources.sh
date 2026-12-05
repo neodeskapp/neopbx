@@ -72,7 +72,19 @@ grep -v -e '^#' -e '^[[:space:]]*$' "$list" | LC_ALL=C sort -u |
 			echo "${hash%%:*} ${hash#*:} $dist/$file" >> "$apt/index"
 			echo "$dist:$src=$ver $dist/$file - ${url//\'/}"
 		done >> "$out"
-		(cd "$dest/$dist" && apt-get "${opts[@]}" source --download-only -qq "$src=$ver" > /dev/null)
+		# snapshot.debian.org drops connections now and then, more often
+		# than apt's own retries cover.
+		for try in 1 2 3 4 5; do
+			if (cd "$dest/$dist" && apt-get "${opts[@]}" source --download-only -qq "$src=$ver" > /dev/null); then
+				break
+			fi
+			if [ "$try" = 5 ]; then
+				echo "fetch-sources: could not download $src $ver from the $dist snapshot" >&2
+				exit 1
+			fi
+			echo "fetch-sources: download of $src $ver failed (try $try of 5), trying again" >&2
+			sleep $((try * 15))
+		done
 	done
 
 # The files on disk must be the ones the signed index named.

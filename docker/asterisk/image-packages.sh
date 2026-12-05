@@ -40,8 +40,8 @@ Components: main
 Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
 Check-Valid-Until: no
 EOF
-apt-get update -qq
-apt-get install -y -qq --no-install-recommends ca-certificates > /dev/null
+apt-get -o Acquire::Retries=5 update -qq
+apt-get -o Acquire::Retries=5 install -y -qq --no-install-recommends ca-certificates > /dev/null
 rm -rf /var/lib/apt/lists/*
 # Containers built on this image get the base image's own sources back.
 mv /tmp/debian.sources "$sources"
