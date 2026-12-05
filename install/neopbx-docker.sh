@@ -18,7 +18,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.36"
+VERSION="0.0.37"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
