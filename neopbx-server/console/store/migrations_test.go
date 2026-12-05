@@ -5,6 +5,7 @@ import (
 	"errors"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 	"testing/fstest"
 
@@ -163,6 +164,36 @@ func TestMigrateRefusesANewerDatabase(t *testing.T) {
 			t.Errorf("error %q does not name the newer migration", err)
 		}
 	})
+}
+
+// Servers that start together on one PostgreSQL database migrate one
+// after the other (the advisory lock): every one of them succeeds and each
+// migration is applied once.
+func TestServersStartingTogetherMigrateOnce(t *testing.T) {
+	const servers = 4
+	dbs := storetest.PostgresHandles(t, servers)
+	ctx := context.Background()
+	results := make([]store.MigrateResult, servers)
+	errs := make([]error, servers)
+	var wg sync.WaitGroup
+	for i, db := range dbs {
+		wg.Go(func() { results[i], errs[i] = db.Migrate(ctx) })
+	}
+	wg.Wait()
+	applied := 0
+	for i := range dbs {
+		if errs[i] != nil {
+			t.Errorf("server %d: %v", i, errs[i])
+		}
+		applied += len(results[i].Applied)
+	}
+	all, err := store.Migrations(store.Postgres)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if applied != len(all) {
+		t.Errorf("the servers applied %d migrations together, want %d", applied, len(all))
+	}
 }
 
 // A database whose recorded migration has another name than the binary's

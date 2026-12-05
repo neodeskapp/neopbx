@@ -37,6 +37,13 @@ func SQLite(t testing.TB) *store.DB {
 // The schema is dropped when the test ends.
 func Postgres(t testing.TB) *store.DB {
 	t.Helper()
+	return PostgresHandles(t, 1)[0]
+}
+
+// PostgresHandles is Postgres with n handles on the same fresh schema, as
+// n server processes on one database would have.
+func PostgresHandles(t testing.TB, n int) []*store.DB {
+	t.Helper()
 	dsn := os.Getenv(PostgresEnv)
 	if dsn == "" {
 		t.Skipf("%s is not set", PostgresEnv)
@@ -64,19 +71,24 @@ func Postgres(t testing.TB) *store.DB {
 		t.Fatal(err)
 	}
 	cfg.ConnConfig.RuntimeParams["search_path"] = schema
-	db, err := store.OpenPostgresConfig(ctx, cfg)
-	if err != nil {
-		admin.Close()
-		t.Fatalf("open postgres: %v", err)
-	}
+	var dbs []*store.DB
 	t.Cleanup(func() {
-		_ = db.Close()
+		for _, db := range dbs {
+			_ = db.Close()
+		}
 		dropCtx, dropCancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer dropCancel()
 		_, _ = admin.Exec(dropCtx, "DROP SCHEMA "+schema+" CASCADE")
 		admin.Close()
 	})
-	return db
+	for range n {
+		db, err := store.OpenPostgresConfig(ctx, cfg.Copy())
+		if err != nil {
+			t.Fatalf("open postgres: %v", err)
+		}
+		dbs = append(dbs, db)
+	}
+	return dbs
 }
 
 // Each runs fn once per database: as subtest "sqlite", and as subtest
