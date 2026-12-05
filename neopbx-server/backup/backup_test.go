@@ -2,8 +2,10 @@ package backup
 
 import (
 	"archive/tar"
+	"compress/gzip"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"io"
@@ -608,6 +610,64 @@ func rewritePayload(t *testing.T, path string, change func(dir string)) string {
 		t.Fatal(err)
 	}
 	return dst
+}
+
+// A crafted payload whose entries point outside the restore folder, or
+// are links, is refused before anything lands outside it.
+func TestAPayloadThatLeavesItsFolderIsRefused(t *testing.T) {
+	cases := map[string]tar.Header{
+		"a parent path":    {Name: "files/../../escaped", Typeflag: tar.TypeReg, Size: 2, Mode: 0o600},
+		"an absolute path": {Name: "/tmp/escaped", Typeflag: tar.TypeReg, Size: 2, Mode: 0o600},
+		"another folder":   {Name: "elsewhere/escaped", Typeflag: tar.TypeReg, Size: 2, Mode: 0o600},
+		"a link":           {Name: "files/asterisk_custom/link", Typeflag: tar.TypeSymlink, Linkname: "/etc/passwd", Mode: 0o777},
+	}
+	for name, hdr := range cases {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			payload := filepath.Join(root, payloadPlain)
+			f, err := os.Create(payload)
+			if err != nil {
+				t.Fatal(err)
+			}
+			sum := sha256.New()
+			gz := gzip.NewWriter(io.MultiWriter(f, sum))
+			tw := tar.NewWriter(gz)
+			h := hdr
+			if err := tw.WriteHeader(&h); err != nil {
+				t.Fatal(err)
+			}
+			if h.Typeflag == tar.TypeReg {
+				_, _ = tw.Write([]byte("x\n"))
+			}
+			list := []byte(`[{"path":"` + h.Name + `","size_bytes":2,"sha256":"","mode":384}]`)
+			_ = tw.WriteHeader(&tar.Header{Name: filesFile, Typeflag: tar.TypeReg, Size: int64(len(list)), Mode: 0o600})
+			_, _ = tw.Write(list)
+			_ = tw.Close()
+			_ = gz.Close()
+			info, _ := f.Stat()
+			f.Close()
+			m := &Manifest{Format: Format, FormatVersion: FormatVersion, ID: "neopbx-20261205-120000-manual-abcdef", Kind: KindManual,
+				CreatedAt: time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC), SchemaVersion: 1,
+				Database: Database{Dialect: "sqlite", File: sqliteFile},
+				Payload:  Blob{File: payloadPlain, SizeBytes: info.Size(), SHA256: hex.EncodeToString(sum.Sum(nil))}}
+			archive := filepath.Join(root, FileName(m.ID))
+			if err := writeArchive(archive, m, payload); err != nil {
+				t.Fatal(err)
+			}
+			dir := filepath.Join(root, "a", "b", "staged")
+			if err := os.MkdirAll(dir, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if _, _, err := extract(archive, "", dir); !errors.Is(err, ErrCorrupt) {
+				t.Errorf("extract = %v, want ErrCorrupt", err)
+			}
+			for _, p := range []string{filepath.Join(root, "a", "b", "escaped"), filepath.Join(dir, "elsewhere"), filepath.Join(dir, "files", "asterisk_custom", "link")} {
+				if _, err := os.Lstat(p); err == nil {
+					t.Errorf("%s was written", p)
+				}
+			}
+		})
+	}
 }
 
 func TestPsqlRestrictsFromTheAugust2025Releases(t *testing.T) {
