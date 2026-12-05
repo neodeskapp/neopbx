@@ -295,7 +295,7 @@
         "caller_id_presented": "",
         "caller_id_received": "",
         "cause": 17,
-        "department_id": "{blocked}",
+        "department_id": "{inbound}",
         "did": "",
         "direction": "internal",
         "emergency": false,
@@ -340,7 +340,7 @@
         "ring_ms": 30000,
         "started_at": "<time>",
         "talk_ms": 0,
-        "to_extension_id": "{blocked}",
+        "to_extension_id": "{inbound}",
         "to_name": "Jonas Weber",
         "to_number": "201",
         "trunk_id": ""
@@ -406,7 +406,7 @@
         "ring_ms": 2000,
         "started_at": "<time>",
         "talk_ms": 0,
-        "to_extension_id": "<id>",
+        "to_extension_id": "{outbound}",
         "to_name": "Mira Novak",
         "to_number": "300",
         "trunk_id": ""

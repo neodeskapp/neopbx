@@ -264,6 +264,48 @@
      "data": {
       "items": [
        {
+        "call_limit": 2,
+        "created_at": "<time>",
+        "default_destination": null,
+        "departments": [],
+        "enabled": true,
+        "has_password": false,
+        "id": "<id>",
+        "inbound": false,
+        "inputs": {
+         "auth_login": "",
+         "domain": "",
+         "host": "",
+         "login": "",
+         "proxy": ""
+        },
+        "main_number": "",
+        "name": "Fernhill backup line",
+        "outbound": true,
+        "settings": {
+         "auth_username": "",
+         "caller_id_mode": "pai",
+         "codecs": [
+          "alaw"
+         ],
+         "dtmf_mode": "",
+         "from_domain": "",
+         "from_user": "",
+         "host": "192.0.2.30",
+         "match": [],
+         "mode": "address",
+         "number_format": "e164",
+         "port": 5060,
+         "srtp": false,
+         "t38": false,
+         "username": ""
+        },
+        "template_id": "<id>",
+        "transport": "udp",
+        "updated_at": "<time>",
+        "variant": ""
+       },
+       {
         "call_limit": 0,
         "created_at": "<time>",
         "default_destination": null,
@@ -364,7 +406,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 2
+      "total": 3
      },
      "success": true
     }

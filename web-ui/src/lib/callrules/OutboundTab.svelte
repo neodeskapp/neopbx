@@ -18,7 +18,7 @@
 	import { ApiError } from '#lib/api/client.ts';
 	import type { Department } from '#lib/api/departments.ts';
 	import type { Trunk } from '#lib/api/trunks.ts';
-	import { formatList, formatNumber } from '#lib/i18n/format.ts';
+	import { formatNumber } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { can, canWrite } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -70,6 +70,12 @@
 	const trunkName = (id: string) => trunks.find((x) => x.id === id)?.name ?? id;
 	const deptName = (id: string | null) =>
 		id ? (departments.find((d) => d.id === id)?.name ?? id) : t('callrules.whole_server');
+	/** What a rule matches and what it does to the number, in one line */
+	function ruleLine(r: OutboundRule): string {
+		const when = ruleConditions(r).map((c) => t(c.key, c.values));
+		const what = ruleChanges(r).map((c) => t(c.key, c.values));
+		return [(when.length ? when : [t('callrules.cond_any')]).join(', '), ...what].join('; ');
+	}
 	const movable = (r: OutboundRule) => canEdit && (serverWide || r.department_id !== null);
 
 	/* ── The order ── */
@@ -192,13 +198,9 @@
 							<span class="name">{r.name}</span>
 							<span class="dept">{deptName(r.department_id)}</span>
 						</div>
-						<p class="line">
-							{#each ruleConditions(r) as c, j (j)}{#if j},
-								{/if}{t(c.key, c.values)}{:else}{t('callrules.cond_any')}{/each}
-							{#each ruleChanges(r) as c (c.key)}; {t(c.key, c.values)}{/each}
-						</p>
+						<p class="line">{ruleLine(r)}</p>
 						<p class="line trunks">
-							{t('callrules.via', { trunks: formatList(r.trunk_ids.map(trunkName)) })}
+							{t('callrules.via', { trunks: r.trunk_ids.map(trunkName).join(', ') })}
 						</p>
 					</div>
 					<div class="acts">

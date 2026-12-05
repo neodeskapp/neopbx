@@ -9,6 +9,7 @@ import {
 	DECISION,
 	KIND_KEY,
 	SKIPPED,
+	asDialled,
 	decision,
 	emergencyGap,
 	extensionsOk,
@@ -99,6 +100,12 @@ describe('what people type', () => {
 		expect(extensionsOk('200-299, 301')).toBe(true);
 		expect(extensionsOk('200-')).toBe(false);
 		expect(extensionsOk('abc')).toBe(false);
+	});
+
+	test('a number to try goes to the server as a keypad sends it', () => {
+		expect(asDialled(' 030 23125-999 ')).toBe('03023125999');
+		expect(asDialled('+49 (30) 23125.999/0')).toBe('+4930231259990');
+		expect(asDialled('*31#030231259')).toBe('*31#030231259');
 	});
 });
 

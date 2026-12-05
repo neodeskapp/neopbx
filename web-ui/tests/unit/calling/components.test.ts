@@ -106,9 +106,10 @@ describe('TryNumber', () => {
 		expect(await screen.findByText('No rule or trunk takes it')).toBeInTheDocument();
 		expect(screen.getByText('not tried: the trunk is off')).toBeInTheDocument();
 		const sent = calls.find((c) => c.path === '/api/outbound-rules/dry-run');
+		// Without the spaces: rules match the digits as a keypad sends them
 		expect(sent?.body).toEqual({
 			extension_id: destinations.data.items[0]!.id,
-			number: '030 23125999',
+			number: '03023125999',
 			anonymous: false
 		});
 	});

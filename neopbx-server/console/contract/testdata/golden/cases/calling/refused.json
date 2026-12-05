@@ -166,19 +166,19 @@
       "items": [
        {
         "created_at": "<time>",
-        "id": "{outbound}",
+        "id": "{blocked}",
         "note": "Directory enquiry services (0118)",
         "prefix": "+49118"
        },
        {
         "created_at": "<time>",
-        "id": "<id>",
+        "id": "{outbound}",
         "note": "Innovative services (012)",
         "prefix": "+4912"
        },
        {
         "created_at": "<time>",
-        "id": "{blocked}",
+        "id": "{inbound}",
         "note": "Mass traffic and televoting services (0137)",
         "prefix": "+49137"
        },
@@ -237,13 +237,13 @@
       "items": [
        {
         "created_at": "<time>",
-        "id": "{blocked}",
+        "id": "{inbound}",
         "note": "Directory enquiry services (0118)",
         "prefix": "+49118"
        },
        {
         "created_at": "<time>",
-        "id": "{outbound}",
+        "id": "{blocked}",
         "note": "Innovative services (012)",
         "prefix": "+4912"
        },
@@ -261,7 +261,7 @@
        },
        {
         "created_at": "<time>",
-        "id": "<id>",
+        "id": "{outbound}",
         "note": "Global mobile satellite systems",
         "prefix": "+881"
        },

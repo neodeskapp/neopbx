@@ -1,0 +1,227 @@
+/**
+ * Call rules and Settings › Calling against a seeded server: the ordered
+ * outbound rules moved with the buttons and by dragging, a rule added and
+ * tried with Try a number, an inbound rule, a blocked number, the
+ * emergency tab with its warning and dry run, the calling settings, and
+ * what a department role may move. Tests that change the order or the
+ * server's settings run one at a time and put them back.
+ *
+ *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test calling/call-rules
+ */
+import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
+import { write } from '../stack.ts';
+import {
+	bodyOf,
+	confirm,
+	dialog,
+	listOf,
+	nextRequest,
+	open,
+	ownerApi,
+	removeRules,
+	ruleOrder,
+	toast
+} from './actions.ts';
+
+test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+test.describe.configure({ mode: 'serial' });
+
+const SEEDED = ['Sales calls', 'Mobile numbers', 'Everyone else'];
+
+/** Puts the outbound rules back into the seeded order */
+async function seededOrder(baseURL: string) {
+	const api = await ownerApi(baseURL);
+	const rules = await listOf<{ id: string; name: string }>(api, '/api/outbound-rules');
+	const ids = [...rules].sort((a, b) => SEEDED.indexOf(a.name) - SEEDED.indexOf(b.name)).map((r) => r.id);
+	await write(api, 'PUT', '/api/outbound-rules/order', { ids });
+}
+
+test.describe('Outbound rules', () => {
+	test.afterEach(async ({ baseURL }) => seededOrder(baseURL!));
+
+	test('shows the rules in the order they are tried, and axe finds nothing', async ({ page }) => {
+		await open(page, '/call-rules', 'Call rules');
+		expect(await ruleOrder(page)).toEqual(SEEDED);
+		const mobile = page.getByRole('listitem', { name: 'Rule 2: Mobile numbers' });
+		await expect(mobile).toContainText('starts with 01, 11 to 12 digits');
+		await expect(mobile).toContainText('Plusnet main line');
+		await expect(mobile).toContainText('Fernhill backup line');
+		await expectNoAxeViolations(page);
+	});
+
+	test('the move buttons change the order on the server, and the focus stays on the rule', async ({
+		page
+	}) => {
+		await open(page, '/call-rules', 'Call rules');
+		const sent = nextRequest(page, 'PUT', /^\/api\/outbound-rules\/order$/);
+		await page.getByRole('button', { name: 'Move Mobile numbers up' }).click();
+		expect((bodyOf(await sent).ids as string[]).length).toBe(3);
+		await expect(page.getByText('Mobile numbers moved to place 1.')).toBeVisible();
+		expect(await ruleOrder(page)).toEqual(['Mobile numbers', 'Sales calls', 'Everyone else']);
+		// The keyboard stays on the moved rule: Enter moves it on
+		await expect(page.getByRole('button', { name: 'Move Mobile numbers down' })).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(page.getByText('Mobile numbers moved to place 2.')).toBeVisible();
+		await page.reload();
+		expect(await ruleOrder(page)).toEqual(SEEDED);
+	});
+
+	test('dragging a rule onto another puts it there', async ({ page }) => {
+		await open(page, '/call-rules', 'Call rules');
+		const everyone = page.getByRole('listitem', { name: 'Rule 3: Everyone else' });
+		const sales = page.getByRole('listitem', { name: 'Rule 1: Sales calls' });
+		await everyone.dragTo(sales);
+		await expect(page.getByText('Everyone else moved to place 1.')).toBeVisible();
+		expect(await ruleOrder(page)).toEqual(['Everyone else', 'Sales calls', 'Mobile numbers']);
+	});
+
+	test('a rule added in the sheet takes a number, as Try a number shows, and is deleted after asking', async ({
+		page,
+		baseURL
+	}) => {
+		const name = 'Test route e2e';
+		const api = await ownerApi(baseURL!);
+		await removeRules(api, name);
+		try {
+			await open(page, '/call-rules', 'Call rules');
+			await page.getByRole('button', { name: 'Add outbound rule' }).click();
+			const sheet = dialog(page, 'Add outbound rule');
+			await sheet.getByLabel(/^Name/).fill(name);
+			await sheet.getByLabel(/^Starts with/).fill('030231259');
+			// Trunks in order: take Plusnet out, add the backup line
+			await sheet.getByRole('button', { name: /^Remove / }).click();
+			await sheet
+				.getByRole('combobox', { name: 'Trunk to add' })
+				.selectOption({ label: 'Fernhill backup line' });
+			await sheet.getByRole('button', { name: 'Add trunk' }).click();
+			const sent = nextRequest(page, 'POST', /^\/api\/outbound-rules$/);
+			await sheet.getByRole('button', { name: 'Add outbound rule' }).click();
+			const body = bodyOf(await sent);
+			expect(body).toMatchObject({ name, prefix: '030231259', department_id: '' });
+			expect((body.trunk_ids as string[]).length).toBe(1);
+			await expect(toast(page, `${name} added.`)).toBeVisible();
+			// New rules go after the last one; move it to the top so it wins
+			for (let i = 0; i < 3; i++) await page.getByRole('button', { name: `Move ${name} up` }).click();
+			await expect(page.getByText(`${name} moved to place 1.`)).toBeVisible();
+
+			const tryBox = page.getByRole('form', { name: 'Try a number' });
+			await tryBox.getByLabel('From extension').selectOption({ label: '200 Clara Fernhill' });
+			await tryBox.getByLabel('Number', { exact: true }).fill('030 23125999');
+			await tryBox.getByRole('button', { name: 'Try' }).click();
+			await expect(tryBox.getByText('Goes out')).toBeVisible();
+			await expect(tryBox.getByText(`by rule ${name}`)).toBeVisible();
+			await expect(tryBox.getByText('Fernhill backup line')).toBeVisible();
+			await expect(tryBox.getByText('dials +493023125999')).toBeVisible();
+
+			await page.getByRole('button', { name: `Actions for ${name}` }).click();
+			await page.getByRole('menuitem', { name: 'Delete…' }).click();
+			await confirm(page, 'Delete this outbound rule?', 'Delete');
+			await expect(toast(page, `${name} deleted.`)).toBeVisible();
+			await expect(page.getByRole('listitem', { name: new RegExp(name) })).toHaveCount(0);
+		} finally {
+			await removeRules(api, name);
+		}
+	});
+});
+
+test.describe('Inbound rules, blocked numbers, emergency calls', () => {
+	test('an inbound rule sends callers of a pattern to an extension', async ({ page, baseURL }) => {
+		const api = await ownerApi(baseURL!);
+		await open(page, '/call-rules?tab=inbound', 'Call rules');
+		await expect(page.getByRole('row', { name: /Callers without a number/ })).toBeVisible();
+		await expectNoAxeViolations(page);
+		await page.getByRole('button', { name: 'Add inbound rule' }).click();
+		const sheet = dialog(page, 'Add inbound rule');
+		await sheet.getByLabel(/^Number/).selectOption({ label: '+493023125005' });
+		await sheet.getByLabel(/^Caller/).fill('+4940*');
+		await sheet.getByLabel(/^Goes to/).selectOption({ label: 'Extension 301, Ben Schulz' });
+		const sent = nextRequest(page, 'POST', /^\/api\/inbound-rules$/);
+		await sheet.getByRole('button', { name: 'Add inbound rule' }).click();
+		const created = await (await sent).response();
+		const id = ((await created?.json()) as { data: { id: string } }).data.id;
+		try {
+			await expect(toast(page, 'Rule for +4940* added.')).toBeVisible();
+			await expect(page.getByRole('row', { name: /\+4940\*/ })).toContainText('Extension 301, Ben Schulz');
+		} finally {
+			await write(api, 'DELETE', `/api/inbound-rules/${id}`);
+		}
+	});
+
+	test('blocks a number pattern and unblocks it after asking', async ({ page, baseURL }) => {
+		const api = await ownerApi(baseURL!);
+		await open(page, '/call-rules?tab=blocked', 'Call rules');
+		await expect(page.getByRole('row', { name: /Callers without a number/ })).toContainText('Sales');
+		await expect(page.getByRole('row', { name: /\+49900/ })).toBeVisible();
+		await expectNoAxeViolations(page);
+		await page.getByRole('button', { name: 'Block a number' }).click();
+		const d = dialog(page, 'Block a number');
+		await d.getByLabel(/^Number or pattern/).fill('*');
+		await d.getByRole('button', { name: 'Block a number' }).click();
+		await expect(
+			d.getByText('Enter a number, anonymous, or digits with a * at the start or the end.')
+		).toBeVisible();
+		await d.getByLabel(/^Number or pattern/).fill('+4930231258*');
+		await d.getByLabel(/^Calls/).selectOption({ label: 'Outgoing' });
+		await d.getByRole('button', { name: 'Block a number' }).click();
+		try {
+			await expect(toast(page, '+4930231258* is blocked.')).toBeVisible();
+			await page.getByRole('button', { name: 'Unblock +4930231258*' }).click();
+			await confirm(page, 'Unblock this number?', 'Unblock');
+			await expect(toast(page, '+4930231258* is no longer blocked.')).toBeVisible();
+		} finally {
+			for (const b of await listOf<{ id: string; pattern?: string }>(api, '/api/blocked-numbers'))
+				if (b.pattern === '+4930231258*') await write(api, 'DELETE', `/api/blocked-numbers/${b.id}`);
+		}
+	});
+
+	test('the emergency tab names the numbers, warns that the emergency trunk is off, and tries 112', async ({
+		page
+	}) => {
+		await open(page, '/call-rules?tab=emergency', 'Call rules');
+		await expect(page.getByText('110, 112')).toBeVisible();
+		await expect(page.getByText('Germany')).toBeVisible();
+		await expect(
+			page.getByText(
+				'The emergency trunk is off or does not call out. Emergency calls go out on the next trunk that is on.'
+			)
+		).toBeVisible();
+		await expect(page.getByRole('row', { name: /Sales/ })).toContainText('Telekom sales line');
+		await expectNoAxeViolations(page);
+		const tryBox = page.getByRole('form', { name: 'Try an emergency call' });
+		await tryBox.getByLabel('From extension').selectOption({ label: '200 Clara Fernhill' });
+		await tryBox.getByRole('button', { name: 'Try' }).click();
+		await expect(tryBox.getByText('Emergency call')).toBeVisible();
+		await expect(tryBox.getByText('Fernhill backup line')).toBeVisible();
+	});
+});
+
+test.describe('Settings › Calling', () => {
+	test('the retention saves and shows after a reload', async ({ page, baseURL }) => {
+		const api = await ownerApi(baseURL!);
+		try {
+			await open(page, '/settings?tab=calling', 'Settings');
+			await expect(page.getByLabel('Country')).toHaveValue('DE');
+			await expect(page.getByLabel('Area code')).toHaveValue('30');
+			await expectNoAxeViolations(page);
+			await page.getByLabel('Keep calls for days').fill('400');
+			const sent = nextRequest(page, 'PATCH', /^\/api\/calling\/settings$/);
+			await page.getByRole('button', { name: 'Save changes' }).click();
+			expect(bodyOf(await sent)).toEqual({ journal_retention_days: 400 });
+			await page.reload();
+			await expect(page.getByLabel('Keep calls for days')).toHaveValue('400');
+		} finally {
+			await write(api, 'PATCH', '/api/calling/settings', { journal_retention_days: 365 });
+		}
+	});
+});
+
+test.describe('Call rules for a department role', () => {
+	test.use({ role: 'manager' });
+
+	test('a manager sees the server rules but moves none of them', async ({ page }) => {
+		await open(page, '/call-rules', 'Call rules');
+		expect(await ruleOrder(page)).toContain('Everyone else');
+		await expect(page.getByRole('button', { name: 'Move Everyone else up' })).toHaveCount(0);
+		await expectNoAxeViolations(page);
+	});
+});

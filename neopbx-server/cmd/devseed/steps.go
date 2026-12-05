@@ -62,6 +62,7 @@ var steps = []step{
 	{"trunks", "two sample trunks from templates, both off, with DIDs from +49 30 23125", seedTrunks},
 	{"call-rules", "DID destinations, inbound and outbound rules, a blocked range, refused ranges, the emergency route", seedCallRules},
 	{"calls", "some calls in the call journal", seedCalls},
+	{"calling-pages", "a backup trunk that is on, an outbound rule for mobile numbers, a block of hidden callers for Sales", seedCallingPages},
 }
 
 // seeder is what the steps share.

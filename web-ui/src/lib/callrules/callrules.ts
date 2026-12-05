@@ -92,6 +92,15 @@ export function ruleChanges(r: OutboundRule): { key: string; values: Record<stri
 }
 
 /**
+ * The number as a phone's keypad would send it: the spaces, dashes,
+ * dots, slashes and brackets people write numbers with go, since the
+ * rules match the digits as dialled.
+ */
+export function asDialled(s: string): string {
+	return s.replace(/[\s\-./()]/g, '');
+}
+
+/**
  * A caller pattern of an inbound rule or a block, as the server takes it:
  * anonymous, * (not for a block), or up to 15 digits with an optional +
  * and a * at the start, the end or both (contains).

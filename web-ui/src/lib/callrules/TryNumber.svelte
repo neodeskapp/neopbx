@@ -19,7 +19,7 @@
 	import Select from '#lib/ui/Select.svelte';
 	import Status from '#lib/ui/Status.svelte';
 	import { ICONS } from '#lib/util/display.ts';
-	import { decision, skippedKey } from './callrules.ts';
+	import { asDialled, decision, skippedKey } from './callrules.ts';
 
 	interface Props {
 		/** Only emergency numbers, through the emergency dry run */
@@ -61,7 +61,7 @@
 		busy = true;
 		error = '';
 		try {
-			const body = { extension_id: extension, number: number.trim(), anonymous };
+			const body = { extension_id: extension, number: asDialled(number), anonymous };
 			result = await (emergency ? emergencyDryRun(body) : dryRun(body));
 		} catch (err) {
 			result = null;
