@@ -31,6 +31,7 @@ with its licence, and [NOTICE.md](NOTICE.md#asterisk) says where their source bu
 | github.com/fxamacker/cbor/v2, github.com/x448/float16, github.com/go-viper/mapstructure/v2, github.com/golang-jwt/jwt/v5, github.com/tinylib/msgp, github.com/philhofer/fwd | MIT | Parts of go-webauthn |
 | github.com/google/go-tpm | Apache-2.0 | Part of go-webauthn (TPM attestation) |
 | rsc.io/qr | BSD-3-Clause | The QR code of a desk phone's provisioning URL |
+| github.com/hajimehoshi/go-mp3 | Apache-2.0 | Reading MP3 files admins upload as prompts or music on hold |
 
 ## Go modules of the phone farm
 
@@ -41,11 +42,19 @@ The phone farm (`neopbx-server/phonefarm`) is a test harness and is not part of 
 | github.com/emiago/sipgo | BSD-2-Clause | SIP for the virtual phones |
 | github.com/icholy/digest | MIT | Digest authentication |
 | github.com/gobwas/ws, github.com/gobwas/httphead | MIT | Parts of sipgo |
+| github.com/pion/srtp/v3 | MIT | SDES-SRTP for the virtual phones |
+| github.com/pion/rtp, github.com/pion/rtcp, github.com/pion/logging, github.com/pion/randutil | MIT (rtcp also CC0-1.0) | Parts of pion/srtp |
+| github.com/pion/transport/v5 | MIT and BSD-3-Clause | Part of pion/srtp |
+
+`neopbx-server/phonefarm/g722.go` is ported from Asterisk's `codecs/g722` (SpanDSP by Steve
+Underwood, public domain, based on the CMU G.722 codec by Chengxiang Lu and Alex Hauptmann);
+`phonefarm/UPSTREAM.md` says what changed.
 
 ## Data
 
 | Data | Licence | Where |
 |---|---|---|
+| G.722 tables and algorithm, after Steve Underwood's spandsp code, based on the CMU G.722 codec (Chengxiang Lu and Alex Hauptmann) | Public domain; the CMU code may be used freely with its notice kept | `neopbx-server/audio/g722.go` |
 | Unicode CLDR 48.2 (number, date and plural data) | Unicode License v3 | `neopbx-server/humanize/cldr.json`, `locales.json` |
 | Snom's certificate authority (the SHA-256 root and intermediate), public certificates downloaded from Snom | Published by Snom for servers to check its phones | `neopbx-server/provisioning/vendors/snom/ca/` with `SOURCE.md` |
 

@@ -135,9 +135,7 @@ func (p *Phone) handleRefer(req *sip.Request, tx sip.ServerTransaction) {
 	if rb := req.GetHeader("Referred-By"); rb != nil {
 		headers = append(headers, sip.NewHeader("Referred-By", rb.Value()))
 	}
-	p.wg.Add(1)
-	go func() {
-		defer p.wg.Done()
+	p.goTracked(func() {
 		ctx, cancel := context.WithTimeout(p.ctx, 60*time.Second)
 		defer cancel()
 		c.notifyRefer(ctx, 100, "Trying", false)
@@ -161,7 +159,7 @@ func (p *Phone) handleRefer(req *sip.Request, tx sip.ServerTransaction) {
 			return
 		}
 		c.notifyRefer(ctx, 200, "OK", true)
-	}()
+	})
 }
 
 // parseReferTo splits a Refer-To value into the target URI and the
@@ -237,13 +235,11 @@ func (p *Phone) handleNotify(req *sip.Request, tx sip.ServerTransaction) {
 		c.notifyLocked()
 		c.mu.Unlock()
 		if done {
-			p.wg.Add(1)
-			go func() {
-				defer p.wg.Done()
+			p.goTracked(func() {
 				ctx, cancel := context.WithTimeout(p.ctx, 5*time.Second)
 				defer cancel()
 				_ = c.Hangup(ctx)
-			}()
+			})
 		}
 		return
 	}

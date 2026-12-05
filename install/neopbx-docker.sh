@@ -18,7 +18,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.33"
+VERSION="0.0.40"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -206,13 +206,14 @@ version_at_least() {
 # ---- The settings file ----
 
 # env_template prints the settings file a new install starts with. Every
-# key here is added to an existing file that lacks it.
+# key here is added to an existing file that lacks it, commented out.
 env_template() {
 	cat <<'EOF'
 # NeoPBX on Docker: settings for compose.yml and the server.
 #
 # neopbx-docker.sh wrote this file and never overwrites it; an update adds
-# the settings it lacks at the end. After a change: neopbx-docker.sh update
+# the settings it lacks at the end, commented out, so an update never
+# changes how the server runs. After a change: neopbx-docker.sh update
 # (or docker compose up -d in this folder). A value saved in the console wins
 # over the variable here. docs/install.md lists every setting.
 
@@ -291,7 +292,9 @@ env_get() {
 	printf '%s\n' "${value:-${2:-}}"
 }
 
-# write_env: a new settings file, or the keys an existing one lacks
+# write_env: a new settings file, or the keys an existing one lacks,
+# commented out: a key a new install sets (NEOPBX_HTTPS=on) would change
+# how an older install runs and which ports it takes
 write_env() {
 	local file="$DIR/.env"
 	if [ ! -f "$file" ]; then
@@ -310,8 +313,13 @@ write_env() {
 	fi
 	{
 		printf '\n# Added by neopbx-docker.sh %s on %s\n' "$VERSION" "$(date -u +%Y-%m-%d)"
+		local line
 		for key in "${missing[@]}"; do
-			env_template | grep -E "^#? ?$key=" | head -n 1
+			line=$(env_template | grep -E "^#? ?$key=" | head -n 1)
+			case "$line" in
+			\#*) printf '%s\n' "$line" ;;
+			*) printf '# %s\n' "$line" ;;
+			esac
 		done
 	} >>"$file"
 	ok "Kept $file and added ${missing[*]}"
@@ -333,11 +341,13 @@ data_root() {
 make_folders() {
 	local root
 	root=$(data_root)
-	mkdir -p "$root/neopbx" "$root/asterisk/etc" "$root/asterisk/spool" "$root/asterisk/lib"
+	mkdir -p "$root/neopbx" "$root/neopbx/media" "$root/asterisk/etc" "$root/asterisk/spool" "$root/asterisk/lib"
 	chmod 0700 "$root"
 	chmod 0755 "$root/asterisk"
 	chown "$SERVER_ID:$SERVER_ID" "$root/neopbx"
 	chmod 0700 "$root/neopbx"
+	chown "$SERVER_ID:$ASTERISK_ID" "$root/neopbx/media"
+	chmod 2750 "$root/neopbx/media"
 	chown "$SERVER_ID:$ASTERISK_ID" "$root/asterisk/etc"
 	chmod 2750 "$root/asterisk/etc"
 	chown "$ASTERISK_ID:$ASTERISK_ID" "$root/asterisk/spool" "$root/asterisk/lib"

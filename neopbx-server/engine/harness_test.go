@@ -146,16 +146,16 @@ func (h *harness) advance(d time.Duration) {
 }
 
 // user adds a user with an extension.
-func (h *harness) user(id, ext, name string) User {
-	u := User{ID: id, Extension: ext, Name: name}
-	h.dir.AddUser(u)
+func (h *harness) user(id, ext, name string) Extension {
+	u := Extension{ID: id, Number: ext, Name: name}
+	h.dir.AddExtension(u)
 	return u
 }
 
 // device adds a device of a user and the phone behind it.
-func (h *harness) device(u User, id string, b fake.Behaviour) *fake.Phone {
-	h.dir.AddDevice(Device{ID: id, UserID: u.ID, Name: id})
-	return h.ast.AddPhone(EndpointPrefix+id, asterisk.Party{Name: u.Name, Number: u.Extension}, b)
+func (h *harness) device(u Extension, id string, b fake.Behaviour) *fake.Phone {
+	h.dir.AddDevice(Device{ID: id, ExtensionID: u.ID, Name: id})
+	return h.ast.AddPhone(EndpointPrefix+id, asterisk.Party{Name: u.Name, Number: u.Number}, b)
 }
 
 // call returns the journal record of a call and fails the test if there

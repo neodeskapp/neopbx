@@ -1,0 +1,1332 @@
+{
+ "id": "GET /api/prompts",
+ "request": {
+  "method": "GET",
+  "path": "/api/prompts"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission prompt.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "group": "general",
+        "key": "general.welcome",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Welcome."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Welcome."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "general",
+        "key": "general.thank_you_for_calling",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Thank you for calling."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Thank you for calling."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "general",
+        "key": "general.one_moment",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "One moment, please."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "One moment, please."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "general",
+        "key": "general.please_hold",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Please hold the line."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Please hold the line."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "general",
+        "key": "general.connecting",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Please hold, I am connecting your call."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Please hold, I am connecting your call."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "general",
+        "key": "general.transferring",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Your call is being transferred."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Your call is being transferred."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "general",
+        "key": "general.goodbye",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Goodbye."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Goodbye."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "general",
+        "key": "general.invalid_choice",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Sorry, that is not a valid choice."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Sorry, that is not a valid choice."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "general",
+        "key": "general.no_choice",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Sorry, I did not receive your choice."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Sorry, I did not receive your choice."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "general",
+        "key": "general.try_again",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Please try again."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Please try again."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "general",
+        "key": "general.too_many_attempts",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Too many invalid entries. Goodbye."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Too many invalid entries. Goodbye."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "general",
+        "key": "general.press_hash_when_done",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Then press the hash key."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Then press the hash key."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "general",
+        "key": "general.you_entered",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 1,
+          "recording": null,
+          "source": "missing",
+          "text": "You entered"
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "You entered {digits}."
+         }
+        ],
+        "tone": false,
+        "vars": [
+         {
+          "name": "digits",
+          "type": "digits"
+         }
+        ]
+       },
+       {
+        "group": "general",
+        "key": "general.confirm_or_retry",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 1,
+          "recording": null,
+          "source": "missing",
+          "text": "If this is correct, press"
+         },
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 2,
+          "recording": null,
+          "source": "missing",
+          "text": "To enter it again, press"
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "If this is correct, press {key_yes}. To enter it again, press {key_retry}."
+         }
+        ],
+        "tone": false,
+        "vars": [
+         {
+          "name": "key_retry",
+          "type": "key"
+         },
+         {
+          "name": "key_yes",
+          "type": "key"
+         }
+        ]
+       },
+       {
+        "group": "general",
+        "key": "general.enabled",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Switched on."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Switched on."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "general",
+        "key": "general.disabled",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Switched off."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Switched off."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "unavailable",
+        "key": "unavailable.person",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "The person you are calling is not available."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "The person you are calling is not available."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "unavailable",
+        "key": "unavailable.busy",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "The person you are calling is on another call."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "The person you are calling is on another call."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "unavailable",
+        "key": "unavailable.dnd",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "The person you are calling does not wish to be disturbed at the moment."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "The person you are calling does not wish to be disturbed at the moment."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "unavailable",
+        "key": "unavailable.extension",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 1,
+          "recording": null,
+          "source": "missing",
+          "text": "Extension"
+         },
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 2,
+          "recording": null,
+          "source": "missing",
+          "text": "is not available."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Extension {extension} is not available."
+         }
+        ],
+        "tone": false,
+        "vars": [
+         {
+          "name": "extension",
+          "type": "digits"
+         }
+        ]
+       },
+       {
+        "group": "unavailable",
+        "key": "unavailable.try_later",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Please try again later."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Please try again later."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "unavailable",
+        "key": "unavailable.stay_for_voicemail",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "To leave a message, please stay on the line."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "To leave a message, please stay on the line."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "error",
+        "key": "error.not_in_service",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "The number you have dialled is not in service. Please check the number and try again."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "The number you have dialled is not in service. Please check the number and try again."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "error",
+        "key": "error.incomplete_number",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "The number you have dialled is incomplete."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "The number you have dialled is incomplete."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "error",
+        "key": "error.number_blocked",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Calls to this number are not allowed from your phone."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Calls to this number are not allowed from your phone."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "error",
+        "key": "error.country_blocked",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Calls to this country are not allowed."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Calls to this country are not allowed."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "error",
+        "key": "error.all_lines_busy",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "All lines are busy at the moment. Please try again later."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "All lines are busy at the moment. Please try again later."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "error",
+        "key": "error.call_failed",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "The call could not be connected."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "The call could not be connected."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "error",
+        "key": "error.no_permission",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "You are not allowed to use this feature."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "You are not allowed to use this feature."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "error",
+        "key": "error.service_unavailable",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "This service is not available at the moment."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "This service is not available at the moment."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "error",
+        "key": "error.technical",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Sorry, a technical problem has occurred. Please try again later."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Sorry, a technical problem has occurred. Please try again later."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "error",
+        "key": "error.call_limit",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "The maximum number of calls has been reached. Please try again later."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "The maximum number of calls has been reached. Please try again later."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "error",
+        "key": "error.caller_blocked",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Sorry, your call cannot be accepted."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Sorry, your call cannot be accepted."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "error",
+        "key": "error.anonymous_rejected",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "This line does not accept calls from hidden numbers. Please call again with your number shown."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "This line does not accept calls from hidden numbers. Please call again with your number shown."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "error",
+        "key": "error.unknown_feature_code",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "This feature code is not known."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "This feature code is not known."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "emergency",
+        "key": "emergency.failsafe",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "The phone system is in emergency mode. Only emergency calls are possible at the moment."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "The phone system is in emergency mode. Only emergency calls are possible at the moment."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "emergency",
+        "key": "emergency.no_route",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Emergency calls are not possible from this phone at the moment. Please use another phone."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Emergency calls are not possible from this phone at the moment. Please use another phone."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "hours",
+        "key": "hours.closed",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Our office is closed at the moment."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Our office is closed at the moment."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "hours",
+        "key": "hours.call_again",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Please call again during our opening hours."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Please call again during our opening hours."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "hours",
+        "key": "hours.holiday",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Our office is closed today because of a public holiday."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Our office is closed today because of a public holiday."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "hours",
+        "key": "hours.break",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "We are on a short break. Please call again in a few minutes."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "We are on a short break. Please call again in a few minutes."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "ivr",
+        "key": "ivr.welcome",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "Welcome. Please listen to the following options."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Welcome. Please listen to the following options."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "ivr",
+        "key": "ivr.dial_extension",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 0,
+          "recording": null,
+          "source": "missing",
+          "text": "If you know the extension of the person you want to reach, you can dial it at any time."
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "If you know the extension of the person you want to reach, you can dial it at any time."
+         }
+        ],
+        "tone": false,
+        "vars": []
+       },
+       {
+        "group": "ivr",
+        "key": "ivr.press_key",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 1,
+          "recording": null,
+          "source": "missing",
+          "text": "Press"
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "Press {key}."
+         }
+        ],
+        "tone": false,
+        "vars": [
+         {
+          "name": "key",
+          "type": "key"
+         }
+        ]
+       },
+       {
+        "group": "ivr",
+        "key": "ivr.option_reception",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 1,
+          "recording": null,
+          "source": "missing",
+          "text": "For reception, press"
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "For reception, press {key}."
+         }
+        ],
+        "tone": false,
+        "vars": [
+         {
+          "name": "key",
+          "type": "key"
+         }
+        ]
+       },
+       {
+        "group": "ivr",
+        "key": "ivr.option_sales",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 1,
+          "recording": null,
+          "source": "missing",
+          "text": "For sales, press"
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "For sales, press {key}."
+         }
+        ],
+        "tone": false,
+        "vars": [
+         {
+          "name": "key",
+          "type": "key"
+         }
+        ]
+       },
+       {
+        "group": "ivr",
+        "key": "ivr.option_support",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 1,
+          "recording": null,
+          "source": "missing",
+          "text": "For technical support, press"
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "For technical support, press {key}."
+         }
+        ],
+        "tone": false,
+        "vars": [
+         {
+          "name": "key",
+          "type": "key"
+         }
+        ]
+       },
+       {
+        "group": "ivr",
+        "key": "ivr.option_accounts",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 1,
+          "recording": null,
+          "source": "missing",
+          "text": "For accounts and billing, press"
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "For accounts and billing, press {key}."
+         }
+        ],
+        "tone": false,
+        "vars": [
+         {
+          "name": "key",
+          "type": "key"
+         }
+        ]
+       },
+       {
+        "group": "ivr",
+        "key": "ivr.option_voicemail",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 1,
+          "recording": null,
+          "source": "missing",
+          "text": "To leave a message, press"
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "To leave a message, press {key}."
+         }
+        ],
+        "tone": false,
+        "vars": [
+         {
+          "name": "key",
+          "type": "key"
+         }
+        ]
+       },
+       {
+        "group": "ivr",
+        "key": "ivr.option_directory",
+        "sounds": [
+         {
+          "duration_ms": null,
+          "form": "",
+          "id": "<id>",
+          "piece": 1,
+          "recording": null,
+          "source": "missing",
+          "text": "To find someone by name, press"
+         }
+        ],
+        "texts": [
+         {
+          "form": "",
+          "text": "To find someone by name, press {key}."
+         }
+        ],
+        "tone": false,
+        "vars": [
+         {
+          "name": "key",
+          "type": "key"
+         }
+        ]
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 364
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

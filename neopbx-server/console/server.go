@@ -7,6 +7,7 @@ package console
 import (
 	"context"
 	"fmt"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"net/http"
 	"time"
 
@@ -21,6 +22,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/media"
 	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
@@ -28,6 +30,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
 )
 
@@ -43,6 +46,8 @@ type Options struct {
 	Jobs    *jobs.Registry
 	// PBX is the link to Asterisk, nil when NEOPBX_ASTERISK is off.
 	PBX *pbx.Service
+	// Calling is the store of core calling; nil makes one on Store.
+	Calling *calling.Store
 	// Certs holds the server's certificate. Nil makes a manager without
 	// Asterisk and background work, for tests.
 	Certs *certs.Manager
@@ -60,6 +65,10 @@ type Options struct {
 
 	// Now is the clock of sign-in and sessions; nil is time.Now.
 	Now func() time.Time
+
+	// Media is the media folder with the prompts (media.Open). nil with a
+	// store gives one over cfg.MediaDir without sound packs.
+	Media *media.Service
 
 	// MailTransport sends the mails; nil is SMTP, or the sink when
 	// NEOPBX_MAIL_SINK_DIR is set. Tests set their own.
@@ -175,6 +184,11 @@ func New(o Options) (*Server, error) {
 	var house *housekeeping.Service
 	var mailer *mail.Service
 	if o.Store != nil {
+		if o.Calling == nil {
+			if o.Calling, err = calling.New(o.Store, o.Secret); err != nil {
+				return nil, err
+			}
+		}
 		house = housekeeping.New(o.Store)
 		if auth != nil {
 			auth.Housekeeping(house)
@@ -187,10 +201,21 @@ func New(o Options) (*Server, error) {
 			mailer.Housekeeping(house)
 			o.Jobs.Add("mail", mailer.Run)
 		}
+		house.Add(calling.JournalRule(o.Store))
 		house.Register(o.Jobs)
 	}
 	if o.Metrics != nil {
 		o.Jobs.SetMetrics(o.Metrics.Jobs())
+	}
+	mediaFolder := o.Media
+	if mediaFolder == nil && o.Store != nil {
+		// A server built without the start's media folder (tests) gets one
+		// without packs over the configured folder
+		cat, err := prompts.Load()
+		if err != nil {
+			return nil, err
+		}
+		mediaFolder = media.New(cfg.MediaDir, o.Store, prompts.NewLibrary(cat))
 	}
 	d := &kit.Deps{
 		Router:       kit.NewRouter(),
@@ -205,7 +230,9 @@ func New(o Options) (*Server, error) {
 		Metrics:      o.Metrics,
 		Mail:         mailer,
 		PBX:          o.PBX,
+		Calling:      o.Calling,
 		Certs:        o.Certs,
+		Media:        mediaFolder,
 		Version:      o.Version,
 		Commit:       o.Commit,
 		BuildDate:    o.BuildDate,

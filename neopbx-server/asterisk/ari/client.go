@@ -28,6 +28,15 @@
 // Asterisk refuses the subscription (it refuses endpoint:PJSIP while there
 // is no PJSIP endpoint), Run tries again with a growing pause while the
 // connection lasts.
+//
+// When another client registers the application, Asterisk sends
+// ApplicationReplaced and from then on sends that client the events. Run
+// passes the event on, closes its socket, sends ConnectionLost with
+// ErrReplaced and connects again after MaxBackoff, so two server processes
+// that both run do not take the application from each other every moment.
+// The pause before a reconnect starts at MinBackoff again only after a
+// connection stayed up for MaxBackoff.
+//
 // Asterisk keeps the application's channels and bridges while no client
 // is connected: bridged calls go on talking, events in between are lost,
 // and the engine checks its calls against Asterisk after the reconnect.
@@ -38,6 +47,7 @@ package ari
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -56,6 +66,10 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
 )
+
+// ErrReplaced is the error of the ConnectionLost the client sends after
+// Asterisk gave the application to another client (ApplicationReplaced).
+var ErrReplaced = errors.New("ari: another client took over the application")
 
 // Config says where Asterisk is and how to connect.
 type Config struct {
@@ -207,7 +221,7 @@ func (c *Client) Run(ctx context.Context) error {
 			backoff = min(backoff*2, c.cfg.MaxBackoff)
 			continue
 		}
-		backoff = c.cfg.MinBackoff
+		connectedAt := c.clock.Now()
 		subscribed := c.subscribe(ctx, true)
 		up = true
 		if !c.emit(ctx, asterisk.ConnectionRestored{At: c.at()}) {
@@ -219,12 +233,27 @@ func (c *Client) Run(ctx context.Context) error {
 		if ctx.Err() != nil {
 			return nil
 		}
-		c.log.Warn("lost the connection to Asterisk", "err", err)
 		up = false
+		pause := c.cfg.MinBackoff
+		if c.clock.Now().Sub(connectedAt) < c.cfg.MaxBackoff {
+			// A connection that broke soon after it was made: keep the
+			// pause growing, so a server that is refused or replaced again
+			// and again does not hammer Asterisk.
+			pause = backoff
+			backoff = min(backoff*2, c.cfg.MaxBackoff)
+		} else {
+			backoff = c.cfg.MinBackoff
+		}
+		if errors.Is(err, ErrReplaced) {
+			c.log.Error("another client took over the Asterisk application; connecting again later", "app", c.cfg.App, "retry_ms", c.cfg.MaxBackoff.Milliseconds())
+			pause = c.cfg.MaxBackoff
+		} else {
+			c.log.Warn("lost the connection to Asterisk", "err", err)
+		}
 		if !c.emit(ctx, asterisk.ConnectionLost{At: c.at(), Err: err}) {
 			return nil
 		}
-		if !c.sleep(ctx, c.cfg.MinBackoff) {
+		if !c.sleep(ctx, pause) {
 			return nil
 		}
 	}
@@ -388,8 +417,16 @@ func (c *Client) read(ctx context.Context, conn *websocket.Conn, subscribed bool
 		if !c.emit(rctx, ev) {
 			return rctx.Err()
 		}
+		if _, ok := ev.(asterisk.ApplicationReplaced); ok {
+			// Asterisk sends this connection nothing more.
+			return ErrReplaced
+		}
 	}
 }
+
+// dedupWindow is how many messages of a connection recentMessages
+// remembers.
+const dedupWindow = 4096
 
 // recentMessages remembers the last messages of a connection, so the
 // second copy of an event is dropped. Asterisk 24 sends every event of a
@@ -398,21 +435,35 @@ func (c *Client) read(ctx context.Context, conn *websocket.Conn, subscribed bool
 // for registration events. Both copies are the same message, byte for
 // byte; two different events always differ at least in their contents or
 // their timestamps' milliseconds.
+//
+// The two copies come through two different forwards in Asterisk, and
+// nothing keeps them next to each other: with many calls at once, other
+// messages come between them (#139). So the window is large, and keeps a
+// SHA-256 of each message instead of the message.
 type recentMessages struct {
-	msgs [16][]byte
-	next int
+	sums  map[[sha256.Size]byte]struct{}
+	order [][sha256.Size]byte
+	next  int
 }
 
-// seen reports whether msg is one of the last messages, and remembers it
-// when it is not.
+// seen reports whether msg is one of the last dedupWindow messages, and
+// remembers it when it is not.
 func (r *recentMessages) seen(msg []byte) bool {
-	for _, m := range r.msgs {
-		if m != nil && bytes.Equal(m, msg) {
-			return true
-		}
+	sum := sha256.Sum256(msg)
+	if _, ok := r.sums[sum]; ok {
+		return true
 	}
-	r.msgs[r.next] = msg
-	r.next = (r.next + 1) % len(r.msgs)
+	if r.sums == nil {
+		r.sums = make(map[[sha256.Size]byte]struct{}, dedupWindow)
+	}
+	if len(r.order) < dedupWindow {
+		r.order = append(r.order, sum)
+	} else {
+		delete(r.sums, r.order[r.next])
+		r.order[r.next] = sum
+		r.next = (r.next + 1) % dedupWindow
+	}
+	r.sums[sum] = struct{}{}
 	return false
 }
 

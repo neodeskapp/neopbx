@@ -5,12 +5,14 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"net/http"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/certs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/media"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
@@ -45,10 +47,17 @@ type Deps struct {
 	// PBX is the link to Asterisk, nil when NEOPBX_ASTERISK is off. Its
 	// methods answer as "off" on nil.
 	PBX *pbx.Service
+	// Calling is the store of core calling: extensions, devices, trunks,
+	// DIDs, rules and the call journal. Nil without a store.
+	Calling *calling.Store
 
 	// Certs holds the server's certificate (package certs). nil in tests
 	// that do not need it.
 	Certs *certs.Manager
+
+	// Media is the media folder: sound packs, prompt sets and recordings,
+	// music on hold. nil on a server without a store.
+	Media *media.Service
 
 	// Version, Commit and BuildDate describe the running build.
 	Version, Commit, BuildDate string

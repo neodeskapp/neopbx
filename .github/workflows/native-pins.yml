@@ -1,0 +1,127 @@
+# Writes the build of main that install/neopbx.sh downloads with
+# --download into its pinned block: the server binary of the version in
+# VERSION and the Asterisk tarball of the recipe docker/asterisk/ref.sh
+# names, each for amd64 and arm64, by the digest of its blob in the public
+# registry packages. The installer checks every download against these
+# digests, so it needs no login and takes nothing it was not told.
+#
+# Docker publish and Asterisk build start this workflow on main after they
+# published. It looks at main as it is then, and does nothing while one of
+# the four files is not published yet (the other workflow starts it again
+# when it is done). Its commit is pushed with the workflow token, which
+# starts no workflow, so the version bump does not run for it.
+#
+# By hand: gh workflow run native-pins.yml --ref main
+name: Native pins
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-pins
+  cancel-in-progress: false
+
+jobs:
+  pin:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      packages: read
+    env:
+      ORAS_VERSION: 1.3.6
+      ORAS_SHA256: 66fb0ad7206f3f6fa77ed5b552049d364ccf4b50b1684554f731f76302b52ca0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: Install oras
+        run: |
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/oras.tar.gz" \
+            "https://github.com/oras-project/oras/releases/download/v$ORAS_VERSION/oras_${ORAS_VERSION}_linux_amd64.tar.gz"
+          echo "$ORAS_SHA256  $RUNNER_TEMP/oras.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/oras.tar.gz" -C "$RUNNER_TEMP/bin" oras
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Look up the build main names
+        id: build
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          ref=$(docker/asterisk/ref.sh)
+          # digest REF: the one blob of an artifact, nothing when it is not there
+          digest() {
+            oras manifest fetch "$1" 2>/dev/null |
+              jq -r 'if (.layers | length) == 1 then .layers[0].digest else empty end' || true
+          }
+          server_amd64=$(digest "ghcr.io/neodeskapp/neopbx:$version-linux-amd64")
+          server_arm64=$(digest "ghcr.io/neodeskapp/neopbx:$version-linux-arm64")
+          asterisk_amd64=$(digest "ghcr.io/neodeskapp/neopbx-asterisk:$ref-linux-amd64")
+          asterisk_arm64=$(digest "ghcr.io/neodeskapp/neopbx-asterisk:$ref-linux-arm64")
+          commit=$(oras manifest fetch "ghcr.io/neodeskapp/neopbx:$version-linux-amd64" 2>/dev/null |
+            jq -r '.annotations["org.opencontainers.image.revision"] // empty' || true)
+          missing=()
+          [ -n "$server_amd64" ] || missing+=("neopbx:$version-linux-amd64")
+          [ -n "$server_arm64" ] || missing+=("neopbx:$version-linux-arm64")
+          [ -n "$asterisk_amd64" ] || missing+=("neopbx-asterisk:$ref-linux-amd64")
+          [ -n "$asterisk_arm64" ] || missing+=("neopbx-asterisk:$ref-linux-arm64")
+          [ -n "$commit" ] || missing+=("the commit of neopbx:$version-linux-amd64")
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::notice::Not pinned yet, the registry lacks: ${missing[*]}"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          {
+            echo "ready=true"
+            echo "version=$version"
+            echo "args=--version $version --commit $commit --asterisk-ref $ref --server-amd64 $server_amd64 --server-arm64 $server_arm64 --asterisk-amd64 $asterisk_amd64 --asterisk-arm64 $asterisk_arm64"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Write the pins
+        if: steps.build.outputs.ready == 'true'
+        env:
+          ARGS: ${{ steps.build.outputs.args }}
+        run: |
+          # shellcheck disable=SC2086 # ARGS holds the flags, one word each
+          go -C neopbx-server run ./cmd/repotool native-pins --set $ARGS
+          go -C neopbx-server run ./cmd/repotool native-pins --check
+
+      - name: Commit and push the pins
+        if: steps.build.outputs.ready == 'true'
+        env:
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          git add install/neopbx.sh
+          if git diff --cached --quiet; then
+            echo "install/neopbx.sh pins $VERSION already"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: pin the native install to ${VERSION}"
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:refs/heads/main; then
+              echo "Pinned $VERSION" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Push failed (attempt ${attempt} of 5), rebasing and trying again"
+            if ! git pull --rebase origin refs/heads/main; then
+              git rebase --abort || true
+              echo "The pins do not rebase onto main without conflicts"
+              exit 1
+            fi
+          done
+          echo "The pins could not be pushed"
+          exit 1

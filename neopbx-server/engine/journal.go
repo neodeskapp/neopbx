@@ -34,6 +34,25 @@ const (
 	OutcomeNoRoute Outcome = "no_route"
 	// OutcomeFailed: Asterisk refused or the engine could not go on.
 	OutcomeFailed Outcome = "failed"
+	// OutcomeBlocked: the number is on a block list, or an outside number
+	// lies in a refused range.
+	OutcomeBlocked Outcome = "blocked"
+	// OutcomeBarred: the extension may not call such numbers.
+	OutcomeBarred Outcome = "barred"
+	// OutcomeTrunksFailed: every trunk the call could take failed or was
+	// full.
+	OutcomeTrunksFailed Outcome = "trunks_failed"
+)
+
+// Direction says where a call comes from and goes to.
+type Direction string
+
+// The directions.
+const (
+	DirectionInternal  Direction = "internal"
+	DirectionInbound   Direction = "inbound"
+	DirectionOutbound  Direction = "outbound"
+	DirectionEmergency Direction = "emergency"
 )
 
 // EndedBy says who ended a call.
@@ -67,54 +86,75 @@ const (
 
 // Party is one side of a call in the journal.
 type Party struct {
-	UserID    string `json:"user_id,omitempty"`
-	Extension string `json:"extension,omitempty"`
-	Name      string `json:"name,omitempty"`
-	DeviceID  string `json:"device_id,omitempty"`
+	ExtensionID string `json:"extension_id,omitempty"`
+	Extension   string `json:"extension,omitempty"`
+	Name        string `json:"name,omitempty"`
+	DeviceID    string `json:"device_id,omitempty"`
 	// Number is the number as shown (caller) or dialled (callee).
 	Number string `json:"number,omitempty"`
+	// TrunkID is the trunk an outside party is reached through.
+	TrunkID string `json:"trunk_id,omitempty"`
 }
 
 // CallRecord is one call as the journal keeps it. The engine saves it
 // when the call starts, at each change and when it ends.
 type CallRecord struct {
-	ID         string
-	From       Party
-	To         Party
-	AnsweredBy *Party
-	StartedAt  time.Time
-	AnsweredAt time.Time // zero while nobody answered
-	EndedAt    time.Time // zero while the call goes on
-	Outcome    Outcome   // empty while the call goes on
-	EndedBy    EndedBy
-	Cause      asterisk.Cause
-	Legs       []LegRecord
-	Segments   []Segment
+	ID        string
+	Direction Direction
+	// DepartmentID scopes who may read the call: the caller's extension's
+	// department, or the DID's for an inbound call.
+	DepartmentID string
+	// TrunkID is the trunk the call used, DID the number it came in on,
+	// OutboundRuleID the rule that sent it out.
+	TrunkID        string
+	DID            string
+	OutboundRuleID string
+	// CallerIDReceived is the caller's number as the provider sent it;
+	// CallerIDPresented what the call presented to the provider. Anonymous
+	// is set when the caller's number was hidden.
+	CallerIDReceived  string
+	CallerIDPresented string
+	Anonymous         bool
+	Emergency         bool
+	From              Party
+	To                Party
+	AnsweredBy        *Party
+	StartedAt         time.Time
+	AnsweredAt        time.Time // zero while nobody answered
+	EndedAt           time.Time // zero while the call goes on
+	Outcome           Outcome   // empty while the call goes on
+	EndedBy           EndedBy
+	Cause             asterisk.Cause
+	Legs              []LegRecord
+	Segments          []Segment
 }
 
 // LegRecord is one channel of a call.
 type LegRecord struct {
-	Channel    asterisk.ChannelID
-	Role       LegRole
-	UserID     string
-	DeviceID   string
-	StartedAt  time.Time
-	RingingAt  time.Time
-	AnsweredAt time.Time
-	EndedAt    time.Time
-	Result     LegResult
-	Cause      asterisk.Cause
+	Channel     asterisk.ChannelID
+	Role        LegRole
+	ExtensionID string
+	DeviceID    string
+	TrunkID     string
+	Number      string
+	StartedAt   time.Time
+	RingingAt   time.Time
+	AnsweredAt  time.Time
+	EndedAt     time.Time
+	Result      LegResult
+	Cause       asterisk.Cause
 }
 
-// Segment is one stretch of a call: ringing a user, talking to a device,
+// Segment is one stretch of a call: ringing an extension, talking to a device,
 // and later waiting in a queue or listening to a menu.
 type Segment struct {
-	Kind      string // ring, talk
-	UserID    string
-	DeviceID  string
-	StartedAt time.Time
-	EndedAt   time.Time
-	Result    string
+	Kind        string // ring, talk, dial (an outside number)
+	ExtensionID string
+	DeviceID    string
+	TrunkID     string
+	StartedAt   time.Time
+	EndedAt     time.Time
+	Result      string
 }
 
 // Ended reports whether the call is over.
@@ -162,42 +202,54 @@ func FormatTime(t time.Time) string {
 }
 
 type callJSON struct {
-	ID         string        `json:"id"`
-	From       Party         `json:"from"`
-	To         Party         `json:"to"`
-	AnsweredBy *Party        `json:"answered_by"`
-	StartedAt  string        `json:"started_at"`
-	AnsweredAt *string       `json:"answered_at"`
-	EndedAt    *string       `json:"ended_at"`
-	RingMS     int64         `json:"ring_ms"`
-	TalkMS     int64         `json:"talk_ms"`
-	Outcome    *Outcome      `json:"outcome"`
-	EndedBy    *EndedBy      `json:"ended_by"`
-	Cause      int           `json:"cause"`
-	Legs       []legJSON     `json:"legs"`
-	Segments   []segmentJSON `json:"segments"`
+	ID                string        `json:"id"`
+	Direction         Direction     `json:"direction"`
+	DepartmentID      string        `json:"department_id"`
+	TrunkID           string        `json:"trunk_id"`
+	DID               string        `json:"did"`
+	OutboundRuleID    string        `json:"outbound_rule_id"`
+	CallerIDReceived  string        `json:"caller_id_received"`
+	CallerIDPresented string        `json:"caller_id_presented"`
+	Anonymous         bool          `json:"anonymous"`
+	Emergency         bool          `json:"emergency"`
+	From              Party         `json:"from"`
+	To                Party         `json:"to"`
+	AnsweredBy        *Party        `json:"answered_by"`
+	StartedAt         string        `json:"started_at"`
+	AnsweredAt        *string       `json:"answered_at"`
+	EndedAt           *string       `json:"ended_at"`
+	RingMS            int64         `json:"ring_ms"`
+	TalkMS            int64         `json:"talk_ms"`
+	Outcome           *Outcome      `json:"outcome"`
+	EndedBy           *EndedBy      `json:"ended_by"`
+	Cause             int           `json:"cause"`
+	Legs              []legJSON     `json:"legs"`
+	Segments          []segmentJSON `json:"segments"`
 }
 
 type legJSON struct {
-	Channel    string  `json:"channel_id"`
-	Role       string  `json:"role"`
-	UserID     string  `json:"user_id,omitempty"`
-	DeviceID   string  `json:"device_id,omitempty"`
-	StartedAt  string  `json:"started_at"`
-	RingingAt  *string `json:"ringing_at"`
-	AnsweredAt *string `json:"answered_at"`
-	EndedAt    *string `json:"ended_at"`
-	Result     string  `json:"result,omitempty"`
-	Cause      int     `json:"cause"`
+	Channel     string  `json:"channel_id"`
+	Role        string  `json:"role"`
+	ExtensionID string  `json:"extension_id,omitempty"`
+	DeviceID    string  `json:"device_id,omitempty"`
+	TrunkID     string  `json:"trunk_id,omitempty"`
+	Number      string  `json:"number,omitempty"`
+	StartedAt   string  `json:"started_at"`
+	RingingAt   *string `json:"ringing_at"`
+	AnsweredAt  *string `json:"answered_at"`
+	EndedAt     *string `json:"ended_at"`
+	Result      string  `json:"result,omitempty"`
+	Cause       int     `json:"cause"`
 }
 
 type segmentJSON struct {
-	Kind      string  `json:"kind"`
-	UserID    string  `json:"user_id,omitempty"`
-	DeviceID  string  `json:"device_id,omitempty"`
-	StartedAt string  `json:"started_at"`
-	EndedAt   *string `json:"ended_at"`
-	Result    string  `json:"result,omitempty"`
+	Kind        string  `json:"kind"`
+	ExtensionID string  `json:"extension_id,omitempty"`
+	DeviceID    string  `json:"device_id,omitempty"`
+	TrunkID     string  `json:"trunk_id,omitempty"`
+	StartedAt   string  `json:"started_at"`
+	EndedAt     *string `json:"ended_at"`
+	Result      string  `json:"result,omitempty"`
 }
 
 func optTime(t time.Time) *string {
@@ -213,18 +265,27 @@ func optTime(t time.Time) *string {
 // in whole milliseconds.
 func (r CallRecord) MarshalJSON() ([]byte, error) {
 	j := callJSON{
-		ID:         r.ID,
-		From:       r.From,
-		To:         r.To,
-		AnsweredBy: r.AnsweredBy,
-		StartedAt:  FormatTime(r.StartedAt),
-		AnsweredAt: optTime(r.AnsweredAt),
-		EndedAt:    optTime(r.EndedAt),
-		RingMS:     r.RingDuration().Milliseconds(),
-		TalkMS:     r.TalkDuration().Milliseconds(),
-		Cause:      int(r.Cause),
-		Legs:       []legJSON{},
-		Segments:   []segmentJSON{},
+		ID:                r.ID,
+		Direction:         r.Direction,
+		DepartmentID:      r.DepartmentID,
+		TrunkID:           r.TrunkID,
+		DID:               r.DID,
+		OutboundRuleID:    r.OutboundRuleID,
+		CallerIDReceived:  r.CallerIDReceived,
+		CallerIDPresented: r.CallerIDPresented,
+		Anonymous:         r.Anonymous,
+		Emergency:         r.Emergency,
+		From:              r.From,
+		To:                r.To,
+		AnsweredBy:        r.AnsweredBy,
+		StartedAt:         FormatTime(r.StartedAt),
+		AnsweredAt:        optTime(r.AnsweredAt),
+		EndedAt:           optTime(r.EndedAt),
+		RingMS:            r.RingDuration().Milliseconds(),
+		TalkMS:            r.TalkDuration().Milliseconds(),
+		Cause:             int(r.Cause),
+		Legs:              []legJSON{},
+		Segments:          []segmentJSON{},
 	}
 	if r.Outcome != "" {
 		o := r.Outcome
@@ -236,7 +297,8 @@ func (r CallRecord) MarshalJSON() ([]byte, error) {
 	}
 	for _, l := range r.Legs {
 		j.Legs = append(j.Legs, legJSON{
-			Channel: string(l.Channel), Role: string(l.Role), UserID: l.UserID, DeviceID: l.DeviceID,
+			Channel: string(l.Channel), Role: string(l.Role), ExtensionID: l.ExtensionID, DeviceID: l.DeviceID,
+			TrunkID: l.TrunkID, Number: l.Number,
 			StartedAt: FormatTime(l.StartedAt), RingingAt: optTime(l.RingingAt),
 			AnsweredAt: optTime(l.AnsweredAt), EndedAt: optTime(l.EndedAt),
 			Result: string(l.Result), Cause: int(l.Cause),
@@ -244,7 +306,7 @@ func (r CallRecord) MarshalJSON() ([]byte, error) {
 	}
 	for _, s := range r.Segments {
 		j.Segments = append(j.Segments, segmentJSON{
-			Kind: s.Kind, UserID: s.UserID, DeviceID: s.DeviceID,
+			Kind: s.Kind, ExtensionID: s.ExtensionID, DeviceID: s.DeviceID, TrunkID: s.TrunkID,
 			StartedAt: FormatTime(s.StartedAt), EndedAt: optTime(s.EndedAt), Result: s.Result,
 		})
 	}

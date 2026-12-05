@@ -44,6 +44,9 @@ const (
 	// variables of the server, and console/config checks that each one is
 	// a documented setting.
 	EmergencyCallerIDVar = "NPBX_EMERGENCY_CALLERID"
+	// EmergencyTrunkVar is the channel variable a device endpoint sets with
+	// the PJSIP endpoint of its department's emergency trunk.
+	EmergencyTrunkVar = "NPBX_EMERGENCY_TRUNK"
 	// MailboxContext is the context part of every mailbox name
 	// ("<extension>@neopbx").
 	MailboxContext = "neopbx"
@@ -64,6 +67,10 @@ func TrunkEndpoint(id string) string { return "trk-" + id }
 
 // TransportName returns the name of the PJSIP transport for a protocol.
 func TransportName(t Transport) string { return "transport-" + string(t) }
+
+// TransportName6 returns the name of the IPv6 transport for a protocol,
+// "transport-udp6". It exists when System.IPv6Address is set.
+func TransportName6(t Transport) string { return TransportName(t) + "6" }
 
 // Transport is a SIP transport protocol.
 type Transport string
@@ -114,6 +121,13 @@ type System struct {
 	UDP Listener
 	TCP Listener
 	TLS Listener
+	// IPv6Address, when set, adds an IPv6 transport next to each enabled
+	// UDP, TCP and TLS listener, bound to this address on the same port:
+	// "::" for every IPv6 address. pjproject needs a transport per
+	// address family. Devices then send audio over IPv6 too. The NAT
+	// settings stay on the IPv4 transports: IPv6 has no NAT. Empty means
+	// SIP and audio over IPv4 only. Trunks stay on IPv4.
+	IPv6Address string
 	// WebSocket adds the "ws" transport for web calling. It runs on
 	// Asterisk's HTTP server (see HTTP); the server proxies it.
 	WebSocket bool
@@ -230,6 +244,10 @@ type Device struct {
 	// emergency calls, in the format the emergency trunk expects. Empty
 	// means Emergency.CallerID.
 	EmergencyCallerID string
+	// EmergencyTrunkID is the trunk the failsafe sends this device's
+	// emergency calls through, when its department has one of its own.
+	// Empty means Emergency.TrunkID.
+	EmergencyTrunkID string
 	// Mailbox is the mailbox whose message lamp the device shows,
 	// "<extension>@neopbx". Empty means none.
 	Mailbox string
@@ -290,7 +308,56 @@ type Trunk struct {
 	// DIDs are the provider's numbers that reach this trunk, in E.164
 	// form. The call engine routes them; the config writer checks them.
 	DIDs []string
+
+	// OutboundProxy is a proxy every request of the trunk goes through:
+	// a host name or an IP address. OutboundProxyPort zero leaves the port
+	// to DNS (SRV, or NAPTR then SRV, which PJSIP resolves itself).
+	OutboundProxy     string
+	OutboundProxyPort int
+	// ServerUser is the user part of the REGISTER request URI, for a
+	// provider that wants one.
+	ServerUser string
+	// ClientDomain and ClientPort are the domain and port of the
+	// registration's address of record (the To and From of REGISTER) when
+	// they differ from FromDomain (or Host) and the transport's default.
+	ClientDomain string
+	ClientPort   int
+	// Realm is the digest realm the trunk answers challenges of. Empty
+	// answers any realm.
+	Realm string
+	// DTMF is the trunk's DTMF mode: rfc4733 (the default), inband, info,
+	// auto or auto_info.
+	DTMF string
+	// T38 turns on fax relay with T.38 over UDPTL.
+	T38 bool
+	// SRTPOptional offers SDES-SRTP and takes plain RTP when the provider
+	// answers without it. It needs the TLS transport, like SRTP.
+	SRTPOptional bool
+	// SessionTimers is the session timer mode: "" keeps Asterisk's
+	// default (yes), else no, yes, required or always.
+	SessionTimers string
+	// SessionMinSeconds and SessionExpiresSeconds are the lowest and the
+	// asked-for session interval; zero keeps Asterisk's defaults (90 and
+	// 1800).
+	SessionMinSeconds     int
+	SessionExpiresSeconds int
+	// QualifySeconds is how often Asterisk sends OPTIONS to the provider:
+	// zero means every 60 seconds, -1 never.
+	QualifySeconds int
+	// KeepAliveSeconds asks for CRLF keep-alives on TCP and TLS
+	// connections at this interval. Asterisk has one interval for every
+	// connection, so the smallest of all trunks applies.
+	KeepAliveSeconds int
+	// NATOff turns off the NAT helpers (symmetric RTP, forced rport,
+	// contact rewriting) for a provider that wants them off.
+	NATOff bool
 }
+
+// The session timer modes.
+var sessionTimerModes = map[string]bool{"no": true, "yes": true, "required": true, "always": true}
+
+// The DTMF modes a trunk can use.
+var dtmfModes = map[string]bool{"rfc4733": true, "inband": true, "info": true, "auto": true, "auto_info": true}
 
 // Emergency is what the failsafe needs to pass emergency calls.
 type Emergency struct {
@@ -305,6 +372,10 @@ type Emergency struct {
 	// CallerID is the number sent with emergency calls from devices that
 	// have no EmergencyCallerID, in the format the trunk expects.
 	CallerID string
+	// Aliases are other forms of the emergency numbers that people dial,
+	// mapped to the number that goes out: "0112" to "112" where an
+	// outside-line 0 is a habit. The country's number plan supplies them.
+	Aliases map[string]string
 }
 
 // InboundFallback is where inbound calls ring when the call engine is down.

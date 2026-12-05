@@ -57,9 +57,9 @@ type e2e struct {
 
 func startE2E(t *testing.T) *e2e {
 	t.Helper()
-	pbx := calls.Start(t, calls.Setup{Users: []calls.User{
-		{ID: "alice", Extension: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1", Offline: true}}},
-		{ID: "bob", Extension: "202", Name: "Bob Example", Devices: []calls.Device{{ID: "b1"}}},
+	pbx := calls.Start(t, calls.Setup{Extensions: []calls.Extension{
+		{ID: "alice", Number: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1", Offline: true}}},
+		{ID: "bob", Number: "202", Name: "Bob Example", Devices: []calls.Device{{ID: "b1"}}},
 	}})
 	env := newTestEnv(t)
 	env.svc.Now, env.svc.Guard.Now = time.Now, time.Now

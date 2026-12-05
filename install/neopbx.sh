@@ -1,0 +1,1769 @@
+#!/bin/bash
+#
+# NeoPBX native manager: installs, updates, starts, stops and removes NeoPBX
+# on Debian and Ubuntu without Docker. Two systemd units, the server and
+# Asterisk, run the server binary and NeoPBX's own Asterisk build from its
+# tarball; Asterisk keeps running when the server stops. docs/install.md
+# describes it.
+#
+#   sudo bash neopbx.sh install --from DIR
+#   sudo bash neopbx.sh help
+#
+# The first install normally runs through install.sh --native, which checks
+# the system first.
+
+if [ -z "${BASH_VERSION:-}" ]; then
+	echo "Run this script with bash: sudo bash $0" >&2
+	exit 1
+fi
+
+set -Eeuo pipefail
+
+VERSION="0.0.40"
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
+
+# ---- The pinned build ----
+# The build of main this script downloads without --from: the server binary
+# and the Asterisk tarball, each by the SHA-256 of its blob in the public
+# registry packages. .github/workflows/native-pins.yml writes these lines on
+# main after a build is published; repotool native-pins checks them.
+PIN_VERSION="0.0.40"
+PIN_COMMIT="0af09650e2bae1c62c9a71c66eaa9e221aece774"
+PIN_SERVER_AMD64="sha256:52edc4e7a6ea3f216d28335439ba0a9a4526548f4370fa15a50bb5b44751acc7"
+PIN_SERVER_ARM64="sha256:053f0a384a3c5e789fc52c25867ea1242546755c59e07811554dd74f4b872b9c"
+PIN_ASTERISK_REF="24.0.0-c934711dd5b0"
+PIN_ASTERISK_AMD64="sha256:92efb021d4aa81f84fe14102a605f5545a319ae74a7d9ddde71b90a82a484108"
+PIN_ASTERISK_ARM64="sha256:54e279d9857ff50775f84d8eb1583283edb3a9ca5f2fd7350cca671a5916a555"
+# ---- End of the pinned build ----
+
+REGISTRY=ghcr.io
+SERVER_REPO=neodeskapp/neopbx
+# Where --download reads the sound pack lock of the pinned commit
+SOURCE_RAW=https://raw.githubusercontent.com/neodeskapp/neopbx
+ASTERISK_REPO=neodeskapp/neopbx-asterisk
+
+# Where everything lives. The folders the server and Asterisk share are the
+# ones docs/pbx-link.md names; they are fixed in the native install.
+ROOT=/                       # tests point this at a scratch folder
+OPT=/opt/neopbx
+ETC=/etc/neopbx
+DATA=/var/lib/neopbx
+# Prompts, uploaded recordings and music on hold: the server writes,
+# Asterisk reads. It lies outside DATA, which only the server may enter.
+MEDIA=/var/lib/neopbx-media
+# The sound pack archives the server installs into MEDIA at its start,
+# where the Docker image keeps them too
+SOUNDS=/usr/share/neopbx/sounds
+AST_ETC=/etc/asterisk
+AST_LIB=/var/lib/asterisk
+AST_SPOOL=/var/spool/asterisk
+AST_LOG=/var/log/asterisk
+AST_CACHE=/var/cache/asterisk
+AST_RUN=/run/asterisk
+UNIT_DIR=/etc/systemd/system
+LOGROTATE=/etc/logrotate.d/neopbx-asterisk
+CLI=/usr/local/bin/neopbx
+
+SERVER_UNIT=neopbx-server.service
+ASTERISK_UNIT=neopbx-asterisk.service
+SERVER_USER=neopbx
+ASTERISK_USER=asterisk
+# The ids the images use, taken when they are free, so a Docker install's
+# data folders fit a native install and back
+ASTERISK_ID=5060
+SERVER_ID=5061
+FIRST_PASSWORD_FILE=first-owner-password
+
+COMMAND=""
+TARGET=""
+ASSUME_YES=false
+FORCE=false
+PURGE=false
+FROM=""
+DOWNLOAD=false
+SETUP=true
+OWNER=owner
+FOLLOW=false
+TAIL=200
+HEALTH_TIMEOUT=240
+WITH_DATABASE=false
+WORK=""
+NEW_SOUNDS=""
+SOUNDS_CHANGED=false
+
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then
+	RED=$'\033[0;31m' GREEN=$'\033[0;32m' YELLOW=$'\033[0;33m' BOLD=$'\033[1m' NC=$'\033[0m'
+else
+	RED="" GREEN="" YELLOW="" BOLD="" NC=""
+fi
+
+say() { printf '%s\n' "$*"; }
+step() { printf '%s==>%s %s\n' "$BOLD" "$NC" "$*"; }
+ok() { printf '%sOK%s  %s\n' "$GREEN" "$NC" "$*"; }
+warn() { printf '%sWARNING:%s %s\n' "$YELLOW" "$NC" "$*" >&2; }
+# die MESSAGE [WHAT TO DO...]: the error, then one line for each hint
+die() {
+	printf '%sERROR:%s %s\n' "$RED" "$NC" "$1" >&2
+	shift
+	local line
+	for line in "$@"; do
+		printf '  %s\n' "$line" >&2
+	done
+	exit 1
+}
+
+usage() {
+	cat <<EOF
+NeoPBX native manager $VERSION
+
+Usage: neopbx.sh COMMAND [options]
+
+Commands:
+  install                 Install the server and Asterisk with two systemd units, start
+                          them, make the owner account
+  update                  Install a new server binary (the old one is kept, and comes back
+                          when the new one does not start), and a new Asterisk when its
+                          tarball changed and no call is up
+  rollback                Go back to the server binary before the last update
+  status                  Both units, health, calls, where the console is
+  logs [server|asterisk]  The journal of both units, or of one (--follow, --tail N)
+  stop [server|asterisk]  Stop both, or one; Asterisk keeps running when only the server stops
+  start [server|asterisk] Start both, or one
+  uninstall               Remove NeoPBX; the data and the settings stay unless --purge
+  owner-password          Print the first owner password the install made
+  version                 Print this script's version
+
+Where the build comes from (install and update):
+  --from DIR              The server binary (neopbx-server-*-linux-ARCH) and the Asterisk
+                          tarball (neopbx-asterisk-*-linux-ARCH.tar.gz) in DIR, each with
+                          its .sha256 file
+  --download              The build of main this script pins, from $REGISTRY, checked
+                          against the SHA-256 the script names
+
+Options:
+  --no-setup              Leave the owner account to the console's first-run page
+  --owner NAME            User name of the owner account the install makes (default owner)
+  --force                 update: replace Asterisk even while calls are up; stop: without asking
+  --with-database         rollback: also put back the database from before the update
+  --purge                 uninstall: also delete the data, the settings and the system users
+  --yes, -y               Answer yes to every question
+  --follow, -f            logs: keep following
+  --tail N                logs: lines to show (default 200)
+  --timeout SECONDS       How long to wait for the server and Asterisk to be up (default 240)
+EOF
+}
+
+parse_args() {
+	while [ $# -gt 0 ]; do
+		case "$1" in
+		install | update | rollback | status | logs | stop | start | uninstall | owner-password | version | help)
+			[ -z "$COMMAND" ] || die "Name one command, not \"$COMMAND\" and \"$1\"."
+			COMMAND=$1
+			;;
+		server | asterisk)
+			TARGET=$1
+			;;
+		--from) FROM=${2:?--from needs a folder}; shift ;;
+		--download) DOWNLOAD=true ;;
+		--no-setup) SETUP=false ;;
+		--owner) OWNER=${2:?--owner needs a name}; shift ;;
+		--force) FORCE=true ;;
+		--with-database) WITH_DATABASE=true ;;
+		--purge) PURGE=true ;;
+		--yes | -y) ASSUME_YES=true ;;
+		--follow | -f) FOLLOW=true ;;
+		--tail) TAIL=${2:?--tail needs a number}; shift ;;
+		--timeout) HEALTH_TIMEOUT=${2:?--timeout needs seconds}; shift ;;
+		--help | -h) COMMAND=help ;;
+		*) die "Unknown argument: $1" "neopbx.sh help lists the commands and options." ;;
+		esac
+		shift
+	done
+	[ -n "$COMMAND" ] || COMMAND=help
+	if [ -n "$FROM" ] && [ "$DOWNLOAD" = true ]; then
+		die "Use --from or --download, not both."
+	fi
+	if [ -n "$FROM" ] || [ "$DOWNLOAD" = true ]; then
+		case "$COMMAND" in
+		install | update) ;;
+		*) die "--from and --download go with install and update only." ;;
+		esac
+	fi
+	if [ -n "$TARGET" ]; then
+		case "$COMMAND" in
+		logs | stop | start) ;;
+		*) die "\"$TARGET\" goes with logs, stop and start only." ;;
+		esac
+	fi
+	case "$TAIL" in '' | *[!0-9]*) die "--tail takes a number." ;; esac
+	case "$HEALTH_TIMEOUT" in '' | *[!0-9]*) die "--timeout takes seconds." ;; esac
+	if [ -n "$FROM" ]; then
+		case "$FROM" in /*) ;; *) FROM=$PWD/$FROM ;; esac
+		FROM=${FROM%/}
+	fi
+	# The server's rule for user names; the name also goes into JSON as it is
+	[[ "$OWNER" =~ ^[a-z0-9][a-z0-9._@-]{0,63}$ ]] ||
+		die "--owner takes 1 to 64 lower-case letters, digits, dots, dashes, underscores and @, starting with a letter or digit."
+}
+
+# at PATH: PATH under ROOT (the tests use a scratch folder as /)
+at() {
+	printf '%s\n' "${ROOT%/}$1"
+}
+
+need_root() {
+	[ "$(id -u)" = 0 ] || die "Run this as root: sudo bash $0 $COMMAND"
+}
+
+need_systemd() {
+	[ -d /run/systemd/system ] || die "This system does not run systemd, which the native install needs." \
+		"Use the Docker install instead: install.sh without --native"
+	command -v systemctl >/dev/null 2>&1 || die "systemctl is missing."
+}
+
+# ask QUESTION: yes with --yes; on a terminal the answer; without one no
+ask() {
+	[ "$ASSUME_YES" = true ] && return 0
+	if ! (: </dev/tty) 2>/dev/null; then
+		warn "$1 There is no terminal to answer on; pass --yes to agree."
+		return 1
+	fi
+	local answer
+	printf '%s [y/N] ' "$1" >/dev/tty
+	read -r answer </dev/tty || answer=""
+	case "$answer" in y | Y | yes | Yes | YES) return 0 ;; esac
+	return 1
+}
+
+# arch: the build's name for this machine's architecture
+arch() {
+	local m
+	m=$(uname -m)
+	case "$m" in
+	x86_64 | amd64) echo amd64 ;;
+	aarch64 | arm64) echo arm64 ;;
+	*) die "NeoPBX is built for amd64 and arm64, not for $m." ;;
+	esac
+}
+
+# workdir: WORK becomes a folder for downloads and unpacking, removed at
+# the end. Call it as a command, never in $(...): the folder and its trap
+# must belong to this shell, not to a subshell that ends at once.
+workdir() {
+	if [ -z "$WORK" ]; then
+		WORK=$(mktemp -d "${TMPDIR:-/var/tmp}/neopbx.XXXXXX")
+		trap 'rm -rf "$WORK"' EXIT
+	fi
+}
+
+# sha256 FILE: the file's SHA-256 in hex
+sha256() {
+	sha256sum "$1" | cut -d' ' -f1
+}
+
+# ---- The settings file ----
+
+ENV_FILE=$ETC/neopbx.env
+
+# env_template prints the settings file a new install starts with. Every
+# key here is added to an existing file that lacks it; the server adds the
+# rest of its settings as commented-out lines.
+env_template() {
+	cat <<'EOF'
+# NeoPBX: settings of the server.
+#
+# neopbx.sh wrote this file and never overwrites it; an update adds the
+# settings it lacks at the end. After a change: systemctl restart
+# neopbx-server. A value saved in the console wins over the variable here.
+# docs/install.md lists the ones that matter for an install; neopbx-server
+# env template prints every setting.
+
+# The console, the API and the web caller: plain HTTP on this address and
+# port. Put a reverse proxy with HTTPS in front of it (docs/install.md);
+# behind a proxy on this machine set NEOPBX_HOST=127.0.0.1.
+NEOPBX_HOST=0.0.0.0
+NEOPBX_PORT=3376
+
+# The server's data: database, secret, ARI password. The native install
+# keeps it here; mount another disk at this folder to move it.
+NEOPBX_DATA_DIR=/var/lib/neopbx
+
+# Prompts, uploaded recordings and music on hold, which Asterisk reads, and
+# the sound packs the server installs there at its start.
+NEOPBX_MEDIA_DIR=/var/lib/neopbx-media
+NEOPBX_SOUND_PACKS_DIR=/usr/share/neopbx/sounds
+
+# SIP over UDP and TCP, SIP over TLS, and the UDP ports for audio and video.
+NEOPBX_SIP_PORT=5060
+NEOPBX_SIP_TLS_PORT=5061
+NEOPBX_RTP_PORT_START=10000
+NEOPBX_RTP_PORT_END=10999
+
+# The public IP address or host name phones outside the local networks
+# reach this server on, and the networks (CIDR, comma separated) whose
+# phones reach it without NAT.
+# NEOPBX_EXTERNAL_ADDRESS=
+# NEOPBX_LOCAL_NETWORKS=
+
+# Which proxies in front of the server may name the client: off, on (one
+# hop), loopback, or addresses and ranges.
+# NEOPBX_TRUST_PROXY=off
+
+# The server's time zone, an IANA name such as Europe/Berlin. Asterisk always
+# runs in UTC.
+# NEOPBX_TIMEZONE=UTC
+
+# error, warn, info or debug
+# NEOPBX_LOG_LEVEL=info
+EOF
+}
+
+# env_keys prints the keys of the template, set or commented out
+env_keys() {
+	env_template | sed -n 's/^#\{0,1\} \{0,1\}\([A-Z][A-Z0-9_]*\)=.*/\1/p'
+}
+
+# env_has FILE KEY: the file names the key, set (also with export) or
+# commented out
+env_has() {
+	grep -Eq "^[[:space:]]*#?[[:space:]]*(export[[:space:]]+)?$2=" "$1"
+}
+
+# env_get KEY [DEFAULT]: the key's value in the settings file (the last
+# line that sets it), without quotes, or the default
+env_get() {
+	local file value=""
+	file=$(at "$ENV_FILE")
+	if [ -f "$file" ]; then
+		value=$(sed -n "s/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}$1=//p" "$file" | tail -n 1)
+		value=${value%$'\r'}
+		case "$value" in
+		\"*\") value=${value#\"} value=${value%\"} ;;
+		\'*\') value=${value#\'} value=${value%\'} ;;
+		esac
+	fi
+	printf '%s\n' "${value:-${2:-}}"
+}
+
+# own_env: root may change the file, the server may read it
+own_env() {
+	local file
+	file=$(at "$ENV_FILE")
+	chown "root:$SERVER_USER" "$file" 2>/dev/null || true
+	chmod 0640 "$file"
+}
+
+# write_env: a new settings file, or the keys an existing one lacks
+write_env() {
+	local file
+	file=$(at "$ENV_FILE")
+	mkdir -p "$(dirname "$file")"
+	chmod 0755 "$(dirname "$file")"
+	if [ ! -f "$file" ]; then
+		env_template >"$file"
+		own_env
+		ok "Wrote $ENV_FILE"
+		return
+	fi
+	local key missing=()
+	while read -r key; do
+		env_has "$file" "$key" || missing+=("$key")
+	done < <(env_keys)
+	if [ ${#missing[@]} -gt 0 ]; then
+		{
+			printf '\n# Added by neopbx.sh %s on %s\n' "$VERSION" "$(date -u +%Y-%m-%d)"
+			for key in "${missing[@]}"; do
+				env_template | grep -E "^#? ?$key=" | head -n 1
+			done
+		} >>"$file"
+		ok "Kept $ENV_FILE and added ${missing[*]}"
+	else
+		ok "Kept $ENV_FILE"
+	fi
+	own_env
+}
+
+# server_env_missing BIN: the settings of the server binary BIN the file
+# lacks, as commented-out lines. The server would add them at its start,
+# but its unit keeps /etc read-only.
+server_env_missing() {
+	local file out
+	file=$(at "$ENV_FILE")
+	out=$(env -u NEOPBX_ENV_FILE "$1" env add-missing "$file" 2>&1) ||
+		warn "The server's settings were not added to $ENV_FILE: $out"
+	own_env
+}
+
+# check_paths refuses a settings file that moves the folders the units and
+# the Asterisk build expect
+check_paths() {
+	local key want got bad=()
+	for key in NEOPBX_DATA_DIR:$DATA NEOPBX_ASTERISK_CONFIG_DIR:$AST_ETC \
+		NEOPBX_ASTERISK_SPOOL_DIR:$AST_SPOOL NEOPBX_ASTERISK_CONTROL:$AST_RUN/asterisk.ctl \
+		NEOPBX_MEDIA_DIR:$MEDIA NEOPBX_SOUND_PACKS_DIR:$SOUNDS; do
+		want=${key#*:}
+		key=${key%%:*}
+		got=$(env_get "$key" "$want")
+		got=${got%/}
+		[ "$got" = "$want" ] || bad+=("$key=$got (the native install uses $want)")
+	done
+	[ ${#bad[@]} -eq 0 ] || die "$ENV_FILE moves folders the native install keeps at fixed places: ${bad[*]}." \
+		"Remove those lines. To keep the data on another disk, mount it at the folder."
+}
+
+# sqlite_db: the SQLite file the server uses, or nothing for PostgreSQL
+sqlite_db() {
+	local url
+	url=$(env_get NEOPBX_DATABASE_URL)
+	case "$url" in
+	'') printf '%s\n' "$DATA/neopbx.db" ;;
+	postgres://* | postgresql://*) ;;
+	sqlite://*) printf '%s\n' "${url#sqlite://}" ;;
+	sqlite:*) printf '%s\n' "${url#sqlite:}" ;;
+	*) printf '%s\n' "$url" ;;
+	esac
+}
+
+# ---- Users and folders ----
+
+# id_free KIND ID: no user (passwd) or group (group) has the id
+id_free() {
+	! getent "$1" "$2" >/dev/null 2>&1
+}
+
+# add_user NAME HOME COMMENT [--uid ID]: a system user in its own group.
+# useradd warns about an id above the system range, which is meant here.
+add_user() {
+	local name=$1 home=$2 comment=$3 out
+	shift 3
+	out=$(useradd --system "$@" --gid "$name" --home-dir "$home" --no-create-home \
+		--shell /usr/sbin/nologin --comment "$comment" "$name" 2>&1) || die "Could not make the user $name: $out"
+}
+
+make_users() {
+	if ! getent group "$ASTERISK_USER" >/dev/null; then
+		if id_free group "$ASTERISK_ID"; then
+			groupadd --system --gid "$ASTERISK_ID" "$ASTERISK_USER"
+		else
+			groupadd --system "$ASTERISK_USER"
+		fi
+	fi
+	if ! id -u "$ASTERISK_USER" >/dev/null 2>&1; then
+		local uid=()
+		id_free passwd "$ASTERISK_ID" && uid=(--uid "$ASTERISK_ID")
+		add_user "$ASTERISK_USER" "$AST_LIB" "Asterisk for NeoPBX" "${uid[@]}"
+	fi
+	if ! getent group "$SERVER_USER" >/dev/null; then
+		if id_free group "$SERVER_ID"; then
+			groupadd --system --gid "$SERVER_ID" "$SERVER_USER"
+		else
+			groupadd --system "$SERVER_USER"
+		fi
+	fi
+	if ! id -u "$SERVER_USER" >/dev/null 2>&1; then
+		local uid=()
+		id_free passwd "$SERVER_ID" && uid=(--uid "$SERVER_ID")
+		add_user "$SERVER_USER" "$DATA" "NeoPBX server" "${uid[@]}"
+	fi
+	# The server reads Asterisk's folders and reaches its control socket
+	# through Asterisk's group (docs/pbx-link.md)
+	usermod -a -G "$ASTERISK_USER" "$SERVER_USER"
+	ok "Users: $SERVER_USER ($(id -u "$SERVER_USER"), also in group $ASTERISK_USER), $ASTERISK_USER ($(id -u "$ASTERISK_USER"))"
+}
+
+# folder PATH OWNER:GROUP MODE: the folder exists with that owner and mode;
+# a folder whose top had another owner (a restored backup) gets the owner
+# for everything below it too
+folder() {
+	local path
+	path=$(at "$1")
+	mkdir -p "$path"
+	if [ "$(stat -c '%U:%G' "$path")" != "$2" ]; then
+		chown -R "$2" "$path"
+	fi
+	chmod "$3" "$path"
+}
+
+# make_folders gives every folder the owner and mode docs/install.md names
+make_folders() {
+	folder "$DATA" "$SERVER_USER:$SERVER_USER" 0700
+	folder "$MEDIA" "$SERVER_USER:$ASTERISK_USER" 2750
+	folder "$SOUNDS" root:root 0755
+	folder "$AST_ETC" "$SERVER_USER:$ASTERISK_USER" 2750
+	folder "$AST_LIB" "$ASTERISK_USER:$ASTERISK_USER" 0750
+	folder "$AST_SPOOL" "$ASTERISK_USER:$ASTERISK_USER" 0750
+	folder "$AST_LOG" "$ASTERISK_USER:$ASTERISK_USER" 0750
+	folder "$AST_CACHE" "$ASTERISK_USER:$ASTERISK_USER" 0750
+	ok "Folders: $DATA, $MEDIA, $SOUNDS, $AST_ETC, $AST_LIB, $AST_SPOOL, $AST_LOG, $AST_CACHE"
+}
+
+# ---- Where the build comes from ----
+
+# pick DIR PATTERN WHAT: the one file in DIR that matches PATTERN
+pick() {
+	local dir=$1 pattern=$2 what=$3 found=() f
+	for f in "$dir"/$pattern; do
+		[ -f "$f" ] && found+=("$f")
+	done
+	[ ${#found[@]} -gt 0 ] || die "$dir has no $what ($pattern)."
+	[ ${#found[@]} -eq 1 ] || die "$dir has more than one $what: ${found[*]##*/}." "Keep one of them there."
+	printf '%s\n' "${found[0]}"
+}
+
+# check_sum FILE [SHOWN]: FILE matches the SHA-256 in FILE.sha256; errors
+# name it SHOWN (default FILE)
+check_sum() {
+	local file=$1 shown=${2:-$1} want got
+	[ -f "$file.sha256" ] || die "$(basename "$file").sha256 is missing next to $shown." \
+		"Write it with: sha256sum $(basename "$file") > $(basename "$file").sha256"
+	want=$(awk '{print $1; exit}' "$file.sha256")
+	got=$(sha256 "$file")
+	[ "$want" = "$got" ] || die "$shown does not match its .sha256 file (it has $got)." \
+		"Copy it again; it may be cut short."
+}
+
+# registry_get REPO DIGEST OUT: one blob of the public package REPO, by
+# digest, checked against it. No login: the packages are public.
+registry_get() {
+	local repo=$1 digest=$2 out=$3 token
+	token=$(curl -fsS --max-time 30 "https://$REGISTRY/token?scope=repository:$repo:pull" |
+		sed -n 's/.*"token":"\([^"]*\)".*/\1/p') || true
+	[ -n "$token" ] || die "$REGISTRY does not give a download token for $repo." \
+		"Check the machine's connection to $REGISTRY, or install from files with --from DIR."
+	curl -fL --retry 3 --max-time 900 -sS -H "Authorization: Bearer $token" -o "$out" \
+		"https://$REGISTRY/v2/$repo/blobs/$digest" ||
+		die "Could not download $repo@$digest from $REGISTRY."
+	[ "sha256:$(sha256 "$out")" = "$digest" ] ||
+		die "The file from $REGISTRY does not have the SHA-256 this script names ($digest). Nothing was installed."
+}
+
+# pin_of NAME: the pinned digest NAME for this machine (SERVER, ASTERISK)
+pin_of() {
+	case "$1-$(arch)" in
+	SERVER-amd64) printf '%s\n' "$PIN_SERVER_AMD64" ;;
+	SERVER-arm64) printf '%s\n' "$PIN_SERVER_ARM64" ;;
+	ASTERISK-amd64) printf '%s\n' "$PIN_ASTERISK_AMD64" ;;
+	ASTERISK-arm64) printf '%s\n' "$PIN_ASTERISK_ARM64" ;;
+	esac
+}
+
+# get_build: the server binary and the Asterisk tarball for this machine
+# into NEW_SERVER and NEW_TARBALL, checked
+get_build() {
+	local a dir
+	a=$(arch)
+	if [ -n "$FROM" ]; then
+		[ -d "$FROM" ] || die "$FROM is not a folder."
+		NEW_SERVER=$(pick "$FROM" "neopbx-server-*-linux-$a" "server binary for $a")
+		NEW_TARBALL=$(pick "$FROM" "neopbx-asterisk-*-linux-$a.tar.gz" "Asterisk tarball for $a")
+		# Copies in the work folder are checked and used: FROM may be
+		# read-only, its files stay as they are, and nothing there can
+		# change between the check and the install
+		workdir
+		dir=$WORK
+		local f
+		for f in "$NEW_SERVER" "$NEW_SERVER.sha256" "$NEW_TARBALL" "$NEW_TARBALL.sha256"; do
+			rm -f "$dir/$(basename "$f")"
+			[ ! -f "$f" ] || cp "$f" "$dir/" || die "Could not copy $f to $dir."
+		done
+		NEW_SERVER=$dir/$(basename "$NEW_SERVER")
+		NEW_TARBALL=$dir/$(basename "$NEW_TARBALL")
+		check_sum "$NEW_SERVER" "$FROM/$(basename "$NEW_SERVER")"
+		check_sum "$NEW_TARBALL" "$FROM/$(basename "$NEW_TARBALL")"
+		ok "Build from $FROM: $(basename "$NEW_SERVER"), $(basename "$NEW_TARBALL")"
+	elif [ "$DOWNLOAD" = true ]; then
+		if [ -z "$PIN_VERSION" ] || [ -z "$(pin_of SERVER)" ] || [ -z "$(pin_of ASTERISK)" ]; then
+			die "This copy of neopbx.sh pins no build to download yet." \
+				"Install from files with --from DIR, or take neopbx.sh from a newer checkout of main."
+		fi
+		workdir
+		dir=$WORK
+		NEW_SERVER=$dir/neopbx-server-$PIN_VERSION-linux-$a
+		NEW_TARBALL=$dir/neopbx-asterisk-$PIN_ASTERISK_REF-linux-$a.tar.gz
+		step "Downloading NeoPBX $PIN_VERSION (commit ${PIN_COMMIT:0:12}) and Asterisk $PIN_ASTERISK_REF for $a from $REGISTRY"
+		registry_get "$SERVER_REPO" "$(pin_of SERVER)" "$NEW_SERVER"
+		registry_get "$ASTERISK_REPO" "$(pin_of ASTERISK)" "$NEW_TARBALL"
+		ok "Downloaded and checked against the SHA-256 this script names"
+	else
+		die "Name where the build comes from: --from DIR or --download."
+	fi
+	chmod 0755 "$NEW_SERVER"
+	# A binary of another architecture, or no server at all, does not say
+	# its version
+	NEW_SERVER_VERSION=$(binary_version "$NEW_SERVER") ||
+		die "$NEW_SERVER is not a NeoPBX server binary for this machine: $NEW_SERVER_VERSION"
+	check_tarball "$NEW_TARBALL"
+	NEW_ASTERISK_REF=$(tarball_ref "$NEW_TARBALL")
+	get_sounds
+}
+
+# ---- The sound packs ----
+
+# lock_packs LOCK: the packs a lock file (neopbx-server/prompts/packs.json,
+# as soundpack pin writes it) names, one "name version digest size" line
+# each. It fails, naming the pack, when a value does not read.
+lock_packs() {
+	local lines name version digest size
+	lines=$(awk '
+		function value(line) {
+			sub(/^[^:]*:[[:space:]]*/, "", line)
+			sub(/,[[:space:]]*$/, "", line)
+			gsub(/"/, "", line)
+			return line
+		}
+		/"packs"[[:space:]]*:/ { inpacks = 1; next }
+		!inpacks { next }
+		/"name"[[:space:]]*:/ { name = value($0) }
+		/"version"[[:space:]]*:/ { version = value($0) }
+		/"digest"[[:space:]]*:/ { digest = value($0) }
+		/"size_bytes"[[:space:]]*:/ { size = value($0) }
+		/}/ {
+			if (name != "") print name, version, digest, size
+			name = version = digest = size = ""
+		}
+	' "$1") || return 1
+	while read -r name version digest size; do
+		[ -n "$name" ] || continue
+		if ! [[ $name =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ && $version =~ ^[0-9a-f]{12}$ &&
+			$digest =~ ^sha256:[0-9a-f]{64}$ && $size =~ ^[0-9]+$ ]]; then
+			printf '%s\n' "$name $version $digest $size"
+			return 1
+		fi
+		printf '%s %s %s %s\n' "$name" "$version" "$digest" "$size"
+	done <<<"$lines"
+}
+
+# get_sounds: the sound pack archives of the new build into NEW_SOUNDS, the
+# same packs the Docker image of that build carries. --download fetches the
+# lock of the pinned commit and every pack it names by its digest, as
+# docker/fetch-sounds.sh does for the image; --from takes the archives in
+# DIR/sounds. NEW_SOUNDS stays empty when there are none: the server then
+# keeps the packs it has and plays a chime for music on hold.
+get_sounds() {
+	NEW_SOUNDS=""
+	workdir
+	local dir=$WORK/sounds lock packs name version digest size f n=0
+	rm -rf "$dir"
+	mkdir -p "$dir"
+	if [ -n "$FROM" ]; then
+		[ -d "$FROM/sounds" ] || {
+			warn "$FROM/sounds holds no sound packs; the server keeps the ones it has."
+			return 0
+		}
+		for f in "$FROM"/sounds/*.tar.gz; do
+			[ -f "$f" ] || continue
+			cp "$f" "$dir/" || die "Could not copy $f to $dir."
+			n=$((n + 1))
+		done
+	else
+		lock=$WORK/packs.json
+		curl -fsS --retry 3 --max-time 60 -o "$lock" \
+			"$SOURCE_RAW/$PIN_COMMIT/neopbx-server/prompts/packs.json" ||
+			die "Could not read the sound pack lock of commit ${PIN_COMMIT:0:12}." \
+				"Check the machine's connection to raw.githubusercontent.com, or install from files with --from DIR."
+		grep -q "\"registry\": *\"$REGISTRY/$SERVER_REPO\"" "$lock" ||
+			die "The sound pack lock of commit ${PIN_COMMIT:0:12} names another registry than $REGISTRY/$SERVER_REPO."
+		packs=$(lock_packs "$lock") ||
+			die "The sound pack lock of commit ${PIN_COMMIT:0:12} names a pack that does not read: $(tail -n 1 <<<"$packs")"
+		while read -r name version digest size; do
+			[ -n "$name" ] || continue
+			f=$dir/$name-$version.tar.gz
+			registry_get "$SERVER_REPO" "$digest" "$f"
+			[ "$(wc -c <"$f" | tr -d ' ')" = "$size" ] ||
+				die "The sound pack $name $version does not have the size the lock names ($size bytes)."
+			n=$((n + 1))
+		done <<<"$packs"
+	fi
+	if [ "$n" = 0 ]; then
+		warn "The build names no sound packs; the server keeps the ones it has."
+		return 0
+	fi
+	NEW_SOUNDS=$dir
+	ok "Sound packs: $n"
+}
+
+# install_sounds: NEW_SOUNDS become the archives in SOUNDS. SOUNDS_CHANGED
+# is true when that changed anything; the server installs them into MEDIA
+# at its next start.
+install_sounds() {
+	SOUNDS_CHANGED=false
+	[ -n "$NEW_SOUNDS" ] || return 0
+	local to f
+	to=$(at "$SOUNDS")
+	for f in "$to"/*.tar.gz; do
+		[ -f "$f" ] || continue
+		if [ ! -f "$NEW_SOUNDS/$(basename "$f")" ]; then
+			rm -f "$f"
+			SOUNDS_CHANGED=true
+		fi
+	done
+	for f in "$NEW_SOUNDS"/*.tar.gz; do
+		if [ -f "$to/$(basename "$f")" ] && [ "$(sha256 "$f")" = "$(sha256 "$to/$(basename "$f")")" ]; then
+			continue
+		fi
+		install -m 0644 "$f" "$to/$(basename "$f")"
+		SOUNDS_CHANGED=true
+	done
+}
+
+# binary_version BIN: the version BIN says it is ("neopbx-server 1.2.3 ...")
+binary_version() {
+	local out
+	out=$(env -u NEOPBX_ENV_FILE timeout 10 "$1" version 2>&1) || {
+		printf '%s\n' "$out"
+		return 1
+	}
+	case "$out" in
+	"neopbx-server "*) out=${out#neopbx-server } && printf '%s\n' "${out%% *}" ;;
+	*) printf '%s\n' "$out" && return 1 ;;
+	esac
+}
+
+# check_tarball FILE: every entry lies under opt/neopbx/asterisk/
+check_tarball() {
+	local bad
+	bad=$(tar -tzf "$1" 2>/dev/null | grep -v -E '^(\./)?opt/neopbx/asterisk(/|$)|^(\./)?(opt/(neopbx/)?)?$' | head -n 3) ||
+		true
+	tar -tzf "$1" >/dev/null 2>&1 || die "$1 is not a gzip tarball."
+	[ -z "$bad" ] || die "$1 holds files outside opt/neopbx/asterisk: $bad"
+	if tar -tzf "$1" | grep -q -E '(^|/)\.\.(/|$)'; then
+		die "$1 holds paths with .."
+	fi
+}
+
+# tarball_ref FILE: the recipe ref the tarball's buildinfo.txt names
+tarball_ref() {
+	tar -xzOf "$1" opt/neopbx/asterisk/share/neopbx/buildinfo.txt 2>/dev/null |
+		sed -n 's/^recipe_ref=//p' | head -n 1
+}
+
+# ---- What is installed ----
+
+STATE_FILE=$OPT/state
+
+# state_get KEY: a value of the install's state file
+state_get() {
+	local file
+	file=$(at "$STATE_FILE")
+	[ -f "$file" ] || return 0
+	sed -n "s/^$1=//p" "$file" | tail -n 1
+}
+
+# state_set KEY VALUE: changes one line of the state file
+state_set() {
+	local file tmp
+	file=$(at "$STATE_FILE")
+	tmp=$file.tmp
+	{
+		[ -f "$file" ] && grep -v "^$1=" "$file"
+		printf '%s=%s\n' "$1" "$2"
+	} >"$tmp" || true
+	mv -f "$tmp" "$file"
+	chmod 0644 "$file"
+}
+
+installed() {
+	[ -f "$(at "$OPT/bin/neopbx-server")" ] || [ -f "$(at "$UNIT_DIR/$SERVER_UNIT")" ]
+}
+
+# ---- Files ----
+
+# place FILE DEST MODE: DEST becomes a copy of FILE by a rename in DEST's
+# folder, never by writing over it: a running program or script keeps the
+# file it opened
+place() {
+	local src=$1 dest dir tmp
+	dest=$(at "$2")
+	dir=$(dirname "$dest")
+	mkdir -p "$dir"
+	tmp=$(mktemp "$dir/.$(basename "$dest").XXXXXX")
+	if cp "$src" "$tmp" && chmod "$3" "$tmp" && mv -f "$tmp" "$dest"; then
+		return 0
+	fi
+	rm -f "$tmp"
+	die "Could not write $dest."
+}
+
+# write_file DEST MODE: DEST from standard input, by a rename
+write_file() {
+	local dest=$1 mode=$2 tmp
+	tmp=$(mktemp)
+	cat >"$tmp"
+	place "$tmp" "$dest" "$mode"
+	rm -f "$tmp"
+}
+
+# copy_self: this script into the install folder, when it runs from
+# another folder (a checkout or an unpacked bundle)
+copy_self() {
+	mkdir -p "$(at "$OPT")"
+	chmod 0755 "$(at "$OPT")"
+	[ "$SCRIPT_PATH" = "$(at "$OPT/neopbx.sh")" ] && return
+	place "$SCRIPT_PATH" "$OPT/neopbx.sh" 0755
+}
+
+# https_on: NEOPBX_HTTPS is on in the settings file (the server's on/off
+# words)
+https_on() {
+	case "$(env_get NEOPBX_HTTPS off | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')" in
+	1 | true | yes | y | on) return 0 ;;
+	esac
+	return 1
+}
+
+# server_ports prints the TCP ports the server listens on: NEOPBX_PORT, and
+# with NEOPBX_HTTPS on the HTTPS port and the HTTP port (0 is none)
+server_ports() {
+	env_get NEOPBX_PORT 3376
+	if https_on; then
+		env_get NEOPBX_HTTPS_PORT 443
+		local http
+		http=$(env_get NEOPBX_HTTP_PORT 80)
+		[ "$http" = 0 ] || printf '%s\n' "$http"
+	fi
+}
+
+# low_ports: the server listens on a port below 1024 and needs the one
+# capability to bind it
+low_ports() {
+	local p
+	while read -r p; do
+		case "$p" in '' | *[!0-9]*) continue ;; esac
+		[ "$p" -lt 1024 ] && return 0
+	done < <(server_ports)
+	return 1
+}
+
+# server_unit prints neopbx-server.service. The unit asks for nothing of
+# Asterisk: stopping, restarting or failing the server never touches it.
+server_unit() {
+	local caps="CapabilityBoundingSet="
+	if low_ports; then
+		caps="AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE"
+	fi
+	cat <<EOF
+# Written by neopbx.sh $VERSION; an update writes it again.
+# Settings belong in $ENV_FILE. docs/install.md describes the unit.
+[Unit]
+Description=NeoPBX server
+Documentation=https://github.com/neodeskapp/neopbx/blob/main/docs/install.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=$SERVER_USER
+Group=$SERVER_USER
+SupplementaryGroups=$ASTERISK_USER
+Environment=NEOPBX_ENV_FILE=$ENV_FILE
+ExecStart=$OPT/bin/neopbx-server
+WorkingDirectory=$DATA
+# Exit status 3 is a restart the server asked for
+Restart=always
+RestartSec=2
+SuccessExitStatus=3
+TimeoutStopSec=30
+LimitNOFILE=65536
+UMask=0027
+ReadWritePaths=$DATA $MEDIA $AST_ETC
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+$caps
+
+[Install]
+WantedBy=multi-user.target
+EOF
+}
+
+# asterisk_unit prints neopbx-asterisk.service. It starts Asterisk through
+# the tarball's launcher, which sets the bundled OpenSSL's variables, and
+# keeps it running whatever the server does: no dependency on the server.
+# Without asterisk.conf, which the server writes on its first start, the
+# start fails at once.
+asterisk_unit() {
+	cat <<EOF
+# Written by neopbx.sh $VERSION; an update writes it again.
+# Asterisk's configuration is written by the NeoPBX server into $AST_ETC.
+[Unit]
+Description=Asterisk for NeoPBX
+Documentation=https://github.com/neodeskapp/neopbx/blob/main/docs/install.md
+After=network-online.target
+Wants=network-online.target
+AssertPathExists=$AST_ETC/asterisk.conf
+
+[Service]
+Type=simple
+User=$ASTERISK_USER
+Group=$ASTERISK_USER
+Environment=TZ=UTC
+ExecStart=$OPT/asterisk/sbin/asterisk -f -n -C $AST_ETC/asterisk.conf
+WorkingDirectory=$AST_LIB
+RuntimeDirectory=asterisk
+RuntimeDirectoryMode=0750
+# Asterisk keeps running when the server stops; the failsafe dialplan
+# carries emergency and inbound calls then
+Restart=always
+RestartSec=2
+# Asterisk waits up to ten seconds for ARI's task processor on the way down
+TimeoutStopSec=30
+LimitNOFILE=65536
+UMask=0027
+ReadWritePaths=$AST_LIB $AST_SPOOL $AST_LOG $AST_CACHE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
+EOF
+}
+
+# logrotate_conf prints the rotation of Asterisk's own log files. Both
+# programs' output goes to the journal, which rotates itself.
+logrotate_conf() {
+	cat <<EOF
+# Written by neopbx.sh $VERSION
+$AST_LOG/messages.log $AST_LOG/security.log {
+	su $ASTERISK_USER $ASTERISK_USER
+	weekly
+	rotate 8
+	maxsize 50M
+	missingok
+	notifempty
+	compress
+	delaycompress
+	sharedscripts
+	postrotate
+		$OPT/asterisk/sbin/asterisk -C $AST_ETC/asterisk.conf -rx 'logger reload' >/dev/null 2>&1 || true
+	endscript
+}
+EOF
+}
+
+# cli_wrapper prints the command neopbx on the PATH: the server binary as
+# the command line. "neopbx local ..." runs the server's own commands with
+# its settings file, as the server's user, so the files they write keep
+# their owner.
+cli_wrapper() {
+	cat <<EOF
+#!/bin/sh
+# NeoPBX's command line, written by neopbx.sh $VERSION. docs/cli.md describes it.
+if [ "\${1:-}" = local ]; then
+	NEOPBX_ENV_FILE=\${NEOPBX_ENV_FILE:-$ENV_FILE}
+	export NEOPBX_ENV_FILE
+	if [ "\$(id -u)" = 0 ]; then
+		exec setpriv --reuid=$SERVER_USER --regid=$SERVER_USER --init-groups -- $OPT/bin/neopbx "\$@"
+	fi
+fi
+exec $OPT/bin/neopbx "\$@"
+EOF
+}
+
+# write_system_files: units, rotation, the command line, and systemd told
+write_system_files() {
+	server_unit | write_file "$UNIT_DIR/$SERVER_UNIT" 0644
+	asterisk_unit | write_file "$UNIT_DIR/$ASTERISK_UNIT" 0644
+	logrotate_conf | write_file "$LOGROTATE" 0644
+	cli_wrapper | write_file "$CLI" 0755
+	systemctl daemon-reload
+	ok "Wrote $UNIT_DIR/$SERVER_UNIT, $UNIT_DIR/$ASTERISK_UNIT, $LOGROTATE and $CLI"
+}
+
+# install_server BIN: BIN becomes the server binary; the one before stays
+# as neopbx-server.prev
+install_server() {
+	local bin
+	bin=$(at "$OPT/bin/neopbx-server")
+	mkdir -p "$(dirname "$bin")"
+	chmod 0755 "$(dirname "$bin")"
+	if [ -f "$bin" ]; then
+		cp -p "$bin" "$bin.prev.tmp"
+		mv -f "$bin.prev.tmp" "$bin.prev"
+	fi
+	place "$1" "$OPT/bin/neopbx-server" 0755
+	ln -sfn neopbx-server "$(at "$OPT/bin/neopbx")"
+	state_set server_version "$(binary_version "$bin" || echo unknown)"
+	state_set server_sha256 "$(sha256 "$bin")"
+}
+
+# unpack_asterisk TARBALL: the tree into $OPT/asterisk.new, checked that
+# its launcher starts
+unpack_asterisk() {
+	local new stage
+	new=$(at "$OPT/asterisk.new")
+	stage=$(at "$OPT/.unpack")
+	rm -rf "$new" "$stage"
+	mkdir -p "$stage"
+	tar -xzf "$1" -C "$stage" --no-same-owner
+	mv "$stage/opt/neopbx/asterisk" "$new"
+	rm -rf "$stage"
+	chown -R root:root "$new"
+	chmod -R go-w "$new"
+	local out
+	out=$(timeout 20 "$new/sbin/asterisk" -V 2>&1) || {
+		rm -rf "$new"
+		die "The Asterisk of $1 does not start on this system: $out"
+	}
+	say "    $out"
+}
+
+# swap_asterisk TARBALL: the unpacked tree in place; the one before stays
+# as asterisk.prev
+swap_asterisk() {
+	local dir
+	dir=$(at "$OPT/asterisk")
+	if [ -d "$dir" ]; then
+		rm -rf "$dir.prev"
+		mv "$dir" "$dir.prev"
+	fi
+	mv "$dir.new" "$dir"
+	state_set asterisk_ref "$(tarball_ref "$1")"
+	state_set asterisk_sha256 "$(sha256 "$1")"
+}
+
+# ---- Running state ----
+
+active() {
+	systemctl is-active --quiet "$1"
+}
+
+main_pid() {
+	systemctl show -p MainPID --value "$1" 2>/dev/null || echo 0
+}
+
+restarts() {
+	systemctl show -p NRestarts --value "$1" 2>/dev/null || echo 0
+}
+
+server_port() {
+	env_get NEOPBX_PORT 3376
+}
+
+# api PATH: GET from the server on the loopback address
+api() {
+	curl -fsS --max-time 5 "http://127.0.0.1:$(server_port)$1"
+}
+
+# ast COMMAND: one command on Asterisk's control socket
+ast() {
+	timeout 10 "$(at "$OPT/asterisk/sbin/asterisk")" -C "$AST_ETC/asterisk.conf" -rx "$1" 2>/dev/null
+}
+
+asterisk_up() {
+	grep -q 'fully booted' <<<"$(ast 'core waitfullybooted')"
+}
+
+# active_calls: the calls Asterisk has up. It fails when Asterisk runs but
+# does not say: callers must then assume calls are up, never none.
+active_calls() {
+	local out n
+	out=$(ast 'core show calls') || return 1
+	n=$(sed -n 's/^\([0-9][0-9]*\) active call.*/\1/p' <<<"$out" | head -n 1)
+	[ -n "$n" ] || return 1
+	echo "$n"
+}
+
+# server_healthy: the server answers GET /api/health and has written
+# Asterisk's configuration
+server_healthy() {
+	api /api/health >/dev/null 2>&1 && [ -f "$(at "$AST_ETC/asterisk.conf")" ]
+}
+
+# wait_server [OLD_RESTARTS]: until the server is healthy. It fails (and
+# returns 1) after the timeout, or at once when the unit restarted three
+# times: a server that cannot start does not get better.
+wait_server() {
+	local deadline=$((SECONDS + HEALTH_TIMEOUT)) base=${1:-$(restarts "$SERVER_UNIT")}
+	while :; do
+		if active "$SERVER_UNIT" && server_healthy; then
+			ok "The server is up"
+			return 0
+		fi
+		if [ "$(($(restarts "$SERVER_UNIT") - base))" -ge 3 ]; then
+			warn "The server stopped three times since it was started."
+			return 1
+		fi
+		if [ "$SECONDS" -ge "$deadline" ]; then
+			warn "The server is not up after $HEALTH_TIMEOUT seconds."
+			return 1
+		fi
+		sleep 1
+	done
+}
+
+# wait_asterisk: until Asterisk answers on its control socket, fully booted
+wait_asterisk() {
+	local deadline=$((SECONDS + HEALTH_TIMEOUT))
+	while :; do
+		if active "$ASTERISK_UNIT" && asterisk_up; then
+			ok "Asterisk is up"
+			return 0
+		fi
+		if [ "$SECONDS" -ge "$deadline" ]; then
+			warn "Asterisk is not up after $HEALTH_TIMEOUT seconds."
+			return 1
+		fi
+		sleep 1
+	done
+}
+
+# journal UNIT: its last lines, indented, for an error
+journal() {
+	journalctl -u "$1" -n 40 --no-pager 2>/dev/null | sed 's/^/  | /' >&2 || true
+}
+
+# wait_link waits a little for the server's link to Asterisk and says how it is
+wait_link() {
+	local _ health=""
+	for _ in $(seq 1 30); do
+		health=$(api /api/health 2>/dev/null || true)
+		grep -q '"asterisk":"connected"' <<<"$health" && {
+			ok "The server is connected to Asterisk"
+			return
+		}
+		sleep 1
+	done
+	warn "The server is not connected to Asterisk yet: ${health:-no answer}"
+}
+
+# console_url: the address people open, from the external address or the
+# host's first address
+console_url() {
+	local host
+	host=$(env_get NEOPBX_EXTERNAL_ADDRESS)
+	if [ -z "$host" ]; then
+		host=$(hostname -I 2>/dev/null | awk '{print $1}')
+	fi
+	if [ -z "$host" ]; then
+		# The address of the route out; a lookup only, nothing is sent
+		host=$(ip -o route get 192.0.2.1 2>/dev/null | sed -n 's/.* src \([^ ]*\).*/\1/p')
+	fi
+	case "$host" in *:*) host="[$host]" ;; esac
+	printf 'http://%s:%s/\n' "${host:-<this server>}" "$(server_port)"
+}
+
+# ---- Checks before an install ----
+
+# check_ports refuses ports another program listens on
+check_ports() {
+	if ! command -v ss >/dev/null 2>&1; then
+		warn "ss is missing (package iproute2), so the ports are not checked."
+		return
+	fi
+	local port sip tls ari rtp_start rtp_end busy=() ports=()
+	mapfile -t ports < <(server_ports)
+	port=${ports[*]}
+	sip=$(env_get NEOPBX_SIP_PORT 5060)
+	tls=$(env_get NEOPBX_SIP_TLS_PORT 5061)
+	ari=$(env_get NEOPBX_ASTERISK_ARI_URL http://127.0.0.1:8088)
+	ari=${ari##*:}
+	ari=${ari%%/*}
+	rtp_start=$(env_get NEOPBX_RTP_PORT_START 10000)
+	rtp_end=$(env_get NEOPBX_RTP_PORT_END 10999)
+	local tcp udp p
+	tcp=$(ss -Hltn 2>/dev/null | awk '{n = split($4, a, ":"); print a[n]}' | sort -u)
+	udp=$(ss -Hlun 2>/dev/null | awk '{n = split($4, a, ":"); print a[n]}' | sort -u)
+	for p in "${ports[@]}" "$sip" "$tls" "$ari"; do
+		grep -qx "$p" <<<"$tcp" && busy+=("TCP $p")
+	done
+	grep -qx "$sip" <<<"$udp" && busy+=("UDP $sip")
+	while read -r p; do
+		[ -n "$p" ] || continue
+		if [ "$p" -ge "$rtp_start" ] && [ "$p" -le "$rtp_end" ]; then
+			busy+=("UDP $p")
+		fi
+	done <<<"$udp"
+	if [ ${#busy[@]} -gt 0 ]; then
+		die "Another program uses ports NeoPBX needs: ${busy[*]}." \
+			"See which: ss -ltnup" \
+			"Or give NeoPBX other ports in $ENV_FILE and run the install again."
+	fi
+	ok "Ports free: TCP $port, $sip, $tls, $ari (loopback); UDP $sip, $rtp_start-$rtp_end"
+}
+
+# check_foreign_asterisk refuses an Asterisk configuration NeoPBX did not
+# write: the server would write over it
+check_foreign_asterisk() {
+	local conf
+	conf=$(at "$AST_ETC/asterisk.conf")
+	if [ -f "$conf" ] && ! grep -q 'Written by NeoPBX' "$conf"; then
+		die "$AST_ETC holds an Asterisk configuration NeoPBX did not write, which the server would replace." \
+			"Remove the other Asterisk and move $AST_ETC away, then run the install again."
+	fi
+	if [ -f "$(at /etc/systemd/system/asterisk.service)" ] || [ -f "$(at /lib/systemd/system/asterisk.service)" ]; then
+		die "Another Asterisk is installed (asterisk.service). NeoPBX brings its own." \
+			"Remove it first: apt-get purge asterisk"
+	fi
+}
+
+# ---- The owner account ----
+
+# make_owner makes the owner account through the server's first-run setup
+# route on the loopback address, with a random password that goes into a
+# file in the server's data folder (mode 0600) and nowhere else: not on the
+# terminal, not into a log. Nobody can take the server over through the
+# setup page between the start and the first sign-in.
+make_owner() {
+	command -v curl >/dev/null 2>&1 || {
+		warn "curl is missing, so the owner account is left to the console's first-run page."
+		return
+	}
+	local tmp base state csrf password file
+	tmp=$(mktemp -d)
+	base="http://127.0.0.1:$(server_port)"
+	state=$(curl -fsS --max-time 10 -c "$tmp/jar" -b "$tmp/jar" "$base/api/auth/state") || {
+		rm -rf "$tmp"
+		die "The server does not answer GET /api/auth/state."
+	}
+	if ! grep -q '"setup_needed":true' <<<"$state"; then
+		rm -rf "$tmp"
+		ok "The owner account exists already"
+		return
+	fi
+	csrf=$(sed -n 's/.*"csrf_token":"\([^"]*\)".*/\1/p' <<<"$state")
+	password=$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')
+	[ ${#password} -eq 24 ] || die "Could not make a random password."
+	if ! printf '{"username":"%s","password":"%s"}' "$OWNER" "$password" |
+		curl -fsS --max-time 30 -o "$tmp/answer" -c "$tmp/jar" -b "$tmp/jar" \
+			-H 'Content-Type: application/json' -H "X-CSRF-Token: $csrf" \
+			--data-binary @- "$base/api/setup"; then
+		rm -rf "$tmp"
+		die "The server refused to make the owner account $OWNER." \
+			"Make it on the console's first-run page: $(console_url)"
+	fi
+	rm -rf "$tmp"
+	file=$(at "$DATA/$FIRST_PASSWORD_FILE")
+	# The mode is set before the password goes in: a default ACL on the
+	# folder would otherwise win over the umask
+	rm -f "$file"
+	(umask 077 && : >"$file")
+	chmod 0600 "$file"
+	chown "$SERVER_USER:$SERVER_USER" "$file"
+	printf '%s\n' \
+		"NeoPBX's first owner account, made by neopbx.sh on $(date -u +%Y-%m-%dT%H:%M:%SZ)." \
+		"Sign in, change the password, then delete this file." \
+		"" \
+		"User name: $OWNER" \
+		"Password:  $password" >"$file"
+	ok "Made the owner account $OWNER; its password is in $DATA/$FIRST_PASSWORD_FILE"
+}
+
+# warn_setup_open: the server still has no account, so whoever reaches its
+# port first can make the owner
+warn_setup_open() {
+	grep -q '"setup_needed":true' <<<"$(api /api/auth/state 2>/dev/null)" || return 0
+	warn "The server has no owner account yet, and whoever reaches port $(server_port) first can make it. Make it now on the console's first-run page: $(console_url)"
+}
+
+# ---- Commands ----
+
+cmd_install() {
+	need_root
+	need_systemd
+	if installed; then
+		die "NeoPBX is installed already." "Update it: sudo bash $OPT/neopbx.sh update --from DIR"
+	fi
+	check_foreign_asterisk
+	write_env
+	check_paths
+	check_ports
+	get_build
+	# From here on a failed install leaves files behind; a second install
+	# refuses them
+	trap 'install_failed $?' EXIT
+	make_users
+	own_env
+	make_folders
+	copy_self
+	step "Installing the server $NEW_SERVER_VERSION and Asterisk $NEW_ASTERISK_REF"
+	install_sounds
+	unpack_asterisk "$NEW_TARBALL"
+	swap_asterisk "$NEW_TARBALL"
+	install_server "$NEW_SERVER"
+	server_env_missing "$(at "$OPT/bin/neopbx-server")"
+	write_system_files
+	step "Starting the server"
+	systemctl enable --now "$SERVER_UNIT" >/dev/null 2>&1
+	wait_server || {
+		journal "$SERVER_UNIT"
+		die "The server did not come up." "Its log: sudo bash $OPT/neopbx.sh logs server"
+	}
+	step "Starting Asterisk"
+	systemctl enable --now "$ASTERISK_UNIT" >/dev/null 2>&1
+	wait_asterisk || {
+		journal "$ASTERISK_UNIT"
+		die "Asterisk did not come up." "Its log: sudo bash $OPT/neopbx.sh logs asterisk"
+	}
+	wait_link
+	if [ "$SETUP" = true ]; then
+		make_owner
+	fi
+	trap - EXIT
+	[ -z "$WORK" ] || rm -rf "$WORK"
+	say ""
+	say "${BOLD}NeoPBX is running.${NC}"
+	say "  Console:  $(console_url)"
+	if [ "$SETUP" = true ] && [ -f "$(at "$DATA/$FIRST_PASSWORD_FILE")" ]; then
+		say "  Sign in:  as $OWNER, with the password in $DATA/$FIRST_PASSWORD_FILE"
+		say "            (sudo bash $OPT/neopbx.sh owner-password prints it)"
+	elif [ "$SETUP" = false ]; then
+		say "  Sign in:  open the console now and make the owner account on its first-run page."
+		say "            Until then, whoever reaches port $(server_port) first can make it."
+	fi
+	say "  Settings: $ENV_FILE"
+	say "  Manage:   sudo bash $OPT/neopbx.sh status | update | logs | stop | start"
+	say ""
+	say "The console speaks plain HTTP. Put a reverse proxy with HTTPS in front of it before"
+	say "people sign in from other machines; the web caller needs HTTPS (docs/install.md)."
+}
+
+# install_failed STATUS: after an install that stopped half way, how to
+# start it again (the data and the settings stay)
+install_failed() {
+	[ -z "$WORK" ] || rm -rf "$WORK"
+	[ "$1" = 0 ] && return
+	printf '  %s\n' "The install did not finish. Fix the cause above, then start it again:" \
+		"sudo bash $OPT/neopbx.sh uninstall --yes" \
+		"and run the install again; the data and $ENV_FILE stay." >&2
+}
+
+# asterisk_plan WANT HAVE RUNNING CALLS FORCE: what an update does with
+# Asterisk, from the tarball's SHA-256 (WANT), the installed one's (HAVE),
+# whether it runs, the calls it has up and --force: start (it does not
+# run), keep (same tarball), replace (a new tarball and no call up, or
+# --force), wait (a new tarball but calls are up). Replacing Asterisk ends
+# every call; the server's update ends none.
+asterisk_plan() {
+	if [ "$1" = "$2" ]; then
+		if [ "$3" = true ]; then echo keep; else echo start; fi
+	elif [ "$3" != true ] || [ "$5" = true ] || [ "$4" -eq 0 ]; then
+		echo replace
+	else
+		echo wait
+	fi
+}
+
+# snapshot_db: a copy of the SQLite database while the server is stopped,
+# for a rollback past the new binary's migrations
+snapshot_db() {
+	local db dir f
+	db=$(sqlite_db)
+	if [ -z "$db" ]; then
+		warn "The database is PostgreSQL, so the update keeps no copy of it. A rollback works only while the new binary added no migration; take a backup first (pg_dump)."
+		return
+	fi
+	db=$(at "$db")
+	dir=$(at "$DATA/before-update")
+	rm -rf "$dir"
+	[ -f "$db" ] || return 0
+	mkdir -p "$dir"
+	for f in "$db" "$db-wal" "$db-shm"; do
+		[ -f "$f" ] && cp -p "$f" "$dir/"
+	done
+	chown -R "$SERVER_USER:$SERVER_USER" "$dir"
+	chmod 0700 "$dir"
+	ok "Kept a copy of the database in $DATA/before-update"
+}
+
+# restore_db: the copy back in place of the database
+restore_db() {
+	local db dir f
+	db=$(sqlite_db)
+	[ -n "$db" ] || return 1
+	db=$(at "$db")
+	dir=$(at "$DATA/before-update")
+	[ -f "$dir/$(basename "$db")" ] || return 1
+	rm -f "$db" "$db-wal" "$db-shm"
+	for f in "$dir"/*; do
+		cp -p "$f" "$(dirname "$db")/"
+	done
+	return 0
+}
+
+# rollback_server: the binary before back in place, and the database copy
+rollback_server() {
+	local bin
+	bin=$(at "$OPT/bin/neopbx-server")
+	systemctl stop "$SERVER_UNIT" || true
+	mv -f "$bin.prev" "$bin"
+	state_set server_version "$(binary_version "$bin" || echo unknown)"
+	state_set server_sha256 "$(sha256 "$bin")"
+	if restore_db; then
+		ok "Put back the database from before the update"
+	fi
+	systemctl reset-failed "$SERVER_UNIT" 2>/dev/null || true
+	local base
+	base=$(restarts "$SERVER_UNIT")
+	systemctl start "$SERVER_UNIT"
+	wait_server "$base"
+}
+
+# update_server: the new binary, and back to the old one when it does not
+# come up
+update_server() {
+	local bin have
+	bin=$(at "$OPT/bin/neopbx-server")
+	have=$(sha256 "$bin")
+	if [ "$have" = "$(sha256 "$NEW_SERVER")" ] && [ "$FORCE" != true ]; then
+		ok "The server binary is unchanged ($NEW_SERVER_VERSION)"
+		if active "$SERVER_UNIT" && [ "$SOUNDS_CHANGED" = true ]; then
+			# The server installs the sound packs at its start
+			step "Restarting the server for the new sound packs"
+			systemctl restart "$SERVER_UNIT"
+			wait_server || die "The server did not come up." "Its log: sudo bash $OPT/neopbx.sh logs server"
+		fi
+		active "$SERVER_UNIT" || {
+			systemctl enable --now "$SERVER_UNIT" >/dev/null 2>&1
+			wait_server || die "The server did not come up." "Its log: sudo bash $OPT/neopbx.sh logs server"
+		}
+		return
+	fi
+	step "Updating the server from $(state_get server_version) to $NEW_SERVER_VERSION"
+	systemctl stop "$SERVER_UNIT"
+	snapshot_db
+	install_server "$NEW_SERVER"
+	server_env_missing "$bin"
+	write_system_files
+	systemctl reset-failed "$SERVER_UNIT" 2>/dev/null || true
+	systemctl enable "$SERVER_UNIT" >/dev/null 2>&1
+	local base
+	base=$(restarts "$SERVER_UNIT")
+	systemctl start "$SERVER_UNIT"
+	if wait_server "$base"; then
+		ok "The server runs $NEW_SERVER_VERSION; the binary before is $OPT/bin/neopbx-server.prev"
+		return
+	fi
+	journal "$SERVER_UNIT"
+	warn "The new server did not come up; going back to the binary before."
+	if rollback_server; then
+		die "The update failed and was rolled back: the server runs $(state_get server_version) again." \
+			"The new binary's log is above, and in: sudo bash $OPT/neopbx.sh logs server"
+	fi
+	die "The update failed, and the binary before does not come up either." \
+		"Look at the log: sudo bash $OPT/neopbx.sh logs server"
+}
+
+# update_asterisk: the new tarball when it changed and no call is up
+update_asterisk() {
+	local want have is_running=false calls=0 shown plan
+	want=$(sha256 "$NEW_TARBALL")
+	have=$(state_get asterisk_sha256)
+	if active "$ASTERISK_UNIT"; then
+		is_running=true
+		# Unknown counts as calls up: an update never ends calls it could not see
+		calls=$(active_calls) || calls=unknown
+	fi
+	shown=$calls
+	[ "$calls" = unknown ] && calls=1
+	plan=$(asterisk_plan "$want" "$have" "$is_running" "$calls" "$FORCE")
+	case "$plan" in
+	keep)
+		ok "Asterisk's tarball is unchanged; it keeps running"
+		return
+		;;
+	start)
+		step "Starting Asterisk"
+		systemctl enable --now "$ASTERISK_UNIT" >/dev/null 2>&1
+		wait_asterisk || die "Asterisk did not come up." "Its log: sudo bash $OPT/neopbx.sh logs asterisk"
+		return
+		;;
+	wait)
+		if [ "$shown" = unknown ]; then
+			warn "Asterisk has a new build, but it does not say how many calls are up, so the old one keeps running."
+		else
+			warn "Asterisk has a new build, but $calls call(s) are up, so the old one keeps running."
+		fi
+		say "  Update again once the calls are over, or end them now: neopbx.sh update --force"
+		return
+		;;
+	esac
+	step "Updating Asterisk from $(state_get asterisk_ref) to $NEW_ASTERISK_REF"
+	unpack_asterisk "$NEW_TARBALL"
+	[ "$calls" -gt 0 ] && warn "Ending $shown call(s): Asterisk is replaced (--force)."
+	systemctl stop "$ASTERISK_UNIT" || true
+	swap_asterisk "$NEW_TARBALL"
+	systemctl reset-failed "$ASTERISK_UNIT" 2>/dev/null || true
+	systemctl enable --now "$ASTERISK_UNIT" >/dev/null 2>&1
+	if wait_asterisk; then
+		ok "Asterisk runs $NEW_ASTERISK_REF; the tree before is $OPT/asterisk.prev"
+		return
+	fi
+	journal "$ASTERISK_UNIT"
+	warn "The new Asterisk did not come up; going back to the one before."
+	local dir
+	dir=$(at "$OPT/asterisk")
+	systemctl stop "$ASTERISK_UNIT" || true
+	if [ -d "$dir.prev" ]; then
+		rm -rf "$dir.failed"
+		mv "$dir" "$dir.failed"
+		mv "$dir.prev" "$dir"
+		rm -rf "$dir.failed"
+		state_set asterisk_sha256 "$have"
+		state_set asterisk_ref "$(cat "$dir/share/neopbx/buildinfo.txt" 2>/dev/null | sed -n 's/^recipe_ref=//p')"
+	fi
+	systemctl reset-failed "$ASTERISK_UNIT" 2>/dev/null || true
+	systemctl start "$ASTERISK_UNIT"
+	wait_asterisk || die "The new Asterisk did not come up, and the one before does not either." \
+		"Look at the log: sudo bash $OPT/neopbx.sh logs asterisk"
+	die "The Asterisk update failed and was rolled back."
+}
+
+need_installed() {
+	installed || die "NeoPBX is not installed natively on this machine." \
+		"Install it: sudo bash install/install.sh --native --from DIR"
+}
+
+cmd_update() {
+	need_root
+	need_systemd
+	need_installed
+	get_build
+	copy_self
+	write_env
+	check_paths
+	make_users
+	make_folders
+	install_sounds
+	update_server
+	update_asterisk
+	write_system_files
+	wait_link
+	warn_setup_open
+	[ -z "$WORK" ] || rm -rf "$WORK"
+	ok "Updated. Console: $(console_url)"
+}
+
+cmd_rollback() {
+	need_root
+	need_systemd
+	need_installed
+	local bin
+	bin=$(at "$OPT/bin/neopbx-server")
+	[ -f "$bin.prev" ] || die "There is no binary from before an update ($OPT/bin/neopbx-server.prev)."
+	local now before
+	now=$(binary_version "$bin" || echo unknown)
+	before=$(binary_version "$bin.prev" || echo unknown)
+	if [ "$WITH_DATABASE" = true ]; then
+		[ -d "$(at "$DATA/before-update")" ] || die "There is no copy of the database from before the update."
+		ask "Go back from $now to $before and put back the database from before the update? Every change since the update is lost." ||
+			die "Nothing changed."
+	else
+		ask "Go back from the server $now to $before? The database stays as it is." || die "Nothing changed."
+	fi
+	step "Going back to $before"
+	systemctl stop "$SERVER_UNIT" || true
+	# The two binaries change places, so a second rollback goes forward again
+	mv -f "$bin" "$bin.swap"
+	mv -f "$bin.prev" "$bin"
+	mv -f "$bin.swap" "$bin.prev"
+	state_set server_version "$before"
+	state_set server_sha256 "$(sha256 "$bin")"
+	if [ "$WITH_DATABASE" = true ]; then
+		restore_db || die "The copy of the database could not be put back."
+		ok "Put back the database from before the update"
+	fi
+	systemctl reset-failed "$SERVER_UNIT" 2>/dev/null || true
+	local base
+	base=$(restarts "$SERVER_UNIT")
+	systemctl start "$SERVER_UNIT"
+	if ! wait_server "$base"; then
+		journal "$SERVER_UNIT"
+		die "The server $before does not come up. When it says the database is newer, run the rollback with --with-database, or update again." \
+			"Its log: sudo bash $OPT/neopbx.sh logs server"
+	fi
+	wait_link
+	ok "The server runs $before again."
+}
+
+cmd_status() {
+	need_root
+	need_installed
+	say "NeoPBX native manager $VERSION"
+	say "Server:   $(systemctl is-active "$SERVER_UNIT" 2>/dev/null || true)  $(state_get server_version)  $OPT/bin/neopbx-server"
+	say "Asterisk: $(systemctl is-active "$ASTERISK_UNIT" 2>/dev/null || true)  $(state_get asterisk_ref)  $OPT/asterisk"
+	say "Health:   $(api /api/health 2>/dev/null || echo 'no answer')"
+	if active "$ASTERISK_UNIT"; then
+		say "Calls:    $(active_calls || echo unknown) up"
+	fi
+	say "Console:  $(console_url)"
+	say "Settings: $ENV_FILE"
+	warn_setup_open
+	if [ -f "$(at "$DATA/$FIRST_PASSWORD_FILE")" ]; then
+		warn "$DATA/$FIRST_PASSWORD_FILE still holds the first owner password. Change it in the console, then delete the file."
+	fi
+}
+
+cmd_logs() {
+	need_root
+	local args=(--no-pager -n "$TAIL")
+	[ "$FOLLOW" = true ] && args+=(--follow)
+	case "$TARGET" in
+	server) args+=(-u "$SERVER_UNIT") ;;
+	asterisk) args+=(-u "$ASTERISK_UNIT") ;;
+	*) args+=(-u "$SERVER_UNIT" -u "$ASTERISK_UNIT") ;;
+	esac
+	journalctl "${args[@]}"
+}
+
+cmd_stop() {
+	need_root
+	need_systemd
+	need_installed
+	if [ "$TARGET" != server ] && active "$ASTERISK_UNIT"; then
+		local calls
+		calls=$(active_calls) || calls=unknown
+		if [ "$calls" != 0 ] && [ "$FORCE" != true ]; then
+			ask "$calls call(s) are up and end when Asterisk stops. Stop it?" || die "Nothing stopped."
+		fi
+	fi
+	# Stopped stays stopped after a reboot, until start
+	case "$TARGET" in
+	server)
+		systemctl disable --now "$SERVER_UNIT" >/dev/null 2>&1
+		ok "The server stopped. Asterisk keeps running: emergency calls and inbound calls take the failsafe."
+		;;
+	asterisk)
+		systemctl disable --now "$ASTERISK_UNIT" >/dev/null 2>&1
+		ok "Asterisk stopped. No calls until it starts again."
+		;;
+	*)
+		systemctl disable --now "$SERVER_UNIT" "$ASTERISK_UNIT" >/dev/null 2>&1
+		ok "NeoPBX stopped."
+		;;
+	esac
+}
+
+cmd_start() {
+	need_root
+	need_systemd
+	need_installed
+	if [ "$TARGET" != asterisk ]; then
+		systemctl reset-failed "$SERVER_UNIT" 2>/dev/null || true
+		systemctl enable --now "$SERVER_UNIT" >/dev/null 2>&1
+		wait_server || {
+			journal "$SERVER_UNIT"
+			die "The server did not come up." "Its log: sudo bash $OPT/neopbx.sh logs server"
+		}
+	fi
+	if [ "$TARGET" != server ]; then
+		systemctl reset-failed "$ASTERISK_UNIT" 2>/dev/null || true
+		systemctl enable --now "$ASTERISK_UNIT" >/dev/null 2>&1
+		wait_asterisk || {
+			journal "$ASTERISK_UNIT"
+			die "Asterisk did not come up." "Its log: sudo bash $OPT/neopbx.sh logs asterisk"
+		}
+	fi
+	wait_link
+	warn_setup_open
+}
+
+# remove_users: the two system users and their groups
+remove_users() {
+	local u
+	for u in "$SERVER_USER" "$ASTERISK_USER"; do
+		if id -u "$u" >/dev/null 2>&1; then
+			userdel "$u" >/dev/null 2>&1 || warn "Could not remove the user $u."
+		fi
+		if getent group "$u" >/dev/null 2>&1; then
+			groupdel "$u" >/dev/null 2>&1 || true
+		fi
+	done
+}
+
+cmd_uninstall() {
+	need_root
+	need_systemd
+	installed || [ -d "$(at "$DATA")" ] || die "NeoPBX is not installed natively on this machine."
+	if [ "$PURGE" = true ]; then
+		ask "Remove NeoPBX and DELETE its data ($DATA, $MEDIA, $AST_ETC, $AST_LIB, $AST_SPOOL), its settings ($ETC) and its system users?" ||
+			die "Nothing removed."
+	else
+		ask "Remove NeoPBX? The data in $DATA, $MEDIA, $AST_ETC, $AST_LIB and $AST_SPOOL and the settings in $ETC stay." ||
+			die "Nothing removed."
+	fi
+	local unit
+	for unit in "$SERVER_UNIT" "$ASTERISK_UNIT"; do
+		systemctl disable --now "$unit" >/dev/null 2>&1 || true
+		rm -f "$(at "$UNIT_DIR/$unit")"
+		systemctl reset-failed "$unit" >/dev/null 2>&1 || true
+	done
+	systemctl daemon-reload
+	# The script runs from $OPT; bash keeps the file it opened
+	rm -rf "$(at "$OPT")" "$(at "$CLI")" "$(at "$LOGROTATE")" "$(at "$AST_LOG")" "$(at "$AST_CACHE")" "$(at "$SOUNDS")"
+	# /usr/share/neopbx, which the install made for the sound packs
+	rmdir "$(at "${SOUNDS%/*}")" 2>/dev/null || true
+	if [ "$PURGE" = true ]; then
+		rm -rf "$(at "$DATA")" "$(at "$MEDIA")" "$(at "$ETC")" "$(at "$AST_ETC")" "$(at "$AST_LIB")" "$(at "$AST_SPOOL")"
+		remove_users
+		ok "NeoPBX and its data are removed."
+	else
+		ok "NeoPBX is removed. Kept: $DATA, $MEDIA, $AST_ETC, $AST_LIB, $AST_SPOOL, $ETC and the users $SERVER_USER and $ASTERISK_USER; an install uses them again."
+	fi
+}
+
+cmd_owner_password() {
+	need_root
+	local file
+	file=$(at "$DATA/$FIRST_PASSWORD_FILE")
+	[ -f "$file" ] || die "There is no first owner password in $DATA/$FIRST_PASSWORD_FILE." \
+		"It was deleted, or the install left the owner account to the console's first-run page." \
+		"A new password for an account: sudo neopbx local reset-password USERNAME"
+	cat "$file"
+}
+
+main() {
+	parse_args "$@"
+	case "$COMMAND" in
+	install) cmd_install ;;
+	update) cmd_update ;;
+	rollback) cmd_rollback ;;
+	status) cmd_status ;;
+	logs) cmd_logs ;;
+	stop) cmd_stop ;;
+	start) cmd_start ;;
+	uninstall) cmd_uninstall ;;
+	owner-password) cmd_owner_password ;;
+	version) say "$VERSION" ;;
+	help) usage ;;
+	esac
+}
+
+# Sourced by the tests: functions only
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+	main "$@"
+fi
