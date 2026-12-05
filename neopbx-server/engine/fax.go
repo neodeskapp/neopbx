@@ -459,8 +459,12 @@ func (a *FaxDetect) Leave(c *Call) {
 type FaxSendRequest struct {
 	ExtensionID string
 	Number      string
-	File        string
-	Settings    FaxSettings
+	// CallerID is the number the fax goes out from (E.164), the fax box's;
+	// empty uses the extension's outbound caller ID. As for every call it
+	// goes out only when it is a number of the trunk.
+	CallerID string
+	File     string
+	Settings FaxSettings
 	// Done gets the result once, in the engine's loop: it must not block.
 	Done func(FaxResult)
 }
@@ -511,6 +515,9 @@ func (e *Engine) sendFax(req FaxSendRequest) (string, error) {
 	u, err := e.cfg.Directory.Extension(ctx, req.ExtensionID)
 	if err != nil {
 		return "", err
+	}
+	if req.CallerID != "" {
+		u.OutboundCallerID = req.CallerID
 	}
 	routing, err := e.routing(ctx)
 	if err != nil {
