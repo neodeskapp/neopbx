@@ -60,3 +60,6 @@ playwright-report/
 neopbx-server/console/webui/dist/*
 !neopbx-server/console/webui/dist/.gitkeep
 neopbx-server/console/static/files/.embedfs-times.json
+
+# --- Build output (docker/asterisk tarballs) ---
+/dist/

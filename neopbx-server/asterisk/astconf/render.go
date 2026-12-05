@@ -1,0 +1,576 @@
+package astconf
+
+import (
+	"fmt"
+	"net"
+	"net/netip"
+	"sort"
+	"strings"
+)
+
+// The files Render writes. They are all of NeoPBX's files in Asterisk's
+// configuration folder; anything else there is left alone.
+const (
+	FileAsterisk       = "asterisk.conf"
+	FileModules        = "modules.conf"
+	FileLogger         = "logger.conf"
+	FilePJSIP          = "pjsip.conf"
+	FilePJSIPTransport = "pjsip_transports.conf"
+	FilePJSIPDevices   = "pjsip_devices.conf"
+	FilePJSIPTrunks    = "pjsip_trunks.conf"
+	FileRTP            = "rtp.conf"
+	FileHTTP           = "http.conf"
+	FileARI            = "ari.conf"
+	FileExtensions     = "extensions.conf"
+	FileMusicOnHold    = "musiconhold.conf"
+	FileCDR            = "cdr.conf"
+	FileCEL            = "cel.conf"
+	FileIndications    = "indications.conf"
+)
+
+// staticFiles are written so that every module NeoPBX's Asterisk build
+// loads finds its file and starts without a warning. Their content does not
+// depend on the config; most of them only keep Asterisk's defaults.
+var staticFiles = map[string]struct {
+	comment  string
+	sections []staticSection
+}{
+	"acl.conf":              {comment: "No named ACLs. Endpoints and ARI carry their own rules."},
+	"ccss.conf":             {comment: "Call completion keeps Asterisk's defaults.", sections: []staticSection{{name: "general"}}},
+	"chan_websocket.conf":   {comment: "No WebSocket media channels are configured."},
+	"features.conf":         {comment: "The call engine does transfers, parking and pickup; Asterisk's feature codes keep their defaults.", sections: []staticSection{{name: "general"}}},
+	"manager.conf":          {comment: "The manager interface (AMI) is off. NeoPBX uses ARI.", sections: []staticSection{{name: "general", options: [][2]string{{"enabled", "no"}, {"webenabled", "no"}}}}},
+	"pjproject.conf":        {comment: "PJPROJECT keeps its defaults."},
+	"pjsip_notify.conf":     {comment: "No NOTIFY types yet. Phone provisioning adds them."},
+	"res_fax.conf":          {comment: "Fax keeps Asterisk's defaults.", sections: []staticSection{{name: "general"}}},
+	"res_stun_monitor.conf": {comment: "No STUN monitor. The STUN server for ICE is in rtp.conf.", sections: []staticSection{{name: "general"}}},
+	"stasis.conf":           {comment: "Stasis keeps Asterisk's defaults."},
+	"udptl.conf":            {comment: "T.38 fax ports.", sections: []staticSection{{name: "general", options: [][2]string{{"udptlstart", "4000"}, {"udptlend", "4999"}}}}},
+	"websocket_client.conf": {comment: "No outbound WebSocket connections. The server connects to ARI itself."},
+}
+
+type staticSection struct {
+	name    string
+	options [][2]string
+}
+
+// CustomDir is the folder for hand-written additions, relative to the
+// configuration folder. Apply creates it when it is missing and never
+// changes it otherwise.
+const CustomDir = "custom"
+
+// Files maps a file name in Asterisk's configuration folder to its content.
+type Files map[string][]byte
+
+// Names returns the file names in sorted order.
+func (f Files) Names() []string {
+	out := make([]string, 0, len(f))
+	for n := range f {
+		out = append(out, n)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// Render checks the config and writes every configuration file. The output
+// depends only on the config: no timestamps, and lists come out in a fixed
+// order.
+func Render(cfg Config) (Files, error) {
+	if err := Validate(cfg); err != nil {
+		return nil, err
+	}
+	out := Files{}
+	for name, fn := range map[string]func(Config) *confWriter{
+		FileAsterisk:       renderAsterisk,
+		FileModules:        renderModules,
+		FileLogger:         renderLogger,
+		FilePJSIP:          renderPJSIP,
+		FilePJSIPTransport: renderTransports,
+		FilePJSIPDevices:   renderDevices,
+		FilePJSIPTrunks:    renderTrunks,
+		FileRTP:            renderRTP,
+		FileHTTP:           renderHTTP,
+		FileARI:            renderARI,
+		FileExtensions:     renderExtensions,
+		FileMusicOnHold:    renderMusicOnHold,
+		FileCDR:            renderCDR,
+		FileCEL:            renderCEL,
+		FileIndications:    renderIndications,
+	} {
+		b, err := fn(cfg).bytes()
+		if err != nil {
+			return nil, err
+		}
+		out[name] = b
+	}
+	for name, f := range staticFiles {
+		w := newConfWriter(name)
+		w.comment("", f.comment)
+		for _, s := range f.sections {
+			w.section(s.name)
+			for _, o := range s.options {
+				w.set(o[0], o[1])
+			}
+		}
+		b, err := w.bytes()
+		if err != nil {
+			return nil, err
+		}
+		out[name] = b
+	}
+	return out, nil
+}
+
+// renderIndications writes the call progress tones of the server's zone.
+func renderIndications(cfg Config) *confWriter {
+	w := newConfWriter(FileIndications)
+	zone := cfg.System.ToneZone
+	w.section("general")
+	w.set("country", zone)
+	w.section(zone)
+	tones := toneZones[zone]
+	for _, k := range toneKeys {
+		if v := tones[k]; v != "" {
+			w.set(k, v)
+		}
+	}
+	return w
+}
+
+func renderAsterisk(cfg Config) *confWriter {
+	w := newConfWriter(FileAsterisk)
+	w.comment("", "Read once when Asterisk starts. A change here needs a restart.")
+	d := cfg.System.Directories
+	dirs := []struct{ name, value string }{
+		{"astetcdir", d.Config}, {"astmoddir", d.Modules}, {"astvarlibdir", d.VarLib},
+		{"astdbdir", d.DB}, {"astkeydir", d.Keys}, {"astdatadir", d.Data},
+		{"astagidir", d.AGI}, {"astspooldir", d.Spool}, {"astrundir", d.Run},
+		{"astlogdir", d.Log}, {"astsbindir", d.Sbin}, {"astcachedir", d.Cache},
+	}
+	started := false
+	for _, dir := range dirs {
+		if dir.value == "" {
+			continue
+		}
+		if !started {
+			w.section("directories")
+			started = true
+		}
+		w.obj(dir.name, dir.value)
+	}
+	w.section("options")
+	w.set("documentation_language", "en_US")
+	// No dialplan functions that run shell commands or read files from
+	// outside the configuration folder through ARI.
+	w.setBool("live_dangerously", false)
+	// No shell commands from the remote console.
+	w.setBool("disable_remote_console_shell", true)
+	if cfg.System.RunUser != "" {
+		w.set("runuser", cfg.System.RunUser)
+	}
+	if cfg.System.RunGroup != "" {
+		w.set("rungroup", cfg.System.RunGroup)
+	}
+	return w
+}
+
+func renderModules(cfg Config) *confWriter {
+	w := newConfWriter(FileModules)
+	w.comment("", "Only the modules listed here load. Read when Asterisk starts.")
+	w.section("modules")
+	w.setBool("autoload", false)
+	required := map[string]bool{}
+	for _, m := range requiredModules(cfg) {
+		required[m] = true
+	}
+	names := make([]string, 0, len(cfg.Modules))
+	for _, m := range cfg.Modules {
+		names = append(names, strings.TrimSuffix(m, ".so"))
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		if required[n] {
+			w.set("require", n+".so")
+		} else {
+			w.set("load", n+".so")
+		}
+	}
+	w.blank()
+	w.comment("Lines in these files continue the [modules] section above.")
+	w.directive("tryinclude", CustomDir+"/modules*.conf")
+	return w
+}
+
+func renderLogger(cfg Config) *confWriter {
+	w := newConfWriter(FileLogger)
+	w.section("general")
+	// RFC 3339 with milliseconds. Asterisk writes local time, so it runs
+	// with TZ=UTC and the Z is true.
+	w.set("dateformat", "%FT%T.%3qZ")
+	w.setBool("use_callids", true)
+	w.setBool("appendhostname", false)
+	w.setBool("queue_log", false)
+	w.section("logfiles")
+	w.obj("console", "notice,warning,error")
+	w.obj("messages.log", "notice,warning,error")
+	w.obj("security.log", "security")
+	w.blank()
+	w.comment("Lines in these files continue the [logfiles] section above.")
+	w.directive("tryinclude", CustomDir+"/logger*.conf")
+	return w
+}
+
+func renderPJSIP(cfg Config) *confWriter {
+	w := newConfWriter(FilePJSIP)
+	s := cfg.System
+	w.section("global")
+	w.set("type", "global")
+	w.set("user_agent", orDefault(s.UserAgent, "NeoPBX"))
+	w.set("default_realm", orDefault(s.Realm, "neopbx"))
+	w.blank()
+	w.directive("include", FilePJSIPTransport)
+	w.directive("include", FilePJSIPDevices)
+	w.directive("include", FilePJSIPTrunks)
+	w.blank()
+	w.comment("Sections in these files add PJSIP objects. They cannot change the ones above.")
+	w.directive("tryinclude", CustomDir+"/pjsip*.conf")
+	return w
+}
+
+func renderTransports(cfg Config) *confWriter {
+	w := newConfWriter(FilePJSIPTransport)
+	w.comment("", "Asterisk builds transports when it starts. A change here needs a restart.")
+	s := cfg.System
+	nat := func() {
+		nets := make([]string, 0, len(s.LocalNetworks))
+		for _, n := range s.LocalNetworks {
+			p := netip.MustParsePrefix(n) // checked by Validate
+			nets = append(nets, p.Masked().String())
+		}
+		sort.Strings(nets)
+		for i, n := range nets {
+			if i == 0 || nets[i-1] != n {
+				w.set("local_net", n)
+			}
+		}
+		if s.ExternalAddress != "" {
+			w.set("external_media_address", s.ExternalAddress)
+			w.set("external_signaling_address", s.ExternalAddress)
+		}
+	}
+	listener := func(t Transport, l Listener) {
+		w.section(TransportName(t))
+		w.set("type", "transport")
+		w.set("protocol", string(t))
+		w.set("bind", net.JoinHostPort(l.Address, fmt.Sprint(l.Port)))
+		if t == TransportTLS {
+			w.set("cert_file", s.TLSCertFile)
+			w.set("priv_key_file", s.TLSKeyFile)
+			if s.TLSCAFile != "" {
+				w.set("ca_list_file", s.TLSCAFile)
+			}
+		}
+		nat()
+	}
+	if s.UDP.Enabled {
+		listener(TransportUDP, s.UDP)
+	}
+	if s.TCP.Enabled {
+		listener(TransportTCP, s.TCP)
+	}
+	if s.TLS.Enabled {
+		listener(TransportTLS, s.TLS)
+	}
+	if s.WebSocket {
+		// The WebSocket transport runs on Asterisk's HTTP server; its bind
+		// only tells Asterisk the address family.
+		w.section(TransportName(TransportWS))
+		w.set("type", "transport")
+		w.set("protocol", "ws")
+		w.set("bind", s.HTTP.Address)
+		nat()
+	}
+	return w
+}
+
+func renderDevices(cfg Config) *confWriter {
+	w := newConfWriter(FilePJSIPDevices)
+	moh := map[string]bool{}
+	for _, m := range cfg.MusicOnHold {
+		moh[m.Name] = true
+	}
+	devices := append([]Device(nil), cfg.Devices...)
+	sort.Slice(devices, func(i, j int) bool { return devices[i].ID < devices[j].ID })
+	for _, d := range devices {
+		name := DeviceEndpoint(d.ID)
+
+		w.section(name)
+		w.set("type", "endpoint")
+		w.set("context", DeviceContext)
+		w.set("subscribe_context", HintContext)
+		w.set("transport", TransportName(d.Transport))
+		w.set("aors", name)
+		w.set("auth", name)
+		w.set("identify_by", "username")
+		if d.DisplayName != "" {
+			w.set("callerid", `"`+d.DisplayName+`" <`+d.Extension+`>`)
+		} else {
+			w.set("callerid", "<"+d.Extension+">")
+		}
+		w.set("disallow", "all")
+		w.set("allow", strings.Join(d.Codecs, ","))
+		w.set("dtmf_mode", "rfc4733")
+		// Media always runs through Asterisk, so the engine can record,
+		// listen in and move calls.
+		w.setBool("direct_media", false)
+		w.setBool("allow_overlap", false)
+		if d.WebRTC {
+			w.setBool("webrtc", true)
+		} else {
+			w.setBool("rtp_symmetric", true)
+			w.setBool("force_rport", true)
+			w.setBool("rewrite_contact", true)
+		}
+		if d.SRTP {
+			w.set("media_encryption", "sdes")
+			w.setBool("media_encryption_optimistic", false)
+		}
+		w.set("moh_suggest", orDefault(d.MusicOnHold, "default"))
+		if d.Mailbox != "" {
+			w.set("mailboxes", d.Mailbox)
+			w.setBool("mwi_subscribe_replaces_unsolicited", true)
+		}
+		if ecid := orDefault(d.EmergencyCallerID, cfg.Emergency.CallerID); ecid != "" {
+			w.set("set_var", EmergencyCallerIDVar+"="+ecid)
+		}
+
+		w.section(name)
+		w.set("type", "aor")
+		max := d.MaxContacts
+		if max == 0 {
+			max = 1
+		}
+		w.setInt("max_contacts", max)
+		w.setBool("remove_existing", true)
+		w.setBool("remove_unavailable", true)
+		w.setInt("qualify_frequency", 60)
+		if d.Mailbox != "" {
+			w.set("mailboxes", d.Mailbox)
+		}
+
+		w.section(name)
+		w.set("type", "auth")
+		w.set("auth_type", "digest")
+		w.set("username", name)
+		w.set("password", d.Password)
+	}
+	return w
+}
+
+func renderTrunks(cfg Config) *confWriter {
+	w := newConfWriter(FilePJSIPTrunks)
+	trunks := append([]Trunk(nil), cfg.Trunks...)
+	sort.Slice(trunks, func(i, j int) bool { return trunks[i].ID < trunks[j].ID })
+	for _, t := range trunks {
+		name := TrunkEndpoint(t.ID)
+		hasAuth := t.Password != ""
+
+		w.section(name)
+		w.set("type", "endpoint")
+		w.set("context", TrunkContext)
+		w.set("transport", TransportName(t.Transport))
+		w.set("aors", name)
+		if hasAuth {
+			w.set("outbound_auth", name)
+		}
+		// Only the address (or the registration's line) identifies a trunk.
+		// A From user that names the trunk is not enough.
+		w.set("identify_by", "ip")
+		w.set("disallow", "all")
+		w.set("allow", strings.Join(t.Codecs, ","))
+		w.set("dtmf_mode", "rfc4733")
+		w.setBool("direct_media", false)
+		w.setBool("allow_overlap", false)
+		w.setBool("rtp_symmetric", true)
+		w.setBool("force_rport", true)
+		w.setBool("rewrite_contact", true)
+		w.setBool("trust_id_inbound", true)
+		if t.SendPAI {
+			w.setBool("send_pai", true)
+			w.setBool("trust_id_outbound", true)
+		}
+		if t.FromUser != "" {
+			w.set("from_user", t.FromUser)
+		}
+		if t.FromDomain != "" {
+			w.set("from_domain", t.FromDomain)
+		}
+		if t.SRTP {
+			w.set("media_encryption", "sdes")
+			w.setBool("media_encryption_optimistic", false)
+		}
+
+		w.section(name)
+		w.set("type", "aor")
+		w.set("contact", sipURI("", t.Host, t.Port, t.Transport))
+		w.setInt("qualify_frequency", 60)
+
+		if hasAuth {
+			w.section(name)
+			w.set("type", "auth")
+			w.set("auth_type", "digest")
+			w.set("username", orDefault(t.AuthUsername, t.Username))
+			w.set("password", t.Password)
+		}
+
+		if t.Mode == TrunkRegister {
+			w.section(name)
+			w.set("type", "registration")
+			w.set("transport", TransportName(t.Transport))
+			w.set("outbound_auth", name)
+			w.set("server_uri", sipURI("", t.Host, t.Port, t.Transport))
+			w.set("client_uri", sipURI(t.Username, orDefault(t.FromDomain, t.Host), 0, ""))
+			if t.ContactUser != "" {
+				w.set("contact_user", t.ContactUser)
+			}
+			if t.RegistrationSeconds != 0 {
+				w.setInt("expiration", t.RegistrationSeconds)
+			}
+			// Keep trying for good: a provider that refuses the login today
+			// may take it tomorrow.
+			w.setInt("retry_interval", 60)
+			w.setInt("forbidden_retry_interval", 300)
+			w.setInt("fatal_retry_interval", 300)
+			w.setBool("auth_rejection_permanent", false)
+			w.setInt("max_retries", 1000000)
+			// Calls to the registered contact carry the line parameter,
+			// which identifies the trunk whatever address they come from.
+			w.setBool("line", true)
+			w.set("endpoint", name)
+		}
+
+		w.section(name)
+		w.set("type", "identify")
+		w.set("endpoint", name)
+		w.set("match", t.Host)
+		seen := map[string]bool{t.Host: true}
+		var extra []string
+		for _, m := range t.Match {
+			if p, err := netip.ParsePrefix(m); err == nil {
+				m = p.Masked().String()
+			}
+			if !seen[m] {
+				seen[m] = true
+				extra = append(extra, m)
+			}
+		}
+		sort.Strings(extra)
+		for _, m := range extra {
+			w.set("match", m)
+		}
+	}
+	return w
+}
+
+// sipURI builds "sip:[user@]host[:port][;transport=x]".
+func sipURI(user, host string, port int, t Transport) string {
+	h := host
+	if ip, err := netip.ParseAddr(host); err == nil && ip.Is6() {
+		h = "[" + host + "]"
+	}
+	if port != 0 {
+		h = net.JoinHostPort(host, fmt.Sprint(port))
+	}
+	u := "sip:"
+	if user != "" {
+		u += user + "@"
+	}
+	u += h
+	if t == TransportTCP || t == TransportTLS {
+		u += ";transport=" + string(t)
+	}
+	return u
+}
+
+func renderRTP(cfg Config) *confWriter {
+	w := newConfWriter(FileRTP)
+	s := cfg.System
+	w.section("general")
+	w.setInt("rtpstart", s.RTPPortStart)
+	w.setInt("rtpend", s.RTPPortEnd)
+	w.setBool("strictrtp", true)
+	w.setBool("icesupport", true)
+	if s.STUNServer != "" {
+		w.set("stunaddr", s.STUNServer)
+	}
+	return w
+}
+
+func renderHTTP(cfg Config) *confWriter {
+	w := newConfWriter(FileHTTP)
+	s := cfg.System
+	w.comment("", "Carries ARI and the WebSocket transport. NeoPBX's server is its only client.")
+	w.section("general")
+	w.setBool("enabled", true)
+	w.set("bindaddr", s.HTTP.Address)
+	w.setInt("bindport", s.HTTP.Port)
+	w.set("servername", "NeoPBX")
+	w.setBool("enable_static", false)
+	w.setBool("enable_status", false)
+	return w
+}
+
+func renderARI(cfg Config) *confWriter {
+	w := newConfWriter(FileARI)
+	w.section("general")
+	w.setBool("enabled", true)
+	w.setBool("pretty", false)
+	w.section(ARIUser)
+	w.set("type", "user")
+	w.setBool("read_only", false)
+	w.set("password", cfg.System.ARIPassword)
+	w.set("password_format", "plain")
+	return w
+}
+
+func renderMusicOnHold(cfg Config) *confWriter {
+	w := newConfWriter(FileMusicOnHold)
+	classes := append([]MusicOnHoldClass(nil), cfg.MusicOnHold...)
+	sort.Slice(classes, func(i, j int) bool { return classes[i].Name < classes[j].Name })
+	for _, m := range classes {
+		w.section(m.Name)
+		w.set("mode", "files")
+		w.set("directory", m.Directory)
+		w.set("sort", orDefault(m.Sort, "random"))
+	}
+	w.blank()
+	w.comment("Sections in these files add classes.")
+	w.directive("tryinclude", CustomDir+"/musiconhold*.conf")
+	return w
+}
+
+// renderCDR turns Asterisk's call records off: the call engine keeps its own
+// call journal.
+func renderCDR(Config) *confWriter {
+	w := newConfWriter(FileCDR)
+	w.comment("", "The call engine keeps its own call journal, so Asterisk's is off.")
+	w.section("general")
+	w.setBool("enable", false)
+	return w
+}
+
+// renderCEL turns Asterisk's channel event log off for the same reason.
+func renderCEL(Config) *confWriter {
+	w := newConfWriter(FileCEL)
+	w.comment("", "The call engine keeps its own call journal, so Asterisk's event log is off.")
+	w.section("general")
+	w.setBool("enable", false)
+	return w
+}
+
+func orDefault(v, def string) string {
+	if v == "" {
+		return def
+	}
+	return v
+}

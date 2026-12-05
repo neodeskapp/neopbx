@@ -1,0 +1,540 @@
+package astconf
+
+import (
+	"fmt"
+	"net"
+	"net/netip"
+	"path"
+	"regexp"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
+// FieldError is one problem with one field of a Config.
+type FieldError struct {
+	// Field names the field, such as "devices[2].display_name".
+	Field   string
+	Problem string
+}
+
+func (e FieldError) Error() string { return e.Field + ": " + e.Problem }
+
+// ValidationError lists every problem Validate found.
+type ValidationError []FieldError
+
+func (v ValidationError) Error() string {
+	parts := make([]string, len(v))
+	for i, e := range v {
+		parts[i] = e.Error()
+	}
+	return "asterisk config: " + strings.Join(parts, "; ")
+}
+
+var (
+	reID              = regexp.MustCompile(`^[a-z0-9]{1,40}$`)
+	reExtension       = regexp.MustCompile(`^[0-9]{1,20}$`)
+	reNumber          = regexp.MustCompile(`^\+?[0-9]{1,20}$`)
+	reEmergencyNumber = regexp.MustCompile(`^[0-9]{1,15}$`)
+	reCountry         = regexp.MustCompile(`^[A-Z]{2}$`)
+	reModule          = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
+	reMOHName         = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,39}$`)
+	rePath            = regexp.MustCompile(`^/[A-Za-z0-9._/@+-]{0,254}$`)
+	reSystemUser      = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,31}$`)
+	reHostLabel       = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$`)
+	reURIUser         = regexp.MustCompile(`^[A-Za-z0-9._~+-]{1,64}$`)
+	reAuthUser        = regexp.MustCompile(`^[A-Za-z0-9._~+@-]{1,128}$`)
+	reMailbox         = regexp.MustCompile(`^[0-9]{1,20}@` + MailboxContext + `$`)
+	reToken           = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
+	reUserAgent       = regexp.MustCompile(`^[A-Za-z0-9._/()-]([A-Za-z0-9._/() -]{0,62}[A-Za-z0-9._/()-])?$`)
+)
+
+// knownCodecs are the codec names Asterisk's "allow" option accepts that
+// NeoPBX offers.
+var knownCodecs = map[string]bool{
+	"opus": true, "g722": true, "alaw": true, "ulaw": true, "gsm": true,
+	"g729": true, "ilbc": true, "speex": true, "speex16": true, "g726": true,
+	"slin": true, "slin16": true,
+	"h264": true, "vp8": true, "vp9": true, "h263": true, "h263p": true,
+}
+
+const (
+	minDevicePasswordLen = 12
+	minARIPasswordLen    = 16
+	maxPasswordLen       = 128
+	maxDisplayNameLen    = 80
+)
+
+type checker struct {
+	errs ValidationError
+}
+
+func (c *checker) add(field, format string, args ...any) {
+	c.errs = append(c.errs, FieldError{Field: field, Problem: fmt.Sprintf(format, args...)})
+}
+
+// Validate checks every field of the config. Render refuses a config that
+// does not pass. The store can call it before saving, so a person sees the
+// problem where they made it.
+func Validate(cfg Config) error {
+	c := &checker{}
+	c.system(cfg.System)
+
+	moh := map[string]bool{}
+	for i, m := range cfg.MusicOnHold {
+		f := fmt.Sprintf("music_on_hold[%d]", i)
+		if !reMOHName.MatchString(m.Name) || m.Name == "general" {
+			c.add(f+".name", "must be lowercase letters, digits, - and _, and not \"general\"")
+		} else if moh[m.Name] {
+			c.add(f+".name", "%q is used twice", m.Name)
+		}
+		moh[m.Name] = true
+		c.path(f+".directory", m.Directory, true)
+		if m.Sort != "" && m.Sort != "random" && m.Sort != "alpha" {
+			c.add(f+".sort", "must be random or alpha")
+		}
+	}
+	if !moh["default"] {
+		c.add("music_on_hold", "needs a class named \"default\"")
+	}
+
+	devices := map[string]bool{}
+	for i, d := range cfg.Devices {
+		f := fmt.Sprintf("devices[%d]", i)
+		if !reID.MatchString(d.ID) {
+			c.add(f+".id", "must be 1 to 40 lowercase letters and digits")
+		} else if devices[d.ID] {
+			c.add(f+".id", "%q is used twice", d.ID)
+		}
+		devices[d.ID] = true
+		if !reExtension.MatchString(d.Extension) {
+			c.add(f+".extension", "must be 1 to 20 digits")
+		}
+		c.displayName(f+".display_name", d.DisplayName)
+		c.password(f+".password", d.Password, minDevicePasswordLen)
+		c.transport(f+".transport", d.Transport, cfg.System, true)
+		if d.WebRTC != (d.Transport == TransportWS) {
+			c.add(f+".webrtc", "WebRTC devices use the ws transport, and only they do")
+		}
+		if d.SRTP && d.WebRTC {
+			c.add(f+".srtp", "WebRTC devices always encrypt with DTLS; SDES-SRTP does not apply")
+		} else if d.SRTP && d.Transport != TransportTLS {
+			c.add(f+".srtp", "needs the tls transport, because the keys travel in the SDP")
+		}
+		c.codecs(f+".codecs", d.Codecs)
+		if d.MaxContacts < 0 || d.MaxContacts > 10 {
+			c.add(f+".max_contacts", "must be 0 to 10")
+		}
+		if d.EmergencyCallerID != "" && !reNumber.MatchString(d.EmergencyCallerID) {
+			c.add(f+".emergency_caller_id", "must be digits with an optional leading +")
+		}
+		if d.Mailbox != "" && !reMailbox.MatchString(d.Mailbox) {
+			c.add(f+".mailbox", "must be <extension>@%s", MailboxContext)
+		}
+		if d.MusicOnHold != "" && !moh[d.MusicOnHold] {
+			c.add(f+".music_on_hold", "no class named %q", d.MusicOnHold)
+		}
+	}
+
+	trunks := map[string]bool{}
+	for i, t := range cfg.Trunks {
+		f := fmt.Sprintf("trunks[%d]", i)
+		if !reID.MatchString(t.ID) {
+			c.add(f+".id", "must be 1 to 40 lowercase letters and digits")
+		} else if trunks[t.ID] {
+			c.add(f+".id", "%q is used twice", t.ID)
+		}
+		trunks[t.ID] = true
+		switch t.Mode {
+		case TrunkRegister:
+			if t.Username == "" || t.Password == "" {
+				c.add(f, "a registration trunk needs a username and a password")
+			}
+		case TrunkAddress:
+		default:
+			c.add(f+".mode", "must be register or address")
+		}
+		c.host(f+".host", t.Host, true)
+		if t.Port < 0 || t.Port > 65535 {
+			c.add(f+".port", "must be 0 to 65535")
+		}
+		if t.Transport == TransportWS {
+			c.add(f+".transport", "trunks use udp, tcp or tls")
+		} else {
+			c.transport(f+".transport", t.Transport, cfg.System, false)
+		}
+		if t.Username != "" && !reURIUser.MatchString(t.Username) {
+			c.add(f+".username", "must be 1 to 64 of A-Z a-z 0-9 . _ ~ + -")
+		}
+		if t.Password != "" {
+			c.password(f+".password", t.Password, 1)
+		}
+		if t.AuthUsername != "" && !reAuthUser.MatchString(t.AuthUsername) {
+			c.add(f+".auth_username", "must be 1 to 128 of A-Z a-z 0-9 . _ ~ + - @")
+		}
+		if t.AuthUsername != "" && t.Password == "" {
+			c.add(f+".auth_username", "needs a password")
+		}
+		if t.Mode == TrunkAddress && t.Password != "" && t.Username == "" && t.AuthUsername == "" {
+			c.add(f+".username", "a password needs a username or an auth username")
+		}
+		if t.FromUser != "" && !reURIUser.MatchString(t.FromUser) {
+			c.add(f+".from_user", "must be 1 to 64 of A-Z a-z 0-9 . _ ~ + -")
+		}
+		if t.FromDomain != "" {
+			c.host(f+".from_domain", t.FromDomain, true)
+		}
+		if t.ContactUser != "" && !reURIUser.MatchString(t.ContactUser) {
+			c.add(f+".contact_user", "must be 1 to 64 of A-Z a-z 0-9 . _ ~ + -")
+		}
+		for j, m := range t.Match {
+			if _, err := netip.ParsePrefix(m); err == nil {
+				continue
+			}
+			c.host(fmt.Sprintf("%s.match[%d]", f, j), m, true)
+		}
+		c.codecs(f+".codecs", t.Codecs)
+		if t.SRTP && t.Transport != TransportTLS {
+			c.add(f+".srtp", "needs the tls transport, because the keys travel in the SDP")
+		}
+		if t.RegistrationSeconds != 0 && (t.RegistrationSeconds < 60 || t.RegistrationSeconds > 86400) {
+			c.add(f+".registration_seconds", "must be 0 or 60 to 86400")
+		}
+		if t.RegistrationSeconds != 0 && t.Mode != TrunkRegister {
+			c.add(f+".registration_seconds", "only a registration trunk registers")
+		}
+		dids := map[string]bool{}
+		for j, n := range t.DIDs {
+			if !reNumber.MatchString(n) {
+				c.add(fmt.Sprintf("%s.dids[%d]", f, j), "must be digits with an optional leading +")
+			} else if dids[n] {
+				c.add(fmt.Sprintf("%s.dids[%d]", f, j), "%q is listed twice", n)
+			}
+			dids[n] = true
+		}
+	}
+
+	e := cfg.Emergency
+	for i, country := range e.Countries {
+		if _, ok := emergencyNumbers[country]; !ok {
+			c.add(fmt.Sprintf("emergency.countries[%d]", i), "no emergency numbers known for %q", country)
+		}
+	}
+	for i, n := range e.Numbers {
+		if !reEmergencyNumber.MatchString(n) {
+			c.add(fmt.Sprintf("emergency.numbers[%d]", i), "must be 1 to 15 digits")
+		}
+	}
+	if e.TrunkID != "" {
+		if !trunks[e.TrunkID] {
+			c.add("emergency.trunk_id", "no trunk %q", e.TrunkID)
+		}
+		if e.CallerID == "" {
+			c.add("emergency.caller_id", "is needed when there is an emergency trunk")
+		}
+		if len(emergencyNumberSet(e)) == 0 {
+			c.add("emergency.countries", "an emergency trunk needs at least one country or number")
+		}
+	}
+	if e.CallerID != "" && !reNumber.MatchString(e.CallerID) {
+		c.add("emergency.caller_id", "must be digits with an optional leading +")
+	}
+
+	fb := cfg.InboundFallback
+	seen := map[string]bool{}
+	for i, id := range fb.DeviceIDs {
+		f := fmt.Sprintf("inbound_fallback.device_ids[%d]", i)
+		if !devices[id] {
+			c.add(f, "no device %q", id)
+		} else if seen[id] {
+			c.add(f, "%q is listed twice", id)
+		}
+		seen[id] = true
+	}
+	if (fb.Number == "") != (fb.TrunkID == "") {
+		c.add("inbound_fallback", "number and trunk_id go together")
+	}
+	if fb.Number != "" && !reNumber.MatchString(fb.Number) {
+		c.add("inbound_fallback.number", "must be digits with an optional leading +")
+	}
+	if fb.TrunkID != "" && !trunks[fb.TrunkID] {
+		c.add("inbound_fallback.trunk_id", "no trunk %q", fb.TrunkID)
+	}
+	if fb.RingSeconds < 0 || fb.RingSeconds > 600 {
+		c.add("inbound_fallback.ring_seconds", "must be 0 to 600")
+	}
+
+	hints := map[string]bool{}
+	for i, h := range cfg.Hints {
+		f := fmt.Sprintf("hints[%d]", i)
+		if !reExtension.MatchString(h.Extension) {
+			c.add(f+".extension", "must be 1 to 20 digits")
+		} else if hints[h.Extension] {
+			c.add(f+".extension", "%q has two hints", h.Extension)
+		}
+		hints[h.Extension] = true
+		if len(h.DeviceIDs) == 0 {
+			c.add(f+".device_ids", "needs at least one device")
+		}
+		seen := map[string]bool{}
+		for j, id := range h.DeviceIDs {
+			if !devices[id] {
+				c.add(fmt.Sprintf("%s.device_ids[%d]", f, j), "no device %q", id)
+			} else if seen[id] {
+				c.add(fmt.Sprintf("%s.device_ids[%d]", f, j), "%q is listed twice", id)
+			}
+			seen[id] = true
+		}
+	}
+
+	modules := map[string]bool{}
+	for i, m := range cfg.Modules {
+		name := strings.TrimSuffix(m, ".so")
+		if !reModule.MatchString(name) {
+			c.add(fmt.Sprintf("modules[%d]", i), "%q is not a module name", m)
+		} else if modules[name] {
+			c.add(fmt.Sprintf("modules[%d]", i), "%q is listed twice", m)
+		}
+		modules[name] = true
+	}
+	for _, m := range requiredModules(cfg) {
+		if !modules[m] {
+			c.add("modules", "%s is needed by the generated files but not listed", m)
+		}
+	}
+
+	if len(c.errs) > 0 {
+		return c.errs
+	}
+	return nil
+}
+
+func (c *checker) system(s System) {
+	d := s.Directories
+	for _, p := range []struct{ field, value string }{
+		{"config", d.Config}, {"modules", d.Modules}, {"var_lib", d.VarLib}, {"db", d.DB},
+		{"keys", d.Keys}, {"data", d.Data}, {"agi", d.AGI}, {"spool", d.Spool},
+		{"run", d.Run}, {"log", d.Log}, {"sbin", d.Sbin}, {"cache", d.Cache},
+	} {
+		c.path("system.directories."+p.field, p.value, false)
+	}
+	if s.RunUser != "" && !reSystemUser.MatchString(s.RunUser) {
+		c.add("system.run_user", "is not a system user name")
+	}
+	if s.RunGroup != "" && !reSystemUser.MatchString(s.RunGroup) {
+		c.add("system.run_group", "is not a system group name")
+	}
+
+	c.listener("system.udp", s.UDP)
+	c.listener("system.tcp", s.TCP)
+	c.listener("system.tls", s.TLS)
+	if s.TCP.Enabled && s.TLS.Enabled && s.TCP.Port == s.TLS.Port && sameBind(s.TCP.Address, s.TLS.Address) {
+		c.add("system.tls.port", "TCP already listens on %d", s.TLS.Port)
+	}
+	if s.TLS.Enabled {
+		if s.TLSCertFile == "" || s.TLSKeyFile == "" {
+			c.add("system.tls", "needs a certificate file and a key file")
+		}
+	}
+	c.path("system.tls_cert_file", s.TLSCertFile, false)
+	c.path("system.tls_key_file", s.TLSKeyFile, false)
+	c.path("system.tls_ca_file", s.TLSCAFile, false)
+
+	if s.RTPPortStart < 1024 || s.RTPPortEnd > 65535 || s.RTPPortStart >= s.RTPPortEnd {
+		c.add("system.rtp_port_start", "the RTP range must lie in 1024 to 65535 with start below end")
+	}
+	if s.STUNServer != "" {
+		host, port, err := net.SplitHostPort(s.STUNServer)
+		if err != nil {
+			host, port = s.STUNServer, ""
+		}
+		c.host("system.stun_server", host, true)
+		if port != "" {
+			if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
+				c.add("system.stun_server", "has no valid port")
+			}
+		}
+	}
+	if s.ExternalAddress != "" {
+		c.host("system.external_address", s.ExternalAddress, true)
+	}
+	for i, n := range s.LocalNetworks {
+		if _, err := netip.ParsePrefix(n); err != nil {
+			c.add(fmt.Sprintf("system.local_networks[%d]", i), "is not a CIDR network")
+		}
+	}
+
+	c.password("system.ari_password", s.ARIPassword, minARIPasswordLen)
+	if ip, err := netip.ParseAddr(s.HTTP.Address); err != nil || ip.Zone() != "" {
+		c.add("system.http.address", "must be an IP address")
+	}
+	if s.HTTP.Port < 1 || s.HTTP.Port > 65535 {
+		c.add("system.http.port", "must be 1 to 65535")
+	}
+	if s.UserAgent != "" && !reUserAgent.MatchString(s.UserAgent) {
+		c.add("system.user_agent", "must be 1 to 64 of A-Z a-z 0-9 space . _ / ( ) -, without space at either end")
+	}
+	if _, ok := toneZones[s.ToneZone]; !ok {
+		c.add("system.tone_zone", "no tones known for %q", s.ToneZone)
+	}
+	if s.Realm != "" && !reToken.MatchString(s.Realm) {
+		c.add("system.realm", "must be 1 to 64 of A-Z a-z 0-9 . _ -")
+	}
+}
+
+func sameBind(a, b string) bool {
+	if a == b {
+		return true
+	}
+	wild := func(s string) bool { return s == "0.0.0.0" || s == "::" }
+	return wild(a) || wild(b)
+}
+
+func (c *checker) listener(field string, l Listener) {
+	if !l.Enabled {
+		return
+	}
+	if ip, err := netip.ParseAddr(l.Address); err != nil || ip.Zone() != "" {
+		c.add(field+".address", "must be an IP address")
+	}
+	if l.Port < 1 || l.Port > 65535 {
+		c.add(field+".port", "must be 1 to 65535")
+	}
+}
+
+func (c *checker) transport(field string, t Transport, s System, device bool) {
+	switch t {
+	case TransportUDP:
+		if !s.UDP.Enabled {
+			c.add(field, "UDP is turned off")
+		}
+	case TransportTCP:
+		if !s.TCP.Enabled {
+			c.add(field, "TCP is turned off")
+		}
+	case TransportTLS:
+		if !s.TLS.Enabled {
+			c.add(field, "TLS is turned off")
+		}
+	case TransportWS:
+		if device && !s.WebSocket {
+			c.add(field, "the WebSocket transport is turned off")
+		}
+	default:
+		c.add(field, "must be udp, tcp, tls or ws")
+	}
+}
+
+func (c *checker) codecs(field string, codecs []string) {
+	if len(codecs) == 0 {
+		c.add(field, "needs at least one codec")
+	}
+	seen := map[string]bool{}
+	for i, name := range codecs {
+		f := fmt.Sprintf("%s[%d]", field, i)
+		if !knownCodecs[name] {
+			c.add(f, "%q is not a codec NeoPBX offers", name)
+		} else if seen[name] {
+			c.add(f, "%q is listed twice", name)
+		}
+		seen[name] = true
+	}
+}
+
+// path checks an absolute path. Paths are limited to a safe set of
+// characters, so none can carry a comment, a line break or a directive.
+func (c *checker) path(field, p string, required bool) {
+	if p == "" {
+		if required {
+			c.add(field, "is needed")
+		}
+		return
+	}
+	if !rePath.MatchString(p) || path.Clean(p) != p {
+		c.add(field, "must be a clean absolute path of A-Z a-z 0-9 . _ / @ + -")
+	}
+}
+
+// host checks a host name or an IP address.
+func (c *checker) host(field, h string, required bool) {
+	if h == "" {
+		if required {
+			c.add(field, "is needed")
+		}
+		return
+	}
+	if ip, err := netip.ParseAddr(h); err == nil {
+		if ip.Zone() != "" {
+			c.add(field, "must not carry a zone")
+		}
+		return
+	}
+	if len(h) > 253 {
+		c.add(field, "is too long for a host name")
+		return
+	}
+	for _, label := range strings.Split(h, ".") {
+		if !reHostLabel.MatchString(label) {
+			c.add(field, "is neither an IP address nor a host name")
+			return
+		}
+	}
+}
+
+// password checks a free-text secret. Anything printable goes, because
+// renderValue escapes the comment character; line breaks and other control
+// characters are refused, and so is white space at either end, which
+// Asterisk's parser would strip.
+func (c *checker) password(field, p string, minLen int) {
+	n := utf8.RuneCountInString(p)
+	switch {
+	case p == "":
+		c.add(field, "is needed")
+	case n < minLen:
+		c.add(field, "must be at least %d characters", minLen)
+	case n > maxPasswordLen:
+		c.add(field, "must be at most %d characters", maxPasswordLen)
+	default:
+		if problem := freeTextProblem(p); problem != "" {
+			c.add(field, "%s", problem)
+		}
+	}
+}
+
+// displayName checks a caller ID name. It goes between double quotes in the
+// endpoint's callerid option, so quotes, angle brackets and backslashes are
+// refused on top of what every free-text field refuses.
+func (c *checker) displayName(field, name string) {
+	if name == "" {
+		return
+	}
+	if utf8.RuneCountInString(name) > maxDisplayNameLen {
+		c.add(field, "must be at most %d characters", maxDisplayNameLen)
+		return
+	}
+	if problem := freeTextProblem(name); problem != "" {
+		c.add(field, "%s", problem)
+		return
+	}
+	if strings.ContainsAny(name, "\"<>\\") {
+		c.add(field, "must not contain \" < > or \\")
+	}
+}
+
+// freeTextProblem says what is wrong with a free-text value, or "" when it
+// can be written into a configuration file.
+func freeTextProblem(s string) string {
+	if !utf8.ValidString(s) {
+		return "is not valid UTF-8"
+	}
+	for _, r := range s {
+		if unicode.IsControl(r) || r == '\u2028' || r == '\u2029' || r == '\ufeff' {
+			return "must not contain line breaks or control characters"
+		}
+	}
+	if strings.TrimSpace(s) != s {
+		return "must not start or end with white space"
+	}
+	return ""
+}

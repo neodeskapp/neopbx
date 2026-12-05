@@ -1,0 +1,123 @@
+package astconf
+
+// sampleConfig is the representative model the golden files are written
+// from: every kind of device and trunk, NAT, TLS, the failsafe with a
+// fallback that rings two devices and an outside number, hints with and
+// without presence, and two music on hold classes. The addresses and numbers
+// are documentation ones; the passwords are not secrets.
+func sampleConfig() Config {
+	cfg := Defaults()
+	cfg.System.Directories = Directories{
+		Config: "/etc/asterisk",
+		VarLib: "/var/lib/asterisk",
+		Spool:  "/var/spool/asterisk",
+		Run:    "/var/run/asterisk",
+		Log:    "/var/log/asterisk",
+	}
+	cfg.System.RunUser = "asterisk"
+	cfg.System.RunGroup = "asterisk"
+	cfg.System.TLS.Enabled = true
+	cfg.System.TLSCertFile = "/etc/neopbx/tls/fullchain.pem"
+	cfg.System.TLSKeyFile = "/etc/neopbx/tls/privkey.pem"
+	cfg.System.ExternalAddress = "203.0.113.10"
+	cfg.System.LocalNetworks = []string{"192.168.0.0/16", "10.0.0.0/8"}
+	cfg.System.ARIPassword = "test-only-ari-password"
+
+	cfg.Devices = []Device{
+		{
+			ID:                "w9c8",
+			Extension:         "100",
+			DisplayName:       "Anna Example (web)",
+			Password:          "test-only-device-password-3",
+			Transport:         TransportWS,
+			Codecs:            []string{"opus", "alaw", "ulaw"},
+			WebRTC:            true,
+			EmergencyCallerID: "+49305550101",
+		},
+		{
+			ID:                "d1a2",
+			Extension:         "100",
+			DisplayName:       "Anna Example",
+			Password:          "test-only;device#password-1",
+			Transport:         TransportUDP,
+			Codecs:            []string{"g722", "alaw", "ulaw"},
+			EmergencyCallerID: "+49305550101",
+			Mailbox:           "100@neopbx",
+		},
+		{
+			ID:          "d2b3",
+			Extension:   "101",
+			DisplayName: "Bernd Müller-Lüdenscheidt",
+			Password:    "test-only-device-password-2",
+			Transport:   TransportTLS,
+			Codecs:      []string{"g722", "alaw"},
+			SRTP:        true,
+			MaxContacts: 2,
+			MusicOnHold: "jazz",
+		},
+	}
+	cfg.Trunks = []Trunk{
+		{
+			ID:        "t2",
+			Mode:      TrunkAddress,
+			Host:      "198.51.100.7",
+			Port:      5070,
+			Transport: TransportTCP,
+			Match:     []string{"198.51.100.0/28"},
+			Codecs:    []string{"alaw"},
+			DIDs:      []string{"+49305550200"},
+		},
+		{
+			ID:                  "t1",
+			Mode:                TrunkRegister,
+			Host:                "203.0.113.20",
+			Transport:           TransportUDP,
+			Username:            "5550100",
+			Password:            "test-only;trunk#password",
+			FromUser:            "5550100",
+			FromDomain:          "sip.example.com",
+			ContactUser:         "5550100",
+			Codecs:              []string{"alaw", "ulaw", "g722"},
+			SendPAI:             true,
+			RegistrationSeconds: 600,
+			DIDs:                []string{"+49305550100", "+49305550101"},
+		},
+	}
+	cfg.Emergency = Emergency{
+		Countries: []string{"DE"},
+		TrunkID:   "t1",
+		CallerID:  "+49305550100",
+	}
+	cfg.InboundFallback = InboundFallback{
+		DeviceIDs:   []string{"d1a2", "w9c8"},
+		Number:      "+491705550123",
+		TrunkID:     "t1",
+		RingSeconds: 45,
+	}
+	cfg.Hints = []Hint{
+		{Extension: "101", DeviceIDs: []string{"d2b3"}},
+		{Extension: "100", DeviceIDs: []string{"d1a2", "w9c8"}, Presence: true},
+	}
+	cfg.MusicOnHold = []MusicOnHoldClass{
+		{Name: "jazz", Directory: "/var/lib/neopbx/moh/jazz", Sort: "alpha"},
+		{Name: "default", Directory: "/var/lib/neopbx/moh/default"},
+	}
+	cfg.Modules = append(sampleRequiredModules(), "bridge_native_rtp", "codec_alaw", "codec_ulaw", "codec_g722")
+	return cfg
+}
+
+// sampleRequiredModules lists what the sample's files need.
+func sampleRequiredModules() []string {
+	return []string{
+		"app_dial", "app_stasis", "bridge_simple", "chan_pjsip", "func_callerid", "func_presencestate",
+		"pbx_config", "res_ari", "res_http_websocket", "res_musiconhold", "res_mwi_external",
+		"res_pjsip", "res_pjsip_authenticator_digest", "res_pjsip_caller_id",
+		"res_pjsip_dialog_info_body_generator", "res_pjsip_endpoint_identifier_ip",
+		"res_pjsip_endpoint_identifier_user", "res_pjsip_exten_state", "res_pjsip_mwi",
+		"res_pjsip_mwi_body_generator", "res_pjsip_nat",
+		"res_pjsip_outbound_authenticator_digest", "res_pjsip_outbound_registration",
+		"res_pjsip_pidf_body_generator", "res_pjsip_pubsub", "res_pjsip_registrar",
+		"res_pjsip_sdp_rtp", "res_pjsip_session",
+		"res_pjsip_transport_websocket", "res_rtp_asterisk", "res_srtp", "res_stasis",
+	}
+}

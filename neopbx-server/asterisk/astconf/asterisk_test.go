@@ -1,0 +1,397 @@
+//go:build asterisk
+
+// This test loads the generated configuration into a real Asterisk in a
+// container. Run it with:
+//
+//	go test -tags asterisk -run TestRealAsterisk ./asterisk/astconf/
+//
+// It needs Docker and the NeoPBX Asterisk image. NEOPBX_ASTERISK_IMAGE
+// names the image (default neopbx-asterisk:dev), NEOPBX_ASTERISK_PREFIX the
+// install prefix inside it (default /opt/neopbx/asterisk).
+
+package astconf
+
+import (
+	"bytes"
+	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/pem"
+	"fmt"
+	"math/big"
+	"net/http"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+)
+
+func envOr(name, def string) string {
+	if v := os.Getenv(name); v != "" {
+		return v
+	}
+	return def
+}
+
+type container struct {
+	t    *testing.T
+	name string
+	bin  string
+}
+
+func docker(args ...string) (string, error) {
+	var out bytes.Buffer
+	cmd := exec.Command("docker", args...)
+	cmd.Stdout = &out
+	cmd.Stderr = &out
+	err := cmd.Run()
+	return out.String(), err
+}
+
+// cli runs one command on Asterisk's remote console.
+func (c *container) cli(command string) string {
+	c.t.Helper()
+	out, err := docker("exec", c.name, c.bin, "-rx", command)
+	if err != nil {
+		c.t.Fatalf("asterisk -rx %q: %v\n%s", command, err, out)
+	}
+	return out
+}
+
+func (c *container) file(path string) string {
+	c.t.Helper()
+	out, err := docker("exec", c.name, "cat", path)
+	if err != nil {
+		c.t.Fatalf("cat %s: %v\n%s", path, err, out)
+	}
+	return out
+}
+
+// dockerReloader reloads modules through the remote console, the way the
+// port does it over ARI.
+type dockerReloader struct{ c *container }
+
+func (r dockerReloader) ReloadModule(_ context.Context, name string) error {
+	out, err := docker("exec", r.c.name, r.c.bin, "-rx", "module reload "+name)
+	if err != nil {
+		return fmt.Errorf("%v: %s", err, out)
+	}
+	if !strings.Contains(out, "reloaded successfully") {
+		return fmt.Errorf("module reload %s: %s", name, strings.TrimSpace(out))
+	}
+	return nil
+}
+
+func writeSelfSignedCert(t *testing.T, dir string) {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tpl := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		Subject:      pkix.Name{CommonName: "pbx.example.com"},
+		DNSNames:     []string{"pbx.example.com"},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(24 * time.Hour),
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tpl, tpl, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keyDER, err := x509.MarshalECPrivateKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: keyDER})
+	if err := os.WriteFile(filepath.Join(dir, "fullchain.pem"), certPEM, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "privkey.pem"), keyPEM, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// problems returns the WARNING and ERROR lines of a log.
+func problems(log string) []string {
+	var out []string
+	for _, l := range strings.Split(log, "\n") {
+		if strings.Contains(l, "WARNING[") || strings.Contains(l, "ERROR[") {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+func mustContain(t *testing.T, what, out string, want ...string) {
+	t.Helper()
+	for _, w := range want {
+		if !strings.Contains(out, w) {
+			t.Errorf("%s: no %q in:\n%s", what, w, out)
+		}
+	}
+}
+
+func TestRealAsterisk(t *testing.T) {
+	image := envOr("NEOPBX_ASTERISK_IMAGE", "neopbx-asterisk:dev")
+	prefix := envOr("NEOPBX_ASTERISK_PREFIX", "/opt/neopbx/asterisk")
+	if out, err := docker("image", "inspect", image); err != nil {
+		t.Fatalf("image %s: %v\n%s", image, err, out)
+	}
+
+	// The module list the image was built with.
+	out, err := docker("run", "--rm", "--entrypoint", "cat", image, prefix+"/share/neopbx/modules.txt")
+	if err != nil {
+		t.Fatalf("modules.txt: %v\n%s", err, out)
+	}
+	modules, err := ParseModuleList(strings.NewReader(out))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The sample with the paths of the container. Both trunks point at the
+	// loopback address, where nothing answers, so no SIP leaves the
+	// container; the emergency trunk is the address-based one.
+	cfg := sampleConfig()
+	cfg.System.Directories = Directories{}
+	cfg.System.RunUser, cfg.System.RunGroup = "", ""
+	cfg.Modules = modules
+	cfg.Trunks[0].Host, cfg.Trunks[0].Port, cfg.Trunks[0].Transport = "127.0.0.1", 5098, TransportUDP
+	cfg.Trunks[0].Match = nil
+	cfg.Trunks[1].Host, cfg.Trunks[1].Port = "127.0.0.1", 5099
+	cfg.Emergency.TrunkID = "t2"
+	cfg.InboundFallback.TrunkID = "t2"
+	// ARI is published to the test on a loopback port of the host, so
+	// Asterisk's HTTP server listens on the container's own address.
+	cfg.System.HTTP.Address = "0.0.0.0"
+	files, err := Render(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	etc := t.TempDir()
+	tls := t.TempDir()
+	moh := t.TempDir()
+	writeSelfSignedCert(t, tls)
+	// A class without files does not load, so each folder gets a short
+	// silence.
+	for _, class := range []string{"default", "jazz"} {
+		if err := os.MkdirAll(filepath.Join(moh, class), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(moh, class, "silence.wav"), silenceWAV(), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// First write, before Asterisk runs: nothing to reload yet.
+	res, err := Apply(context.Background(), etc, files, nil, Options{DryRun: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Changes) != len(files) {
+		t.Fatalf("dry run on an empty folder: %+v", res)
+	}
+	if _, err := Apply(context.Background(), etc, files, nil, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	// The custom hooks work: a log file with the dialplan steps, which the
+	// failsafe checks below read, and a context for the other end of the
+	// test calls.
+	if err := os.WriteFile(filepath.Join(etc, CustomDir, "logger_test.conf"),
+		[]byte("full.log => notice,warning,error,verbose(4)\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(etc, CustomDir, "extensions_test.conf"),
+		[]byte("[neopbx-test]\nexten => s,1,Wait(2)\n same => n,Hangup()\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	suffix := make([]byte, 4)
+	_, _ = rand.Read(suffix)
+	c := &container{t: t, name: "neopbx-astconf-test-" + hex.EncodeToString(suffix), bin: prefix + "/sbin/asterisk"}
+	args := []string{"run", "-d", "--name", c.name, "--user", "0:0",
+		"-e", "TZ=UTC",
+		"-v", etc + ":/etc/asterisk",
+		"-v", tls + ":/etc/neopbx/tls:ro",
+		"-v", moh + ":/var/lib/neopbx/moh:ro",
+		"--tmpfs", "/var/log/asterisk", "--tmpfs", "/var/lib/asterisk", "--tmpfs", "/var/spool/asterisk",
+		"--tmpfs", "/run/asterisk", "--tmpfs", "/var/cache/asterisk",
+		"-p", "127.0.0.1::8088",
+		"--entrypoint", c.bin, image, "-f"}
+	if out, err := docker(args...); err != nil {
+		t.Fatalf("docker run: %v\n%s", err, out)
+	}
+	t.Cleanup(func() {
+		if t.Failed() {
+			logs, _ := docker("logs", "--tail", "200", c.name)
+			t.Logf("container log:\n%s", logs)
+		}
+		_, _ = docker("rm", "-f", c.name)
+	})
+
+	booted := false
+	for i := 0; i < 120; i++ {
+		out, err := docker("exec", c.name, c.bin, "-rx", "core waitfullybooted")
+		if err == nil && strings.Contains(out, "fully booted") {
+			booted = true
+			break
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	if !booted {
+		t.Fatal("Asterisk did not boot")
+	}
+	out, err = docker("port", c.name, "8088/tcp")
+	if err != nil {
+		t.Fatalf("docker port: %v\n%s", err, out)
+	}
+	ari := "http://" + strings.TrimSpace(strings.Split(out, "\n")[0]) + "/ari"
+
+	// Loading: no warnings and no errors.
+	if p := problems(c.file("/var/log/asterisk/messages.log")); len(p) > 0 {
+		t.Errorf("Asterisk warned while loading the configuration:\n%s", strings.Join(p, "\n"))
+	}
+
+	// Every module of the list runs.
+	for _, m := range modules {
+		if out := c.cli("module show like " + m + ".so"); !strings.Contains(out, "Running") {
+			t.Errorf("module %s is not running:\n%s", m, out)
+		}
+	}
+
+	// The objects exist.
+	mustContain(t, "transports", c.cli("pjsip show transports"),
+		"transport-udp", "transport-tcp", "transport-tls", "transport-ws")
+	mustContain(t, "endpoints", c.cli("pjsip show endpoints"),
+		"dev-d1a2", "dev-d2b3", "dev-w9c8", "trk-t1", "trk-t2")
+	mustContain(t, "registrations", c.cli("pjsip show registrations"), "trk-t1")
+	mustContain(t, "identifies", c.cli("pjsip show identifies"), "trk-t1", "trk-t2")
+	mustContain(t, "endpoint dev-w9c8", c.cli("pjsip show endpoint dev-w9c8"),
+		"webrtc", "media_encryption", "dtls", "neopbx-devices")
+	mustContain(t, "endpoint dev-d1a2", c.cli("pjsip show endpoint dev-d1a2"),
+		"Anna Example", "NPBX_EMERGENCY_CALLERID", "+49305550101")
+	mustContain(t, "auth dev-d1a2", c.cli("pjsip show auth dev-d1a2"), "dev-d1a2")
+	mustContain(t, "ARI users", c.cli("ari show users"), ARIUser)
+	if code := ariCall(t, "GET", ari+"/asterisk/info", cfg.System.ARIPassword); code != 200 {
+		t.Errorf("ARI with the generated user: HTTP %d", code)
+	}
+	if code := ariCall(t, "GET", ari+"/asterisk/info", "wrong-password"); code != 401 {
+		t.Errorf("ARI with a wrong password: HTTP %d", code)
+	}
+	mustContain(t, "HTTP", c.cli("http show status"), "0.0.0.0:8088", "/ari", "/ws")
+	mustContain(t, "music on hold", c.cli("moh show classes"), "Class: default", "Class: jazz")
+	mustContain(t, "hints", c.cli("core show hints"), "100@neopbx-hints", "101@neopbx-hints",
+		"CustomPresence:100")
+	for _, ctx := range []string{DeviceContext, TrunkContext, HintContext, FailsafeDeviceContext,
+		FailsafeEmergencyContext, FailsafeInboundContext} {
+		mustContain(t, "dialplan "+ctx, c.cli("dialplan show "+ctx), "'"+ctx+"' created by 'pbx_config'")
+	}
+	mustContain(t, "rtp", c.cli("rtp show settings"), "10000", "10999")
+	mustContain(t, "cdr", c.cli("cdr show status"), "Logging:", "Disabled")
+
+	// The failsafe: Stasis fails (no application is connected), so 110 from
+	// a device goes out through the emergency trunk with the emergency
+	// caller ID, and an inbound call rings the fallback.
+	for _, endpoint := range []string{"Local/110@neopbx-devices", "Local/4930555@neopbx-trunks"} {
+		q := url.Values{"endpoint": {endpoint}, "context": {"neopbx-test"}, "extension": {"s"}, "priority": {"1"}}
+		if code := ariCall(t, "POST", ari+"/channels?"+q.Encode(), cfg.System.ARIPassword); code != 200 {
+			t.Fatalf("originate %s: HTTP %d", endpoint, code)
+		}
+	}
+	time.Sleep(3 * time.Second)
+	full := c.file("/var/log/asterisk/full.log")
+	for _, want := range []*regexp.Regexp{
+		regexp.MustCompile(`Executing \[110@neopbx-devices:1\] Stasis\(.*"neopbx,device"\)`),
+		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:3\] Set\(.*"CALLERID\(num\)=\+49305550100"\)`),
+		regexp.MustCompile(`Executing \[110@neopbx-failsafe-emergency:5\] Dial\(.*"PJSIP/110@trk-t2"\)`),
+		regexp.MustCompile(`Executing \[4930555@neopbx-trunks:1\] Stasis\(.*"neopbx,trunk"\)`),
+		regexp.MustCompile(`Executing \[s@neopbx-failsafe-inbound:1\] Dial\(.*"PJSIP/dev-d1a2&PJSIP/dev-w9c8&PJSIP/\+491705550123@trk-t2,45"\)`),
+	} {
+		if !want.MatchString(full) {
+			t.Errorf("failsafe: no line matching %s", want)
+		}
+	}
+
+	// A change reloads only what it touches, and the reload is clean.
+	logBefore := c.file("/var/log/asterisk/messages.log")
+	oldARI := cfg.System.ARIPassword
+	cfg.Devices[1].Password = "test-only-changed-password"
+	cfg.Hints[0].Presence = true
+	cfg.System.ARIPassword = "test-only-changed-ari-password"
+	cfg.System.RTPPortEnd = 11999
+	cfg.MusicOnHold[0].Sort = "random"
+	files, err = Render(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err = Apply(context.Background(), etc, files, dockerReloader{c}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"res_ari.so", "res_rtp_asterisk.so", "res_musiconhold.so", "res_pjsip.so", "pbx_config.so"}
+	if strings.Join(res.Reloaded, ",") != strings.Join(want, ",") || res.RestartNeeded {
+		t.Errorf("reload plan: %+v", res)
+	}
+	logAfter := c.file("/var/log/asterisk/messages.log")
+	if p := problems(strings.TrimPrefix(logAfter, logBefore)); len(p) > 0 {
+		t.Errorf("Asterisk warned on reload:\n%s", strings.Join(p, "\n"))
+	}
+	mustContain(t, "hints after reload", c.cli("core show hints"), "CustomPresence:101")
+	mustContain(t, "rtp after reload", c.cli("rtp show settings"), "11999")
+	mustContain(t, "moh after reload", c.cli("moh show classes"), "Class: jazz")
+	if code := ariCall(t, "GET", ari+"/asterisk/info", cfg.System.ARIPassword); code != 200 {
+		t.Errorf("ARI with the new password after reload: HTTP %d", code)
+	}
+	if code := ariCall(t, "GET", ari+"/asterisk/info", oldARI); code != 401 {
+		t.Errorf("ARI with the old password after reload: HTTP %d", code)
+	}
+}
+
+// ariCall sends one request to ARI as the user neopbx and returns the
+// status code.
+func ariCall(t *testing.T, method, u, password string) int {
+	t.Helper()
+	req, err := http.NewRequest(method, u, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.SetBasicAuth(ARIUser, password)
+	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+	if err != nil {
+		t.Fatalf("%s %s: %v", method, u, err)
+	}
+	resp.Body.Close()
+	return resp.StatusCode
+}
+
+// silenceWAV returns a tenth of a second of silence as 8 kHz 16-bit mono.
+func silenceWAV() []byte {
+	const samples = 800
+	var b bytes.Buffer
+	le := func(v any) { _ = binary.Write(&b, binary.LittleEndian, v) }
+	b.WriteString("RIFF")
+	le(uint32(36 + samples*2))
+	b.WriteString("WAVEfmt ")
+	le(uint32(16))
+	le(uint16(1))
+	le(uint16(1))
+	le(uint32(8000))
+	le(uint32(16000))
+	le(uint16(2))
+	le(uint16(16))
+	b.WriteString("data")
+	le(uint32(samples * 2))
+	b.Write(make([]byte, samples*2))
+	return b.Bytes()
+}

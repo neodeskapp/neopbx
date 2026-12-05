@@ -17,6 +17,7 @@ It is being built and has no release yet. Don't run it for real calls.
 |---|---|
 | `neopbx-server/` | The server: call engine, API, command line and console in one Go binary |
 | `web-ui/` | The web console: SvelteKit app, components, shell and their tests ([web-ui/README.md](web-ui/README.md)) |
+| `docker/` | Container builds; `docker/asterisk/` is NeoPBX's own Asterisk build ([docs](docs/asterisk-build.md)) |
 | `docs/` | Notes for people who work on NeoPBX |
 | `.github/` | The checks every pull request runs |
 
