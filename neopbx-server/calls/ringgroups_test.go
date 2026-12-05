@@ -1,0 +1,206 @@
+//go:build calls
+
+package calls_test
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calls"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
+)
+
+// Ring groups, paging and intercom through the real Asterisk, with the
+// audio checked by frequency. The users have numeric ids, as extensions
+// in the store do, because group members name extensions by id.
+
+// groupNumbers is a directory that also knows the numbers of the groups.
+type groupNumbers struct {
+	engine.Directory
+	numbers map[string]engine.Ref
+}
+
+func (d groupNumbers) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
+	if ref, ok := d.numbers[number]; ok {
+		return engine.Destination{Kind: ref.Kind, ID: ref.ID, Number: number}, nil
+	}
+	return d.Directory.ResolveNumber(ctx, number)
+}
+
+// withGroups starts a phone system with the caller 201 (device a1) and
+// the members 202 (b1) and 203 (c1), and the groups of src.
+func withGroups(t *testing.T, src *ringgroups.MemorySource) *calls.PBX {
+	numbers := map[string]engine.Ref{}
+	for id, g := range src.Ring {
+		numbers[g.Number] = engine.Ref{Kind: ringgroups.KindRingGroup, ID: id}
+	}
+	for id, g := range src.Paging {
+		numbers[g.Number] = engine.Ref{Kind: ringgroups.KindPagingGroup, ID: id}
+	}
+	return calls.Start(t, calls.Setup{
+		PhoneTimeout: 30 * time.Second,
+		Users: []calls.User{
+			{ID: "1", Extension: "201", Name: "Alice", DepartmentID: "1", Devices: []calls.Device{{ID: "a1"}}},
+			{ID: "2", Extension: "202", Name: "Bob", DepartmentID: "1", Devices: []calls.Device{{ID: "b1"}}},
+			{ID: "3", Extension: "203", Name: "Carol", DepartmentID: "1", Devices: []calls.Device{{ID: "c1"}}},
+		},
+		Extend: func(_ *calls.PBX, dests *engine.Destinations, dir engine.Directory) engine.Directory {
+			rt := &ringgroups.Runtime{Source: src, PageAnswerTimeout: 10 * time.Second}
+			rt.Register(dests)
+			return rt.Directory(groupNumbers{Directory: dir, numbers: numbers})
+		},
+	})
+}
+
+func members(ids ...int64) []ringgroups.Member {
+	out := make([]ringgroups.Member, len(ids))
+	for i, id := range ids {
+		out[i] = ringgroups.Member{ExtensionID: id}
+	}
+	return out
+}
+
+func TestRingGroupHuntRingsTheNextMemberWithAudio(t *testing.T) {
+	t.Parallel()
+	pbx := withGroups(t, &ringgroups.MemorySource{Ring: map[string]ringgroups.RingGroup{
+		"7": {ID: 7, Number: "600", Name: "Support line", Strategy: ringgroups.StrategyPrioritisedHunt, RingSeconds: 5, Members: members(2, 3)},
+	}})
+	ctx := pbx.Context()
+	a1, c1 := pbx.Phone("a1"), pbx.Phone("c1")
+
+	out, err := a1.Dial(ctx, "600")
+	must(t, err)
+	first, err := pbx.Phone("b1").WaitCall(ctx)
+	must(t, err)
+	must(t, first.Ring(ctx))
+	must(t, out.WaitRinging(ctx))
+	// Bob does not answer: after the ring time he stops and Carol rings.
+	must(t, first.WaitEnded(ctx))
+	second, err := c1.WaitCall(ctx)
+	must(t, err)
+	must(t, second.Ring(ctx))
+	must(t, second.Answer(ctx))
+	must(t, out.WaitAnswered(ctx))
+	must(t, out.HearsOnly(ctx, c1.Tone()))
+	must(t, second.HearsOnly(ctx, a1.Tone()))
+
+	must(t, out.Hangup(ctx))
+	must(t, second.WaitEnded(ctx))
+	rec, err := pbx.WaitEnded(ctx, "c1")
+	must(t, err)
+	wantOutcome(t, rec, engine.OutcomeAnswered, engine.EndedByCaller)
+	wantLeg(t, rec, "b1", engine.LegNoAnswer)
+	wantLeg(t, rec, "c1", engine.LegAnswered)
+	var got []string
+	for _, s := range rec.Segments {
+		if s.Kind == "ring_group_member" {
+			got = append(got, s.UserID+":"+s.Result)
+		}
+	}
+	if strings.Join(got, ",") != "2:no_answer,3:answered" {
+		t.Errorf("member segments %v", got)
+	}
+	pbx.AssertIdle(ctx)
+}
+
+func TestRingAllGroupTheFirstMemberToAnswerTakesTheCall(t *testing.T) {
+	t.Parallel()
+	pbx := withGroups(t, &ringgroups.MemorySource{Ring: map[string]ringgroups.RingGroup{
+		"7": {ID: 7, Number: "600", Name: "Support line", Strategy: ringgroups.StrategyRingAll, RingSeconds: 20, Members: members(2, 3)},
+	}})
+	ctx := pbx.Context()
+	a1, b1 := pbx.Phone("a1"), pbx.Phone("b1")
+
+	out, err := a1.Dial(ctx, "600")
+	must(t, err)
+	inB, err := b1.WaitCall(ctx)
+	must(t, err)
+	inC, err := pbx.Phone("c1").WaitCall(ctx)
+	must(t, err)
+	must(t, inB.Ring(ctx))
+	must(t, inC.Ring(ctx))
+	must(t, inB.Answer(ctx))
+	must(t, out.WaitAnswered(ctx))
+	must(t, inC.WaitEnded(ctx))
+	if !inC.EndedByRemote() {
+		t.Error("Carol's phone did not get a CANCEL")
+	}
+	must(t, out.HearsOnly(ctx, b1.Tone()))
+	must(t, inB.HearsOnly(ctx, a1.Tone()))
+	must(t, inB.Hangup(ctx))
+	must(t, out.WaitEnded(ctx))
+	rec, err := pbx.WaitEnded(ctx, "c1")
+	must(t, err)
+	wantOutcome(t, rec, engine.OutcomeAnswered, engine.EndedByCallee)
+	wantLeg(t, rec, "c1", engine.LegAnsweredElsewhere)
+	pbx.AssertIdle(ctx)
+}
+
+func TestPageCarriesTheCallersVoiceOneWayToEveryPhone(t *testing.T) {
+	t.Parallel()
+	pbx := withGroups(t, &ringgroups.MemorySource{Paging: map[string]ringgroups.PagingGroup{
+		"5": {ID: 5, DepartmentID: 1, Number: "650", Name: "Workshop", Senders: ringgroups.SendersDepartment, Members: members(2, 3)},
+	}})
+	ctx := pbx.Context()
+	a1 := pbx.Phone("a1")
+
+	out, err := a1.Dial(ctx, "650")
+	must(t, err)
+	inB, err := pbx.Phone("b1").WaitCall(ctx)
+	must(t, err)
+	inC, err := pbx.Phone("c1").WaitCall(ctx)
+	must(t, err)
+	// The phones are told to answer by themselves; the farm's phones do
+	// what such a phone does.
+	for _, in := range []interface{ Header(string) string }{inB, inC} {
+		if h := in.Header("Call-Info"); !strings.Contains(h, "answer-after=0") {
+			t.Errorf("Call-Info %q asks for no auto answer", h)
+		}
+		if h := in.Header("Alert-Info"); !strings.Contains(h, "alert-autoanswer") {
+			t.Errorf("Alert-Info %q asks for no auto answer", h)
+		}
+	}
+	must(t, inB.Answer(ctx))
+	must(t, inC.Answer(ctx))
+	must(t, out.WaitAnswered(ctx))
+	// Both paged phones hear only the caller; the caller hears neither.
+	must(t, inB.HearsOnly(ctx, a1.Tone()))
+	must(t, inC.HearsOnly(ctx, a1.Tone()))
+	must(t, out.HearsSilence(ctx))
+
+	must(t, out.Hangup(ctx))
+	must(t, inB.WaitEnded(ctx))
+	must(t, inC.WaitEnded(ctx))
+	rec, err := pbx.WaitEnded(ctx, "c1")
+	must(t, err)
+	wantOutcome(t, rec, engine.OutcomeAnswered, engine.EndedByCaller)
+	pbx.AssertIdle(ctx)
+}
+
+func TestIntercomAsksThePhoneToAnswerAndTalksBothWays(t *testing.T) {
+	t.Parallel()
+	pbx := withGroups(t, &ringgroups.MemorySource{})
+	ctx := pbx.Context()
+	a1, b1 := pbx.Phone("a1"), pbx.Phone("b1")
+
+	out, err := a1.Dial(ctx, "*9202")
+	must(t, err)
+	in, err := b1.WaitCall(ctx)
+	must(t, err)
+	if h := in.Header("Call-Info"); !strings.Contains(h, "answer-after=0") {
+		t.Errorf("Call-Info %q asks for no auto answer", h)
+	}
+	must(t, in.Answer(ctx))
+	must(t, out.WaitAnswered(ctx))
+	must(t, out.HearsOnly(ctx, b1.Tone()))
+	must(t, in.HearsOnly(ctx, a1.Tone()))
+	must(t, out.Hangup(ctx))
+	must(t, in.WaitEnded(ctx))
+	rec, err := pbx.WaitEnded(ctx, "c1")
+	must(t, err)
+	wantOutcome(t, rec, engine.OutcomeAnswered, engine.EndedByCaller)
+	pbx.AssertIdle(ctx)
+}

@@ -101,6 +101,10 @@ type Setup struct {
 	// once the carrier simulator runs. Nil means internal calls only.
 	// SimRouting is the routing of the simulator's two trunks.
 	Routing func(p *PBX) *engine.Routing
+	// Extend adds destination kinds to the engine's registry and may wrap
+	// its directory, each time an engine starts: ring groups, paging and
+	// intercom register their resolvers this way. Nil keeps the defaults.
+	Extend func(p *PBX, dests *engine.Destinations, dir engine.Directory) engine.Directory
 }
 
 // DefaultEmergencyCallerID is the server's emergency caller ID when the
@@ -450,15 +454,21 @@ func (p *PBX) StartEngine() {
 	if p.routing != nil {
 		routing = engine.StaticRouting{R: p.routing}
 	}
+	var dir engine.Directory = p.Directory
+	dests := engine.NewDestinations(p.setup.RingTimeout)
+	if p.setup.Extend != nil {
+		dir = p.setup.Extend(p, dests, dir)
+	}
 	eng, err := engine.New(engine.Config{
-		Routing:     routing,
-		Asterisk:    port,
-		Directory:   p.Directory,
-		Journal:     p.Journal,
-		Sink:        p.live,
-		Logger:      logger,
-		RingTimeout: p.setup.RingTimeout,
-		NewID:       func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
+		Routing:      routing,
+		Asterisk:     port,
+		Directory:    dir,
+		Journal:      p.Journal,
+		Sink:         p.live,
+		Logger:       logger,
+		RingTimeout:  p.setup.RingTimeout,
+		Destinations: dests,
+		NewID:        func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
 	})
 	if err != nil {
 		p.mu.Unlock()
