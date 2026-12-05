@@ -1,0 +1,20 @@
+config_diagnostics = 1
+openssl_conf = openssl_init
+
+[openssl_init]
+providers = host_providers
+ssl_conf = ssl_settings
+
+[host_providers]
+# Loading only the null provider prevents auto-loading the default provider.
+null = null_provider
+
+[null_provider]
+activate = 1
+
+[ssl_settings]
+system_default = tls_defaults
+
+[tls_defaults]
+# OpenSSL 3.5 accepts this option. OpenSSL 3.0.2 does not know it.
+Options = PreferNoDHEKEX
