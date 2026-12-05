@@ -169,7 +169,8 @@ const tmpSuffix = ".neopbx-tmp"
 // Reloaded still lists what a running Asterisk would reload.
 //
 // Apply never touches dir/custom/ except to create it, with a README, when
-// it is missing.
+// it is missing. Two Apply calls on one folder must not run at once; the
+// server runs them one after the other.
 func Apply(ctx context.Context, dir string, files Files, r Reloader, opts Options) (Result, error) {
 	return applyWith(ctx, osFS{}, dir, files, r, opts)
 }
