@@ -22,17 +22,17 @@ const (
 	aliceEmergencyCallerID  = "+49305550101"
 )
 
-func failsafeUsers() []calls.User {
-	return []calls.User{
-		{ID: "alice", Extension: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1", EmergencyCallerID: aliceEmergencyCallerID}}},
-		{ID: "bob", Extension: "202", Name: "Bob Example", Devices: []calls.Device{{ID: "b1"}, {ID: "b2"}}},
+func failsafeUsers() []calls.Extension {
+	return []calls.Extension{
+		{ID: "alice", Number: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1", EmergencyCallerID: aliceEmergencyCallerID}}},
+		{ID: "bob", Number: "202", Name: "Bob Example", Devices: []calls.Device{{ID: "b1"}, {ID: "b2"}}},
 	}
 }
 
 func TestFailsafeEmergencyCallReachesTheEmergencyTrunk(t *testing.T) {
 	t.Parallel()
 	pbx := calls.Start(t, calls.Setup{
-		Users:             failsafeUsers(),
+		Extensions:        failsafeUsers(),
 		Carrier:           &carriersim.Options{Phones: []carriersim.Phone{{User: "operator"}}, EmergencyOperator: "operator"},
 		EmergencyCallerID: serverEmergencyCallerID,
 	})
@@ -80,7 +80,7 @@ func TestFailsafeEmergencyCallReachesTheEmergencyTrunk(t *testing.T) {
 func TestFailsafeEmergencyCallCarriesTheServersCallerID(t *testing.T) {
 	t.Parallel()
 	pbx := calls.Start(t, calls.Setup{
-		Users:             failsafeUsers(),
+		Extensions:        failsafeUsers(),
 		Carrier:           &carriersim.Options{},
 		EmergencyCallerID: serverEmergencyCallerID,
 		NoEngine:          true,
@@ -123,9 +123,9 @@ func TestFailsafeEmergencyCallCarriesTheServersCallerID(t *testing.T) {
 func TestFailsafeRingsTheFallbackForInboundCalls(t *testing.T) {
 	t.Parallel()
 	pbx := calls.Start(t, calls.Setup{
-		Users:    failsafeUsers(),
-		Carrier:  &carriersim.Options{Phones: []carriersim.Phone{{User: "outside"}}},
-		Fallback: []string{"b1", "b2"},
+		Extensions: failsafeUsers(),
+		Carrier:    &carriersim.Options{Phones: []carriersim.Phone{{User: "outside"}}},
+		Fallback:   []string{"b1", "b2"},
 	})
 	ctx := pbx.Context()
 	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
@@ -166,10 +166,10 @@ func TestFailsafeRingsTheFallbackForInboundCalls(t *testing.T) {
 func TestFailsafeInboundThroughTheRegistrationTrunk(t *testing.T) {
 	t.Parallel()
 	pbx := calls.Start(t, calls.Setup{
-		Users:    failsafeUsers(),
-		Carrier:  &carriersim.Options{},
-		Fallback: []string{"a1"},
-		NoEngine: true,
+		Extensions: failsafeUsers(),
+		Carrier:    &carriersim.Options{},
+		Fallback:   []string{"a1"},
+		NoEngine:   true,
 	})
 	ctx := pbx.Context()
 	must(t, pbx.Carrier.WaitRegistered(ctx, carriersim.RegistrationUser))

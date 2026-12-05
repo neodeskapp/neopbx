@@ -224,6 +224,7 @@
     "department_name_taken": "Toisella osastolla on tämä nimi.",
     "department_not_empty": "Osastolla on vielä jäseniä.",
     "department_not_found": "Tätä osastoa ei ole.",
+    "destination_in_use": "Muut asetukset ohjaavat puheluita vielä tänne. Muuta ne ensin.",
     "destination_invalid": "Kohdetta ei ole tai se kuuluu toiseen yritykseen.",
     "device_fixed": "Laite pitää alanumeronsa ja lajinsa. Lisää sen sijaan uusi laite.",
     "device_kind_invalid": "Laitteen laji on desk_phone, web, app, adapter tai sip.",

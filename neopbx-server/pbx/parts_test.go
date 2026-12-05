@@ -67,7 +67,7 @@ func TestSettingsSourceFollowsTheSettings(t *testing.T) {
 	if s.HTTP.Address != "127.0.0.2" || s.HTTP.Port != 8090 || s.ARIPassword != testPassword {
 		t.Errorf("ARI %+v", s.HTTP)
 	}
-	if !reflect.DeepEqual(m.Asterisk.Modules, Modules()) || len(m.Asterisk.Devices) != 0 || len(m.Users) != 0 {
+	if !reflect.DeepEqual(m.Asterisk.Modules, Modules()) || len(m.Asterisk.Devices) != 0 || len(m.Extensions) != 0 {
 		t.Errorf("modules or data: %+v", m)
 	}
 	if _, err := astconf.Render(m.Asterisk); err != nil {
@@ -76,8 +76,8 @@ func TestSettingsSourceFollowsTheSettings(t *testing.T) {
 
 	// A part fills in its data; a failing part fails the model.
 	src.Add(part{})
-	if m, err := src.Model(context.Background()); err != nil || len(m.Users) != 2 || len(m.Asterisk.Devices) != 2 {
-		t.Errorf("with a part: %v %+v", err, m.Users)
+	if m, err := src.Model(context.Background()); err != nil || len(m.Extensions) != 2 || len(m.Asterisk.Devices) != 2 {
+		t.Errorf("with a part: %v %+v", err, m.Extensions)
 	}
 	src.Add(failingPart{})
 	if _, err := src.Model(context.Background()); err == nil || !strings.Contains(err.Error(), "store down") {

@@ -15,7 +15,7 @@ import (
 // alice (201) calls bob (202), who has two devices.
 type twoUsers struct {
 	*harness
-	alice, bob User
+	alice, bob Extension
 	a1         *fake.Phone
 	b1, b2     *fake.Phone
 }
@@ -129,8 +129,8 @@ func TestCallerGivesUpWhileRinging(t *testing.T) {
 func TestNobodyAnswersWithinTheRingTime(t *testing.T) {
 	h := newHarness(t)
 	alice := h.user("alice", "201", "Alice")
-	bob := User{ID: "bob", Extension: "202", Name: "Bob", RingTimeout: 20 * time.Second}
-	h.dir.AddUser(bob)
+	bob := Extension{ID: "bob", Number: "202", Name: "Bob", RingTimeout: 20 * time.Second}
+	h.dir.AddExtension(bob)
 	a1 := h.device(alice, "a1", fake.Behaviour{})
 	b1 := h.device(bob, "b1", fake.Behaviour{})
 	a1.Dial("202")
@@ -195,7 +195,7 @@ func TestOneDeviceBusyTheOtherAnswers(t *testing.T) {
 	if l := s.legResult(rec, "b1"); l.Result != LegBusy {
 		t.Errorf("b1 leg %s, want busy", l.Result)
 	}
-	if rec.AnsweredBy == nil || rec.AnsweredBy.DeviceID != "b2" || rec.AnsweredBy.UserID != "bob" {
+	if rec.AnsweredBy == nil || rec.AnsweredBy.DeviceID != "b2" || rec.AnsweredBy.ExtensionID != "bob" {
 		t.Errorf("answered by %+v", rec.AnsweredBy)
 	}
 	s.b2.HangUp()
@@ -270,7 +270,7 @@ func TestUnknownNumber(t *testing.T) {
 		t.Errorf("caller not hung up as unallocated: %v", s.ast.Actions())
 	}
 	rec := s.call("c1")
-	if rec.Outcome != OutcomeUnknownNumber || rec.To.Number != "299" || rec.From.UserID != "alice" {
+	if rec.Outcome != OutcomeUnknownNumber || rec.To.Number != "299" || rec.From.ExtensionID != "alice" {
 		t.Errorf("record %+v", rec)
 	}
 	s.assertClean()
@@ -354,15 +354,15 @@ func TestJournalRecordOfAnAnsweredCall(t *testing.T) {
 		}
 	}
 	from := got["from"].(map[string]any)
-	if from["user_id"] != "alice" || from["device_id"] != "a1" || from["extension"] != "201" || from["number"] != "201" {
+	if from["extension_id"] != "alice" || from["device_id"] != "a1" || from["extension"] != "201" || from["number"] != "201" {
 		t.Errorf("from %v", from)
 	}
 	to := got["to"].(map[string]any)
-	if to["user_id"] != "bob" || to["number"] != "202" {
+	if to["extension_id"] != "bob" || to["number"] != "202" {
 		t.Errorf("to %v", to)
 	}
 	by := got["answered_by"].(map[string]any)
-	if by["device_id"] != "b1" || by["user_id"] != "bob" || by["extension"] != "202" {
+	if by["device_id"] != "b1" || by["extension_id"] != "bob" || by["extension"] != "202" {
 		t.Errorf("answered_by %v", by)
 	}
 	legs := got["legs"].([]any)
@@ -436,7 +436,7 @@ func TestTwoCallsAtOnceDoNotDisturbEachOther(t *testing.T) {
 	d.HangUp()
 	h.settle()
 	r1, r2 := h.call("c1"), h.call("c2")
-	if r1.To.UserID != "bob" || r2.To.UserID != "dave" || r1.EndedBy != EndedByCaller {
+	if r1.To.ExtensionID != "bob" || r2.To.ExtensionID != "dave" || r1.EndedBy != EndedByCaller {
 		t.Errorf("records %+v %+v", r1.To, r2.To)
 	}
 	if r2.TalkDuration() != time.Minute {

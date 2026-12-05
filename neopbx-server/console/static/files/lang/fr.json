@@ -224,6 +224,7 @@
     "department_name_taken": "Un autre service porte ce nom.",
     "department_not_empty": "Ce service compte encore des membres.",
     "department_not_found": "Ce service n’existe pas.",
+    "destination_in_use": "D'autres réglages envoient encore des appels ici. Modifiez-les d'abord.",
     "destination_invalid": "La destination n'existe pas ou appartient à une autre entreprise.",
     "device_fixed": "Un appareil garde son poste et son type. Ajoutez plutôt un nouvel appareil.",
     "device_kind_invalid": "Le type d'appareil est desk_phone, web, app, adapter ou sip.",

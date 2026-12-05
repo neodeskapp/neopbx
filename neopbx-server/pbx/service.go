@@ -649,7 +649,7 @@ func (s *Service) apply(ctx context.Context, why string) (ApplyResult, error) {
 		logging.Logf("pbx", "WARN: replaced files that were changed by hand since the last apply: %s (keep local changes in %s)",
 			strings.Join(overwritten, ", "), filepath.Join(s.o.ConfigDir, astconf.CustomDir))
 	}
-	s.dir.set(model.Users, model.Devices)
+	s.dir.set(model.Extensions, model.Devices)
 	s.mu.Lock()
 	s.st.applied, s.st.revision = files, rev
 	if len(res.Changes) > 0 || s.st.appliedAt.IsZero() {

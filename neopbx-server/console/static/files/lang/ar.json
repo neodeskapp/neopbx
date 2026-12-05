@@ -224,6 +224,7 @@
     "department_name_taken": "قسم آخر يحمل هذا الاسم.",
     "department_not_empty": "لا يزال في القسم أعضاء.",
     "department_not_found": "هذا القسم غير موجود.",
+    "destination_in_use": "ما زالت إعدادات أخرى ترسل المكالمات إلى هنا. غيّرها أولًا.",
     "destination_invalid": "الوجهة غير موجودة أو تتبع شركة أخرى.",
     "device_fixed": "يحتفظ الجهاز بتحويلته ونوعه. أضف جهازًا جديدًا بدلًا من ذلك.",
     "device_kind_invalid": "نوع الجهاز هو desk_phone أو web أو app أو adapter أو sip.",

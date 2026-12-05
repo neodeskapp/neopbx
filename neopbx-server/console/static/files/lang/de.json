@@ -224,6 +224,7 @@
     "department_name_taken": "Eine andere Abteilung hat diesen Namen.",
     "department_not_empty": "Die Abteilung hat noch Mitglieder.",
     "department_not_found": "Diese Abteilung gibt es nicht.",
+    "destination_in_use": "Andere Einstellungen schicken noch Anrufe hierher. Ändere sie zuerst.",
     "destination_invalid": "Das Ziel gibt es nicht oder es gehört zu einer anderen Firma.",
     "device_fixed": "Ein Gerät behält seine Nebenstelle und seine Art. Leg stattdessen ein neues Gerät an.",
     "device_kind_invalid": "Die Geräteart ist desk_phone, web, app, adapter oder sip.",
