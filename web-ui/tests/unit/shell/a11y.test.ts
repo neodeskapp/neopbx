@@ -131,7 +131,15 @@ describe('saving a change', () => {
 		const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
 		expect(url).toBe('/api/accessibility');
 		expect(init.method).toBe('PUT');
-		expect(JSON.parse(String(init.body))).toEqual({ ...DEFAULTS, moreContrast: 'on' });
+		// The API writes members in snake_case
+		expect(JSON.parse(String(init.body))).toEqual({
+			reduce_motion: 'system',
+			more_contrast: 'on',
+			underline_links: false,
+			readable_font: false,
+			no_single_key_shortcuts: false,
+			pause_live_updates: false
+		});
 		await vi.advanceTimersByTimeAsync(200);
 		expect(announcer.polite).toBe('accessibility.saved');
 	});
@@ -159,7 +167,14 @@ describe('after sign-in', () => {
 	test("the account's settings win and replace the browser's copy", () => {
 		localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...DEFAULTS, underlineLinks: true }));
 		initA11y();
-		applyAccountA11y({ ...DEFAULTS, readableFont: true, pauseLiveUpdates: true });
+		applyAccountA11y({
+			reduce_motion: 'system',
+			more_contrast: 'system',
+			underline_links: false,
+			readable_font: true,
+			no_single_key_shortcuts: false,
+			pause_live_updates: true
+		});
 		expect(a11y.settings).toEqual({ ...DEFAULTS, readableFont: true, pauseLiveUpdates: true });
 		expect(root.dataset.a11yUnderlineLinks).toBe('false');
 		expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual({

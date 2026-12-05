@@ -123,8 +123,8 @@ cookie. Answers `{ "success": true }`.
 ### `PUT /api/accessibility`
 
 Body: the account's accessibility settings, exactly these six members:
-`{ "reduceMotion": "system"|"on"|"off", "moreContrast": "system"|"on"|"off", "underlineLinks": bool,
-"readableFont": bool, "noSingleKeyShortcuts": bool, "pauseLiveUpdates": bool }`. The server keeps
+`{ "reduce_motion": "system"|"on"|"off", "more_contrast": "system"|"on"|"off", "underline_links": bool,
+"readable_font": bool, "no_single_key_shortcuts": bool, "pause_live_updates": bool }`. The server keeps
 them and sends them back in the bootstrap (`user.accessibility`). Answers `{ "success": true }`; a
 refusal puts the old value back.
 

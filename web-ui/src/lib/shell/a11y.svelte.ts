@@ -21,7 +21,7 @@
  * data-a11y-readable-font the two switches. styles/a11y.css does the rest.
  */
 
-import { saveAccessibility } from '#lib/api/accessibility.ts';
+import { fromWire, saveAccessibility } from '#lib/api/accessibility.ts';
 import { t } from '#lib/i18n/i18n.svelte.ts';
 import { setLivePaused } from '#lib/state/live-updates.svelte.ts';
 import { announce } from '#lib/ui/announce.svelte.ts';
@@ -164,8 +164,9 @@ export function initA11y(): void {
  */
 export function applyAccountA11y(saved: unknown): void {
 	a11y.account = true;
-	if (saved === null || saved === undefined) return;
-	keep(sanitize(saved));
+	const settings = fromWire(saved);
+	if (!settings) return;
+	keep(sanitize(settings));
 }
 
 /** Signed out: changes stay in this browser */
