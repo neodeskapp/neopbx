@@ -58,7 +58,7 @@ var ErrNotLoaded = errors.New("calling: the directory has not been read yet")
 // snapshot is one reading of the tables.
 type snapshot struct {
 	// others are the internal numbers of kinds other than extensions
-	// (IVR menus, feature codes, and later ring groups and queues).
+	// (IVR menus, office hours codes, ring groups, queues, ...).
 	others     map[string]engine.Ref
 	extensions map[string]engine.Extension
 	devices    map[string]engine.Device
@@ -237,7 +237,8 @@ var (
 	_ engine.RoutingSource = (*View)(nil)
 )
 
-// ResolveNumber finds the extension with a number.
+// ResolveNumber finds what owns a number: an extension, or a record of a
+// kind a later feature registered.
 func (v *View) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
 	return resolveNumber(v.snap, number)
 }
@@ -260,7 +261,8 @@ func (v *View) Devices(ctx context.Context, extensionID string) ([]engine.Device
 // Routing returns the routing data.
 func (v *View) Routing(context.Context) (*engine.Routing, error) { return v.snap.routing, nil }
 
-// ResolveNumber finds the extension with a number.
+// ResolveNumber finds what owns a number: an extension, or a record of a
+// kind a later feature registered.
 func (d *Directory) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
 	snap, err := d.current(ctx)
 	if err != nil {
@@ -435,7 +437,6 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 		snap.byNumber[x.Number] = u.ID
 		snap.model.extensions = append(snap.model.extensions, u)
 	}
-
 	emergency, err := GetEmergency(ctx, q)
 	if err != nil {
 		return nil, err

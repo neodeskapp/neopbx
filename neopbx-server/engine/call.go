@@ -243,9 +243,12 @@ type Call struct {
 	// fired.
 	forget    *timer
 	forgetDue bool
-	// values are what applications keep about the call while it lasts
-	// (Value, SetValue): the caller's language, the menus it went through.
-	values map[string]string
+	// values are what features and applications keep on the call (Value,
+	// SetValue): the caller's language, the menus it went through;
+	// visited and forwards are its forwards so far (Forward).
+	values   map[string]any
+	visited  map[Ref]bool
+	forwards int
 	// retry runs the clean-up again when a hang-up or the bridge's removal
 	// failed (see Call.retryCleanup); retries counts the runs.
 	retry   *timer
@@ -330,7 +333,10 @@ func (e *Engine) routeDeviceCall(c *Call, ch asterisk.Channel) {
 		from = Extension{ID: dev.ExtensionID}
 	}
 	c.setCaller(dev, from)
-	if code := e.cfg.Pickup.Code; code != "" && strings.HasPrefix(ch.Dialplan.Extension, code) {
+	pctx, pcancel := e.command()
+	code := e.pickupCode(pctx)
+	pcancel()
+	if code != "" && strings.HasPrefix(ch.Dialplan.Extension, code) {
 		e.pickup(c, from, ch.Dialplan.Extension, strings.TrimPrefix(ch.Dialplan.Extension, code))
 		return
 	}
@@ -356,6 +362,9 @@ func (c *Call) setCaller(dev Device, from Extension) {
 // number, an emergency number or an outside number, as Decide says.
 func (e *Engine) routeNumber(c *Call, dev Device, from Extension, number string, anonymous bool) {
 	c.rec.To = Party{Number: number}
+	if !anonymous && e.featureCall(c, dev, from, number) {
+		return
+	}
 	ctx, cancel := e.command()
 	routing, err := e.routing(ctx)
 	if err != nil {
@@ -523,8 +532,21 @@ func (c *Call) Do(op string, fn func(ctx context.Context, p asterisk.Port) error
 // application's timer. On error the leg is kept, gone, with the result
 // unavailable, so the journal shows the attempt.
 func (c *Call) Dial(dev Device, timeout time.Duration) (*Leg, error) {
+	return c.DialWith(dev, timeout, nil)
+}
+
+// DialWith is Dial with channel variables set before the dial, such as
+// the SIP headers that ask a phone to answer by itself
+// (PJSIP_HEADER(add,Call-Info)).
+func (c *Call) DialWith(dev Device, timeout time.Duration, vars map[string]string) (*Leg, error) {
 	c.seq++
 	now := c.e.now()
+	// The engine carries out the phone's transfers (REFER); the caller's
+	// variables come on top.
+	dialVars := map[string]string{asterisk.TransferHandlingVar: asterisk.TransferHandlingARI}
+	for k, v := range vars {
+		dialVars[k] = v
+	}
 	l := &Leg{
 		Channel:   asterisk.ChannelID(fmt.Sprintf("%s-%d", c.ID, c.seq)),
 		Role:      RoleCallee,
@@ -557,14 +579,13 @@ func (c *Call) Dial(dev Device, timeout time.Duration) (*Leg, error) {
 	}
 	err := c.Do("originate", func(ctx context.Context, p asterisk.Port) error {
 		_, err := p.Originate(ctx, asterisk.OriginateRequest{
-			ID:       l.Channel,
-			Endpoint: dev.Endpoint(),
-			Caller:   caller,
-			CallerID: shown,
-			Timeout:  backstop,
-			AppArgs:  []string{"leg", c.ID},
-			// The engine carries out the phone's transfers (REFER).
-			Variables: map[string]string{asterisk.TransferHandlingVar: asterisk.TransferHandlingARI},
+			ID:        l.Channel,
+			Endpoint:  dev.Endpoint(),
+			Caller:    caller,
+			CallerID:  shown,
+			Timeout:   backstop,
+			AppArgs:   []string{"leg", c.ID},
+			Variables: dialVars,
 		})
 		return err
 	})

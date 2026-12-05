@@ -2,14 +2,66 @@ package calling
 
 import (
 	"context"
+	"slices"
+	"sync"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
-// CheckDestination checks that a destination exists and, in
-// multi-company mode, that it lies in the department. Features that point
-// at destinations inside records of their own (the keys of an IVR menu)
-// use it as DIDs and rules do.
+// Helpers for the parts that own internal numbers and destinations of
+// their own (ring groups, queues, ...), next to RegisterDestinationKind.
+
+func init() {
+	// A ring group whose no-answer destination goes ends its unanswered
+	// calls instead (package ringgroups). The columns are registered here,
+	// with the tables of core calling, because they exist in every store
+	// whether or not the package is linked in.
+	RegisterDestinationColumns(DestinationColumns{Table: "ring_groups",
+		KindColumn: "no_answer_destination_kind", IDColumn: "no_answer_destination_id", OnRelease: ReleaseClear})
+}
+
+var numberNames = struct {
+	sync.RWMutex
+	tables map[string]string
+}{tables: map[string]string{}}
+
+// RegisterNumberNames names the table of a kind that takes internal
+// numbers, a table with the columns id and name, so the number space
+// (ListNumbers, Lookup) shows the name of what owns a number. A package
+// calls it from init.
+func RegisterNumberNames(kind, table string) {
+	numberNames.Lock()
+	defer numberNames.Unlock()
+	numberNames.tables[kind] = table
+}
+
+// numberNameSQL is the expression ListNumbers and Lookup use for the name
+// of a number's owner.
+func numberNameSQL() string {
+	numberNames.RLock()
+	defer numberNames.RUnlock()
+	if len(numberNames.tables) == 0 {
+		return `COALESCE(e.name, '')`
+	}
+	kinds := make([]string, 0, len(numberNames.tables))
+	for k := range numberNames.tables {
+		kinds = append(kinds, k)
+	}
+	slices.Sort(kinds)
+	expr := `CASE`
+	for _, k := range kinds {
+		expr += ` WHEN n.kind = '` + k + `' THEN (SELECT x.name FROM ` + numberNames.tables[k] + ` x WHERE x.id = n.owner_id)`
+	}
+	return `COALESCE(` + expr + ` ELSE e.name END, '')`
+}
+
+// CheckDestination checks a destination a later feature stores: its kind
+// exists, the record exists, and in multi-company mode it lies in the
+// department. A nil destination passes.
 func CheckDestination(ctx context.Context, q store.Querier, d *Destination, departmentID int64) error {
 	return checkDestinationIn(ctx, q, d, departmentID)
 }
+
+// CheckName checks a name people give a record, as every record of core
+// calling does.
+func CheckName(name string) error { return checkName(name) }

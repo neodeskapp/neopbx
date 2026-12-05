@@ -1,0 +1,462 @@
+<!--
+  Status and forwarding of one extension: the status, the rules per
+  status, the exceptions and the status schedule. Both pages use it: My
+  status (/status) for one's own extension, and /statuses/<id> for an
+  admin. writable comes from the page: one's own extension always, another
+  one with status.edit or extension.edit; the server decides anyway, and a
+  403 is said where it happened.
+-->
+<script lang="ts">
+	import {
+		STATUSES,
+		createScheduleEntry,
+		deleteException,
+		deleteScheduleEntry,
+		getForwarding,
+		getStatus,
+		getStatusNames,
+		listExceptions,
+		listFeatureCodes,
+		listSchedule,
+		listStatuses,
+		type ExtensionStatus,
+		type FeatureCode,
+		type ForwardException,
+		type Forwarding,
+		type StatusNames,
+		type StatusScheduleEntry,
+		type StatusValue
+	} from '#lib/api/forwarding.ts';
+	import { formatWeekday } from '#lib/i18n/format.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import Dialog from '#lib/ui/Dialog.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import MenuButton from '#lib/ui/MenuButton.svelte';
+	import MenuItem from '#lib/ui/MenuItem.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import States from '#lib/ui/States.svelte';
+	import Table from '#lib/ui/Table.svelte';
+	import { confirm } from '#lib/ui/dialogs.svelte.ts';
+	import type { Column } from '#lib/ui/table.ts';
+	import { toast } from '#lib/ui/toasts.svelte.ts';
+	import { ICONS } from '#lib/util/display.ts';
+	import ExceptionSheet from './ExceptionSheet.svelte';
+	import ForwardingForm from './ForwardingForm.svelte';
+	import StatusSection from './StatusSection.svelte';
+	import type { ExtensionChoice } from './TargetPicker.svelte';
+	import {
+		TARGET_KEY,
+		WEEKDAYS,
+		daysText,
+		statusCodes,
+		statusLabel,
+		validClock,
+		type TargetKind
+	} from './forwarding.ts';
+
+	interface Props {
+		extensionId: string;
+		writable: boolean;
+		/** Called with the status once it is loaded, for the page's heading */
+		onstatus?: (s: ExtensionStatus) => void;
+	}
+
+	let { extensionId, writable, onstatus }: Props = $props();
+
+	let status = $state.raw<ExtensionStatus | null>(null);
+	let forwarding = $state.raw<Forwarding | null>(null);
+	let exceptions = $state.raw<ForwardException[]>([]);
+	let schedule = $state.raw<StatusScheduleEntry[]>([]);
+	let codes = $state.raw<FeatureCode[]>([]);
+	let serverNames = $state.raw<StatusNames>({ custom_1: '', custom_2: '' });
+	let extensions = $state.raw<ExtensionChoice[]>([]);
+	let loadError = $state<string | null>(null);
+	let listsError = $state<string | null>(null);
+	let listsLoading = $state(true);
+
+	const message = (err: unknown, fallback: string) =>
+		err instanceof Error && err.message ? err.message : fallback;
+
+	async function load() {
+		loadError = null;
+		try {
+			const [s, f] = await Promise.all([getStatus(extensionId), getForwarding(extensionId)]);
+			status = s;
+			forwarding = f;
+			onstatus?.(s);
+		} catch (err) {
+			loadError = message(err, t('forwarding.load_failed'));
+		}
+		void loadLists();
+		getStatusNames().then(
+			(n) => (serverNames = n),
+			() => {}
+		);
+		listFeatureCodes().then(
+			(c) => (codes = c),
+			() => (codes = [])
+		);
+		// The extensions a rule may name: those whose status the account may see
+		listStatuses({ limit: 500, offset: 0 }).then(
+			(p) => (extensions = p.items.map((x) => ({ id: x.extension_id, number: x.number, name: x.name }))),
+			() => (extensions = [])
+		);
+	}
+
+	async function loadLists() {
+		listsLoading = true;
+		try {
+			[exceptions, schedule] = await Promise.all([listExceptions(extensionId), listSchedule(extensionId)]);
+			listsError = null;
+		} catch (err) {
+			listsError = message(err, t('forwarding.load_failed'));
+		} finally {
+			listsLoading = false;
+		}
+	}
+
+	$effect(() => {
+		void extensionId;
+		void load();
+	});
+
+	const names = $derived<StatusNames>({
+		custom_1: forwarding?.custom_1_name || serverNames.custom_1,
+		custom_2: forwarding?.custom_2_name || serverNames.custom_2
+	});
+	const label = (s: StatusValue) => statusLabel(s, names, t);
+	const byCode = $derived(statusCodes(codes));
+	const extensionName = (id: string) => {
+		const x = extensions.find((e) => e.id === id);
+		return x ? t('forwarding.extension_option', { number: x.number, name: x.name }) : id;
+	};
+	const destinationText = (x: ForwardException) =>
+		x.destination.kind === 'extension'
+			? extensionName(x.destination.id)
+			: x.destination.kind === 'external_number'
+				? x.destination.id
+				: t(TARGET_KEY[x.destination.kind as TargetKind] ?? 'forwarding.target_none');
+	const dayName = (iso: number) => formatWeekday(iso % 7, { short: true });
+
+	/* ── Exceptions ── */
+
+	let editing = $state<{ exception: ForwardException | null } | null>(null);
+
+	async function removeException(x: ForwardException) {
+		const ok = await confirm({
+			title: t('forwarding.exception_delete_title'),
+			message: t('forwarding.exception_delete_confirm', { name: x.name || x.caller_pattern || '*' }),
+			confirmLabel: t('forwarding.exception_delete'),
+			confirmIcon: ICONS.delete,
+			danger: true
+		});
+		if (!ok) return;
+		try {
+			await deleteException(extensionId, x.id);
+			toast.success(t('forwarding.exception_deleted'));
+			void loadLists();
+		} catch (err) {
+			toast.error(message(err, t('forwarding.action_failed')));
+		}
+	}
+
+	const exceptionColumns = $derived<Column<ForwardException>[]>([
+		{
+			id: 'name',
+			label: t('forwarding.col_exception'),
+			cell: exceptionName,
+			primary: true,
+			minWidth: '10rem'
+		},
+		{ id: 'when', label: t('forwarding.col_when'), cell: exceptionWhen },
+		{ id: 'to', label: t('forwarding.col_to'), cell: exceptionTo },
+		...(writable
+			? [
+					{
+						id: 'actions',
+						label: t('forwarding.actions'),
+						labelHidden: true,
+						cell: exceptionActions,
+						align: 'actions' as const
+					}
+				]
+			: [])
+	]);
+
+	/* ── Schedule ── */
+
+	let adding = $state(false);
+	let entryDays = $state<number[]>([1, 2, 3, 4, 5]);
+	let entryTime = $state('12:00');
+	let entryStatus = $state<StatusValue>('custom_1');
+	let entryError = $state('');
+	let entryBusy = $state(false);
+
+	async function addEntry() {
+		if (!validClock(entryTime)) {
+			entryError = t('forwarding.time_invalid');
+			return;
+		}
+		entryBusy = true;
+		try {
+			await createScheduleEntry(extensionId, { days: entryDays, time: entryTime, status: entryStatus });
+			adding = false;
+			toast.success(t('forwarding.schedule_added'));
+			void loadLists();
+		} catch (err) {
+			entryError = message(err, t('forwarding.action_failed'));
+		} finally {
+			entryBusy = false;
+		}
+	}
+
+	async function removeEntry(e: StatusScheduleEntry) {
+		const ok = await confirm({
+			title: t('forwarding.schedule_delete_title'),
+			message: t('forwarding.schedule_delete_confirm', { time: e.time, status: label(e.status) }),
+			confirmLabel: t('forwarding.schedule_delete'),
+			confirmIcon: ICONS.delete,
+			danger: true
+		});
+		if (!ok) return;
+		try {
+			await deleteScheduleEntry(extensionId, e.id);
+			toast.success(t('forwarding.schedule_deleted'));
+			void loadLists();
+		} catch (err) {
+			toast.error(message(err, t('forwarding.action_failed')));
+		}
+	}
+
+	const scheduleColumns = $derived<Column<StatusScheduleEntry>[]>([
+		{ id: 'time', label: t('forwarding.col_time'), cell: entryTimeCell, primary: true },
+		{ id: 'days', label: t('forwarding.col_days'), cell: entryDaysCell },
+		{ id: 'status', label: t('forwarding.col_status'), cell: entryStatusCell },
+		...(writable
+			? [
+					{
+						id: 'actions',
+						label: t('forwarding.actions'),
+						labelHidden: true,
+						cell: entryActions,
+						align: 'actions' as const
+					}
+				]
+			: [])
+	]);
+	const statusOptions = $derived(STATUSES.map((s) => ({ value: s, label: label(s) })));
+	const uid = $props.id();
+</script>
+
+{#snippet exceptionName(x: ForwardException)}{x.name || t('forwarding.exception_unnamed')}
+	<span class="cell-sub"
+		>{x.caller_pattern
+			? t('forwarding.callers_line', { pattern: x.caller_pattern })
+			: t('forwarding.all_callers_short')}</span
+	>{/snippet}
+{#snippet exceptionWhen(x: ForwardException)}{#if x.hours.from}{t('forwarding.days_hours', {
+			days: daysText(x.hours.days, t, dayName),
+			from: x.hours.from,
+			to: x.hours.to
+		})}{:else}{daysText(x.hours.days, t, dayName)}{/if}{#if x.did}<span class="cell-sub"
+			>{t('forwarding.did_line', { number: x.did })}</span
+		>{/if}{/snippet}
+{#snippet exceptionTo(x: ForwardException)}{destinationText(x)}{/snippet}
+{#snippet exceptionActions(x: ForwardException)}
+	<MenuButton kebab label={t('forwarding.actions_for', { name: x.name || x.caller_pattern || '*' })}>
+		<MenuItem icon={ICONS.edit} onselect={() => (editing = { exception: x })}
+			>{t('forwarding.exception_edit')}</MenuItem
+		>
+		<MenuItem icon={ICONS.delete} danger onselect={() => void removeException(x)}
+			>{t('forwarding.exception_delete_menu')}</MenuItem
+		>
+	</MenuButton>
+{/snippet}
+{#snippet entryTimeCell(e: StatusScheduleEntry)}{e.time}{/snippet}
+{#snippet entryDaysCell(e: StatusScheduleEntry)}{daysText(e.days, t, dayName)}{/snippet}
+{#snippet entryStatusCell(e: StatusScheduleEntry)}{label(e.status)}{/snippet}
+{#snippet entryActions(e: StatusScheduleEntry)}
+	<MenuButton kebab label={t('forwarding.actions_for', { name: e.time })}>
+		<MenuItem icon={ICONS.delete} danger onselect={() => void removeEntry(e)}
+			>{t('forwarding.schedule_delete_menu')}</MenuItem
+		>
+	</MenuButton>
+{/snippet}
+
+{#if loadError}
+	<States kind="error" message={loadError} onretry={() => void load()} />
+{:else if !status || !forwarding}
+	<States kind="loading" message={t('forwarding.loading')} />
+{:else}
+	<StatusSection
+		status={{ ...status, names }}
+		codes={byCode}
+		{writable}
+		onchanged={(s) => {
+			status = s;
+			onstatus?.(s);
+		}}
+	/>
+
+	{#key forwarding.extension_id}
+		<ForwardingForm {forwarding} {serverNames} {extensions} {writable} onsaved={(f) => (forwarding = f)} />
+	{/key}
+
+	<section class="section lists" aria-labelledby="{uid}-exc">
+		<div class="section-head">
+			<h2 id="{uid}-exc">{t('forwarding.exceptions_title')}</h2>
+			{#if writable}
+				<Button class="add-exception" icon={ICONS.add} onclick={() => (editing = { exception: null })}
+					>{t('forwarding.exception_add')}</Button
+				>
+			{/if}
+		</div>
+		<p class="section-note">{t('forwarding.exceptions_note')}</p>
+		<Table
+			rows={exceptions}
+			columns={exceptionColumns}
+			key={(x) => x.id}
+			label={t('forwarding.exceptions_title')}
+			loading={listsLoading && !exceptions.length}
+			loadingText={t('forwarding.loading')}
+			error={listsError}
+			onretry={() => void loadLists()}
+			emptyText={t('forwarding.exceptions_empty')}
+		/>
+	</section>
+
+	<section class="section" aria-labelledby="{uid}-sch">
+		<div class="section-head">
+			<h2 id="{uid}-sch">{t('forwarding.schedule_title')}</h2>
+			{#if writable}
+				<Button
+					class="add-schedule"
+					icon={ICONS.add}
+					onclick={() => {
+						entryError = '';
+						adding = true;
+					}}>{t('forwarding.schedule_add')}</Button
+				>
+			{/if}
+		</div>
+		<p class="section-note">{t('forwarding.schedule_note')}</p>
+		<Table
+			rows={schedule}
+			columns={scheduleColumns}
+			key={(e) => e.id}
+			label={t('forwarding.schedule_title')}
+			loading={listsLoading && !schedule.length}
+			loadingText={t('forwarding.loading')}
+			error={listsError}
+			onretry={() => void loadLists()}
+			emptyText={t('forwarding.schedule_empty')}
+		/>
+	</section>
+
+	{#if editing}
+		<ExceptionSheet
+			{extensionId}
+			exception={editing.exception}
+			{extensions}
+			onclose={() => (editing = null)}
+			onsaved={() => {
+				toast.success(t('forwarding.exception_saved'));
+				void loadLists();
+			}}
+		/>
+	{/if}
+
+	{#if adding}
+		<Dialog title={t('forwarding.schedule_add_title')} onclose={() => (adding = false)}>
+			<form
+				id="{uid}-entry"
+				class="entry-form"
+				onsubmit={(e) => (e.preventDefault(), void addEntry())}
+				novalidate
+			>
+				<fieldset class="days">
+					<legend>{t('forwarding.col_days')}</legend>
+					{#each WEEKDAYS as d (d)}
+						<Checkbox
+							inline
+							label={dayName(d)}
+							checked={entryDays.includes(d)}
+							onchange={(e) =>
+								(entryDays = e.currentTarget.checked
+									? [...entryDays, d].sort((a, b) => a - b)
+									: entryDays.filter((x) => x !== d))}
+						/>
+					{/each}
+				</fieldset>
+				<Field label={t('forwarding.col_time')} error={entryError} width="short">
+					{#snippet children(f)}<Input
+							{...f}
+							class="entry-time"
+							type="time"
+							bind:value={entryTime}
+						/>{/snippet}
+				</Field>
+				<Field label={t('forwarding.col_status')} width="medium">
+					{#snippet children(f)}<Select
+							{...f}
+							class="entry-status"
+							options={statusOptions}
+							bind:value={entryStatus}
+						/>{/snippet}
+				</Field>
+			</form>
+			{#snippet footer()}
+				<Button onclick={() => (adding = false)}>{t('common.cancel')}</Button>
+				<Button variant="primary" type="submit" form="{uid}-entry" busy={entryBusy}
+					>{t('forwarding.schedule_add')}</Button
+				>
+			{/snippet}
+		</Dialog>
+	{/if}
+{/if}
+
+<style>
+	.section-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		margin-block-end: var(--space-2);
+	}
+	.section-head h2 {
+		margin: 0;
+		font-size: var(--text-md);
+	}
+	.section-note {
+		margin: 0 0 var(--space-3);
+		color: var(--text-muted);
+		max-width: var(--measure);
+	}
+	.lists :global(.cell-sub) {
+		display: block;
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+	.entry-form {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+	}
+	.days {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-4);
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.days legend {
+		padding: 0;
+		margin-block-end: var(--space-2);
+		font-weight: 600;
+	}
+</style>

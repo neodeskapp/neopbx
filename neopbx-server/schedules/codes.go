@@ -82,14 +82,14 @@ func (a *overrideApp) Enter(c *engine.Call) {
 	defer cancel()
 	if err := a.save(ctx, c); err != nil {
 		c.Logger().Warn("a feature code of office hours was refused", "schedule", a.id, "err", err)
-		c.CloseSegment("refused", "")
+		c.CloseSegmentWith("refused", "")
 		c.End(engine.OutcomeFailed, engine.EndedBySystem, asterisk.CauseRejected)
 		return
 	}
 	if a.r.Changed != nil {
 		a.r.Changed()
 	}
-	c.CloseSegment(a.action, "")
+	c.CloseSegmentWith(a.action, "")
 	if err := c.Answer(); err != nil {
 		c.End(engine.OutcomeFailed, engine.EndedBySystem, asterisk.CauseFailure)
 		return

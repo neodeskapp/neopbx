@@ -75,7 +75,7 @@ func (r *Resolver) Resolve(c *engine.Call, ref engine.Ref) (engine.Application, 
 			// In multi-company mode callers reach the menu's own company
 			// only.
 			multi := false
-			if routing := c.Routing(); routing != nil {
+			if routing, err := c.Routing(); err == nil && routing != nil {
 				multi = routing.MultiCompany
 			}
 			dept := strconv.FormatInt(m.DepartmentID, 10)
@@ -119,12 +119,12 @@ type menuApp struct {
 func (a *menuApp) Name() string { return "ivr_menu" }
 
 func (a *menuApp) Enter(c *engine.Call) {
-	visits, _ := strconv.Atoi(c.Value(valueVisits))
+	visits, _ := strconv.Atoi(c.StringValue(valueVisits))
 	visits++
 	c.SetValue(valueVisits, strconv.Itoa(visits))
 	if visits > MaxVisits {
 		c.OpenSegment(SegmentIVR, a.ref)
-		c.CloseSegment(ResultLoopLimit, "")
+		c.CloseSegmentWith(ResultLoopLimit, "")
 		c.End(engine.OutcomeNoRoute, engine.EndedBySystem, asterisk.CauseNormal)
 		return
 	}
@@ -146,7 +146,7 @@ func (a *menuApp) Enter(c *engine.Call) {
 
 // push puts the menu on the call's path, for "back".
 func (a *menuApp) push(c *engine.Call) {
-	path := strings.Split(c.Value(valuePath), ",")
+	path := strings.Split(c.StringValue(valuePath), ",")
 	if path[0] == "" {
 		path = nil
 	}
@@ -163,7 +163,7 @@ func (a *menuApp) push(c *engine.Call) {
 // or a rule of an earlier menu chose it), a rule of this menu by the
 // caller's number, the menu's, the department's, English.
 func (a *menuApp) chooseLanguages(c *engine.Call) []string {
-	call := c.Value(engine.ValueLanguage)
+	call := c.StringValue(engine.ValueLanguage)
 	if call == "" {
 		if caller := c.CallerNumber(); caller != "" {
 			for _, rule := range a.m.LanguageRules {
@@ -420,7 +420,7 @@ func (a *menuApp) wrong(c *engine.Call) {
 // leave ends the menu after no key or wrong keys: to the destination, or
 // a goodbye and the end of the call.
 func (a *menuApp) leave(c *engine.Call, result string, dest *calling.Destination, goodbye string) {
-	c.CloseSegment(result, strings.Join(a.entries, ","))
+	c.CloseSegmentWith(result, strings.Join(a.entries, ","))
 	if ref := refOf(dest); !ref.IsZero() {
 		c.SendTo(ref)
 		return
@@ -444,27 +444,27 @@ func (a *menuApp) choose(c *engine.Call, o Option) {
 	detail := strings.Join(a.entries, ",")
 	switch o.Action {
 	case ActionDestination:
-		c.CloseSegment(ResultKey, detail)
+		c.CloseSegmentWith(ResultKey, detail)
 		c.SendTo(refOf(o.Destination))
 	case ActionRepeat:
 		a.noInput, a.invalid = 0, 0
 		a.greet(c)
 	case ActionEndCall:
-		c.CloseSegment(ResultEndCall, detail)
+		c.CloseSegmentWith(ResultEndCall, detail)
 		a.notice(c, "general.goodbye", func(c *engine.Call) {
 			c.End(engine.OutcomeAnswered, engine.EndedBySystem, asterisk.CauseNormal)
 		})
 	case ActionLanguage:
 		c.SetValue(engine.ValueLanguage, o.Language)
-		c.CloseSegment(ResultLanguage, detail)
+		c.CloseSegmentWith(ResultLanguage, detail)
 		if o.Destination != nil {
 			c.SendTo(refOf(o.Destination))
 			return
 		}
 		c.SendTo(a.ref)
 	case ActionBack:
-		c.CloseSegment(ResultBack, detail)
-		path := strings.Split(c.Value(valuePath), ",")
+		c.CloseSegmentWith(ResultBack, detail)
+		path := strings.Split(c.StringValue(valuePath), ",")
 		if len(path) >= 2 {
 			prev := path[len(path)-2]
 			c.SetValue(valuePath, strings.Join(path[:len(path)-1], ","))
@@ -484,6 +484,6 @@ func (a *menuApp) dial(c *engine.Call, number string) {
 	u := a.extensions[number]
 	a.entries = append(a.entries, number)
 	a.digits = ""
-	c.CloseSegment(ResultDirectDial, strings.Join(a.entries, ","))
+	c.CloseSegmentWith(ResultDirectDial, strings.Join(a.entries, ","))
 	c.SendTo(engine.Ref{Kind: engine.DestinationExtension, ID: u.ID})
 }

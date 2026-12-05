@@ -402,10 +402,17 @@
         "closed_destination": null,
         "created_at": "<time>",
         "department_id": "<id>",
+<<<<<<< HEAD
         "destination": null,
         "holiday_destination": null,
+=======
+        "destination": {
+         "id": "<id>",
+         "kind": "ring_group"
+        },
+>>>>>>> origin/main
         "id": "<id>",
-        "name": "",
+        "name": "Support hotline",
         "number": "+493023125005",
         "schedule_id": "",
         "trunk_id": "<id>",

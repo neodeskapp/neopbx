@@ -12,9 +12,10 @@ func (c *Call) OpenSegment(kind string, target Ref) {
 	c.rec.Segments[c.segment].Target = target
 }
 
-// CloseSegment ends the open segment with a result and a detail, such as
-// "key" and the key pressed. It does nothing when no segment is open.
-func (c *Call) CloseSegment(result, detail string) {
+// CloseSegmentWith ends the open segment with a result and a detail,
+// such as "key" and the key pressed. It does nothing when no segment is
+// open.
+func (c *Call) CloseSegmentWith(result, detail string) {
 	if c.segment >= 0 && detail != "" {
 		c.rec.Segments[c.segment].Detail = detail
 	}
@@ -29,15 +30,11 @@ const (
 	ValueLanguage = "language"
 )
 
-// Value returns a value kept with the call, "" when there is none.
-func (c *Call) Value(key string) string { return c.values[key] }
-
-// SetValue keeps a value with the call while it lasts.
-func (c *Call) SetValue(key, value string) {
-	if c.values == nil {
-		c.values = map[string]string{}
-	}
-	c.values[key] = value
+// StringValue returns a text value kept with the call (Value), "" when
+// there is none or it is no text.
+func (c *Call) StringValue(key string) string {
+	s, _ := c.Value(key).(string)
+	return s
 }
 
 // SendTo sends the call to a destination through the registry
@@ -45,18 +42,6 @@ func (c *Call) SetValue(key, value string) {
 // and the current one leaves. A destination that does not resolve ends
 // the call with no_route.
 func (c *Call) SendTo(ref Ref) { c.sendTo(ref) }
-
-// Routing returns the routing data now; nil when the engine routes
-// internal calls only or the data cannot be read.
-func (c *Call) Routing() *Routing {
-	ctx, cancel := c.e.command()
-	defer cancel()
-	r, err := c.e.routing(ctx)
-	if err != nil {
-		return nil
-	}
-	return r
-}
 
 // CallerNumber is the caller's number: E.164 for a call from the outside
 // world ("" when it was hidden), the extension for an internal call.

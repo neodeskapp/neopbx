@@ -36,6 +36,18 @@ func NewRingExtension(u Extension, timeout time.Duration) *RingExtension {
 // Name returns "ring_extension".
 func (r *RingExtension) Name() string { return "ring_extension" }
 
+// TimedRing is an application that rings for a time its caller may set
+// before it enters: a blind transfer's target rings for
+// Features.TransferRingTimeout, whichever application rings the
+// extension (the engine's RingExtension or one a destination kind
+// registers, such as the statuses' and forwarding's).
+type TimedRing interface {
+	SetRingTimeout(d time.Duration)
+}
+
+// SetRingTimeout implements TimedRing.
+func (r *RingExtension) SetRingTimeout(d time.Duration) { r.Timeout = d }
+
 // Enter dials every device of the extension that Asterisk knows.
 func (r *RingExtension) Enter(c *Call) {
 	ctx, cancel := c.e.command()

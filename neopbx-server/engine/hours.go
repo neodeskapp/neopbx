@@ -82,6 +82,6 @@ func (c *Call) Hours(h Hours) (HoursState, Ref) {
 		state = HoursOpen
 	}
 	c.OpenSegment(SegmentHours, Ref{Kind: DestinationSchedule, ID: h.Schedule})
-	c.CloseSegment(string(state), "")
+	c.CloseSegmentWith(string(state), "")
 	return state, h.For(state)
 }
