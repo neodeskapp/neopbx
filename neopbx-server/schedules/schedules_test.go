@@ -155,6 +155,14 @@ func TestPublicHolidaySetsFollowTheirRules(t *testing.T) {
 	has("gb-eaw", 2027, "2027-12-28", "Boxing Day")    // and 26 a Sunday
 	has("gb-eaw", 2022, "2022-12-27", "Christmas Day") // 25 a Sunday, 26 is Boxing Day
 	has("nl", 2025, "2025-04-26", "King's Day")        // 27 April 2025 is a Sunday
+	// 1 January 2022 is a Saturday: the day off is 31 December 2021, in
+	// the year it falls in, and the office is closed then.
+	has("us", 2021, "2021-12-31", "New Year's Day")
+	hasNot("us", 2022, "2021-12-31")
+	us := Schedule{HolidaySets: []string{"us"}, Hours: []Range{{Day: "friday", Start: "00:00", End: "24:00"}}}
+	if st := us.HoursAt(time.Date(2021, 12, 31, 12, 0, 0, 0, time.UTC), time.UTC); st != engine.HoursHoliday {
+		t.Errorf("31 December 2021 in the United States: %s", st)
+	}
 	if _, err := SetDates("xx", 2026, "en"); !errors.Is(err, ErrSetNotFound) {
 		t.Errorf("unknown set: %v", err)
 	}

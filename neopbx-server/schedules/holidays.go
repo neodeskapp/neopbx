@@ -272,7 +272,9 @@ type setDay struct {
 }
 
 // daysOf returns the holidays of a set in a year with its includes,
-// sorted by date. Two holidays on one day count once.
+// sorted by date. Two holidays on one day count once. A day that moves
+// into another year counts there: New Year's Day 2022 on a Saturday is
+// observed on 31 December 2021.
 func daysOf(id string, year int) []setDay {
 	yearsMu.Lock()
 	defer yearsMu.Unlock()
@@ -284,6 +286,34 @@ func daysOf(id string, year int) []setDay {
 	if err != nil {
 		return nil
 	}
+	s, ok := m[id]
+	if !ok {
+		return nil
+	}
+	var all []setDay
+	for y := year - 1; y <= year+1; y++ {
+		for _, d := range observedDays(m, s, y) {
+			if d.date.Year() == year {
+				all = append(all, d)
+			}
+		}
+	}
+	sort.SliceStable(all, func(i, j int) bool { return all[i].date.Before(all[j].date) })
+	out := all[:0:0]
+	for _, d := range all {
+		if len(out) > 0 && out[len(out)-1].date.Equal(d.date) {
+			continue
+		}
+		out = append(out, d)
+	}
+	years[k] = out
+	return out
+}
+
+// observedDays returns the holidays the rules of a set give in a year,
+// moved as their rules say; a moved day may lie in the next or the year
+// before.
+func observedDays(m map[string]*Set, s *Set, year int) []setDay {
 	var all []setDay
 	var add func(s *Set)
 	seen := map[string]bool{}
@@ -301,10 +331,6 @@ func daysOf(id string, year int) []setDay {
 				all = append(all, setDay{date: d, h: h, set: s.ID})
 			}
 		}
-	}
-	s, ok := m[id]
-	if !ok {
-		return nil
 	}
 	add(s)
 	sort.SliceStable(all, func(i, j int) bool { return all[i].date.Before(all[j].date) })
@@ -339,16 +365,7 @@ func daysOf(id string, year int) []setDay {
 			}
 		}
 	}
-	sort.SliceStable(all, func(i, j int) bool { return all[i].date.Before(all[j].date) })
-	out := all[:0:0]
-	for _, d := range all {
-		if len(out) > 0 && out[len(out)-1].date.Equal(d.date) {
-			continue
-		}
-		out = append(out, d)
-	}
-	years[k] = out
-	return out
+	return all
 }
 
 // SetDates lists the holidays of a set in a year, named in a language.
