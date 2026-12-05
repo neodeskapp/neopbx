@@ -88,15 +88,16 @@ test.describe('a taken number', () => {
 });
 
 test.describe('devices', () => {
-	// Show password asks for the password first: the server answers 403 step_up_required
-	test.use({ role: 'system_admin', allowProblems: /403.*password\/reveal|status of 403/ });
+	// Show password asks for the password first: the server answers 403 step_up_required.
+	// A manager of Support, whose step-up no other spec looks at.
+	test.use({ role: 'manager', allowProblems: /403.*password\/reveal|status of 403/ });
 
 	test('adds a device and shows its SIP login once, again after a step-up, and a new one', async ({
 		page,
 		baseURL
 	}) => {
 		await deleteNumbers(baseURL!, ['261']);
-		const id = await makeExtension(baseURL!, '261', 'Device test');
+		const id = await makeExtension(baseURL!, '261', 'Device test', 'Support');
 		await page.goto(`${UI}/extensions/${id}`);
 		await expect(page.getByRole('heading', { level: 1, name: '261 Device test' })).toBeVisible();
 		await expect(page.locator('#devices').getByText('This extension has no devices yet.')).toBeVisible();

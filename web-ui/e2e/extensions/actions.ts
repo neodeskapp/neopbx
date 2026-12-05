@@ -50,11 +50,26 @@ export async function deleteNumbers(baseURL: string, numbers: string[]): Promise
 	}
 }
 
-/** Makes an extension through the API and answers its id */
-export async function makeExtension(baseURL: string, number: string, name: string): Promise<string> {
+/** Makes an extension through the API, in the named department or the default one, and answers its id */
+export async function makeExtension(
+	baseURL: string,
+	number: string,
+	name: string,
+	department = ''
+): Promise<string> {
 	const s = await ownerApi(baseURL);
 	try {
-		const x = await write<Ext>(s, 'POST', '/api/extensions', { number, name });
+		let departmentId: string | undefined;
+		if (department) {
+			const res = await s.ctx.get('/api/departments?limit=100');
+			const items = ((await res.json()) as { data: { items: { id: string; name: string }[] } }).data.items;
+			departmentId = items.find((d) => d.name === department)?.id;
+		}
+		const x = await write<Ext>(s, 'POST', '/api/extensions', {
+			number,
+			name,
+			...(departmentId ? { department_id: departmentId } : {})
+		});
 		return x.id;
 	} finally {
 		await s.ctx.dispose();
