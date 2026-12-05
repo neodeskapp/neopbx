@@ -2,8 +2,13 @@ package calling
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
@@ -15,21 +20,39 @@ import (
 )
 
 // Directory is the engine's directory and routing data, read from the
-// store. It keeps everything in memory and reads the tables again after
-// a write (Store.Changed), so the engine's loop never waits for the
-// database except right after a change.
+// store. The engine asks it from its loop, so with Run going it answers
+// from memory only: a write (Store.Changed) makes Run read the tables
+// again in the background and swap the new reading in when it is
+// complete. While the database is slow or down the engine keeps the last
+// good reading, so no call waits for the database, an emergency call
+// least of all. Without Run (tests, tools) a question after a change
+// reads the tables itself.
 type Directory struct {
 	s *Store
+	// load reads the tables; tests replace it.
+	load func(ctx context.Context) (*snapshot, error)
 
-	mu    sync.Mutex
-	snap  *snapshot
-	dirty bool
+	snap atomic.Pointer[snapshot]
+
+	mu sync.Mutex
+	// want counts the changes; have is the count the current reading
+	// includes. A reading started after change n includes it.
+	want, have uint64
+	running    bool
+	kick       chan struct{}
+	// loaded is closed and replaced after every attempt to read.
+	loaded  chan struct{}
+	lastErr error
 }
 
 var (
 	_ engine.Directory     = (*Directory)(nil)
 	_ engine.RoutingSource = (*Directory)(nil)
 )
+
+// ErrNotLoaded is what the directory answers before it could read the
+// store once. The engine hands device calls to Asterisk's failsafe then.
+var ErrNotLoaded = errors.New("calling: the directory has not been read yet")
 
 // snapshot is one reading of the tables.
 type snapshot struct {
@@ -52,42 +75,186 @@ type partModel struct {
 	engDevs    []engine.Device
 }
 
-// Directory returns the store's directory. Writes through Changed empty
-// its cache.
+// Directory returns the store's directory. Writes through Changed make it
+// read the tables again.
 func (s *Store) Directory() *Directory {
 	s.dirOnce.Do(func() {
-		s.dir = &Directory{s: s, dirty: true}
+		s.dir = &Directory{s: s, load: s.load, want: 1, kick: make(chan struct{}, 1), loaded: make(chan struct{})}
 		s.OnChange(s.dir.Invalidate)
 	})
 	return s.dir
 }
 
-// Invalidate makes the next question read the tables again.
+// Invalidate says the tables changed: the next reading includes the
+// change.
 func (d *Directory) Invalidate() {
 	d.mu.Lock()
-	d.dirty = true
+	d.want++
 	d.mu.Unlock()
+	select {
+	case d.kick <- struct{}{}:
+	default:
+	}
 }
 
-func (d *Directory) current(ctx context.Context) (*snapshot, error) {
+// refreshTimeout bounds one reading of the tables.
+const refreshTimeout = 30 * time.Second
+
+// Run keeps the directory up to date until ctx ends: it reads the tables
+// at once and after every change, and tries again with a growing pause
+// (up to 30 seconds) while the database fails. The server runs it as a
+// job.
+func (d *Directory) Run(ctx context.Context) {
+	d.mu.Lock()
+	d.running = true
+	d.mu.Unlock()
+	defer func() {
+		d.mu.Lock()
+		d.running = false
+		d.mu.Unlock()
+	}()
+	backoff := time.Duration(0)
+	for {
+		d.mu.Lock()
+		behind := d.have < d.want
+		d.mu.Unlock()
+		if behind {
+			if err := d.refresh(ctx); err != nil && ctx.Err() == nil {
+				backoff = min(max(2*backoff, time.Second), 30*time.Second)
+				logging.Logf("calling", "WARN: the directory could not be read again, calls use the last reading: %v", err)
+			} else {
+				backoff = 0
+			}
+		}
+		var wait <-chan time.Time
+		var timer *time.Timer
+		if backoff > 0 {
+			timer = time.NewTimer(backoff)
+			wait = timer.C
+		}
+		select {
+		case <-ctx.Done():
+		case <-d.kick:
+		case <-wait:
+		}
+		if timer != nil {
+			timer.Stop()
+		}
+		if ctx.Err() != nil {
+			return
+		}
+	}
+}
+
+// refresh reads the tables and swaps the reading in.
+func (d *Directory) refresh(ctx context.Context) error {
+	d.mu.Lock()
+	gen, load := d.want, d.load
+	d.mu.Unlock()
+	lctx, cancel := context.WithTimeout(ctx, refreshTimeout)
+	snap, err := load(lctx)
+	cancel()
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if d.snap != nil && !d.dirty {
-		return d.snap, nil
+	if err == nil && gen > d.have {
+		d.snap.Store(snap)
+		d.have = gen
 	}
-	snap, err := d.s.load(ctx)
-	if err != nil {
-		if d.snap != nil {
-			// Keep calling with what was known; the next question tries
-			// again.
-			logging.Logf("calling", "WARN: the directory could not be read again: %v", err)
-			return d.snap, nil
-		}
-		return nil, err
-	}
-	d.snap, d.dirty = snap, false
-	return snap, nil
+	d.lastErr = err
+	close(d.loaded)
+	d.loaded = make(chan struct{})
+	return err
 }
+
+// current is the reading the engine's questions answer from. With Run
+// going it never waits for the database; without Run it reads the tables
+// when they changed.
+func (d *Directory) current(ctx context.Context) (*snapshot, error) {
+	d.mu.Lock()
+	running, behind := d.running, d.have < d.want
+	d.mu.Unlock()
+	if !running && behind {
+		if err := d.refresh(ctx); err != nil {
+			if snap := d.snap.Load(); snap != nil {
+				logging.Logf("calling", "WARN: the directory could not be read again, calls use the last reading: %v", err)
+				return snap, nil
+			}
+			return nil, err
+		}
+	}
+	if snap := d.snap.Load(); snap != nil {
+		return snap, nil
+	}
+	return nil, ErrNotLoaded
+}
+
+// Fresh returns a reading that includes every change made before the
+// call, waiting for Run to read it (or reading itself without Run). The
+// configuration part and the API's dry runs use it; the engine does not.
+func (d *Directory) Fresh(ctx context.Context) (*View, error) {
+	d.mu.Lock()
+	target := d.want
+	running := d.running
+	d.mu.Unlock()
+	if !running {
+		if err := d.refresh(ctx); err != nil {
+			return nil, err
+		}
+		return &View{snap: d.snap.Load()}, nil
+	}
+	select {
+	case d.kick <- struct{}{}:
+	default:
+	}
+	for {
+		d.mu.Lock()
+		done, ch, lastErr := d.have >= target, d.loaded, d.lastErr
+		d.mu.Unlock()
+		if done {
+			return &View{snap: d.snap.Load()}, nil
+		}
+		select {
+		case <-ctx.Done():
+			if lastErr != nil {
+				return nil, fmt.Errorf("%w (last reading: %v)", ctx.Err(), lastErr)
+			}
+			return nil, ctx.Err()
+		case <-ch:
+		}
+	}
+}
+
+// View is one reading of the directory, for a dry run that must agree
+// with itself.
+type View struct{ snap *snapshot }
+
+var (
+	_ engine.Directory     = (*View)(nil)
+	_ engine.RoutingSource = (*View)(nil)
+)
+
+// ResolveNumber finds the extension with a number.
+func (v *View) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
+	return resolveNumber(v.snap, number)
+}
+
+// DeviceByResource finds a device by its endpoint name.
+func (v *View) DeviceByResource(ctx context.Context, resource string) (engine.Device, error) {
+	return deviceByResource(v.snap, resource)
+}
+
+// Extension returns an extension.
+func (v *View) Extension(ctx context.Context, id string) (engine.Extension, error) {
+	return extension(v.snap, id)
+}
+
+// Devices lists an extension's devices by id.
+func (v *View) Devices(ctx context.Context, extensionID string) ([]engine.Device, error) {
+	return devicesOf(v.snap, extensionID), nil
+}
+
+// Routing returns the routing data.
+func (v *View) Routing(context.Context) (*engine.Routing, error) { return v.snap.routing, nil }
 
 // ResolveNumber finds the extension with a number.
 func (d *Directory) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
@@ -95,12 +262,7 @@ func (d *Directory) ResolveNumber(ctx context.Context, number string) (engine.De
 	if err != nil {
 		return engine.Destination{}, err
 	}
-	id, ok := snap.byNumber[number]
-	if !ok {
-		return engine.Destination{}, engine.ErrUnknown
-	}
-	u := snap.extensions[id]
-	return engine.Destination{Kind: engine.DestinationExtension, ID: u.ID, Number: number, Extension: u}, nil
+	return resolveNumber(snap, number)
 }
 
 // DeviceByResource finds a device by its endpoint name.
@@ -109,12 +271,7 @@ func (d *Directory) DeviceByResource(ctx context.Context, resource string) (engi
 	if err != nil {
 		return engine.Device{}, err
 	}
-	id, ok := strings.CutPrefix(resource, engine.EndpointPrefix)
-	dev, found := snap.devices[id]
-	if !ok || !found {
-		return engine.Device{}, engine.ErrUnknown
-	}
-	return dev, nil
+	return deviceByResource(snap, resource)
 }
 
 // Extension returns an extension.
@@ -123,11 +280,7 @@ func (d *Directory) Extension(ctx context.Context, id string) (engine.Extension,
 	if err != nil {
 		return engine.Extension{}, err
 	}
-	u, ok := snap.extensions[id]
-	if !ok {
-		return engine.Extension{}, engine.ErrUnknown
-	}
-	return u, nil
+	return extension(snap, id)
 }
 
 // Devices lists an extension's devices by id.
@@ -136,13 +289,7 @@ func (d *Directory) Devices(ctx context.Context, extensionID string) ([]engine.D
 	if err != nil {
 		return nil, err
 	}
-	var out []engine.Device
-	for _, id := range sortedIDs(snap.devices) {
-		if dev := snap.devices[id]; dev.ExtensionID == extensionID {
-			out = append(out, dev)
-		}
-	}
-	return out, nil
+	return devicesOf(snap, extensionID), nil
 }
 
 // Routing returns the routing data.
@@ -152,6 +299,42 @@ func (d *Directory) Routing(ctx context.Context) (*engine.Routing, error) {
 		return nil, err
 	}
 	return snap.routing, nil
+}
+
+func resolveNumber(snap *snapshot, number string) (engine.Destination, error) {
+	id, ok := snap.byNumber[number]
+	if !ok {
+		return engine.Destination{}, engine.ErrUnknown
+	}
+	u := snap.extensions[id]
+	return engine.Destination{Kind: engine.DestinationExtension, ID: u.ID, Number: number, Extension: u}, nil
+}
+
+func deviceByResource(snap *snapshot, resource string) (engine.Device, error) {
+	id, ok := strings.CutPrefix(resource, engine.EndpointPrefix)
+	dev, found := snap.devices[id]
+	if !ok || !found {
+		return engine.Device{}, engine.ErrUnknown
+	}
+	return dev, nil
+}
+
+func extension(snap *snapshot, id string) (engine.Extension, error) {
+	u, ok := snap.extensions[id]
+	if !ok {
+		return engine.Extension{}, engine.ErrUnknown
+	}
+	return u, nil
+}
+
+func devicesOf(snap *snapshot, extensionID string) []engine.Device {
+	var out []engine.Device
+	for _, id := range sortedIDs(snap.devices) {
+		if dev := snap.devices[id]; dev.ExtensionID == extensionID {
+			out = append(out, dev)
+		}
+	}
+	return out
 }
 
 // load reads every table the engine and Asterisk need.
@@ -249,6 +432,7 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 			Domain: orDefault(at.FromDomain, at.Host), NetworkHeader: profile.NetworkHeader,
 			CallerIDFormat: profile.CallerIDFormat, DialFormat: profile.DialFormat, InboundFormat: profile.InboundFormat,
 			InboundSource: profile.InboundSource, InboundHeader: profile.InboundHeader,
+			HidesCallerID: !at.CarriesCallerID(),
 		}
 		if et.CallLimit == 0 {
 			et.CallLimit = profile.CallLimit
@@ -268,18 +452,46 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 			snap.model.trunks = append(snap.model.trunks, at)
 		}
 	}
-	format := func(trunkID, e164 string) string {
-		if e164 == "" {
-			return ""
+	// The failsafe's emergency routes follow the engine's: the
+	// department's emergency trunk, the server's, then every other trunk
+	// that is on, in the order of their ids as text (engine.Decide), each
+	// with the caller ID in that trunk's format. The trunks an admin
+	// chose are marked; Part leaves out the trunks the server does not
+	// offer and then puts the trunks that cannot carry the caller ID
+	// after the others (orderHops).
+	var enabled []string
+	for _, id := range sortedKeys(r.Trunks) {
+		if r.Trunks[id].Enabled {
+			enabled = append(enabled, id)
 		}
-		return plan.Format(e164, formats[trunkID])
 	}
-	enabledTrunk := func(id string) string {
-		if t, ok := r.Trunks[id]; ok && t.Enabled {
-			return id
+	route := func(first, callerID string) []astconf.EmergencyHop {
+		var out []astconf.EmergencyHop
+		seen := map[string]bool{}
+		add := func(id string, chosen bool) {
+			t, ok := r.Trunks[id]
+			if !ok || !t.Enabled || seen[id] {
+				return
+			}
+			seen[id] = true
+			cid := callerID
+			if cid == "" {
+				cid = t.MainNumber
+			}
+			hop := astconf.EmergencyHop{TrunkID: id, Chosen: chosen}
+			if cid != "" {
+				hop.CallerID = plan.Format(cid, formats[id])
+			}
+			out = append(out, hop)
 		}
-		return ""
+		add(first, true)
+		add(emergency.TrunkID, true)
+		for _, id := range enabled {
+			add(id, false)
+		}
+		return out
 	}
+	serverRoute := route("", emergency.CallerID)
 
 	// Devices, with the emergency route the failsafe takes for each.
 	devs, _, err := ListDevices(ctx, q, all, 0, 1000000, 0)
@@ -287,7 +499,6 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 		return nil, err
 	}
 	hints := map[int64]*astconf.Hint{}
-	serverTrunk := enabledTrunk(emergency.TrunkID)
 	for _, d := range devs {
 		x, ok := extByID[d.ExtensionID]
 		if !ok || !x.Enabled || !d.Enabled {
@@ -302,13 +513,13 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 			logging.Logf("calling", "WARN: device %d is left out: its password does not open with this server's secret", d.ID)
 			continue
 		}
-		route := r.Emergency
+		dept := r.Emergency
 		if dr, ok := r.DepartmentEmergency[idText(x.DepartmentID)]; ok {
 			if dr.TrunkID != "" {
-				route.TrunkID = dr.TrunkID
+				dept.TrunkID = dr.TrunkID
 			}
 			if dr.CallerID != "" {
-				route.CallerID = dr.CallerID
+				dept.CallerID = dr.CallerID
 			}
 		}
 		ad := astconf.Device{
@@ -319,19 +530,17 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 			ad.WebRTC = true
 			ad.Codecs = []string{"opus", "g722", "alaw", "ulaw"}
 		}
-		if serverTrunk != "" {
-			trunk := serverTrunk
-			if t := enabledTrunk(route.TrunkID); t != "" && t != serverTrunk {
-				ad.EmergencyTrunkID, trunk = t, t
-			}
-			cid := d.EmergencyCallerID
-			if cid == "" {
-				cid = x.EmergencyCallerID
-			}
-			if cid == "" {
-				cid = route.CallerID
-			}
-			ad.EmergencyCallerID = format(trunk, cid)
+		cid := d.EmergencyCallerID
+		if cid == "" {
+			cid = x.EmergencyCallerID
+		}
+		if cid == "" {
+			cid = dept.CallerID
+		}
+		// A device whose route is the server's takes it from the
+		// dialplan; the others carry their own.
+		if own := route(dept.TrunkID, cid); !slices.Equal(own, serverRoute) {
+			ad.EmergencyRoute = own
 		}
 		snap.model.devices = append(snap.model.devices, ad)
 		h := hints[x.ID]
@@ -348,11 +557,7 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 			snap.model.hints = append(snap.model.hints, *h)
 		}
 	}
-	snap.model.emergency = astconf.Emergency{Countries: []string{plan.Country}, Aliases: plan.EmergencyAliases()}
-	if serverTrunk != "" && emergency.CallerID != "" {
-		snap.model.emergency.TrunkID = serverTrunk
-		snap.model.emergency.CallerID = format(serverTrunk, emergency.CallerID)
-	}
+	snap.model.emergency = astconf.Emergency{Countries: []string{plan.Country}, Aliases: plan.EmergencyAliases(), Route: serverRoute}
 	if fb, err := config(ctx, q, KeyFallbackExtension); err != nil {
 		return nil, err
 	} else if id, ok := parseID(fb); ok {
@@ -418,5 +623,16 @@ func sortedIDs[V any](m map[string]V) []string {
 			out[j], out[j-1] = out[j-1], out[j]
 		}
 	}
+	return out
+}
+
+// sortedKeys lists a map's keys in the order of their text, the order the
+// engine tries the other trunks of an emergency call in.
+func sortedKeys[V any](m map[string]V) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
 	return out
 }
