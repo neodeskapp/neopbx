@@ -15,6 +15,8 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"sync/atomic"
+	"testing"
 	"unicode/utf8"
 )
 
@@ -73,10 +75,25 @@ func CheckNewPassword(password string) error {
 	return nil
 }
 
+// cost is the cost of new hashes: PasswordIterations, lower only in tests
+// (UseTestCost).
+var cost atomic.Int64
+
+func init() { cost.Store(PasswordIterations) }
+
+// UseTestCost lowers the cost of new hashes to 1,000 rounds so tests that
+// sign in many times run fast. It panics outside a test binary.
+func UseTestCost() {
+	if !testing.Testing() {
+		panic("auth: UseTestCost outside a test")
+	}
+	cost.Store(1000)
+}
+
 // HashPassword makes the stored form of a password at
 // PasswordIterations.
 func HashPassword(password string) (string, error) {
-	return HashPasswordFrom(rand.Reader, PasswordIterations, password)
+	return HashPasswordFrom(rand.Reader, int(cost.Load()), password)
 }
 
 // HashPasswordFrom is HashPassword with the salt from random and the given
@@ -108,25 +125,19 @@ func VerifyPassword(stored, password string) bool {
 	return subtle.ConstantTimeCompare(want, got) == 1
 }
 
-// dummyHash is checked when an account has no password or does not exist,
-// so that answer takes as long as a wrong password.
-var dummyHash = func() string {
-	h, _ := HashPasswordFrom(strings.NewReader(strings.Repeat("x", saltLength)), PasswordIterations, "no account")
-	return h
-}()
-
-// SpendPasswordTime does the work of one password check and throws it
-// away. A sign-in for an unknown account calls it, so it is not told
-// apart by its time.
+// SpendPasswordTime does the work of one password check at the current
+// cost and throws it away. A sign-in for an unknown account calls it, so
+// it is not told apart by its time.
 func SpendPasswordTime(password string) {
-	_ = VerifyPassword(dummyHash, password)
+	salt := []byte(strings.Repeat("x", saltLength))
+	_, _ = pbkdf2.Key(sha256.New, password, salt, int(cost.Load()), keyLength)
 }
 
-// NeedsRehash reports a stored hash made with fewer iterations than
-// PasswordIterations, or one that does not read.
+// NeedsRehash reports a stored hash made with fewer iterations than new
+// hashes get, or one that does not read.
 func NeedsRehash(stored string) bool {
 	iterations, _, _, ok := parseHash(stored)
-	return !ok || iterations < PasswordIterations
+	return !ok || iterations < int(cost.Load())
 }
 
 func parseHash(stored string) (iterations int, salt, key []byte, ok bool) {

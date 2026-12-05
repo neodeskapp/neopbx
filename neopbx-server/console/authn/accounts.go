@@ -1,0 +1,224 @@
+package authn
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"net/mail"
+	"regexp"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// The identity sources of an account. Only local accounts sign in with a
+// password here; LDAP and OIDC add theirs.
+const (
+	SourceLocal = "local"
+)
+
+// Account is a row of the accounts table.
+type Account struct {
+	ID                int64
+	Username          string
+	Email             string
+	FirstName         string
+	LastName          string
+	Language          string
+	TimeZone          string
+	Formats           string
+	Clock             string
+	Status            string
+	IdentitySource    string
+	ExternalID        string
+	SystemRole        string
+	PasswordHash      string
+	PasswordChangedAt httpx.Time
+	SecondFactor      string
+	TOTPSecret        string
+	TOTPPending       string
+	TOTPLastStep      int64
+	RecoveryCodes     string
+	Accessibility     string
+	LastSignInAt      httpx.Time
+	LastSignInIP      string
+	DisabledAt        httpx.Time
+	CreatedAt         httpx.Time
+	UpdatedAt         httpx.Time
+}
+
+// DisplayName is the first and last name, else the username.
+func (a Account) DisplayName() string {
+	if n := strings.TrimSpace(strings.TrimSpace(a.FirstName) + " " + strings.TrimSpace(a.LastName)); n != "" {
+		return n
+	}
+	return a.Username
+}
+
+const accountColumns = `id, username, email, first_name, last_name, language, time_zone, formats, clock, status,
+	identity_source, external_id, system_role, password_hash, password_changed_at, second_factor, totp_secret,
+	totp_pending_secret, totp_last_step, recovery_codes, accessibility, last_sign_in_at, last_sign_in_ip,
+	disabled_at, created_at, updated_at`
+
+func scanAccount(s interface{ Scan(...any) error }) (Account, error) {
+	var a Account
+	err := s.Scan(&a.ID, &a.Username, &a.Email, &a.FirstName, &a.LastName, &a.Language, &a.TimeZone, &a.Formats,
+		&a.Clock, &a.Status, &a.IdentitySource, &a.ExternalID, &a.SystemRole, &a.PasswordHash, &a.PasswordChangedAt,
+		&a.SecondFactor, &a.TOTPSecret, &a.TOTPPending, &a.TOTPLastStep, &a.RecoveryCodes, &a.Accessibility,
+		&a.LastSignInAt, &a.LastSignInIP, &a.DisabledAt, &a.CreatedAt, &a.UpdatedAt)
+	return a, err
+}
+
+// GetAccount reads an account by id.
+func GetAccount(ctx context.Context, q store.Querier, id int64) (Account, bool, error) {
+	a, err := scanAccount(q.QueryRow(ctx, `SELECT `+accountColumns+` FROM accounts WHERE id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Account{}, false, nil
+	}
+	if err != nil {
+		return Account{}, false, fmt.Errorf("read account %d: %w", id, err)
+	}
+	return a, true, nil
+}
+
+// FindAccount reads an account by username (any letter case).
+func FindAccount(ctx context.Context, q store.Querier, username string) (Account, bool, error) {
+	a, err := scanAccount(q.QueryRow(ctx, `SELECT `+accountColumns+` FROM accounts WHERE username = ?`, NormalizeUsername(username)))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Account{}, false, nil
+	}
+	if err != nil {
+		return Account{}, false, fmt.Errorf("read account %q: %w", username, err)
+	}
+	return a, true, nil
+}
+
+// CountAccounts counts every account.
+func CountAccounts(ctx context.Context, q store.Querier) (int, error) {
+	var n int
+	err := q.QueryRow(ctx, `SELECT COUNT(*) FROM accounts`).Scan(&n)
+	return n, err
+}
+
+// The refusals of the account checks.
+var (
+	ErrUsername      = errors.New("authn: a username is 1 to 64 lower-case letters, digits, dots, dashes, underscores and @, starting with a letter or digit")
+	ErrUsernameTaken = errors.New("authn: another account has this username")
+	ErrEmail         = errors.New("authn: not an email address")
+	ErrName          = errors.New("authn: a name is at most 100 characters")
+	ErrLanguage      = errors.New("authn: not a language of the console")
+	ErrTimeZone      = errors.New("authn: not a time zone")
+	ErrFormats       = errors.New("authn: not a formats locale")
+	ErrClock         = errors.New("authn: the clock is 12h, 24h or empty")
+)
+
+var usernameShape = regexp.MustCompile(`^[a-z0-9][a-z0-9._@-]{0,63}$`)
+var formatsShape = regexp.MustCompile(`^[a-z]{2,3}(-[A-Z]{2}|-[0-9]{3})?$`)
+
+// NormalizeUsername is the stored form of a username: trimmed, lower case.
+func NormalizeUsername(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
+
+// Profile is what a person may change about their own account.
+type Profile struct {
+	Email     string
+	FirstName string
+	LastName  string
+	Language  string
+	TimeZone  string
+	Formats   string
+	Clock     string
+}
+
+// Check refuses fields that do not read.
+func (p Profile) Check() error {
+	if p.Email != "" {
+		addr, err := mail.ParseAddress(p.Email)
+		if err != nil || addr.Address != p.Email || len(p.Email) > 254 {
+			return ErrEmail
+		}
+	}
+	if utf8.RuneCountInString(p.FirstName) > 100 || utf8.RuneCountInString(p.LastName) > 100 {
+		return ErrName
+	}
+	if p.Language != "" && !i18n.Known(p.Language) {
+		return ErrLanguage
+	}
+	if p.TimeZone != "" {
+		if _, err := time.LoadLocation(p.TimeZone); err != nil || p.TimeZone == "Local" {
+			return ErrTimeZone
+		}
+	}
+	if p.Formats != "" && !formatsShape.MatchString(p.Formats) {
+		return ErrFormats
+	}
+	if p.Clock != "" && p.Clock != "12h" && p.Clock != "24h" {
+		return ErrClock
+	}
+	return nil
+}
+
+// NewAccount is what CreateAccount needs.
+type NewAccount struct {
+	Username   string
+	Profile    Profile
+	SystemRole string
+	// PasswordHash is the stored form of a password, "" for an account
+	// that sets its password through a link.
+	PasswordHash string
+}
+
+// CreateAccount adds an account and returns its id.
+func CreateAccount(ctx context.Context, tx *store.Tx, n NewAccount, now time.Time) (int64, error) {
+	name := NormalizeUsername(n.Username)
+	if !usernameShape.MatchString(name) {
+		return 0, ErrUsername
+	}
+	if err := n.Profile.Check(); err != nil {
+		return 0, err
+	}
+	if _, found, err := FindAccount(ctx, tx, name); err != nil {
+		return 0, err
+	} else if found {
+		return 0, ErrUsernameTaken
+	}
+	p := n.Profile
+	var changed any
+	if n.PasswordHash != "" {
+		changed = store.TimeValue(now)
+	}
+	t := store.TimeValue(now)
+	return tx.Insert(ctx, `INSERT INTO accounts (username, email, first_name, last_name, language, time_zone, formats, clock,
+		system_role, password_hash, password_changed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		name, p.Email, strings.TrimSpace(p.FirstName), strings.TrimSpace(p.LastName), p.Language, p.TimeZone, p.Formats, p.Clock,
+		n.SystemRole, n.PasswordHash, changed, t, t)
+}
+
+// UpdateProfile saves the profile fields of an account.
+func UpdateProfile(ctx context.Context, tx *store.Tx, id int64, p Profile, now time.Time) error {
+	if err := p.Check(); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `UPDATE accounts SET email = ?, first_name = ?, last_name = ?, language = ?, time_zone = ?,
+		formats = ?, clock = ?, updated_at = ? WHERE id = ?`,
+		p.Email, strings.TrimSpace(p.FirstName), strings.TrimSpace(p.LastName), p.Language, p.TimeZone, p.Formats, p.Clock,
+		store.TimeValue(now), id)
+	return err
+}
+
+// SetPassword stores a new password hash.
+func SetPassword(ctx context.Context, q store.Querier, id int64, hash string, now time.Time) error {
+	_, err := q.Exec(ctx, `UPDATE accounts SET password_hash = ?, password_changed_at = ?, updated_at = ? WHERE id = ?`,
+		hash, store.TimeValue(now), store.TimeValue(now), id)
+	return err
+}
+
+// ProfileOf is the account's profile.
+func ProfileOf(a Account) Profile {
+	return Profile{Email: a.Email, FirstName: a.FirstName, LastName: a.LastName, Language: a.Language,
+		TimeZone: a.TimeZone, Formats: a.Formats, Clock: a.Clock}
+}
