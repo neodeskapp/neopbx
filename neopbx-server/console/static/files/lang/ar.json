@@ -382,6 +382,7 @@
     "target_asterisk": "Asterisk",
     "target_department": "قسم إداري",
     "target_oidc_provider": "المزوّد",
+    "target_passkey": "مفتاح مرور",
     "target_role": "دور",
     "target_session": "جلسة",
     "target_settings": "إعدادات",

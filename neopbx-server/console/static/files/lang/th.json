@@ -382,6 +382,7 @@
     "target_asterisk": "Asterisk",
     "target_department": "แผนก",
     "target_oidc_provider": "ผู้ให้บริการ",
+    "target_passkey": "พาสคีย์",
     "target_role": "บทบาท",
     "target_session": "เซสชัน",
     "target_settings": "การตั้งค่า",

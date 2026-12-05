@@ -382,6 +382,7 @@
     "target_asterisk": "Asterisk",
     "target_department": "Departament",
     "target_oidc_provider": "Furnizor",
+    "target_passkey": "Cheie de acces",
     "target_role": "Rol",
     "target_session": "Sesiune",
     "target_settings": "Setări",

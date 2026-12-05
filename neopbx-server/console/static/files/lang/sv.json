@@ -382,6 +382,7 @@
     "target_asterisk": "Asterisk",
     "target_department": "Avdelning",
     "target_oidc_provider": "Leverantör",
+    "target_passkey": "Nyckel",
     "target_role": "Roll",
     "target_session": "Session",
     "target_settings": "Inställningar",

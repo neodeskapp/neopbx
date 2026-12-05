@@ -382,6 +382,7 @@
     "target_asterisk": "Asterisk",
     "target_department": "Phòng ban",
     "target_oidc_provider": "Nhà cung cấp",
+    "target_passkey": "Khóa truy cập",
     "target_role": "Vai trò",
     "target_session": "Phiên",
     "target_settings": "Cài đặt",

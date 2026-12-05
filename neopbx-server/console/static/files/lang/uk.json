@@ -382,6 +382,7 @@
     "target_asterisk": "Asterisk",
     "target_department": "Відділ",
     "target_oidc_provider": "Постачальник",
+    "target_passkey": "Ключ доступу",
     "target_role": "Роль",
     "target_session": "Сеанс",
     "target_settings": "Налаштування",

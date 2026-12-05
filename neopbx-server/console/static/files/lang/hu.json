@@ -382,6 +382,7 @@
     "target_asterisk": "Asterisk",
     "target_department": "Részleg",
     "target_oidc_provider": "Szolgáltató",
+    "target_passkey": "Jelkulcs",
     "target_role": "Szerepkör",
     "target_session": "Munkamenet",
     "target_settings": "Beállítások",

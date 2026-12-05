@@ -382,6 +382,7 @@
     "target_asterisk": "Asterisk",
     "target_department": "Departman",
     "target_oidc_provider": "Sağlayıcı",
+    "target_passkey": "Geçiş anahtarı",
     "target_role": "Rol",
     "target_session": "Oturum",
     "target_settings": "Ayarlar",

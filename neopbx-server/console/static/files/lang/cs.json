@@ -382,6 +382,7 @@
     "target_asterisk": "Asterisk",
     "target_department": "Oddělení",
     "target_oidc_provider": "Poskytovatel",
+    "target_passkey": "Přístupový klíč",
     "target_role": "Role",
     "target_session": "Relace",
     "target_settings": "Nastavení",

@@ -382,6 +382,7 @@
     "target_asterisk": "Asterisk",
     "target_department": "부서",
     "target_oidc_provider": "공급자",
+    "target_passkey": "패스키",
     "target_role": "역할",
     "target_session": "세션",
     "target_settings": "설정",

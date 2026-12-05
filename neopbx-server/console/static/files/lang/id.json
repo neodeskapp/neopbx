@@ -382,6 +382,7 @@
     "target_asterisk": "Asterisk",
     "target_department": "Departemen",
     "target_oidc_provider": "Penyedia",
+    "target_passkey": "Kunci sandi",
     "target_role": "Peran",
     "target_session": "Sesi",
     "target_settings": "Pengaturan",

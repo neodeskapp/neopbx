@@ -382,6 +382,7 @@
     "target_asterisk": "Asterisk",
     "target_department": "部門",
     "target_oidc_provider": "提供者",
+    "target_passkey": "通行金鑰",
     "target_role": "角色",
     "target_session": "會話",
     "target_settings": "設定",

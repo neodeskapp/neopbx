@@ -382,6 +382,7 @@
     "target_asterisk": "Asterisk",
     "target_department": "Osasto",
     "target_oidc_provider": "Palveluntarjoaja",
+    "target_passkey": "Pääsyavain",
     "target_role": "Rooli",
     "target_session": "Istunto",
     "target_settings": "Asetukset",

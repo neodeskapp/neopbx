@@ -382,6 +382,7 @@
     "target_asterisk": "Asterisk",
     "target_department": "Departamento",
     "target_oidc_provider": "Fornecedor",
+    "target_passkey": "Chave de acesso",
     "target_role": "Função",
     "target_session": "Sessão",
     "target_settings": "Definições",

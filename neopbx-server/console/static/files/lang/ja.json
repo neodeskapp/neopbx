@@ -382,6 +382,7 @@
     "target_asterisk": "Asterisk",
     "target_department": "部署",
     "target_oidc_provider": "プロバイダー",
+    "target_passkey": "パスキー",
     "target_role": "ロール",
     "target_session": "セッション",
     "target_settings": "設定",

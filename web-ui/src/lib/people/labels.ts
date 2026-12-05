@@ -265,6 +265,7 @@ export const TARGET_KEY: Readonly<Record<string, string>> = {
 	asterisk: 'audit.target_asterisk',
 	department: 'audit.target_department',
 	oidc_provider: 'audit.target_oidc_provider',
+	passkey: 'audit.target_passkey',
 	role: 'audit.target_role',
 	session: 'audit.target_session',
 	settings: 'audit.target_settings',
