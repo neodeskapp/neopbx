@@ -50,14 +50,14 @@ func init() {
 		contract.Case{
 			Name: "own-exception-create", Method: "POST", Path: "/api/extensions/{own}/forwarding/exceptions",
 			Body: map[string]any{"name": "Hidden numbers", "caller_pattern": "anonymous",
-				"hours": map[string]any{"days": []int{1, 2, 3, 4, 5}, "from": "09:00", "to": "17:00"},
+				"hours":       map[string]any{"days": []int{1, 2, 3, 4, 5}, "from": "09:00", "to": "17:00"},
 				"destination": map[string]any{"kind": "busy", "id": ""}},
 			Roles: contract.Roles("owner"),
 		},
 		contract.Case{
 			Name: "own-exception-add", Method: "POST", Path: "/api/extensions/{own}/forwarding/exceptions",
 			Body: map[string]any{"name": "Hidden numbers", "caller_pattern": "anonymous",
-				"hours": map[string]any{"days": []int{1, 2, 3, 4, 5}, "from": "09:00", "to": "17:00"},
+				"hours":       map[string]any{"days": []int{1, 2, 3, 4, 5}, "from": "09:00", "to": "17:00"},
 				"destination": map[string]any{"kind": "my_mobile", "id": ""}},
 			Capture: map[string]string{"exc": "data.id"},
 		},
