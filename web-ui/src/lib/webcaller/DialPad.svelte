@@ -45,7 +45,7 @@
 		<button
 			type="button"
 			class="key"
-			aria-label={k.key === '0' ? t('webcaller.key_zero') : k.key}
+			aria-label={k.key === '0' ? t('webcaller.key_zero') : undefined}
 			onpointerdown={() => down(k.key)}
 			onpointerup={up}
 			onpointerleave={up}

@@ -307,6 +307,12 @@ sandbox network (internal: no route out)
 | a blind transfer hands the phone to another one | marked fixme until the engine carries out transfers (#233) |
 | (the first spec) | axe finds no violation on the test page during a call |
 
+`e2e/calls/app.spec.ts` runs the app (`/phone`) the same way, through its buttons: a call from the
+dial pad with Mute, Hold and End call; an incoming call answered with Enter on the focused Answer
+button and keys from the keypad; Decline; a second call during the first, answered and switched;
+Transfer now; Ask first and Complete the transfer. Builds with the component kit expose the app's
+softphone as `window.neopbxWebCaller`, so the specs use the same audio checks.
+
 Run them (Linux, Docker, the Asterisk image, about 3.6 GB for the Playwright image):
 
 ```sh
@@ -325,7 +331,7 @@ the other, where one answered call stayed silent in the browser (#266).
 ## Not built yet
 
 - STUN and TURN for browsers behind networks that block UDP to the server.
-- Video calls between users and QR sign-in for the phone apps (their own issues).
-- A pop-out dialer (picture in picture), banners and branding in the app, the recordings view.
-- The browser call specs of the app's flows run the core's test page; specs that drive `/phone`
-  through the real Asterisk are not written yet (see the pull request's issue).
+- Video calls between users (#396) and QR sign-in for the phone apps (#397).
+- A pop-out dialer, choosing the calling device or outbound number, banners and branding (#402).
+- Recording on demand waits for the recording part's route (#399); push per status for the
+  statuses part (#400).

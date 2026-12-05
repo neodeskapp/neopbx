@@ -115,6 +115,12 @@ func TestTheServiceWorkerAndManifestAreRevalidatedEveryTime(t *testing.T) {
 			t.Errorf("%s: %v %d %v", target, ok, res.StatusCode, res.Header)
 		}
 	}
+	// The worker fetches the app's files to cache them: its policy lets it
+	// reach its own origin and nothing more.
+	res, _ := serve(h, "GET", "/service-worker.js", nil)
+	if got := res.Header.Get("Content-Security-Policy"); got != "default-src 'none'; connect-src 'self'" {
+		t.Errorf("the worker's policy %q", got)
+	}
 }
 
 func TestGzipVariantGoesToClientsThatTakeIt(t *testing.T) {

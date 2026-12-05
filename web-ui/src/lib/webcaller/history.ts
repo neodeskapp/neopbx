@@ -26,12 +26,20 @@ export interface HistoryRow {
  * A journal entry from the point of view of extension `mine`: a call the
  * extension made is outgoing; one it was called on is incoming when
  * someone answered and missed when nobody did. A call answered by another
- * extension counts as incoming, marked elsewhere.
+ * extension counts as incoming, marked elsewhere. extNumber gives the
+ * number of an extension the journal names without one.
  */
-export function historyRow(call: Call, mine: string): HistoryRow {
+export function historyRow(
+	call: Call,
+	mine: string,
+	extNumber: (id: string) => string = () => ''
+): HistoryRow {
 	const outgoing = call.from_extension_id === mine;
 	const name = outgoing ? call.to_name : call.from_name;
-	const number = outgoing ? call.to_number : call.from_number;
+	// An internal caller is journalled by its extension; its number comes from the directory
+	const number =
+		(outgoing ? call.to_number : call.from_number) ||
+		extNumber(outgoing ? call.to_extension_id : call.from_extension_id);
 	const answered = call.answered_at !== null;
 	const kind: HistoryKind = outgoing ? 'outgoing' : answered ? 'incoming' : 'missed';
 	return {
@@ -48,8 +56,13 @@ export function historyRow(call: Call, mine: string): HistoryRow {
 }
 
 /** The rows of a page, with the missed ones only when asked. */
-export function historyRows(calls: readonly Call[], mine: string, missedOnly = false): HistoryRow[] {
-	const rows = calls.map((c) => historyRow(c, mine));
+export function historyRows(
+	calls: readonly Call[],
+	mine: string,
+	missedOnly = false,
+	extNumber: (id: string) => string = () => ''
+): HistoryRow[] {
+	const rows = calls.map((c) => historyRow(c, mine, extNumber));
 	return missedOnly ? rows.filter((r) => r.kind === 'missed') : rows;
 }
 

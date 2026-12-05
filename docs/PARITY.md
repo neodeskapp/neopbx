@@ -55,7 +55,7 @@ it names exist and pass.
 | EXT-11 | Ring my mobile simultaneously | planned | 1 |  |  |
 | EXT-12 | Confirm forwarded calls on the mobile | planned | 1 |  |  |
 | EXT-13 | Accept multiple calls | planned | 1 |  |  |
-| EXT-14 | Push per status | planned | 2 |  |  |
+| EXT-14 | Push per status | planned | 2 |  | Push for incoming calls exists (docs/web-push.md); the per-status switch waits for the statuses part. |
 | EXT-15 | Ignore ring group calls per status | planned | 3 |  |  |
 | EXT-16 | Queue logout per status | planned | 3 |  |  |
 | EXT-17 | Forwarding exceptions | planned | 3 |  |  |
@@ -346,20 +346,20 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| CLI-01 | Web caller | planned | 2 | `e2e:the browser calls a phone and both hear each other`<br>`e2e:a phone calls the browser and both hear each other`<br>`go:TestTheSIPSocketFollowsTheSession`<br>`e2e:two tabs: only one registers and rings, the other takes over when it closes`<br>`go:TestWebCredentialsExpireAndAreRenewed` | The softphone core, the SIP socket and the browser call tests are built; the pages come next. |
-| CLI-02 | Install the web caller as an app | planned | 2 |  |  |
+| CLI-01 | Web caller | planned | 2 | `e2e:the browser calls a phone and both hear each other`<br>`e2e:a phone calls the browser and both hear each other`<br>`go:TestTheSIPSocketFollowsTheSession`<br>`e2e:two tabs: only one registers and rings, the other takes over when it closes`<br>`go:TestWebCredentialsExpireAndAreRenewed`<br>`e2e:the phone shows the dial pad and the favourites, and finds contacts as you type` | The web caller app at /phone: dial pad, call screen, history, contacts, favourites and settings on the softphone core (docs/web-caller.md). |
+| CLI-02 | Install the web caller as an app | planned | 2 | `e2e:settings offer audio, ring tones and push; the app is installable with its service worker`<br>`go:TestTheServiceWorkerAndManifestAreRevalidatedEveryTime` | Installable with a manifest, the NeoPBX app icons and a service worker that caches the shell only (docs/web-push.md). |
 | CLI-03 | Login | planned | 2 |  |  |
-| CLI-04 | Team view | planned | 2 |  | GET /api/presence and the presence_changed event are the feed for the team view. |
-| CLI-05 | Dialer | planned | 2 |  |  |
-| CLI-06 | In-call actions | planned | 2 | `e2e:the browser holds and resumes, and so does the phone`<br>`e2e:keys go both ways: RFC 4733 from the browser, tones from the phone`<br>`e2e:mute sends silence`<br>`web:a blind transfer refers the call and ends it as transferred` | Hold, switch, mute, keys and transfers are in the softphone core; the call controls page comes next. |
+| CLI-04 | Team view | planned | 2 | `e2e:the company phonebook and the colleagues with their lamps; a favourite comes and goes` | Contacts, Colleagues: the extensions one sees with lamps from the live presence, Call or Pick up. |
+| CLI-05 | Dialer | planned | 2 | `web:digits as people type them find phonebook numbers and extensions`<br>`e2e:a pasted number loses its formatting` | Number field with paste cleaning and search over colleagues and both phonebooks; choosing a device or outbound number is not built. |
+| CLI-06 | In-call actions | planned | 2 | `e2e:the browser holds and resumes, and so does the phone`<br>`e2e:keys go both ways: RFC 4733 from the browser, tones from the phone`<br>`e2e:mute sends silence`<br>`web:a blind transfer refers the call and ends it as transferred`<br>`web:mute, hold and keys act on the softphone and say their state`<br>`web:with two calls: switch, and merge when the server offers it` | Call screen: mute, hold, keypad, blind and attended transfer, add call and switch, merge through the engine, record only when the server offers it. |
 | CLI-07 | Pop-out dialer | planned | 2 |  |  |
-| CLI-08 | BLF panel | planned | 2 |  | GET /api/presence and the presence_changed event are the feed for the web caller's BLF panel. |
-| CLI-09 | Call history | planned | 2 |  |  |
-| CLI-10 | Contacts view | planned | 2 |  |  |
+| CLI-08 | BLF panel | planned | 2 | `web:a free colleague is called, a ringing one is picked up` | Favourites are the web device's BLF keys with lamps; Pick up while a call rings there. |
+| CLI-09 | Call history | planned | 2 | `e2e:history lists the calls of the own extension, and the filter is in the address`<br>`web:incoming, outgoing and missed, with call back` | History of one's own extension from the journal, all or missed, with call back; transcription snippets come with phase 10. |
+| CLI-10 | Contacts view | planned | 2 | `e2e:adds a contact to the personal phonebook, finds it and deletes it`<br>`go:TestPhonebookRoutesKeepPersonalBooksPrivateAndCompanyBooksToTheirPermissions` | Contacts with the personal and company phonebooks: add, edit, delete, CSV and vCard import and export (docs/phonebook.md). |
 | CLI-11 | Recordings view | planned | 4 |  |  |
-| CLI-12 | Settings: forwarding | planned | 2 |  |  |
-| CLI-13 | Settings: greetings, BLF, call link, chat, audio and video | planned | 2 |  |  |
-| CLI-14 | Notifications | planned | 2 |  |  |
+| CLI-12 | Settings: forwarding | planned | 2 |  | The web caller's bar sets one's status when the statuses part is there and links to the forwarding rules. |
+| CLI-13 | Settings: greetings, BLF, call link, chat, audio and video | planned | 2 |  | Settings: microphone with level meter, speaker and ringing device with test tones, ring tones; greetings and chat settings come with their parts. |
+| CLI-14 | Notifications | planned | 2 | `go:TestARingingCallIsPushedOnceWithoutTheCallerUnlessTheSettingSaysSo`<br>`web:a call push names no caller unless the server sent one, and opens the call` | Incoming calls as browser notifications in a hidden tab, and Web Push when no tab is open (docs/web-push.md). |
 | CLI-15 | Banner and branding | planned | 2 |  |  |
 | CLI-16 | Interaction history | planned | 8 |  |  |
 | CLI-17 | Click to call browser extension | planned | 12 |  |  |
@@ -383,7 +383,7 @@ it names exist and pass.
 | CLI-35 | Calling from Microsoft Teams | deferred by owner | none |  | Generic SIP trunks over TLS are built instead. |
 | CLI-36 | TAPI driver | deferred by owner | none |  | The call control API and webhooks are built instead. |
 | CLI-37 | Override office hours in clients | planned | 3 |  |  |
-| CLI-38 | Accessibility | planned | 2 |  |  |
+| CLI-38 | Accessibility | planned | 2 |  | Lamps and states say their meaning in words next to the mark; every call control has a name and keyboard use. |
 
 ## Chat and messaging (CHAT)
 
@@ -588,7 +588,7 @@ it names exist and pass.
 | SYS-24 | Codecs | planned | 1 |  |  |
 | SYS-25 | Dial code settings | planned | 3 |  |  |
 | SYS-26 | Phonebook options | planned | 2 |  |  |
-| SYS-27 | Company and department phonebooks | planned | 2 |  |  |
+| SYS-27 | Company and department phonebooks | planned | 2 | `go:TestPhonebookImportSkipsWhatDoesNotCheckOutAndExportsWhatItHas`<br>`go:TestCSVReadsOwnAnd3CXHeadersWithEitherSeparator` | Company phonebooks per department with CSV and vCard import of up to 1000 entries and export (docs/phonebook.md); bulk delete is open. |
 | SYS-28 | Logging | planned | 7 |  |  |
 | SYS-29 | Remote syslog | planned | 7 |  |  |
 | SYS-30 | Scheduler | planned | 7 |  |  |

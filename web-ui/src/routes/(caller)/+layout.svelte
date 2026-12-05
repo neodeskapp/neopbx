@@ -73,6 +73,9 @@
 			// A push notification opens /phone?answer=<call id>
 			caller.answerCall = page.url.searchParams.get('answer');
 			caller.start(undefined, { onIncoming });
+			// The browser call tests (e2e/calls) read the softphone of the app as
+			// they read the test page's; only builds with the component kit have it
+			if (__NEOPBX_KIT__) (window as unknown as { neopbxWebCaller?: unknown }).neopbxWebCaller = caller.phone;
 			startInstall();
 			sendTexts({
 				incoming: t('webcaller.incoming.title'),

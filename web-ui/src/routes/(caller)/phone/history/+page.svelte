@@ -65,7 +65,8 @@
 		void load();
 	});
 
-	const rows = $derived(ext ? historyRows(calls, ext.id, missedOnly) : []);
+	const numbers = $derived(new Map(caller.colleagues.map((c) => [c.extension_id, c.number])));
+	const rows = $derived(ext ? historyRows(calls, ext.id, missedOnly, (id) => numbers.get(id) ?? '') : []);
 
 	/** This page's own address with another view (link() adds the base) */
 	function view(missed: boolean, n: number, push: boolean) {

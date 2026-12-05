@@ -213,8 +213,10 @@
 		{messageTone}
 	/>
 {:else}
-	<div class="dial">
+	<div class="page-head">
 		<h1>{adding ? t('webcaller.call.add') : t('webcaller.nav.phone')}</h1>
+	</div>
+	<div class="dial">
 		{#if adding}
 			<Button variant="link" icon="arrow_back" onclick={() => (adding = false)}
 				>{t('webcaller.back_to_call')}</Button

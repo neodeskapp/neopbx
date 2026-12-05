@@ -16,7 +16,8 @@
  * The decisions are in lib/webcaller/sw-logic.ts, where the unit tests
  * run them.
  */
-import { build, files, version } from '$service-worker';
+import { version } from '$app/env';
+import { assets, immutable } from '$app/manifest';
 import {
 	cacheable,
 	ENGLISH_TEXTS,
@@ -31,7 +32,12 @@ const CACHE = 'neopbx-shell-' + version;
 const TEXTS = 'neopbx-texts';
 const scope = new URL(sw.registration.scope);
 const SHELL_PAGE = scope.pathname + 'phone';
-const ASSETS = new Set([...build, ...files].filter((f) => !f.endsWith('.gz') && !f.endsWith('.br')));
+// The manifest's paths are relative to the base: under the scope here
+const ASSETS = new Set(
+	[...immutable, ...assets]
+		.map((f) => scope.pathname + f.path.replace(/^\//, ''))
+		.filter((f) => !f.endsWith('.gz') && !f.endsWith('.br'))
+);
 
 sw.addEventListener('install', (event) => {
 	event.waitUntil(
