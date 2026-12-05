@@ -12,6 +12,8 @@
 #                                                     through its group; setgid keeps
 #                                                     new files in Asterisk's group
 #   /var/spool/asterisk    asterisk:asterisk    0750  Asterisk writes, the server reads
+#   /var/spool/asterisk/fax asterisk:asterisk   2770  faxes Asterisk received; the server
+#                                                     reads and removes them
 #   /var/lib/asterisk      asterisk:asterisk    0750  Asterisk's own data
 #   /run/asterisk          asterisk:asterisk    0750  the control socket (0660), which the
 #                                                     server reaches through the group
@@ -55,7 +57,12 @@ if [ "$(id -u)" = 0 ]; then
 	fix "$data" "$me" 0700
 	if ! is_off "${NEOPBX_ASTERISK:-on}"; then
 		fix "${NEOPBX_ASTERISK_CONFIG_DIR:-/etc/asterisk}" "$(id -u neopbx):$ASTERISK_ID" 2750
-		fix "${NEOPBX_ASTERISK_SPOOL_DIR:-/var/spool/asterisk}" "$ASTERISK_ID:$ASTERISK_ID" 0750
+		spool=${NEOPBX_ASTERISK_SPOOL_DIR:-/var/spool/asterisk}
+		fix "$spool" "$ASTERISK_ID:$ASTERISK_ID" 0750
+		# Asterisk writes the faxes it receives into spool/fax; the server
+		# reads and removes them through Asterisk's group (docs/fax.md)
+		mkdir -p "$spool/fax"
+		fix "$spool/fax" "$ASTERISK_ID:$ASTERISK_ID" 2770
 		fix /var/lib/asterisk "$ASTERISK_ID:$ASTERISK_ID" 0750
 		# The media folder lies inside the data folder, which root cannot
 		# enter without DAC_OVERRIDE; neopbx makes it and gives it Asterisk's

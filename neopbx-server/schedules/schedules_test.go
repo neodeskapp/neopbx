@@ -1,0 +1,328 @@
+package schedules
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+)
+
+var berlin = func() *time.Location {
+	l, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		panic(err)
+	}
+	return l
+}()
+
+// office is Monday to Friday 08:00 to 17:00 with a break at noon, and
+// Saturday morning.
+func office() Schedule {
+	var hours, breaks []Range
+	for _, d := range Days[:5] {
+		hours = append(hours, Range{Day: d, Start: "08:00", End: "17:00"})
+		breaks = append(breaks, Range{Day: d, Start: "12:00", End: "12:30"})
+	}
+	hours = append(hours, Range{Day: "saturday", Start: "09:00", End: "12:00"})
+	return Schedule{Name: "Office", Hours: hours, Breaks: breaks}
+}
+
+func at(s string) time.Time {
+	t, err := time.ParseInLocation("2006-01-02 15:04", s, berlin)
+	if err != nil {
+		panic(err)
+	}
+	return t
+}
+
+func TestStateFollowsHoursBreaksAndTheTimeZone(t *testing.T) {
+	s := office()
+	for _, tc := range []struct {
+		when string
+		want engine.HoursState
+	}{
+		{"2027-03-03 07:59", engine.HoursClosed}, // Wednesday
+		{"2027-03-03 08:00", engine.HoursOpen},
+		{"2027-03-03 12:10", engine.HoursBreak},
+		{"2027-03-03 12:30", engine.HoursOpen},
+		{"2027-03-03 17:00", engine.HoursClosed},
+		{"2027-03-06 11:59", engine.HoursOpen}, // Saturday
+		{"2027-03-06 12:00", engine.HoursClosed},
+		{"2027-03-07 10:00", engine.HoursClosed}, // Sunday
+	} {
+		if got := s.StateAt(at(tc.when), berlin, "en"); got.State != tc.want {
+			t.Errorf("%s: %s, want %s", tc.when, got.State, tc.want)
+		}
+	}
+	// 07:30 UTC is 08:30 in Berlin in winter: open there, closed in UTC.
+	utc := time.Date(2027, 3, 3, 7, 30, 0, 0, time.UTC)
+	if s.HoursAt(utc, berlin) != engine.HoursOpen || s.HoursAt(utc, time.UTC) != engine.HoursClosed {
+		t.Errorf("the zone is not applied: berlin %s, utc %s", s.HoursAt(utc, berlin), s.HoursAt(utc, time.UTC))
+	}
+}
+
+func TestStateSaysWhenItChangesNext(t *testing.T) {
+	s := office()
+	st := s.StateAt(at("2027-03-03 11:00"), berlin, "en")
+	if st.Until == nil || !st.Until.Time.Equal(at("2027-03-03 12:00")) {
+		t.Fatalf("until %v", st.Until)
+	}
+	// Friday evening: closed until Saturday 09:00.
+	st = s.StateAt(at("2027-03-05 18:00"), berlin, "en")
+	if st.State != engine.HoursClosed || st.Until == nil || !st.Until.Time.Equal(at("2027-03-06 09:00")) {
+		t.Fatalf("friday evening %+v", st)
+	}
+}
+
+func TestHolidaysOfTheScheduleAndOfPublicSetsClose(t *testing.T) {
+	s := office()
+	s.Holidays = []Holiday{
+		{Name: "Company outing", Date: "2027-06-09"},
+		{Name: "Christmas break", Date: "2026-12-24", EndDate: "2027-01-01", Yearly: true},
+	}
+	s.HolidaySets = []string{"de-be"}
+	for _, tc := range []struct {
+		when, name string
+	}{
+		{"2027-06-09 10:00", "Company outing"},
+		{"2027-12-28 10:00", "Christmas break"}, // yearly, the next year
+		{"2028-01-01 10:00", "Christmas break"}, // over New Year
+		{"2027-03-08 10:00", "International Women's Day"},
+		{"2027-03-26 10:00", "Good Friday"}, // Easter 2027 is 28 March
+		{"2027-05-06 10:00", "Ascension Day"},
+	} {
+		got := s.StateAt(at(tc.when), berlin, "en")
+		if got.State != engine.HoursHoliday || got.Holiday != tc.name {
+			t.Errorf("%s: %+v, want holiday %q", tc.when, got, tc.name)
+		}
+	}
+	if got := s.StateAt(at("2027-06-10 10:00"), berlin, "de"); got.State != engine.HoursOpen {
+		t.Errorf("the day after the outing: %+v", got)
+	}
+	if got := s.StateAt(at("2027-03-08 10:00"), berlin, "de"); got.Holiday != "Internationaler Frauentag" {
+		t.Errorf("German name: %q", got.Holiday)
+	}
+}
+
+func TestPublicHolidaySetsFollowTheirRules(t *testing.T) {
+	has := func(set string, year int, date, name string) {
+		t.Helper()
+		days, err := SetDates(set, year, "en")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, d := range days {
+			if d.Date == date {
+				if d.Name != name {
+					t.Errorf("%s %s is %q, want %q", set, date, d.Name, name)
+				}
+				return
+			}
+		}
+		t.Errorf("%s has no holiday on %s: %v", set, date, days)
+	}
+	hasNot := func(set string, year int, date string) {
+		t.Helper()
+		days, _ := SetDates(set, year, "en")
+		for _, d := range days {
+			if d.Date == date {
+				t.Errorf("%s has %s on %s", set, d.Name, date)
+			}
+		}
+	}
+	has("de", 2026, "2026-04-03", "Good Friday") // Easter 2026: 5 April
+	has("de", 2026, "2026-05-25", "Whit Monday")
+	has("de-by", 2026, "2026-06-04", "Corpus Christi")
+	hasNot("de-be", 2026, "2026-06-04")
+	has("de-sn", 2026, "2026-11-18", "Day of Repentance and Prayer") // the Wednesday before 23 November
+	has("de-sn", 2027, "2027-11-17", "Day of Repentance and Prayer")
+	has("de-ni", 2018, "2018-10-31", "Reformation Day")
+	hasNot("de-ni", 2016, "2016-10-31")
+	has("de-ni", 2017, "2017-10-31", "Reformation Day (500th anniversary)")
+	has("de-th", 2026, "2026-09-20", "World Children's Day")
+	has("us", 2026, "2026-11-26", "Thanksgiving Day")  // the fourth Thursday
+	has("us", 2026, "2026-07-03", "Independence Day")  // 4 July is a Saturday
+	has("us", 2026, "2026-05-25", "Memorial Day")      // the last Monday of May
+	has("gb-eaw", 2027, "2027-12-27", "Christmas Day") // 25 December 2027 is a Saturday
+	has("gb-eaw", 2027, "2027-12-28", "Boxing Day")    // and 26 a Sunday
+	has("gb-eaw", 2022, "2022-12-27", "Christmas Day") // 25 a Sunday, 26 is Boxing Day
+	has("nl", 2025, "2025-04-26", "King's Day")        // 27 April 2025 is a Sunday
+	// 1 January 2022 is a Saturday: the day off is 31 December 2021, in
+	// the year it falls in, and the office is closed then.
+	has("us", 2021, "2021-12-31", "New Year's Day")
+	hasNot("us", 2022, "2021-12-31")
+	us := Schedule{HolidaySets: []string{"us"}, Hours: []Range{{Day: "friday", Start: "00:00", End: "24:00"}}}
+	if st := us.HoursAt(time.Date(2021, 12, 31, 12, 0, 0, 0, time.UTC), time.UTC); st != engine.HoursHoliday {
+		t.Errorf("31 December 2021 in the United States: %s", st)
+	}
+	if _, err := SetDates("xx", 2026, "en"); !errors.Is(err, ErrSetNotFound) {
+		t.Errorf("unknown set: %v", err)
+	}
+}
+
+func TestEverySetHasASourceAndEveryGermanStateIsThere(t *testing.T) {
+	m, err := loadSets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, st := range []string{"bw", "by", "be", "bb", "hb", "hh", "he", "mv", "ni", "nw", "rp", "sl", "sn", "st", "sh", "th"} {
+		s, ok := m["de-"+st]
+		if !ok {
+			t.Errorf("no set for the German state %s", st)
+			continue
+		}
+		if !slices.Contains(s.Include, "de") || len(s.Sources) == 0 {
+			t.Errorf("de-%s: includes %v, sources %v", st, s.Include, s.Sources)
+		}
+		// Every state keeps the national days.
+		days, _ := SetDates("de-"+st, 2026, "de")
+		if len(days) < 9 {
+			t.Errorf("de-%s has %d holidays in 2026", st, len(days))
+		}
+	}
+}
+
+func TestAnOverrideHoldsUntilItEnds(t *testing.T) {
+	s := office()
+	until := httpx.TimeOf(at("2027-03-03 10:00"))
+	s.Override = &Override{State: engine.HoursClosed, Until: &until}
+	if got := s.StateAt(at("2027-03-03 09:00"), berlin, "en"); got.State != engine.HoursClosed || got.Reason != "override" ||
+		got.Until == nil || !got.Until.Time.Equal(until.Time) {
+		t.Fatalf("during the override: %+v", got)
+	}
+	if got := s.HoursAt(at("2027-03-03 10:00"), berlin); got != engine.HoursOpen {
+		t.Fatalf("after the override: %s", got)
+	}
+	s.Override = &Override{State: engine.HoursOpen}
+	if got := s.HoursAt(at("2027-03-07 03:00"), berlin); got != engine.HoursOpen {
+		t.Fatalf("open by hand on a Sunday night: %s", got)
+	}
+}
+
+func TestRangesAndHolidaysAreChecked(t *testing.T) {
+	for _, rs := range [][]Range{
+		{{Day: "someday", Start: "08:00", End: "09:00"}},
+		{{Day: "monday", Start: "09:00", End: "08:00"}},
+		{{Day: "monday", Start: "8:00", End: "09:00"}},
+		{{Day: "monday", Start: "24:00", End: "24:00"}},
+		{{Day: "monday", Start: "08:00", End: "12:00"}, {Day: "monday", Start: "11:00", End: "13:00"}},
+	} {
+		if _, err := checkRanges(rs); !errors.Is(err, ErrRangeInvalid) {
+			t.Errorf("%v: %v", rs, err)
+		}
+	}
+	got, err := checkRanges([]Range{{Day: "Tuesday", Start: "13:00", End: "24:00"}, {Day: "monday", Start: "08:00", End: "12:00"}})
+	if err != nil || got[0].Day != "monday" || got[1].Day != "tuesday" {
+		t.Fatalf("%v %v", got, err)
+	}
+	for _, hs := range [][]Holiday{
+		{{Name: "", Date: "2027-01-01"}},
+		{{Name: "x", Date: "2027-13-01"}},
+		{{Name: "x", Date: "2027-02-01", EndDate: "2027-01-01"}},
+	} {
+		if _, err := checkHolidays(hs); !errors.Is(err, ErrHolidayInvalid) {
+			t.Errorf("%v: %v", hs, err)
+		}
+	}
+}
+
+// The store, on SQLite and on PostgreSQL when the test has one.
+
+func TestTheStoreKeepsSchedulesAndAnswersTheEngine(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		if _, err := db.Migrate(ctx); err != nil {
+			t.Fatal(err)
+		}
+		dept, err := access.DefaultDepartment(ctx, db)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := New(db)
+		now := at("2027-03-03 09:00")
+		s.now = func() time.Time { return now }
+		x := office()
+		x.DepartmentID, x.TimeZone, x.Code, x.DepartmentHours = dept, "Europe/Berlin", "1", true
+		x.HolidaySets = []string{"de-by", "de-by"}
+		var id int64
+		if err := db.InTx(ctx, func(tx *store.Tx) error {
+			id, err = s.Create(ctx, tx, x)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		got, err := Get(ctx, db, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.Name != "Office" || len(got.Hours) != 6 || len(got.Breaks) != 5 || len(got.HolidaySets) != 1 || !got.DepartmentHours {
+			t.Fatalf("read back %+v", got)
+		}
+		state, err := s.HoursState(ctx, idText(id), now)
+		if err != nil || state != engine.HoursOpen {
+			t.Fatalf("engine: %s %v", state, err)
+		}
+		// A second schedule with the same code is refused; one that
+		// takes the department's hours takes them from the first.
+		y := office()
+		y.DepartmentID, y.Name, y.Code = dept, "Support", "1"
+		if err := db.InTx(ctx, func(tx *store.Tx) error { _, err := s.Create(ctx, tx, y); return err }); !errors.Is(err, ErrCodeTaken) {
+			t.Fatalf("same code: %v", err)
+		}
+		y.Code, y.DepartmentHours = "2", true
+		if err := db.InTx(ctx, func(tx *store.Tx) error { _, err := s.Create(ctx, tx, y); return err }); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := Get(ctx, db, id); got.DepartmentHours {
+			t.Fatal("two schedules are the department's hours")
+		}
+		// Closed by hand: the engine sees it after the change.
+		until := now.Add(time.Hour)
+		if err := db.InTx(ctx, func(tx *store.Tx) error {
+			return s.SetOverride(ctx, tx, id, engine.HoursClosed, &until, "e2e_owner")
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if state, _ := s.HoursState(ctx, idText(id), now); state != engine.HoursOpen {
+			t.Fatalf("the cache was read again before Invalidate: %s", state)
+		}
+		s.Invalidate()
+		if state, _ := s.HoursState(ctx, idText(id), now); state != engine.HoursClosed {
+			t.Fatalf("closed by hand: %s", state)
+		}
+		if state, _ := s.HoursState(ctx, idText(id), until); state != engine.HoursOpen {
+			t.Fatalf("after the override ended: %s", state)
+		}
+		if err := db.InTx(ctx, func(tx *store.Tx) error {
+			return s.SetOverride(ctx, tx, id, "lunch", nil, "e2e_owner")
+		}); !errors.Is(err, ErrOverrideInvalid) {
+			t.Fatalf("a state that is none: %v", err)
+		}
+		// A DID that uses it keeps it from being deleted.
+		if _, err := db.Exec(ctx, `INSERT INTO trunks (name, created_at, updated_at) VALUES ('T', ?, ?)`,
+			store.TimeValue(now), store.TimeValue(now)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(ctx, `INSERT INTO dids (number, trunk_id, department_id, name, schedule_id, created_at, updated_at)
+			VALUES ('+493023125100', (SELECT MAX(id) FROM trunks), ?, 'Main line', ?, ?, ?)`, dept, idText(id), store.TimeValue(now), store.TimeValue(now)); err != nil {
+			t.Fatal(err)
+		}
+		uses, err := Uses(ctx, db, id)
+		if err != nil || len(uses) != 1 || uses[0].Kind != UseDID || uses[0].Name != "Main line" {
+			t.Fatalf("uses %+v %v", uses, err)
+		}
+		if err := db.InTx(ctx, func(tx *store.Tx) error { return s.Delete(ctx, tx, id) }); !errors.Is(err, ErrInUse) {
+			t.Fatalf("delete in use: %v", err)
+		}
+	})
+}
+
+func idText(id int64) string { return strconv.FormatInt(id, 10) }

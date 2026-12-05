@@ -77,7 +77,10 @@ ARG GID=5061
 ARG ASTERISK_GID=5060
 # postgresql18-client: pg_dump and psql for backups of a PostgreSQL
 # database (docs/backup.md). They work with servers up to version 18.
-RUN apk add --no-cache ca-certificates tzdata su-exec setpriv postgresql18-client \
+# poppler-utils: pdfinfo and pdftoppm draw PDF files people send as faxes;
+# the server runs them under resource limits and never on a fax it
+# received (docs/fax.md).
+RUN apk add --no-cache ca-certificates tzdata su-exec setpriv postgresql18-client poppler-utils \
 	&& addgroup -S -g "$ASTERISK_GID" asterisk \
 	&& addgroup -S -g "$GID" neopbx \
 	&& adduser -S -D -H -u "$UID" -G neopbx -h /var/lib/neopbx -s /sbin/nologin neopbx \
@@ -99,7 +102,7 @@ LABEL org.opencontainers.image.title="neopbx" \
 	org.opencontainers.image.description="The NeoPBX server: call engine, API, command line and web console" \
 	org.opencontainers.image.source="https://github.com/neodeskapp/neopbx" \
 	org.opencontainers.image.licenses="AGPL-3.0-or-later" \
-	org.opencontainers.image.version="0.0.51"
+	org.opencontainers.image.version="0.0.55"
 
 # In a container the server listens on every address of its network; with
 # the compose file that is the host's network. The data folder is a volume.

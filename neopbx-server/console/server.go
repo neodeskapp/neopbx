@@ -30,6 +30,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/fax"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
@@ -51,6 +52,9 @@ type Options struct {
 	PBX *pbx.Service
 	// Calling is the store of core calling; nil makes one on Store.
 	Calling *calling.Store
+	// Forwarding is the store of statuses and forwarding rules; nil makes
+	// one on Store.
+	Forwarding *forwarding.Store
 	// Presence follows BLF and presence; nil makes one on Store.
 	Presence *presence.Service
 	// Fax is the fax server; nil makes one on Store without a link to
@@ -219,6 +223,12 @@ func New(o Options) (*Server, error) {
 			mailer.Housekeeping(house)
 			o.Jobs.Add("mail", mailer.Run)
 		}
+		if o.Forwarding == nil {
+			o.Forwarding = forwarding.New(o.Store, o.Bus)
+			o.Calling.OnChange(o.Forwarding.Changed)
+		}
+		fw := o.Forwarding
+		o.Jobs.Add("status schedule", func(ctx context.Context) { fw.Run(ctx, 0) })
 		if o.Fax == nil {
 			o.Fax = fax.New(fax.Options{DB: o.Store, MediaDir: cfg.MediaDir, SpoolDir: cfg.AsteriskSpoolDir, I18n: o.I18n, Bus: o.Bus,
 				Zone: cfg.TimeZone, Now: o.Now, DefaultLanguage: func() string { return cfg.DefaultLanguage }})
@@ -259,9 +269,11 @@ func New(o Options) (*Server, error) {
 		Mail:         mailer,
 		PBX:          o.PBX,
 		Calling:      o.Calling,
+		Forwarding:   o.Forwarding,
 		Presence:     o.Presence,
 		Fax:          o.Fax,
 		Certs:        o.Certs,
+		HasPage:      o.WebUI.HasPage,
 		Media:        mediaFolder,
 		Version:      o.Version,
 		Commit:       o.Commit,

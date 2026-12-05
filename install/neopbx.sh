@@ -19,7 +19,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.51"
+VERSION="0.0.55"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -28,10 +28,10 @@ SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 # and the Asterisk tarball, each by the SHA-256 of its blob in the public
 # registry packages. .github/workflows/native-pins.yml writes these lines on
 # main after a build is published; repotool native-pins checks them.
-PIN_VERSION="0.0.51"
-PIN_COMMIT="f07070cc4954585ad578f82b1c75fd8f4f8fd801"
-PIN_SERVER_AMD64="sha256:bc17254fbae017f75080d2b7f3079eba4e42822f2ef976e9017fa56b58110612"
-PIN_SERVER_ARM64="sha256:85460a02b582b4ed818ed6349b82b69b4b04afe4c31dcf118f0f2e6199d1f3a4"
+PIN_VERSION="0.0.54"
+PIN_COMMIT="b13b25e87be60a8e76af54464c725cfaa01b4dd2"
+PIN_SERVER_AMD64="sha256:5e641458712b001a6d5ffbf2b4ead6e280332de59bf7e0be76e64cafa5e5841c"
+PIN_SERVER_ARM64="sha256:4005d6509f6c0295e694b3dbfeb4241e23ef05e54dfea4625ab5c5fda8e6ba56"
 PIN_ASTERISK_REF="24.0.0-c934711dd5b0"
 PIN_ASTERISK_AMD64="sha256:92efb021d4aa81f84fe14102a605f5545a319ae74a7d9ddde71b90a82a484108"
 PIN_ASTERISK_ARM64="sha256:54e279d9857ff50775f84d8eb1583283edb3a9ca5f2fd7350cca671a5916a555"
@@ -493,6 +493,8 @@ make_folders() {
 	folder "$AST_ETC" "$SERVER_USER:$ASTERISK_USER" 2750
 	folder "$AST_LIB" "$ASTERISK_USER:$ASTERISK_USER" 0750
 	folder "$AST_SPOOL" "$ASTERISK_USER:$ASTERISK_USER" 0750
+	# Received faxes: Asterisk writes, the server reads and removes them
+	folder "$AST_SPOOL/fax" "$ASTERISK_USER:$ASTERISK_USER" 2770
 	folder "$AST_LOG" "$ASTERISK_USER:$ASTERISK_USER" 0750
 	folder "$AST_CACHE" "$ASTERISK_USER:$ASTERISK_USER" 0750
 	ok "Folders: $DATA, $MEDIA, $SOUNDS, $AST_ETC, $AST_LIB, $AST_SPOOL, $AST_LOG, $AST_CACHE"
@@ -867,7 +869,7 @@ SuccessExitStatus=3
 TimeoutStopSec=30
 LimitNOFILE=65536
 UMask=0027
-ReadWritePaths=$DATA $MEDIA $AST_ETC
+ReadWritePaths=$DATA $MEDIA $AST_ETC -$AST_SPOOL/fax
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes

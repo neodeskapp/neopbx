@@ -1,0 +1,152 @@
+{
+  "id": "at",
+  "country": "AT",
+  "name": {
+    "en": "Austria",
+    "de": "Österreich"
+  },
+  "sources": [
+    "Feiertagsruhegesetz 1957 (FRG), § 1, and Arbeitsruhegesetz (ARG), § 7, https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10008541"
+  ],
+  "holidays": [
+    {
+      "key": "new_year",
+      "name": {
+        "en": "New Year's Day",
+        "de": "Neujahr"
+      },
+      "rule": {
+        "month": 1,
+        "day": 1
+      }
+    },
+    {
+      "key": "epiphany",
+      "name": {
+        "en": "Epiphany",
+        "de": "Heilige Drei Könige"
+      },
+      "rule": {
+        "month": 1,
+        "day": 6
+      }
+    },
+    {
+      "key": "easter_monday",
+      "name": {
+        "en": "Easter Monday",
+        "de": "Ostermontag"
+      },
+      "rule": {
+        "easter": 1
+      }
+    },
+    {
+      "key": "state_holiday",
+      "name": {
+        "en": "State Holiday",
+        "de": "Staatsfeiertag"
+      },
+      "rule": {
+        "month": 5,
+        "day": 1
+      }
+    },
+    {
+      "key": "ascension",
+      "name": {
+        "en": "Ascension Day",
+        "de": "Christi Himmelfahrt"
+      },
+      "rule": {
+        "easter": 39
+      }
+    },
+    {
+      "key": "whit_monday",
+      "name": {
+        "en": "Whit Monday",
+        "de": "Pfingstmontag"
+      },
+      "rule": {
+        "easter": 50
+      }
+    },
+    {
+      "key": "corpus_christi",
+      "name": {
+        "en": "Corpus Christi",
+        "de": "Fronleichnam"
+      },
+      "rule": {
+        "easter": 60
+      }
+    },
+    {
+      "key": "assumption",
+      "name": {
+        "en": "Assumption Day",
+        "de": "Mariä Himmelfahrt"
+      },
+      "rule": {
+        "month": 8,
+        "day": 15
+      }
+    },
+    {
+      "key": "national_day",
+      "name": {
+        "en": "National Day",
+        "de": "Nationalfeiertag"
+      },
+      "rule": {
+        "month": 10,
+        "day": 26
+      }
+    },
+    {
+      "key": "all_saints",
+      "name": {
+        "en": "All Saints' Day",
+        "de": "Allerheiligen"
+      },
+      "rule": {
+        "month": 11,
+        "day": 1
+      }
+    },
+    {
+      "key": "immaculate_conception",
+      "name": {
+        "en": "Immaculate Conception",
+        "de": "Mariä Empfängnis"
+      },
+      "rule": {
+        "month": 12,
+        "day": 8
+      }
+    },
+    {
+      "key": "christmas",
+      "name": {
+        "en": "Christmas Day",
+        "de": "Christtag"
+      },
+      "rule": {
+        "month": 12,
+        "day": 25
+      }
+    },
+    {
+      "key": "st_stephen",
+      "name": {
+        "en": "St. Stephen's Day",
+        "de": "Stefanitag"
+      },
+      "rule": {
+        "month": 12,
+        "day": 26
+      }
+    }
+  ]
+}

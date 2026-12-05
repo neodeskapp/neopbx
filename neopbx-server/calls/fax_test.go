@@ -138,13 +138,16 @@ func faxSetup(t38 bool, results chan engine.FaxResult, change func(r *engine.Rou
 			}
 			return r
 		},
-		Resolvers: map[engine.DestinationKind]engine.Resolver{engine.DestinationFax: engine.ResolverFunc(func(c *engine.Call, ref engine.Ref) (engine.Application, error) {
-			return engine.NewFaxReceive(engine.FaxReceiveSpec{
-				File:     "/var/spool/asterisk/fax-in-" + c.ID + ".tif",
-				Settings: engine.FaxSettings{ECM: true, StationID: "+49 30 5550105", MaxDuration: 5 * time.Minute},
-				Done:     func(r engine.FaxResult) { results <- r },
-			}), nil
-		})},
+		Extend: func(p *calls.PBX, dests *engine.Destinations, dir engine.Directory) engine.Directory {
+			dests.Register(engine.DestinationFax, engine.ResolverFunc(func(c *engine.Call, ref engine.Ref) (engine.Application, error) {
+				return engine.NewFaxReceive(engine.FaxReceiveSpec{
+					File:     "/var/spool/asterisk/fax-in-" + c.ID + ".tif",
+					Settings: engine.FaxSettings{ECM: true, StationID: "+49 30 5550105", MaxDuration: 5 * time.Minute},
+					Done:     func(r engine.FaxResult) { results <- r },
+				}), nil
+			}))
+			return dir
+		},
 		Configure: func(p *calls.PBX, cfg *astconf.Config) error {
 			cfg.Fax.Enabled = true
 			for i := range cfg.Trunks {

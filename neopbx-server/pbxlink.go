@@ -2,21 +2,28 @@ package main
 
 import (
 	"context"
-	"github.com/neodeskapp/neopbx/neopbx-server/calling"
-	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
-	"github.com/neodeskapp/neopbx/neopbx-server/fax"
 	"log"
 	"os"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/ari"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ivrmenus"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/fax"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
+	"github.com/neodeskapp/neopbx/neopbx-server/ivr"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
+	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
+	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
+	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 )
 
 // startPBX starts the link to Asterisk (package pbx) in the background:
@@ -25,7 +32,8 @@ import (
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
-	tlsSource pbx.TLSSource, calls *calling.Store, pres *presence.Service, faxes *fax.Service, registry *jobs.Registry) (*pbx.Service, error) {
+	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, registry *jobs.Registry,
+	voice *prompts.Library, faxes *fax.Service) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -64,11 +72,42 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// The directory reads the store again after each change in the
 	// background, so the engine never waits for the database.
 	registry.Add("call directory", calls.Directory().Run)
+	// An extension rings by its status and forwarding rules, forwards may
+	// reach outside numbers and "my mobile", and devices change their
+	// status with dial codes. The pickup code is a dial code too. Ring
+	// groups, paging groups and intercom are destination kinds of their
+	// own; the intercom code reaches the engine through the directory. An
+	// extension without a ring time of its own rings 30 seconds.
+	dests := engine.NewDestinations(30 * time.Second)
+	forwarding.Register(dests, forwarding.Options{Source: statuses})
+	groups := &ringgroups.Runtime{Source: ringgroups.For(calls), Bus: bus}
+	groups.Register(dests)
+	dialCodes := engine.NewDialCodes(statuses)
+	forwarding.RegisterFeatures(dialCodes, statuses, statuses.SetStatusByCode)
+	// IVR menus are a destination kind of their own. Their prompts play
+	// from the sound packs and prompt sets; without a library a menu plays
+	// its uploaded greeting and takes keys.
+	menus := ivr.New(db)
+	calls.OnChange(menus.Invalidate)
+	var speaker ivr.Speaker = ivr.RecordingsOnly
+	if voice != nil {
+		speaker = ivr.PromptSpeaker{Library: voice}
+	}
+	dests.Register(ivr.Kind, &ivr.Resolver{
+		Menus: menus, Speaker: speaker,
+		Recordings:      &ivr.Recordings{Dir: ivrmenus.GreetingsDir(cfg.AsteriskSpoolDir)},
+		Extensions:      calls.Directory().Extensions,
+		DefaultLanguage: menus.DepartmentLanguage,
+	})
+	dests.Register(schedules.KindOverride, &schedules.OverrideResolver{DB: db, Store: calls.Schedules(), Changed: calls.Changed})
+	// A fax box answers and receives a fax.
+	dests.Register(engine.DestinationFax, faxes.Resolver())
 	svc, err := pbx.New(pbx.Options{
-		Directory: calls.Directory(),
+		Destinations: dests,
+		DialCodes:    dialCodes,
+		Directory:    groups.Directory(calls.Directory()),
 		// Fax detection marks the DIDs that listen for fax machines.
 		Routing:   faxes.Routing(calls.Directory()),
-		Resolvers: map[engine.DestinationKind]engine.Resolver{engine.DestinationFax: faxes.Resolver()},
 		Features:  calls.Features(),
 		Journal:   journal,
 		ConfigDir: cfg.AsteriskConfigDir,
@@ -87,7 +126,6 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	calls.OnChange(svc.Changed)
 	pres.Attach(svc)
 	faxes.Attach(svc)
-	faxes.OnChange(svc.Changed)
 	faxes.OnChange(calls.Changed)
 	// New web caller credentials work once Asterisk has them.
 	calls.SetApply(func(ctx context.Context) error {

@@ -323,8 +323,8 @@ check "the Asterisk unit asks for nothing of the server" "" \
 	"$(asterisk_unit | grep -E '^(Requires|BindsTo|PartOf|Requisite|Wants|After)=.*neopbx-server')"
 check "the server is in Asterisk's group" yes "$(server_unit | grep -qx 'SupplementaryGroups=asterisk' && echo yes || echo no)"
 check "the server reads its settings file" yes "$(server_unit | grep -qx 'Environment=NEOPBX_ENV_FILE=/etc/neopbx/neopbx.env' && echo yes || echo no)"
-check "the server writes only its data, the media folder and Asterisk's configuration" \
-	"ReadWritePaths=/var/lib/neopbx /var/lib/neopbx-media /etc/asterisk" \
+check "the server writes only its data, the media folder, Asterisk's configuration and the received faxes" \
+	"ReadWritePaths=/var/lib/neopbx /var/lib/neopbx-media /etc/asterisk -/var/spool/asterisk/fax" \
 	"$(server_unit | grep '^ReadWritePaths=')"
 check "Asterisk starts through the tarball's launcher" \
 	"ExecStart=/opt/neopbx/asterisk/sbin/asterisk -f -n -C /etc/asterisk/asterisk.conf" "$(asterisk_unit | grep '^ExecStart=')"
