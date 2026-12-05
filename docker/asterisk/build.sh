@@ -12,27 +12,47 @@ export SOURCE_DATE_EPOCH
 
 modules=$(grep -v -e '^#' -e '^[[:space:]]*$' "$recipe/modules.txt")
 
-rm -rf /build /stage /usr/local/lib/libsrtp2* /usr/local/include/srtp2
+rm -rf /build /stage /usr/local/lib/libsrtp2* /usr/local/include/srtp2 /usr/local/lib/libtiff.so*
 mkdir -p /build /stage
 cd /build
 
 # libsrtp with OpenSSL as its crypto backend, as a shared library in
 # /usr/local. bundle.sh carries it along like the other libraries.
 tar -xzf "/src/libsrtp-$LIBSRTP_VERSION.tar.gz"
+# set -e does not apply inside a subshell followed by ||, hence the &&.
 (
-	cd "libsrtp-$LIBSRTP_VERSION"
-	./configure --prefix=/usr/local --enable-openssl > /build/libsrtp.log 2>&1
-	make -j"$(nproc)" shared_library >> /build/libsrtp.log 2>&1
-	make install >> /build/libsrtp.log 2>&1
+	cd "libsrtp-$LIBSRTP_VERSION" &&
+		./configure --prefix=/usr/local --enable-openssl > /build/libsrtp.log 2>&1 &&
+		make -j"$(nproc)" shared_library >> /build/libsrtp.log 2>&1 &&
+		make install >> /build/libsrtp.log 2>&1
 ) || {
 	tail -40 /build/libsrtp.log
 	exit 1
 }
 rm -f /usr/local/lib/libsrtp2.a
+# SpanDSP reads and writes G3/G4 TIFFs. Keep Ubuntu's patches and libtiff5
+# ABI, including the symbol versions Ubuntu's libspandsp asks for
+# (LIBTIFF_4.0), and omit the JBIG codec that pulls libjbig into the bundle.
+dpkg-source -x "/src/tiff/tiff_$TIFF_VERSION.dsc" /build/tiff > /build/tiff.log 2>&1
+# Only the library: the helper programs in libtiff/ need port/ as well.
+(
+	cd /build/tiff &&
+		./configure --prefix=/usr/local --enable-ld-version-script --disable-jbig --disable-cxx \
+			--disable-static >> /build/tiff.log 2>&1 &&
+		make -j"$(nproc)" -C libtiff libtiff.la >> /build/tiff.log 2>&1 &&
+		make -C libtiff install-libLTLIBRARIES >> /build/tiff.log 2>&1
+) || {
+	tail -40 /build/tiff.log
+	exit 1
+}
 ldconfig
 
 tar -xzf "/src/asterisk-$ASTERISK_VERSION.tar.gz"
 cd "asterisk-$ASTERISK_VERSION"
+
+# The XML generator must visit the same source files in the same order on
+# every build filesystem.
+patch --fuzz=0 -p1 < "$recipe/sort-xml-docs.patch"
 
 # The open-source Opus codec builds as one more module of the codecs folder.
 cp /src/opus/codec_opus_open_source.c /src/opus/ex_opus.h codecs/
@@ -155,10 +175,30 @@ fi
 mkdir -p "$root/share/neopbx"
 printf '%s\n' $modules > "$root/share/neopbx/modules.txt"
 
+mv "$root/sbin/asterisk" "$root/sbin/asterisk.bin"
+install -m 0755 "$recipe/asterisk-launcher.sh" "$root/sbin/asterisk"
+install -m 0644 "$recipe/openssl.cnf" "$root/share/neopbx/openssl.cnf"
+mkdir -p "$root/lib/ossl-modules"
+
 # Licences of Asterisk and pjproject. bundle.sh adds the libraries'.
 mkdir -p "$root/share/licenses/asterisk" "$root/share/licenses/pjproject"
 cp COPYING LICENSE "$root/share/licenses/asterisk/"
 cp third-party/pjproject/source/COPYING "$root/share/licenses/pjproject/"
+cat > "$root/share/licenses/pjproject/README" <<EOF
+libasteriskpj.so.2 contains pjproject $PJPROJECT_VERSION by Teluu Inc., under the
+GNU General Public License version 2 or (at your option) any later version
+(COPYING here). Teluu publishes the exception below on its licence page,
+https://docs.pjsip.org/en/latest/overview/license_pjsip.html#special-exception,
+and names OpenSSL in the third-party list it refers to,
+https://docs.pjsip.org/en/latest/overview/license_3rd_party.html#openssl.
+The pjproject source tarball does not contain the exception.
+
+  As a special exception to GPL, the author of the SOFTWARE gives permission
+  to link the SOFTWARE with Open Source Third Party Software in the following
+  section, and distribute the linked combinations. GNU General Public License
+  must be obeyed in all respects for all of the code used other than those
+  Third Party Software.
+EOF
 mkdir -p "$root/share/licenses/asterisk-opus"
 cat > "$root/share/licenses/asterisk-opus/README" <<EOF
 codec_opus_open_source.so is built from

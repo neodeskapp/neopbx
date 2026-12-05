@@ -158,6 +158,11 @@ func renderAsterisk(cfg Config) *confWriter {
 		}
 		w.obj(dir.name, dir.value)
 	}
+	w.section("files")
+	// The server reaches the remote console through the control socket
+	// as a member of Asterisk's group.
+	w.set("astctlpermissions", "0660")
+	w.set("astctl", orDefault(cfg.System.ControlSocket, "asterisk.ctl"))
 	w.section("options")
 	w.set("documentation_language", "en_US")
 	// No dialplan functions that run shell commands or read files from

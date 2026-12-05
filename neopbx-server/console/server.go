@@ -22,6 +22,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 )
 
 // Options are what the start hands the console.
@@ -34,6 +35,8 @@ type Options struct {
 	// Metrics is nil when NEOPBX_METRICS is off.
 	Metrics *metrics.Collector
 	Jobs    *jobs.Registry
+	// PBX is the link to Asterisk, nil when NEOPBX_ASTERISK is off.
+	PBX *pbx.Service
 	// Secret signs the CSRF tokens (config.LoadSecret).
 	Secret string
 
@@ -147,6 +150,7 @@ func New(o Options) (*Server, error) {
 		Jobs:         o.Jobs,
 		Housekeeping: house,
 		Metrics:      o.Metrics,
+		PBX:          o.PBX,
 		Version:      o.Version,
 		Commit:       o.Commit,
 		BuildDate:    o.BuildDate,

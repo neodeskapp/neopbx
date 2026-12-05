@@ -212,3 +212,57 @@ func TestLoadSecretMakesTheFileOnce(t *testing.T) {
 		t.Errorf("NEOPBX_SECRET not used: %q", got)
 	}
 }
+
+// The Asterisk settings: defaults, saved values over the environment, and
+// every value that does not read is named.
+func TestAsteriskSettings(t *testing.T) {
+	c, err := Load(env(map[string]string{"NEOPBX_DATA_DIR": "/srv/pbx"}), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.Asterisk || c.AsteriskConfigDir != "/etc/asterisk" || c.AsteriskSpoolDir != "/var/spool/asterisk" || c.AsteriskControl != "/run/asterisk/asterisk.ctl" {
+		t.Errorf("paths %+v", c)
+	}
+	if c.AsteriskARIURL != "http://127.0.0.1:8088" || c.ARIHost != "127.0.0.1" || c.ARIPort != 8088 {
+		t.Errorf("ARI %s %s %d", c.AsteriskARIURL, c.ARIHost, c.ARIPort)
+	}
+	if c.SIPPort != 5060 || c.SIPTLSPort != 5061 || c.RTPPortStart != 10000 || c.RTPPortEnd != 10999 || c.ExternalAddress != "" || c.LocalNetworks != nil || !c.MetricsAsterisk {
+		t.Errorf("ports and NAT %+v", c)
+	}
+
+	c, err = Load(env(map[string]string{
+		"NEOPBX_ASTERISK":         "off",
+		"NEOPBX_ASTERISK_ARI_URL": "http://[::1]:8089/",
+		"NEOPBX_SIP_PORT":         "5070",
+		"NEOPBX_EXTERNAL_ADDRESS": "203.0.113.7",
+		"NEOPBX_LOCAL_NETWORKS":   "10.0.0.0/8",
+	}), map[string]string{"sip.port": "5080", "nat.local_networks": "192.168.1.7/24, fd00::/8", "rtp.port_end": "12000"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Asterisk || c.AsteriskARIURL != "http://[::1]:8089" || c.ARIHost != "::1" || c.ARIPort != 8089 {
+		t.Errorf("switch and ARI: %v %s", c.Asterisk, c.AsteriskARIURL)
+	}
+	if c.SIPPort != 5080 || c.RTPPortEnd != 12000 || c.ExternalAddress != "203.0.113.7" || strings.Join(c.LocalNetworks, ",") != "192.168.1.0/24,fd00::/8" {
+		t.Errorf("saved values do not win: %d %d %v", c.SIPPort, c.RTPPortEnd, c.LocalNetworks)
+	}
+
+	for name, value := range map[string]string{
+		"NEOPBX_ASTERISK_ARI_URL":    "http://localhost:8088",
+		"NEOPBX_ASTERISK_CONFIG_DIR": "etc/asterisk",
+		"NEOPBX_LOCAL_NETWORKS":      "10.0.0.0/8, office",
+		"NEOPBX_RTP_PORT_START":      "11000",
+		"NEOPBX_SIP_TLS_PORT":        "5060",
+	} {
+		_, err := Load(env(map[string]string{name: value}), nil)
+		if err == nil || !strings.Contains(err.Error(), name) {
+			t.Errorf("%s=%s: %v", name, value, err)
+		}
+	}
+	for _, u := range []string{"https://127.0.0.1:8088", "http://u:p@127.0.0.1:8088", "http://127.0.0.1:8088/ari", "http://127.0.0.1",
+		"http://0.0.0.0:8088", "http://192.0.2.1:8088", "http://[2001:db8::1]:8088"} {
+		if _, err := Load(env(map[string]string{"NEOPBX_ASTERISK_ARI_URL": u}), nil); err == nil {
+			t.Errorf("ARI URL %s was taken", u)
+		}
+	}
+}
