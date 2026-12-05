@@ -94,6 +94,10 @@
         ],
         "notes": "Dial the short code. Telekom determines location first by source IP, then by caller identity."
       },
+      "clir": {
+        "privacy": "id",
+        "anonymous_from": true
+      },
       "keep_alive": {
         "method": "crlf",
         "min_seconds": 30
@@ -119,6 +123,10 @@
         "g722": true,
         "t38": true,
         "dtmf": "rfc4733"
+      },
+      "registration": {
+        "method": "rfc3261",
+        "expiry_seconds": 600
       },
       "fields": [
         {
@@ -154,6 +162,9 @@
         "/caller_id": [
           "https://www.telekom.de/hilfe/downloads/1tr119"
         ],
+        "/clir": [
+          "https://www.telekom.de/hilfe/downloads/1tr119"
+        ],
         "/dial_formats": [
           "https://www.telekom.de/hilfe/downloads/1tr119"
         ],
@@ -187,17 +198,18 @@
         "/registrar": [
           "https://www.telekom.de/hilfe/downloads/1tr119"
         ],
+        "/registration": [
+          "https://www.telekom.de/hilfe/downloads/1tr119"
+        ],
         "/transports": [
           "https://www.telekom.de/hilfe/downloads/1tr119"
         ]
       },
       "unknown": [
-        "/clir",
         "/emergency/location_required",
         "/media/opus",
         "/nat",
         "/registrar/dns",
-        "/registration",
         "/session_timers",
         "/transports/0/port",
         "/transports/1/port"

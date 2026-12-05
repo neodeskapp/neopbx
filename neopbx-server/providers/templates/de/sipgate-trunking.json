@@ -70,6 +70,9 @@
           "purpose": "display"
         }
       ],
+      "clir": {
+        "privacy": "id"
+      },
       "inbound": [
         {
           "source": "request_uri"
@@ -124,6 +127,9 @@
         "/caller_id": [
           "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
         ],
+        "/clir": [
+          "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
+        ],
         "/inbound": [
           "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
         ],
@@ -160,7 +166,6 @@
         ]
       },
       "unknown": [
-        "/clir",
         "/dial_formats",
         "/emergency",
         "/inbound/0/format",
@@ -211,6 +216,9 @@
           "purpose": "display"
         }
       ],
+      "clir": {
+        "privacy": "id"
+      },
       "inbound": [
         {
           "source": "request_uri"
@@ -253,6 +261,9 @@
         "/caller_id": [
           "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
         ],
+        "/clir": [
+          "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
+        ],
         "/inbound": [
           "https://help.sipgate.de/trunking/wie-konfiguriere-ich-asterisk-fuer-sipgate-trunking"
         ],
@@ -273,7 +284,6 @@
         ]
       },
       "unknown": [
-        "/clir",
         "/dial_formats",
         "/emergency",
         "/inbound/0/format",

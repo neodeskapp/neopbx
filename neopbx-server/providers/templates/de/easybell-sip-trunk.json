@@ -62,6 +62,9 @@
         "username": {
           "input": "login"
         },
+        "from_user": {
+          "input": "login"
+        },
         "from_domain": {
           "input": "service_host"
         },
