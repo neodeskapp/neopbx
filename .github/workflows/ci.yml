@@ -91,8 +91,34 @@ jobs:
         working-directory: neopbx-server
         run: go test -race -count=1 ./...
 
+  phonefarm:
+    name: phone farm
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      # The calls through a real Asterisk build only with the tag "calls".
+      # They skip here, but they must keep compiling.
+      - name: go vet with the calls tag
+        working-directory: neopbx-server
+        run: go vet -tags calls ./phonefarm/...
+
+      # The self-tests use real sockets and timing. Running them several
+      # times in a row shows a flaky test before it reaches main.
+      - name: self-tests, five times in a row
+        working-directory: neopbx-server
+        run: go test -race -count=5 ./phonefarm/...
+
   passed:
-    needs: [checks, go]
+    needs: [checks, go, phonefarm]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest
