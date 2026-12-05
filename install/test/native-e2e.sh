@@ -1,0 +1,365 @@
+#!/bin/bash
+#
+# The native install from start to end, on this machine, as root, with
+# systemd: install from the files in FIRST, sign in, update to the second
+# server build in SECOND, roll back and forward, stop the server alone,
+# update to a broken binary and see it rolled back, update Asterisk to a
+# changed tarball, uninstall, install again over the kept data, purge. At
+# the end no file of the install is left but the data, and after the purge
+# not even that.
+#
+# It takes the ports 3376, 5060, 5061, 8088 and 10000-10999 and writes to
+# /etc, /opt and /var: run it in a throwaway container or machine only.
+# install/test/native-container.sh runs it in a systemd container.
+#
+#   install/test/native-e2e.sh FIRST SECOND
+#
+# FIRST holds a server binary and an Asterisk tarball as install.sh --native
+# --from takes them, SECOND another build of the server binary (with its
+# .sha256). Any line with ERROR in the units' journal fails the test, unless
+# it matches a pattern in log-allow.txt next to this script.
+
+set -Eeuo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$here/../.." && pwd)
+first=$(cd "${1:?usage: native-e2e.sh FIRST SECOND}" && pwd)
+second=$(cd "${2:?usage: native-e2e.sh FIRST SECOND}" && pwd)
+manager=/opt/neopbx/neopbx.sh
+work=$(mktemp -d /var/tmp/neopbx-e2e.XXXXXX)
+BASE=http://127.0.0.1:3376
+SERVER=neopbx-server.service
+ASTERISK=neopbx-asterisk.service
+since=$(date '+%Y-%m-%d %H:%M:%S')
+
+step() { printf '\n=== %s\n' "$*"; }
+pass() { printf 'ok   %s\n' "$*"; }
+fail() {
+	printf 'FAIL %s\n' "$*" >&2
+	journalctl -u "$SERVER" -u "$ASTERISK" -n 80 --no-pager >&2 || true
+	exit 1
+}
+
+arch=$(uname -m)
+case "$arch" in x86_64) arch=amd64 ;; aarch64) arch=arm64 ;; esac
+
+# one DIR PATTERN: the one file in DIR that matches
+one() {
+	local f
+	for f in "$1"/$2; do
+		[ -f "$f" ] && printf '%s\n' "$f" && return
+	done
+	fail "no $2 in $1"
+}
+server_a=$(one "$first" "neopbx-server-*-linux-$arch")
+tarball_a=$(one "$first" "neopbx-asterisk-*-linux-$arch.tar.gz")
+server_b=$(one "$second" "neopbx-server-*-linux-$arch")
+sum() { sha256sum "$1" | cut -d' ' -f1; }
+[ "$(sum "$server_a")" != "$(sum "$server_b")" ] || fail "the two server builds are the same file"
+
+# build DIR SERVER TARBALL: a folder as --from takes it
+build() {
+	mkdir -p "$1"
+	cp "$2" "$1/$(basename "$2")"
+	cp "$3" "$1/$(basename "$3")"
+	(cd "$1" && sha256sum "$(basename "$2")" >"$(basename "$2").sha256" &&
+		sha256sum "$(basename "$3")" >"$(basename "$3").sha256")
+}
+
+# files: every file and folder of the system the install may touch, for
+# the check that nothing is left behind
+files() {
+	find / -xdev \( -path /proc -o -path /sys -o -path /dev -o -path /run -o -path /tmp \
+		-o -path /var/tmp -o -path /var/log/journal -o -path /var/lib/systemd -o -path /var/cache/apt \
+		-o -path /var/lib/apt -o -path /var/cache/debconf -o -path /var/cache/ldconfig -o -path /root \
+		-o -path /var/lib/logrotate \
+		-o -path /src -o -path /artifacts \) -prune -o -print 2>/dev/null | LC_ALL=C sort
+}
+
+# What useradd and userdel leave: the backup copies of the user files
+user_backups='^/etc/(passwd|group|shadow|gshadow)-$|^/var/log/(lastlog|faillog)$'
+
+pid() { systemctl show -p MainPID --value "$1"; }
+mode() { stat -c '%U:%G %a' "$1"; }
+ast() { timeout 10 /opt/neopbx/asterisk/sbin/asterisk -C /etc/asterisk/asterisk.conf -rx "$1"; }
+
+# wait_for WHAT SECONDS COMMAND...: until the command succeeds
+wait_for() {
+	local what=$1 seconds=$2 i
+	shift 2
+	for ((i = 0; i < seconds; i++)); do
+		"$@" >/dev/null 2>&1 && return 0
+		sleep 1
+	done
+	fail "$what (waited $seconds s)"
+}
+
+connected() { grep -q '"asterisk":"connected"' <<<"$(curl -fsS "$BASE/api/health")"; }
+owner_password() { sed -n 's/^Password: *//p' /var/lib/neopbx/first-owner-password; }
+
+sign_in() {
+	local state csrf
+	rm -f "$work/jar"
+	state=$(curl -fsS -c "$work/jar" -b "$work/jar" "$BASE/api/auth/state")
+	grep -q '"setup_needed":false' <<<"$state" || fail "the setup is still open after the install: $state"
+	csrf=$(sed -n 's/.*"csrf_token":"\([^"]*\)".*/\1/p' <<<"$state")
+	printf '{"username":"owner","password":"%s"}' "$(owner_password)" |
+		curl -fsS -c "$work/jar" -b "$work/jar" -H 'Content-Type: application/json' -H "X-CSRF-Token: $csrf" \
+			--data-binary @- "$BASE/api/auth/login" >"$work/login" || fail "sign-in as owner failed"
+	grep -q '"username":"owner"' "$work/login" || fail "sign-in answered $(cat "$work/login")"
+}
+
+failsafe_loaded() {
+	local ctx
+	for ctx in neopbx-failsafe-devices neopbx-failsafe-inbound; do
+		grep -q "created by 'pbx_config'" <<<"$(ast "dialplan show $ctx")" || return 1
+	done
+}
+
+# status_of PID FIELD: a line of /proc/PID/status, without its name
+status_of() { sed -n "s/^$2:[[:space:]]*//p" "/proc/$1/status"; }
+
+step "the system before the install"
+files >"$work/files-before"
+pass "$(wc -l <"$work/files-before") paths"
+
+step "install"
+build "$work/a" "$server_a" "$tarball_a"
+bash "$repo/install/install.sh" --native --from "$work/a" --yes 2>&1 | tee "$work/install.out"
+systemctl is-active --quiet "$SERVER" || fail "the server unit is not active"
+systemctl is-active --quiet "$ASTERISK" || fail "the Asterisk unit is not active"
+systemctl is-enabled --quiet "$SERVER" || fail "the server unit is not enabled"
+systemctl is-enabled --quiet "$ASTERISK" || fail "the Asterisk unit is not enabled"
+[ "$(systemctl show -p NRestarts --value "$SERVER")" = 0 ] || fail "the server restarted on the first start"
+[ "$(systemctl show -p NRestarts --value "$ASTERISK")" = 0 ] || fail "Asterisk restarted on the first start"
+wait_for "the server's link to Asterisk" 60 connected
+pass "both units are active and enabled, started once; GET /api/health says asterisk connected"
+
+step "units"
+for unit in "$SERVER" "$ASTERISK"; do
+	for want in NoNewPrivileges=yes ProtectSystem=strict ProtectHome=yes PrivateTmp=yes Restart=always; do
+		[ "$(systemctl show -p "${want%%=*}" --value "$unit")" = "${want#*=}" ] || fail "$unit: ${want%%=*} is not ${want#*=}"
+	done
+done
+for dep in Requires BindsTo PartOf Requisite Wants; do
+	grep -q neopbx-asterisk <<<"$(systemctl show -p "$dep" --value "$SERVER")" &&
+		fail "the server unit names Asterisk in $dep, so stopping the server could stop it"
+done
+grep -q '/opt/neopbx/asterisk/sbin/asterisk ' <<<"$(systemctl show -p ExecStart --value "$ASTERISK")" ||
+	fail "the Asterisk unit does not start Asterisk through the tarball's launcher"
+pass "both units are hardened, restart always, and the server's does not hold on to Asterisk"
+
+step "users, folders, owners and modes"
+[ "$(id -u neopbx)" = 5061 ] && [ "$(id -u asterisk)" = 5060 ] || fail "the users have ids $(id -u neopbx) and $(id -u asterisk)"
+grep -qw asterisk <<<"$(id -nG neopbx)" || fail "neopbx is not in the group asterisk"
+[ "$(mode /var/lib/neopbx)" = "neopbx:neopbx 700" ] || fail "/var/lib/neopbx is $(mode /var/lib/neopbx)"
+[ "$(mode /etc/asterisk)" = "neopbx:asterisk 2750" ] || fail "/etc/asterisk is $(mode /etc/asterisk)"
+for d in /var/lib/asterisk /var/spool/asterisk /var/log/asterisk /var/cache/asterisk /run/asterisk; do
+	[ "$(mode "$d")" = "asterisk:asterisk 750" ] || fail "$d is $(mode "$d")"
+done
+[ "$(mode /etc/asterisk/asterisk.conf)" = "neopbx:asterisk 640" ] || fail "asterisk.conf is $(mode /etc/asterisk/asterisk.conf)"
+[ "$(mode /etc/asterisk/custom)" = "neopbx:asterisk 2750" ] || fail "custom/ is $(mode /etc/asterisk/custom)"
+[ "$(mode /var/lib/neopbx/first-owner-password)" = "neopbx:neopbx 600" ] || fail "the password file is $(mode /var/lib/neopbx/first-owner-password)"
+[ "$(mode /var/lib/neopbx/ari-password)" = "neopbx:neopbx 600" ] || fail "ari-password is $(mode /var/lib/neopbx/ari-password)"
+[ "$(mode /etc/neopbx/neopbx.env)" = "root:neopbx 640" ] || fail "the settings file is $(mode /etc/neopbx/neopbx.env)"
+[ "$(mode /opt/neopbx/bin/neopbx-server)" = "root:root 755" ] || fail "the binary is $(mode /opt/neopbx/bin/neopbx-server)"
+[ "$(mode /run/asterisk/asterisk.ctl)" = "asterisk:asterisk 660" ] || fail "the control socket is $(mode /run/asterisk/asterisk.ctl)"
+[ -z "$(find /opt/neopbx/asterisk \( -type f -o -type d \) -perm /022 -print -quit)" ] || fail "files of the Asterisk tree are writable by others than root"
+grep -q '^NEOPBX_METRICS=' <<<"$(sed -n 's/^# *//p' /etc/neopbx/neopbx.env)" || fail "the settings file lacks the server's settings"
+pass "users, groups, folders and files have the owners and modes docs/install.md names"
+
+step "processes"
+spid=$(pid "$SERVER")
+apid=$(pid "$ASTERISK")
+[ "$(status_of "$spid" Uid | awk '{print $1}')" = 5061 ] || fail "the server does not run as neopbx"
+grep -qw 5060 <<<"$(status_of "$spid" Groups)" || fail "the server is not in Asterisk's group"
+[ "$(status_of "$spid" NoNewPrivs)" = 1 ] || fail "the server may gain privileges"
+[ "$(status_of "$spid" CapEff)" = 0000000000000000 ] || fail "the server holds capabilities on port 3376: $(status_of "$spid" CapEff)"
+[ "$(status_of "$apid" Uid | awk '{print $1}')" = 5060 ] || fail "Asterisk does not run as asterisk"
+[ "$(status_of "$apid" CapEff)" = 0000000000000000 ] || fail "Asterisk holds capabilities"
+grep -q "OPENSSL_CONF=/opt/neopbx/asterisk/share/neopbx/openssl.cnf" <<<"$(tr '\0' '\n' <"/proc/$apid/environ")" ||
+	fail "Asterisk runs without the launcher's OpenSSL settings"
+pass "the server as neopbx in Asterisk's group, Asterisk as asterisk with its OpenSSL, no capabilities"
+
+step "the owner account and the command line"
+password=$(owner_password)
+[ ${#password} -ge 16 ] || fail "no password in the first owner password file"
+grep -qF "$password" "$work/install.out" && fail "the installer printed the owner password"
+grep -qF "$password" <<<"$(journalctl -u "$SERVER" -u "$ASTERISK" --no-pager --since "$since")" &&
+	fail "the owner password is in the journal"
+[ "$(bash "$manager" owner-password | sed -n 's/^Password: *//p')" = "$password" ] || fail "owner-password does not print it"
+sign_in
+[ "$(command -v neopbx)" = /usr/local/bin/neopbx ] || fail "neopbx is not on the PATH"
+neopbx local migrate --status >"$work/migrate.out" 2>&1 || fail "neopbx local migrate --status: $(cat "$work/migrate.out")"
+[ -z "$(find /var/lib/neopbx -user root -print -quit)" ] || fail "neopbx local left files owned by root in the data folder"
+pass "signed in as owner with the password from the file; it is in no log; neopbx local runs as neopbx"
+
+status=$(curl -fsS -b "$work/jar" "$BASE/api/pbx/status")
+grep -q '"connected":true' <<<"$status" || fail "pbx status: not connected: $status"
+grep -q '"matches_disk":true' <<<"$status" || fail "pbx status: the files differ from the applied revision: $status"
+grep -q '"restart":{"needed":false' <<<"$status" || fail "pbx status: Asterisk needs a restart after the install: $status"
+failsafe_loaded || fail "the failsafe dialplan is not loaded"
+bash "$manager" status >"$work/status.out" 2>&1
+grep -q 'Calls:    0 up' "$work/status.out" || fail "status does not count the calls: $(cat "$work/status.out")"
+pass "GET /api/pbx/status connected and matching the disk, the failsafe loaded, status counts the calls"
+
+step "Asterisk restarts in place over its control socket, as the server restarts it"
+apid=$(pid "$ASTERISK")
+ast 'core restart now' >/dev/null || true
+sleep 3
+wait_for "Asterisk after core restart now" 60 sh -c "/opt/neopbx/asterisk/sbin/asterisk -C /etc/asterisk/asterisk.conf -rx 'core waitfullybooted' | grep -q 'fully booted'"
+uptime=$(ast 'core show uptime seconds' | sed -n 's/^System uptime: *\([0-9]*\).*/\1/p')
+[ -n "$uptime" ] && [ "$uptime" -lt 60 ] || fail "Asterisk did not restart (up for ${uptime:-?} seconds)"
+[ "$(pid "$ASTERISK")" = "$apid" ] || fail "Asterisk did not restart in its own process (the unit's main process changed)"
+[ "$(systemctl show -p NRestarts --value "$ASTERISK")" = 0 ] || fail "systemd had to start Asterisk again after core restart"
+grep -q "OPENSSL_CONF=/opt/neopbx/asterisk/share/neopbx/openssl.cnf" <<<"$(tr '\0' '\n' <"/proc/$apid/environ")" ||
+	fail "Asterisk lost the launcher's OpenSSL settings in the restart"
+wait_for "the link after Asterisk's restart" 60 connected
+pass "core restart now: the same process, through the launcher again, connected again"
+
+step "log rotation"
+[ -f /var/log/asterisk/messages.log ] || fail "Asterisk writes no messages.log"
+logrotate -f /etc/logrotate.d/neopbx-asterisk || fail "logrotate refuses the rotation"
+[ -f /var/log/asterisk/messages.log.1 ] || fail "messages.log was not rotated"
+ast 'logger reload' >/dev/null
+[ -f /var/log/asterisk/messages.log ] || fail "Asterisk did not open a new messages.log"
+pass "logrotate rotates Asterisk's log files and Asterisk opens new ones"
+
+step "update to the second server build: Asterisk keeps running"
+build "$work/b" "$server_b" "$tarball_a"
+spid=$(pid "$SERVER")
+apid=$(pid "$ASTERISK")
+bash "$manager" update --from "$work/b" 2>&1 | tee "$work/update-b.out"
+[ "$(sum /opt/neopbx/bin/neopbx-server)" = "$(sum "$server_b")" ] || fail "the server binary is not the second build"
+[ "$(sum /opt/neopbx/bin/neopbx-server.prev)" = "$(sum "$server_a")" ] || fail "the first build is not kept as .prev"
+[ "$(pid "$SERVER")" != "$spid" ] || fail "the server was not restarted"
+[ "$(pid "$ASTERISK")" = "$apid" ] || fail "Asterisk was restarted although its tarball did not change"
+grep -q "Asterisk's tarball is unchanged" "$work/update-b.out" || fail "the update does not say Asterisk stays"
+wait_for "the link after the update" 60 connected
+pass "the server runs the second build, the first is kept, Asterisk ran on"
+
+step "rollback and forward again"
+bash "$manager" rollback --yes
+[ "$(sum /opt/neopbx/bin/neopbx-server)" = "$(sum "$server_a")" ] || fail "rollback did not bring the first build back"
+wait_for "the link after the rollback" 60 connected
+bash "$manager" rollback --yes
+[ "$(sum /opt/neopbx/bin/neopbx-server)" = "$(sum "$server_b")" ] || fail "a second rollback did not go forward again"
+[ "$(pid "$ASTERISK")" = "$apid" ] || fail "Asterisk was restarted by a rollback"
+wait_for "the link after the second rollback" 60 connected
+pass "rollback swaps the two builds, Asterisk ran on"
+
+step "stop the server only: Asterisk keeps running with the failsafe"
+bash "$manager" stop server
+systemctl is-active --quiet "$SERVER" && fail "the server still runs"
+sleep 15
+systemctl is-active --quiet "$ASTERISK" || fail "Asterisk stopped with the server"
+[ "$(pid "$ASTERISK")" = "$apid" ] || fail "Asterisk was restarted when the server stopped"
+ast 'core waitfullybooted' | grep -q 'fully booted' || fail "Asterisk does not answer without the server"
+failsafe_loaded || fail "the failsafe dialplan is gone without the server"
+grep -qw neopbx <<<"$(ast 'ari show apps')" && fail "the ARI application is still registered without the server"
+bash "$manager" start server
+wait_for "the link after the start" 60 connected
+sign_in
+pass "Asterisk answered alone with the failsafe; the server came back"
+
+step "update to a broken binary: rolled back"
+mkdir -p "$work/broken"
+cat >"$work/broken/neopbx-server-0.0.0-broken-linux-$arch" <<'EOF'
+#!/bin/sh
+# Says it is a server, then never starts
+[ "${1:-}" = version ] && echo "neopbx-server 0.0.0-broken" && exit 0
+[ "${1:-}" = env ] && exit 0
+echo "broken on purpose" >&2
+exit 1
+EOF
+chmod 0755 "$work/broken/neopbx-server-0.0.0-broken-linux-$arch"
+(cd "$work/broken" && sha256sum "neopbx-server-0.0.0-broken-linux-$arch" >"neopbx-server-0.0.0-broken-linux-$arch.sha256")
+cp "$work/b/$(basename "$tarball_a")" "$work/b/$(basename "$tarball_a").sha256" "$work/broken/"
+if bash "$manager" update --from "$work/broken" --timeout 60 >"$work/update-broken.out" 2>&1; then
+	cat "$work/update-broken.out"
+	fail "the update to a broken binary reported success"
+fi
+cat "$work/update-broken.out"
+grep -q 'rolled back' "$work/update-broken.out" || fail "the update does not say it rolled back"
+[ "$(sum /opt/neopbx/bin/neopbx-server)" = "$(sum "$server_b")" ] || fail "the binary before is not back"
+systemctl is-active --quiet "$SERVER" || fail "the server does not run after the rollback"
+[ "$(pid "$ASTERISK")" = "$apid" ] || fail "Asterisk was restarted by the failed update"
+wait_for "the link after the rollback" 60 connected
+sign_in
+pass "the broken binary never came up; the build before runs again with the same data"
+
+step "update Asterisk to a changed tarball while no call is up"
+mkdir -p "$work/c/x"
+tar -xzf "$tarball_a" -C "$work/c/x"
+echo "changed for the test" >"$work/c/x/opt/neopbx/asterisk/share/neopbx/e2e-changed.txt"
+tarball_c=$work/c/$(basename "$tarball_a")
+tar -C "$work/c/x" -czf "$tarball_c" opt
+rm -rf "$work/c/x"
+cp "$server_b" "$work/c/"
+(cd "$work/c" && sha256sum "$(basename "$tarball_c")" >"$(basename "$tarball_c").sha256" &&
+	sha256sum "$(basename "$server_b")" >"$(basename "$server_b").sha256")
+spid=$(pid "$SERVER")
+bash "$manager" update --from "$work/c" 2>&1 | tee "$work/update-c.out"
+[ "$(pid "$ASTERISK")" != "$apid" ] || fail "Asterisk was not restarted with its new tarball"
+[ "$(pid "$SERVER")" = "$spid" ] || fail "the server was restarted although its binary did not change"
+[ -f /opt/neopbx/asterisk/share/neopbx/e2e-changed.txt ] || fail "the new Asterisk tree is not in place"
+[ -d /opt/neopbx/asterisk.prev ] || fail "the Asterisk tree before is not kept"
+wait_for "the link after Asterisk's update" 60 connected
+failsafe_loaded || fail "the failsafe dialplan is not loaded after Asterisk's update"
+pass "Asterisk runs the new tree, the old one is kept, the server reconnected"
+
+step "uninstall: the data stays"
+journalctl -u "$SERVER" -u "$ASTERISK" --no-pager --since "$since" >"$work/journal-1.log" 2>&1 || true
+bash "$manager" uninstall --yes
+systemctl cat "$SERVER" >/dev/null 2>&1 && fail "the server unit is still there"
+systemctl cat "$ASTERISK" >/dev/null 2>&1 && fail "the Asterisk unit is still there"
+pgrep -f /opt/neopbx/ >/dev/null && fail "a NeoPBX process still runs"
+for f in /var/lib/neopbx/neopbx.db /etc/neopbx/neopbx.env /etc/asterisk/asterisk.conf; do
+	[ -f "$f" ] || fail "$f is gone"
+done
+files >"$work/files-after"
+left=$(comm -13 "$work/files-before" "$work/files-after" |
+	grep -v -E '^/(var/lib/neopbx|etc/neopbx|etc/asterisk|var/lib/asterisk|var/spool/asterisk)(/|$)' |
+	grep -v -E "$user_backups" || true)
+[ -z "$left" ] || fail "the uninstall left files that are not data: $left"
+gone=$(comm -23 "$work/files-before" "$work/files-after" || true)
+[ -z "$gone" ] || fail "the install or uninstall removed files it did not make: $gone"
+pass "units, binaries, Asterisk, the command line and the logs are gone; data, settings and users stay"
+
+step "install again over the kept data"
+bash "$repo/install/install.sh" --native --from "$work/a" --yes >"$work/install2.out" 2>&1 || {
+	cat "$work/install2.out"
+	fail "the second install failed"
+}
+grep -q 'The owner account exists already' "$work/install2.out" || fail "the second install made a new owner"
+grep -q 'Kept /etc/neopbx/neopbx.env' "$work/install2.out" || fail "the second install did not keep the settings"
+wait_for "the link after the second install" 60 connected
+sign_in
+pass "the second install uses the kept data: the owner signs in with the first password"
+
+step "uninstall --purge: nothing is left"
+journalctl -u "$SERVER" -u "$ASTERISK" --no-pager --since "$since" >"$work/journal-2.log" 2>&1 || true
+bash "$manager" uninstall --purge --yes
+id neopbx >/dev/null 2>&1 && fail "the user neopbx is still there"
+id asterisk >/dev/null 2>&1 && fail "the user asterisk is still there"
+files >"$work/files-purged"
+left=$(comm -13 "$work/files-before" "$work/files-purged" | grep -v -E "$user_backups" || true)
+[ -z "$left" ] || fail "uninstall --purge left files: $left"
+pass "no file of the install is left"
+
+step "the journal"
+# An empty line matches no log line, so the list is never empty
+allow=(-e '^$')
+while IFS= read -r line; do
+	case "$line" in '' | '#'*) continue ;; esac
+	allow+=(-e "$line")
+done <"$here/log-allow.txt"
+found=$(cat "$work"/journal-*.log | grep -E '(^|[^A-Za-z_])ERROR([^A-Za-z_]|$)' | grep -v -E "${allow[@]}" |
+	grep -v 'broken on purpose' || true)
+if [ -n "$found" ]; then
+	printf '%s\n' "$found" >&2
+	fail "ERROR lines in the journal that log-allow.txt does not list"
+fi
+pass "no ERROR in the journal outside the allow list"
+rm -rf "$work"
+printf '\nThe native install works from start to end.\n'
