@@ -152,6 +152,7 @@ describe('LimitsTab', () => {
 		const support = within(table).getByText('Support').closest('tr')!;
 		expect(support).toHaveTextContent("The server's limits");
 		expect(support).toHaveTextContent('3 calls at once');
+		expect(support).toHaveTextContent('Netherlands, Switzerland, and Austria');
 		expect(screen.getByLabelText('Longest outside call in minutes')).toHaveValue(180);
 	});
 });

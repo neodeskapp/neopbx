@@ -18,7 +18,7 @@
 		type CallLimitsAnswer,
 		type Country
 	} from '#lib/api/security.ts';
-	import { formatNumber, regionName } from '#lib/i18n/format.ts';
+	import { formatList, formatNumber, regionName } from '#lib/i18n/format.ts';
 	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import { withStepUp } from '#lib/people/step-up.svelte.ts';
@@ -91,12 +91,12 @@
 
 	function countryNames(codes: readonly string[]): string {
 		if (!codes.length) return t('security.countries_all');
-		return codes
-			.map((code) => {
+		return formatList(
+			codes.map((code) => {
 				const region = countries.find((c) => c.code === code)?.regions[0];
 				return region ? regionName(region, code) : `+${code}`;
 			})
-			.join(', ');
+		);
 	}
 
 	function summary(r: Row): string {
