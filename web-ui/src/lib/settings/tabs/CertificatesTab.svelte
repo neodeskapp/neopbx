@@ -565,10 +565,16 @@
 {/if}
 
 <style>
+	/* Blocks between the rows start where the rows' text starts */
+	.in-use,
+	.source-actions {
+		padding: var(--space-2) var(--row-pad-x);
+		border-inline-start: 3px solid transparent;
+	}
 	.in-use {
 		display: grid;
 		gap: var(--space-3);
-		max-width: var(--measure);
+		max-width: calc(var(--measure) + 2 * var(--row-pad-x));
 	}
 	.state {
 		margin: 0;
@@ -580,7 +586,6 @@
 	.source-actions {
 		display: grid;
 		gap: var(--space-2);
-		padding-block: var(--space-2);
 	}
 	.source-line {
 		margin: 0;
