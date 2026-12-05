@@ -197,6 +197,10 @@ go eng.Run(ctx)
   `call.resumed`, `call.changed`, `call.ended`, `asterisk.lost`, `asterisk.restored`). It must not
   block.
 - `Features` gives the settings for hold and transfer (`engine.Features`); nil means the defaults.
+- `Companions` gives the companions of an answered call (below); nil means none.
+- `BridgeDTMF` makes every call's bridge pass the parties' digits to the engine
+  (`dtmf_events`). Without it Asterisk may bridge the media natively and the digits never reach
+  the engine. The server sets it, since the recording codes are dialled during a call.
 
 ### The call model
 
@@ -272,6 +276,24 @@ called, who answered on which device, the start, answer and end times, the outco
 call, the cause, every leg with its times and result, and the segments (ringing, talking). Its JSON
 form follows the formats standard: snake_case names, timestamps in RFC 3339 UTC with milliseconds
 and `Z`, `ring_ms` and `talk_ms` in whole milliseconds, null for what has not happened.
+
+### Companions
+
+A companion (`engine.Companion`) runs next to a call's application from the answer to the end,
+without the application knowing it; call recording is one ([recording.md](recording.md)). The
+engine attaches them on the first answer and then calls, always inside its loop:
+
+- `Changed(c)` after any event that changed the call's parties (`Call.Parties`) or bridge;
+- `Event(c, leg, ev)` with every event of the call's legs (DTMF too), and with the events of the
+  playbacks, recordings and snoop channels the companion started (`leg` is nil for those);
+- `End(c)` once, before the call's legs hang up.
+
+Its tools on the call: `PlayFor` and `StopPlaybackFor`, `RecordFor` and `StopRecordingFor` (a
+channel, or the bridge), `SnoopFor` and `HangupSnoop`, and `AddSpan` and `UpdateSpan` for journal
+segments. A snoop channel enters the application with the arguments `snoop` and the call id; the
+engine hands it to its companion, never starts a call for it, and the orphan check leaves it alone.
+Snoops and companion media still running when the call ends are cleaned up with it.
+`Engine.WithCall` runs a function on a live call inside the loop, for an API that acts on a call.
 
 ## Adding an application
 

@@ -1,0 +1,211 @@
+# Call recording
+
+NeoPBX records calls by rules: per extension, queue, trunk, department or for the whole server,
+by direction, always, on demand or never, with a notice before the recording where the law asks
+for one. Parties pause and stop a recording with dial codes during the call, or through the call
+control API. Each recorded span of a call is one WAV file in the media folder, stereo with one
+party per channel for a call of two, mixed for more. Files can be encrypted with the server secret,
+are deleted by retention, archived to a backup target, and listed, played, downloaded and deleted
+in the console with an audit entry for each. This page is for people who work on NeoPBX.
+
+| Part | Where |
+|---|---|
+| Rules, the decision, the recorder in the engine, files, storage, jobs | `neopbx-server/recording` |
+| Companions (what runs next to an answered call) | `neopbx-server/engine/companion.go` |
+| Muting a live recording, fetching and deleting its file | `asterisk.Recordings` (`asterisk/types.go`, `asterisk/ari/recordings.go`, the fake) |
+| Archive targets for files other than backups | `backup/target.OpenFiles` |
+| The routes | `neopbx-server/console/routes/recordings` |
+| The tables | migration `0013_recording.sql` (`recording_rules`, `recordings`, `recording_parties`, `call_segments.recording_id`) |
+| Console pages | `/recordings`, `/recording-rules`, Settings › Recordings (`web-ui/src/routes/(console)/recordings`, `recording-rules`, `src/lib/settings/tabs/RecordingsTab.svelte`) |
+
+## How a call is recorded
+
+Recording is a companion of the call engine (`engine.Companion`): something that runs next to the
+call's application from the answer to the end. `recording.Service.Companions` gives every answered
+call a recorder. The engine tells it when the call was answered and whenever its parties change (a
+transfer, a merge, a party that left), hands it every event of the call's legs (DTMF too), and the
+events of the recordings and snoop channels it started. `Call.RecordFor`, `Call.SnoopFor`,
+`Call.PlayFor` and `Call.AddSpan` are its tools; the application of the call never notices it.
+
+When the call is answered the recorder applies the rules (below). When they say "always":
+
+1. With an announcement, it plays `recording.notice` (or `recording.notice_key`) into the call's
+   bridge. Both parties hear it first; the recording starts only when the playback finished. With
+   `notice_key`, a party that presses the objection key during the notice ends it: nothing is
+   recorded on this call, `recording.objected` plays, and the journal gets a `recording` segment with
+   the result `objected`.
+2. It starts a span: a new recording id (16 hex digits) and a journal segment of kind `recording`
+   that names it (`recording_id`).
+3. Stereo (the setting, on by default) with two parties: a snoop channel per party that hears what
+   that party says (`spy=in`), each recorded to its own file, `npr-<id>-1` and `npr-<id>-2`. Asterisk
+   24's ARI records a bridge only mixed (`POST /bridges/{id}/record` "records the mixed audio"), and
+   a channel in a bridge cannot be recorded by itself, so snooping each party is the way ARI offers
+   to keep them apart. A call of three, or a snoop that fails, is recorded from the bridge, mixed:
+   `npr-<id>-m`.
+4. When the parties change, the span ends and a new one starts with the new parties, so one file
+   never mixes two pairs of people. When the call ends, the span ends.
+
+Asterisk writes 16-bit PCM WAV files at 8 kHz (`format=wav`) into the spool folder's `recording/`.
+When a span ended and every track finished, the service fetches the tracks over ARI
+(`GET /recordings/stored/{name}/file`), joins them into one file with a channel per track, lined up
+by the time each track started, writes it to `<media>/recordings/YYYY/MM/<id>.wav` (encrypted:
+`.wav.enc`), stores size, SHA-256, length and pauses, and deletes Asterisk's copies. A track Asterisk
+never reported done is fetched after 30 seconds anyway. Spans a stopped server left are finished at
+the next start from what Asterisk kept, or marked failed (`server_stopped`).
+
+Asterisk does not make its `recording/` folder; the installs do (`docker/entrypoint.sh`,
+`install/neopbx.sh`, `install/neopbx-docker.sh`, the call test harness).
+
+### Pausing
+
+A pause mutes every track of the span (`POST /recordings/live/{name}/mute`). Asterisk's recorder
+then writes silence in place of each voice frame, so the file keeps its time line and the paused
+span holds no audio of either party. The journal gets a `recording_paused` segment, and the
+recording's row its pauses as milliseconds from its start.
+
+### Dial codes and the API
+
+During a call a party dials the toggle code (`*1`) to start or stop a recording and the pause code
+(`*2`) to pause or resume it, as the recording settings name them. The call's bridge passes the
+digits to the engine (`engine.Config.BridgeDTMF`, which keeps the call out of native RTP bridging,
+where Asterisk would carry the digits past its core unseen). The same actions are
+`POST /api/calls/{id}/recording` with `start`, `pause`, `resume` or `stop`; `GET` says how the call
+is recorded. A start on demand plays the announcement the rules ask for first, or
+`recording.started`; pause, resume and stop play `recording.paused`, `recording.resumed` and
+`recording.stopped` to both sides.
+
+### Storage
+
+Before a span starts, the recorder asks whether the storage is full: over the quota of the
+settings, or less free space on the media folder's disk than they keep (500 MB by default). Then
+the call goes on unrecorded, the journal gets a `recording` segment with the result `storage_full`,
+and the owners and system admins get a mail (and again a day later while it stays full, and when it
+has room again). The service measures every minute and after each file.
+
+## Rules
+
+| Field | Values |
+|---|---|
+| `applies_to` | `extension`, `queue`, `trunk`, `department`, `server` |
+| `target_id` | the extension, trunk or queue; empty for department and server rules |
+| `department_id` | the department of a department or queue rule, the extension's for an extension rule, empty for server and trunk rules |
+| `direction` | `all`, `external` (inbound and outbound), `inbound`, `outbound`, `internal`, `emergency` |
+| `mode` | `always`, `on_demand`, `never` |
+| `announcement` | `none`, `notice`, `notice_key` with `objection_key` (5 when empty) |
+| `allow_control` | parties of an `always` rule may pause, stop and start it (on demand always may) |
+| `protect` | extension rules: others may not record this extension's calls |
+| `retention_days` | how long its recordings are kept; 0 for the setting |
+
+`recording.Decide` is the decision, a pure function with table tests:
+
+- For each party of the call (each extension that talks in it, or the call itself when none does)
+  the first enabled rule that applies and matches the direction wins, in this order: the
+  extension's, a queue's, the trunk's, the party's department's, the server's; inside one kind by
+  position.
+- The call is recorded from the start when a party's rule says `always`, unless another party's
+  rule protects that party (`protect`) and the protected party's own rule does not say `always`.
+- A party may control the recording (dial codes, the API for its own extension) when its rule says
+  `on_demand`, or `always` with `allow_control`, and no other party is protected. Someone outside
+  the call with `call.control` may control it unless a party is protected.
+- The strictest announcement of the rules that do not say `never` plays.
+- **Emergency calls are matched only by rules with the direction `emergency`.** No other rule
+  records them, on demand neither.
+
+Rules of the whole server (`server`, `trunk`) change only with `recording.edit` from a system role;
+department, queue and extension rules with `recording.edit` in their department.
+
+## Recordings: who sees what
+
+- Everyone sees the recordings of calls their own extension took part in (`recording_parties`),
+  without a permission: list, play, download.
+- `recording.view` adds the recordings of the departments it reaches (a recording belongs to its
+  call's department). Managers and the owner hold it; system admins do not by default, as in 3CX.
+- `recording.delete` deletes them in those departments.
+- A recording the person may not see answers 404.
+
+Every play from the start, every download, every delete and every change of rules and settings
+writes an audit entry: `recording.played`, `recording.downloaded`, `recording.deleted`,
+`recording.started`, `recording.paused`, `recording.resumed`, `recording.stopped` (through the API),
+`recording_rule.created`, `recording_rule.updated`, `recording_rule.deleted`,
+`recording.settings_updated`, and from the jobs `recording.expired` and `recording.archived`.
+
+## Retention, archive, encryption, backups
+
+- **Retention.** A recording keeps `keep_until`: its start plus the rule's days, else the
+  setting's (90 by default; 0 keeps it). The hourly job deletes expired recordings, their files on
+  the server and in the archive, in batches of 200.
+- **Archive.** With an archive target (a backup target: folder, SFTP or S3) and days, the hourly
+  job copies older recordings to the target's folder `recordings/`, or moves them (the file leaves
+  the server, and playing fetches it back). The backup part's target interface is used through
+  `target.OpenFiles`, which takes recordings' names and never touches the backups on the target.
+- **Encryption.** With `encrypt` on, new files are encrypted with AES-256-GCM under a key made from
+  the server secret, in chunks of 64 KiB, each chunk sealed with the file's header as additional
+  data, so a player can jump into the middle (HTTP ranges) and a changed or cut file fails. Older
+  files stay as they are.
+- **Backups.** `<media>/recordings` is the backup group `recordings`, which an admin may leave out.
+  Encrypted recordings need the server secret, which is only in a backup with a passphrase.
+
+## The transcript seam
+
+`recording.Service.SetTranscriber` takes the speech part's `Transcriber`. Once a recording is
+ready, the service hands it the audio (stereo when the call was) and stores the text and the state
+(`transcript_state`: `none`, `pending`, `done`, `failed`). Until a transcriber is set every
+recording stays `none`.
+
+## The API and the command line
+
+| Route | Command | Permission |
+|---|---|---|
+| `GET /api/recording-rules`, `POST`, `GET /{id}`, `PATCH`, `DELETE` | `neopbx recording-rules list/create/get/update/delete` | recording.edit |
+| `GET /api/recordings?extension_id=&direction=&state=&number=&call_id=&from=&to=` | `neopbx recordings list` | own, recording.view |
+| `GET /api/recordings/{id}` | `neopbx recordings get` | own, recording.view |
+| `GET /api/recordings/{id}/audio` (ranges) | `neopbx recordings play -o file.wav` | own, recording.view |
+| `GET /api/recordings/{id}/download` | `neopbx recordings download -o file.wav` | own, recording.view |
+| `DELETE /api/recordings/{id}` | `neopbx recordings delete` | recording.delete |
+| `GET /api/recordings/settings`, `PATCH` | `neopbx recordings settings`, `update-settings` | server.config |
+| `GET /api/calls/{id}/recording`, `POST` | `neopbx calls recording`, `calls record --action` | party, call.view, call.control |
+
+## Settings
+
+| Setting | Default | What it does |
+|---|---|---|
+| `recording.stereo` | on | a party per channel in calls of two |
+| `recording.retention_days` | 90 | days a recording is kept when its rule says nothing; 0 keeps it |
+| `recording.quota_bytes` | 0 | what recordings may take; 0 is no limit |
+| `recording.min_free_bytes` | 500 MB | free disk to keep; below it no new call is recorded |
+| `recording.encrypt` | off | encrypt new recordings with the server secret |
+| `recording.archive_target_id`, `recording.archive_after_days`, `recording.archive_mode` | none, 0, copy | the archive |
+| `recording.toggle_code`, `recording.pause_code` | `*1`, `*2` | the dial codes during a call |
+
+## Tests
+
+```sh
+cd neopbx-server
+go test ./recording/ ./engine/ ./console/ -run 'Recording|Companion|Snoop'
+go test -tags calls -run 'TestRecordingHoldsEachParty|TestPausedSpanOfARecording|TestAnnouncementPlaysBeforeTheRecordingStarts' ./calls/
+cd ../web-ui && npx vitest run tests/unit/recordings && npx playwright test e2e/recordings
+```
+
+- `engine/companion_test.go`: a companion runs from the answer to the end, gets the legs' DTMF and
+  its recordings' events; snoop channels reach their companion and never start a call of their
+  own, and the orphan check leaves them alone.
+- `recording`: the rules (`TestDecideFollowsTheRules`), stereo and mixed recordings, the notice
+  before the recording, the objection key, a paused span that holds silence, a full storage that
+  skips the recording and not the call, a protected extension, the controls through the engine's
+  loop, encryption with ranges and a wrong secret, retention, the archive with move and play back.
+- `console/recordings_routes_test.go`: rules per department, who sees which recording, ranges and
+  the audit of play and download, deletion, settings.
+- `calls/recording_test.go`, through the real Asterisk: two phones talk with their tones and the
+  file holds each party in its own channel; a span paused with `*2` holds neither tone; the notice
+  is heard by both phones and is not in the recording.
+- The contract suite's group `recordings`, `web-ui/tests/unit/recordings`, `web-ui/e2e/recordings`.
+
+## What is not there yet
+
+- Queue rules match once the queues part marks the call's queue in the journal (`QueuesOf`).
+- Asking callers of a queue to opt in (3CX's "ask to opt in"); the objection key is the opt-out.
+- The mail with a link to a new recording and its transcript (3CX's per-user right).
+- Bulk actions on recordings, and transcribing on demand.
+- A record button in the web caller and the apps (they use `POST /api/calls/{id}/recording`).
+- The notice is played into the bridge once both parties are in it, not to each party before it
+  joins; the recording still starts only after it.
