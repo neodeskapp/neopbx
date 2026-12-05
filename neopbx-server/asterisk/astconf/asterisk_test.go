@@ -219,8 +219,11 @@ func TestRealAsterisk(t *testing.T) {
 	}
 	// t3 is TLS to a server with a self-signed certificate for another
 	// name: someone posing as a provider. Asterisk must not talk to it.
+	// It is qualified only by hand below: Asterisk's own first qualify
+	// comes at a random moment after the load and would log the refused
+	// certificate while the test checks that loading was clean.
 	cfg.Trunks = append(cfg.Trunks, Trunk{ID: "t3", Mode: TrunkAddress, Host: provA2.String(), Port: 5061,
-		Transport: TransportTLS, Codecs: []string{"alaw"}})
+		Transport: TransportTLS, Codecs: []string{"alaw"}, QualifySeconds: -1})
 	cfg.Emergency.TrunkID = "t2"
 	cfg.InboundFallback.TrunkID = "t2"
 	cfg.System.TLSCAFile = "/etc/neopbx/tls/ca.pem"
