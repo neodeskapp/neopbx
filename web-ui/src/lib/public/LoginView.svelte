@@ -12,15 +12,22 @@
   the browser goes to ?return= when it is a page of this console
   (returnUrl.ts), else to the start page.
 
+  Besides the password: one button per OpenID Connect provider the server
+  offers (GET /api/auth/sign-in-options), which starts the provider's
+  sign-in with ?return= and Remember me, and a line that the directory's
+  password works too when LDAP sign-in is on. A refusal the provider's
+  callback sends back (?error=) is shown above the form.
+
   Started from NeoDesk's LoginView (see lib/public/UPSTREAM.md): passkeys,
-  single sign-on, the promo panel, the desktop mode, the password change
-  an admin asks for and the attestation badge are not part of NeoPBX.
+  the promo panel, the desktop mode, the password change an admin asks
+  for and the attestation badge are not part of NeoPBX; its single
+  sign-on buttons are rebuilt on the providers list.
 
   Screen readers: a new step moves focus to its first field; the sentence
   of a refusal is an alert, the notice why a session ended a status.
 -->
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { ApiError, setCsrfToken } from '#lib/api/client.ts';
 	import {
 		answerSecondFactor,
@@ -32,7 +39,9 @@
 		type LoginResult,
 		type TotpStart
 	} from '#lib/api/signin.ts';
+	import { getSignInOptions, type SignInOptions } from '#lib/api/identity.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { startHref } from '#lib/identity/identity.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -70,7 +79,8 @@
 	let enrolment = $state<TotpStart | null>(null);
 	let recoveryCodes = $state<string[]>([]);
 	let busy = $state(false);
-	let error = $state('');
+	let error = $state(untrack(() => (query.providerErrorKey ? t(query.providerErrorKey) : '')));
+	let options = $state.raw<SignInOptions>({ providers: [], directory: false });
 	let missing = $state<'username' | 'password' | 'code' | null>(null);
 
 	let usernameInput = $state<HTMLInputElement | null>(null);
@@ -96,7 +106,11 @@
 	async function load() {
 		phase = 'loading';
 		try {
-			const state = await getAuthState();
+			const [state, offered] = await Promise.all([
+				getAuthState(),
+				getSignInOptions().catch(() => ({ providers: [], directory: false }))
+			]);
+			options = offered;
 			setCsrfToken(state.csrf_token);
 			if (state.setup_needed) {
 				go('/setup', true);
@@ -352,7 +366,20 @@
 				/>
 				<Checkbox inline label={t('auth.remember_me')} name="remember" bind:checked={remember} />
 				<Button type="submit" variant="primary" block {busy}>{t('auth.sign_in')}</Button>
+				{#if options.directory}
+					<p class="public-intro directory-note">{t('identity.login_directory_note')}</p>
+				{/if}
 			</form>
+			{#if options.providers.length}
+				<div class="providers" role="group" aria-labelledby="{uid}-providers">
+					<p class="providers-or" id="{uid}-providers">{t('identity.login_or')}</p>
+					{#each options.providers as p (p.id)}
+						<Button class="provider-button" block href={startHref(p.id, query.returnPath, remember)}
+							>{t('identity.login_with', { name: p.name })}</Button
+						>
+					{/each}
+				</div>
+			{/if}
 		{:else if step === 'second'}
 			<form class="public-form" novalidate onsubmit={submitSecond}>
 				<p class="public-intro" id="{uid}-second-intro">
@@ -493,6 +520,34 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+	.directory-note {
+		font-size: var(--text-sm);
+	}
+	.providers {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+		margin-block-start: var(--space-5);
+	}
+	.providers-or {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		margin: 0 0 var(--space-1);
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+	.providers-or::before,
+	.providers-or::after {
+		content: '';
+		flex: 1;
+		border-block-start: 1px solid var(--rule);
+	}
+	@media (pointer: coarse) {
+		.providers > :global(.btn) {
+			min-height: 44px;
+		}
 	}
 	.public-links {
 		display: flex;

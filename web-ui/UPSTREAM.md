@@ -50,3 +50,16 @@ passkeys and security keys, personal data export and erase, email confirmation, 
 filter of the users list, user groups, client features in panel access, and the security
 events list on Your account. They come back as the NeoPBX parts they belong to exist (mail,
 passkeys, LDAP and OIDC).
+
+## Single sign-on and the directory
+
+Settings › Single sign-on and Settings › Directory, the provider buttons of the sign-in page and
+the provider step-up were written for NeoPBX after NeoDesk's `lib/settings/tabs/SsoTab.svelte`,
+`LdapTab.svelte`, `RoleMapEditor.svelte` and the single sign-on part of `LoginView.svelte` at the
+same commit. They keep NeoDesk's settings rows, test actions next to the group they test and
+write-only secrets. Changed: NeoPBX has several providers, so Single sign-on is a list with a
+sheet per provider instead of one form; the group map gives a role per department
+(`lib/identity/GroupMapEditor.svelte`); the directory test takes a username and shows the groups
+it found. Left out: SAML, the switch that turns password sign-in off, "Prefer single sign-on"
+(the automatic jump to the provider), the RustDesk desktop sign-in and the separate console
+address of NeoDesk's split ports.

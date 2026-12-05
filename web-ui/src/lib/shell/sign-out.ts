@@ -17,8 +17,10 @@ export async function signOut(): Promise<void> {
 	const label = t('user_menu.sign_out');
 	const ok = await confirm({ title: label, message: t('auth.logout_confirm'), confirmLabel: label });
 	if (!ok) return;
+	let next: string;
 	try {
-		await logout();
+		// A session from a provider that signs out there too continues at the provider
+		next = (await logout())?.provider_sign_out_url || '/login';
 	} catch {
 		toast.error(t('errors.logout_failed'));
 		return;
@@ -28,5 +30,5 @@ export async function signOut(): Promise<void> {
 	resetNotifications();
 	broadcastExpired('logout');
 	clearSession();
-	location.assign('/login');
+	location.assign(next);
 }

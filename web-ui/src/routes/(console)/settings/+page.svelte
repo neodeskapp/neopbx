@@ -3,9 +3,14 @@
   at a time (?tab=, General without one; lib/settings/tabs.ts). Each tab is
   its own component in lib/settings/tabs/ and loads its data:
 
-    General   multi-company mode
-    Sign-in   sessions, lockout, the mandatory second factor, the network
-              allow list
+    General         multi-company mode
+    Sign-in         sessions, lockout, the mandatory second factor, the
+                    network allow list
+    Single sign-on  OpenID Connect providers (integration.view)
+    Directory       LDAP and Active Directory sign-in (integration.view)
+
+  Each tab needs its permission (TAB_NEED); the page shows the tabs the
+  person may open.
 
   The frame (SettingsPageFrame) checks the permission, follows #<id> to a
   setting, and asks before a tab with unsaved changes is left. Later parts
@@ -18,16 +23,36 @@
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import SettingsPageFrame from '#lib/settings/SettingsPageFrame.svelte';
-	import { TABS, TAB_TITLE, parseTab, tabDescKey, tabSearch, type TabId } from '#lib/settings/tabs.ts';
+	import {
+		SETTINGS_NEEDS,
+		TABS,
+		TAB_TITLE,
+		allowedTab,
+		parseTab,
+		tabAllowed,
+		tabDescKey,
+		tabSearch,
+		type TabId
+	} from '#lib/settings/tabs.ts';
+	import { can } from '#lib/state/session.svelte.ts';
 	import Tabs from '#lib/ui/Tabs.svelte';
 	import GeneralTab from '#lib/settings/tabs/GeneralTab.svelte';
 	import SignInTab from '#lib/settings/tabs/SignInTab.svelte';
+	import SsoTab from '#lib/settings/tabs/SsoTab.svelte';
+	import DirectoryTab from '#lib/settings/tabs/DirectoryTab.svelte';
 
-	const PARTS: Record<TabId, Component> = { general: GeneralTab, signin: SignInTab };
+	const PARTS: Record<TabId, Component> = {
+		general: GeneralTab,
+		signin: SignInTab,
+		sso: SsoTab,
+		directory: DirectoryTab
+	};
 
-	const tab = $derived(parseTab(page.url.searchParams.get('tab')));
+	const tab = $derived(allowedTab(parseTab(page.url.searchParams.get('tab')), can));
 	const Part = $derived(PARTS[tab]);
-	const tabs = $derived(TABS.map((id) => ({ id, label: t(TAB_TITLE[id]) })));
+	const tabs = $derived(
+		TABS.filter((id) => tabAllowed(id, can)).map((id) => ({ id, label: t(TAB_TITLE[id]) }))
+	);
 
 	function go(id: string) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
@@ -35,7 +60,12 @@
 	}
 </script>
 
-<SettingsPageFrame id="settings" title={t('server.nav.settings')} description={t(tabDescKey(tab))}>
+<SettingsPageFrame
+	id="settings"
+	title={t('server.nav.settings')}
+	description={t(tabDescKey(tab))}
+	allowed={SETTINGS_NEEDS.some((need) => can(need))}
+>
 	<Tabs {tabs} value={tab} label={t('settings.tabs_label')} onchange={go} />
 	{#key tab}<Part />{/key}
 </SettingsPageFrame>

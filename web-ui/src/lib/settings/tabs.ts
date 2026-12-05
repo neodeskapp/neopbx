@@ -13,21 +13,33 @@
 
 import { SEARCH_INDEX, TAB_IDS } from './search-index.ts';
 
-export const TABS = ['general', 'signin'] as const;
+export const TABS = ['general', 'signin', 'sso', 'directory'] as const;
 export type TabId = (typeof TABS)[number];
 
-/** Tabs only people with server.config may open */
-export const ADMIN_TABS: readonly TabId[] = ['general', 'signin'];
+/** The permission each tab needs: the server settings, or the sign-in integrations */
+export const TAB_NEED: Readonly<Record<TabId, string>> = {
+	general: 'server.config',
+	signin: 'server.config',
+	sso: 'integration.view',
+	directory: 'integration.view'
+};
+
+/** The permissions that open the Settings page at all */
+export const SETTINGS_NEEDS: readonly string[] = [...new Set(Object.values(TAB_NEED))];
 
 /** The tab's name: page title, breadcrumb and search results */
 export const TAB_TITLE: Readonly<Record<TabId, string>> = {
 	general: 'settings.tab_general',
-	signin: 'settings.tab_signin'
+	signin: 'settings.tab_signin',
+	sso: 'settings.tab_sso',
+	directory: 'settings.tab_directory'
 };
 
 const TAB_DESC: Readonly<Record<TabId, string>> = {
 	general: 'settings.page.general_desc',
-	signin: 'settings.page.signin_desc'
+	signin: 'settings.page.signin_desc',
+	sso: 'settings.page.sso_desc',
+	directory: 'settings.page.directory_desc'
 };
 
 /**
@@ -66,8 +78,14 @@ export function parseTab(raw: string | null | undefined): TabId {
 	return isTab(name) ? name : 'general';
 }
 
-export function tabAllowed(tab: TabId, canServerConfig: boolean): boolean {
-	return canServerConfig || !ADMIN_TABS.includes(tab);
+export function tabAllowed(tab: TabId, can: (permission: string) => boolean): boolean {
+	return can(TAB_NEED[tab]);
+}
+
+/** The tab to show: the one asked for when allowed, else the first allowed one */
+export function allowedTab(asked: TabId, can: (permission: string) => boolean): TabId {
+	if (tabAllowed(asked, can)) return asked;
+	return TABS.find((tab) => tabAllowed(tab, can)) ?? asked;
 }
 
 /**
@@ -75,7 +93,7 @@ export function tabAllowed(tab: TabId, canServerConfig: boolean): boolean {
  * it needs (nothing, a permission, or the owner)
  */
 export function placeAllowed(place: PlaceId, can: (permission: string) => boolean, owner = false): boolean {
-	if (!isPage(place)) return tabAllowed(place, can('server.config'));
+	if (!isPage(place)) return tabAllowed(place, can);
 	const need: string = PAGES[place].need;
 	if (need === '') return true;
 	if (need === 'owner') return owner;

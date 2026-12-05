@@ -92,6 +92,158 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'settings.network_title',
 		['settings.network_desc'],
 		'server.config'
+	],
+	[
+		'directory',
+		'ldap-enabled',
+		'identity.ldap_enabled',
+		'identity.ldap_connection',
+		['identity.ldap_enabled_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-host',
+		'identity.host',
+		'identity.ldap_connection',
+		['identity.host_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-security',
+		'identity.security',
+		'identity.ldap_connection',
+		['identity.security_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-port',
+		'identity.port',
+		'identity.ldap_connection',
+		['identity.port_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-skip-verify',
+		'identity.skip_verify',
+		'identity.ldap_connection',
+		['identity.skip_verify_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-ca',
+		'identity.ca_certificate',
+		'identity.ldap_connection',
+		['identity.ca_certificate_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-timeout',
+		'identity.timeout',
+		'identity.ldap_connection',
+		['identity.timeout_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-networks',
+		'identity.allowed_networks',
+		'identity.ldap_connection',
+		['identity.allowed_networks_hint'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-bind-dn',
+		'identity.bind_dn',
+		'identity.ldap_search',
+		['identity.bind_dn_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-bind-password',
+		'identity.bind_password',
+		'identity.ldap_search',
+		['identity.bind_password_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-base-dn',
+		'identity.base_dn',
+		'identity.ldap_search',
+		['identity.base_dn_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-user-filter',
+		'identity.user_filter',
+		'identity.ldap_search',
+		['identity.user_filter_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-attr-username',
+		'identity.attr_username',
+		'identity.ldap_search',
+		['identity.attr_username_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-direct-bind',
+		'identity.direct_bind_dn',
+		'identity.ldap_search',
+		['identity.direct_bind_dn_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-auto-create',
+		'identity.auto_create',
+		'identity.ldap_accounts',
+		['identity.auto_create_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-default-department',
+		'identity.default_department',
+		'identity.ldap_accounts',
+		['identity.default_department_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-default-role',
+		'identity.default_role',
+		'identity.ldap_accounts',
+		['identity.default_role_hint'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-group-filter',
+		'identity.group_filter',
+		'identity.ldap_accounts',
+		['identity.group_filter_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-group-map',
+		'identity.group_map',
+		'identity.ldap_accounts',
+		['identity.ldap_group_map_hint'],
+		'integration.view'
 	]
 ];
 
@@ -99,4 +251,7 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
  * Element ids of a place that are no settings of their own (forms, section
  * headings), by place, space separated: links to them find the place too.
  */
-export const TAB_IDS: Readonly<Record<string, string>> = {};
+export const TAB_IDS: Readonly<Record<string, string>> = {
+	sso: 'sso-title',
+	directory: 'ldap-connection ldap-search ldap-accounts'
+};
