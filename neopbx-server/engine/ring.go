@@ -34,7 +34,7 @@ func (r *RingUser) Name() string { return "ring_user" }
 
 // Enter dials every device of the user that is online.
 func (r *RingUser) Enter(c *Call) {
-	ctx, cancel := context.WithTimeout(context.Background(), c.e.cfg.CommandTimeout)
+	ctx, cancel := c.e.command()
 	devices, err := c.Directory().Devices(ctx, r.User.ID)
 	cancel()
 	if err != nil {

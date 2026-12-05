@@ -63,6 +63,11 @@ hand and stalls every command while the socket reconnects. It does not use outbo
 either: those need a listener and credentials in the Go server and more generated Asterisk
 configuration, for no gain on one host.
 
+Every request has a deadline: the operation's context, or `Config.RequestTimeout` (ten seconds)
+when the context has none. When the dial request of `Originate` fails, or its create request gets
+no answer, the client hangs the channel up in the background with its own deadline and returns
+the error at once, so `Originate` never takes longer than its context allows.
+
 `Client.Run` keeps the connection up. When it breaks, the stream gets `ConnectionLost` and the
 client dials again with a growing pause. After each connect it subscribes the application to
 `endpoint:PJSIP` again (for registration events) and sends `ConnectionRestored`, also after the
@@ -88,6 +93,17 @@ What Asterisk 24.0.0 does, checked with the integration tests and the samples in
   contain a comma. The client refuses one with `ErrInvalid`.
 - Channels stay in the application while no client is connected, and are still there after the
   reconnect.
+- After `StasisEnd` Asterisk sends nothing more about a channel the application has no other
+  subscription to (`app_send_end_msg` in `res/res_stasis.c`). Channels made with `Originate`
+  have a second subscription and send `ChannelDestroyed`. A phone's channel that came in through
+  the dialplan sends it only through the `endpoint:PJSIP` subscription; without that
+  subscription it sends nothing after `StasisEnd`.
+- A phone that transfers a call in a bridge of the application (SIP REFER) brings Local channels
+  into it. Blind: `Local/<number>@neopbx-devices;2` enters with the argument `device`, then `;1`
+  enters with no arguments and the transferring channel as `Replaced`, and takes its place in
+  the bridge. Attended: `Local/_attended@transfer;1` and `;2` replace the transferring phone's
+  channel in each of its two calls. Local channels send nothing after `StasisEnd`, and Asterisk
+  drops one subscription to the replaced channel.
 
 What happens to calls while the connection is down:
 
@@ -113,7 +129,9 @@ transfers join two calls, pickup takes a ringing leg from another call, queues h
 agents that other calls compete for, and BLF follows every call of a device. In one loop these are
 plain function calls on plain data. The price is that a slow Asterisk command holds up all calls.
 ARI is on 127.0.0.1 and answers in about a millisecond, and every command has a timeout
-(`Config.CommandTimeout`, five seconds by default).
+(`Config.CommandTimeout`, five seconds by default). A request Asterisk does not answer holds the
+loop until that timeout and then fails like any other error: the call it belongs to fails or goes
+on without it, and every other call goes on. No command from the loop waits without a deadline.
 
 ### What it needs
 
@@ -152,7 +170,15 @@ go eng.Run(ctx)
   hang-up.
 - `Call.End` ends a call: the application leaves, every remaining leg hangs up (the caller with the
   call's cause, the others with normal clearing), the bridge is destroyed and the journal gets the
-  final record. The engine forgets the call when Asterisk has confirmed every channel destroyed.
+  final record. The engine forgets the call when its bridge is gone and every leg is destroyed or
+  has left the application. For a leg that left without `ChannelDestroyed` it waits two seconds
+  for that event, to keep the cause it carries, and then forgets the call anyway.
+- Transfers by phones are not carried out yet (phase 1). When a channel enters the application in
+  place of a leg, the engine adds it to the call as a leg with the role `transfer` and ends the
+  call: every leg hangs up, the transferring leg gets the result `transfer_unsupported`, the open
+  segment closes with the same word, the call keeps its outcome (`answered`) and is ended by the
+  side that transferred. The `;2` half of a blind transfer enters as a call from an unknown device
+  and ends with `failed`.
 
 How a phase 0 call goes:
 
@@ -253,7 +279,15 @@ bob := ast.AddPhone("dev-b1", asterisk.Party{Name: "Bob", Number: "202"},
 | `RespondAfter` | waits that long before it rings or says busy |
 
 A phone can also act by hand: `Dial(number)`, `Answer()`, `HangUp()` (declines a ringing call),
-`SendDTMF`, `Hold`, `SetOnline(false)`. A test asserts on the phone (`Ringing`, `Calls`, `Hears`,
+`SendDTMF`, `Hold`, `SetOnline(false)`, `Transfer(number)` and `AttendedTransfer()` (the events
+Asterisk sends for a phone's REFER), and `LeaveApplication()` (the channel leaves Stasis by
+itself, as when Asterisk moves it into a bridge outside the application).
+
+The fake delivers events the way Asterisk's subscriptions do: nothing about a dialplan channel
+after its `StasisEnd` unless the application is subscribed to `endpoint:PJSIP`, which
+`fake.Options{NoEndpointSubscription: true}` turns off. `Stall(op, n)` makes the next `n`
+operations named `op` ("originate", "hang up channel", ...) hang like a request Asterisk does
+not answer, until their context ends. A test asserts on the phone (`Ringing`, `Calls`, `Hears`,
 `TalksTo`, `ShownCaller`, `ReceivedDTMF`), on the operations the engine called (`Actions`, `Did`,
 `Count`) and on what is left (`Leftovers`). `Disconnect` and `Reconnect` drop the connection.
 

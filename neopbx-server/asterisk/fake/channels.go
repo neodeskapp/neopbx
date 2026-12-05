@@ -42,6 +42,7 @@ func (f *Fake) Originate(ctx context.Context, req asterisk.OriginateRequest) (as
 			CreatedAt: f.clock.Now(),
 		},
 		inApp:    true,
+		subs:     2,
 		phone:    ph,
 		outgoing: true,
 		caller:   req.Caller,
@@ -294,9 +295,8 @@ func (f *Fake) Continue(ctx context.Context, id asterisk.ChannelID, to asterisk.
 	if c.bridge != "" {
 		f.leaveBridgeLocked(c)
 	}
-	c.inApp = false
 	c.dialplan = to
-	f.emitLocked(asterisk.StasisEnd{At: f.at(), Channel: c.Channel})
+	f.leaveAppLocked(c)
 	return nil
 }
 
@@ -344,6 +344,7 @@ func (f *Fake) Snoop(ctx context.Context, req asterisk.SnoopRequest) (asterisk.C
 			Language:  "en",
 		},
 		inApp:   true,
+		subs:    1,
 		snoopOf: target.ID,
 		spy:     req.Spy,
 		whisper: req.Whisper,

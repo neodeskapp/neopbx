@@ -60,6 +60,9 @@ const (
 	LegCancelled         LegResult = "cancelled"
 	LegFailed            LegResult = "failed"
 	LegHungUp            LegResult = "hung_up"
+	// LegTransferUnsupported: the leg's phone transferred the call, which
+	// the engine does not do yet; the call ended there.
+	LegTransferUnsupported LegResult = "transfer_unsupported"
 )
 
 // Party is one side of a call in the journal.
