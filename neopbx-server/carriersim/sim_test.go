@@ -248,6 +248,37 @@ func TestRegistrationTrunkDeliversCallsWithCallerIDFormats(t *testing.T) {
 	}
 }
 
+// A call the simulator placed ends from the caller's side with Hangup.
+func TestPlacedCallEndsWithHangup(t *testing.T) {
+	t.Parallel()
+	sim := carriersim.Start(t, carriersim.Options{})
+	f := farm(t)
+	ctx := f.Context()
+	pbx := f.Phone(carriersim.RegistrationUser, phonefarm.Password(sim.RegistrationPassword()),
+		phonefarm.Configure(func(c *phonefarm.Config) { c.Registrar = sim.Addr() }))
+	must(t, pbx.Register(ctx))
+	must(t, sim.WaitRegistered(ctx, carriersim.RegistrationUser))
+	key, err := sim.Call(ctx, carriersim.CallRequest{
+		Trunk: carriersim.Registration, To: carriersim.RegistrationDID(1),
+		From: carriersim.PhoneNumber(9), Tone: carriersim.EmergencyTone,
+	})
+	must(t, err)
+	in, err := pbx.WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	must(t, in.HearsOnly(ctx, carriersim.EmergencyTone))
+	must(t, sim.Hangup(ctx, key))
+	must(t, in.WaitEnded(ctx))
+	if !in.EndedByRemote() {
+		t.Error("NeoPBX's side did not get a BYE")
+	}
+	rec, err := sim.WaitRecord(ctx, func(r carriersim.Record) bool { return r.Key == key && r.Ended() })
+	must(t, err)
+	if !rec.Answered() {
+		t.Errorf("record %+v", rec)
+	}
+}
+
 // A phone without a registrar stands in for NeoPBX on the address-based
 // trunk.
 func TestAddressTrunkTakesCallsFromNeoPBXAndDeliversToIt(t *testing.T) {
