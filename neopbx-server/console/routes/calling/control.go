@@ -69,6 +69,21 @@ func callExtensions(c engine.CallSnapshot) []string {
 	return out
 }
 
+// ownedBy lists the extensions that may end a live call as their own: its
+// two sides until it is answered, then only the parties that talk in it
+// now. An extension that handed the call on still sees it in the list but
+// cannot end it.
+func ownedBy(c engine.CallSnapshot) []string {
+	if c.AnsweredBy == nil {
+		return []string{c.From.ExtensionID, c.To.ExtensionID}
+	}
+	out := []string{}
+	for _, p := range c.Parties {
+		out = append(out, p.ExtensionID)
+	}
+	return out
+}
+
 // actor resolves the extension that acts and checks the person may act
 // for it. It answers and reports false when not.
 func (h *handlers) actor(w http.ResponseWriter, r *http.Request, asked string) (calling.Extension, bool) {

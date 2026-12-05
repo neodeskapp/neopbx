@@ -269,7 +269,7 @@ func (h *handlers) hangUp(w http.ResponseWriter, r *http.Request) {
 	own, isOwn := h.ownExtension(r)
 	mine := false
 	if isOwn {
-		for _, e := range callExtensions(*call) {
+		for _, e := range ownedBy(*call) {
 			mine = mine || e == idText(own.ID)
 		}
 	}

@@ -190,6 +190,10 @@ func TestCallControlRoutes(t *testing.T) {
 		if a := umaC.do("POST", path+"/hold", nil); a.code() != "call_not_answered" {
 			t.Errorf("uma acts on the call she handed on: %d %s", a.status, a.raw)
 		}
+		// Nor may she end it: it is bob's and carol's call now.
+		if a := umaC.do("POST", path+"/hangup", nil); a.status != 404 {
+			t.Errorf("uma ended the call she handed on: %d %s", a.status, a.raw)
+		}
 
 		log := owner.do("GET", "/api/audit-log?limit=100", nil).want(t, 200, "audit")
 		for _, action := range []string{"call.held", "call.resumed", "call.transferred"} {
