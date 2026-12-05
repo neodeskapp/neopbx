@@ -1,0 +1,283 @@
+# The call engine
+
+Every call in NeoPBX enters Asterisk's Stasis application `neopbx`. From there the call engine in
+Go decides what happens: who rings, who answers, what the caller hears, when the call ends. This
+page describes the engine's interfaces, its call model, how to add a feature to it and how to test
+it.
+
+The code is in `neopbx-server`:
+
+| Package | What it is |
+|---|---|
+| `asterisk` | The port: the one interface through which the engine talks to Asterisk, its types, events and errors |
+| `asterisk/ari` | The port against a real Asterisk 24 over ARI |
+| `asterisk/fake` | The port in memory, with scripted phones, for tests |
+| `internal/clock` | Time as an interface, with a manual clock for tests |
+| `engine` | The call engine: a state machine fed by the event stream |
+
+The engine is a library. It has a constructor (`engine.New`) and `Run(ctx)`, and no HTTP API or
+store of its own. The server wires it to the ARI client, the store and the event bus.
+
+## The port
+
+`asterisk.Port` speaks in engine terms, not in HTTP terms:
+
+| Group | Operations |
+|---|---|
+| Channels | `Originate`, `Channel`, `Answer`, `Ring`, `StopRing`, `Progress`, `Hangup`, `Hold`, `Unhold`, `Mute`, `Unmute`, `SendDTMF`, `Variable`, `SetVariable`, `Redirect`, `Continue`, `StartMOH`, `StopMOH` |
+| Bridges | `CreateBridge`, `Bridge`, `AddToBridge`, `RemoveFromBridge`, `DestroyBridge`, `StartBridgeMOH`, `StopBridgeMOH` |
+| Media | `Play`, `StopPlayback`, `Record`, `StopRecording`, `CancelRecording` |
+| Listen and whisper | `Snoop` |
+| Speech | `ExternalMedia` |
+| State | `SetDeviceState`, `DeleteDeviceState` (BLF), `SetMailbox`, `DeleteMailbox` (message lamps), `Endpoint`, `ReloadModule`, `Application` |
+| Events | `Events()`, one channel for one reader |
+
+Rules every implementation keeps:
+
+- Every operation takes a context.
+- The caller chooses the ids of channels, bridges, playbacks, snoop channels and recordings. The
+  engine registers an id before it asks Asterisk, because events about the object can arrive before
+  the request returns.
+- Errors are `*asterisk.Error` values. Compare them with `errors.Is` against `ErrNotFound`,
+  `ErrNotInApplication`, `ErrConflict`, `ErrInvalidState`, `ErrInvalid`, `ErrUnavailable`,
+  `ErrNotImplemented` and `ErrFailed`. An operation an implementation does not offer returns
+  `ErrNotImplemented`; nothing is a silent no-op.
+- A channel is in at most one bridge. Adding it to a second bridge moves it.
+- After `ChannelDestroyed`, every operation on the channel returns `ErrNotFound`.
+
+`Originate` makes a channel that enters the application at once (`StasisStart` with the request's
+arguments, state Down) and then dials. Dial events report the progress (`RINGING`, `ANSWER`,
+`BUSY`, ...), and `ChannelStateChange` to Up means the far end answered. Against ARI this is
+`POST /channels/create` followed by `POST /channels/{id}/dial`.
+
+Events are Go types such as `asterisk.StasisStart`, `asterisk.Dial` and `asterisk.ChannelDestroyed`.
+Use a type switch. `asterisk.ChannelOf` returns the channel an event is about. Two events come from
+the connection, not from Asterisk: `ConnectionLost` and `ConnectionRestored`.
+
+### ARI
+
+`asterisk/ari` opens the event WebSocket (`/ari/events?app=neopbx`) and sends each command as a
+plain HTTP request to the same server on 127.0.0.1. It does not use ARI's newer REST over
+WebSocket, because that cannot carry binary bodies such as recordings, needs request ids matched by
+hand and stalls every command while the socket reconnects. It does not use outbound WebSockets
+either: those need a listener and credentials in the Go server and more generated Asterisk
+configuration, for no gain on one host.
+
+`Client.Run` keeps the connection up. When it breaks, the stream gets `ConnectionLost` and the
+client dials again with a growing pause. After each connect it subscribes the application to
+`endpoint:PJSIP` again (for registration events) and sends `ConnectionRestored`, also after the
+first connect.
+
+What happens to calls while the connection is down:
+
+- Asterisk keeps every channel and bridge of the application. Answered calls go on talking.
+- Events in between are lost. Commands fail with `ErrUnavailable`.
+- New calls cannot enter the application. `Stasis()` fails and the generated failsafe dialplan
+  takes them (emergency numbers, the fallback destination).
+- On `ConnectionRestored` the engine asks Asterisk about every leg it knows. A leg that is gone
+  counts as hung up, a leg that is up counts as answered, and calls that ended in the meantime
+  finish their clean-up. Channels and bridges in the application that no call knows are removed
+  after a grace of two seconds, which also clears calls a previous server process left behind.
+
+## The engine
+
+### One loop
+
+The engine runs one loop in one goroutine. Every event, every timer and every question from
+outside (`Calls`, `Stats`, `Sync`) is handled there, one after the other, and all call state belongs
+to that loop. There are no locks around call state.
+
+This was chosen over one goroutine per call because the features ahead work across calls:
+transfers join two calls, pickup takes a ringing leg from another call, queues hand callers to
+agents that other calls compete for, and BLF follows every call of a device. In one loop these are
+plain function calls on plain data. The price is that a slow Asterisk command holds up all calls.
+ARI is on 127.0.0.1 and answers in about a millisecond, and every command has a timeout
+(`Config.CommandTimeout`, five seconds by default).
+
+### What it needs
+
+```go
+eng, err := engine.New(engine.Config{
+	Asterisk:    ariClient,        // asterisk.Port
+	Directory:   directory,        // who is this number, which devices does a user have
+	Journal:     journal,          // call records
+	Sink:        sink,             // live state, optional
+	Clock:       clock.Real(),     // optional
+	RingTimeout: 30 * time.Second, // optional
+})
+go ariClient.Run(ctx)
+go eng.Run(ctx)
+```
+
+- `Directory` resolves a dialled number to a destination (phase 0 knows users), names the device
+  behind a PJSIP endpoint and lists a user's devices. A device's endpoint is `dev-<device id>`
+  (decision P8). `engine.MemoryDirectory` is the in-memory version.
+- `Journal.Save` gets the whole call record each time it changes and replaces the earlier version.
+  `engine.MemoryJournal` keeps them in memory.
+- `Sink.Publish` gets live events (`call.started`, `call.ringing`, `call.answered`, `call.ended`,
+  `asterisk.lost`, `asterisk.restored`). It must not block.
+
+### The call model
+
+- A **call** starts when a device's channel enters the application with the argument `device`.
+  Calls from trunks (argument `trunk`) end with `no_route` until inbound rules exist.
+- Each channel of a call is a **leg**: the caller's leg, and one leg per device the engine dials.
+  A leg has a role (caller or callee), a device, a state (new, ringing, up), a dial status, and once
+  it is gone a cause and a result.
+- A call is in one **application** at a time. Phase 0 has two: `RingUser` rings every online device
+  of a user at once, `Talk` is the answered call with caller and callee in the call's mixing bridge.
+- The engine updates legs from events before the application sees the event. A leg is gone after
+  `ChannelHangupRequest`, `StasisEnd` or `ChannelDestroyed`, or when Asterisk took the engine's own
+  hang-up.
+- `Call.End` ends a call: the application leaves, every remaining leg hangs up (the caller with the
+  call's cause, the others with normal clearing), the bridge is destroyed and the journal gets the
+  final record. The engine forgets the call when Asterisk has confirmed every channel destroyed.
+
+How a phase 0 call goes:
+
+1. The caller's device channel enters the application. The engine finds the device, the user and
+   the dialled number in the directory.
+2. Unknown number: the caller is hung up with cause 1 (unallocated), outcome `unknown_number`. Own
+   extension: cause 17 (busy), outcome `self_call`.
+3. `RingUser` asks Asterisk which of the callee's devices are online and dials them all. The caller
+   gets ringing. No device online: cause 20, outcome `unavailable`.
+4. The first device to answer wins. The others are hung up with cause 26 (answered elsewhere). The
+   caller is answered, both legs go into a mixing bridge, and the call enters `Talk`.
+5. A device that is busy or fails drops out. When none is left, the outcome is `busy` if any was
+   busy or declined, otherwise `no_answer` or `unavailable`.
+6. The ring time ends (the user's own or `Config.RingTimeout`): every device stops, the caller is
+   hung up with cause 19, outcome `no_answer`.
+7. Either side hangs up while talking: the other side is hung up, the bridge goes, outcome
+   `answered` with `ended_by` caller or callee.
+
+The journal record (`engine.CallRecord`) holds who called (user, extension, device, number), who was
+called, who answered on which device, the start, answer and end times, the outcome, who ended the
+call, the cause, every leg with its times and result, and the segments (ringing, talking). Its JSON
+form follows the formats standard: snake_case names, timestamps in RFC 3339 UTC with milliseconds
+and `Z`, `ring_ms` and `talk_ms` in whole milliseconds, null for what has not happened.
+
+## Adding an application
+
+A new feature (queue, IVR menu, voicemail, parking, conference) is a new type that implements
+`engine.Application`:
+
+```go
+type Application interface {
+	Name() string
+	Enter(c *Call)
+	Event(c *Call, leg *Leg, ev asterisk.Event)
+	Timer(c *Call, name string)
+	Leave(c *Call)
+}
+```
+
+- `Enter` starts it. `Event` gets every event about the call's legs, and about playbacks and
+  recordings the call started (`leg` is then their target, or nil for the bridge). `Timer` gets the
+  timers set with `c.After(name, d)`. `Leave` stops what the application started; it runs before
+  the call moves on or ends.
+- The application acts only through the `*Call`: `c.Dial`, `c.Hangup`, `c.Answer`, `c.Connect`,
+  `c.Play`, `c.StartRecording`, `c.After`, `c.Cancel`, and `c.Do` for any other port operation with
+  the command timeout.
+- It ends in one of three ways: `c.Enter(next)` hands the call to another application, `c.GiveUp`
+  says it could not place the call (the engine asks `Config.Next`, then ends the call), and `c.End`
+  ends it.
+- A destination kind maps to an application in `Config.Route`. What follows a give-up (forwarding,
+  voicemail after no answer) comes from `Config.Next`.
+
+A sketch of an announcement that plays a prompt and hangs up, as `engine/next_test.go` has it:
+
+```go
+type announce struct{ media string; playback asterisk.PlaybackID }
+
+func (a *announce) Name() string { return "announce" }
+func (a *announce) Enter(c *engine.Call) {
+	if err := c.Answer(); err != nil {
+		c.End(engine.OutcomeFailed, engine.EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	a.playback, _ = c.Play(c.Caller(), a.media)
+}
+func (a *announce) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
+	if f, ok := ev.(asterisk.PlaybackFinished); ok && f.Playback.ID == a.playback {
+		c.End(engine.OutcomeNoAnswer, engine.EndedBySystem, asterisk.CauseNormal)
+	}
+}
+func (a *announce) Timer(c *engine.Call, name string) {}
+func (a *announce) Leave(c *engine.Call)              {}
+```
+
+The engine ends the call itself when the caller hangs up and the application did not, so a
+forgotten case leaves nothing behind.
+
+## Testing against the fake
+
+`asterisk/fake` is an Asterisk in memory on a manual clock. A test adds phones at endpoints and
+scripts them:
+
+```go
+clk := clock.NewManual(start)
+ast := fake.New(clk, fake.Options{})
+bob := ast.AddPhone("dev-b1", asterisk.Party{Name: "Bob", Number: "202"},
+	fake.Behaviour{AnswerAfter: 3 * time.Second, HangUpAfter: time.Minute})
+```
+
+| Behaviour | Phone |
+|---|---|
+| zero value | rings until the call ends or the test calls `Answer` |
+| `AnswerAfter` | answers after ringing that long |
+| `Busy` | refuses every call as busy |
+| `Unreachable` | never responds; the dial fails after `UnreachableAfter` (32 s by default) |
+| `HangUpAfter` | hangs up that long after the call is up |
+| `DTMF`, `DTMFAfter` | sends digits after the call is up |
+| `RespondAfter` | waits that long before it rings or says busy |
+
+A phone can also act by hand: `Dial(number)`, `Answer()`, `HangUp()` (declines a ringing call),
+`SendDTMF`, `Hold`, `SetOnline(false)`. A test asserts on the phone (`Ringing`, `Calls`, `Hears`,
+`TalksTo`, `ShownCaller`, `ReceivedDTMF`), on the operations the engine called (`Actions`, `Did`,
+`Count`) and on what is left (`Leftovers`). `Disconnect` and `Reconnect` drop the connection.
+
+The engine's own tests use a harness (`engine/harness_test.go`, inside the package) that runs the
+engine on the fake:
+
+```go
+func TestCalleeHangingUpEndsTheCall(t *testing.T) {
+	h := newHarness(t)
+	alice := h.user("alice", "201", "Alice")
+	bob := h.user("bob", "202", "Bob")
+	a1 := h.device(alice, "a1", fake.Behaviour{})
+	b1 := h.device(bob, "b1", fake.Behaviour{AnswerAfter: time.Second, HangUpAfter: 10 * time.Second})
+	a1.Dial("202")
+	h.advance(11 * time.Second)
+	if a1.Calls() != 0 {
+		t.Fatal("caller still has the call")
+	}
+	if rec := h.call("c1"); rec.EndedBy != EndedByCallee {
+		t.Errorf("ended by %s", rec.EndedBy)
+	}
+	h.assertClean()
+}
+```
+
+- `h.settle()` returns when the engine has handled everything that happened (`Engine.Sync`).
+- `h.advance(d)` moves the clock one timer at a time and settles after each, so timers fire in the
+  order they would in real time. A whole call takes milliseconds.
+- `h.assertClean()` checks that nothing is left: no channel, bridge, playback or recording in the
+  fake, and no call, leg, bridge, media or timer in the engine. The harness also checks that no
+  goroutine is left when the test ends.
+- Call ids are `c1`, `c2`, ... in the order calls start; leg channels are `<call>-<n>`.
+
+Check that each new test fails when the behaviour it covers is broken, then restore the code.
+
+## Integration tests
+
+`asterisk/ari/integration_test.go` runs against a real Asterisk behind the build tag `asterisk`:
+
+```sh
+NEOPBX_TEST_ARI_URL=http://127.0.0.1:8088/ari \
+NEOPBX_TEST_ARI_USER=neopbx NEOPBX_TEST_ARI_PASSWORD=example-secret \
+go test -tags asterisk ./asterisk/ari/
+```
+
+They need only an ARI user, no dialplan and no phones: they use external media channels, which
+enter the application without SIP, to check the wire format, the order of events, bridges, playback
+and hang-up causes. Calls between phones are tested by the phone farm.
