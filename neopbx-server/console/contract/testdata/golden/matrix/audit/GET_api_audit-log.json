@@ -567,6 +567,24 @@
         "via": "local"
        },
        {
+        "action": "devseed.phones_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "fetches": 6,
+         "phones": 4
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "phone",
+        "via": "local"
+       },
+       {
         "action": "devseed.queues_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -885,7 +903,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 44
+      "total": 45
      },
      "success": true
     }
@@ -1553,6 +1571,24 @@
         "via": "local"
        },
        {
+        "action": "devseed.phones_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "fetches": 6,
+         "phones": 4
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "phone",
+        "via": "local"
+       },
+       {
         "action": "devseed.queues_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1769,26 +1805,11 @@
         "target_id": "<id>",
         "target_type": "oidc_provider",
         "via": "local"
-       },
-       {
-        "action": "devseed.settings_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {},
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "theme",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 55
+      "total": 56
      },
      "success": true
     }
