@@ -86,6 +86,16 @@ func TestStatusAndForwardingRoutesFollowOwnershipAndDepartments(t *testing.T) {
 		if len(list) != 0 {
 			t.Errorf("gus lists statuses of Sales: %v", list)
 		}
+		// A published department is in everyone's directory: Gus sees
+		// the statuses of Sales then, and still changes nothing there.
+		owner.do("PATCH", "/api/departments/"+sales, map[string]any{"published": true}).want(t, 200, "publish Sales")
+		if got := g.do("GET", "/api/statuses", nil).want(t, 200, "gus list published").items(); len(got) != 2 {
+			t.Errorf("gus lists %d statuses of a published department", len(got))
+		}
+		g.do("GET", "/api/extensions/"+mine+"/status", nil).want(t, 200, "gus reads a published status")
+		if a := g.do("PUT", "/api/extensions/"+mine+"/status", map[string]any{"status": "away"}); a.status != 403 {
+			t.Errorf("gus sets a published status: %d %s", a.status, a.raw)
+		}
 		list = n.do("GET", "/api/statuses?status=dnd", nil).want(t, 200, "una list").items()
 		if len(list) != 1 || list[0].(map[string]any)["extension_id"] != mine {
 			t.Errorf("una lists %v", list)

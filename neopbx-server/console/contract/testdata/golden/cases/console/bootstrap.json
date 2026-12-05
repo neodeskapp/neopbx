@@ -579,7 +579,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=39e0c936d6025bcc"
+       "strings_url": "/api/console/strings/en?v=526bee92122bd280"
       },
       "nav": [
        {
@@ -596,6 +596,28 @@
           "keywords": "",
           "page": "home",
           "text": "Overview"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
          },
          {
           "bottom": false,
@@ -1320,7 +1342,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=39e0c936d6025bcc"
+       "strings_url": "/api/console/strings/en?v=526bee92122bd280"
       },
       "nav": [
        {
@@ -1337,6 +1359,28 @@
           "keywords": "",
           "page": "home",
           "text": "Overview"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
          },
          {
           "bottom": false,
@@ -2145,7 +2189,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=39e0c936d6025bcc"
+       "strings_url": "/api/console/strings/en?v=526bee92122bd280"
       },
       "nav": [
        {
@@ -2162,6 +2206,28 @@
           "keywords": "",
           "page": "home",
           "text": "Overview"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
          },
          {
           "bottom": true,
@@ -3136,7 +3202,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=39e0c936d6025bcc"
+       "strings_url": "/api/console/strings/en?v=526bee92122bd280"
       },
       "nav": [
        {
@@ -3153,6 +3219,28 @@
           "keywords": "",
           "page": "home",
           "text": "Overview"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
          },
          {
           "bottom": true,
@@ -4159,7 +4247,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=39e0c936d6025bcc"
+       "strings_url": "/api/console/strings/en?v=526bee92122bd280"
       },
       "nav": [
        {
@@ -4176,6 +4264,28 @@
           "keywords": "",
           "page": "home",
           "text": "Overview"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
          },
          {
           "bottom": true,
@@ -4947,7 +5057,7 @@
        ],
        "code": "en",
        "dir": "ltr",
-       "strings_url": "/api/console/strings/en?v=39e0c936d6025bcc"
+       "strings_url": "/api/console/strings/en?v=526bee92122bd280"
       },
       "nav": [
        {
@@ -4964,6 +5074,28 @@
           "keywords": "",
           "page": "home",
           "text": "Overview"
+         },
+         {
+          "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/status",
+          "icon": "do_not_disturb_on",
+          "keywords": "",
+          "page": "my-status",
+          "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/statuses",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "statuses",
+          "text": "Statuses"
          },
          {
           "bottom": true,

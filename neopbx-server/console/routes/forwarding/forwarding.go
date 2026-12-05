@@ -6,8 +6,9 @@
 //
 // A person reads and changes the status and forwarding of their own
 // extension without a permission. Another extension's status needs
-// presence.view (or extension.view) to read and status.edit (or
-// extension.edit) to change, in its department; its forwarding needs
+// to be in the account's directory (its own departments, those
+// presence.view reaches, the published ones) to read, and status.edit (or
+// extension.edit) in its department to change; its forwarding needs
 // status.edit or extension.view to read. An extension the permission does
 // not reach answers 404.
 package forwarding
@@ -19,6 +20,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
@@ -115,6 +117,17 @@ func (h *handlers) extension(w http.ResponseWriter, r *http.Request, need int) (
 	case writeStatus:
 		ok = has("status.edit", "extension.edit")
 	}
+	if !ok && !sees {
+		// A status in the account's directory is seen, also without a
+		// permission in its department.
+		dir, err := h.directory(r)
+		if err != nil {
+			routeutil.Internal(w, r, "directory", err)
+			return x, false
+		}
+		sees = dir.Contains(x.DepartmentID)
+		ok = sees && need == readStatus
+	}
 	switch {
 	case ok:
 		return x, true
@@ -124,6 +137,21 @@ func (h *handlers) extension(w http.ResponseWriter, r *http.Request, need int) (
 		fail(w, r, "", calling.ErrExtensionNotFound)
 	}
 	return x, false
+}
+
+// directory is the departments whose statuses the account sees, as in
+// every directory: its own, those presence.view reaches, and in
+// single-company mode the published ones.
+func (h *handlers) directory(r *http.Request) (access.Scope, error) {
+	published, err := access.PublishedDepartments(r.Context(), h.d.Store)
+	if err != nil {
+		return access.Scope{}, err
+	}
+	multi, err := access.MultiCompany(r.Context(), h.d.Store)
+	if err != nil {
+		return access.Scope{}, err
+	}
+	return authn.Grants(r).Directory(published, multi), nil
 }
 
 // onCall returns the extensions that are on a call now.
@@ -181,7 +209,12 @@ func (h *handlers) listStatuses(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
 		return
 	}
-	items, total, err := h.s.ListStatuses(r.Context(), h.d.Store, authn.Grants(r).Scope("presence.view"), status, limit, offset)
+	scope, err := h.directory(r)
+	if err != nil {
+		routeutil.Internal(w, r, "directory", err)
+		return
+	}
+	items, total, err := h.s.ListStatuses(r.Context(), h.d.Store, scope, status, limit, offset)
 	if err != nil {
 		routeutil.Internal(w, r, "list", err)
 		return
