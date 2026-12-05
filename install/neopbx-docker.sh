@@ -526,16 +526,18 @@ make_owner() {
 	fi
 	rm -rf "$tmp"
 	file="$(data_root)/neopbx/$FIRST_PASSWORD_FILE"
-	(
-		umask 077
-		printf '%s\n' \
-			"NeoPBX's first owner account, made by neopbx-docker.sh on $(date -u +%Y-%m-%dT%H:%M:%SZ)." \
-			"Sign in, change the password, then delete this file." \
-			"" \
-			"User name: $OWNER" \
-			"Password:  $password" >"$file"
-	)
+	# The mode is set before the password goes in: a default ACL on the
+	# folder would otherwise win over the umask
+	rm -f "$file"
+	(umask 077 && : >"$file")
+	chmod 0600 "$file"
 	chown "$SERVER_ID:$SERVER_ID" "$file"
+	printf '%s\n' \
+		"NeoPBX's first owner account, made by neopbx-docker.sh on $(date -u +%Y-%m-%dT%H:%M:%SZ)." \
+		"Sign in, change the password, then delete this file." \
+		"" \
+		"User name: $OWNER" \
+		"Password:  $password" >"$file"
 	ok "Made the owner account $OWNER; its password is in $file"
 }
 
