@@ -111,6 +111,11 @@ func renderFailsafe(w *confWriter, cfg Config) {
 		for _, n := range numbers {
 			w.dialplan(fmt.Sprintf("exten => %s,1,Goto(%s,${EXTEN},1)", n, FailsafeEmergencyContext))
 		}
+		// The other forms people dial (an outside-line 0 before 112) go
+		// out as the number itself.
+		for _, a := range sortedAliases(e, numbers) {
+			w.dialplan(fmt.Sprintf("exten => %s,1,Goto(%s,%s,1)", a, FailsafeEmergencyContext, e.Aliases[a]))
+		}
 	}
 	w.dialplan(fmt.Sprintf("exten => %s,1,Hangup(34)", anyNumber))
 
@@ -121,11 +126,14 @@ func renderFailsafe(w *confWriter, cfg Config) {
 		)
 		trunk := TrunkEndpoint(e.TrunkID)
 		for _, n := range numbers {
-			w.dialplan(fmt.Sprintf(`exten => %s,1,GotoIf($["${%s}" != ""]?cid)`, n, EmergencyCallerIDVar))
+			// A device of a department with its own emergency trunk names
+			// it in a channel variable; the others take the server's.
+			w.dialplan(fmt.Sprintf(`exten => %s,1,Set(%s=${IF($["${%s}" = ""]?%s:${%s})})`, n, EmergencyTrunkVar, EmergencyTrunkVar, trunk, EmergencyTrunkVar))
+			w.dialplan(fmt.Sprintf(` same => n,GotoIf($["${%s}" != ""]?cid)`, EmergencyCallerIDVar))
 			w.dialplan(fmt.Sprintf(" same => n,Set(%s=%s)", EmergencyCallerIDVar, e.CallerID))
 			w.dialplan(fmt.Sprintf(" same => n(cid),Set(CALLERID(num)=${%s})", EmergencyCallerIDVar))
 			w.dialplan(" same => n,Set(CALLERID(num-pres)=allowed)")
-			w.dialplan(fmt.Sprintf(" same => n,Dial(PJSIP/${EXTEN}@%s)", trunk))
+			w.dialplan(fmt.Sprintf(" same => n,Dial(PJSIP/${EXTEN}@${%s})", EmergencyTrunkVar))
 			w.dialplan(" same => n,Hangup()")
 		}
 	}
@@ -153,6 +161,23 @@ func sortedEndpoints(ids []string) []string {
 	out := make([]string, len(ids))
 	for i, id := range ids {
 		out[i] = "PJSIP/" + DeviceEndpoint(id)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// sortedAliases lists the aliases of the emergency numbers that are no
+// emergency number themselves and lead to one, sorted.
+func sortedAliases(e Emergency, numbers []string) []string {
+	is := map[string]bool{}
+	for _, n := range numbers {
+		is[n] = true
+	}
+	var out []string
+	for a, n := range e.Aliases {
+		if is[n] && !is[a] {
+			out = append(out, a)
+		}
 	}
 	sort.Strings(out)
 	return out

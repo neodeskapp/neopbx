@@ -79,3 +79,20 @@ func TestSocketPathFollowsDockerHost(t *testing.T) {
 		t.Errorf("tcp: %v", err)
 	}
 }
+
+// A client limited to one network refuses containers on any other, and
+// containers without a network, before it asks the daemon (#140).
+func TestOnlyNetworkRefusesOtherNetworks(t *testing.T) {
+	c := New("/nonexistent/docker.sock").OnlyNetwork("neopbx-calls-run")
+	for _, network := range []string{"", "bridge", "host", "neopbx-calls-other"} {
+		_, err := c.CreateContainer(t.Context(), ContainerSpec{Name: "x", Image: "neopbx-asterisk:dev", Network: network})
+		if err == nil || !strings.Contains(err.Error(), "refused") {
+			t.Errorf("network %q: %v", network, err)
+		}
+	}
+	// The run's own network gets as far as the daemon.
+	_, err := c.CreateContainer(t.Context(), ContainerSpec{Name: "x", Image: "neopbx-asterisk:dev", Network: "neopbx-calls-run"})
+	if err == nil || strings.Contains(err.Error(), "refused") {
+		t.Errorf("own network: %v", err)
+	}
+}

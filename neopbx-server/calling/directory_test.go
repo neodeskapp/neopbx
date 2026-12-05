@@ -1,0 +1,253 @@
+package calling
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+)
+
+// seedCalling fills a fixture with an extension with two devices, a
+// trunk with a DID, rules and the emergency route.
+func seedCalling(f *fixture) (ext, dev1, trunk int64) {
+	f.t.Helper()
+	ext = f.extension("201", f.main)
+	trunk = f.genericTrunk("Carrier")
+	f.tx(func(tx *store.Tx) error {
+		x, _ := GetExtension(f.ctx, tx, ext)
+		x.OutboundCallerID = "+493023125001"
+		if err := f.s.UpdateExtension(f.ctx, tx, x); err != nil {
+			return err
+		}
+		var err error
+		if dev1, _, err = f.s.CreateDevice(f.ctx, tx, Device{ExtensionID: ext, Name: "Desk", Kind: DeviceDeskPhone, Enabled: true, EmergencyCallerID: "+493023125077"}); err != nil {
+			return err
+		}
+		if _, _, err = f.s.CreateDevice(f.ctx, tx, Device{ExtensionID: ext, Name: "Browser", Kind: DeviceWeb, Enabled: true}); err != nil {
+			return err
+		}
+		did, err := f.s.CreateDID(f.ctx, tx, DID{Number: "+493023125001", TrunkID: trunk, DepartmentID: f.main,
+			Destination: &Destination{Kind: KindExtension, ID: idText(ext)}})
+		if err != nil {
+			return err
+		}
+		if _, err := f.s.CreateInboundRule(f.ctx, tx, InboundRule{DIDID: did, CallerPattern: "anonymous",
+			Destination: Destination{Kind: KindExtension, ID: idText(ext)}}); err != nil {
+			return err
+		}
+		if _, err := f.s.CreateOutboundRule(f.ctx, tx, OutboundRule{Name: "All", TrunkIDs: []string{idText(trunk)}}); err != nil {
+			return err
+		}
+		if _, err := f.s.CreateBlockedNumber(f.ctx, tx, BlockedNumber{Pattern: "+4930231259*", Direction: BlockBoth}); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(f.ctx, `SELECT 1`).Scan(new(int)); err != nil {
+			return err
+		}
+		return f.s.SetServerEmergency(f.ctx, tx, "DE", "30", idText(trunk), "+493023125000")
+	})
+	if err := f.s.SeedRefusedRanges(f.ctx); err != nil {
+		f.t.Fatal(err)
+	}
+	return ext, dev1, trunk
+}
+
+func TestDirectoryAnswersFromTheStoreAndForgetsOnChange(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		ext, dev1, trunk := seedCalling(f)
+		dir := f.s.Directory()
+		ctx := context.Background()
+		dest, err := dir.ResolveNumber(ctx, "201")
+		if err != nil || dest.Kind != engine.DestinationExtension || dest.Extension.ID != idText(ext) ||
+			dest.Extension.OutboundCallerID != "+493023125001" || dest.Extension.DepartmentID != idText(f.main) {
+			t.Fatalf("201: %+v %v", dest, err)
+		}
+		dev, err := dir.DeviceByResource(ctx, "dev-"+idText(dev1))
+		if err != nil || dev.ExtensionID != idText(ext) || dev.EmergencyCallerID != "+493023125077" {
+			t.Fatalf("device: %+v %v", dev, err)
+		}
+		devs, _ := dir.Devices(ctx, idText(ext))
+		if len(devs) != 2 {
+			t.Fatalf("devices %+v", devs)
+		}
+		r, err := dir.Routing(ctx)
+		if err != nil || r.Plan.Country != "DE" || r.AreaCode != "30" || len(r.Trunks) != 1 || len(r.Outbound) != 1 ||
+			len(r.Blocked) != 1 || len(r.Refused) == 0 || r.Emergency.TrunkID != idText(trunk) || len(r.Inbound) != 1 {
+			t.Fatalf("routing %+v %v", r, err)
+		}
+		tr := r.Trunks[idText(trunk)]
+		if tr.NetworkHeader != "pai" || tr.MainNumber != "+493023125001" || r.DIDs["+493023125001"].Destination.ID != idText(ext) {
+			t.Fatalf("trunk %+v", tr)
+		}
+		// The same answers decide a call.
+		d, err := engine.Decide(ctx, dir, r, dest.Extension, dev, "030 23125555", false)
+		if err != nil || d.Kind != engine.DecideOutbound || d.Trunks[0].CallerIDE164 != "+493023125001" {
+			t.Fatalf("decision %+v %v", d, err)
+		}
+		// A change reaches the directory after Changed, not before.
+		f.tx(func(tx *store.Tx) error {
+			x, _ := GetExtension(f.ctx, tx, ext)
+			x.Number = "205"
+			return f.s.UpdateExtension(f.ctx, tx, x)
+		})
+		if _, err := dir.ResolveNumber(ctx, "201"); err != nil {
+			t.Fatal("the cache was dropped without Changed")
+		}
+		f.s.Changed()
+		if _, err := dir.ResolveNumber(ctx, "201"); err != engine.ErrUnknown {
+			t.Fatalf("201 after the renumber: %v", err)
+		}
+		if _, err := dir.ResolveNumber(ctx, "205"); err != nil {
+			t.Fatalf("205: %v", err)
+		}
+	})
+}
+
+func TestPartWritesWhatAsteriskNeeds(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		ext, dev1, trunk := seedCalling(f)
+		f.tx(func(tx *store.Tx) error {
+			// Sales has its own emergency trunk; the fallback rings 201.
+			t2, err := f.s.CreateTrunk(f.ctx, tx, Trunk{Name: "Sales line", TemplateID: GenericTemplate, Transport: "udp", Enabled: true,
+				Settings: GenericSettings{Mode: "address", Host: "192.0.2.20", CallerIDMode: "from", NumberFormat: "national"}}, "")
+			if err != nil {
+				return err
+			}
+			if err := f.s.SetDepartmentEmergency(f.ctx, tx, DepartmentEmergency{DepartmentID: f.sales, TrunkID: idText(t2)}); err != nil {
+				return err
+			}
+			x, err := f.s.CreateExtension(f.ctx, tx, Extension{Number: "301", DepartmentID: f.sales, Name: "Sales desk", Enabled: true})
+			if err != nil {
+				return err
+			}
+			if _, _, err := f.s.CreateDevice(f.ctx, tx, Device{ExtensionID: x, Name: "Desk", Kind: DeviceDeskPhone, Enabled: true}); err != nil {
+				return err
+			}
+			// A TLS phone while the server offers no TLS stays out, and
+			// the rest still applies.
+			if _, _, err := f.s.CreateDevice(f.ctx, tx, Device{ExtensionID: x, Name: "Secure", Kind: DeviceDeskPhone, Transport: "tls", Enabled: true}); err != nil {
+				return err
+			}
+			return setConfig(f.ctx, tx, KeyFallbackExtension, idText(ext), time.Now())
+		})
+		cfg := astconf.Defaults()
+		cfg.System.ARIPassword = "test-only-ari-password"
+		cfg.Modules = pbx.Modules()
+		m := pbx.Model{Asterisk: cfg}
+		if err := f.s.Part().Fill(context.Background(), &m); err != nil {
+			t.Fatal(err)
+		}
+		files, err := astconf.Render(m.Asterisk)
+		if err != nil {
+			t.Fatalf("render: %v", err)
+		}
+		devices := string(files[astconf.FilePJSIPDevices])
+		trunks := string(files[astconf.FilePJSIPTrunks])
+		dialplan := string(files[astconf.FileExtensions])
+		for _, want := range []string{
+			"[dev-" + idText(dev1) + "]", "webrtc = yes", "NPBX_EMERGENCY_CALLERID=+493023125077",
+		} {
+			if !strings.Contains(devices, want) {
+				t.Errorf("pjsip_devices.conf lacks %q", want)
+			}
+		}
+		// The Sales device takes its department's trunk, with the server's
+		// caller ID written nationally for that trunk.
+		if !strings.Contains(devices, "NPBX_EMERGENCY_TRUNK=trk-") || !strings.Contains(devices, "NPBX_EMERGENCY_CALLERID=03023125000") {
+			t.Errorf("the Sales device has no emergency route of its own:\n%s", devices)
+		}
+		if !strings.Contains(trunks, "[trk-"+idText(trunk)+"]") || !strings.Contains(trunks, "send_pai = yes") {
+			t.Errorf("pjsip_trunks.conf:\n%s", trunks)
+		}
+		for _, want := range []string{"exten => 201,hint,", "exten => 0112,1,Goto(neopbx-failsafe-emergency,112,1)",
+			"?trk-" + idText(trunk) + ":", "exten => s,1,Dial(PJSIP/dev-"} {
+			if !strings.Contains(dialplan, want) {
+				t.Errorf("extensions.conf lacks %q", want)
+			}
+		}
+		if strings.Contains(devices, "transport-tls") {
+			t.Error("a TLS device went into the configuration without TLS")
+		}
+		if len(m.Extensions) != 2 || len(m.Devices) != 4 || len(m.Asterisk.Devices) != 3 {
+			t.Errorf("model users %d devices %d", len(m.Extensions), len(m.Devices))
+		}
+	})
+}
+
+func TestJournalWritesInBatchesAndKeepsTheNewestVersion(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		j := NewJournal(db)
+		start := time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC)
+		rec := engine.CallRecord{ID: "c1", Direction: engine.DirectionInbound, DepartmentID: idText(f.sales), TrunkID: "7",
+			DID: "+493023125001", CallerIDReceived: "04066969123", StartedAt: start,
+			From: engine.Party{Number: "+494066969123", TrunkID: "7"}, To: engine.Party{ExtensionID: "3", Extension: "301", Number: "+493023125001"},
+			Legs: []engine.LegRecord{{Channel: "x1", Role: engine.RoleCaller, TrunkID: "7", Number: "+494066969123", StartedAt: start}}}
+		_ = j.Save(f.ctx, rec)
+		rec.AnsweredAt = start.Add(1500 * time.Millisecond)
+		rec.EndedAt = start.Add(61500 * time.Millisecond)
+		rec.Outcome, rec.EndedBy, rec.Cause = engine.OutcomeAnswered, engine.EndedByCaller, asterisk.CauseNormal
+		rec.AnsweredBy = &engine.Party{ExtensionID: "3", DeviceID: "9"}
+		rec.Legs = append(rec.Legs, engine.LegRecord{Channel: "c1-1", Role: engine.RoleCallee, ExtensionID: "3", DeviceID: "9",
+			StartedAt: start, AnsweredAt: rec.AnsweredAt, EndedAt: rec.EndedAt, Result: engine.LegAnswered})
+		rec.Segments = []engine.Segment{{Kind: "talk", ExtensionID: "3", DeviceID: "9", StartedAt: rec.AnsweredAt, EndedAt: rec.EndedAt, Result: "answered"}}
+		_ = j.Save(f.ctx, rec)
+		_ = j.Save(f.ctx, engine.CallRecord{ID: "c2", Direction: engine.DirectionInternal, DepartmentID: idText(f.main), StartedAt: start.Add(time.Hour)})
+		if err := j.Flush(f.ctx); err != nil {
+			t.Fatal(err)
+		}
+		c, found, err := GetCall(f.ctx, db, "c1")
+		if err != nil || !found || c.Outcome != "answered" || c.TalkMS != 60000 || c.RingMS != 1500 || len(c.Legs) != 2 ||
+			len(c.Segments) != 1 || c.Segments[0].DurationMS != 60000 || c.AnsweredDeviceID != "9" || c.CallerIDReceived != "04066969123" {
+			t.Fatalf("c1: %+v %v %v", c, found, err)
+		}
+		if got := c.AnsweredAt.UTC().Format(time.RFC3339Nano); got != "2026-11-02T09:00:01.5Z" {
+			t.Errorf("answered at %s", got)
+		}
+		// Scoped: Sales sees c1, Main sees c2, and an extension sees its
+		// own call without the permission.
+		list, total, _ := ListCalls(f.ctx, db, access.Scope{IDs: []int64{f.sales}}, CallFilter{}, 10, 0)
+		if total != 1 || list[0].ID != "c1" {
+			t.Fatalf("sales sees %+v", list)
+		}
+		list, total, _ = ListCalls(f.ctx, db, access.Scope{}, CallFilter{Own: "3"}, 10, 0)
+		if total != 1 || list[0].ID != "c1" {
+			t.Fatalf("extension 3 sees %+v", list)
+		}
+		list, total, _ = ListCalls(f.ctx, db, access.Scope{All: true}, CallFilter{Direction: "internal"}, 10, 0)
+		if total != 1 || list[0].ID != "c2" {
+			t.Fatalf("internal calls %+v", list)
+		}
+		list, _, _ = ListCalls(f.ctx, db, access.Scope{All: true}, CallFilter{}, 10, 0)
+		if len(list) != 2 || list[0].ID != "c2" {
+			t.Fatalf("newest first: %+v", list)
+		}
+		// The housekeeping rule deletes old calls with their legs.
+		hk := housekeeping.New(db)
+		hk.Add(JournalRule(db))
+		if _, err := db.Exec(f.ctx, `INSERT INTO server_config (key, value, updated_at) VALUES (?, '1', ?)`,
+			KeyRetentionDays, store.TimeValue(time.Now())); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := hk.RunOnce(f.ctx); err != nil {
+			t.Fatal(err)
+		}
+		if _, n, _ := ListCalls(f.ctx, db, access.Scope{All: true}, CallFilter{}, 10, 0); n != 0 {
+			t.Fatalf("%d calls left after the retention", n)
+		}
+		if n, _ := count(f.ctx, db, `SELECT COUNT(*) FROM call_legs`); n != 0 {
+			t.Fatalf("%d legs left", n)
+		}
+	})
+}

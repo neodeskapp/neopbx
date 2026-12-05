@@ -1,0 +1,165 @@
+//go:build contract
+
+package contract_test
+
+import (
+	"net/url"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/contract"
+)
+
+// Core calling. The seed gives Fernhill IT extensions, two sample trunks
+// that are off, DIDs from +49 30 23125, rules and four calls. Each turn
+// makes an extension with a device, a trunk with a DID and rules, reads
+// them, and removes them again. The stack runs without Asterisk, so the
+// call control answers that.
+func init() {
+	owner := contract.Role("owner")
+	contract.Group("calling",
+		// The seeded extension 200 of Clara Fernhill.
+		contract.Case{
+			Name: "seed-extension", Path: "/api/extensions", Query: url.Values{"q": {"200"}}, As: owner,
+			Capture: map[string]string{"ext200": "data.items[0].id"},
+		},
+		contract.Case{Name: "extensions", Path: "/api/extensions", Query: url.Values{"limit": {"3"}}},
+		contract.Case{Name: "numbers", Path: "/api/numbers", Query: url.Values{"limit": {"3"}}},
+		contract.Case{Name: "numbers-free", Path: "/api/numbers/free", Query: url.Values{"count": {"3"}}},
+		contract.Case{Name: "number-taken", Path: "/api/numbers/200"},
+		contract.Case{
+			Name: "extension-create", Method: "POST", Path: "/api/extensions",
+			Body:    map[string]any{"number": "250", "name": "Contract desk", "outbound_calls": "national"},
+			Capture: map[string]string{"ext": "data.id"},
+		},
+		contract.Case{
+			Name: "extension-emergency-number", Method: "POST", Path: "/api/extensions",
+			Body: map[string]any{"number": "112", "name": "Not allowed"}, Roles: contract.Roles("owner"),
+		},
+		contract.Case{
+			Name: "extension-bulk-twice", Method: "POST", Path: "/api/extensions/bulk", Roles: contract.Roles("owner"),
+			Body: map[string]any{"items": []any{map[string]any{"number": "251", "name": "One"}, map[string]any{"number": "251", "name": "Two"}}},
+		},
+		contract.Case{Name: "extension-read", Path: "/api/extensions/{ext}"},
+		contract.Case{
+			Name: "extension-update", Method: "PATCH", Path: "/api/extensions/{ext}",
+			Body: map[string]any{"name": "Contract desk 2", "outbound_caller_id": "+493023125001"},
+		},
+		contract.Case{
+			Name: "device-create", Method: "POST", Path: "/api/devices",
+			Body:     map[string]any{"extension_id": "{ext}", "name": "Desk phone", "kind": "desk_phone"},
+			Capture:  map[string]string{"device": "data.id"},
+			Volatile: []string{"data.sip_password"},
+		},
+		contract.Case{Name: "device-read", Path: "/api/devices/{device}"},
+		contract.Case{Name: "devices", Path: "/api/devices", Query: url.Values{"extension_id": {"{ext}"}}},
+		contract.Case{Name: "device-update", Method: "PATCH", Path: "/api/devices/{device}", Body: map[string]any{"name": "Front desk"}},
+		contract.Case{Name: "device-reveal-without-step-up", Method: "POST", Path: "/api/devices/{device}/password/reveal"},
+		contract.Case{
+			Name: "device-new-password", Method: "POST", Path: "/api/devices/{device}/password",
+			Volatile: []string{"data.sip_password"},
+		},
+		contract.Case{Name: "providers", Path: "/api/providers", Query: url.Values{"country": {"DE"}, "limit": {"2"}}},
+		contract.Case{Name: "provider", Path: "/api/providers/plusnet-ipfonie-extended"},
+		contract.Case{Name: "provider-missing", Path: "/api/providers/no-such-template", Roles: contract.Roles("owner")},
+		contract.Case{Name: "trunks", Path: "/api/trunks"},
+		contract.Case{
+			Name: "trunk-create", Method: "POST", Path: "/api/trunks",
+			Body: map[string]any{"name": "Contract carrier", "template_id": "generic", "transport": "udp", "enabled": false,
+				"main_number": "+493023125200", "numbers": []string{"+493023125200"},
+				"settings": map[string]any{"mode": "address", "host": "192.0.2.10", "caller_id_mode": "pai"}},
+			Capture: map[string]string{"trunk": "data.id"},
+		},
+		contract.Case{Name: "trunk-read", Path: "/api/trunks/{trunk}"},
+		contract.Case{Name: "trunk-status", Path: "/api/trunks/{trunk}/status"},
+		contract.Case{Name: "trunk-update", Method: "PATCH", Path: "/api/trunks/{trunk}", Body: map[string]any{"call_limit": 4}},
+		contract.Case{
+			Name: "trunk-departments", Method: "PUT", Path: "/api/trunks/{trunk}/departments",
+			Body: map[string]any{"departments": []any{}},
+		},
+		contract.Case{
+			Name: "trunk-from-template-without-login", Method: "POST", Path: "/api/trunks", Roles: contract.Roles("owner"),
+			Body: map[string]any{"name": "Half a trunk", "template_id": "plusnet-ipfonie-extended"},
+		},
+		contract.Case{
+			Name: "dids", Path: "/api/dids", Query: url.Values{"trunk_id": {"{trunk}"}},
+			Capture: map[string]string{"did": "data.items[0].id"},
+		},
+		contract.Case{
+			Name: "did-update", Method: "PATCH", Path: "/api/dids/{did}",
+			Body: map[string]any{"destination": map[string]any{"kind": "extension", "id": "{ext}"}},
+		},
+		contract.Case{Name: "did-read", Path: "/api/dids/{did}"},
+		contract.Case{
+			Name: "did-create", Method: "POST", Path: "/api/dids",
+			Body:    map[string]any{"number": "+493023125201", "trunk_id": "{trunk}", "name": "Second line"},
+			Capture: map[string]string{"did2": "data.id"},
+		},
+		contract.Case{Name: "did2-delete", Method: "DELETE", Path: "/api/dids/{did2}"},
+		contract.Case{Name: "did2-left", Method: "DELETE", Path: "/api/dids/{did2}", As: owner},
+		contract.Case{
+			Name: "inbound-rule-create", Method: "POST", Path: "/api/inbound-rules",
+			Body:    map[string]any{"did_id": "{did}", "caller_pattern": "+4940*", "destination": map[string]any{"kind": "extension", "id": "{ext}"}},
+			Capture: map[string]string{"inbound": "data.id"},
+		},
+		contract.Case{Name: "inbound-rules", Path: "/api/inbound-rules", Query: url.Values{"did_id": {"{did}"}}},
+		contract.Case{Name: "inbound-rule-read", Path: "/api/inbound-rules/{inbound}"},
+		contract.Case{Name: "inbound-rule-update", Method: "PATCH", Path: "/api/inbound-rules/{inbound}", Body: map[string]any{"position": 2}},
+		contract.Case{Name: "inbound-rule-delete", Method: "DELETE", Path: "/api/inbound-rules/{inbound}"},
+		contract.Case{
+			Name: "outbound-rule-create", Method: "POST", Path: "/api/outbound-rules",
+			Body:    map[string]any{"name": "Contract rule", "position": 50, "prefix": "0", "trunk_ids": []string{"{trunk}"}},
+			Capture: map[string]string{"outbound": "data.id"},
+		},
+		contract.Case{Name: "outbound-rules", Path: "/api/outbound-rules"},
+		contract.Case{Name: "outbound-rule-read", Path: "/api/outbound-rules/{outbound}"},
+		contract.Case{Name: "outbound-rule-update", Method: "PATCH", Path: "/api/outbound-rules/{outbound}", Body: map[string]any{"min_length": 4}},
+		contract.Case{Name: "outbound-rule-delete", Method: "DELETE", Path: "/api/outbound-rules/{outbound}"},
+		contract.Case{
+			Name: "dry-run", Method: "POST", Path: "/api/outbound-rules/dry-run",
+			Body: map[string]any{"extension_id": "{ext200}", "number": "040 66969123"},
+		},
+		contract.Case{
+			Name: "dry-run-anonymous", Method: "POST", Path: "/api/outbound-rules/dry-run", Roles: contract.Roles("owner"),
+			Body: map[string]any{"extension_id": "{ext200}", "number": "#31#03023125999"},
+		},
+		contract.Case{Name: "emergency", Path: "/api/emergency"},
+		contract.Case{
+			Name: "emergency-set-without-caller-id", Method: "PUT", Path: "/api/emergency",
+			Body: map[string]any{"caller_id": ""}, Roles: contract.Roles("system_admin"),
+		},
+		contract.Case{Name: "emergency-department", Method: "PUT", Path: "/api/emergency/departments/999999999", Body: map[string]any{"caller_id": ""}},
+		contract.Case{
+			Name: "emergency-dry-run", Method: "POST", Path: "/api/emergency/dry-run",
+			Body: map[string]any{"extension_id": "{ext200}", "number": "0112"},
+		},
+		contract.Case{
+			Name: "blocked-create", Method: "POST", Path: "/api/blocked-numbers",
+			Body:    map[string]any{"pattern": "+494066969666", "direction": "outbound", "note": "Contract"},
+			Capture: map[string]string{"blocked": "data.id"},
+		},
+		contract.Case{Name: "blocked", Path: "/api/blocked-numbers"},
+		contract.Case{Name: "blocked-delete", Method: "DELETE", Path: "/api/blocked-numbers/{blocked}"},
+		contract.Case{Name: "refused", Path: "/api/refused-ranges"},
+		contract.Case{
+			Name: "refused-taken", Method: "POST", Path: "/api/refused-ranges", Roles: contract.Roles("owner"),
+			Body: map[string]any{"prefix": "+49900", "note": "Twice"},
+		},
+		contract.Case{Name: "settings", Path: "/api/calling/settings"},
+		contract.Case{Name: "settings-update", Method: "PATCH", Path: "/api/calling/settings", Body: map[string]any{"journal_retention_days": 365}},
+		contract.Case{Name: "refused-delete-missing", Method: "DELETE", Path: "/api/refused-ranges/999999999", Roles: contract.Roles("owner")},
+		contract.Case{Name: "calls", Path: "/api/calls", Query: url.Values{"limit": {"2"}}},
+		contract.Case{Name: "call", Path: "/api/calls/seed0001"},
+		contract.Case{Name: "calls-live", Path: "/api/calls/live"},
+		contract.Case{Name: "call-make", Method: "POST", Path: "/api/calls", Body: map[string]any{"extension_id": "{ext}", "number": "201"}},
+		contract.Case{Name: "call-hangup", Method: "POST", Path: "/api/calls/seed0001/hangup"},
+		// Clean up: the turn's records go, whoever made them.
+		contract.Case{Name: "did-delete", Method: "DELETE", Path: "/api/dids/{did}"},
+		contract.Case{Name: "trunk-delete", Method: "DELETE", Path: "/api/trunks/{trunk}"},
+		contract.Case{Name: "device-delete", Method: "DELETE", Path: "/api/devices/{device}"},
+		contract.Case{Name: "extension-delete", Method: "DELETE", Path: "/api/extensions/{ext}"},
+		contract.Case{Name: "outbound-left", Method: "DELETE", Path: "/api/outbound-rules/{outbound}", As: owner},
+		contract.Case{Name: "blocked-left", Method: "DELETE", Path: "/api/blocked-numbers/{blocked}", As: owner},
+		contract.Case{Name: "did-left", Method: "DELETE", Path: "/api/dids/{did}", As: owner},
+		contract.Case{Name: "trunk-left", Method: "DELETE", Path: "/api/trunks/{trunk}", As: owner},
+		contract.Case{Name: "extension-left", Method: "DELETE", Path: "/api/extensions/{ext}", As: owner},
+	)
+}

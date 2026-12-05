@@ -92,8 +92,10 @@ func (p *tracingPort) checkTwice(ev asterisk.Event) {
 			break
 		}
 	}
+	// As wide as the ARI client's own window, so the check sees a copy
+	// that slipped past it (#139).
 	p.recent = append(p.recent, ev)
-	if len(p.recent) > 16 {
+	if len(p.recent) > 4096 {
 		p.recent = p.recent[1:]
 	}
 	p.seen = append(p.seen, ev)

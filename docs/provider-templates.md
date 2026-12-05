@@ -5,9 +5,10 @@ catalog in ID order. `List("")` returns the whole catalog. `Get(id)` looks up a
 product by its unique ID. Each call returns its own copy.
 
 The package exposes the catalog and converts account inputs to the fields in
-`astconf.Trunk`. Conversion also returns the documented settings that still
-need to be applied. NeoPBX has no provider selection screen or trunk setup flow
-using this catalog yet.
+`astconf.Trunk` and the engine's `Profile`. Conversion also returns the
+documented settings that still cannot be applied. Trunks are made from the
+catalog through `POST /api/trunks` (docs/calling.md); the console page comes
+later.
 
 ## File format
 
@@ -119,26 +120,38 @@ numbers. An empty variant selects the first entry. An empty transport uses the
 published recommendation or the only offered transport. A variant with
 several transports and no published recommendation needs an explicit choice.
 
-The converter fills `astconf.Trunk` with the selected mode and transport, the
-host and port, credentials and SIP identity overrides, extra inbound peers,
-DIDs, supported codecs and an explicit registration interval where available.
-It keeps the port unset for SRV lookup and enables mandatory SDES-SRTP over TLS.
-It turns on SendPAI when the provider accepts PAI. The caller still needs to
-apply the provider's identity and routing rules. A successful conversion and
-`astconf.Validate` check establish config validity. Provider compatibility
-still depends on the account settings and how the remaining rules are applied.
+`ToTrunk` fills `astconf.Trunk`; `Profile` gives the call engine what is not
+Asterisk configuration (docs/calling.md). Together they cover the settings of
+the format:
 
-| Setting | What the current trunk type lacks |
+| Setting | Where it goes |
 |---|---|
-| Outbound proxy and DNS | Separate endpoint, AoR and REGISTER `outbound_proxy` settings. A port left unset can use SRV. The model cannot require NAPTR, enforce address-only resolution without a port, or configure a separate proxy's host, port and route parameters. |
-| Registration identity | The REGISTER client and From domains share one field. There are no independent client URI port, server URI user, digest realm or SIP URI scheme fields. RFC 6140 bulk registration and its `bnc` parameter cannot be configured. |
-| Caller ID and CLIR | `FromUser`, `FromDomain` and `SendPAI` cover some settings. The model has no PPI, separate display and network numbers, caller ID format policy, or per-call Privacy and anonymous From rules. |
-| Inbound and outbound numbering | `DIDs` stores the administrator's numbers. It does not choose the SIP location for the incoming number or choose an outbound dialing format. |
-| Emergency calling | The system has emergency routing settings. A trunk has no provider-specific short codes, address or caller identity requirements. |
-| Media | The model can require SDES-SRTP over TLS. It cannot express optimistic SRTP or a different keying mode, per-trunk T.38, or codecs outside the `astconf` list. DTMF is fixed to `rfc4733`. |
-| Keep-alive and timers | The renderer sets AoR qualify to 60 seconds. The model has no per-trunk OPTIONS or CRLF policy, registration interval bounds, or session timer controls. |
-| Account limits | The model configures one registration for a registering trunk. It does not enforce provider channel limits or coordinate several registrations for one account. |
-| NAT and product quirks | The renderer enables symmetric RTP, contact rewriting and forced rport. The model has no per-trunk overrides for these settings or fields for provider-specific requirements such as connection reuse. |
+| Registrar, peer, DNS | Host and port. A port is left unset for SRV and NAPTR then SRV; an address-only service gets the transport's port, so PJSIP looks up no SRV records. |
+| Outbound proxy | `OutboundProxy`, on the endpoint, the AoR and the registration, as a loose-routing URI. Its port is left to DNS for SRV and NAPTR. |
+| Registration identity | `ClientDomain` and `ClientPort` (the address of record), `ServerUser` (the Request-URI user), `Realm` (the digest realm). |
+| Registration interval | `RegistrationSeconds`, kept within the published minimum and maximum. |
+| Caller ID | `Profile.NetworkHeader` (P-Asserted-Identity, P-Preferred-Identity or From) and its format; `SendPAI` for P-Asserted-Identity. |
+| CLIR | `Profile.PrivacyID` and `AnonymousFrom`. Asterisk sends both for a call whose presentation is restricted. |
+| Dialled numbers | `Profile.DialFormat`, the first format of the list the engine can write. |
+| Inbound number | `Profile.InboundSource`, `InboundHeader` and `InboundFormat`. |
+| Emergency, limits, NAT notes, quirks | `Profile.EmergencyNumbers`, `CallLimit` and `Notes` for the admin. |
+| Media | `Codecs`, `T38` (UDPTL with redundancy), `DTMF`, `SRTP` (required) or `SRTPOptional`, both SDES over TLS. |
+| Keep-alive | `QualifySeconds` for OPTIONS; `KeepAliveSeconds` for CRLF on TCP and TLS, with OPTIONS off. |
+| Session timers | `SessionTimers`, `SessionMinSeconds`, `SessionExpiresSeconds`. |
+| NAT | `NATOff` when the provider wants forced rport, contact rewriting or symmetric RTP off. |
+
+What is left, reported as unsupported:
+
+| Setting | Why |
+|---|---|
+| `/registration/method` rfc6140 | Bulk number registration needs a `bnc` parameter in the Contact URI; Asterisk 24's registration has no option for it. Telekom's DeutschlandLAN `bulk-registration` variant. |
+| `/media/codecs` | AMR, AMR-WB, EVS, clear channel, G.726 AAL2 and G.728 are not in the Asterisk build. |
+| `/transports/<n>/srtp` | SRTP without SDES, or over another transport than TLS. |
+| `/transports/<n>/scheme` | The `sips` URI scheme. |
+| `/keep_alive` stun | STUN keep-alives. |
+
+Every Plusnet and Telekom variant converts with nothing left over, except the
+bulk registration (`TestPlusnetAndTelekomTemplatesHaveNoGaps`).
 
 For the corresponding PJSIP options, see Asterisk 24's
 [endpoint and AoR settings](https://docs.asterisk.org/Asterisk_24_Documentation/API_Documentation/Module_Configuration/res_pjsip/)

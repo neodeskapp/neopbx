@@ -88,7 +88,9 @@ The installer:
 2. Refuses when NeoPBX is installed already (`/opt/neopbx/compose.yml` or a container named
    `neopbx-server` or `neopbx-asterisk`).
 3. Writes `/opt/neopbx/.env` from its template. An existing `.env` is never overwritten; the
-   settings it lacks are added at its end. To start with your own values, write `.env` before the
+   settings it lacks are added at its end, commented out, so an update never changes how the server
+   runs (an install from before HTTPS stays on plain HTTP). To start with your own values, write
+   `.env` before the
    install.
 4. Checks the ports, copies `compose.yml` and `neopbx-docker.sh` into `/opt/neopbx`, and makes the
    data folders with their owners (see [Folders and owners](#folders-and-owners)).
@@ -194,6 +196,7 @@ change touches.
 | `NEOPBX_PUBLIC_HOST` | none | The host name of the certificate. The console can save it too. |
 | `NEOPBX_HOST` | `0.0.0.0` (the image's) | The server's address; `127.0.0.1` behind a local proxy. |
 | `NEOPBX_SIP_PORT`, `NEOPBX_SIP_TLS_PORT` | `5060`, `5061` | SIP ports. |
+| `NEOPBX_SIP_IPV6` | `off` | SIP and audio over IPv6 next to IPv4: `on`, `off`, or `auto`, which is on when the machine has a public IPv6 address. |
 | `NEOPBX_RTP_PORT_START`, `NEOPBX_RTP_PORT_END` | `10000`, `10999` | The RTP range. |
 | `NEOPBX_EXTERNAL_ADDRESS`, `NEOPBX_LOCAL_NETWORKS` | none | NAT: the public address and the local networks. |
 | `NEOPBX_TRUST_PROXY` | `off` | Which proxies may name the client. |

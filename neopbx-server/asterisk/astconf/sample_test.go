@@ -54,6 +54,9 @@ func sampleConfig() Config {
 			SRTP:        true,
 			MaxContacts: 2,
 			MusicOnHold: "jazz",
+			// Its department sends emergency calls through its own trunk.
+			EmergencyTrunkID:  "t4",
+			EmergencyCallerID: "+493023125001",
 		},
 	}
 	cfg.Trunks = []Trunk{
@@ -82,11 +85,44 @@ func sampleConfig() Config {
 			RegistrationSeconds: 600,
 			DIDs:                []string{"+49305550100", "+49305550101"},
 		},
+		{
+			// A trunk like Telekom's: registration through an outbound
+			// proxy found by NAPTR and SRV, a separate registration
+			// identity, a digest realm, optional SRTP, T.38, session
+			// timers, CRLF keep-alives and no NAT helpers.
+			ID:                    "t4",
+			Mode:                  TrunkRegister,
+			Host:                  "sip-trunk.example.net",
+			Transport:             TransportTLS,
+			Username:              "3023125000",
+			AuthUsername:          "user@example.net",
+			Password:              "test-only-trunk-password-3",
+			FromDomain:            "sip-trunk.example.net",
+			ClientDomain:          "reg.example.net",
+			ClientPort:            5061,
+			ServerUser:            "3023125000",
+			Realm:                 "example.net",
+			OutboundProxy:         "proxy.example.net",
+			Codecs:                []string{"g722", "alaw"},
+			SendPAI:               true,
+			SRTPOptional:          true,
+			T38:                   true,
+			DTMF:                  "rfc4733",
+			SessionTimers:         "yes",
+			SessionMinSeconds:     90,
+			SessionExpiresSeconds: 1800,
+			QualifySeconds:        -1,
+			KeepAliveSeconds:      30,
+			NATOff:                true,
+			RegistrationSeconds:   600,
+			DIDs:                  []string{"+493023125000"},
+		},
 	}
 	cfg.Emergency = Emergency{
 		Countries: []string{"DE"},
 		TrunkID:   "t1",
 		CallerID:  "+49305550100",
+		Aliases:   map[string]string{"0110": "110", "0112": "112"},
 	}
 	cfg.InboundFallback = InboundFallback{
 		DeviceIDs:   []string{"d1a2", "w9c8"},
@@ -117,7 +153,7 @@ func sampleRequiredModules() []string {
 		"res_pjsip_mwi_body_generator", "res_pjsip_nat",
 		"res_pjsip_outbound_authenticator_digest", "res_pjsip_outbound_registration",
 		"res_pjsip_pidf_body_generator", "res_pjsip_pubsub", "res_pjsip_registrar",
-		"res_pjsip_sdp_rtp", "res_pjsip_session",
+		"res_pjsip_sdp_rtp", "res_pjsip_session", "res_pjsip_t38",
 		"res_pjsip_transport_websocket", "res_rtp_asterisk", "res_srtp", "res_stasis",
 	}
 }
