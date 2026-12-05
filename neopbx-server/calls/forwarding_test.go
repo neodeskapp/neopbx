@@ -27,8 +27,8 @@ func forwardingSetup(t *testing.T, src *forwarding.MemorySource) calls.Setup {
 		forwarding.Register(d, forwarding.Options{Source: src})
 		return d
 	}
-	s.Features = func(p *calls.PBX) *engine.Features {
-		f := engine.NewFeatures(engine.StaticFeatures{{Code: "*32", Feature: forwarding.FeatureDND}, {Code: "*30", Feature: forwarding.FeatureAvailable}})
+	s.DialCodes = func(p *calls.PBX) *engine.DialCodes {
+		f := engine.NewDialCodes(engine.StaticDialCodes{{Code: "*32", Feature: forwarding.FeatureDND}, {Code: "*30", Feature: forwarding.FeatureAvailable}})
 		forwarding.RegisterFeatures(f, src, func(id string, st forwarding.Status, _ string) { src.SetStatus(id, st) })
 		return f
 	}

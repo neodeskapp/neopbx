@@ -278,3 +278,64 @@ func TestChallengeChoice(t *testing.T) {
 		}
 	}
 }
+
+// A certificate from one directory is replaced when the setting names
+// another, as when an admin moves from Let's Encrypt's staging directory to
+// its production one: the staging certificate covers the host and is far
+// from its renewal, so without this it would stay until then. A
+// certificate from the same directory, or from before the directory was
+// recorded, stays.
+func TestNewDirectoryReplacesTheCertificate(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		issued func(f *acmeFixture) string
+		orders int32
+	}{
+		{"other directory", func(*acmeFixture) string { return LetsEncryptStagingURL }, 1},
+		{"same directory", func(f *acmeFixture) string { return f.dir.srv.URL + "/dir" }, 0},
+		{"not recorded", func(*acmeFixture) string { return "" }, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := newACMEFixture(t)
+			leaf, inter, _, key := f.ca.leaf(t, []string{host}, leafOpts{})
+			b, err := Parse(cat(leaf, inter), key)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := f.m.store.Save(SourceACME, b); err != nil {
+				t.Fatal(err)
+			}
+			f.m.acme.Directory = c.issued(f)
+			f.start(t, f.m)
+			f.settle(t)
+			if got := f.dir.orders.Load(); got != c.orders {
+				t.Errorf("%d orders, want %d", got, c.orders)
+			}
+			if st := f.m.Status(); st.ActiveSource != SourceACME {
+				t.Errorf("in use: %s; the old certificate must serve until the new one is there", st.ActiveSource)
+			}
+		})
+	}
+}
+
+// A good order records its directory, and the record survives a restart.
+func TestOrderRecordsItsDirectory(t *testing.T) {
+	f := newACMEFixture(t)
+	leaf, inter, _, key := f.ca.leaf(t, []string{host}, leafOpts{})
+	b, err := Parse(cat(leaf, inter), key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, _ := f.set.load(context.Background())
+	f.m.mu.Lock()
+	f.m.ordering = true
+	f.m.mu.Unlock()
+	f.m.finishOrder(context.Background(), s, b, nil, false)
+	g, err := NewManager(Options{DataDir: f.data, Load: f.set.load, Clock: f.clock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g.acme.Directory != s.ACMEDirectory {
+		t.Errorf("after a restart the directory is %q, want %q", g.acme.Directory, s.ACMEDirectory)
+	}
+}

@@ -127,6 +127,9 @@ type Call struct {
 	transferCode []int
 	replaces     *Call
 	reinviting   bool
+	// identity is the far side's newest P-Asserted-Identity from a
+	// re-INVITE (a connected line update), nil while none came.
+	identity *Party
 }
 
 func (p *Phone) newCall(incoming bool, callID, localTag string) *Call {
@@ -899,6 +902,30 @@ func (c *Call) HoldInactive(ctx context.Context) error { return c.reinvite(ctx, 
 func (c *Call) Resume(ctx context.Context) error { return c.reinvite(ctx, SendRecv) }
 
 func (c *Call) reinvite(ctx context.Context, dir Direction) error {
+	// Both sides may send a re-INVITE at once, as when Asterisk updates
+	// the connected line just as the phone holds; the far side then
+	// answers 491. A phone tries again after a random pause (RFC 3261
+	// section 14.1): 2.1 to 4 s when it made the dialog, else up to 2 s.
+	for attempt := 0; ; attempt++ {
+		err := c.reinviteOnce(ctx, dir)
+		var se *StatusError
+		if attempt >= 3 || !errors.As(err, &se) || se.Code != 491 {
+			return err
+		}
+		pause := time.Duration(rand.Int64N(int64(2 * time.Second)))
+		if !c.incoming {
+			pause += 2100 * time.Millisecond
+		}
+		c.logf("re-INVITE got 491, again in %v", pause.Round(time.Millisecond))
+		select {
+		case <-ctx.Done():
+			return err
+		case <-time.After(pause):
+		}
+	}
+}
+
+func (c *Call) reinviteOnce(ctx context.Context, dir Direction) error {
 	if err := c.established(); err != nil {
 		return err
 	}
@@ -989,6 +1016,11 @@ func (p *Phone) handleReInvite(req *sip.Request, tx sip.ServerTransaction) {
 	c.mu.Lock()
 	media := c.media
 	busy := c.reinviting
+	if p.pending.Add(-1) >= 0 {
+		busy = true
+	} else {
+		p.pending.Store(0)
+	}
 	c.mu.Unlock()
 	if busy {
 		respond(tx, req, 491, "Request Pending")
@@ -1033,6 +1065,18 @@ func (p *Phone) handleReInvite(req *sip.Request, tx sip.ServerTransaction) {
 		c.mu.Lock()
 		c.target = ct.Address
 		c.mu.Unlock()
+	}
+	if h := req.GetHeader("P-Asserted-Identity"); h != nil {
+		var uri sip.Uri
+		params := sip.NewParams()
+		if name, err := sip.ParseAddressValue(h.Value(), &uri, &params); err == nil {
+			id := partyFrom(name, uri)
+			c.mu.Lock()
+			c.identity = &id
+			c.notifyLocked()
+			c.mu.Unlock()
+			c.logf("far side identity %s %q", id.User, id.DisplayName)
+		}
 	}
 	res := sip.NewSDPResponseFromRequest(req, body)
 	contact := p.contact
@@ -1093,6 +1137,16 @@ func (c *Call) HearsOnly(ctx context.Context, freq float64) error {
 		return err
 	}
 	return m.an.hearsOnly(ctx, c.who(), freq)
+}
+
+// StopsHearing waits until the phone has not heard freq for the stable
+// window, counted from the call: a party that left is no longer heard.
+func (c *Call) StopsHearing(ctx context.Context, freq float64) error {
+	m, err := c.mediaWait(ctx)
+	if err != nil {
+		return err
+	}
+	return m.an.stopsHearing(ctx, c.who(), freq)
 }
 
 // HearsSilence waits until the phone hears nothing (no packets, or only
@@ -1227,4 +1281,25 @@ func (c *Call) WaitDTMF(ctx context.Context, keys string) error {
 		return err
 	}
 	return m.waitDTMF(ctx, c.who(), keys)
+}
+
+// Identity is who the far side says it is now: the P-Asserted-Identity of
+// its newest re-INVITE (a connected line update after a transfer), else
+// Remote.
+func (c *Call) Identity() Party {
+	c.mu.Lock()
+	id := c.identity
+	c.mu.Unlock()
+	if id != nil {
+		return *id
+	}
+	return c.Remote()
+}
+
+// WaitIdentity waits until the far side's identity has user part user,
+// as a connected line update after a transfer sets it.
+func (c *Call) WaitIdentity(ctx context.Context, user string) error {
+	return c.waitFor(ctx, "far side identity is not "+user, func() (bool, error) {
+		return c.identity != nil && c.identity.User == user, nil
+	})
 }

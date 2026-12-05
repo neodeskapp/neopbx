@@ -35,6 +35,12 @@ type Store struct {
 
 	dirOnce sync.Once
 	dir     *Directory
+
+	featOnce sync.Once
+	feat     *Features
+
+	// apply brings a change into Asterisk and waits for it (SetApply).
+	apply func(ctx context.Context) error
 }
 
 // SealPurpose is the purpose of the key SIP passwords are sealed with.

@@ -49,6 +49,9 @@ const ROUTES: Route[] = [
 	['GET', /^\/api\/departments\/\d+\/members$/, 'members'],
 	['PUT', /^\/api\/departments\/\d+\/members\/\d+$/, 'member-set'],
 	['DELETE', /^\/api\/departments\/\d+\/members\/\d+$/, null],
+	// The presence rules on a department's page (tests/fixtures/presence)
+	['GET', /^\/api\/departments\/\d+\/presence$/, '../presence/presence-rules'],
+	['PATCH', /^\/api\/departments\/\d+\/presence$/, '../presence/presence-rules'],
 	['GET', /^\/api\/roles$/, 'roles'],
 	['POST', /^\/api\/roles$/, 'role-custom', 201],
 	['GET', /^\/api\/roles\/night_shift$/, 'role-custom'],

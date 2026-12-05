@@ -1,0 +1,154 @@
+package engine
+
+import (
+	"context"
+	"sort"
+	"strings"
+	"sync"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+)
+
+// FeatureCode is a dial code: dialling Code starts Feature, such as "*30"
+// for "status.available". The codes are data (the feature code table in
+// the store); a feature registers the handler that runs it.
+type FeatureCode struct {
+	Code    string
+	Feature string
+}
+
+// DialCodeSource gives the current feature codes. The engine asks it for
+// every dialled number that could be one, so it must answer from memory.
+type DialCodeSource interface {
+	FeatureCodes(ctx context.Context) ([]FeatureCode, error)
+}
+
+// StaticDialCodes is a DialCodeSource with a fixed list.
+type StaticDialCodes []FeatureCode
+
+// FeatureCodes returns the list.
+func (s StaticDialCodes) FeatureCodes(context.Context) ([]FeatureCode, error) { return s, nil }
+
+// FeatureCall is a dialled feature code: the code, what followed it, and
+// who dialled it.
+type FeatureCall struct {
+	Code FeatureCode
+	// Arg is what was dialled after the code, for a feature that takes an
+	// argument (such as an extension number after a pickup code).
+	Arg    string
+	From   Extension
+	Device Device
+}
+
+// FeatureHandler runs a feature for a call that dialled its code. It
+// returns the application the call enters, or nil when it ended the call
+// itself.
+type FeatureHandler func(c *Call, fc FeatureCall) Application
+
+type feature struct {
+	handler  FeatureHandler
+	takesArg bool
+}
+
+// DialCodes is the registry of dial code features.
+type DialCodes struct {
+	src DialCodeSource
+
+	mu       sync.RWMutex
+	handlers map[string]feature
+}
+
+// NewDialCodes returns a registry that reads its codes from src.
+func NewDialCodes(src DialCodeSource) *DialCodes {
+	return &DialCodes{src: src, handlers: map[string]feature{}}
+}
+
+// Handle sets the handler of a feature. With takesArg, its code also
+// matches a dialled number that starts with it, and the rest is the
+// argument.
+func (f *DialCodes) Handle(name string, takesArg bool, h FeatureHandler) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.handlers[name] = feature{handler: h, takesArg: takesArg}
+}
+
+// Names lists the features that have a handler.
+func (f *DialCodes) Names() []string {
+	f.mu.RLock()
+	defer f.mu.RUnlock()
+	out := make([]string, 0, len(f.handlers))
+	for k := range f.handlers {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// Lookup finds the feature a dialled number starts: a code that equals
+// it, else the longest code of a feature that takes an argument and that
+// the number starts with. Codes start with * or #; anything else is
+// never a feature.
+func (f *DialCodes) Lookup(ctx context.Context, dialled string) (FeatureCall, FeatureHandler, bool) {
+	if f == nil || f.src == nil || dialled == "" || (dialled[0] != '*' && dialled[0] != '#') {
+		return FeatureCall{}, nil, false
+	}
+	codes, err := f.src.FeatureCodes(ctx)
+	if err != nil {
+		return FeatureCall{}, nil, false
+	}
+	f.mu.RLock()
+	defer f.mu.RUnlock()
+	var best FeatureCall
+	var bestH FeatureHandler
+	found := false
+	for _, code := range codes {
+		h, ok := f.handlers[code.Feature]
+		if !ok || code.Code == "" {
+			continue
+		}
+		if code.Code == dialled {
+			return FeatureCall{Code: code}, h.handler, true
+		}
+		if h.takesArg && strings.HasPrefix(dialled, code.Code) && len(code.Code) > len(best.Code.Code) {
+			best, bestH, found = FeatureCall{Code: code, Arg: dialled[len(code.Code):]}, h.handler, true
+		}
+	}
+	return best, bestH, found
+}
+
+// featureCall runs a dialled feature code. It reports false when the
+// number is no feature code: an emergency number or a number with the
+// anonymous prefix never is.
+func (e *Engine) featureCall(c *Call, dev Device, from Extension, number string) bool {
+	if e.cfg.DialCodes == nil {
+		return false
+	}
+	ctx, cancel := e.command()
+	defer cancel()
+	if r, err := e.routing(ctx); err == nil && r != nil && r.Plan != nil {
+		if _, ok := r.Plan.Emergency(number); ok {
+			return false
+		}
+		if _, ok := r.Plan.StripAnonymous(number); ok {
+			return false
+		}
+	}
+	fc, h, ok := e.cfg.DialCodes.Lookup(ctx, number)
+	if !ok {
+		return false
+	}
+	fc.From, fc.Device = from, dev
+	c.rec.Direction = DirectionInternal
+	c.rec.To = Party{Number: number}
+	c.save()
+	app := h(c, fc)
+	if c.ended {
+		return true
+	}
+	if app == nil {
+		c.End(OutcomeFeature, EndedBySystem, asterisk.CauseNormal)
+		return true
+	}
+	c.Enter(app)
+	return true
+}

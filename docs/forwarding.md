@@ -12,7 +12,7 @@ The code:
 |---|---|
 | `neopbx-server/forwarding` | The model, the store, the engine side (the ring application, the destination kinds `external_number` and `my_mobile`), the status dial codes, the schedule job |
 | `neopbx-server/console/routes/forwarding` | The API |
-| `neopbx-server/engine` (`features.go`, `forward.go`) | Dial codes in the engine (`engine.Features`), the forward count with loop protection, the busy check |
+| `neopbx-server/engine` (`dialcodes.go`, `forward.go`) | Dial codes in the engine (`engine.DialCodes`), the forward count with loop protection, the busy check |
 | `web-ui/src/lib/forwarding`, `web-ui/src/routes/(console)/status*` | The console pages |
 
 ## Statuses
@@ -128,7 +128,7 @@ The call then ends with the outcome of the condition that forwarded it.
 
 Dial codes are data: the table `feature_codes` holds a code and a feature per row, and does not
 depend on the country. Each feature adds its codes in its own migration and registers a handler
-with `engine.Features.Handle`; a code may take an argument (the digits after it). An emergency
+with `engine.DialCodes.Handle`; a code may take an argument (the digits after it). An emergency
 number and a number with the anonymous prefix are never dial codes.
 
 | Code | Feature |

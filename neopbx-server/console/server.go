@@ -32,6 +32,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
 )
@@ -53,6 +54,8 @@ type Options struct {
 	// Forwarding is the store of statuses and forwarding rules; nil makes
 	// one on Store.
 	Forwarding *forwarding.Store
+	// Presence follows BLF and presence; nil makes one on Store.
+	Presence *presence.Service
 	// Certs holds the server's certificate. Nil makes a manager without
 	// Asterisk and background work, for tests.
 	Certs *certs.Manager
@@ -200,6 +203,10 @@ func New(o Options) (*Server, error) {
 				return nil, err
 			}
 		}
+		if o.Presence == nil {
+			o.Presence = presence.New(presence.Options{DB: o.Store, Bus: o.Bus})
+			o.Calling.OnChange(o.Presence.Invalidate)
+		}
 		house = housekeeping.New(o.Store)
 		if auth != nil {
 			auth.Housekeeping(house)
@@ -219,6 +226,7 @@ func New(o Options) (*Server, error) {
 		fw := o.Forwarding
 		o.Jobs.Add("status schedule", func(ctx context.Context) { fw.Run(ctx, 0) })
 		house.Add(calling.JournalRule(o.Store))
+		o.Jobs.Add("device credentials", o.Calling.RunCredentialExpiry)
 		house.Register(o.Jobs)
 	}
 	if o.Metrics != nil {
@@ -249,6 +257,7 @@ func New(o Options) (*Server, error) {
 		PBX:          o.PBX,
 		Calling:      o.Calling,
 		Forwarding:   o.Forwarding,
+		Presence:     o.Presence,
 		Certs:        o.Certs,
 		Media:        mediaFolder,
 		Version:      o.Version,
@@ -269,6 +278,10 @@ func New(o Options) (*Server, error) {
 	}
 	registerRoutes(d, auth, phones)
 	s := &Server{deps: d, auth: auth, sockets: sockets}
+	if o.WebCaller.Devices == nil && o.Calling != nil {
+		// The web caller's devices are core calling's (#214).
+		o.WebCaller.Devices = webDevices{s: o.Calling}
+	}
 	if auth != nil || o.WebCaller.Sessions != nil {
 		s.webCaller = sipws.Register(d, auth, o.WebCaller)
 	}

@@ -45,6 +45,16 @@ const (
 	// OutcomeFeature: the caller dialled a feature code, such as a status
 	// change, and the feature ran.
 	OutcomeFeature Outcome = "feature"
+	// OutcomeNothingToPickUp: a pickup code found no call ringing where it
+	// looked.
+	OutcomeNothingToPickUp Outcome = "nothing_to_pick_up"
+	// OutcomePickupRefused: a pickup code named an extension whose calls
+	// the caller may not pick up.
+	OutcomePickupRefused Outcome = "pickup_refused"
+	// OutcomeFailsafe: the engine had no directory or routing data and
+	// handed the call to Asterisk's failsafe, which passes emergency
+	// numbers and refuses the rest.
+	OutcomeFailsafe Outcome = "failsafe"
 )
 
 // Direction says where a call comes from and goes to.
@@ -85,6 +95,9 @@ const (
 	// LegTransferUnsupported: the leg's phone transferred the call, which
 	// the engine does not do yet; the call ended there.
 	LegTransferUnsupported LegResult = "transfer_unsupported"
+	// LegFailsafe: the engine could not route the call and handed the
+	// channel to Asterisk's failsafe dialplan.
+	LegFailsafe LegResult = "failsafe"
 )
 
 // Party is one side of a call in the journal.

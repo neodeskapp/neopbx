@@ -38,7 +38,7 @@ type SetStatusFunc func(extensionID string, st Status, code string)
 // RegisterFeatures adds the status dial codes to the engine's features.
 // A device that dials one changes its extension's status, hears a short
 // tone and is hung up.
-func RegisterFeatures(f *engine.Features, src Source, set SetStatusFunc) {
+func RegisterFeatures(f *engine.DialCodes, src Source, set SetStatusFunc) {
 	for feature, st := range featureStatus {
 		f.Handle(feature, false, func(c *engine.Call, fc engine.FeatureCall) engine.Application {
 			return statusCode(c, fc, st, set)

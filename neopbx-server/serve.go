@@ -30,6 +30,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/envfile"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
+	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/reload"
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
@@ -263,7 +264,16 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	}
 	statuses := forwarding.New(db, bus)
 	calls.OnChange(statuses.Changed)
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, registry)
+	// BLF and presence follow the engine's live state and write their
+	// hints into Asterisk's configuration after core calling's.
+	pres := presence.New(presence.Options{DB: db, Bus: bus})
+	calls.OnChange(pres.Invalidate)
+	registry.Add("presence", func(ctx context.Context) {
+		if err := pres.Run(ctx); err != nil {
+			log.Printf("WARN: presence: %v", err)
+		}
+	})
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, registry)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -279,7 +289,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Calling: calls, Forwarding: statuses, Certs: certManager, Media: mediaFolder,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Calling: calls, Forwarding: statuses, Presence: pres, Certs: certManager, Media: mediaFolder,
 		Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {

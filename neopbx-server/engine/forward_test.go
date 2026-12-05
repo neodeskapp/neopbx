@@ -23,7 +23,7 @@ func (a endNow) Leave(*Call)                       {}
 func TestFeatureCodesRunTheirHandler(t *testing.T) {
 	ran := 0
 	var got FeatureCall
-	features := NewFeatures(StaticFeatures{{Code: "*30", Feature: "status.available"}, {Code: "*8", Feature: "pickup"}})
+	features := NewDialCodes(StaticDialCodes{{Code: "*30", Feature: "status.available"}, {Code: "*8", Feature: "pickup"}})
 	features.Handle("status.available", false, func(c *Call, fc FeatureCall) Application {
 		got = fc
 		return endNow{&ran}
@@ -32,7 +32,7 @@ func TestFeatureCodesRunTheirHandler(t *testing.T) {
 		got = fc
 		return endNow{&ran}
 	})
-	h := newHarness(t, func(c *Config) { c.Features = features })
+	h := newHarness(t, func(c *Config) { c.DialCodes = features })
 	alice := h.user("alice", "201", "Alice")
 	a1 := h.device(alice, "a1", fake.Behaviour{})
 	a1.Dial("*30")
@@ -63,11 +63,11 @@ func TestFeatureCodesRunTheirHandler(t *testing.T) {
 // feature codes, even when someone saved such a code.
 func TestEmergencyNumbersAreNeverFeatureCodes(t *testing.T) {
 	ran := 0
-	features := NewFeatures(StaticFeatures{{Code: "#31#", Feature: "x"}, {Code: "#", Feature: "y"}})
+	features := NewDialCodes(StaticDialCodes{{Code: "#31#", Feature: "x"}, {Code: "#", Feature: "y"}})
 	features.Handle("x", false, func(c *Call, fc FeatureCall) Application { return endNow{&ran} })
 	features.Handle("y", true, func(c *Call, fc FeatureCall) Application { return endNow{&ran} })
 	h := newHarness(t, func(c *Config) {
-		c.Features = features
+		c.DialCodes = features
 		c.Routing = StaticRouting{R: &Routing{Plan: germany(t), Emergency: EmergencyRoute{TrunkID: "1", CallerID: "+493023125000"},
 			Trunks: map[string]Trunk{"1": {ID: "1", Enabled: true, Outbound: true, MainNumber: "+493023125000"}}}}
 	})

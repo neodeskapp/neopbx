@@ -18,7 +18,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.44"
+VERSION="0.0.51"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -262,6 +262,14 @@ NEOPBX_HTTPS=on
 NEOPBX_HTTPS_PORT=443
 NEOPBX_HTTP_PORT=80
 # NEOPBX_PUBLIC_HOST=pbx.example.com
+
+# Let's Encrypt without the console: the source acme, and a mail address
+# for its notices. Try a new setup with letsencrypt-staging first (its
+# certificates are not trusted, its limits are higher), then set
+# letsencrypt: the server orders the trusted certificate by itself.
+# NEOPBX_CERT_SOURCE=acme
+# NEOPBX_ACME_DIRECTORY=letsencrypt-staging
+# NEOPBX_ACME_EMAIL=
 
 # SIP over UDP and TCP, SIP over TLS, and the UDP ports for audio and video.
 NEOPBX_SIP_PORT=5060

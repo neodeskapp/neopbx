@@ -170,6 +170,12 @@ Parts run in the order they were added and see what the earlier ones filled in, 
 can set `m.Asterisk.Emergency.TrunkID` after the extensions part added the devices. A part must
 answer from the store's current state, quickly, and must not keep the model.
 
+Presence is the part after core calling's (`presence.Part`): it moves the hints into departments
+and gives every device its subscribe scope ([presence.md](presence.md)). Parts that set states in
+Asterisk while it runs use `Service.Port()`, and `Service.OnlineDevices()` names the registered
+devices; `Options.Observe` sees every event of Asterisk before the engine does, and
+`Options.Pickup` gives the engine its pickup codes.
+
 The server gives the service the store's journal, directory and routing data
 (`pbx.Options.Journal`, `Directory`, `Routing`, from package `calling`); without them the journal
 keeps the newest 1000 calls in memory and the directory follows the model. `pbx.Options.Sink`

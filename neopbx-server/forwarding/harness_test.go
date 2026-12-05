@@ -81,7 +81,7 @@ func newHarness(t *testing.T, change ...func(*engine.Routing)) *harness {
 	}
 	dests := engine.NewDestinations(30 * time.Second)
 	forwarding.Register(dests, forwarding.Options{Source: h.src})
-	features := engine.NewFeatures(engine.StaticFeatures{
+	features := engine.NewDialCodes(engine.StaticDialCodes{
 		{Code: "*30", Feature: forwarding.FeatureAvailable}, {Code: "*31", Feature: forwarding.FeatureAway},
 		{Code: "*32", Feature: forwarding.FeatureDND}, {Code: "*33", Feature: forwarding.FeatureCustom1},
 		{Code: "*34", Feature: forwarding.FeatureCustom2}, {Code: "*35", Feature: forwarding.FeatureDNDToggle},
@@ -98,7 +98,7 @@ func newHarness(t *testing.T, change ...func(*engine.Routing)) *harness {
 		RingTimeout:  30 * time.Second,
 		Routing:      engine.StaticRouting{R: h.routing},
 		Destinations: dests,
-		Features:     features,
+		DialCodes:    features,
 		NewID: func() string {
 			h.ids++
 			return fmt.Sprintf("c%d", h.ids)

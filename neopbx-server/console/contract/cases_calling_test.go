@@ -151,6 +151,19 @@ func init() {
 		contract.Case{Name: "calls-live", Path: "/api/calls/live"},
 		contract.Case{Name: "call-make", Method: "POST", Path: "/api/calls", Body: map[string]any{"extension_id": "{ext}", "number": "201"}},
 		contract.Case{Name: "call-hangup", Method: "POST", Path: "/api/calls/seed0001/hangup"},
+		// The stack runs without Asterisk, so no call is live: call control
+		// answers 404 for every call.
+		contract.Case{Name: "call-hold", Method: "POST", Path: "/api/calls/seed0001/hold", Body: map[string]any{}},
+		contract.Case{Name: "call-resume", Method: "POST", Path: "/api/calls/seed0001/resume", Body: map[string]any{"extension_id": "{ext}"}},
+		contract.Case{Name: "call-transfer", Method: "POST", Path: "/api/calls/seed0001/transfer", Body: map[string]any{"number": "203"}},
+		contract.Case{Name: "call-transfer-attended", Method: "POST", Path: "/api/calls/seed0001/transfer", Body: map[string]any{"call_id": "seed0002"}},
+		contract.Case{Name: "call-merge", Method: "POST", Path: "/api/calls/seed0001/merge", Body: map[string]any{"call_id": "seed0002"}},
+		contract.Case{Name: "call-handling", Path: "/api/calling/call-handling"},
+		contract.Case{
+			Name: "call-handling-bad-class", Method: "PATCH", Path: "/api/calling/call-handling", Roles: contract.Roles("owner"),
+			Body: map[string]any{"music_on_hold_class": "Office Music"},
+		},
+		contract.Case{Name: "call-handling-update", Method: "PATCH", Path: "/api/calling/call-handling", Body: map[string]any{"transfer_ring_seconds": 20}},
 		// Clean up: the turn's records go, whoever made them.
 		contract.Case{Name: "did-delete", Method: "DELETE", Path: "/api/dids/{did}"},
 		contract.Case{Name: "trunk-delete", Method: "DELETE", Path: "/api/trunks/{trunk}"},

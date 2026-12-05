@@ -2,153 +2,56 @@ package engine
 
 import (
 	"context"
-	"sort"
-	"strings"
-	"sync"
-
-	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"time"
 )
 
-// FeatureCode is a dial code: dialling Code starts Feature, such as "*30"
-// for "status.available". The codes are data (the feature code table in
-// the store); a feature registers the handler that runs it.
-type FeatureCode struct {
-	Code    string
-	Feature string
-}
-
-// FeatureSource gives the current feature codes. The engine asks it for
-// every dialled number that could be one, so it must answer from memory.
-type FeatureSource interface {
-	FeatureCodes(ctx context.Context) ([]FeatureCode, error)
-}
-
-// StaticFeatures is a FeatureSource with a fixed list.
-type StaticFeatures []FeatureCode
-
-// FeatureCodes returns the list.
-func (s StaticFeatures) FeatureCodes(context.Context) ([]FeatureCode, error) { return s, nil }
-
-// FeatureCall is a dialled feature code: the code, what followed it, and
-// who dialled it.
-type FeatureCall struct {
-	Code FeatureCode
-	// Arg is what was dialled after the code, for a feature that takes an
-	// argument (such as an extension number after a pickup code).
-	Arg    string
-	From   Extension
-	Device Device
-}
-
-// FeatureHandler runs a feature for a call that dialled its code. It
-// returns the application the call enters, or nil when it ended the call
-// itself.
-type FeatureHandler func(c *Call, fc FeatureCall) Application
-
-type feature struct {
-	handler  FeatureHandler
-	takesArg bool
-}
-
-// Features is the registry of dial code features.
+// Features are the server's settings for hold and transfer.
 type Features struct {
-	src FeatureSource
-
-	mu       sync.RWMutex
-	handlers map[string]feature
+	// MusicClass is the music on hold class a held party or a party that
+	// waits for a transfer target hears. "" means "default".
+	MusicClass string
+	// TransferRingTimeout is how long the target of a blind transfer
+	// rings before the transfer counts as not answered. Zero means the
+	// target's own ring time.
+	TransferRingTimeout time.Duration
+	// TransferRingBack rings the transferrer again when the target of a
+	// blind transfer does not answer, is busy or cannot be reached, so
+	// the call is not lost.
+	TransferRingBack bool
 }
 
-// NewFeatures returns a registry that reads its codes from src.
-func NewFeatures(src FeatureSource) *Features {
-	return &Features{src: src, handlers: map[string]feature{}}
+// DefaultFeatures are the features of a server that has not set any.
+func DefaultFeatures() Features {
+	return Features{MusicClass: "default", TransferRingTimeout: 20 * time.Second, TransferRingBack: true}
 }
 
-// Handle sets the handler of a feature. With takesArg, its code also
-// matches a dialled number that starts with it, and the rest is the
-// argument.
-func (f *Features) Handle(name string, takesArg bool, h FeatureHandler) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.handlers[name] = feature{handler: h, takesArg: takesArg}
+// FeatureSource gives the engine the current features. The engine asks it
+// from its loop, so it must answer from memory.
+type FeatureSource interface {
+	Features(ctx context.Context) (Features, error)
 }
 
-// Names lists the features that have a handler.
-func (f *Features) Names() []string {
-	f.mu.RLock()
-	defer f.mu.RUnlock()
-	out := make([]string, 0, len(f.handlers))
-	for k := range f.handlers {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return out
-}
+// StaticFeatures is a FeatureSource that always answers the same.
+type StaticFeatures struct{ F Features }
 
-// Lookup finds the feature a dialled number starts: a code that equals
-// it, else the longest code of a feature that takes an argument and that
-// the number starts with. Codes start with * or #; anything else is
-// never a feature.
-func (f *Features) Lookup(ctx context.Context, dialled string) (FeatureCall, FeatureHandler, bool) {
-	if f == nil || f.src == nil || dialled == "" || (dialled[0] != '*' && dialled[0] != '#') {
-		return FeatureCall{}, nil, false
-	}
-	codes, err := f.src.FeatureCodes(ctx)
-	if err != nil {
-		return FeatureCall{}, nil, false
-	}
-	f.mu.RLock()
-	defer f.mu.RUnlock()
-	var best FeatureCall
-	var bestH FeatureHandler
-	found := false
-	for _, code := range codes {
-		h, ok := f.handlers[code.Feature]
-		if !ok || code.Code == "" {
-			continue
-		}
-		if code.Code == dialled {
-			return FeatureCall{Code: code}, h.handler, true
-		}
-		if h.takesArg && strings.HasPrefix(dialled, code.Code) && len(code.Code) > len(best.Code.Code) {
-			best, bestH, found = FeatureCall{Code: code, Arg: dialled[len(code.Code):]}, h.handler, true
-		}
-	}
-	return best, bestH, found
-}
+// Features returns f.
+func (s StaticFeatures) Features(context.Context) (Features, error) { return s.F, nil }
 
-// featureCall runs a dialled feature code. It reports false when the
-// number is no feature code: an emergency number or a number with the
-// anonymous prefix never is.
-func (e *Engine) featureCall(c *Call, dev Device, from Extension, number string) bool {
+// features returns the current features, the defaults when there is no
+// source or it fails.
+func (e *Engine) features() Features {
 	if e.cfg.Features == nil {
-		return false
+		return DefaultFeatures()
 	}
 	ctx, cancel := e.command()
 	defer cancel()
-	if r, err := e.routing(ctx); err == nil && r != nil && r.Plan != nil {
-		if _, ok := r.Plan.Emergency(number); ok {
-			return false
-		}
-		if _, ok := r.Plan.StripAnonymous(number); ok {
-			return false
-		}
+	f, err := e.cfg.Features.Features(ctx)
+	if err != nil {
+		e.log.Warn("could not read the call features", "err", err)
+		return DefaultFeatures()
 	}
-	fc, h, ok := e.cfg.Features.Lookup(ctx, number)
-	if !ok {
-		return false
+	if f.MusicClass == "" {
+		f.MusicClass = "default"
 	}
-	fc.From, fc.Device = from, dev
-	c.rec.Direction = DirectionInternal
-	c.rec.To = Party{Number: number}
-	c.save()
-	app := h(c, fc)
-	if c.ended {
-		return true
-	}
-	if app == nil {
-		c.End(OutcomeFeature, EndedBySystem, asterisk.CauseNormal)
-		return true
-	}
-	c.Enter(app)
-	return true
+	return f
 }

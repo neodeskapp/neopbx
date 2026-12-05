@@ -1,0 +1,8 @@
+{
+	"success": true,
+	"data": {
+		"department_id": "2",
+		"pickup": "department",
+		"shared_with": ["1"]
+	}
+}

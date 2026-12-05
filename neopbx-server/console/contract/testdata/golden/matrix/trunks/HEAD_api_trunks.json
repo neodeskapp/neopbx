@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/trunks/HEAD_api_trunks.json
  "id": "HEAD /api/trunks",
  "request": {
   "method": "HEAD",
   "path": "/api/trunks"
+========
+ "id": "HEAD /api/departments",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/departments"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/departments/HEAD_api_departments.json
  },
  "answers": [
   {
@@ -32,8 +39,7 @@
   },
   {
    "roles": [
-    "user",
-    "receptionist"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -58,6 +64,7 @@
   },
   {
    "roles": [
+    "receptionist",
     "group_admin",
     "manager"
    ],

@@ -81,7 +81,7 @@ const MaxExceptions = 50
 const MaxScheduleEntries = 50
 
 // Store reads and writes the tables of statuses and forwarding. It is the
-// engine's Source and FeatureSource: it keeps every extension's state and
+// engine's Source and DialCodeSource: it keeps every extension's state and
 // the feature codes in memory and reads them again after a write
 // (Changed).
 type Store struct {
@@ -98,8 +98,8 @@ type Store struct {
 }
 
 var (
-	_ Source               = (*Store)(nil)
-	_ engine.FeatureSource = (*Store)(nil)
+	_ Source                = (*Store)(nil)
+	_ engine.DialCodeSource = (*Store)(nil)
 )
 
 // New returns the store. bus gets EventStatusChanged; nil drops it.

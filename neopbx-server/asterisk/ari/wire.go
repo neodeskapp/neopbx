@@ -166,11 +166,42 @@ type wireEvent struct {
 	ContactInfo *wireContact     `json:"contact_info"`
 	DeviceState *wireDeviceState `json:"device_state"`
 
+	State      string        `json:"state"`
+	ReferTo    *wireReferTo  `json:"refer_to"`
+	ReferredBy *wireReferrer `json:"referred_by"`
+
 	Caller     *wireChannel `json:"caller"`
 	Peer       *wireChannel `json:"peer"`
 	DialStatus string       `json:"dialstatus"`
 	DialString string       `json:"dialstring"`
 	Forward    string       `json:"forward"`
+}
+
+// The parts of ChannelTransfer (Asterisk 22.3 and later).
+type wireReferTo struct {
+	RequestedDestination struct {
+		ProtocolID  string `json:"protocol_id"`
+		Destination string `json:"destination"`
+		Params      []struct {
+			Name  string `json:"parameter_name"`
+			Value string `json:"parameter_value"`
+		} `json:"additional_protocol_params"`
+	} `json:"requested_destination"`
+	DestinationChannel *wireChannel `json:"destination_channel"`
+	ConnectedChannel   *wireChannel `json:"connected_channel"`
+}
+
+type wireReferrer struct {
+	SourceChannel    *wireChannel `json:"source_channel"`
+	ConnectedChannel *wireChannel `json:"connected_channel"`
+}
+
+func optChannel(w *wireChannel) *asterisk.Channel {
+	if w == nil {
+		return nil
+	}
+	c := w.model()
+	return &c
 }
 
 // decodeEvent turns one WebSocket message into an event. It returns nil
@@ -260,6 +291,25 @@ func decodeEvent(data []byte) (asterisk.Event, error) {
 		return ev, nil
 	case "ApplicationReplaced":
 		return asterisk.ApplicationReplaced{At: at}, nil
+	case "ChannelTransfer":
+		ev := asterisk.ChannelTransfer{At: at, State: w.State}
+		if w.ReferredBy != nil {
+			ev.Channel = w.ReferredBy.SourceChannel.model()
+			ev.Peer = optChannel(w.ReferredBy.ConnectedChannel)
+		}
+		if w.ReferTo != nil {
+			d := w.ReferTo.RequestedDestination
+			ev.Destination, ev.ReplacesCallID = d.Destination, d.ProtocolID
+			for _, p := range d.Params {
+				if ev.Params == nil {
+					ev.Params = map[string]string{}
+				}
+				ev.Params[p.Name] = p.Value
+			}
+			ev.Replaced = optChannel(w.ReferTo.DestinationChannel)
+			ev.ReplacedPeer = optChannel(w.ReferTo.ConnectedChannel)
+		}
+		return ev, nil
 	}
 	return nil, nil
 }

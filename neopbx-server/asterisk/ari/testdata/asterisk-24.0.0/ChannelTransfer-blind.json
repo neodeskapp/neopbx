@@ -1,0 +1,75 @@
+{
+  "type": "ChannelTransfer",
+  "timestamp": "2026-12-05T17:17:17.102+0000",
+  "refer_to": {
+    "requested_destination": {
+      "destination": "203"
+    }
+  },
+  "referred_by": {
+    "source_channel": {
+      "id": "c1-1",
+      "name": "PJSIP/dev-b1-00000001",
+      "state": "Up",
+      "protocol_id": "17163bf1-cb3e-4c58-8c8b-f892e8a84b64",
+      "caller": {
+        "name": "Alice Example",
+        "number": "201"
+      },
+      "connected": {
+        "name": "Alice Example",
+        "number": "201"
+      },
+      "accountcode": "",
+      "dialplan": {
+        "context": "neopbx-devices",
+        "exten": "s",
+        "priority": 1,
+        "app_name": "Stasis",
+        "app_data": "neopbx,leg,c1"
+      },
+      "creationtime": "2026-12-05T17:17:17.068+0000",
+      "language": "en"
+    },
+    "connected_channel": {
+      "id": "1796491037.0",
+      "name": "PJSIP/dev-a1-00000000",
+      "state": "Up",
+      "protocol_id": "9W0fXj1sD2r8iBQa9WyG6Wlf",
+      "caller": {
+        "name": "Alice Example",
+        "number": "201"
+      },
+      "connected": {
+        "name": "Alice Example",
+        "number": "201"
+      },
+      "accountcode": "",
+      "dialplan": {
+        "context": "neopbx-devices",
+        "exten": "202",
+        "priority": 1,
+        "app_name": "Stasis",
+        "app_data": "neopbx,device"
+      },
+      "creationtime": "2026-12-05T17:17:17.065+0000",
+      "language": "en"
+    },
+    "bridge": {
+      "id": "c1",
+      "technology": "native_rtp",
+      "bridge_type": "mixing",
+      "bridge_class": "stasis",
+      "creator": "Stasis",
+      "name": "call c1",
+      "channels": [
+        "1796491037.0",
+        "c1-1"
+      ],
+      "creationtime": "2026-12-05T17:17:17.078+0000",
+      "video_mode": "talker"
+    }
+  },
+  "asterisk_id": "02:00:00:00:00:01",
+  "application": "neopbx"
+}

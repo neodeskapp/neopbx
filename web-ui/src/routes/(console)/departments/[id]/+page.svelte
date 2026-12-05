@@ -3,6 +3,8 @@
   members with their role here.
 
   - Edit (department.edit): the sheet of the list page.
+  - Presence (lib/presence/PresenceRules.svelte): who may pick up its
+    calls and which departments also see its presence.
   - Members (department.members): add an account, change a member's role,
     remove a member. Roles below one's own rank only; nobody changes their
     own membership. The server decides and says why when it refuses.
@@ -53,6 +55,7 @@
 	import { ICONS } from '#lib/util/display.ts';
 	import DepartmentSheet from '../DepartmentSheet.svelte';
 	import AddMemberDialog from './AddMemberDialog.svelte';
+	import PresenceRules from '#lib/presence/PresenceRules.svelte';
 
 	const PAGE_SIZE = 50;
 
@@ -360,6 +363,8 @@
 			{/if}
 			<FormStatus message={line.message} tone={line.tone} />
 		</section>
+
+		<PresenceRules {department} multiCompany={multiCompany ?? false} />
 
 		{#if canDelete && !department.is_default}
 			<DangerZone

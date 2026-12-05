@@ -1,0 +1,7 @@
+DECT handset pairing and line assignment are managed on the base
+Grandstream DP752 firmware needs a server folder with the documented image name
+Grandstream DP75x display language and tones are left to the device
+Grandstream DP75x has fewer time server settings than requested
+Grandstream DP75x phonebook and multicast groups are left to the device
+line 1 needs handset or analogue phone settings for auto answer and voicemail
+line 2 needs handset or analogue phone settings for auto answer and voicemail

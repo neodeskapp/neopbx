@@ -1,8 +1,15 @@
 {
+<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/settings/HEAD_api_settings_appearance.json
  "id": "HEAD /api/settings/appearance",
  "request": {
   "method": "HEAD",
   "path": "/api/settings/appearance"
+========
+ "id": "HEAD /api/numbers/{number}",
+ "request": {
+  "method": "HEAD",
+  "path": "/api/numbers/999999999"
+>>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/extensions/HEAD_api_numbers__number.json
  },
  "answers": [
   {
