@@ -59,6 +59,11 @@ type Deps struct {
 	// a store.
 	Presence *presence.Service
 
+	// HasPage reports whether the web app's build has a page at a path;
+	// known is false when it cannot tell (webui.Host.HasPage). nil in
+	// tests without a web app.
+	HasPage func(path string) (has, known bool)
+
 	// Certs holds the server's certificate (package certs). nil in tests
 	// that do not need it.
 	Certs *certs.Manager
