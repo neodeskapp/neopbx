@@ -46,10 +46,14 @@ import (
 const Prefix = "npt_"
 
 const (
-	idLength       = 12
-	secretLength   = 40
-	idAlphabet     = "abcdefghijkmnpqrstuvwxyz23456789"
-	secretAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+	idLength     = 12
+	secretLength = 40
+	idAlphabet   = "abcdefghijkmnpqrstuvwxyz23456789"
+	// The secret's characters: letters of both cases and digits.
+	upperLetters   = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	lowerLetters   = "abcdefghijklmnopqrstuvwxyz"
+	digits         = "0123456789"
+	secretAlphabet = upperLetters + lowerLetters + digits
 )
 
 // Limits of a token.
