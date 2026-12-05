@@ -120,9 +120,12 @@ phone, then its expansion modules). A key has a kind, a label and a target:
 | `line` | the line (1 to 16) |
 | `voicemail`, `none` | nothing |
 
-A deleted extension leaves its keys in place without a target. Provisioning reads the keys with
-`presence.Keys` and writes them to the phone; the kinds are the provisioning profile's, plus
-`queue_login` and `status`.
+A deleted extension leaves its keys in place without a target. The kinds are the provisioning
+profile's, plus `queue_login` and `status`. Provisioning does not read these keys yet: it still
+renders the keys of its own profile (#293).
+
+When someone other than the device's person lists the targets or saves the keys, a new target must
+be an extension both of them may see. A key the list already holds may stay.
 
 ## Message lamps
 

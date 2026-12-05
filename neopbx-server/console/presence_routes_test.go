@@ -110,6 +110,39 @@ func TestDeviceKeysBelongToTheirPersonAndShowOnlyWhatTheyMaySee(t *testing.T) {
 	})
 }
 
+// An admin who edits another person's phone sees and sets only the
+// targets both of them may see, and keeps what the person set.
+func TestAnAdminSeesNoMoreThroughAnotherPersonsPhone(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		main := defaultDepartment(t, owner)
+		sales := s.department(owner, "Sales")
+		me := owner.do("GET", "/api/me", nil).want(t, 200, "me").data()
+		ownExt := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Olivia", "account_id": me["id"]}).want(t, 201, "olivia's extension").data()["id"].(string)
+		ownDev := owner.do("POST", "/api/devices", map[string]any{"extension_id": ownExt, "name": "Desk", "kind": "desk_phone"}).want(t, 201, "olivia's phone").data()["id"].(string)
+		salesExt := owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Sales desk", "department_id": sales}).want(t, 201, "301").data()["id"].(string)
+		s.addUser(owner, "gina", main, "group_admin")
+		g := s.login("gina", "gina-password", "192.0.2.172")
+
+		// The owner's phone may show Sales; Gina may not see Sales.
+		if got := numbersOf(owner.do("GET", "/api/devices/"+ownDev+"/keys/targets", nil).want(t, 200, "owner's targets").items(), "number"); strings.Join(got, ",") != "201,301" {
+			t.Errorf("the owner's phone may show %v", got)
+		}
+		if got := numbersOf(g.do("GET", "/api/devices/"+ownDev+"/keys/targets", nil).want(t, 200, "gina's targets").items(), "number"); strings.Join(got, ",") != "201" {
+			t.Errorf("gina lists %v through the owner's phone", got)
+		}
+		if a := g.do("PUT", "/api/devices/"+ownDev+"/keys", map[string]any{"keys": []any{map[string]any{"kind": "blf", "extension_id": salesExt}}}); a.status != 400 || a.code() != "key_target_hidden" {
+			t.Errorf("gina put a key on a hidden extension: %d %s", a.status, a.raw)
+		}
+		// A key the owner set stays when Gina saves the list again.
+		owner.do("PUT", "/api/devices/"+ownDev+"/keys", map[string]any{"keys": []any{map[string]any{"kind": "blf", "extension_id": salesExt}}}).want(t, 200, "owner's key")
+		g.do("PUT", "/api/devices/"+ownDev+"/keys", map[string]any{"keys": []any{
+			map[string]any{"kind": "line"}, map[string]any{"kind": "blf", "extension_id": salesExt},
+		}}).want(t, 200, "gina keeps the owner's key")
+	})
+}
+
 // Every refusal of presence has a text in English, the source of every
 // other language file.
 func TestEveryPresenceRefusalHasAText(t *testing.T) {

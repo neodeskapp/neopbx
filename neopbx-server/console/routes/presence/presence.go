@@ -205,7 +205,18 @@ func (h *handlers) setKeys(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "read", err)
 		return
 	}
-	seen := world.SeenFrom(dev.ExtensionID)
+	old, err := presence.Keys(r.Context(), h.d.Store, dev.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	kept := map[int64]bool{}
+	for _, k := range old {
+		if k.ExtensionID != nil {
+			kept[*k.ExtensionID] = true
+		}
+	}
+	reach := h.keyReach(r, world, dev)
 	keys := make([]presence.Key, len(in.Keys))
 	for i, k := range in.Keys {
 		keys[i] = presence.Key{Kind: presence.KeyKind(k.Kind), Label: k.Label, Value: k.Value, Line: k.Line}
@@ -220,7 +231,7 @@ func (h *handlers) setKeys(w http.ResponseWriter, r *http.Request) {
 	}
 	checked, err := presence.CheckKeys(keys, func(id int64) bool {
 		x, ok := world.Extensions[id]
-		return ok && seen.Contains(x.DepartmentID)
+		return ok && (reach(x.DepartmentID) || (kept[id] && world.SeenFrom(dev.ExtensionID).Contains(x.DepartmentID)))
 	})
 	if err != nil {
 		fail(w, r, "", err)
@@ -262,11 +273,11 @@ func (h *handlers) targets(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "read", err)
 		return
 	}
-	seen := world.SeenFrom(dev.ExtensionID)
+	reach := h.keyReach(r, world, dev)
 	q := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("search")))
 	var all []target
 	for _, x := range world.Extensions {
-		if !x.Enabled || !seen.Contains(x.DepartmentID) {
+		if !x.Enabled || !reach(x.DepartmentID) {
 			continue
 		}
 		if q != "" && !strings.Contains(x.Number, q) && !strings.Contains(strings.ToLower(x.Name), q) {
@@ -281,6 +292,20 @@ func (h *handlers) targets(w http.ResponseWriter, r *http.Request) {
 	}
 	items := append([]target{}, all[offset:min(offset+limit, total)]...)
 	kit.OK(w, r, kit.Page[target]{Items: items, Total: total, Limit: limit, Offset: offset})
+}
+
+// keyReach says which departments a key of the device may point at in
+// this request: those the device's person sees, and when someone else
+// asks, only those the signed-in account sees too. An admin with
+// device.view or device.edit learns nothing through another person's
+// phone that their own view hides.
+func (h *handlers) keyReach(r *http.Request, world *presence.World, dev calling.Device) func(department int64) bool {
+	person := world.SeenFrom(dev.ExtensionID)
+	if h.owns(r, dev) {
+		return person.Contains
+	}
+	asker := world.SeenBy(authn.Grants(r))
+	return func(department int64) bool { return person.Contains(department) && asker.Contains(department) }
 }
 
 func sortTargets(t []target) {
