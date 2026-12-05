@@ -23,14 +23,17 @@ type handlers struct {
 // Register adds the group's routes.
 func Register(d *kit.Deps, a *authn.Service) {
 	h := &handlers{d: d, a: a}
-	d.Router.Get("/api/tokens", h.list, d.RequirePermission("token.create"))
+	// Listing and revoking one's own tokens needs no permission: an
+	// account that lost token.create can still end the tokens it made
+	d.Router.Get("/api/tokens", h.list, d.RequireAuth)
+	d.Router.Get("/api/tokens/current", h.current, d.RequireAuth)
 	d.Router.Post("/api/tokens", h.create, d.RequirePermission("token.create"), a.SessionOnly)
-	d.Router.Delete("/api/tokens/{id}", h.revoke, d.RequirePermission("token.create"))
+	d.Router.Delete("/api/tokens/{id}", h.revoke, d.RequireAuth)
 	d.Router.Get("/api/audit-log", h.audit, d.RequirePermission("audit.view"))
 }
 
-// list lists the person's own tokens; with ?all=1 and token.manage,
-// everyone's.
+// list lists the person's own tokens; with ?all=1 (or true) and
+// token.manage, everyone's.
 func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 	limit, offset, ok := kit.PageParams(w, r, 50, 200)
 	if !ok {
@@ -38,7 +41,7 @@ func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 	}
 	g := authn.Grants(r)
 	account := g.AccountID
-	if r.URL.Query().Get("all") == "1" {
+	if all := r.URL.Query().Get("all"); all == "1" || all == "true" {
 		if !g.HasSystem("token.manage") {
 			routeutil.Forbidden(w, r)
 			return
@@ -51,6 +54,36 @@ func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kit.OK(w, r, kit.Page[admintoken.Token]{Items: items, Total: total, Limit: limit, Offset: offset})
+}
+
+// currentAnswer describes the token a request is signed with.
+type currentAnswer struct {
+	APIToken admintoken.Token `json:"api_token"`
+	Account  routeutil.User   `json:"account"`
+	// Permissions are what the request may use now: the account's
+	// permissions, cut to the token's set and the panel access.
+	Permissions []string `json:"permissions"`
+}
+
+// current answers the token the request is signed with, the account it
+// acts as and what it may do now. A browser session has no token: 404.
+func (h *handlers) current(w http.ResponseWriter, r *http.Request) {
+	p := authn.From(r)
+	if p.Token == nil {
+		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.no_token", "no_token")
+		return
+	}
+	ctx := r.Context()
+	u, err := routeutil.UserOf(ctx, r, h.d.Store, p.Account)
+	if err != nil {
+		routeutil.Internal(w, r, "account", err)
+		return
+	}
+	perms := p.Grants.Permissions()
+	if perms == nil {
+		perms = []string{}
+	}
+	kit.OK(w, r, currentAnswer{APIToken: *p.Token, Account: u, Permissions: perms})
 }
 
 type created struct {
@@ -104,7 +137,10 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 	kit.Created(w, r, created{Token: full, Item: tok})
 }
 
-// revoke ends a token: one's own, or anyone's with token.manage.
+// revoke ends a token: one's own, or anyone's with token.manage. An API
+// token may always revoke itself, even a read-only one; another token of
+// its account only when it carries token.create, so a token given to one
+// script cannot cut off the others.
 func (h *handlers) revoke(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id := r.PathValue("id")
@@ -113,8 +149,10 @@ func (h *handlers) revoke(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "token", err)
 		return
 	}
-	g := authn.Grants(r)
-	if !found || (t.UserID != g.AccountID && !g.HasSystem("token.manage")) {
+	p := authn.From(r)
+	g := p.Grants
+	own := t.UserID == g.AccountID && (p.Token == nil || p.Token.ID == t.ID || g.Has("token.create"))
+	if !found || (!own && !g.HasSystem("token.manage")) {
 		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.token_not_found", "token_not_found")
 		return
 	}

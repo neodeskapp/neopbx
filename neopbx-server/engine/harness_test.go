@@ -35,9 +35,15 @@ type harness struct {
 // newHarness starts an engine. change may adjust the config first.
 func newHarness(t *testing.T, change ...func(*Config)) *harness {
 	t.Helper()
+	return newHarnessWith(t, fake.Options{}, change...)
+}
+
+// newHarnessWith starts an engine on a fake with opts.
+func newHarnessWith(t *testing.T, opts fake.Options, change ...func(*Config)) *harness {
+	t.Helper()
 	h := &harness{t: t, base: runtime.NumGoroutine()}
 	h.clk = clock.NewManual(start)
-	h.ast = fake.New(h.clk, fake.Options{})
+	h.ast = fake.New(h.clk, opts)
 	h.dir = NewMemoryDirectory()
 	h.journal = NewMemoryJournal()
 	h.sink = &MemorySink{}

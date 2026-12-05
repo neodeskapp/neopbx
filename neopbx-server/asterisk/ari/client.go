@@ -24,7 +24,10 @@
 // Run keeps the WebSocket open. When it breaks, the stream gets
 // ConnectionLost and Run dials again with a growing pause (MinBackoff to
 // MaxBackoff). After each successful dial it subscribes the application
-// to the configured event sources again and sends ConnectionRestored.
+// to the configured event sources again and sends ConnectionRestored. When
+// Asterisk refuses the subscription (it refuses endpoint:PJSIP while there
+// is no PJSIP endpoint), Run tries again with a growing pause while the
+// connection lasts.
 // Asterisk keeps the application's channels and bridges while no client
 // is connected: bridged calls go on talking, events in between are lost,
 // and the engine checks its calls against Asterisk after the reconnect.
@@ -69,8 +72,14 @@ type Config struct {
 	// endpoint.
 	Subscriptions []string
 	// HTTPClient sends the REST requests. The default has no timeout of
-	// its own; each operation's context limits it.
+	// its own; each operation's context limits it, and RequestTimeout
+	// limits a request whose context has no deadline.
 	HTTPClient *http.Client
+	// RequestTimeout limits every REST request whose context has no
+	// deadline of its own, and each clean-up request the client sends by
+	// itself (see Originate). No request waits for Asterisk without a
+	// deadline. The default is ten seconds.
+	RequestTimeout time.Duration
 	// Logger gets connection problems. Nil means slog.Default.
 	Logger *slog.Logger
 	// Clock times the pauses between reconnects. Nil means the real
@@ -120,6 +129,9 @@ func New(cfg Config) (*Client, error) {
 	}
 	if cfg.HTTPClient == nil {
 		cfg.HTTPClient = &http.Client{}
+	}
+	if cfg.RequestTimeout <= 0 {
+		cfg.RequestTimeout = 10 * time.Second
 	}
 	if cfg.Logger == nil {
 		cfg.Logger = slog.Default()
@@ -196,13 +208,13 @@ func (c *Client) Run(ctx context.Context) error {
 			continue
 		}
 		backoff = c.cfg.MinBackoff
-		c.subscribe(ctx)
+		subscribed := c.subscribe(ctx, true)
 		up = true
 		if !c.emit(ctx, asterisk.ConnectionRestored{At: c.at()}) {
 			conn.CloseNow()
 			return nil
 		}
-		err = c.read(ctx, conn)
+		err = c.read(ctx, conn, subscribed)
 		conn.CloseNow()
 		if ctx.Err() != nil {
 			return nil
@@ -267,16 +279,39 @@ func (c *Client) dial(ctx context.Context) (*websocket.Conn, error) {
 	return conn, nil
 }
 
-// subscribe subscribes the application to the configured event sources.
-func (c *Client) subscribe(ctx context.Context) {
+// subscribe subscribes the application to the configured event sources
+// and reports whether that worked. Asterisk 24 refuses endpoint:PJSIP with
+// 422 while no PJSIP endpoint exists, as on a new server without devices.
+func (c *Client) subscribe(ctx context.Context, warn bool) bool {
 	if len(c.cfg.Subscriptions) == 0 {
-		return
+		return true
 	}
 	sctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	q := url.Values{"eventSource": {strings.Join(c.cfg.Subscriptions, ",")}}
 	if err := c.do(sctx, "subscribe", http.MethodPost, "applications/"+seg(c.cfg.App)+"/subscription", q, nil, nil, nil); err != nil {
-		c.log.Warn("could not subscribe to event sources", "sources", c.cfg.Subscriptions, "err", err)
+		if warn {
+			c.log.Warn("could not subscribe to event sources; trying again while connected", "sources", c.cfg.Subscriptions, "err", err)
+		}
+		return false
+	}
+	return true
+}
+
+// resubscribe tries the subscription again with a growing pause until it
+// works or ctx ends, so registration events start once the first PJSIP
+// endpoint exists.
+func (c *Client) resubscribe(ctx context.Context) {
+	pause := c.cfg.MinBackoff
+	for {
+		if !c.sleep(ctx, pause) {
+			return
+		}
+		if c.subscribe(ctx, false) {
+			c.log.Info("subscribed to event sources", "sources", c.cfg.Subscriptions)
+			return
+		}
+		pause = min(pause*2, c.cfg.MaxBackoff)
 	}
 }
 
@@ -284,7 +319,7 @@ func (c *Client) subscribe(ctx context.Context) {
 // that gets no answer within PingInterval breaks the connection. When ctx
 // ends the client closes with a close frame (status 1000), so Asterisk
 // sees the application leave normally and not a socket that broke.
-func (c *Client) read(ctx context.Context, conn *websocket.Conn) error {
+func (c *Client) read(ctx context.Context, conn *websocket.Conn, subscribed bool) error {
 	rctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	closed := make(chan struct{})
@@ -298,6 +333,13 @@ func (c *Client) read(ctx context.Context, conn *websocket.Conn) error {
 		}
 	}()
 	var wg sync.WaitGroup
+	if !subscribed {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			c.resubscribe(rctx)
+		}()
+	}
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
@@ -321,6 +363,7 @@ func (c *Client) read(ctx context.Context, conn *websocket.Conn) error {
 	}()
 	defer wg.Wait()
 	defer cancel()
+	var recent recentMessages
 	for {
 		// The read itself is not cancelled: a cancelled read drops the
 		// connection without a close frame. The close above ends it.
@@ -329,6 +372,9 @@ func (c *Client) read(ctx context.Context, conn *websocket.Conn) error {
 			return err
 		}
 		if typ != websocket.MessageText {
+			continue
+		}
+		if recent.seen(data) {
 			continue
 		}
 		ev, err := decodeEvent(data)
@@ -345,6 +391,31 @@ func (c *Client) read(ctx context.Context, conn *websocket.Conn) error {
 	}
 }
 
+// recentMessages remembers the last messages of a connection, so the
+// second copy of an event is dropped. Asterisk 24 sends every event of a
+// channel in the application twice: once for the channel and once for its
+// PJSIP endpoint, because the application also subscribes to endpoint:PJSIP
+// for registration events. Both copies are the same message, byte for
+// byte; two different events always differ at least in their contents or
+// their timestamps' milliseconds.
+type recentMessages struct {
+	msgs [16][]byte
+	next int
+}
+
+// seen reports whether msg is one of the last messages, and remembers it
+// when it is not.
+func (r *recentMessages) seen(msg []byte) bool {
+	for _, m := range r.msgs {
+		if m != nil && bytes.Equal(m, msg) {
+			return true
+		}
+	}
+	r.msgs[r.next] = msg
+	r.next = (r.next + 1) % len(r.msgs)
+	return false
+}
+
 func basicAuth(user, pass string) string {
 	return "Basic " + base64.StdEncoding.EncodeToString([]byte(user+":"+pass))
 }
@@ -358,6 +429,11 @@ func seg(s string) string { return url.PathEscape(s) }
 // error kinds where an operation's statuses differ from the usual
 // meaning.
 func (c *Client) do(ctx context.Context, op, method, path string, q url.Values, body, out any, overrides map[int]error) error {
+	if _, ok := ctx.Deadline(); !ok {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, c.cfg.RequestTimeout)
+		defer cancel()
+	}
 	target := c.base.String() + "/" + path
 	if len(q) > 0 {
 		target += "?" + q.Encode()

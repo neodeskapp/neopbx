@@ -75,6 +75,7 @@
     "method_not_allowed": "This address does not take that method.",
     "name_too_long": "ชื่อมีได้ไม่เกิน 100 อักขระ",
     "no_second_factor": "Your account has no second factor.",
+    "no_token": "This request was not made with an API token.",
     "not_allowed_here": "Your permission does not reach this record.",
     "not_found": "This address does not exist.",
     "not_local_account": "This account signs in through another service and has no password here.",

@@ -2,6 +2,11 @@
 
 // Integration tests against a real Asterisk. Run them with
 //
+//	go test -tags asterisk ./asterisk/ari/
+//
+// which starts NeoPBX's Asterisk image in the sandbox (see TestMain), or
+// against an Asterisk of your own with
+//
 //	NEOPBX_TEST_ARI_URL=http://127.0.0.1:8088/ari \
 //	NEOPBX_TEST_ARI_USER=neopbx NEOPBX_TEST_ARI_PASSWORD=... \
 //	go test -tags asterisk ./asterisk/ari/
@@ -27,7 +32,7 @@ func realClient(t *testing.T) *Client {
 	t.Helper()
 	u := os.Getenv("NEOPBX_TEST_ARI_URL")
 	if u == "" {
-		t.Fatal("NEOPBX_TEST_ARI_URL is not set; the asterisk build tag needs a running Asterisk")
+		t.Fatal("NEOPBX_TEST_ARI_URL is not set; TestMain sets it")
 	}
 	c, err := New(Config{
 		URL:        u,

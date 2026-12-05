@@ -2425,8 +2425,7 @@
         "operationId": "listTokens",
         "tags": ["tokens"],
         "summary": "The caller's API tokens",
-        "description": "With `all=1` and token.manage everyone's.",
-        "x-permission": "token.create",
+        "description": "The account's own tokens; no permission is needed, so an account that lost token.create can still see them. With `all=1` (or `true`) and token.manage everyone's.",
         "security": [
           { "session": [] },
           { "apiToken": [] }
@@ -2437,7 +2436,7 @@
             "in": "query",
             "required": false,
             "schema": { "type": "string" },
-            "description": "1 for every account's tokens."
+            "description": "1 or true for every account's tokens."
           },
           {
             "name": "limit",
@@ -2531,13 +2530,43 @@
         }
       }
     },
+    "/api/tokens/current": {
+      "get": {
+        "operationId": "getCurrentToken",
+        "tags": ["tokens"],
+        "summary": "The token this request is signed with",
+        "description": "The API token of the request, the account it acts as, and the permissions the request may use now: the account's, cut to the token's set and the panel access. A browser session has no token and gets 404 `no_token`.",
+        "security": [
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/CurrentToken" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    },
     "/api/tokens/{id}": {
       "delete": {
         "operationId": "revokeToken",
         "tags": ["tokens"],
         "summary": "Revoke an API token",
-        "description": "One's own, or any with token.manage.",
-        "x-permission": "token.create",
+        "description": "One's own without a permission, or any with token.manage. An API token may always revoke itself, a read-only one too; another token of its account only when it carries token.create.",
         "security": [
           { "session": [] },
           { "apiToken": [] }
@@ -4137,6 +4166,20 @@
             "description": "The token, npt_<id>_<secret>. Shown this once."
           },
           "item": { "$ref": "#/components/schemas/Token" }
+        }
+      },
+      "CurrentToken": {
+        "type": "object",
+        "required": ["api_token", "account", "permissions"],
+        "additionalProperties": false,
+        "properties": {
+          "api_token": { "$ref": "#/components/schemas/Token" },
+          "account": { "$ref": "#/components/schemas/User" },
+          "permissions": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "What the request may use now: the account's permissions, cut to the token's set and the panel access."
+          }
         }
       },
       "AuditEntry": {

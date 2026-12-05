@@ -1,0 +1,1169 @@
+{
+  "groups": [
+    {
+      "name": "account",
+      "summary": "You: the account the token acts as."
+    },
+    {
+      "name": "api-tokens",
+      "summary": "API tokens for scripts, this command line and AI agents."
+    },
+    {
+      "name": "audit",
+      "summary": "The audit log: who changed what, when and from where."
+    },
+    {
+      "name": "departments",
+      "summary": "Departments and their members, with each member's role."
+    },
+    {
+      "name": "notifications",
+      "summary": "The notifications of the account the token acts as."
+    },
+    {
+      "name": "panel-access",
+      "summary": "Which console sections a role or an account may read or change."
+    },
+    {
+      "name": "pbx",
+      "summary": "Asterisk under the server: the link's state, writing its configuration and restarting it."
+    },
+    {
+      "name": "roles",
+      "summary": "Built-in and custom roles with their permissions."
+    },
+    {
+      "name": "server",
+      "summary": "The server itself: whether it runs, its version, its API description, its languages and its metrics."
+    },
+    {
+      "name": "sessions",
+      "summary": "Console sign-ins: the browsers an account is signed in on."
+    },
+    {
+      "name": "settings",
+      "summary": "Server settings: sign-in, sessions and the lockout."
+    },
+    {
+      "name": "users",
+      "summary": "Accounts: create, change, disable, delete, and their system role."
+    }
+  ],
+  "commands": [
+    {
+      "name": "account show",
+      "summary": "Show the account the token acts as, with its departments and roles.",
+      "description": "The profile, the system role, the memberships and whether a second factor is on. neopbx whoami shows the token itself and what it may do.",
+      "route": "GET /api/me",
+      "examples": ["neopbx account show", "neopbx account show --value username"]
+    },
+    {
+      "name": "api-tokens current",
+      "summary": "Show the token this command line uses, its account and what it may do now.",
+      "description": "The same answer neopbx whoami prints: the token's name, whether it follows the account or holds its own permissions, whether it only reads, when it ends, the account and the permissions the token may use now. A browser session has no token and gets 404.",
+      "route": "GET /api/tokens/current",
+      "examples": ["neopbx api-tokens current", "neopbx api-tokens current --json"]
+    },
+    {
+      "name": "api-tokens list",
+      "summary": "List your API tokens: name, access, expiry, last use.",
+      "description": "Tokens are made in the console (account menu, API tokens): a token never makes another one. Listing your own tokens needs no permission; --everyone needs token.manage from a system role.",
+      "route": "GET /api/tokens",
+      "list": true,
+      "flags": [
+        {
+          "name": "everyone",
+          "in": "query",
+          "type": "bool",
+          "help": "every account's tokens (token.manage)",
+          "field": "all"
+        }
+      ],
+      "columns": ["id", "name", "username", "full", "read_only", "expires_at", "last_used_at", "revoked_at"],
+      "examples": ["neopbx api-tokens list", "neopbx api-tokens list --everyone --all --value id"]
+    },
+    {
+      "name": "api-tokens revoke",
+      "summary": "Revoke an API token at once. Scripts that use it stop working.",
+      "description": "Your own tokens need no permission; another account's token needs token.manage. A token may always revoke itself, a read-only one too; it revokes the other tokens of its account only when it carries token.create. neopbx logout --revoke revokes the saved token and forgets it.",
+      "route": "DELETE /api/tokens/{id}",
+      "args": [
+        {
+          "name": "id",
+          "help": "the token's id: the 12 characters after npt_ (see neopbx api-tokens list)"
+        }
+      ],
+      "destructive": true,
+      "changes_access": true,
+      "examples": ["neopbx api-tokens revoke k3m9x2a7pq4r --yes"]
+    },
+    {
+      "name": "audit list",
+      "summary": "Show the audit log, newest first: who did what, when and from where.",
+      "description": "A system role with audit.view sees every entry, others the entries of the departments audit.view reaches. The table cuts long details; --json shows them in full.",
+      "route": "GET /api/audit-log",
+      "permission": "audit.view",
+      "list": true,
+      "flags": [
+        {
+          "name": "action",
+          "in": "query",
+          "type": "string",
+          "help": "only this action (account.created), or every action under a prefix ending in a dot (account.)"
+        },
+        {
+          "name": "actor-id",
+          "in": "query",
+          "type": "string",
+          "help": "only what this account did (its id)",
+          "field": "actor_id"
+        },
+        {
+          "name": "target-type",
+          "in": "query",
+          "type": "string",
+          "help": "only changes of this kind of record (account, department, role, token, session)",
+          "field": "target_type"
+        },
+        {
+          "name": "target-id",
+          "in": "query",
+          "type": "string",
+          "help": "only changes of the record with this id",
+          "field": "target_id"
+        },
+        {
+          "name": "from",
+          "in": "query",
+          "type": "string",
+          "help": "from this time on, RFC 3339 (2026-12-01T00:00:00Z)"
+        },
+        {
+          "name": "to",
+          "in": "query",
+          "type": "string",
+          "help": "before this time, RFC 3339"
+        }
+      ],
+      "columns": ["at", "actor_name", "via", "action", "target_type", "target_id", "ip"],
+      "examples": [
+        "neopbx audit list --limit 20",
+        "neopbx audit list --action token. --from 2026-12-01T00:00:00Z",
+        "neopbx audit list --all --json --output audit.json"
+      ]
+    },
+    {
+      "name": "departments list",
+      "summary": "List the departments you may see, with their member count.",
+      "route": "GET /api/departments",
+      "permission": "department.view",
+      "list": true,
+      "columns": ["id", "name", "is_default", "members", "number_range_start", "number_range_end"],
+      "examples": ["neopbx departments list", "neopbx departments list --all --value id --value name"]
+    },
+    {
+      "name": "departments show",
+      "summary": "Show one department.",
+      "route": "GET /api/departments/{id}",
+      "permission": "department.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the department's id, from neopbx departments list"
+        }
+      ],
+      "examples": ["neopbx departments show 2"]
+    },
+    {
+      "name": "departments create",
+      "summary": "Add a department.",
+      "description": "In multi-company mode a department is a company, and number ranges may not overlap.",
+      "route": "POST /api/departments",
+      "permission": "department.create",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the department's name",
+          "required": true
+        },
+        {
+          "name": "language",
+          "in": "body",
+          "type": "string",
+          "help": "the language code for its prompts and mail (de, en)"
+        },
+        {
+          "name": "time-zone",
+          "in": "body",
+          "type": "string",
+          "help": "its time zone (Europe/Berlin)",
+          "field": "time_zone"
+        },
+        {
+          "name": "published",
+          "in": "body",
+          "type": "bool",
+          "help": "true shows it in the directory of other departments"
+        },
+        {
+          "name": "number-range-start",
+          "in": "body",
+          "type": "string",
+          "help": "the first extension number of its range",
+          "field": "number_range_start"
+        },
+        {
+          "name": "number-range-end",
+          "in": "body",
+          "type": "string",
+          "help": "the last extension number of its range",
+          "field": "number_range_end"
+        }
+      ],
+      "changes_access": true,
+      "examples": [
+        "neopbx departments create --name Sales --time-zone Europe/Berlin",
+        "neopbx departments create --name Support --number-range-start 300 --number-range-end 399"
+      ]
+    },
+    {
+      "name": "departments update",
+      "summary": "Change a department. Give only what changes.",
+      "route": "PATCH /api/departments/{id}",
+      "permission": "department.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the department's id, from neopbx departments list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the department's name"
+        },
+        {
+          "name": "language",
+          "in": "body",
+          "type": "string",
+          "help": "the language code for its prompts and mail (de, en)"
+        },
+        {
+          "name": "time-zone",
+          "in": "body",
+          "type": "string",
+          "help": "its time zone (Europe/Berlin)",
+          "field": "time_zone"
+        },
+        {
+          "name": "published",
+          "in": "body",
+          "type": "bool",
+          "help": "true shows it in the directory of other departments"
+        },
+        {
+          "name": "number-range-start",
+          "in": "body",
+          "type": "string",
+          "help": "the first extension number of its range",
+          "field": "number_range_start"
+        },
+        {
+          "name": "number-range-end",
+          "in": "body",
+          "type": "string",
+          "help": "the last extension number of its range",
+          "field": "number_range_end"
+        }
+      ],
+      "changes_access": true,
+      "examples": ["neopbx departments update 2 --name \"Sales north\"", "neopbx departments update 2 --published false"]
+    },
+    {
+      "name": "departments delete",
+      "summary": "Delete an empty department.",
+      "description": "A department with members, or the default department, is refused.",
+      "route": "DELETE /api/departments/{id}",
+      "permission": "department.delete",
+      "args": [
+        {
+          "name": "id",
+          "help": "the department's id, from neopbx departments list"
+        }
+      ],
+      "destructive": true,
+      "changes_access": true,
+      "examples": ["neopbx departments delete 4 --yes"]
+    },
+    {
+      "name": "departments members",
+      "summary": "List a department's members with their role.",
+      "route": "GET /api/departments/{id}/members",
+      "permission": "department.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the department's id, from neopbx departments list"
+        }
+      ],
+      "list": true,
+      "columns": ["user_id", "username", "display_name", "role", "created_at"],
+      "examples": ["neopbx departments members 2", "neopbx departments members 2 --all --value username"]
+    },
+    {
+      "name": "departments member-set",
+      "summary": "Add an account to a department, or change its role there.",
+      "description": "You may give only roles below your own rank in that department, and you cannot change your own membership. In multi-company mode an account belongs to one department only.",
+      "route": "PUT /api/departments/{id}/members/{user_id}",
+      "permission": "department.members",
+      "args": [
+        {
+          "name": "id",
+          "help": "the department's id, from neopbx departments list"
+        },
+        {
+          "name": "user_id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "role",
+          "in": "body",
+          "type": "string",
+          "help": "the role in the department: manager, group_admin, receptionist, user or a custom role's key",
+          "required": true
+        }
+      ],
+      "changes_access": true,
+      "examples": ["neopbx departments member-set 2 15 --role manager"]
+    },
+    {
+      "name": "departments member-remove",
+      "summary": "Take an account out of a department.",
+      "description": "An account keeps at least one department.",
+      "route": "DELETE /api/departments/{id}/members/{user_id}",
+      "permission": "department.members",
+      "args": [
+        {
+          "name": "id",
+          "help": "the department's id, from neopbx departments list"
+        },
+        {
+          "name": "user_id",
+          "help": "the account's id, from neopbx departments members"
+        }
+      ],
+      "destructive": true,
+      "changes_access": true,
+      "examples": ["neopbx departments member-remove 2 15 --yes"]
+    },
+    {
+      "name": "notifications list",
+      "summary": "List your newest notifications.",
+      "route": "GET /api/notifications",
+      "list": true,
+      "columns": ["id", "created_at", "kind", "title", "read"],
+      "examples": ["neopbx notifications list", "neopbx notifications list --value unread"]
+    },
+    {
+      "name": "notifications read",
+      "summary": "Mark one notification read.",
+      "route": "POST /api/notifications/{id}/read",
+      "args": [
+        {
+          "name": "id",
+          "help": "the notification's id, from neopbx notifications list"
+        }
+      ],
+      "examples": ["neopbx notifications read 12"]
+    },
+    {
+      "name": "notifications read-all",
+      "summary": "Mark every notification read.",
+      "route": "POST /api/notifications/read-all",
+      "examples": ["neopbx notifications read-all"]
+    },
+    {
+      "name": "panel-access role",
+      "summary": "Show which console sections a role is capped to.",
+      "route": "GET /api/roles/{key}/panel-access",
+      "permission": "role.view",
+      "args": [
+        {
+          "name": "key",
+          "help": "the role's key, from neopbx roles list"
+        }
+      ],
+      "examples": ["neopbx panel-access role receptionist"]
+    },
+    {
+      "name": "panel-access role-set",
+      "summary": "Replace a role's panel access.",
+      "description": "Panel access only lowers what the permissions allow. A section is capped only when every role of an account has a row for it.",
+      "route": "PUT /api/roles/{key}/panel-access",
+      "permission": "role.edit",
+      "args": [
+        {
+          "name": "key",
+          "help": "the role's key, from neopbx roles list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "sections",
+          "in": "body",
+          "type": "json",
+          "help": "the whole set as JSON, section to none, read or write; sections left out are not capped (see neopbx roles catalog)",
+          "required": true
+        }
+      ],
+      "changes_access": true,
+      "examples": ["neopbx panel-access role-set receptionist --sections '{\"users\":\"none\",\"reports\":\"read\"}'"]
+    },
+    {
+      "name": "panel-access user",
+      "summary": "Show which console sections one account is capped to.",
+      "route": "GET /api/users/{id}/panel-access",
+      "permission": "role.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "examples": ["neopbx panel-access user 15"]
+    },
+    {
+      "name": "panel-access user-set",
+      "summary": "Replace one account's panel access. It wins over its roles' rows.",
+      "route": "PUT /api/users/{id}/panel-access",
+      "permission": "role.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "sections",
+          "in": "body",
+          "type": "json",
+          "help": "the whole set as JSON, section to none, read or write; sections left out are not capped (see neopbx roles catalog)",
+          "required": true
+        }
+      ],
+      "changes_access": true,
+      "examples": [
+        "neopbx panel-access user-set 15 --sections '{\"recordings\":\"none\"}'",
+        "neopbx panel-access user-set 15 --sections '{}'"
+      ]
+    },
+    {
+      "name": "pbx status",
+      "summary": "Show the link to Asterisk: whether it is up, the applied configuration and whether Asterisk needs a restart.",
+      "description": "Also shows Asterisk's version and start, the last failed apply, and how many devices are registered and how many calls are up. On a server that runs without Asterisk only enabled is false.",
+      "route": "GET /api/pbx/status",
+      "permission": "server.config",
+      "examples": [
+        "neopbx pbx status",
+        "neopbx pbx status --value restart"
+      ]
+    },
+    {
+      "name": "pbx apply",
+      "summary": "Write Asterisk's configuration now and reload the modules that read it.",
+      "description": "The server does this by itself after every change; this command does it at once. Files that differ from the server's data are written again, files changed by hand included; the custom folder is never touched. Files Asterisk reads only at its start are named in restart_files: run neopbx pbx restart for them.",
+      "route": "POST /api/pbx/apply",
+      "permission": "server.config",
+      "exec": true,
+      "examples": [
+        "neopbx pbx apply",
+        "neopbx pbx apply --value restart_needed"
+      ]
+    },
+    {
+      "name": "pbx restart",
+      "summary": "Restart Asterisk, once no call is up or at once.",
+      "description": "With --when idle Asterisk keeps taking calls and restarts once none is up; with --when now it restarts at once and ends every call. The server never restarts Asterisk by itself.",
+      "route": "POST /api/pbx/restart",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "when",
+          "in": "body",
+          "type": "string",
+          "help": "idle: once no call is up; now: at once, ending every call",
+          "required": true,
+          "enum": [
+            "idle",
+            "now"
+          ]
+        }
+      ],
+      "destructive": true,
+      "exec": true,
+      "examples": [
+        "neopbx pbx restart --when idle --yes"
+      ]
+    },
+    {
+      "name": "roles list",
+      "summary": "List the built-in and custom roles with their rank and permissions.",
+      "description": "neopbx roles show <key> shows one role with its permissions and the ceiling it may hold.",
+      "route": "GET /api/roles",
+      "permission": "role.view",
+      "columns": ["key", "name", "custom", "scope", "rank", "accounts"],
+      "examples": ["neopbx roles list", "neopbx roles list --value key"]
+    },
+    {
+      "name": "roles show",
+      "summary": "Show one role: its permissions, its ceiling and how many accounts hold it.",
+      "route": "GET /api/roles/{key}",
+      "permission": "role.view",
+      "args": [
+        {
+          "name": "key",
+          "help": "the role's key, from neopbx roles list"
+        }
+      ],
+      "examples": ["neopbx roles show manager", "neopbx roles show manager --value permissions"]
+    },
+    {
+      "name": "roles catalog",
+      "summary": "List every permission with its console section, and the sections.",
+      "route": "GET /api/permissions",
+      "permission": "role.view",
+      "rows": "data.permissions",
+      "columns": ["name", "section", "system", "about"],
+      "examples": ["neopbx roles catalog", "neopbx roles catalog --value name"]
+    },
+    {
+      "name": "roles create",
+      "summary": "Add a custom role on a built-in base role.",
+      "description": "A custom role has its base role's rank, kind and ceiling, and exactly the permissions given.",
+      "route": "POST /api/roles",
+      "permission": "role.edit",
+      "flags": [
+        {
+          "name": "key",
+          "in": "body",
+          "type": "string",
+          "help": "the role's key: lower case letters, digits and underscores",
+          "required": true
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the role's name for people",
+          "required": true
+        },
+        {
+          "name": "description",
+          "in": "body",
+          "type": "string",
+          "help": "what the role is for"
+        },
+        {
+          "name": "base-role",
+          "in": "body",
+          "type": "string",
+          "help": "the built-in role it builds on",
+          "required": true,
+          "field": "base_role",
+          "enum": ["system_admin", "manager", "group_admin", "receptionist", "user"]
+        },
+        {
+          "name": "permissions",
+          "in": "body",
+          "type": "list",
+          "help": "its permissions, comma-separated, within the base role's ceiling"
+        }
+      ],
+      "changes_access": true,
+      "examples": [
+        "neopbx roles create --key shift_lead --name \"Shift lead\" --base-role receptionist --permissions presence.view,call.control,queue.agents"
+      ]
+    },
+    {
+      "name": "roles update",
+      "summary": "Rename a custom role or change its description.",
+      "route": "PATCH /api/roles/{key}",
+      "permission": "role.edit",
+      "args": [
+        {
+          "name": "key",
+          "help": "the role's key, from neopbx roles list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the new name",
+          "required": true
+        },
+        {
+          "name": "description",
+          "in": "body",
+          "type": "string",
+          "help": "the new description"
+        }
+      ],
+      "changes_access": true,
+      "examples": ["neopbx roles update shift_lead --name \"Shift leader\""]
+    },
+    {
+      "name": "roles delete",
+      "summary": "Delete a custom role nobody holds.",
+      "route": "DELETE /api/roles/{key}",
+      "permission": "role.edit",
+      "args": [
+        {
+          "name": "key",
+          "help": "the role's key, from neopbx roles list"
+        }
+      ],
+      "destructive": true,
+      "changes_access": true,
+      "examples": ["neopbx roles delete shift_lead --yes"]
+    },
+    {
+      "name": "roles permissions-set",
+      "summary": "Set a role's permissions, replacing the old set.",
+      "description": "Within the role's ceiling. Only the owner and roles above the role's rank may; the owner role is fixed.",
+      "route": "PUT /api/roles/{key}/permissions",
+      "permission": "role.edit",
+      "args": [
+        {
+          "name": "key",
+          "help": "the role's key, from neopbx roles list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "permissions",
+          "in": "body",
+          "type": "list",
+          "help": "the permissions, comma-separated (see neopbx roles catalog)",
+          "required": true
+        }
+      ],
+      "changes_access": true,
+      "examples": ["neopbx roles permissions-set receptionist --permissions presence.view,status.edit,call.control"]
+    },
+    {
+      "name": "server health",
+      "summary": "Check that the server and its database answer.",
+      "description": "Shows the status, the server's version and whether the database answers. It needs no token, so a monitoring script can call it. The exit status is 8 when the database does not answer.",
+      "route": "GET /api/health",
+      "public": true,
+      "examples": ["neopbx server health --url https://pbx.example.com", "neopbx server health --value version"]
+    },
+    {
+      "name": "server languages",
+      "summary": "List the languages the console can be in.",
+      "description": "Lists the languages whose files the server has, with the server's default language.",
+      "route": "GET /api/i18n/languages",
+      "public": true,
+      "rows": "data.languages",
+      "columns": ["code", "name", "native_name", "rtl"],
+      "examples": ["neopbx server languages", "neopbx server languages --value code"]
+    },
+    {
+      "name": "server metrics",
+      "summary": "Print the server's Prometheus metrics.",
+      "description": "Prints the metrics in Prometheus' text format. The route exists only while the metrics are on (NEOPBX_METRICS).",
+      "route": "GET /metrics",
+      "permission": "metrics.view",
+      "examples": ["neopbx server metrics", "neopbx server metrics --output metrics.txt"]
+    },
+    {
+      "name": "server openapi",
+      "summary": "Save or print the description of the server's API.",
+      "description": "The OpenAPI 3.1 description of every route, with the version of the running server. Save it with --output to feed it to a client generator.",
+      "route": "GET /api/openapi.json",
+      "public": true,
+      "examples": ["neopbx server openapi --output openapi.json", "neopbx server openapi --value info.version"]
+    },
+    {
+      "name": "sessions list",
+      "summary": "List the browsers an account is signed in on.",
+      "description": "Your own sessions are not listed for API tokens: see Signed-in browsers in the console.",
+      "route": "GET /api/users/{id}/sessions",
+      "permission": "account.sessions",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "columns": ["id", "created_at", "last_seen_at", "ip", "user_agent", "remember"],
+      "examples": ["neopbx sessions list 15"]
+    },
+    {
+      "name": "sessions end",
+      "summary": "Sign an account out on one browser.",
+      "route": "DELETE /api/users/{id}/sessions/{session_id}",
+      "permission": "account.sessions",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        },
+        {
+          "name": "session_id",
+          "help": "the session's id, from neopbx sessions list"
+        }
+      ],
+      "destructive": true,
+      "changes_access": true,
+      "examples": ["neopbx sessions end 15 3f2a9c0d41b7e8a6 --yes"]
+    },
+    {
+      "name": "sessions end-all",
+      "summary": "Sign an account out on every browser.",
+      "description": "Its API tokens keep working: revoke them with neopbx api-tokens revoke, or disable the account.",
+      "route": "DELETE /api/users/{id}/sessions",
+      "permission": "account.sessions",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "destructive": true,
+      "changes_access": true,
+      "examples": ["neopbx sessions end-all 15 --yes"]
+    },
+    {
+      "name": "settings accounts",
+      "summary": "Show the sign-in settings: second factor, sessions, lockout, the console's allow list.",
+      "description": "Changing them needs a step-up in the browser (Settings, Sign-in), which API tokens cannot do.",
+      "route": "GET /api/settings/accounts",
+      "permission": "server.config",
+      "examples": ["neopbx settings accounts", "neopbx settings accounts --value session_idle_seconds"]
+    },
+    {
+      "name": "users list",
+      "summary": "List the accounts you may see, with their status and system role.",
+      "route": "GET /api/users",
+      "permission": "account.view",
+      "list": true,
+      "flags": [
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "only accounts whose username, name or mail address holds this",
+          "field": "q"
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "type": "string",
+          "help": "only active or disabled accounts",
+          "enum": ["active", "disabled"]
+        },
+        {
+          "name": "department-id",
+          "in": "query",
+          "type": "string",
+          "help": "only members of this department",
+          "field": "department_id"
+        }
+      ],
+      "columns": ["id", "username", "display_name", "status", "system_role", "last_sign_in_at"],
+      "examples": ["neopbx users list --search anna", "neopbx users list --department-id 2 --all --value username"]
+    },
+    {
+      "name": "users show",
+      "summary": "Show one account with its departments and roles.",
+      "route": "GET /api/users/{id}",
+      "permission": "account.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "examples": ["neopbx users show 15"]
+    },
+    {
+      "name": "users create",
+      "summary": "Add an account to a department with a role.",
+      "description": "Without --password the answer holds a one-time link (72 hours) with which the person sets a password; pass it on. The password takes 8 to 128 characters. You may give only roles below your own rank.",
+      "route": "POST /api/users",
+      "permission": "account.create",
+      "flags": [
+        {
+          "name": "username",
+          "in": "body",
+          "type": "string",
+          "help": "the sign-in name",
+          "required": true
+        },
+        {
+          "name": "department-id",
+          "in": "body",
+          "type": "string",
+          "help": "the department (default: the default department)",
+          "field": "department_id"
+        },
+        {
+          "name": "role",
+          "in": "body",
+          "type": "string",
+          "help": "the role in the department: manager, group_admin, receptionist, user or a custom role's key"
+        },
+        {
+          "name": "password",
+          "in": "body",
+          "type": "string",
+          "help": "the first password; prefer --password-stdin",
+          "secret": true
+        },
+        {
+          "name": "email",
+          "in": "body",
+          "type": "string",
+          "help": "the mail address"
+        },
+        {
+          "name": "first-name",
+          "in": "body",
+          "type": "string",
+          "help": "the first name",
+          "field": "first_name"
+        },
+        {
+          "name": "last-name",
+          "in": "body",
+          "type": "string",
+          "help": "the last name",
+          "field": "last_name"
+        },
+        {
+          "name": "language",
+          "in": "body",
+          "type": "string",
+          "help": "the language code (de, en)"
+        },
+        {
+          "name": "time-zone",
+          "in": "body",
+          "type": "string",
+          "help": "the time zone (Europe/Berlin)",
+          "field": "time_zone"
+        }
+      ],
+      "secrets": true,
+      "changes_access": true,
+      "examples": [
+        "neopbx users create --username anna --department-id 2 --role user --email anna@example.com",
+        "printf '%s\\n' \"$PASSWORD\" | neopbx users create --username ben --role manager --password-stdin"
+      ]
+    },
+    {
+      "name": "users update",
+      "summary": "Change an account's profile. Give only what changes.",
+      "description": "Roles change with neopbx departments member-set and neopbx users system-role.",
+      "route": "PATCH /api/users/{id}",
+      "permission": "account.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "email",
+          "in": "body",
+          "type": "string",
+          "help": "the mail address"
+        },
+        {
+          "name": "first-name",
+          "in": "body",
+          "type": "string",
+          "help": "the first name",
+          "field": "first_name"
+        },
+        {
+          "name": "last-name",
+          "in": "body",
+          "type": "string",
+          "help": "the last name",
+          "field": "last_name"
+        },
+        {
+          "name": "language",
+          "in": "body",
+          "type": "string",
+          "help": "the language code (de, en)"
+        },
+        {
+          "name": "time-zone",
+          "in": "body",
+          "type": "string",
+          "help": "the time zone (Europe/Berlin)",
+          "field": "time_zone"
+        },
+        {
+          "name": "formats",
+          "in": "body",
+          "type": "string",
+          "help": "the locale for dates and numbers (de-DE)"
+        },
+        {
+          "name": "clock",
+          "in": "body",
+          "type": "string",
+          "help": "12 or 24 hours",
+          "enum": ["12", "24"]
+        }
+      ],
+      "examples": [
+        "neopbx users update 15 --last-name Meyer",
+        "neopbx users update 15 --language de --time-zone Europe/Berlin"
+      ]
+    },
+    {
+      "name": "users delete",
+      "summary": "Delete an account for good.",
+      "description": "Its sessions and tokens end with it. The last active owner cannot be deleted.",
+      "route": "DELETE /api/users/{id}",
+      "permission": "account.delete",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "destructive": true,
+      "changes_access": true,
+      "examples": ["neopbx users delete 15 --yes"]
+    },
+    {
+      "name": "users disable",
+      "summary": "Disable an account: it cannot sign in, its sessions end and its tokens are refused.",
+      "route": "POST /api/users/{id}/disable",
+      "permission": "account.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "destructive": true,
+      "changes_access": true,
+      "examples": ["neopbx users disable 15 --yes"]
+    },
+    {
+      "name": "users enable",
+      "summary": "Enable a disabled account again.",
+      "route": "POST /api/users/{id}/enable",
+      "permission": "account.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "changes_access": true,
+      "examples": ["neopbx users enable 15"]
+    },
+    {
+      "name": "users system-role",
+      "summary": "Give an account a system role, valid in every department, or take it away.",
+      "description": "Only the owner may. An empty role takes it away; the last owner keeps the owner role.",
+      "route": "PUT /api/users/{id}/system-role",
+      "permission": "role.assign",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "role",
+          "in": "body",
+          "type": "string",
+          "help": "owner, system_admin, a custom role on system_admin, or \"\" to take it away",
+          "required": true
+        }
+      ],
+      "changes_access": true,
+      "examples": ["neopbx users system-role 15 --role system_admin", "neopbx users system-role 15 --role \"\""]
+    },
+    {
+      "name": "users password-link",
+      "summary": "Make a one-time link with which the account sets a new password.",
+      "description": "The link works once, for 72 hours; older links of the account end. Pass it on to the person.",
+      "route": "POST /api/users/{id}/password-link",
+      "permission": "account.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "secrets": true,
+      "changes_access": true,
+      "examples": ["neopbx users password-link 15 --value url"]
+    },
+    {
+      "name": "users avatars",
+      "summary": "List which accounts have a profile picture.",
+      "route": "GET /api/users/avatars",
+      "examples": ["neopbx users avatars"]
+    },
+    {
+      "name": "users avatar",
+      "summary": "Download an account's profile picture (use --output).",
+      "route": "GET /api/users/{id}/avatar",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "examples": ["neopbx users avatar 15 --output anna.webp"]
+    }
+  ],
+  "excluded": [
+    {
+      "route": "GET /api/i18n/strings/{code}",
+      "reason": "The console's texts in one language, which the web app loads for itself. Translators work in the language files; neopbx api GET /api/i18n/strings/<code> still reads them."
+    },
+    {
+      "route": "GET /console-boot.js",
+      "reason": "A script of the web console: open the console in a browser."
+    },
+    {
+      "route": "GET /api/console/bootstrap",
+      "reason": "What the web console loads for its own pages and layout."
+    },
+    {
+      "route": "GET /api/console/strings/{lang}",
+      "reason": "What the web console loads for its own pages and layout."
+    },
+    {
+      "route": "PUT /api/console/language",
+      "reason": "The language picker of the sign-in page; it sets a cookie for the browser. neopbx account show names your account's language, neopbx users update changes it."
+    },
+    {
+      "route": "PUT /api/accessibility",
+      "reason": "Your own accessibility settings for the web console (motion, contrast): they only change how the console looks in a browser, and API tokens cannot change them."
+    },
+    {
+      "route": "GET /api/search",
+      "reason": "The search box of the web console, whose answers link to console pages; the list commands take --search."
+    },
+    {
+      "route": "GET /api/auth/state",
+      "reason": "The sign-in page's state and its CSRF token, for a browser before it signs in."
+    },
+    {
+      "route": "POST /api/setup",
+      "reason": "First-run setup makes the owner once and signs that browser in with a cookie, which the command line does not keep. Make a token in the console afterwards and run neopbx login."
+    },
+    {
+      "route": "POST /api/auth/login",
+      "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
+    },
+    {
+      "route": "POST /api/auth/login/second-factor",
+      "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
+    },
+    {
+      "route": "POST /api/auth/logout",
+      "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them. neopbx logout forgets the token, --revoke also revokes it."
+    },
+    {
+      "route": "POST /api/auth/logout-everywhere",
+      "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them. neopbx sessions end-all signs another account out everywhere."
+    },
+    {
+      "route": "GET /api/auth/verify",
+      "reason": "The console's idle warning reads its browser session here; a token has no session. neopbx whoami checks the token."
+    },
+    {
+      "route": "POST /api/auth/step-up",
+      "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
+    },
+    {
+      "route": "GET /api/auth/password-links/{token}",
+      "reason": "Used by the person who got a password link, in the browser, not by an admin. neopbx users password-link makes the link."
+    },
+    {
+      "route": "POST /api/auth/password-links/{token}",
+      "reason": "Used by the person who got a password link, in the browser, not by an admin. neopbx users password-link makes the link."
+    },
+    {
+      "route": "POST /api/impersonation/start",
+      "reason": "Sign in as happens in a browser after a step-up: API tokens and the command line cannot view NeoPBX as another account."
+    },
+    {
+      "route": "POST /api/impersonation/extend",
+      "reason": "Sign in as happens in a browser after a step-up: API tokens and the command line cannot view NeoPBX as another account."
+    },
+    {
+      "route": "POST /api/impersonation/stop",
+      "reason": "Sign in as happens in a browser after a step-up: API tokens and the command line cannot view NeoPBX as another account."
+    },
+    {
+      "route": "PATCH /api/me",
+      "reason": "Your own account's sign-in data: API tokens cannot change it (a stolen token must not lock its owner out). Change it under Your account in the console."
+    },
+    {
+      "route": "PUT /api/me/password",
+      "reason": "Your own account's sign-in data: API tokens cannot change it (a stolen token must not lock its owner out). Change it under Your account in the console."
+    },
+    {
+      "route": "GET /api/me/sessions",
+      "reason": "Your own browsers' sign-ins: API tokens cannot read or end them. See them under Your account in the console. neopbx sessions list shows another account's sessions."
+    },
+    {
+      "route": "DELETE /api/me/sessions/{id}",
+      "reason": "Your own account's sign-in data: API tokens cannot change it (a stolen token must not lock its owner out). Change it under Your account in the console. neopbx sessions end ends another account's session."
+    },
+    {
+      "route": "POST /api/me/second-factor/totp",
+      "reason": "Second-factor enrolment shows a QR code for an authenticator app and needs a browser session; API tokens cannot use it."
+    },
+    {
+      "route": "POST /api/me/second-factor/totp/confirm",
+      "reason": "Second-factor enrolment shows a QR code for an authenticator app and needs a browser session; API tokens cannot use it."
+    },
+    {
+      "route": "DELETE /api/me/second-factor",
+      "reason": "Turning your own second factor off needs a step-up in the browser; API tokens cannot use it."
+    },
+    {
+      "route": "POST /api/me/second-factor/recovery-codes",
+      "reason": "New recovery codes need a step-up in the browser and are shown once there; API tokens cannot use it."
+    },
+    {
+      "route": "DELETE /api/users/{id}/second-factor",
+      "reason": "Turning another account's second factor off needs a step-up in the browser; API tokens cannot use it. On the server: neopbx local reset-password USERNAME --remove-second-factor."
+    },
+    {
+      "route": "POST /api/tokens",
+      "reason": "Making API tokens needs a browser session: a token never makes another token. Make one in the console under Your account, API tokens."
+    },
+    {
+      "route": "PATCH /api/settings/accounts",
+      "reason": "Changing the sign-in settings needs a step-up in the browser; API tokens cannot use it. neopbx settings accounts shows them; on the server, neopbx local console-allow-from clear empties the allow list."
+    }
+  ]
+}

@@ -7,8 +7,13 @@
 // when the start failed, 2 for a usage error and 3 after a restart the
 // server asked for, which the service manager answers with a new start.
 //
+// Started under the name neopbx, or as `neopbx-server cli ...`, the
+// binary is the command line (cli.go, package pbxcli) with its own exit
+// statuses.
+//
 // The env file NEOPBX_ENV_FILE names is read before anything else, so the
-// flags, the commands and every setting see what it sets.
+// flags, the commands and every setting see what it sets. When it is named
+// and cannot be read, the start and every command end with status 1.
 package main
 
 import (
@@ -36,13 +41,19 @@ const (
 )
 
 func main() {
+	if cliName(os.Args[0]) {
+		os.Exit(runCLI(os.Args[1:], os.Stdout, os.Stderr))
+	}
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
 // run is the command line: it takes the arguments after the program's
 // name and returns the exit status.
 func run(args []string, stdout, stderr io.Writer) int {
-	loadEnvFile(stderr)
+	if err := loadEnvFile(); err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
+		return exitFailed
+	}
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		return runSubcommand(args, stdout, stderr)
 	}
@@ -56,16 +67,18 @@ func run(args []string, stdout, stderr io.Writer) int {
 }
 
 // loadEnvFile fills the environment from NEOPBX_ENV_FILE; a set variable
-// keeps its value. A file that cannot be read is reported and the start
-// goes on.
-func loadEnvFile(stderr io.Writer) {
+// keeps its value. A file that is named but cannot be read is an error:
+// starting on the defaults would lose the database address and the secret
+// it holds.
+func loadEnvFile() error {
 	path := os.Getenv("NEOPBX_ENV_FILE")
 	if path == "" {
-		return
+		return nil
 	}
 	if _, err := envfile.Load(path, os.Getenv, os.Setenv); err != nil {
-		fmt.Fprintf(stderr, "WARN: %v\n", err)
+		return fmt.Errorf("%w (NEOPBX_ENV_FILE)", err)
 	}
+	return nil
 }
 
 // version is the product version this binary was built as.

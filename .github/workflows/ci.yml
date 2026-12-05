@@ -1,7 +1,7 @@
 # The checks of the repository in one workflow: the repo checks, the Go
-# server, the web app and the console in a browser against a running
-# server. Parts are added here as the product grows (calls through a real
-# Asterisk).
+# server, the web console, calls through a real Asterisk and the console in
+# a browser against a running server. Parts are added here as the product
+# grows.
 #
 # A pull request runs them, and a nightly run on main runs them again. A
 # failed nightly run opens an issue (or comments on the open one). Nothing
@@ -31,7 +31,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      # Change both together: the SHA-256 of the linux_x64 tarball is in
+      # gitleaks_<version>_checksums.txt of the release.
       GITLEAKS_VERSION: 8.24.3
+      GITLEAKS_SHA256: 9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -40,6 +43,7 @@ jobs:
       - name: Install Gitleaks
         run: |
           curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o "$RUNNER_TEMP/gitleaks.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
           sudo install -m 0755 "$RUNNER_TEMP/gitleaks" /usr/local/bin/gitleaks
           gitleaks version
@@ -286,6 +290,81 @@ jobs:
           CHECK: ${{ matrix.check.run }}
         run: eval "$CHECK"
 
+  calls:
+    name: calls through Asterisk
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The image of this checkout's recipe: pulled when the build workflow
+      # published it, else built here with the registry's layer cache.
+      - name: Pull the Asterisk image
+        id: pull
+        run: |
+          . docker/asterisk/versions.env
+          image=$(docker/asterisk/ref.sh --image)
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "ref=$(docker/asterisk/ref.sh)" >> "$GITHUB_OUTPUT"
+          echo "version=$ASTERISK_VERSION" >> "$GITHUB_OUTPUT"
+          if docker pull --quiet "$image"; then
+            echo "pulled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pulled=false" >> "$GITHUB_OUTPUT"
+            echo "The registry has no $image yet; building it."
+          fi
+
+      - if: steps.pull.outputs.pulled != 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Build the Asterisk image
+        if: steps.pull.outputs.pulled != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: image
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.pull.outputs.image }}
+          build-args: |
+            RECIPE_REF=${{ steps.pull.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.pull.outputs.version }}
+          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
+
+      - name: Tag the image for the tests
+        run: docker/asterisk/get.sh
+
+      - name: go vet with the calls and asterisk tags
+        working-directory: neopbx-server
+        run: |
+          go vet -tags calls ./...
+          go vet -tags asterisk ./...
+
+      # Each test starts its own Asterisk containers on an internal Docker
+      # network without a way out; see docs/call-tests.md.
+      - name: Calls, the carrier simulator, the phone farm, ARI, the config writer and the server's link through Asterisk
+        env:
+          NEOPBX_ASTERISK_IMAGE: neopbx-asterisk:dev
+        run: .github/test-stack/run.sh
+
   # The console in Chromium: the kit against the fixture server, then every
   # flow against seeded servers of the test stack (docs/test-stack.md),
   # built once from this commit with the web app embedded
@@ -374,7 +453,7 @@ jobs:
           for n in main fresh idle; do .github/test-stack/up.sh stop "$n"; done
 
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, e2e]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, e2e]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

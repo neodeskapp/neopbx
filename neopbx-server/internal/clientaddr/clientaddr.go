@@ -46,11 +46,15 @@ func Forwarded(h http.Header) []string {
 // socket (hop 0) through forwarded from right to left, that trusted does
 // not accept as a proxy. When every hop is trusted it is the leftmost
 // entry, and the socket when there are no entries.
+//
+// Every hop goes through EntryIP first, so trusted and the answer see an
+// address without the port some proxies write ("203.0.113.7:51234",
+// "[2001:db8::7]:51234"). A hop that is no address stays as written.
 func Rightmost(socket string, forwarded []string, trusted func(addr string, hop int) bool) string {
 	chain := make([]string, 0, len(forwarded)+1)
-	chain = append(chain, socket)
+	chain = append(chain, bare(socket))
 	for i := len(forwarded) - 1; i >= 0; i-- {
-		chain = append(chain, forwarded[i])
+		chain = append(chain, bare(forwarded[i]))
 	}
 	for i, addr := range chain {
 		if i == len(chain)-1 || !trusted(addr, i) {
@@ -58,4 +62,13 @@ func Rightmost(socket string, forwarded []string, trusted func(addr string, hop 
 		}
 	}
 	return socket
+}
+
+// bare is the address of a hop without its port, or the hop as written
+// when it is no address.
+func bare(hop string) string {
+	if ip := EntryIP(hop); ip != "" {
+		return ip
+	}
+	return hop
 }
