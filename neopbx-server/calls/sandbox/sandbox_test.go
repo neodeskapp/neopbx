@@ -81,3 +81,34 @@ func TestToneWAVHoldsTheTone(t *testing.T) {
 		t.Errorf("not a 1000 Hz sine: %v", samples[:9])
 	}
 }
+
+// Fixed addresses come from the top of the range down, stay inside it and
+// leave the lower half to Docker.
+func TestFixedIPCountsDownFromTheTop(t *testing.T) {
+	for _, c := range []struct {
+		cidr string
+		n    int
+		want string
+	}{
+		{"172.18.0.0/16", 1, "172.18.255.254"},
+		{"172.18.0.0/16", 2, "172.18.255.253"},
+		{"192.168.48.0/20", 1, "192.168.63.254"},
+		{"192.168.48.0/20", 300, "192.168.62.211"},
+		{"10.1.2.0/24", 127, "10.1.2.128"},
+	} {
+		got, err := fixedIP(c.cidr, c.n)
+		if err != nil || got != c.want {
+			t.Errorf("fixedIP(%s, %d) = %q, %v, want %s", c.cidr, c.n, got, err, c.want)
+		}
+	}
+	for _, c := range []struct {
+		cidr string
+		n    int
+	}{
+		{"10.1.2.0/24", 128}, {"10.1.2.0/24", 0}, {"10.1.2.0/25", 1}, {"fd00::/64", 1}, {"nonsense", 1},
+	} {
+		if got, err := fixedIP(c.cidr, c.n); err == nil {
+			t.Errorf("fixedIP(%s, %d) = %q, want an error", c.cidr, c.n, got)
+		}
+	}
+}

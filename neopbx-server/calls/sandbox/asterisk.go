@@ -42,6 +42,9 @@ type AsteriskSpec struct {
 	// LogFiles are files below LogDir that a failed test prints, last
 	// lines first.
 	LogFiles []string
+	// IP is the container's address, from Sandbox.NewIP, for a
+	// configuration that names it. Empty lets Docker choose.
+	IP string
 }
 
 // Asterisk is an Asterisk container on the sandbox network.
@@ -92,6 +95,7 @@ func (s *Sandbox) StartAsterisk(ctx context.Context, spec AsteriskSpec) (*Asteri
 		Env:     []string{"TZ=UTC"},
 		Labels:  map[string]string{LabelRun: s.Run, "io.neopbx.sandbox.role": spec.Role},
 		Network: s.Network,
+		IP:      spec.IP,
 	})
 	if err != nil {
 		return nil, err

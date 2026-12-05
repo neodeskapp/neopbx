@@ -18,10 +18,12 @@ package sandbox
 import (
 	"context"
 	"crypto/rand"
+	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -132,7 +134,7 @@ func runInside() (int, error) {
 	run := newRunID()
 	network := Prefix + run
 	labels := map[string]string{LabelRun: run}
-	if _, err := dc.CreateNetwork(ctx, network, true, labels); err != nil {
+	if err := createNetwork(ctx, dc, network, labels); err != nil {
 		return 0, err
 	}
 	defer removeRun(dc, run, network)
@@ -218,6 +220,34 @@ func runInside() (int, error) {
 	return code, nil
 }
 
+// createNetwork makes the run's internal network with the address range
+// named in the request, because Docker gives a container a fixed address
+// (AsteriskSpec.IP) only on such a network. Docker picks a free range for
+// a first network, which is removed and made again with that range. When
+// another network took the range in between, it tries again.
+func createNetwork(ctx context.Context, dc *docker.Client, name string, labels map[string]string) error {
+	var err error
+	for range 5 {
+		if _, err = dc.CreateNetwork(ctx, name, true, "", labels); err != nil {
+			return err
+		}
+		n, ierr := dc.InspectNetwork(ctx, name)
+		if rerr := dc.RemoveNetwork(ctx, name); rerr != nil {
+			return rerr
+		}
+		if ierr != nil {
+			return ierr
+		}
+		if len(n.IPAM.Config) == 0 || n.IPAM.Config[0].Subnet == "" {
+			return fmt.Errorf("network %s has no subnet", name)
+		}
+		if _, err = dc.CreateNetwork(ctx, name, true, n.IPAM.Config[0].Subnet, labels); err == nil {
+			return nil
+		}
+	}
+	return err
+}
+
 // passEnv are the variables of the Go runtime the test binary gets too.
 var passEnv = map[string]bool{
 	"GOTRACEBACK": true, "GORACE": true, "GODEBUG": true, "GOMAXPROCS": true,
@@ -281,6 +311,7 @@ type Sandbox struct {
 
 	mu      sync.Mutex
 	seq     int
+	fixed   int
 	modules []string
 }
 
@@ -364,6 +395,39 @@ func (s *Sandbox) Subnet(ctx context.Context) (string, error) {
 		return "", fmt.Errorf("sandbox: network %s has no subnet", s.Network)
 	}
 	return n.IPAM.Config[0].Subnet, nil
+}
+
+// NewIP returns an unused address on the network for a container that
+// needs it before it starts (AsteriskSpec.IP), such as an Asterisk whose
+// configuration names its own address. The addresses count down from the
+// top of the range; Docker hands out the others from the bottom.
+func (s *Sandbox) NewIP(ctx context.Context) (string, error) {
+	cidr, err := s.Subnet(ctx)
+	if err != nil {
+		return "", err
+	}
+	s.mu.Lock()
+	s.fixed++
+	n := s.fixed
+	s.mu.Unlock()
+	return fixedIP(cidr, n)
+}
+
+// fixedIP returns the n-th address (from 1) below the broadcast address
+// of an IPv4 range, from its upper half only.
+func fixedIP(cidr string, n int) (string, error) {
+	prefix, err := netip.ParsePrefix(cidr)
+	if err != nil || !prefix.Addr().Is4() || prefix.Bits() > 24 {
+		return "", fmt.Errorf("sandbox: the network's range is %q, want IPv4 /24 or wider", cidr)
+	}
+	host := uint32(1)<<(32-prefix.Bits()) - 1
+	if n < 1 || uint32(n) > host/2 {
+		return "", fmt.Errorf("sandbox: no fixed address left in %s", cidr)
+	}
+	a := prefix.Masked().Addr().As4()
+	v := binary.BigEndian.Uint32(a[:]) | host // the broadcast address
+	binary.BigEndian.PutUint32(a[:], v-uint32(n))
+	return netip.AddrFrom4(a).String(), nil
 }
 
 // ModuleList returns the Asterisk modules of the image, read from its

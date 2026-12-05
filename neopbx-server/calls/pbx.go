@@ -121,14 +121,17 @@ type PBX struct {
 	devices map[string]Device
 
 	confDir string
-	proxy   *proxy
-	trace   *trace
-	live    *liveLog
-	ids     atomic.Int64
-	mu      sync.Mutex
-	run     *engineRun
-	ariURL  string
-	port    *tracingPort
+	// ip is the Asterisk container's address, fixed before it starts
+	// because the configuration names it.
+	ip     string
+	proxy  *proxy
+	trace  *trace
+	live   *liveLog
+	ids    atomic.Int64
+	mu     sync.Mutex
+	run    *engineRun
+	ariURL string
+	port   *tracingPort
 }
 
 type engineRun struct {
@@ -172,6 +175,11 @@ func Start(t *testing.T, s Setup) *PBX {
 	if s.Carrier != nil {
 		p.Carrier = carriersim.Start(t, *s.Carrier)
 	}
+	ip, err := p.Sandbox.NewIP(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.ip = ip
 	cfg, err := p.config(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -205,6 +213,7 @@ func Start(t *testing.T, s Setup) *PBX {
 			{Dir: "/var/lib", Files: map[string][]byte{"neopbx/moh/default/music.wav": music}},
 		},
 		LogFiles: []string{"full.log"},
+		IP:       p.ip,
 	})
 	if problems, err := p.Asterisk.Problems(ctx); err != nil {
 		t.Fatal(err)
@@ -308,8 +317,10 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 	cfg.Modules = mods
 	cfg.System.ARIPassword = secret()
 	// The engine runs in the test process, which reaches Asterisk over
-	// the sandbox network, not over the loopback address.
-	cfg.System.HTTP.Address = "0.0.0.0"
+	// the sandbox network, not over the loopback address. ARI listens
+	// only on the container's address there.
+	cfg.System.HTTP.Address = p.ip
+	cfg.System.HTTP.AllowPrivateAddress = true
 	cfg.MusicOnHold = []astconf.MusicOnHoldClass{{Name: "default", Directory: "/var/lib/neopbx/moh/default", Sort: "alpha"}}
 	seen := map[string]bool{}
 	for _, u := range s.Users {

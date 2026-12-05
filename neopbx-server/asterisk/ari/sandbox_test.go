@@ -49,7 +49,14 @@ func startSandboxAsterisk() (func(), error) {
 	cfg := astconf.Defaults()
 	cfg.Modules = mods
 	cfg.System.ARIPassword = "test-only-ari-password"
-	cfg.System.HTTP.Address = "0.0.0.0"
+	// The tests reach ARI over the sandbox network, on the container's
+	// own address.
+	ip, err := s.NewIP(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cfg.System.HTTP.Address = ip
+	cfg.System.HTTP.AllowPrivateAddress = true
 	cfg.MusicOnHold = []astconf.MusicOnHoldClass{{Name: "default", Directory: "/var/lib/neopbx/moh/default"}}
 	files, err := astconf.Render(cfg)
 	if err != nil {
@@ -57,6 +64,7 @@ func startSandboxAsterisk() (func(), error) {
 	}
 	a, err := s.StartAsterisk(ctx, sandbox.AsteriskSpec{
 		Role: "ari",
+		IP:   ip,
 		Uploads: []sandbox.Upload{
 			{Dir: sandbox.ConfigDir, Files: files},
 			{Dir: "/var/lib", Files: map[string][]byte{"neopbx/moh/default/music.wav": sandbox.ToneWAV([]float64{523, 659}, time.Second)}},

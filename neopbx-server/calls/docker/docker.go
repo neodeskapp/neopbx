@@ -174,17 +174,23 @@ type Network struct {
 }
 
 // CreateNetwork makes a bridge network. An internal network has no route
-// out of the host: Docker gives it no gateway to other networks.
-func (c *Client) CreateNetwork(ctx context.Context, name string, internal bool, labels map[string]string) (string, error) {
+// out of the host: Docker gives it no gateway to other networks. With an
+// empty subnet Docker picks the address range; only a network made with a
+// subnet gives containers a fixed address (ContainerSpec.IP).
+func (c *Client) CreateNetwork(ctx context.Context, name string, internal bool, subnet string, labels map[string]string) (string, error) {
 	var out struct {
 		ID string `json:"Id"`
 	}
-	err := c.call(ctx, "create network", http.MethodPost, "/networks/create", nil, map[string]any{
+	body := map[string]any{
 		"Name":     name,
 		"Driver":   "bridge",
 		"Internal": internal,
 		"Labels":   labels,
-	}, &out)
+	}
+	if subnet != "" {
+		body["IPAM"] = map[string]any{"Config": []map[string]string{{"Subnet": subnet}}}
+	}
+	err := c.call(ctx, "create network", http.MethodPost, "/networks/create", nil, body, &out)
 	return out.ID, err
 }
 
@@ -224,6 +230,9 @@ type ContainerSpec struct {
 	Labels     map[string]string
 	// Network is the one network the container joins.
 	Network string
+	// IP is the container's fixed IPv4 address on Network, empty to let
+	// Docker choose. The network must have been made with a subnet.
+	IP string
 	// Binds are "host:container[:ro]" mounts.
 	Binds    []string
 	GroupAdd []string
@@ -240,6 +249,10 @@ func (c *Client) CreateContainer(ctx context.Context, s ContainerSpec) (string, 
 		"Tmpfs":       s.Tmpfs,
 		"Init":        true,
 	}
+	endpoint := map[string]any{}
+	if s.IP != "" {
+		endpoint["IPAMConfig"] = map[string]any{"IPv4Address": s.IP}
+	}
 	body := map[string]any{
 		"Image":      s.Image,
 		"Env":        s.Env,
@@ -248,7 +261,7 @@ func (c *Client) CreateContainer(ctx context.Context, s ContainerSpec) (string, 
 		"Labels":     s.Labels,
 		"HostConfig": host,
 		"NetworkingConfig": map[string]any{
-			"EndpointsConfig": map[string]any{s.Network: map[string]any{}},
+			"EndpointsConfig": map[string]any{s.Network: endpoint},
 		},
 	}
 	if s.Entrypoint != nil {

@@ -61,7 +61,7 @@ go test -tags asterisk ./asterisk/...                          # ARI integration
 
 `NEOPBX_ASTERISK_IMAGE` names another image. The tests use Docker's Unix socket (`DOCKER_HOST`
 may name another one) and need nothing else: no Docker command line inside, no published ports, no
-fixed addresses. Test packages and the tests in them run in parallel.
+fixed address ranges. Test packages and the tests in them run in parallel.
 
 A run that is killed can leave containers and a network behind; they carry the label
 `io.neopbx.sandbox.run`, and `.github/test-stack/clean.sh` removes them.
@@ -78,7 +78,8 @@ func TestMain(m *testing.M) { os.Exit(sandbox.Main(m)) }
 ```
 
 When `go test` starts the test binary, `Main` makes an internal network
-`neopbx-calls-<run id>`, starts the same binary in a container from the Asterisk image on that
+`neopbx-calls-<run id>` in an address range Docker picks (named in the network, so containers can
+get a fixed address on it), starts the same binary in a container from the Asterisk image on that
 network (with the package folder and Docker's socket mounted, as the user who ran the tests), and
 passes its output and exit status through. Inside, `Main` runs the tests. When the binary ends,
 everything of the run is removed, also what a crashed test left.
@@ -86,7 +87,10 @@ everything of the run is removed, also what a crashed test left.
 Inside, `sandbox.Get(t)` gives the network, the Docker client and the test process's own address,
 and `sandbox.StartAsterisk(t, spec)` starts an Asterisk container: the files are uploaded before
 Asterisk starts, it waits until Asterisk is fully booted, checks the route table, and removes the
-container when the test ends. A failed test prints the container's warnings and errors first, then
+container when the test ends. `Sandbox.NewIP` hands out an address for `AsteriskSpec.IP` when the
+configuration has to name the container's address before it starts, as NeoPBX's ARI does: astconf
+takes only a loopback or, with `AllowPrivateAddress`, a private address for Asterisk's HTTP
+server. A failed test prints the container's warnings and errors first, then
 its console output and the log files the spec names. Asterisk runs with `TZ=UTC`.
 
 ## The harness
@@ -116,7 +120,8 @@ func TestFirstDeviceToAnswerWins(t *testing.T) {
 `calls.Start` does, in this order:
 
 1. With `Setup.Carrier`, starts the carrier simulator.
-2. Builds an `astconf.Config` from the setup: one endpoint `dev-<id>` per device, hints, music on
+2. Builds an `astconf.Config` from the setup, with ARI on the address the container will get:
+   one endpoint `dev-<id>` per device, hints, music on
    hold, and with the simulator the trunks `addr` (address-based, the emergency trunk) and `reg`
    (registration), the emergency caller IDs and the inbound fallback. It renders the files and
    writes them with `astconf.Apply` into a folder of the test process, as the server will.
