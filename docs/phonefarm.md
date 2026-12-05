@@ -66,6 +66,7 @@ Rules that keep these tests fast and stable:
 | Start a phone | `f.Phone(user, options...)`, or `NewPhone(Config)` without a farm |
 | Options | `Password`, `AuthUser`, `DisplayName`, `Codecs`, `Tone`, `SendsDTMF`, `UsesTransport`, `Configure(func(*Config))` |
 | Transports | UDP (default), TCP, TLS, and SIP over WebSocket (RFC 7118) as WS and WSS; `Config.WebSocketPath` names the registrar's WebSocket path, `/ws` for Asterisk |
+| Codecs | PCMU and PCMA, and G.722 in its 8 kHz mode: the phone codes its 8 kHz audio as G.722's low band and leaves the high band at rest, and hears the low band of what arrives. Every table tone lies in the low band, so a full G.722 peer such as Asterisk hears it. The code is ported from Asterisk's `codecs/g722` (see `phonefarm/UPSTREAM.md`) |
 | SRTP | `Config.Media = SDESSRTP`: the phone offers and takes only RTP/SAVP with an `AES_CM_128_HMAC_SHA1_80` key in `a=crypto` (RFC 4568), refuses plain RTP with 488, and drops packets that fail the SRTP check. Keys come from [pion/srtp](https://github.com/pion/srtp) (MIT) |
 | Farm defaults | `WithRegistrar`, `WithDomain`, `WithIP`, `WithTransport`, `WithTLSConfig`, `WithStableWindow`, `WithTimeout` |
 | Register | `Register(ctx)`, `Unregister(ctx)`; digest MD5 and SHA-256; a refusal is a `*StatusError` with the code |
@@ -172,7 +173,7 @@ the self-tests five times in a row with the race detector.
 
 - SRTP with DTLS ([#5](https://github.com/neodeskapp/neopbx/issues/5)), with ICE, as WebRTC needs it. The option `Media` names it; a
   phone configured with it fails to start.
-- G.722 and Opus ([#7](https://github.com/neodeskapp/neopbx/issues/7)). The `Codec` names exist; a phone configured with them fails to start.
+- Opus ([#7](https://github.com/neodeskapp/neopbx/issues/7)). The `Codec` name exists; a phone configured with it fails to start.
 - Refreshing a registration or subscription before it expires ([#8](https://github.com/neodeskapp/neopbx/issues/8)). Tests run shorter than the
   300 and 600 seconds the phones ask for.
 - Digest challenges on requests inside a call (re-INVITE, REFER, BYE) ([#8](https://github.com/neodeskapp/neopbx/issues/8)). Asterisk does not

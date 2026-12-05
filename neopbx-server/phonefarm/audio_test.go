@@ -2,8 +2,10 @@ package phonefarm
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"math/rand/v2"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -319,5 +321,62 @@ func TestSDPRoundTrip(t *testing.T) {
 	dtls := strings.Replace(asterisk, "RTP/AVP", "UDP/TLS/RTP/SAVPF", 1)
 	if got, _ := parseSDP([]byte(dtls)); got.unsupported == "" {
 		t.Fatal("DTLS offer is not flagged")
+	}
+}
+
+// The G.722 port codes and decodes exactly like the C code it comes from
+// (Asterisk's codecs/g722 in 8 kHz mode, testdata/g722_reference.txt), and
+// every table tone survives a round trip (#7).
+func TestG722MatchesTheReference(t *testing.T) {
+	b, err := os.ReadFile("testdata/g722_reference.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var in []int16
+	var codes []byte
+	var out []int16
+	for _, line := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		if strings.HasPrefix(line, "#") {
+			continue
+		}
+		var x, c, y int
+		if _, err := fmt.Sscanf(line, "%d %d %d", &x, &c, &y); err != nil {
+			t.Fatalf("%q: %v", line, err)
+		}
+		in, codes, out = append(in, int16(x)), append(codes, byte(c)), append(out, int16(y))
+	}
+	g := newG722()
+	got := g.encode(nil, in)
+	for i := range codes {
+		if got[i] != codes[i] {
+			t.Fatalf("code %d is %d, the reference says %d", i, got[i], codes[i])
+		}
+	}
+	dec := g.decode(nil, codes)
+	for i := range out {
+		if dec[i] != out[i] {
+			t.Fatalf("decoded sample %d is %d, the reference says %d", i, dec[i], out[i])
+		}
+	}
+
+	for _, hz := range Tones {
+		g := newG722()
+		o := oscillator{rate: 8000}
+		pcm := make([]int16, 160)
+		var got []int16
+		// The ADPCM adapts within a few milliseconds; the second second
+		// is judged.
+		for range 100 {
+			o.fill(pcm, hz)
+			got = g.decode(nil, g.encode(nil, pcm))
+		}
+		if s := toneShare(got, 8000, hz); s < 0.95 {
+			t.Errorf("%.0f Hz keeps only %.2f of the energy through G.722", hz, s)
+		}
+		for _, other := range Tones {
+			if other != hz && toneShare(got, 8000, other) > 0.01 {
+				t.Errorf("%.0f Hz shows %.3f at %.0f Hz through G.722", hz, toneShare(got, 8000, other), other)
+			}
+		}
 	}
 }

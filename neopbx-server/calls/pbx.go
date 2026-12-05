@@ -66,6 +66,9 @@ type Device struct {
 	// EmergencyCallerID is the number the failsafe sends with this
 	// device's emergency calls; empty means Setup.EmergencyCallerID.
 	EmergencyCallerID string
+	// Codecs are the codecs the phone offers, best first, and its
+	// endpoint allows; empty means PCMU and PCMA.
+	Codecs []phonefarm.Codec
 	// SRTP makes the device a desk phone on SIP over TLS with SDES-SRTP:
 	// its endpoint and its phone speak only TLS and RTP/SAVP. Asterisk
 	// then gets a TLS listener on 5061 with a certificate for the test.
@@ -337,12 +340,24 @@ func (p *PBX) deviceConfig(u User, d Device) astconf.Device {
 	if d.SRTP {
 		dev.Transport, dev.SRTP = astconf.TransportTLS, true
 	}
+	if len(d.Codecs) > 0 {
+		dev.Codecs = nil
+		for _, c := range d.Codecs {
+			dev.Codecs = append(dev.Codecs, astCodec[c])
+		}
+	}
 	return dev
 }
+
+// astCodec maps the farm's codec names to Asterisk's.
+var astCodec = map[phonefarm.Codec]string{phonefarm.PCMU: "ulaw", phonefarm.PCMA: "alaw", phonefarm.G722: "g722", phonefarm.Opus: "opus"}
 
 // phone makes the farm phone of a device.
 func (p *PBX) phone(u User, d Device) *phonefarm.Phone {
 	opts := []phonefarm.PhoneOption{phonefarm.Password(p.devicePassword(d.ID)), phonefarm.DisplayName(u.Name)}
+	if len(d.Codecs) > 0 {
+		opts = append(opts, phonefarm.Codecs(d.Codecs...))
+	}
 	if d.SRTP {
 		opts = append(opts, phonefarm.Configure(func(c *phonefarm.Config) {
 			c.Transport = phonefarm.TLS
