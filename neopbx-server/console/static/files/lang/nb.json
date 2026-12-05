@@ -1666,6 +1666,7 @@
     "cap_keys": "Taster",
     "cap_lines": "Linjer",
     "cap_none": "Ingen",
+    "cap_pnp": "SIP PnP",
     "cap_srtp": "SRTP",
     "cap_tls": "TLS-versjoner",
     "capabilities": "Hva {model} kan",

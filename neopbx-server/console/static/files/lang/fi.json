@@ -1666,6 +1666,7 @@
     "cap_keys": "Näppäimet",
     "cap_lines": "Linjat",
     "cap_none": "Ei mitään",
+    "cap_pnp": "SIP PnP",
     "cap_srtp": "SRTP",
     "cap_tls": "TLS-versiot",
     "capabilities": "Mitä {model} osaa",

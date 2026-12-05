@@ -1666,6 +1666,7 @@
     "cap_keys": "Knappar",
     "cap_lines": "Linjer",
     "cap_none": "Inga",
+    "cap_pnp": "SIP PnP",
     "cap_srtp": "SRTP",
     "cap_tls": "TLS-versioner",
     "capabilities": "Vad {model} kan",

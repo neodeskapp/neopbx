@@ -1666,6 +1666,7 @@
     "cap_keys": "Phím",
     "cap_lines": "Đường dây",
     "cap_none": "Không có",
+    "cap_pnp": "SIP PnP",
     "cap_srtp": "SRTP",
     "cap_tls": "Phiên bản TLS",
     "capabilities": "Những gì {model} làm được",

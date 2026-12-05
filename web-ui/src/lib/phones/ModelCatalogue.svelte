@@ -77,7 +77,7 @@
 							value: redirectName(vendor.redirect),
 							empty: t('phones.cap_none')
 						},
-						{ label: t('phones.pnp'), value: vendor.pnp ? t('phones.yes') : t('phones.no') },
+						{ label: t('phones.cap_pnp'), value: vendor.pnp ? t('phones.yes') : t('phones.no') },
 						{ label: t('phones.models_count'), value: formatNumber(vendor.models) }
 					]}
 				/>

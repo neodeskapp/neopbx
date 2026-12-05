@@ -1666,6 +1666,7 @@
     "cap_keys": "Toetsen",
     "cap_lines": "Lijnen",
     "cap_none": "Geen",
+    "cap_pnp": "SIP PnP",
     "cap_srtp": "SRTP",
     "cap_tls": "TLS-versies",
     "capabilities": "Wat de {model} kan",

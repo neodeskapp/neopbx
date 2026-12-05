@@ -1666,6 +1666,7 @@
     "cap_keys": "ปุ่ม",
     "cap_lines": "สาย",
     "cap_none": "ไม่มี",
+    "cap_pnp": "SIP PnP",
     "cap_srtp": "SRTP",
     "cap_tls": "เวอร์ชัน TLS",
     "capabilities": "สิ่งที่ {model} ทำได้",

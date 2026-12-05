@@ -1666,6 +1666,7 @@
     "cap_keys": "बटन",
     "cap_lines": "लाइनें",
     "cap_none": "कोई नहीं",
+    "cap_pnp": "SIP PnP",
     "cap_srtp": "SRTP",
     "cap_tls": "TLS संस्करण",
     "capabilities": "{model} क्या कर सकता है",

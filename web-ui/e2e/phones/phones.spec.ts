@@ -1,0 +1,171 @@
+/**
+ * Desk phones against a seeded server (.github/test-stack/up.sh): the list
+ * of Fernhill's phones of four vendors, a phone added with a scanned MAC
+ * address on a new desk phone device and deleted again, the phone's page
+ * with its URL behind a step-up, the supported phones with what each
+ * vendor leaves unconfirmed, the fetch log, and a person without device
+ * permissions who finds no page. The add spec changes the data, so the
+ * specs run in order.
+ *
+ *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test phones
+ */
+import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
+import { e2ePassword } from '../roles.ts';
+import { bodyOf, confirm, dialog, nextRequest, open, stepUp } from '../people/actions.ts';
+
+test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+test.describe.configure({ mode: 'serial' });
+
+test("lists Fernhill's desk phones with their extension, last fetch and state, and axe finds nothing", async ({
+	page
+}) => {
+	await open(page, '/phones', 'Phones');
+	await expect(page.getByText('4 phones')).toBeVisible();
+	const yealink = page.getByRole('row', { name: /80:5e:c0:a1:b2:01/ });
+	await expect(yealink).toContainText('T54W');
+	await expect(yealink).toContainText('202 Lea Brandt');
+	await expect(yealink).toContainText('Provisioned');
+	await expect(page.getByRole('row', { name: /c0:74:ad:a1:b2:99/ })).toContainText('No device');
+	await expect(page.getByRole('row', { name: /0c:38:3e:a1:b2:03/ })).toContainText('Window open');
+	await expectNoAxeViolations(page);
+
+	await page.getByRole('searchbox', { name: 'Search MAC address' }).fill('0004.13a1');
+	await expect(page.getByText('1 phone')).toBeVisible();
+	await expect(page).toHaveURL(/q=0004\.13a1/);
+});
+
+test('adds a phone with a scanned MAC address on a new desk phone device, then deletes it', async ({
+	page
+}) => {
+	await open(page, '/phones', 'Phones');
+	await page.getByRole('button', { name: 'Add phone' }).click();
+	const sheet = dialog(page, 'Add a desk phone');
+	await sheet.getByRole('combobox', { name: 'Vendor' }).selectOption({ label: 'Snom' });
+	await sheet.getByRole('combobox', { name: /^Model/ }).selectOption({ label: 'D735' });
+	await expect(
+		sheet
+			.getByText('Checked against the vendor’s authority')
+			.or(sheet.getByText("Checked against the vendor's authority"))
+	).toBeVisible();
+	await sheet.getByRole('textbox', { name: /MAC address/ }).fill('MAC: 00-04-13-E2-E0-01');
+	await expect(sheet.getByText('Read as 00:04:13:e2:e0:01.')).toBeVisible();
+	await sheet.getByRole('combobox', { name: /Extension/ }).selectOption({ label: '302 Ada Kim' });
+	await sheet.getByRole('radio', { name: /Make a new desk phone device/ }).check();
+	const device = nextRequest(page, 'POST', /^\/api\/devices$/);
+	const created = nextRequest(page, 'POST', /^\/api\/phones$/);
+	await sheet.getByRole('button', { name: 'Add phone' }).click();
+	expect(bodyOf(await device)).toMatchObject({ kind: 'desk_phone' });
+	expect(bodyOf(await created)).toMatchObject({ mac: '00:04:13:e2:e0:01', model: 'snom-d735' });
+	await expect(page.getByRole('heading', { level: 1, name: 'Phone 00:04:13:e2:e0:01' })).toBeVisible();
+	await expect(page.getByText('Window open', { exact: true })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Delete phone…' }).click();
+	const removed = nextRequest(page, 'DELETE', /^\/api\/phones\/\d+$/);
+	await confirm(page, 'Delete the phone?', 'Delete');
+	await removed;
+	await expect(page.getByRole('heading', { level: 1, name: 'Phones' })).toBeVisible();
+	await expect(page.getByRole('row', { name: /00:04:13:e2:e0:01/ })).toHaveCount(0);
+});
+
+test.describe('a phone of its own', () => {
+	/** The step-up asks with a 403, and without Asterisk the resync is refused with a 409 */
+	test.use({
+		allowProblems: /http 403: GET .*\/provisioning$|http 409: POST .*\/resync$|status of 40[39]/
+	});
+
+	test("shows a phone's facts and keys, and its URL only after the password again", async ({ page }) => {
+		await open(page, '/phones', 'Phones');
+		await page
+			.getByRole('row', { name: /80:5e:c0:a1:b2:01/ })
+			.getByText('T54W')
+			.click();
+		await expect(page.getByRole('heading', { level: 1, name: 'Phone 80:5e:c0:a1:b2:01' })).toBeVisible();
+		await expect(page.getByText('The phone gets the 11 keys of its device.')).toBeVisible();
+		await expect(
+			page
+				.getByRole('link', { name: 'Edit the device’s keys' })
+				.or(page.getByRole('link', { name: "Edit the device's keys" }))
+		).toBeVisible();
+		await expect(page.getByText('The phone got its configuration.').first()).toBeVisible();
+		await expectNoAxeViolations(page);
+
+		await page.getByRole('button', { name: 'Show URL and QR code' }).click();
+		// A step-up of an earlier spec within five minutes still counts
+		const asked = dialog(page, 'Confirm it is you');
+		const d = dialog(page, 'Provisioning URL');
+		await expect(asked.or(d)).toBeVisible();
+		if (await asked.isVisible()) await stepUp(page, e2ePassword());
+		await expect(d).toBeVisible();
+		await expect(d.getByText(/https:\/\/pbx\.fernhill\.example\/provisioning\/\d+\//)).toBeVisible();
+		await expect(
+			d
+				.getByRole('img', { name: 'The phone’s URL as a QR code' })
+				.or(d.getByRole('img', { name: "The phone's URL as a QR code" }))
+		).toBeVisible();
+		await d.getByRole('button', { name: 'Done' }).click();
+		await expect(page.getByText('The URL is shown. Reading it is in the audit log.')).toBeVisible();
+
+		// Without Asterisk on the test stack the resync says why it cannot
+		await page.getByRole('button', { name: 'Resync' }).click();
+		await expect(
+			page
+				.locator('.form-status, [role="status"]')
+				.filter({ hasText: /Asterisk/ })
+				.first()
+		).toBeVisible();
+	});
+});
+
+test('lists the supported phones with their capabilities and what each vendor leaves unconfirmed', async ({
+	page
+}) => {
+	await open(page, '/phones?tab=models', 'Phones');
+	const snom = page.locator('[data-vendor="snom"]');
+	await expect(snom.getByRole('heading', { name: 'Snom' })).toBeVisible();
+	await expect(
+		snom
+			.getByText('Checked against the vendor’s authority')
+			.or(snom.getByText("Checked against the vendor's authority"))
+	).toBeVisible();
+	await expect(snom.getByRole('row', { name: /D385/ })).toBeVisible();
+	await snom.locator('summary', { hasText: 'Still to confirm on a real phone' }).click();
+	await expect(snom.getByText(/documented only behind a sign-in/)).toBeVisible();
+	await expectNoAxeViolations(page);
+});
+
+test('shows the fetch log with the reasons in words', async ({ page }) => {
+	await open(page, '/phones?tab=log', 'Phones');
+	await expect(page.getByText('No phone has this URL or MAC address.')).toBeVisible();
+	await expect(
+		page
+			.getByText('The request does not come from this vendor’s model.')
+			.or(page.getByText("The request does not come from this vendor's model."))
+	).toBeVisible();
+});
+
+test.describe('the provisioning settings', () => {
+	test.use({ allowProblems: /http 403: PATCH .*\/provisioning\/settings$|status of 403/ });
+
+	test('saves a provisioning setting after the password again', async ({ page }) => {
+		await open(page, '/phones?tab=settings', 'Phones');
+		await page.getByRole('textbox', { name: /Resync every/ }).fill('120');
+		const saved = nextRequest(page, 'PATCH', /^\/api\/provisioning\/settings$/);
+		await page.getByRole('button', { name: 'Save settings' }).click();
+		const asked = dialog(page, 'Confirm it is you');
+		const done = page.getByText('The provisioning settings are saved.');
+		await expect(asked.or(done)).toBeVisible();
+		if (await asked.isVisible()) await stepUp(page, e2ePassword());
+		expect(bodyOf(await saved)).toMatchObject({ resync_minutes: 120 });
+		await expect(done).toBeVisible();
+		await expect(page.getByText('https://pbx.fernhill.example/provisioning/mac/')).toBeVisible();
+	});
+});
+
+test.describe('as a person without device permissions', () => {
+	test.use({ role: 'user' });
+
+	test('finds no phones page and no phone', async ({ page }) => {
+		await page.goto('/phones');
+		await expect(page.getByRole('heading', { level: 1, name: 'Phones' })).toHaveCount(0);
+	});
+});

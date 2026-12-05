@@ -1666,6 +1666,7 @@
     "cap_keys": "Gombok",
     "cap_lines": "Vonalak",
     "cap_none": "Nincs",
+    "cap_pnp": "SIP PnP",
     "cap_srtp": "SRTP",
     "cap_tls": "TLS-verziók",
     "capabilities": "Mire képes a(z) {model}",

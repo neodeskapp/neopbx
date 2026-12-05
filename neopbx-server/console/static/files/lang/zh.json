@@ -1666,6 +1666,7 @@
     "cap_keys": "按键",
     "cap_lines": "线路",
     "cap_none": "无",
+    "cap_pnp": "SIP PnP",
     "cap_srtp": "SRTP",
     "cap_tls": "TLS 版本",
     "capabilities": "{model} 的功能",

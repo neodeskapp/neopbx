@@ -1666,6 +1666,7 @@
     "cap_keys": "Tlačítka",
     "cap_lines": "Linky",
     "cap_none": "Žádné",
+    "cap_pnp": "SIP PnP",
     "cap_srtp": "SRTP",
     "cap_tls": "Verze TLS",
     "capabilities": "Co umí {model}",

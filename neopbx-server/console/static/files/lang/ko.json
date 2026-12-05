@@ -1666,6 +1666,7 @@
     "cap_keys": "키",
     "cap_lines": "회선",
     "cap_none": "없음",
+    "cap_pnp": "SIP PnP",
     "cap_srtp": "SRTP",
     "cap_tls": "TLS 버전",
     "capabilities": "{model}의 기능",

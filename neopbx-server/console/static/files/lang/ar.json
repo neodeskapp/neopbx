@@ -1666,6 +1666,7 @@
     "cap_keys": "المفاتيح",
     "cap_lines": "الخطوط",
     "cap_none": "لا يوجد",
+    "cap_pnp": "SIP PnP",
     "cap_srtp": "SRTP",
     "cap_tls": "إصدارات TLS",
     "capabilities": "ما يستطيعه {model}",

@@ -1666,6 +1666,7 @@
     "cap_keys": "Tasti",
     "cap_lines": "Linee",
     "cap_none": "Nessuno",
+    "cap_pnp": "SIP PnP",
     "cap_srtp": "SRTP",
     "cap_tls": "Versioni TLS",
     "capabilities": "Cosa sa fare il {model}",

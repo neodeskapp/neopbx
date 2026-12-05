@@ -1666,6 +1666,7 @@
     "cap_keys": "Tuşlar",
     "cap_lines": "Hatlar",
     "cap_none": "Yok",
+    "cap_pnp": "SIP PnP",
     "cap_srtp": "SRTP",
     "cap_tls": "TLS sürümleri",
     "capabilities": "{model} neler yapabilir",

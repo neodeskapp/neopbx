@@ -1666,6 +1666,7 @@
     "cap_keys": "Tombol",
     "cap_lines": "Saluran",
     "cap_none": "Tidak ada",
+    "cap_pnp": "SIP PnP",
     "cap_srtp": "SRTP",
     "cap_tls": "Versi TLS",
     "capabilities": "Kemampuan {model}",

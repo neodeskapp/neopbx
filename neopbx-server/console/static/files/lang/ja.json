@@ -1666,6 +1666,7 @@
     "cap_keys": "キー",
     "cap_lines": "回線",
     "cap_none": "なし",
+    "cap_pnp": "SIP PnP",
     "cap_srtp": "SRTP",
     "cap_tls": "TLS バージョン",
     "capabilities": "{model} でできること",

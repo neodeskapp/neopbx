@@ -41,6 +41,7 @@
 	import PhoneSheet from '#lib/phones/PhoneSheet.svelte';
 	import ProvisioningDialog from '#lib/phones/ProvisioningDialog.svelte';
 	import { modelName, phoneState } from '#lib/phones/phones.ts';
+	import { KIND_KEY } from '#lib/presence/keys.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { setPageTitle } from '#lib/shell/page.svelte.ts';
 	import { can, canWrite } from '#lib/state/session.svelte.ts';
@@ -54,6 +55,7 @@
 	import Status from '#lib/ui/Status.svelte';
 	import Time from '#lib/ui/Time.svelte';
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
+	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
 
 	const allowed = can('device.view');
@@ -128,13 +130,14 @@
 		}
 	}
 
-	async function act(name: string, run: () => Promise<string>) {
+	/** Runs an action and says how it went; the fetch log reloads after it unless the phone is gone */
+	async function act(name: string, run: () => Promise<string>, reloadLog = true) {
 		if (busy) return;
 		busy = name;
 		line = { message: '', tone: 'neutral' };
 		try {
 			line = { message: await run(), tone: 'ok' };
-			logKey++;
+			if (reloadLog) logKey++;
 		} catch (err) {
 			const text = failureText(err, t('phones.action_failed'));
 			if (text) line = { message: text, tone: 'error' };
@@ -203,12 +206,17 @@
 			danger: true
 		});
 		if (!ok) return;
-		await act('delete', async () => {
-			await deletePhone(id);
-			// eslint-disable-next-line svelte/no-navigation-without-resolve
-			void goto(link('/phones'));
-			return t('phones.deleted_done');
-		});
+		await act(
+			'delete',
+			async () => {
+				await deletePhone(id);
+				toast.success(t('phones.deleted_done'));
+				// eslint-disable-next-line svelte/no-navigation-without-resolve
+				void goto(link('/phones'));
+				return t('phones.deleted_done');
+			},
+			false
+		);
 	}
 
 	function factsOf(p: Phone): Fact[] {
@@ -344,7 +352,7 @@
 							<li>
 								{t('phones.key_line', {
 									position: formatNumber(k.position),
-									label: k.label || k.number || k.value || k.kind
+									label: k.label || k.number || k.value || t(KIND_KEY[k.kind])
 								})}
 							</li>
 						{/each}

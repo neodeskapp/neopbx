@@ -8,7 +8,6 @@
 -->
 <script lang="ts">
 	import type { PhoneProvisioning } from '#lib/api/phones.ts';
-	import { formatNumber } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -60,7 +59,7 @@
 			},
 			{
 				label: t('phones.manual_port'),
-				value: data.manual.sip_port ? formatNumber(data.manual.sip_port) : ''
+				value: data.manual.sip_port ? String(data.manual.sip_port) : ''
 			},
 			{ label: t('phones.manual_transport'), value: data.manual.transport },
 			{ label: t('phones.manual_user'), value: data.manual.user },

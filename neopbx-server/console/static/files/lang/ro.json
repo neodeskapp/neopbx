@@ -1666,6 +1666,7 @@
     "cap_keys": "Taste",
     "cap_lines": "Linii",
     "cap_none": "Niciunul",
+    "cap_pnp": "SIP PnP",
     "cap_srtp": "SRTP",
     "cap_tls": "Versiuni TLS",
     "capabilities": "Ce poate face {model}",
