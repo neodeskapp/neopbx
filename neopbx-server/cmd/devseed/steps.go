@@ -13,6 +13,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/passwordlinks"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
@@ -25,6 +26,8 @@ const (
 	TOTPFile = "second_factor_totp_secret"
 	// RecoveryFile holds the recovery codes of SecondFactorUser, one per line.
 	RecoveryFile = "second_factor_recovery_codes"
+	// ExpiredLinkFile holds the token of a password link that has expired.
+	ExpiredLinkFile = "expired_password_link"
 )
 
 // SecondFactorUser is the account that signs in with a TOTP code.
@@ -45,6 +48,7 @@ var steps = []step{
 	{"accounts", "one e2e account per role and one the lockout test locks, sharing one password", seedAccounts},
 	{"second-factor", "an e2e account with TOTP and recovery codes", seedSecondFactor},
 	{"colleagues", "people of Fernhill IT who have not set a password yet, and one disabled", seedColleagues},
+	{"password-links", "an expired password link of a colleague", seedPasswordLinks},
 }
 
 // seeder is what the steps share.
@@ -289,4 +293,27 @@ func seedColleagues(ctx context.Context, s *seeder, tx *store.Tx) (string, error
 		return "", err
 	}
 	return fmt.Sprintf("%d colleagues, one of them disabled", len(colleagues)+1), nil
+}
+
+func seedPasswordLinks(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
+	a, found, err := authn.FindAccount(ctx, tx, colleagues[0].username)
+	if err != nil {
+		return "", err
+	}
+	if !found {
+		return "", fmt.Errorf("no account %s", colleagues[0].username)
+	}
+	// Made a day longer ago than a link lives
+	token, _, err := passwordlinks.Create(ctx, tx, a.ID, 0, s.now.Add(-passwordlinks.Lifetime-24*time.Hour))
+	if err != nil {
+		return "", err
+	}
+	if err := writeSecret(filepath.Join(s.secrets, ExpiredLinkFile), token); err != nil {
+		return "", err
+	}
+	if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "devseed.password_links_seeded", TargetType: "account",
+		TargetID: fmt.Sprint(a.ID)}); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("an expired link of %s in %s", a.Username, ExpiredLinkFile), nil
 }

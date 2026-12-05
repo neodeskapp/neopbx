@@ -13,6 +13,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/passwordlinks"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 )
@@ -93,7 +94,7 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 		totp := readSecret(t, dir, TOTPFile)
 		codes := strings.Split(readSecret(t, dir, RecoveryFile), "\n")
 
-		for _, name := range []string{PasswordFile, TOTPFile, RecoveryFile} {
+		for _, name := range []string{PasswordFile, TOTPFile, RecoveryFile, ExpiredLinkFile} {
 			if strings.Contains(out.String(), readSecret(t, dir, name)) {
 				t.Errorf("the output names the content of %s", name)
 			}
@@ -185,6 +186,14 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 		var audit int
 		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM audit_log WHERE action LIKE 'devseed.%'`).Scan(&audit); err != nil || audit != len(steps) {
 			t.Errorf("%d devseed audit entries, want one per step (%v)", audit, err)
+		}
+
+		// The expired link reads as unknown, used or expired
+		if _, err := passwordlinks.Peek(ctx, db, readSecret(t, dir, ExpiredLinkFile), time.Now()); !errors.Is(err, passwordlinks.ErrInvalid) {
+			t.Errorf("the expired link: %v", err)
+		}
+		if _, err := passwordlinks.Peek(ctx, db, readSecret(t, dir, ExpiredLinkFile), time.Now().Add(-48*time.Hour)); err != nil {
+			t.Errorf("the link did not work two days ago, so it is not an expired link: %v", err)
 		}
 
 		if err := seed(ctx, db, testSecret, dir, &bytes.Buffer{}); !errors.Is(err, ErrSeeded) {
