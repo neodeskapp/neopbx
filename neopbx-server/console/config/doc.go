@@ -52,10 +52,33 @@
 //	NEOPBX_METRICS_AUTH          on                  neopbx_auth_*: sign-ins.
 //	NEOPBX_METRICS_EVENTS        on                  neopbx_events_*: the event bus.
 //	NEOPBX_METRICS_JOBS          on                  neopbx_job_*: background jobs.
+//	NEOPBX_METRICS_ASTERISK      on                  neopbx_asterisk_*: the link to Asterisk.
 //	NEOPBX_RATE_LIMIT_API        300                 Requests to /api per minute and address without a sign-in.
 //	NEOPBX_RATE_LIMIT_READ       600                 Reads per minute and signed-in person.
 //	NEOPBX_RATE_LIMIT_WRITE      120                 Writes per minute and signed-in person.
 //	NEOPBX_RATE_LIMIT_LOGIN      10                  Sign-in attempts per 15 minutes and address.
+//	NEOPBX_ASTERISK              on                  Off runs the server without Asterisk: nothing is written to
+//	                                                 Asterisk's folder and no link is made. For work on the console
+//	                                                 and for tests. GET /api/pbx/status then says "off".
+//	NEOPBX_ASTERISK_CONFIG_DIR   /etc/asterisk       Asterisk's configuration folder. The server writes every file in
+//	                                                 it except custom/, and Asterisk reads them. Both must see the
+//	                                                 folder under this path.
+//	NEOPBX_ASTERISK_ARI_URL      http://127.0.0...   Asterisk's HTTP server for ARI, http://<IP address>:<port>. The
+//	                                                 server writes this address into http.conf, so Asterisk listens
+//	                                                 there. Keep it on a loopback address.
+//	NEOPBX_ASTERISK_SPOOL_DIR    /var/spool/...      Asterisk's spool folder, where recordings and faxes land. Both
+//	                                                 must see it under this path.
+//	NEOPBX_ASTERISK_CONTROL      /run/asterisk/...   Asterisk's control socket (asterisk.ctl). The server restarts
+//	                                                 Asterisk through it when a change needs a restart.
+//	NEOPBX_SIP_PORT              5060                Port of SIP over UDP and TCP. Saved: sip.port.
+//	NEOPBX_SIP_TLS_PORT          5061                Port of SIP over TLS. Saved: sip.tls_port.
+//	NEOPBX_RTP_PORT_START        10000               First UDP port for audio and video. Saved: rtp.port_start.
+//	NEOPBX_RTP_PORT_END          10999               Last UDP port for audio and video. Saved: rtp.port_end.
+//	NEOPBX_EXTERNAL_ADDRESS      (none)              Public IP address or host name that phones outside the local
+//	                                                 networks reach the server on, for NAT. Saved:
+//	                                                 nat.external_address.
+//	NEOPBX_LOCAL_NETWORKS        (none)              Networks in CIDR form, comma separated, whose phones reach the
+//	                                                 server without NAT. Saved: nat.local_networks.
 //
 // A setting marked "Saved" can be saved in the console: the saved value
 // (a row of server_config under that key) wins over the variable. The
