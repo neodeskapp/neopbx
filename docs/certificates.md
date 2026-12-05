@@ -92,9 +92,14 @@ Renewal and failures:
   when it says nothing. The client does not retry against a limit. An order by hand is refused
   then too (HTTP 429).
 - The backoff is kept in `state.json`, so a restart does not ask the directory again early.
+- `state.json` also names the directory that issued the certificate. When the setting names
+  another directory, the server orders from the new one at once and keeps serving the old
+  certificate until the new one is there.
 
 Try a new setup against `letsencrypt-staging` first: its certificates are not trusted, and its
-limits are much higher.
+limits are much higher. When the staging order works, set the directory to `letsencrypt`; the
+server then orders the trusted certificate by itself. Check it with `neopbx local cert status`:
+the issuer of a staging certificate starts with `(STAGING)`.
 
 ## HTTPS
 
