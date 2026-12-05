@@ -95,6 +95,8 @@ Renewal and failures:
 - `state.json` also names the directory that issued the certificate. When the setting names
   another directory, the server orders from the new one at once and keeps serving the old
   certificate until the new one is there.
+  A certificate an older server ordered has no directory in `state.json` and stays until its
+  renewal; `neopbx certificates order --force` replaces it.
 
 Try a new setup against `letsencrypt-staging` first: its certificates are not trusted, and its
 limits are much higher. When the staging order works, set the directory to `letsencrypt`; the
