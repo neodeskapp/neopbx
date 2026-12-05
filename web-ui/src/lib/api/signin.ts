@@ -70,7 +70,7 @@ export interface SetupInput {
 	department_name: string;
 }
 
-/** POST /api/setup answers the owner it made (UserCreated without a link); the page reads the name */
+/** POST /api/setup answers the owner it made (SetupDone); the page reads the name */
 const SetupDone = v.object({
 	user: v.object({ id: v.string(), username: v.string(), display_name: v.string() })
 });
