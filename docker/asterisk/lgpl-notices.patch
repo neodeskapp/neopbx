@@ -1,0 +1,29 @@
+--- a/main/asterisk.c
++++ b/main/asterisk.c
+@@ -307,9 +307,17 @@
+ /*! Displayed copyright tag */
+ #define COPYRIGHT_TAG "Copyright (C) 1999 - 2025, Sangoma Technologies Corporation and others."
+ 
++/*! Notices for LGPL libraries shipped with this build. */
++#define LGPL_NOTICES \
++    "Includes spandsp, Copyright (C) 2003-2009 Steve Underwood. " \
++    "GNU Lesser General Public License 2.1. See /opt/neopbx/asterisk/share/licenses/.\n" \
++    "Includes libxcrypt, Copyright Thorsten Kukuk, Björn Esser, Zack Weinberg, and Free Software Foundation, Inc. " \
++    "GNU Lesser General Public License 2.1 or later. See /opt/neopbx/asterisk/share/licenses/.\n"
++
+ /*! \brief Welcome message when starting a CLI interface */
+ #define WELCOME_MESSAGE \
+     ast_verbose("Asterisk %s, " COPYRIGHT_TAG "\n" \
++                LGPL_NOTICES \
+                 "Created by Mark Spencer <markster@digium.com>\n" \
+                 "Asterisk comes with ABSOLUTELY NO WARRANTY; type 'core show warranty' for details.\n" \
+                 "This is free software, with components licensed under the GNU General Public\n" \
+@@ -3411,7 +3419,7 @@
+ 
+ static int show_cli_help(void)
+ {
+-	printf("Asterisk %s, " COPYRIGHT_TAG "\n", ast_get_version());
++	printf("Asterisk %s, " COPYRIGHT_TAG "\n" LGPL_NOTICES, ast_get_version());
+ 	printf("Usage: asterisk [OPTIONS]\n");
+ 	printf("Valid Options:\n");
+ 	printf("   -V              Display version number and exit\n");

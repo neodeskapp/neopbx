@@ -11,15 +11,15 @@
  */
 
 import * as v from 'valibot';
-import { api, wrapped, Ok, TimeMsOr0 } from './client.ts';
+import { api, wrapped, Ok, TimeMsSet } from './client.ts';
 
 export const ImpersonationStatus = v.object({
 	active: v.boolean(),
 	username: v.string(),
 	admin_username: v.string(),
 	reason: v.string(),
-	started_at: TimeMsOr0,
-	expires_at: TimeMsOr0,
+	started_at: TimeMsSet,
+	expires_at: TimeMsSet,
 	can_extend: v.boolean()
 });
 export type ImpersonationStatus = v.InferOutput<typeof ImpersonationStatus>;
