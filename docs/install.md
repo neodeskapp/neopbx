@@ -228,10 +228,11 @@ Everything lives in `/opt/neopbx`:
   data/                    root 0700
     neopbx/                the server's data: database, secret, ARI password,
                            certs/ with the certificates and their keys (0600)
-    neopbx/media/          sound packs, uploaded prompts, music on hold
+    neopbx/media/          sound packs, uploaded prompts, music on hold, voicemail
     asterisk/etc/          Asterisk's configuration, written by the server, and
                            keys/neopbx-tls.pem, the certificate for SIP over TLS (0640)
-    asterisk/spool/        recordings and faxes
+    asterisk/spool/        recordings and faxes; recording/ is where Asterisk records
+                           voicemail before the server moves it into the media folder
     asterisk/lib/          Asterisk's own database
 ```
 
@@ -461,11 +462,11 @@ folders are fixed.
 | `/etc/logrotate.d/neopbx-asterisk` | root | 0644 | The rotation of Asterisk's own log files |
 | `/usr/local/bin/neopbx` | root | 0755 | The command line |
 | `/var/lib/neopbx/` | neopbx:neopbx | 0700 | The server's data: database, secret, ARI password, the first owner password, `before-update/` with the database copy of the last update |
-| `/var/lib/neopbx-media/` | neopbx:asterisk | 2750 | The media folder (`NEOPBX_MEDIA_DIR`): sound packs, uploaded prompts, music on hold. The server writes, Asterisk reads through its group; it lies outside `/var/lib/neopbx`, which only the server may enter |
+| `/var/lib/neopbx-media/` | neopbx:asterisk | 2750 | The media folder (`NEOPBX_MEDIA_DIR`): sound packs, uploaded prompts, music on hold, voicemail messages and greetings (`voicemail/`). The server writes, Asterisk reads through its group; it lies outside `/var/lib/neopbx`, which only the server may enter |
 | `/usr/share/neopbx/sounds/` | root | 0755 | The sound pack archives of the installed build (`NEOPBX_SOUND_PACKS_DIR`); the server installs them into the media folder at its start |
 | `/etc/asterisk/` | neopbx:asterisk | 2750 | Asterisk's configuration, written by the server; `custom/` for local additions |
 | `/var/lib/asterisk/` | asterisk:asterisk | 0750 | Asterisk's own database |
-| `/var/spool/asterisk/` | asterisk:asterisk | 0750 | Recordings and faxes |
+| `/var/spool/asterisk/` | asterisk:asterisk | 0750 | Recordings and faxes. `recording/` (asterisk, 0750) is where Asterisk records voicemail; Asterisk does not make it, the installer does. The server reads a recording over ARI and moves it into the media folder |
 | `/var/log/asterisk/` | asterisk:asterisk | 0750 | `messages.log` and `security.log` |
 | `/var/cache/asterisk/` | asterisk:asterisk | 0750 | Asterisk's cache |
 | `/run/asterisk/` | asterisk:asterisk | 0750 | The control socket (0660), made by systemd for the Asterisk unit and gone when it stops |
