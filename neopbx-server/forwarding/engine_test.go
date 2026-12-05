@@ -1,6 +1,7 @@
 package forwarding_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -492,5 +493,37 @@ func TestPlayedToneIsTheAckTone(t *testing.T) {
 	if !found {
 		t.Fatalf("actions %v", h.ast.Actions())
 	}
+	h.assertClean()
+}
+
+// A blind transfer to an extension rings it for the transfer's ring time
+// (engine.DefaultFeatures: 20 s), not the status's, also when the
+// statuses' application rings it, and then rings the transferrer again.
+func TestABlindTransferRingsForTheTransfersTime(t *testing.T) {
+	h := newHarness(t)
+	h.c1.Dial("201")
+	h.settle()
+	h.a1.Answer()
+	h.settle()
+	if !h.c1.TalksTo(h.a1) {
+		t.Fatal("Carol does not talk to Alice")
+	}
+	if err := h.eng.Transfer(context.Background(), "c1", "alice", "202"); err != nil {
+		t.Fatal(err)
+	}
+	h.settle()
+	if !h.b1.Ringing() {
+		t.Fatal("Bob does not ring")
+	}
+	h.advance(19 * time.Second)
+	if !h.b1.Ringing() {
+		t.Fatal("Bob stopped ringing before the transfer's ring time")
+	}
+	h.advance(time.Second)
+	if h.b1.Ringing() || !h.a1.Ringing() {
+		t.Fatalf("after 20 s: Bob rings %v, Alice rings again %v", h.b1.Ringing(), h.a1.Ringing())
+	}
+	h.c1.HangUp()
+	h.settle()
 	h.assertClean()
 }

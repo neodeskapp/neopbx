@@ -34,7 +34,10 @@ type ringer struct {
 	devices    bool
 	mobile     *engine.Decision
 	timeout    time.Duration
-	caller     Caller
+	// ringFor is the ring time a caller set (SetRingTimeout), such as a
+	// blind transfer's; zero takes the status's.
+	ringFor time.Duration
+	caller  Caller
 	// unregistered is set when the devices should ring but none is
 	// online.
 	unregistered bool
@@ -101,6 +104,9 @@ func (r *ringer) Enter(c *engine.Call) {
 		}
 	}
 	r.timeout = r.o.ringTime(r.prof, r.ext)
+	if r.ringFor > 0 {
+		r.timeout = r.ringFor
+	}
 	r.ring(c)
 }
 
@@ -420,3 +426,9 @@ func (x Exception) matches(caller, did string, local time.Time) bool {
 	}
 	return x.Hours.Contains(local)
 }
+
+var _ engine.TimedRing = (*ringer)(nil)
+
+// SetRingTimeout implements engine.TimedRing: the devices ring for d
+// instead of the status's ring time.
+func (r *ringer) SetRingTimeout(d time.Duration) { r.ringFor = d }
