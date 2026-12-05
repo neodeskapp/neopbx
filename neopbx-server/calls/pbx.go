@@ -441,6 +441,10 @@ func (p *PBX) StartEngine() {
 		p.mu.Unlock()
 		p.t.Fatal(err)
 	}
+	// The mark comes before anything runs: an engine that connects before
+	// the test goroutine gets the processor back must not be missed
+	// (#190).
+	since := p.live.mark()
 	ctx, cancel := context.WithCancel(context.Background())
 	r := &engineRun{eng: eng, client: client, cancel: cancel, done: make(chan struct{})}
 	var wg sync.WaitGroup
@@ -460,7 +464,6 @@ func (p *PBX) StartEngine() {
 			p.t.Errorf("calls: the engine got these events twice:\n%s", strings.Join(twice, "\n"))
 		}
 	})
-	since := p.live.mark()
 	p.mu.Unlock()
 	p.t.Cleanup(p.StopEngine)
 
