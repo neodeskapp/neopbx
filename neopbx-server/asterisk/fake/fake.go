@@ -50,6 +50,7 @@ type Fake struct {
 	mailboxes  map[string]asterisk.MailboxState
 	actions    []string
 	reloads    []string
+	stalls     map[string]int
 
 	// MediaLength is how long each media URI of a playback plays.
 	mediaLength time.Duration
@@ -268,8 +269,33 @@ func (f *Fake) Reloads() []string {
 	return append([]string(nil), f.reloads...)
 }
 
-// check returns the error every operation gives while disconnected.
+// Stall makes the next n operations named op hang the way a request to an
+// Asterisk that does not answer hangs: each waits until its context ends
+// and then returns asterisk.ErrUnavailable, and changes nothing. op is the
+// name in the operation's errors, such as "originate", "hang up channel"
+// or "add channel to bridge". An operation whose context has no deadline
+// waits for good, which is the fault a test with Stall shows. The action
+// log gets "stalled <op>" for each.
+func (f *Fake) Stall(op string, n int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.stalls == nil {
+		f.stalls = map[string]int{}
+	}
+	f.stalls[op] += n
+}
+
+// checkLocked returns the error every operation gives while disconnected,
+// and stalls the operation when Stall asked for it.
 func (f *Fake) checkLocked(ctx context.Context, op string) error {
+	if f.stalls[op] > 0 {
+		f.stalls[op]--
+		f.recordLocked("stalled %s", op)
+		f.mu.Unlock()
+		<-ctx.Done()
+		f.mu.Lock()
+		return &asterisk.Error{Op: op, Kind: asterisk.ErrUnavailable, Err: ctx.Err()}
+	}
 	if err := ctx.Err(); err != nil {
 		return &asterisk.Error{Op: op, Kind: asterisk.ErrUnavailable, Err: err}
 	}

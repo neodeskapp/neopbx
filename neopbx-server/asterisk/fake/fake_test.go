@@ -352,3 +352,29 @@ func drainEvents(f *Fake) []asterisk.Event {
 		}
 	}
 }
+
+func TestStallHangsAnOperationUntilItsContextEnds(t *testing.T) {
+	f, _ := newFake()
+	f.AddPhone("dev-b1", asterisk.Party{}, Behaviour{})
+	f.Stall("originate", 1)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	began := time.Now()
+	_, err := f.Originate(ctx, asterisk.OriginateRequest{ID: "c1-1", Endpoint: "PJSIP/dev-b1"})
+	if !errors.Is(err, asterisk.ErrUnavailable) {
+		t.Fatalf("error %v, want unavailable", err)
+	}
+	if time.Since(began) < 20*time.Millisecond {
+		t.Error("the stalled operation returned before its context ended")
+	}
+	if left := f.Leftovers(); len(left) != 0 || len(drain(f)) != 0 {
+		t.Errorf("a stalled operation changed something: %v", left)
+	}
+	// Only the next one stalls.
+	if _, err := f.Originate(context.Background(), asterisk.OriginateRequest{ID: "c1-2", Endpoint: "PJSIP/dev-b1"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.Actions(); !reflect.DeepEqual(got, []string{"stalled originate", "originate c1-2 PJSIP/dev-b1"}) {
+		t.Errorf("actions %v", got)
+	}
+}
