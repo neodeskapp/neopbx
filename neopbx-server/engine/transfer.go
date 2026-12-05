@@ -137,6 +137,12 @@ func (c *Call) blindTransfer(x *Leg, number string, phone bool) error {
 	if r == nil {
 		return ErrNotTwoParties
 	}
+	if c.holder != nil && c.holder != x {
+		// The other party held the call through the API and is out of the
+		// bridge: it would wait for the target in silence and still count
+		// as holding once the target answers.
+		return ErrHeldByOther
+	}
 	if x.Device.ExtensionID == "" {
 		// Only an extension transfers; a provider's REFER is refused.
 		return ErrNotParty

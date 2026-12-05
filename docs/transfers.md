@@ -47,7 +47,8 @@ number) or from the API (`POST /api/calls/{id}/transfer` with `number`).
    to its destination through the registry (calling.md), an outside number out through a trunk, an
    emergency number to the emergency route. A number that leads nowhere, or the transferring
    extension itself, refuses the transfer: the phone is told so (NOTIFY with 603) and keeps its call,
-   the API answers `transfer_refused`.
+   the API answers `transfer_refused`. A call the other party holds through the API is refused
+   the same way, with `call_held_by_other`, until that party resumes it.
 2. The transferring leg is hung up with the result `transferred`, and the talk segment closes with the
    same word. The phone is told the transfer worked (NOTIFY with 200).
 3. The other party stays in the call's bridge and hears music on hold while the target rings. The

@@ -289,6 +289,40 @@ func TestBlindTransferThatCannotBeDoneKeepsTheCall(t *testing.T) {
 	s.assertClean()
 }
 
+// A party may not hand on a call the other party holds through the API:
+// that party is out of the bridge and would wait in silence.
+func TestBlindTransferOfACallTheOtherPartyHoldsIsRefused(t *testing.T) {
+	s := newThreeUsers(t, defaults(), noAnswer())
+	s.talking()
+	ctx := context.Background()
+	if err := s.eng.Hold(ctx, "c1", "alice"); err != nil {
+		t.Fatal(err)
+	}
+	s.settle()
+	if err := s.eng.Transfer(ctx, "c1", "bob", "203"); !errors.Is(err, ErrHeldByOther) {
+		t.Errorf("API transfer while alice holds: %v", err)
+	}
+	s.b1.Transfer("203")
+	s.settle()
+	if got := s.b1.TransferStates(); !reflect.DeepEqual(got, []asterisk.TransferState{asterisk.TransferDeclined}) {
+		t.Errorf("bob's phone was told %v", got)
+	}
+	if s.c1.Ringing() {
+		t.Error("carol rings")
+	}
+	if err := s.eng.Resume(ctx, "c1", "alice"); err != nil {
+		t.Fatal(err)
+	}
+	s.settle()
+	if !s.a1.TalksTo(s.b1) {
+		t.Fatal("alice and bob do not talk after resume")
+	}
+	s.a1.HangUp()
+	s.settle()
+	wantSegments(t, s.call("c1"), "ring:bob:answered", "talk:bob:held", "hold:alice:resumed", "talk:bob:answered")
+	s.assertClean()
+}
+
 // When the target does not answer, the transferrer rings again and shows
 // the waiting party; when it answers, the two talk again.
 func TestBlindTransferRingsTheTransferrerBack(t *testing.T) {
