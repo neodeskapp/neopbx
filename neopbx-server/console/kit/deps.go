@@ -9,6 +9,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/media"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
@@ -40,6 +41,10 @@ type Deps struct {
 	// PBX is the link to Asterisk, nil when NEOPBX_ASTERISK is off. Its
 	// methods answer as "off" on nil.
 	PBX *pbx.Service
+
+	// Media is the media folder: sound packs, prompt sets and recordings,
+	// music on hold. nil on a server without a store.
+	Media *media.Service
 
 	// Version, Commit and BuildDate describe the running build.
 	Version, Commit, BuildDate string

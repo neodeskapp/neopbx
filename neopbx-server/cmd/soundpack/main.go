@@ -291,7 +291,7 @@ func promptVersion(src *Sources, c *prompts.Catalogue, lang string) (string, err
 		"format": pack.Format, "pipeline": pipeline, "kind": pack.KindPrompts, "language": lang,
 		"voice": v, "engine": src.Engine, "requirements": pack.Hash(requirements),
 		"loudness": []float64{src.Loudness.PromptsLUFS, src.Loudness.CeilingDBFS},
-		"sounds": js, "tones": toneList,
+		"sounds":   js, "tones": toneList,
 	})
 }
 

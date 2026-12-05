@@ -16,7 +16,7 @@ func Resample(s Signal, rate int) Signal {
 	}
 	in, out := s.Rate, rate
 	g := gcd(in, out)
-	up, down := out/g, in/g // output sample n sits at input position n*down/up
+	up, down := out/g, in/g                              // output sample n sits at input position n*down/up
 	cutoff := 0.45 * float64(min(in, out)) / float64(in) // cycles per input sample
 	const zeros = 24
 	half := int(math.Ceil(zeros / (2 * cutoff)))

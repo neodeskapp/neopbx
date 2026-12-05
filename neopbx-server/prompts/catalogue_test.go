@@ -102,7 +102,9 @@ func TestTheCheckFindsWhatIsMissing(t *testing.T) {
 			})
 		}, `forms ["other"], want ["one" "other"]`},
 		{"a form on a placeholder that is no number", func(m fstest.MapFS) {
-			edit(t, m, "lang/de.json", func(v map[string]any) { v["unavailable.extension"] = "Die Durchwahl {extension:f} ist nicht erreichbar." })
+			edit(t, m, "lang/de.json", func(v map[string]any) {
+				v["unavailable.extension"] = "Die Durchwahl {extension:f} ist nicht erreichbar."
+			})
 		}, "{extension:f} takes no form"},
 		{"a building block the speaker needs", func(m fstest.MapFS) {
 			edit(t, m, "lang/de.json", func(v map[string]any) { delete(v, "say.number.one_feminine") })

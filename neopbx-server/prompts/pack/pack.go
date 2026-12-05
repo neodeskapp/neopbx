@@ -62,14 +62,14 @@ type Manifest struct {
 
 // Voice is the text-to-speech voice of a prompt pack.
 type Voice struct {
-	Name          string `json:"name"`
-	Model         string `json:"model"`
-	ModelURL      string `json:"model_url"`
-	ModelSHA256   string `json:"model_sha256"`
-	ConfigSHA256  string `json:"config_sha256"`
-	Licence       string `json:"licence"`
-	Dataset       string `json:"dataset"`
-	DatasetURL    string `json:"dataset_url"`
+	Name           string `json:"name"`
+	Model          string `json:"model"`
+	ModelURL       string `json:"model_url"`
+	ModelSHA256    string `json:"model_sha256"`
+	ConfigSHA256   string `json:"config_sha256"`
+	Licence        string `json:"licence"`
+	Dataset        string `json:"dataset"`
+	DatasetURL     string `json:"dataset_url"`
 	DatasetLicence string `json:"dataset_licence"`
 }
 

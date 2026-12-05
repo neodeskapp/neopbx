@@ -79,6 +79,11 @@
       "name": "settings",
       "x-displayName": "Settings",
       "description": "The server's settings pages: general, network for calls, and the console's appearance."
+    },
+    {
+      "name": "prompts",
+      "x-displayName": "Prompts",
+      "description": "What the phone system says: the catalogue of prompts, the sound packs that speak it, prompt sets with recordings admins upload, and listening."
     }
   ],
   "paths": {
@@ -4690,6 +4695,1111 @@
           }
         }
       }
+    },
+    "/api/prompts": {
+      "get": {
+        "operationId": "listPrompts",
+        "tags": [
+          "prompts"
+        ],
+        "summary": "List the prompts of a language",
+        "description": "Every prompt of the catalogue in the language, in catalogue order, with its texts and its sounds; each sound says whether it plays from the set's recording (custom), the language's pack (pack) or nothing (missing). 400 `prompt_language_unknown` for a language the catalogue lacks, 404 `prompt_set_not_found` for a set prompt.view does not reach.",
+        "x-permission": "prompt.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A language of the catalogue (en, de). Without it, the server's default language when the catalogue has it, else en."
+          },
+          {
+            "name": "set_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A prompt set: its recordings win over the packs. Without it, the packs alone."
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only prompts of this group (GET /api/prompts/groups)."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only prompts whose key or text holds this, in any letter case."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "custom",
+                "pack",
+                "missing"
+              ]
+            },
+            "description": "Only prompts with a sound from this source."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PromptPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/prompts/groups": {
+      "get": {
+        "operationId": "listPromptGroups",
+        "tags": [
+          "prompts"
+        ],
+        "summary": "List the groups of the catalogue",
+        "description": "The groups by feature, with how many prompts each has.",
+        "x-permission": "prompt.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PromptGroupPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/prompts/languages": {
+      "get": {
+        "operationId": "listPromptLanguages",
+        "tags": [
+          "prompts"
+        ],
+        "summary": "List the prompt languages",
+        "description": "Every language of the catalogue, with the sound pack installed for it (null for none) and how many of its sounds the pack lacks.",
+        "x-permission": "prompt.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PromptLanguagePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/prompts/packs": {
+      "get": {
+        "operationId": "listSoundPacks",
+        "tags": [
+          "prompts"
+        ],
+        "summary": "List the installed sound packs",
+        "description": "Prompt packs by language, then music packs, each with its voice or its pieces and their licences.",
+        "x-permission": "prompt.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SoundPackPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/prompts/sets": {
+      "get": {
+        "operationId": "listPromptSets",
+        "tags": [
+          "prompts"
+        ],
+        "summary": "List prompt sets",
+        "description": "The sets of the departments prompt.view reaches, the default set first.",
+        "x-permission": "prompt.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PromptSetPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createPromptSet",
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Add a prompt set",
+        "description": "A set holds recordings that take the place of the packs' prompts. 400 `prompt_set_name_invalid`, 404 `department_not_found`, 409 `prompt_set_name_taken`.",
+        "x-permission": "prompt.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "1 to 60 characters, unique in the department."
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "The department; without it the default department."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PromptSet"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/prompts/sets/{id}": {
+      "get": {
+        "operationId": "getPromptSet",
+        "tags": [
+          "prompts"
+        ],
+        "summary": "A prompt set",
+        "description": "",
+        "x-permission": "prompt.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The prompt set's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PromptSet"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updatePromptSet",
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Rename a prompt set",
+        "description": "400 `prompt_set_name_invalid`, 409 `prompt_set_name_taken`.",
+        "x-permission": "prompt.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The prompt set's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PromptSet"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deletePromptSet",
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Delete a prompt set with its recordings",
+        "description": "409 `prompt_set_default` for the default set.",
+        "x-permission": "prompt.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The prompt set's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/prompts/sets/{id}/sounds/{sound}": {
+      "put": {
+        "operationId": "uploadPromptRecording",
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Upload a recording of a sound",
+        "description": "The form field file becomes the set's recording of the sound in the language: read as WAV or MP3 by its content, trimmed of silence at both ends, levelled to the prompts' loudness and written in every format Asterisk plays. The original is kept. An earlier recording of the sound is replaced. 400 `prompt_upload_missing`, `prompt_upload_format`, `prompt_upload_too_long`, `prompt_upload_silent`; 413 `prompt_upload_too_large`.",
+        "x-permission": "prompt.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The prompt set's id."
+          },
+          {
+            "name": "sound",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The sound's id: the prompt's key, with its plural form and piece when the text is cut (voicemail.new_messages-one-1)."
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A language of the catalogue (en, de). Without it, the server's default language when the catalogue has it, else en."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "A WAV (PCM 8 to 32 bit, float, mu-law or A-law, 8 to 192 kHz, any channels) or MP3 file, up to 20 MiB and 10 minutes."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PromptSound"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "revertPromptRecording",
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Go back to the pack's sound",
+        "description": "Removes the set's recording of the sound in the language. 404 `prompt_recording_not_found` when the set has none.",
+        "x-permission": "prompt.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The prompt set's id."
+          },
+          {
+            "name": "sound",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The sound's id: the prompt's key, with its plural form and piece when the text is cut (voicemail.new_messages-one-1)."
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A language of the catalogue (en, de). Without it, the server's default language when the catalogue has it, else en."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PromptSound"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/prompts/sets/{id}/sounds/{sound}/original": {
+      "get": {
+        "operationId": "getPromptRecordingOriginal",
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Download an uploaded recording as it came",
+        "description": "404 `prompt_recording_not_found` when the set has no recording of the sound.",
+        "x-permission": "prompt.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The prompt set's id."
+          },
+          {
+            "name": "sound",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The sound's id: the prompt's key, with its plural form and piece when the text is cut (voicemail.new_messages-one-1)."
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A language of the catalogue (en, de). Without it, the server's default language when the catalogue has it, else en."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file as it was uploaded.",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "audio/mpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/prompts/sounds/{sound}/audio": {
+      "get": {
+        "operationId": "listenToPrompt",
+        "tags": [
+          "prompts"
+        ],
+        "summary": "Listen to a sound",
+        "description": "The sound as the set plays it: its recording, else the pack's. 404 `prompt_sound_not_found` for a sound the language lacks, `prompt_audio_missing` when neither has it.",
+        "x-permission": "prompt.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sound",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The sound's id: the prompt's key, with its plural form and piece when the text is cut (voicemail.new_messages-one-1)."
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A language of the catalogue (en, de). Without it, the server's default language when the catalogue has it, else en."
+          },
+          {
+            "name": "set_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "A prompt set: its recordings win over the packs. Without it, the packs alone."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sound as 16 kHz mono WAV.",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6766,6 +7876,513 @@
         "additionalProperties": false,
         "required": ["when", "requested_at"],
         "properties": { "when": { "enum": ["idle", "now"] }, "requested_at": { "type": "string", "format": "date-time" } }
+      },
+      "PromptVoice": {
+        "type": "object",
+        "required": [
+          "name",
+          "licence",
+          "dataset",
+          "dataset_licence",
+          "model_url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "licence": {
+            "type": "string"
+          },
+          "dataset": {
+            "type": "string"
+          },
+          "dataset_licence": {
+            "type": "string"
+          },
+          "model_url": {
+            "type": "string"
+          }
+        }
+      },
+      "PromptEngine": {
+        "type": "object",
+        "required": [
+          "name",
+          "version"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "MusicTrack": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "artist",
+          "source",
+          "licence",
+          "duration_ms"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "licence": {
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "integer"
+          }
+        }
+      },
+      "SoundPack": {
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "kind",
+          "language",
+          "voice",
+          "engine",
+          "sounds",
+          "duration_ms",
+          "formats",
+          "tracks"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "de-thorsten, music-default"
+          },
+          "version": {
+            "type": "string",
+            "description": "Twelve hex digits of the hash of everything that went into the pack."
+          },
+          "kind": {
+            "enum": [
+              "prompts",
+              "music"
+            ]
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "voice": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PromptVoice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "engine": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PromptEngine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sounds": {
+            "type": "integer"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "formats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MusicTrack"
+            },
+            "description": "The pieces of a music pack; empty for prompts."
+          }
+        }
+      },
+      "SoundPackPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SoundPack"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "PromptLanguage": {
+        "type": "object",
+        "required": [
+          "code",
+          "pack",
+          "sounds",
+          "missing_sounds"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "pack": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SoundPack"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sounds": {
+            "type": "integer",
+            "description": "How many sounds the catalogue has in the language."
+          },
+          "missing_sounds": {
+            "type": "integer",
+            "description": "How many of them the pack lacks."
+          }
+        }
+      },
+      "PromptLanguagePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PromptLanguage"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "PromptGroup": {
+        "type": "object",
+        "required": [
+          "name",
+          "prompts"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "prompts": {
+            "type": "integer"
+          }
+        }
+      },
+      "PromptGroupPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PromptGroup"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "PromptSet": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "department_id",
+          "is_default",
+          "recordings",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "is_default": {
+            "type": "boolean"
+          },
+          "recordings": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "PromptSetPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PromptSet"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "PromptRecording": {
+        "type": "object",
+        "required": [
+          "id",
+          "original_name",
+          "original_type",
+          "original_bytes",
+          "duration_ms",
+          "uploaded_by",
+          "uploaded_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "original_name": {
+            "type": "string"
+          },
+          "original_type": {
+            "enum": [
+              "audio/wav",
+              "audio/mpeg"
+            ]
+          },
+          "original_bytes": {
+            "type": "integer"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "uploaded_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The account's id; null when it was deleted."
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "PromptSound": {
+        "type": "object",
+        "required": [
+          "id",
+          "form",
+          "piece",
+          "text",
+          "source",
+          "duration_ms",
+          "recording"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "form": {
+            "enum": [
+              "",
+              "one",
+              "other"
+            ]
+          },
+          "piece": {
+            "type": "integer",
+            "description": "The piece's number from 1; 0 for a whole text."
+          },
+          "text": {
+            "type": "string",
+            "description": "What the voice says; empty for a tone."
+          },
+          "source": {
+            "enum": [
+              "custom",
+              "pack",
+              "missing"
+            ]
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "recording": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PromptRecording"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "Prompt": {
+        "type": "object",
+        "required": [
+          "key",
+          "group",
+          "tone",
+          "vars",
+          "texts",
+          "sounds"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "tone": {
+            "type": "boolean"
+          },
+          "vars": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "type"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "enum": [
+                    "number",
+                    "digits",
+                    "phone",
+                    "key",
+                    "date",
+                    "time",
+                    "duration",
+                    "prompt",
+                    "media"
+                  ]
+                }
+              }
+            }
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "form",
+                "text"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "form": {
+                  "enum": [
+                    "",
+                    "one",
+                    "other"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "sounds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PromptSound"
+            }
+          }
+        }
+      },
+      "PromptPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Prompt"
+            }
+          }
+        },
+        "unevaluatedProperties": false
       }
     }
   }

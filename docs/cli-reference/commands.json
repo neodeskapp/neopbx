@@ -1016,6 +1016,454 @@
       ]
     },
     {
+      "name": "prompt-sets",
+      "summary": "Prompt sets: recordings admins upload that take the place of the sound packs' prompts.",
+      "commands": [
+        {
+          "name": "prompt-sets create",
+          "action": "create",
+          "summary": "Add a prompt set.",
+          "usage": "neopbx prompt-sets create --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/prompts/sets",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the set's name, unique in its department",
+              "required": true
+            },
+            {
+              "name": "department-id",
+              "in": "body",
+              "type": "string",
+              "help": "its department; default the default department",
+              "field": "department_id"
+            }
+          ],
+          "permission": "prompt.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompt-sets create --name \"Christmas\""
+          ]
+        },
+        {
+          "name": "prompt-sets delete",
+          "action": "delete",
+          "summary": "Delete a prompt set and its recordings.",
+          "description": "The default set stays.",
+          "usage": "neopbx prompt-sets delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/prompts/sets/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            }
+          ],
+          "flags": [],
+          "permission": "prompt.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx prompt-sets delete 2 --yes"
+          ]
+        },
+        {
+          "name": "prompt-sets list",
+          "action": "list",
+          "summary": "List the prompt sets, the default set first.",
+          "usage": "neopbx prompt-sets list [flags]",
+          "method": "GET",
+          "path": "/api/prompts/sets",
+          "args": [],
+          "flags": [],
+          "permission": "prompt.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompt-sets list"
+          ]
+        },
+        {
+          "name": "prompt-sets rename",
+          "action": "rename",
+          "summary": "Rename a prompt set.",
+          "usage": "neopbx prompt-sets rename \u003cid\u003e --name NAME [flags]",
+          "method": "PATCH",
+          "path": "/api/prompts/sets/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the new name",
+              "required": true
+            }
+          ],
+          "permission": "prompt.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompt-sets rename 2 --name \"Christmas 2026\""
+          ]
+        },
+        {
+          "name": "prompt-sets show",
+          "action": "show",
+          "summary": "Show one prompt set.",
+          "usage": "neopbx prompt-sets show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/prompts/sets/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            }
+          ],
+          "flags": [],
+          "permission": "prompt.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompt-sets show 1"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "prompts",
+      "summary": "What the phone system says: the prompt catalogue, the sound packs and the recordings of each prompt set.",
+      "commands": [
+        {
+          "name": "prompts groups",
+          "action": "groups",
+          "summary": "List the groups of the prompt catalogue.",
+          "usage": "neopbx prompts groups [flags]",
+          "method": "GET",
+          "path": "/api/prompts/groups",
+          "args": [],
+          "flags": [],
+          "permission": "prompt.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts groups"
+          ]
+        },
+        {
+          "name": "prompts languages",
+          "action": "languages",
+          "summary": "List the prompt languages with their sound packs.",
+          "description": "missing_sounds counts the sounds of the catalogue the language's pack lacks.",
+          "usage": "neopbx prompts languages [flags]",
+          "method": "GET",
+          "path": "/api/prompts/languages",
+          "args": [],
+          "flags": [],
+          "permission": "prompt.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts languages",
+            "neopbx prompts languages --json"
+          ]
+        },
+        {
+          "name": "prompts list",
+          "action": "list",
+          "summary": "List the prompts of a language with their texts and where each sound plays from.",
+          "description": "A sound plays from the set's recording (custom), the language's pack (pack), or is missing.",
+          "usage": "neopbx prompts list [flags]",
+          "method": "GET",
+          "path": "/api/prompts",
+          "args": [],
+          "flags": [
+            {
+              "name": "language",
+              "in": "query",
+              "type": "string",
+              "help": "the prompts' language (en, de); default the server's"
+            },
+            {
+              "name": "set-id",
+              "in": "query",
+              "type": "string",
+              "help": "a prompt set whose recordings win over the packs",
+              "field": "set_id"
+            },
+            {
+              "name": "group",
+              "in": "query",
+              "type": "string",
+              "help": "only this group, from neopbx prompts groups"
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only prompts whose key or text holds this"
+            },
+            {
+              "name": "source",
+              "in": "query",
+              "type": "string",
+              "help": "only prompts with a sound from this source",
+              "enum": [
+                "custom",
+                "pack",
+                "missing"
+              ]
+            }
+          ],
+          "permission": "prompt.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts list --language de --group queue",
+            "neopbx prompts list --set-id 1 --source custom --all"
+          ]
+        },
+        {
+          "name": "prompts listen",
+          "action": "listen",
+          "summary": "Save a sound as a WAV file to listen to.",
+          "description": "The set's recording when it has one, else the pack's. Write it to a file with -o.",
+          "usage": "neopbx prompts listen \u003csound\u003e [flags]",
+          "method": "GET",
+          "path": "/api/prompts/sounds/{sound}/audio",
+          "args": [
+            {
+              "name": "sound",
+              "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+            }
+          ],
+          "flags": [
+            {
+              "name": "language",
+              "in": "query",
+              "type": "string",
+              "help": "the prompts' language (en, de); default the server's"
+            },
+            {
+              "name": "set-id",
+              "in": "query",
+              "type": "string",
+              "help": "a prompt set whose recordings win over the packs",
+              "field": "set_id"
+            }
+          ],
+          "permission": "prompt.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts listen queue.welcome --language de -o queue-welcome.wav"
+          ]
+        },
+        {
+          "name": "prompts original",
+          "action": "original",
+          "summary": "Download the file a recording was made from, as it was uploaded.",
+          "usage": "neopbx prompts original \u003cid\u003e \u003csound\u003e [flags]",
+          "method": "GET",
+          "path": "/api/prompts/sets/{id}/sounds/{sound}/original",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            },
+            {
+              "name": "sound",
+              "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+            }
+          ],
+          "flags": [
+            {
+              "name": "language",
+              "in": "query",
+              "type": "string",
+              "help": "the prompts' language (en, de); default the server's"
+            }
+          ],
+          "permission": "prompt.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts original 1 queue.welcome --language de -o original.wav"
+          ]
+        },
+        {
+          "name": "prompts packs",
+          "action": "packs",
+          "summary": "List the installed sound packs with their voices and licences.",
+          "usage": "neopbx prompts packs [flags]",
+          "method": "GET",
+          "path": "/api/prompts/packs",
+          "args": [],
+          "flags": [],
+          "permission": "prompt.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx prompts packs"
+          ]
+        },
+        {
+          "name": "prompts revert",
+          "action": "revert",
+          "summary": "Remove a prompt set's recording of a sound, so the pack's plays again.",
+          "usage": "neopbx prompts revert \u003cid\u003e \u003csound\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/prompts/sets/{id}/sounds/{sound}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            },
+            {
+              "name": "sound",
+              "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+            }
+          ],
+          "flags": [
+            {
+              "name": "language",
+              "in": "query",
+              "type": "string",
+              "help": "the prompts' language (en, de); default the server's"
+            }
+          ],
+          "permission": "prompt.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx prompts revert 1 queue.welcome --language de --yes"
+          ]
+        },
+        {
+          "name": "prompts upload",
+          "action": "upload",
+          "summary": "Upload a WAV or MP3 recording of a sound into a prompt set.",
+          "description": "The server trims the silence at both ends, levels it to the prompts' loudness and keeps the original. It replaces an earlier recording of the sound.",
+          "usage": "neopbx prompts upload \u003cid\u003e \u003csound\u003e --file PATH [flags]",
+          "method": "PUT",
+          "path": "/api/prompts/sets/{id}/sounds/{sound}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the prompt set's id, from neopbx prompt-sets list"
+            },
+            {
+              "name": "sound",
+              "help": "the sound's id, from neopbx prompts list (voicemail.new_messages-one-1)"
+            }
+          ],
+          "flags": [
+            {
+              "name": "language",
+              "in": "query",
+              "type": "string",
+              "help": "the prompts' language (en, de); default the server's"
+            }
+          ],
+          "permission": "prompt.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "upload": "file",
+          "examples": [
+            "neopbx prompts upload 1 queue.welcome --language de --file welcome.wav"
+          ]
+        }
+      ]
+    },
+    {
       "name": "roles",
       "summary": "Built-in and custom roles with their permissions.",
       "commands": [
@@ -2541,8 +2989,8 @@
     }
   ],
   "counts": {
-    "commands": 60,
+    "commands": 73,
     "excluded": 35,
-    "groups": 12
+    "groups": 14
   }
 }
