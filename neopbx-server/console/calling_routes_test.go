@@ -1,0 +1,197 @@
+package console
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// The routes of core calling, through the whole pipeline. Numbers come
+// from the Bundesnetzagentur's range for made-up numbers in Berlin.
+
+func TestDevicePasswordIsShownOnceAndRevealNeedsAStepUp(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Reception"}).want(t, 201, "extension").data()
+		if ext["number"] != "201" || ext["account_id"] != nil || ext["outbound_calls"] != "all" {
+			t.Fatalf("extension %v", ext)
+		}
+		dev := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext["id"], "name": "Desk", "kind": "desk_phone"}).
+			want(t, 201, "device").data()
+		password, _ := dev["sip_password"].(string)
+		if len(password) != 40 || dev["sip_username"] != "dev-"+dev["id"].(string) {
+			t.Fatalf("device %v", dev)
+		}
+		id := dev["id"].(string)
+		for _, path := range []string{"/api/devices/" + id, "/api/devices", "/api/devices?extension_id=" + ext["id"].(string)} {
+			if a := owner.do("GET", path, nil).want(t, 200, path); strings.Contains(string(a.raw), password) || strings.Contains(string(a.raw), "sip_password") {
+				t.Errorf("%s shows the password: %s", path, a.raw)
+			}
+		}
+		if a := owner.do("POST", "/api/devices/"+id+"/password/reveal", nil); a.status != 403 || a.code() != "step_up_required" {
+			t.Fatalf("reveal without a step-up: %d %s", a.status, a.raw)
+		}
+		owner.stepUp(ownerPassword)
+		if got := owner.do("POST", "/api/devices/"+id+"/password/reveal", nil).want(t, 200, "reveal").data()["sip_password"]; got != password {
+			t.Fatalf("reveal gave %v", got)
+		}
+		next := owner.do("POST", "/api/devices/"+id+"/password", nil).want(t, 200, "regenerate").data()["sip_password"]
+		if next == password || len(next.(string)) != 40 {
+			t.Fatalf("a new password %v", next)
+		}
+		log := owner.do("GET", "/api/audit-log?limit=50", nil).want(t, 200, "audit")
+		for _, action := range []string{"extension.created", "device.created", "device.password_revealed", "device.password_regenerated"} {
+			if !strings.Contains(string(log.raw), `"`+action+`"`) {
+				t.Errorf("no audit entry %s", action)
+			}
+		}
+		if strings.Contains(string(log.raw), password) || strings.Contains(string(log.raw), next.(string)) {
+			t.Error("the audit log holds a SIP password")
+		}
+	})
+}
+
+func TestCallingRoutesKeepDepartmentsApart(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		main := defaultDepartment(t, owner)
+		sales := s.department(owner, "Sales")
+		s.addUser(owner, "gina", sales, "group_admin")
+		gina := s.login("gina", "gina-password", "192.0.2.170")
+
+		mine := gina.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Sales desk", "department_id": sales}).
+			want(t, 201, "own department").data()["id"].(string)
+		if a := gina.do("POST", "/api/extensions", map[string]any{"number": "202", "name": "Elsewhere", "department_id": main}); a.status != 403 {
+			t.Errorf("an extension in another department: %d %s", a.status, a.raw)
+		}
+		other := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Head office"}).want(t, 201, "owner").data()["id"].(string)
+		for _, req := range []struct{ method, path string }{
+			{"GET", "/api/extensions/" + other}, {"PATCH", "/api/extensions/" + other}, {"DELETE", "/api/extensions/" + other},
+		} {
+			var body any
+			if req.method == "PATCH" {
+				body = map[string]any{"name": "Taken over"}
+			}
+			if a := gina.do(req.method, req.path, body); a.status != 404 {
+				t.Errorf("%s %s of another department: %d %s", req.method, req.path, a.status, a.raw)
+			}
+		}
+		list := gina.do("GET", "/api/extensions", nil).want(t, 200, "list").items()
+		if len(list) != 1 || list[0].(map[string]any)["id"] != mine {
+			t.Errorf("the group admin lists %v", list)
+		}
+		nums := gina.do("GET", "/api/numbers", nil).want(t, 200, "numbers").items()
+		if len(nums) != 1 {
+			t.Errorf("the group admin sees numbers %v", nums)
+		}
+		// 201 is taken by a department she cannot see: not free, no owner.
+		if got := gina.do("GET", "/api/numbers/201", nil).want(t, 200, "lookup").data(); got["free"] != false || got["owner"] != nil {
+			t.Errorf("lookup of another department's number: %v", got)
+		}
+		// Trunks belong to the server: only a system role changes them,
+		// and a department sees the trunks it may use.
+		trunk := owner.do("POST", "/api/trunks", map[string]any{"name": "Carrier", "template_id": "generic", "transport": "udp",
+			"settings": map[string]any{"mode": "address", "host": "192.0.2.10", "caller_id_mode": "pai"}}).want(t, 201, "trunk").data()["id"].(string)
+		if a := gina.do("POST", "/api/trunks", map[string]any{"name": "Own", "settings": map[string]any{"mode": "address", "host": "192.0.2.11"}}); a.status != 403 {
+			t.Errorf("a department role made a trunk: %d", a.status)
+		}
+		if a := gina.do("GET", "/api/trunks/"+trunk, nil); a.status != 404 {
+			t.Errorf("a trunk the department may not use: %d", a.status)
+		}
+		if a := gina.do("POST", "/api/outbound-rules", map[string]any{"name": "Everyone", "trunk_ids": []string{trunk}}); a.status != 403 {
+			t.Errorf("a department role made a rule for the server: %d %s", a.status, a.raw)
+		}
+		owner.do("PUT", "/api/trunks/"+trunk+"/departments", map[string]any{"departments": []any{map[string]any{"department_id": sales, "call_limit": 2}}}).
+			want(t, 200, "assign")
+		gina.do("GET", "/api/trunks/"+trunk, nil).want(t, 200, "assigned trunk")
+		gina.do("POST", "/api/outbound-rules", map[string]any{"name": "Sales out", "department_id": sales, "trunk_ids": []string{trunk}}).
+			want(t, 201, "department rule")
+	})
+}
+
+func TestDryRunShowsTheRuleTrunkAndCallerID(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		trunk := owner.do("POST", "/api/trunks", map[string]any{"name": "Carrier", "template_id": "generic", "transport": "udp",
+			"main_number": "+493023125000", "numbers": []string{"+493023125000", "+493023125001"},
+			"settings": map[string]any{"mode": "address", "host": "192.0.2.10", "caller_id_mode": "pai", "number_format": "national"}}).
+			want(t, 201, "trunk").data()["id"].(string)
+		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Anna", "outbound_caller_id": "+493023125001"}).
+			want(t, 201, "extension").data()["id"].(string)
+		owner.do("POST", "/api/outbound-rules", map[string]any{"name": "All", "trunk_ids": []string{trunk}}).want(t, 201, "rule")
+		got := owner.do("POST", "/api/outbound-rules/dry-run", map[string]any{"extension_id": ext, "number": "040 66969123"}).want(t, 200, "dry run").data()
+		trunks := got["trunks"].([]any)
+		first := trunks[0].(map[string]any)
+		if got["kind"] != "outbound" || got["number"] != "+494066969123" || first["number"] != "04066969123" ||
+			first["caller_id"] != "03023125001" || first["caller_id_e164"] != "+493023125001" || first["skipped"] != "" {
+			t.Fatalf("dry run %v", got)
+		}
+		owner.do("POST", "/api/blocked-numbers", map[string]any{"pattern": "+494066969*", "direction": "outbound"}).want(t, 201, "block")
+		if got := owner.do("POST", "/api/outbound-rules/dry-run", map[string]any{"extension_id": ext, "number": "040 66969123"}).want(t, 200, "blocked").data(); got["kind"] != "blocked" {
+			t.Fatalf("a blocked number: %v", got)
+		}
+		owner.do("PUT", "/api/emergency", map[string]any{"trunk_id": trunk, "caller_id": "+493023125000"}).want(t, 200, "emergency")
+		em := owner.do("POST", "/api/emergency/dry-run", map[string]any{"extension_id": ext, "number": "0112"}).want(t, 200, "emergency dry run").data()
+		emTrunk := em["trunks"].([]any)[0].(map[string]any)
+		if em["kind"] != "emergency" || em["number"] != "112" || emTrunk["trunk_id"] != trunk || emTrunk["caller_id"] != "03023125000" {
+			t.Fatalf("emergency dry run %v", em)
+		}
+		if a := owner.do("POST", "/api/emergency/dry-run", map[string]any{"extension_id": ext, "number": "202"}); a.code() != "not_emergency_number" {
+			t.Fatalf("a non-emergency number: %s", a.raw)
+		}
+	})
+}
+
+func TestBulkExtensionsAreAllOrNothing(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		a := owner.do("POST", "/api/extensions/bulk", map[string]any{"items": []any{
+			map[string]any{"number": "301", "name": "One"}, map[string]any{"number": "301", "name": "Twin"},
+		}})
+		if a.status != 409 || a.code() != "number_taken" || !strings.Contains(string(a.raw), "Item 2") {
+			t.Fatalf("bulk with a duplicate: %d %s", a.status, a.raw)
+		}
+		if n := len(owner.do("GET", "/api/extensions", nil).want(t, 200, "list").items()); n != 0 {
+			t.Fatalf("%d extensions made by a refused bulk request", n)
+		}
+		got := owner.do("POST", "/api/extensions/bulk", map[string]any{"items": []any{
+			map[string]any{"number": "301", "name": "One"}, map[string]any{"number": "302", "name": "Two"},
+		}}).want(t, 201, "bulk").data()["items"].([]any)
+		if len(got) != 2 {
+			t.Fatalf("bulk made %v", got)
+		}
+	})
+}
+
+// Every refusal of the calling store has a text in English, the source
+// of every other language file.
+func TestEveryCallingRefusalHasAText(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("static", "files", "lang", "en.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var en struct {
+		APIErrors map[string]string `json:"api_errors"`
+	}
+	if err := json.Unmarshal(raw, &en); err != nil {
+		t.Fatal(err)
+	}
+	for _, err := range calling.Refusals {
+		p, _ := calling.AsProblem(err)
+		if en.APIErrors[p.Code] == "" {
+			t.Errorf("api_errors.%s has no English text", p.Code)
+		}
+	}
+	if len(calling.Refusals) < 20 {
+		t.Fatalf("only %d refusals listed", len(calling.Refusals))
+	}
+}

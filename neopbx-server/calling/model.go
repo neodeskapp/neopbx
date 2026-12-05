@@ -73,6 +73,41 @@ var (
 	ErrCountryUnknown       = invalid("country_unknown")
 )
 
+// Refusals lists every refusal above, so a test can check that each code
+// has its text.
+var Refusals = []error{
+	ErrNumberInvalid,
+	ErrNumberTaken,
+	ErrNumberOutsideRange,
+	ErrNameInvalid,
+	ErrExtensionNotFound,
+	ErrAccountHasExtension,
+	ErrAccountNotInDept,
+	ErrDeviceNotFound,
+	ErrDeviceKindInvalid,
+	ErrTransportInvalid,
+	ErrPhoneNumberInvalid,
+	ErrOutboundCallsInvalid,
+	ErrTrunkNotFound,
+	ErrTrunkNameTaken,
+	ErrTrunkInvalid,
+	ErrTemplateNotFound,
+	ErrTrunkInUse,
+	ErrDIDNotFound,
+	ErrDIDTaken,
+	ErrDestinationInvalid,
+	ErrRuleNotFound,
+	ErrRuleInvalid,
+	ErrPatternInvalid,
+	ErrBlockNotFound,
+	ErrRangeNotFound,
+	ErrRangeTaken,
+	ErrDepartmentInvalid,
+	ErrTrunkNotAssigned,
+	ErrLimitInvalid,
+	ErrCountryUnknown,
+}
+
 // Destination is a typed reference to where a call goes: {kind, id}.
 // Phase 1 knows the kind "extension"; ring groups, queues, IVR menus,
 // voicemail and the rest add their kinds to the engine's registry and to

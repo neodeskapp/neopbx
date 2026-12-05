@@ -178,3 +178,8 @@ func count(ctx context.Context, q store.Querier, query string, args ...any) (int
 type timeNow = func() time.Time
 
 func isNoRows(err error) bool { return errors.Is(err, sql.ErrNoRows) }
+
+// SetConfig saves a calling setting in the route's transaction.
+func (s *Store) SetConfig(ctx context.Context, tx *store.Tx, key, value string) error {
+	return setConfig(ctx, tx, key, value, s.now())
+}
