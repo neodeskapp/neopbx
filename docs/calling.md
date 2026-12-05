@@ -376,7 +376,7 @@ control API is phase 9.
 
 Console pages for all of the above; statuses and forwarding rules (they hook in as `engine.Next`
 and new applications); BLF and presence are in [presence.md](presence.md); music on hold management; codec and SRTP settings pages; bridges
-between servers; the Plusnet real-network test (the dry run is what it uses instead of dialling);
+between servers; the real-network test is in [real-network-test.md](real-network-test.md);
 provisioning; the web caller's routes on the short-lived credentials (#257); office hours for
 inbound rules; a second registrar and an alternative proxy for a trunk (#213); RFC 6140 bulk
 registration (Telekom's `bulk-registration` variant, which Asterisk cannot send).
