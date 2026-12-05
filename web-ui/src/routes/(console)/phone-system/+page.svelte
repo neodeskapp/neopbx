@@ -81,6 +81,9 @@
 	const word = $derived(status ? linkStatus(status) : null);
 	const since = (iso: string | null | undefined) => (iso ? t('pbx.since', { at: formatDateTime(iso) }) : '');
 
+	/** Text kept left to right inside a right-to-left page (first strong isolate) */
+	const ltr = (text: string) => String.fromCodePoint(0x2066) + text + String.fromCodePoint(0x2069);
+
 	const linkFacts = $derived.by((): Fact[] => {
 		if (!status || linkNow === 'off') return [];
 		const a = status.asterisk;
@@ -116,7 +119,7 @@
 							: t('pbx.disk_differs')
 			},
 			// A path reads left to right on a right-to-left page too
-			{ label: t('pbx.fact_folder'), value: `\u2066${c.folder}\u2069` }
+			{ label: t('pbx.fact_folder'), value: ltr(c.folder) }
 		];
 	});
 </script>
