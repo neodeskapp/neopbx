@@ -11,9 +11,10 @@ server itself. A restore puts the whole install back, on the same server or on a
 |---|---|---|
 | `database` | SQLite: a copy made with `VACUUM INTO`, consistent while the server writes. PostgreSQL: `pg_dump` of the server's schema, plain SQL without owners and grants. | Always |
 | `asterisk_custom` | `NEOPBX_ASTERISK_CONFIG_DIR/custom/`, the files people add to Asterisk's configuration | Always, when Asterisk is on |
+| `prompts` | `NEOPBX_MEDIA_DIR/custom/`, the recordings admins uploaded for prompt sets; the sound packs come back from the packs at the next start | Always |
 | `keys` | The server secret (`DATA_DIR/secret`, or `NEOPBX_SECRET`), the ARI password, the certificates in `DATA_DIR/certs` | Only with a passphrase |
 | `settings_file` | The env file `NEOPBX_ENV_FILE` names; in the Docker install `.env`, handed in by `neopbx-docker.sh backup` | Only with a passphrase |
-| later groups | Folders that features register (`backup.Register`): prompts, recordings, voicemail. Groups marked optional can be left out. | As registered |
+| later groups | Folders that features register (`backup.Register`): recordings, voicemail. Groups marked optional can be left out. | As registered |
 
 The server secret seals the second factors and the stored passwords in the database (SMTP,
 directory, identity providers, backup targets). A backup without the keys therefore restores on the

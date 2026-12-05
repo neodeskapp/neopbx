@@ -7,6 +7,7 @@ import (
 	"sort"
 	"sync"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/certs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 )
 
@@ -50,7 +51,7 @@ var builtinItems = []Item{
 	},
 	{
 		Name: "certs", Group: ContentKeys, Key: true, Dir: true,
-		Path: func(cfg *config.Config) string { return filepath.Join(cfg.DataDir, "certs") },
+		Path: func(cfg *config.Config) string { return filepath.Join(cfg.DataDir, certs.Dir) },
 	},
 	{
 		Name: "asterisk_custom", Group: "asterisk_custom", Dir: true,

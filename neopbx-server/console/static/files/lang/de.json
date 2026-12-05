@@ -645,6 +645,7 @@
     "group_database": "Datenbank",
     "group_keys": "Schlüssel und Zertifikate",
     "group_other": "Andere Dateien",
+    "group_prompts": "Hochgeladene Ansagen",
     "group_recordings": "Aufnahmen",
     "group_settings_file": "Einstellungsdatei",
     "group_voicemail": "Mailbox",

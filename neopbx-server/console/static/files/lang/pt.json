@@ -645,6 +645,7 @@
     "group_database": "Database",
     "group_keys": "Keys and certificates",
     "group_other": "Other files",
+    "group_prompts": "Uploaded prompts",
     "group_recordings": "Recordings",
     "group_settings_file": "Settings file",
     "group_voicemail": "Voicemail",

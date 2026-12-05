@@ -14654,7 +14654,7 @@
           "contents": {
             "type": "array",
             "items": { "type": "string" },
-            "description": "The groups in it: database, keys, settings_file, asterisk_custom and those of later features."
+            "description": "The groups in it: database, keys, settings_file, asterisk_custom, prompts and those of later features."
           },
           "left_out": {
             "type": "array",

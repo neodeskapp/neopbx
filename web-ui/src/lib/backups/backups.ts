@@ -27,6 +27,7 @@ export const GROUP_KEY: Readonly<Record<string, string>> = {
 	keys: 'backups.group_keys',
 	settings_file: 'backups.group_settings_file',
 	asterisk_custom: 'backups.group_asterisk_custom',
+	prompts: 'backups.group_prompts',
 	recordings: 'backups.group_recordings',
 	voicemail: 'backups.group_voicemail'
 };
