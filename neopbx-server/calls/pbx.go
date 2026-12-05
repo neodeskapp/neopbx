@@ -150,6 +150,15 @@ type Setup struct {
 	// once the carrier simulator runs. Nil means internal calls only.
 	// SimRouting is the routing of the simulator's two trunks.
 	Routing func(p *PBX) *engine.Routing
+	// Extend adds destination kinds to the engine's registry and may wrap
+	// its directory, each time an engine starts: ring groups, paging and
+	// intercom register their resolvers this way. Nil keeps the defaults.
+	Extend func(p *PBX, dests *engine.Destinations, dir engine.Directory) engine.Directory
+	// Destinations makes the engine's registry of destination kinds, and
+	// DialCodes its dial codes; both are called once, after Routing. Nil
+	// means the engine's defaults.
+	Destinations func(p *PBX) *engine.Destinations
+	DialCodes    func(p *PBX) *engine.DialCodes
 	// Features are the engine's settings for hold and transfer; nil means
 	// engine.DefaultFeatures.
 	Features *engine.Features
@@ -162,6 +171,15 @@ type Setup struct {
 	// Asterisks started in the same sandbox, that trunks may point at: the
 	// other end of a bridge.
 	Peers []string
+
+	// Engine may change the engine's configuration before each start:
+	// destination kinds of later features, a directory that knows their
+	// numbers.
+	Engine func(p *PBX, cfg *engine.Config)
+	// RunInEngine, when set, may change the engine's configuration before
+	// each start of the engine and gets the engine once it runs: a feature
+	// that runs inside the engine (queues) wires itself in here.
+	RunInEngine func(cfg *engine.Config) func(*engine.Engine)
 }
 
 // resolver is the directory of a test with Setup.Resolve in front.
@@ -217,7 +235,9 @@ type PBX struct {
 	run    *engineRun
 	ariURL string
 	// routing is what Setup.Routing gave.
-	routing *engine.Routing
+	routing   *engine.Routing
+	dests     *engine.Destinations
+	dialCodes *engine.DialCodes
 	// emergencyCallerID is the server's emergency caller ID.
 	emergencyCallerID string
 	port              *tracingPort
@@ -340,6 +360,12 @@ func Start(t *testing.T, s Setup) *PBX {
 	t.Cleanup(p.report)
 	if s.Routing != nil {
 		p.routing = s.Routing(p)
+	}
+	if s.Destinations != nil {
+		p.dests = s.Destinations(p)
+	}
+	if s.DialCodes != nil {
+		p.dialCodes = s.DialCodes(p)
 	}
 	if !s.NoEngine {
 		p.StartEngine()
@@ -696,19 +722,36 @@ func (p *PBX) StartEngine() {
 	if p.setup.Features != nil {
 		features = engine.StaticFeatures{F: *p.setup.Features}
 	}
-	eng, err := engine.New(engine.Config{
-		Features:    features,
-		Routing:     routing,
-		Asterisk:    port,
-		Directory:   directory,
-		Route:       p.setup.Route,
-		Journal:     p.Journal,
-		Sink:        p.live,
-		Logger:      logger,
-		RingTimeout: p.setup.RingTimeout,
-		Pickup:      p.setup.Pickup,
-		NewID:       func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
-	})
+	dests := p.dests
+	if dests == nil {
+		dests = engine.NewDestinations(p.setup.RingTimeout)
+	}
+	if p.setup.Extend != nil {
+		directory = p.setup.Extend(p, dests, directory)
+	}
+	cfg := engine.Config{
+		Features:     features,
+		Routing:      routing,
+		Asterisk:     port,
+		Directory:    directory,
+		Route:        p.setup.Route,
+		Journal:      p.Journal,
+		Sink:         p.live,
+		Logger:       logger,
+		RingTimeout:  p.setup.RingTimeout,
+		Pickup:       p.setup.Pickup,
+		Destinations: dests,
+		DialCodes:    p.dialCodes,
+		NewID:        func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
+	}
+	if p.setup.Engine != nil {
+		p.setup.Engine(p, &cfg)
+	}
+	var started func(*engine.Engine)
+	if p.setup.RunInEngine != nil {
+		started = p.setup.RunInEngine(&cfg)
+	}
+	eng, err := engine.New(cfg)
 	if err != nil {
 		p.mu.Unlock()
 		p.t.Fatal(err)
@@ -731,6 +774,9 @@ func (p *PBX) StartEngine() {
 	}()
 	go func() { wg.Wait(); close(r.done) }()
 	p.run = r
+	if started != nil {
+		started(eng)
+	}
 	p.t.Cleanup(func() {
 		if twice := port.Twice(); len(twice) > 0 {
 			p.t.Errorf("calls: the engine got these events twice:\n%s", strings.Join(twice, "\n"))

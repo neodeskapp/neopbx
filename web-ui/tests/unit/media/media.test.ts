@@ -92,10 +92,13 @@ describe('music on hold', () => {
 	test('a class says what plays it in words', () => {
 		const c = v.parse(MusicClassWithFiles, read('class.json'));
 		const names = new Map([['2', 'Sales']]);
-		expect(usageText(c, names, { default: 'Default', department: (n) => `Department ${n}` })).toEqual([
-			'Department Sales',
-			'queue:7'
-		]);
+		const labels = {
+			default: 'Default',
+			department: (n: string) => `Department ${n}`,
+			queue: (n: string) => `Queue ${n}`
+		};
+		expect(usageText(c, names, labels)).toEqual(['Department Sales', 'Queue Support: first line']);
+		expect(usageText({ in_use: ['default', 'parking:3'] }, names, labels)).toEqual(['Default', 'parking:3']);
 		expect(c.file_list.map((f) => f.position)).toEqual([1, 2]);
 	});
 

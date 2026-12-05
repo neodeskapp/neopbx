@@ -1,0 +1,42 @@
+{
+  "id": "de-sn",
+  "country": "DE",
+  "region": "SN",
+  "name": {
+    "en": "Germany, Sachsen",
+    "de": "Deutschland, Sachsen"
+  },
+  "include": [
+    "de"
+  ],
+  "sources": [
+    "Gesetz über Sonn- und Feiertage im Freistaat Sachsen (SächsSFG), § 1. Corpus Christi is a holiday in some communities only and is left out",
+    "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+  ],
+  "holidays": [
+    {
+      "key": "reformation",
+      "name": {
+        "en": "Reformation Day",
+        "de": "Reformationstag"
+      },
+      "rule": {
+        "month": 10,
+        "day": 31
+      }
+    },
+    {
+      "key": "repentance_day",
+      "name": {
+        "en": "Day of Repentance and Prayer",
+        "de": "Buß- und Bettag"
+      },
+      "rule": {
+        "month": 11,
+        "day": 23,
+        "weekday": "wednesday",
+        "before": true
+      }
+    }
+  ]
+}

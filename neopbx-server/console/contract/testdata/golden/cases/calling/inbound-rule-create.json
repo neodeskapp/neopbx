@@ -131,7 +131,9 @@
     "kind": "json",
     "json": {
      "data": {
+      "break_destination": null,
       "caller_pattern": "+4940*",
+      "closed_destination": null,
       "created_at": "<time>",
       "department_id": "{ext200}",
       "destination": {
@@ -139,6 +141,7 @@
        "kind": "extension"
       },
       "did_id": "{did}",
+      "holiday_destination": null,
       "id": "{inbound}",
       "name": "",
       "position": 0,

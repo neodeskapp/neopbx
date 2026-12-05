@@ -169,16 +169,19 @@ export function warningsFor(s: MediaSettings | null, t: Target): MediaSettings['
 
 // Music on hold.
 
-/** The words of what plays a class: the default, departments by name, other parts as they come */
+/** The words of what plays a class: the default, departments and queues by name, other parts as they come */
 export function usageText(
 	c: Pick<MusicClass, 'in_use'>,
 	departments: ReadonlyMap<string, string>,
-	labels: { default: string; department: (name: string) => string }
+	labels: { default: string; department: (name: string) => string; queue: (name: string) => string }
 ): string[] {
 	return c.in_use.map((u) => {
 		if (u === 'default') return labels.default;
-		const [kind, id] = u.split(':');
-		if (kind === 'department' && id !== undefined) return labels.department(departments.get(id) ?? id);
+		const at = u.indexOf(':');
+		const kind = at < 0 ? u : u.slice(0, at);
+		const rest = at < 0 ? '' : u.slice(at + 1);
+		if (kind === 'department' && rest) return labels.department(departments.get(rest) ?? rest);
+		if (kind === 'queue' && rest) return labels.queue(rest);
 		return u;
 	});
 }

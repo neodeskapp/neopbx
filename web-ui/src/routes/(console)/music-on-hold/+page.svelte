@@ -161,7 +161,8 @@
 {#snippet useCell(c: MusicClass)}
 	{@const words = usageText(c, deptNames, {
 		default: t('music.used_default'),
-		department: (name) => t('music.used_department', { name })
+		department: (name) => t('music.used_department', { name }),
+		queue: (name) => t('music.used_queue', { name })
 	})}
 	{#if words.length}{words.join(', ')}{:else}<Empty word={t('music.unused')} />{/if}
 {/snippet}

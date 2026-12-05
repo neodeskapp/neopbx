@@ -33,12 +33,12 @@ func init() {
 		contract.Case{Name: "list", Path: "/api/bridges"},
 		contract.Case{
 			Name: "create-overlapping-prefix", Method: "POST", Path: "/api/bridges", Roles: contract.Roles("owner"),
-			Body: map[string]any{"name": "Leipzig office", "mode": "address", "host": "198.51.100.41", "prefix": "81"},
+			Body: map[string]any{"name": "Leipzig office", "mode": "address", "host": "198.51.100.41", "prefix": "881"},
 		},
 		contract.Case{
 			Name: "create", Method: "POST", Path: "/api/bridges", Volatile: code,
 			Body: map[string]any{
-				"name": "Leipzig office", "mode": "address", "host": "198.51.100.41", "prefix": "6",
+				"name": "Leipzig office", "mode": "address", "host": "198.51.100.41", "prefix": "66",
 				"exposed": "200-209", "call_limit": 4,
 			},
 			Capture: map[string]string{"bridge": "data.id"},
@@ -72,11 +72,11 @@ func init() {
 		contract.Case{Name: "token-revoke", Method: "DELETE", Path: "/api/tokens/{bridge_token_id}", Roles: admin},
 		contract.Case{
 			Name: "pair-not-a-code", Method: "POST", Path: "/api/bridges/pair", Roles: contract.Roles("owner"),
-			Body: map[string]any{"code": "hello", "prefix": "5"},
+			Body: map[string]any{"code": "hello", "prefix": "55"},
 		},
 		contract.Case{
 			Name: "pair", Method: "POST", Path: "/api/bridges/pair",
-			Body:    map[string]any{"code": pairingCode(), "prefix": "5", "exposed": "200"},
+			Body:    map[string]any{"code": pairingCode(), "prefix": "55", "exposed": "200"},
 			Capture: map[string]string{"paired": "data.id"},
 		},
 		contract.Case{Name: "delete-paired", Method: "DELETE", Path: "/api/bridges/{paired}"},

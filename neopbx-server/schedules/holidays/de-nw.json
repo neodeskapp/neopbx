@@ -1,0 +1,39 @@
+{
+  "id": "de-nw",
+  "country": "DE",
+  "region": "NW",
+  "name": {
+    "en": "Germany, Nordrhein-Westfalen",
+    "de": "Deutschland, Nordrhein-Westfalen"
+  },
+  "include": [
+    "de"
+  ],
+  "sources": [
+    "Gesetz über die Sonn- und Feiertage (Feiertagsgesetz NW), § 2",
+    "Bundesministerium des Innern: Gesetzliche Feiertage, https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html"
+  ],
+  "holidays": [
+    {
+      "key": "corpus_christi",
+      "name": {
+        "en": "Corpus Christi",
+        "de": "Fronleichnam"
+      },
+      "rule": {
+        "easter": 60
+      }
+    },
+    {
+      "key": "all_saints",
+      "name": {
+        "en": "All Saints' Day",
+        "de": "Allerheiligen"
+      },
+      "rule": {
+        "month": 11,
+        "day": 1
+      }
+    }
+  ]
+}
