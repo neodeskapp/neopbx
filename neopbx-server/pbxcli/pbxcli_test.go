@@ -604,6 +604,32 @@ func TestLoginChecksTheTokenAndSavesIt(t *testing.T) {
 	}
 }
 
+// logout --revoke revokes the saved token on its own server, also when
+// the environment names another server and token for the other commands.
+func TestLogoutRevokesTheSavedTokenNotTheEnvironments(t *testing.T) {
+	saved, other := newFake(t), newFake(t)
+	saved.answer = func(r *http.Request) (int, string) {
+		if r.Method == "DELETE" {
+			return 200, `{"success":true}`
+		}
+		return tokenAnswer(r)
+	}
+	cfg := filepath.Join(t.TempDir(), "neopbx", "config.json")
+	if err := saveConfig(cfg, &Config{URL: saved.srv.URL, Token: testToken}); err != nil {
+		t.Fatal(err)
+	}
+	env := map[string]string{EnvConfig: cfg, EnvURL: other.srv.URL, EnvToken: "npt_otherotherot_" + strings.Repeat("B", 40)}
+	if code, out, stderr := runTest(t, env, "", "logout", "--revoke"); code != 0 || !strings.Contains(out, "Revoked the token") {
+		t.Errorf("logout --revoke: %d %s %s", code, out, stderr)
+	}
+	if len(other.reqs) != 0 {
+		t.Errorf("the server of the environment got %v", other.seen())
+	}
+	if got := saved.seen(); len(got) != 2 || got[1] != "DELETE "+tokenPath+"abcdef" || saved.reqs[1].Header.Get("Authorization") != "Bearer "+testToken {
+		t.Errorf("the saved server got %v", got)
+	}
+}
+
 // A server that does not know the token route says so in words.
 func TestLoginToAnUnknownServerSaysSo(t *testing.T) {
 	f := newFake(t)

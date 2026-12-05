@@ -183,7 +183,14 @@ func runLogout(_ *Table, args []string, env *Env) int {
 		return ExitOK
 	}
 	if revoke {
-		c, err := connect(&options{config: path, timeout: o.timeout, insecure: o.insecure, caCert: o.caCert, allowHTTP: o.allowHTTP}, env, true)
+		// The saved token, at the address it was saved for: NEOPBX_URL and
+		// NEOPBX_TOKEN name another server's token, which is not the one
+		// this forgets
+		caCert := o.caCert
+		if caCert == "" {
+			caCert = cfg.CACert
+		}
+		c, err := connect(&options{url: cfg.URL, token: cfg.Token, timeout: o.timeout, insecure: o.insecure, caCert: caCert, allowHTTP: o.allowHTTP || cfg.AllowHTTP}, env, true)
 		if err != nil {
 			return reportConnError(env, err)
 		}
