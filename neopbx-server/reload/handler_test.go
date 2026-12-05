@@ -2,7 +2,10 @@ package reload
 
 import (
 	"errors"
+	"os"
+	"syscall"
 	"testing"
+	"time"
 )
 
 func TestHandlerExecute(t *testing.T) {
@@ -71,5 +74,26 @@ func TestHandlerNoCallbacks(t *testing.T) {
 	err := h.Execute()
 	if err != nil {
 		t.Fatalf("Expected nil error with no callbacks, got %v", err)
+	}
+}
+
+// A SIGHUP to the process runs the callbacks once ListenSIGHUP returned.
+func TestSIGHUPRunsTheCallbacks(t *testing.T) {
+	h := NewHandler()
+	ran := make(chan struct{}, 1)
+	h.OnReload(func() error {
+		ran <- struct{}{}
+		return nil
+	})
+	done := make(chan struct{})
+	defer close(done)
+	h.ListenSIGHUP(done)
+	if err := syscall.Kill(os.Getpid(), syscall.SIGHUP); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-ran:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the callback did not run")
 	}
 }

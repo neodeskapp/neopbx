@@ -245,10 +245,6 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	registry.Start(ctx)
 
 	log.Printf("NeoPBX %s on http://%s, database %s at migration %04d, data in %s", version(), ln.Addr(), db.Dialect(), res.To, cfg.DataDir)
-	if hooks.ready != nil {
-		hooks.ready(ln.Addr().String(), askRestart)
-	}
-
 	reloads := reload.NewHandler()
 	reloads.OnReload(func() error {
 		saved, err := db.AllConfig(ctx)
@@ -270,12 +266,15 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		return err
 	})
 	stopReload := make(chan struct{})
-	go reloads.ListenSIGHUP(stopReload)
+	reloads.ListenSIGHUP(stopReload)
 	defer close(stopReload)
 
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, syscall.SIGINT, syscall.SIGTERM)
 	defer signal.Stop(signals)
+	if hooks.ready != nil {
+		hooks.ready(ln.Addr().String(), askRestart)
+	}
 
 	code := exitOK
 	select {

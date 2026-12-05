@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -230,5 +231,55 @@ func TestServeRefusesWrongSettingsAndFlags(t *testing.T) {
 	t.Setenv("NEOPBX_TIMEZONE", "Nowhere/Town")
 	if code := serve(nil, io.Discard, &errOut, serveHooks{}); code != exitFailed {
 		t.Errorf("a wrong time zone: %d", code)
+	}
+}
+
+// SIGHUP reads the language files again: a language added while the
+// server runs is listed after it.
+func TestSIGHUPReloadsTheLanguages(t *testing.T) {
+	isolate(t)
+	files := t.TempDir()
+	lang := filepath.Join(files, "lang")
+	if err := os.MkdirAll(lang, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(lang, "en.json"), []byte(`{"a":"A"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("NEOPBX_STATIC_DIR", files)
+	addr, _, stop, exit := startServer(t)
+	defer func() {
+		close(stop)
+		waitExit(t, exit)
+	}()
+	count := func() int {
+		res, err := http.Get("http://" + addr + "/api/i18n/languages")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var body struct {
+			Data struct {
+				Languages []any `json:"languages"`
+			} `json:"data"`
+		}
+		_ = json.NewDecoder(res.Body).Decode(&body)
+		return len(body.Data.Languages)
+	}
+	if n := count(); n != 1 {
+		t.Fatalf("%d languages at the start", n)
+	}
+	if err := os.WriteFile(filepath.Join(lang, "de.json"), []byte(`{"a":"B"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Kill(os.Getpid(), syscall.SIGHUP); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for count() != 2 {
+		if time.Now().After(deadline) {
+			t.Fatal("the new language is not listed after SIGHUP")
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
 }
