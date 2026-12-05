@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/presence/GET_api_departments__id_presence.json
  "id": "GET /api/departments/{id}/presence",
  "request": {
   "method": "GET",
   "path": "/api/departments/999999999/presence"
-========
- "id": "HEAD /api/outbound-rules/{id}",
- "request": {
-  "method": "HEAD",
-  "path": "/api/outbound-rules/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/call_rules/HEAD_api_outbound-rules__id.json
  },
  "answers": [
   {

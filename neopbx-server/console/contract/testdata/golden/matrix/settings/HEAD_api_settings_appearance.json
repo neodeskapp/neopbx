@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/users/HEAD_api_users.json
- "id": "HEAD /api/users",
+ "id": "HEAD /api/settings/appearance",
  "request": {
   "method": "HEAD",
-  "path": "/api/users"
-========
- "id": "HEAD /api/prompts/packs",
- "request": {
-  "method": "HEAD",
-  "path": "/api/prompts/packs"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/prompts/HEAD_api_prompts_packs.json
+  "path": "/api/settings/appearance"
  },
  "answers": [
   {
@@ -39,7 +32,10 @@
   },
   {
    "roles": [
-    "user"
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -64,9 +60,6 @@
   },
   {
    "roles": [
-    "receptionist",
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],

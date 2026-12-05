@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/presence/GET_api_departments__id_presence.json
- "id": "GET /api/departments/{id}/presence",
- "request": {
-  "method": "GET",
-  "path": "/api/departments/999999999/presence"
-========
- "id": "HEAD /api/outbound-rules/{id}",
+ "id": "HEAD /api/provisioning/discovered",
  "request": {
   "method": "HEAD",
-  "path": "/api/outbound-rules/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/call_rules/HEAD_api_outbound-rules__id.json
+  "path": "/api/provisioning/discovered"
  },
  "answers": [
   {
@@ -34,17 +27,15 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "json",
-    "json": {
-     "code": "session_required",
-     "error": "Sign in to continue.",
-     "success": false
-    }
+    "kind": "empty"
    }
   },
   {
    "roles": [
-    "user"
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -64,23 +55,15 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "json",
-    "json": {
-     "code": "permission_denied",
-     "error": "You do not have the permission department.view.",
-     "success": false
-    }
+    "kind": "empty"
    }
   },
   {
    "roles": [
-    "receptionist",
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -98,12 +81,7 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "json",
-    "json": {
-     "code": "department_not_found",
-     "error": "This department does not exist.",
-     "success": false
-    }
+    "kind": "empty"
    }
   }
  ]

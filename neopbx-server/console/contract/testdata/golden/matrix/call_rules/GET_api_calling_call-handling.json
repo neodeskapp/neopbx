@@ -1,16 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/presence/PATCH_api_departments__id_presence.json
- "id": "PATCH /api/departments/{id}/presence",
- "request": {
-  "method": "PATCH",
-  "path": "/api/departments/999999999/presence",
-  "body": {}
-========
  "id": "GET /api/calling/call-handling",
  "request": {
   "method": "GET",
   "path": "/api/calling/call-handling"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/call_rules/GET_api_calling_call-handling.json
  },
  "answers": [
   {
@@ -47,6 +39,7 @@
    "roles": [
     "user",
     "receptionist",
+    "group_admin",
     "manager"
    ],
    "status": 403,
@@ -70,22 +63,17 @@
     "kind": "json",
     "json": {
      "code": "permission_denied",
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/presence/PATCH_api_departments__id_presence.json
-     "error": "You do not have the permission department.edit.",
-========
      "error": "You do not have the permission server.config.",
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/call_rules/GET_api_calling_call-handling.json
      "success": false
     }
    }
   },
   {
    "roles": [
-    "group_admin",
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -105,18 +93,12 @@
    "body": {
     "kind": "json",
     "json": {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/presence/PATCH_api_departments__id_presence.json
-     "code": "department_not_found",
-     "error": "This department does not exist.",
-     "success": false
-========
      "data": {
       "music_on_hold_class": "default",
       "transfer_ring_back": true,
       "transfer_ring_seconds": 25
      },
      "success": true
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/call_rules/GET_api_calling_call-handling.json
     }
    }
   }
