@@ -217,10 +217,13 @@ func (m *mediaSession) apply(remote *sdpAudio, local *sdpAudio, send bool) error
 	return nil
 }
 
-func (m *mediaSession) setSending(ok bool) {
+// setSending allows or stops sending and returns whether it was allowed.
+func (m *mediaSession) setSending(ok bool) bool {
 	m.mu.Lock()
+	defer m.mu.Unlock()
+	was := m.sending
 	m.sending = ok
-	m.mu.Unlock()
+	return was
 }
 
 func (m *mediaSession) setTones(hz ...float64) {

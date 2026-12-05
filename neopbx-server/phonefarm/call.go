@@ -862,8 +862,10 @@ func (c *Call) reinvite(ctx context.Context, dir Direction) error {
 		return errors.New("phonefarm: a re-INVITE is already running")
 	}
 	c.reinviting = true
+	prevHold := c.localHold
 	c.localHold = dir
 	c.sdpVersion++
+	version := c.sdpVersion
 	media := c.media
 	target := c.target
 	c.mu.Unlock()
@@ -872,17 +874,27 @@ func (c *Call) reinvite(ctx context.Context, dir Direction) error {
 		c.reinviting = false
 		c.mu.Unlock()
 	}()
-	media.setSending(false)
-	offer := media.localSDP(c.p.codecs, dir, c.sdpID, c.sdpVersion)
+	wasSending := media.setSending(false)
+	// A re-INVITE that fails leaves the session as it was (RFC 3261
+	// section 14.1): the phone keeps its hold state and its audio.
+	restore := func() {
+		c.mu.Lock()
+		c.localHold = prevHold
+		c.mu.Unlock()
+		media.setSending(wasSending)
+	}
+	offer := media.localSDP(c.p.codecs, dir, c.sdpID, version)
 	req := sip.NewRequest(sip.INVITE, target)
 	req.AppendHeader(sip.NewHeader("Content-Type", "application/sdp"))
 	req.SetBody(offer.marshal())
 	c.logf("re-INVITE %s", dir)
 	res, err := c.dialog().Do(ctx, req)
 	if err != nil {
+		restore()
 		return fmt.Errorf("phonefarm: re-INVITE: %w", err)
 	}
 	if !res.IsSuccess() {
+		restore()
 		return &StatusError{Method: "re-INVITE", Code: res.StatusCode, Reason: res.Reason}
 	}
 	ack := sip.NewRequest(sip.ACK, target)

@@ -180,6 +180,31 @@ func TestHoldAndResume(t *testing.T) {
 	}
 }
 
+// TestFailedHoldKeepsAudio checks that a hold whose re-INVITE fails leaves
+// the call as it was: the phone keeps sending and can hold again.
+func TestFailedHoldKeepsAudio(t *testing.T) {
+	t.Parallel()
+	f := phonefarm.New(t)
+	ctx := f.Context()
+	alice, bob := f.Phone("alice"), f.Phone("bob")
+	out, in := connect(t, ctx, alice, bob)
+	must(t, in.HearsOnly(ctx, alice.Tone()))
+
+	gone, cancel := context.WithCancel(ctx)
+	cancel()
+	if err := out.Hold(gone); err == nil {
+		t.Fatal("hold with an ended context succeeded")
+	}
+	if err := in.HearsSilence(short(t)); err == nil {
+		t.Fatal("alice stopped sending after a hold that failed")
+	}
+	must(t, in.HearsOnly(ctx, alice.Tone()))
+
+	must(t, out.Hold(ctx))
+	must(t, in.WaitRemoteHold(ctx, true))
+	must(t, in.HearsSilence(ctx))
+}
+
 func TestDTMF(t *testing.T) {
 	t.Parallel()
 	const keys = "0123456789*#ABCD"
