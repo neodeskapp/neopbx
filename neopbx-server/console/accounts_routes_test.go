@@ -34,6 +34,10 @@ var publicRoutes = map[string]bool{
 	"POST /api/auth/logout":                 true,
 	"GET /api/auth/password-links/{token}":  true,
 	"POST /api/auth/password-links/{token}": true,
+	// Desk phones fetch their files with their URL, user agent and
+	// certificate, not a sign-in (docs/provisioning.md)
+	"GET /provisioning/{id}/{token}/{file}": true,
+	"GET /provisioning/mac/{file}":          true,
 }
 
 // Every route that needs a sign-in answers 401 signed out, every route

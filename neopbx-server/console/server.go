@@ -17,12 +17,14 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
+	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
 )
 
 // Options are what the start hands the console.
@@ -39,6 +41,10 @@ type Options struct {
 	PBX *pbx.Service
 	// Secret signs the CSRF tokens (config.LoadSecret).
 	Secret string
+	// PhoneStore holds the provisioned desk phones and their devices; nil
+	// makes an empty provisioning.MemoryStore (the phone tables come
+	// with the device model).
+	PhoneStore provisioning.Store
 
 	Version, Commit, BuildDate string
 
@@ -157,7 +163,17 @@ func New(o Options) (*Server, error) {
 		Permitted:    o.Seams.Permitted,
 		Restart:      o.Restart,
 	}
-	registerRoutes(d, auth)
+	var phones *provisioning.Service
+	if auth != nil {
+		store := o.PhoneStore
+		if store == nil {
+			store = provisioning.NewMemoryStore()
+		}
+		if phones, err = provroutes.NewService(d, store, o.Secret, auth.Sealer()); err != nil {
+			return nil, err
+		}
+	}
+	registerRoutes(d, auth, phones)
 	s := &Server{deps: d, auth: auth, sockets: sockets}
 	s.pipeline = s.buildPipeline(o, protector)
 	s.handler = s.measured(o.Metrics)

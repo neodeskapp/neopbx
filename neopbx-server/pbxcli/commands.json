@@ -47,6 +47,10 @@
     {
       "name": "users",
       "summary": "Accounts: create, change, disable, delete, and their system role."
+    },
+    {
+      "name": "phones",
+      "summary": "Desk phones: provisioning, keys, resync and reboot, the fetch log, models and vendors."
     }
   ],
   "commands": [
@@ -1373,6 +1377,518 @@
         }
       ],
       "examples": ["neopbx users avatar 15 --output anna.webp"]
+    },
+    {
+      "name": "phones list",
+      "summary": "List the desk phones.",
+      "route": "GET /api/phones",
+      "permission": "device.view",
+      "list": true,
+      "columns": [
+        "id",
+        "mac",
+        "model",
+        "device_id",
+        "redirect"
+      ],
+      "flags": [
+        {
+          "name": "vendor",
+          "in": "query",
+          "type": "string",
+          "help": "only this vendor's phones"
+        },
+        {
+          "name": "model",
+          "in": "query",
+          "type": "string",
+          "help": "only this model"
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "only MAC addresses that hold this"
+        }
+      ],
+      "examples": [
+        "neopbx phones list",
+        "neopbx phones list --vendor snom --all --value mac"
+      ]
+    },
+    {
+      "name": "phones create",
+      "summary": "Add a desk phone: its MAC address, its model and the device it uses.",
+      "description": "The server makes the phone's admin password and opens its provisioning window. neopbx phones provisioning shows the URL to give the phone.",
+      "route": "POST /api/phones",
+      "permission": "device.edit",
+      "flags": [
+        {
+          "name": "mac",
+          "in": "body",
+          "type": "string",
+          "help": "the phone's MAC address, 12 hex digits with or without separators",
+          "required": true
+        },
+        {
+          "name": "model",
+          "in": "body",
+          "type": "string",
+          "help": "a model id from neopbx phones models, such as yealink-t54w",
+          "required": true
+        },
+        {
+          "name": "device-id",
+          "in": "body",
+          "type": "string",
+          "help": "the device whose SIP identity the phone uses",
+          "field": "device_id"
+        },
+        {
+          "name": "keys",
+          "in": "body",
+          "type": "json",
+          "help": "the programmable keys as a JSON list of {index, kind, value, label, line}"
+        },
+        {
+          "name": "settings",
+          "in": "body",
+          "type": "json",
+          "help": "the phone's own settings as a JSON object (language, time_zone, codecs, firmware, syslog, ...)"
+        }
+      ],
+      "examples": [
+        "neopbx phones create --mac 00:15:65:aa:bb:01 --model yealink-t54w --device-id 17",
+        "neopbx phones create --mac 000413aabb01 --model snom-d385 --device-id 18 --keys '[{\"index\":3,\"kind\":\"blf\",\"value\":\"202\"}]'"
+      ]
+    },
+    {
+      "name": "phones get",
+      "summary": "Show one desk phone.",
+      "route": "GET /api/phones/{id}",
+      "permission": "device.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ]
+    },
+    {
+      "name": "phones update",
+      "summary": "Change a desk phone. Give only what changes.",
+      "description": "Moving the phone to another device gives it a new URL.",
+      "route": "PATCH /api/phones/{id}",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "mac",
+          "in": "body",
+          "type": "string",
+          "help": "the phone's MAC address, 12 hex digits with or without separators"
+        },
+        {
+          "name": "model",
+          "in": "body",
+          "type": "string",
+          "help": "a model id from neopbx phones models, such as yealink-t54w"
+        },
+        {
+          "name": "device-id",
+          "in": "body",
+          "type": "string",
+          "help": "the device whose SIP identity the phone uses",
+          "field": "device_id"
+        },
+        {
+          "name": "keys",
+          "in": "body",
+          "type": "json",
+          "help": "the programmable keys as a JSON list of {index, kind, value, label, line}"
+        },
+        {
+          "name": "settings",
+          "in": "body",
+          "type": "json",
+          "help": "the phone's own settings as a JSON object (language, time_zone, codecs, firmware, syslog, ...)"
+        }
+      ],
+      "examples": [
+        "neopbx phones update 7 --model yealink-t46u"
+      ]
+    },
+    {
+      "name": "phones delete",
+      "summary": "Remove a desk phone; its URL stops working at once.",
+      "route": "DELETE /api/phones/{id}",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "destructive": true
+    },
+    {
+      "name": "phones provisioning",
+      "summary": "Show how the phone finds its files: its URL, the DHCP option 66 address and its admin login.",
+      "description": "The URL opens the phone's files and the answer holds the phone's passwords. Reading it is written to the audit log.",
+      "route": "GET /api/phones/{id}/provisioning",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "secrets": true,
+      "examples": [
+        "neopbx phones provisioning 7 --value url"
+      ]
+    },
+    {
+      "name": "phones qr",
+      "summary": "Write the phone's URL as a QR code in SVG.",
+      "route": "GET /api/phones/{id}/provisioning/qr",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "secrets": true,
+      "examples": [
+        "neopbx phones qr 7 -o phone-7.svg"
+      ]
+    },
+    {
+      "name": "phones rotate-url",
+      "summary": "Give the phone a new URL; the old one stops working at once.",
+      "route": "POST /api/phones/{id}/provisioning/rotate",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "secrets": true,
+      "destructive": true
+    },
+    {
+      "name": "phones open-window",
+      "summary": "Open the phone's provisioning window, so it gets its files from a new address.",
+      "route": "POST /api/phones/{id}/provisioning/window",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ]
+    },
+    {
+      "name": "phones config",
+      "summary": "Show the files the phone gets next, with its passwords replaced.",
+      "route": "GET /api/phones/{id}/config",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "examples": [
+        "neopbx phones config 7 --json"
+      ]
+    },
+    {
+      "name": "phones resync",
+      "summary": "Make the phone fetch its files now, through a SIP NOTIFY.",
+      "route": "POST /api/phones/{id}/resync",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "exec": true
+    },
+    {
+      "name": "phones reboot",
+      "summary": "Reboot the phone through a SIP NOTIFY; a call on it ends.",
+      "route": "POST /api/phones/{id}/reboot",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "exec": true,
+      "destructive": true
+    },
+    {
+      "name": "phones redirect",
+      "summary": "Point the phone here through its vendor's redirect service.",
+      "description": "Needs the service's account in the provisioning settings. Yealink RPS works; Snom SRAPS waits for its client.",
+      "route": "POST /api/phones/{id}/redirect",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "exec": true
+    },
+    {
+      "name": "phones unredirect",
+      "summary": "Take the phone off its vendor's redirect service.",
+      "route": "DELETE /api/phones/{id}/redirect",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "destructive": true,
+      "exec": true
+    },
+    {
+      "name": "phones fetches",
+      "summary": "Show the fetch log of one phone, newest first.",
+      "route": "GET /api/phones/{id}/fetches",
+      "permission": "device.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the phone's id, from neopbx phones list"
+        }
+      ],
+      "list": true,
+      "columns": [
+        "at",
+        "address",
+        "file",
+        "result",
+        "reason",
+        "certificate"
+      ]
+    },
+    {
+      "name": "phones fetch-log",
+      "summary": "Show the fetch log of every phone, newest first.",
+      "route": "GET /api/provisioning/fetches",
+      "permission": "device.view",
+      "list": true,
+      "columns": [
+        "at",
+        "address",
+        "mac",
+        "file",
+        "result",
+        "reason"
+      ],
+      "flags": [
+        {
+          "name": "since",
+          "in": "query",
+          "type": "string",
+          "help": "only lines from this time on, RFC 3339"
+        }
+      ]
+    },
+    {
+      "name": "phones vendors",
+      "summary": "List the phone vendors NeoPBX provisions.",
+      "route": "GET /api/provisioning/vendors",
+      "permission": "device.view",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "models",
+        "client_certificate",
+        "redirect",
+        "pnp"
+      ]
+    },
+    {
+      "name": "phones models",
+      "summary": "List the phone models with what they can do.",
+      "route": "GET /api/provisioning/models",
+      "permission": "device.view",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "lines",
+        "line_keys",
+        "key_capacity",
+        "srtp"
+      ],
+      "flags": [
+        {
+          "name": "vendor",
+          "in": "query",
+          "type": "string",
+          "help": "only this vendor's models"
+        }
+      ],
+      "examples": [
+        "neopbx phones models --vendor yealink"
+      ]
+    },
+    {
+      "name": "phones model",
+      "summary": "Show one phone model with what it can do.",
+      "route": "GET /api/provisioning/models/{id}",
+      "permission": "device.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the model's id, such as yealink-t54w"
+        }
+      ]
+    },
+    {
+      "name": "phones settings",
+      "summary": "Show the provisioning settings.",
+      "route": "GET /api/provisioning/settings",
+      "permission": "server.config"
+    },
+    {
+      "name": "phones settings-set",
+      "summary": "Change the provisioning settings. Give only what changes.",
+      "description": "base_url is the server's address as phones reach it; phones get no URL until it is set.",
+      "route": "PATCH /api/provisioning/settings",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "base-url",
+          "in": "body",
+          "type": "string",
+          "help": "the server's address as phones reach it, such as https://pbx.example.com",
+          "field": "base_url"
+        },
+        {
+          "name": "sip-host",
+          "in": "body",
+          "type": "string",
+          "help": "the name phones register to; empty takes the base URL's host",
+          "field": "sip_host"
+        },
+        {
+          "name": "transport",
+          "in": "body",
+          "type": "string",
+          "help": "the phones' SIP transport",
+          "enum": [
+            "udp",
+            "tcp",
+            "tls"
+          ]
+        },
+        {
+          "name": "srtp",
+          "in": "body",
+          "type": "string",
+          "help": "audio encryption, needs TLS",
+          "enum": [
+            "off",
+            "optional",
+            "required"
+          ]
+        },
+        {
+          "name": "tls-min-version",
+          "in": "body",
+          "type": "string",
+          "help": "the lowest TLS version",
+          "enum": [
+            "1.2",
+            "1.3"
+          ],
+          "field": "tls_min_version"
+        },
+        {
+          "name": "register-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "the registration's expiry",
+          "field": "register_seconds"
+        },
+        {
+          "name": "country",
+          "in": "body",
+          "type": "string",
+          "help": "the country of the call progress tones, such as DE"
+        },
+        {
+          "name": "codecs",
+          "in": "body",
+          "type": "list",
+          "help": "codecs in order: opus, g722, pcma, pcmu, g729"
+        },
+        {
+          "name": "first-contact",
+          "in": "body",
+          "type": "string",
+          "help": "who gets a phone's files after its window",
+          "enum": [
+            "window",
+            "open"
+          ],
+          "field": "first_contact"
+        },
+        {
+          "name": "window-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how long a provisioning window stays open",
+          "field": "window_seconds"
+        },
+        {
+          "name": "client-certificates",
+          "in": "body",
+          "type": "string",
+          "help": "require a valid device certificate where the vendor's authority is known",
+          "enum": [
+            "verify",
+            "require"
+          ],
+          "field": "client_certificates"
+        },
+        {
+          "name": "resync-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "make phones fetch their files at this interval, 0 for never",
+          "field": "resync_minutes"
+        },
+        {
+          "name": "yealink-rps",
+          "in": "body",
+          "type": "json",
+          "help": "the Yealink RPS account: {\"access_key_id\":...,\"access_key_secret\":...}",
+          "field": "yealink_rps"
+        }
+      ],
+      "changes_access": true,
+      "examples": [
+        "neopbx phones settings-set --base-url https://pbx.example.com --transport tls --srtp optional"
+      ]
     }
   ],
   "excluded": [
@@ -1515,6 +2031,14 @@
     {
       "route": "GET /branding/logo-dark",
       "reason": "The console's colours and icon, which every page of the web console loads in the browser."
+    },
+    {
+      "route": "GET /provisioning/{id}/{token}/{file}",
+      "reason": "What desk phones fetch, with their own URL, user agent and certificate; neopbx phones config shows the files."
+    },
+    {
+      "route": "GET /provisioning/mac/{file}",
+      "reason": "What desk phones fetch through DHCP option 66 and SIP PnP; neopbx phones provisioning shows the address."
     }
   ]
 }

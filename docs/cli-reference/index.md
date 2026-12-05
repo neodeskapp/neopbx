@@ -26,6 +26,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [sessions](sessions.md) | Console sign-ins: the browsers an account is signed in on. | 3 |
 | [settings](settings.md) | Server settings: general, network for calls, appearance, sign-in. | 12 |
 | [users](users.md) | Accounts: create, change, disable, delete, and their system role. | 11 |
+| [phones](phones.md) | Desk phones: provisioning, keys, resync and reboot, the fetch log, models and vendors. | 21 |
 
 ## Commands of the command line itself
 

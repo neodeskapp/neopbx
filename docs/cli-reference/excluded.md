@@ -87,6 +87,14 @@ Used by the person who got a password link, in the browser, not by an admin. neo
 - `GET /api/auth/password-links/{token}`
 - `POST /api/auth/password-links/{token}`
 
+What desk phones fetch through DHCP option 66 and SIP PnP; neopbx phones provisioning shows the address.
+
+- `GET /provisioning/mac/{file}`
+
+What desk phones fetch, with their own URL, user agent and certificate; neopbx phones config shows the files.
+
+- `GET /provisioning/{id}/{token}/{file}`
+
 What the web console loads for its own pages and layout.
 
 - `GET /api/console/bootstrap`
