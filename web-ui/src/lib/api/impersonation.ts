@@ -1,0 +1,61 @@
+/**
+ * Sign in as (read-only): an admin views the console as an account with
+ * fewer rights. The server decides who may view whom, refuses every write
+ * and every read of a secret while it lasts, and ends it after 15 minutes
+ * (30 once made longer).
+ *
+ * The browser keeps the admin's own session; the impersonation is a second
+ * cookie. Starting and stopping reload the console, and the other tabs of
+ * the browser load again too (they share the cookies). The shell needs
+ * only the end of it: the banner's Extend and Stop.
+ */
+
+import * as v from 'valibot';
+import { api, wrapped, Ok, TimeMsOr0 } from './client.ts';
+
+export const ImpersonationStatus = v.object({
+	active: v.boolean(),
+	username: v.string(),
+	admin_username: v.string(),
+	reason: v.string(),
+	started_at: TimeMsOr0,
+	expires_at: TimeMsOr0,
+	can_extend: v.boolean()
+});
+export type ImpersonationStatus = v.InferOutput<typeof ImpersonationStatus>;
+
+/** 15 minutes more, once */
+export function extendImpersonation(): Promise<ImpersonationStatus> {
+	return api(wrapped(ImpersonationStatus), '/api/impersonation/extend', { method: 'POST' });
+}
+
+/** Back to the admin's own session */
+export function stopImpersonation(): Promise<unknown> {
+	return api(Ok, '/api/impersonation/stop', { method: 'POST' });
+}
+
+/* ── The other tabs of the browser share the cookies: they load again ── */
+
+const CHANNEL = 'neopbx-impersonation';
+
+/** Tell the other tabs that this browser started or stopped viewing as someone */
+export function announceImpersonationChange(): void {
+	try {
+		const ch = new BroadcastChannel(CHANNEL);
+		ch.postMessage({ type: 'changed' });
+		ch.close();
+	} catch {
+		/* no BroadcastChannel: the other tabs find out at their next request */
+	}
+}
+
+/** Load again when another tab started or stopped; returns the stop function */
+export function onImpersonationChange(reload: () => void): () => void {
+	try {
+		const ch = new BroadcastChannel(CHANNEL);
+		ch.onmessage = () => reload();
+		return () => ch.close();
+	} catch {
+		return () => {};
+	}
+}

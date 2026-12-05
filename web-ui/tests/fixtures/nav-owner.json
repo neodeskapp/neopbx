@@ -1,0 +1,133 @@
+[
+	{
+		"id": "phone",
+		"icon": "call_split",
+		"text": "Phone system",
+		"pages": [
+			{
+				"page": "home",
+				"href": "/",
+				"text": "Overview",
+				"group": "",
+				"core": true,
+				"keywords": "start dashboard",
+				"external": false,
+				"icon": "home",
+				"bottom": true
+			},
+			{
+				"page": "extensions",
+				"href": "/extensions",
+				"text": "Extensions",
+				"group": "",
+				"core": true,
+				"keywords": "users numbers phones",
+				"external": false,
+				"icon": "person",
+				"bottom": true
+			},
+			{
+				"page": "ring-groups",
+				"href": "/ring-groups",
+				"text": "Ring groups",
+				"group": "",
+				"core": true,
+				"keywords": "hunt group",
+				"external": false,
+				"icon": "group",
+				"bottom": false
+			},
+			{
+				"page": "trunks",
+				"href": "/trunks",
+				"text": "Trunks",
+				"group": "Lines",
+				"core": false,
+				"keywords": "sip provider",
+				"external": false,
+				"icon": "router",
+				"bottom": false
+			},
+			{
+				"page": "numbers",
+				"href": "/numbers",
+				"text": "Numbers",
+				"group": "Lines",
+				"core": false,
+				"keywords": "did inbound",
+				"external": false,
+				"icon": "pin",
+				"bottom": false
+			},
+			{
+				"page": "calls",
+				"href": "/calls",
+				"text": "Call log",
+				"group": "Records",
+				"core": false,
+				"keywords": "history cdr",
+				"external": false,
+				"icon": "history",
+				"bottom": true
+			}
+		]
+	},
+	{
+		"id": "system",
+		"icon": "settings",
+		"text": "System",
+		"pages": [
+			{
+				"page": "settings",
+				"href": "/settings",
+				"text": "Settings",
+				"group": "",
+				"core": true,
+				"keywords": "options",
+				"external": false,
+				"icon": "settings",
+				"bottom": false
+			},
+			{
+				"page": "settings-mail",
+				"href": "/settings?tab=mail",
+				"text": "Mail",
+				"group": "",
+				"core": true,
+				"keywords": "smtp",
+				"external": false,
+				"icon": "email",
+				"bottom": false
+			},
+			{
+				"page": "docs",
+				"href": "https://neopbx.org/docs",
+				"text": "Documentation",
+				"group": "",
+				"core": false,
+				"keywords": "",
+				"external": true,
+				"icon": "menu_book",
+				"bottom": false
+			}
+		]
+	},
+	{
+		"id": "developer",
+		"icon": "build",
+		"text": "Developer",
+		"pages": [
+			{
+				"page": "kit",
+				"href": "/kit",
+				"text": "Component kit",
+				"group": "",
+				"core": true,
+				"keywords": "components ui",
+				"external": false,
+				"icon": "apps",
+				"bottom": false
+			}
+		]
+	}
+]
