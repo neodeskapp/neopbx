@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/csrf"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
@@ -41,8 +42,11 @@ type Options struct {
 	// Restart asks the process to restart (exit status 3).
 	Restart func()
 
-	// The seams where the sign-in part plugs in. Each may be nil, which
-	// means nobody is ever signed in.
+	// Now is the clock of sign-in and sessions; nil is time.Now.
+	Now func() time.Time
+
+	// The seams where the sign-in part plugs in. When all are nil and the
+	// server has a store, console/authn fills them; a test may set its own.
 	Seams Seams
 }
 
@@ -64,11 +68,21 @@ type Seams struct {
 	Permitted func(r *http.Request, permission string) (bool, error)
 	// SocketSubject names who opens a socket (ws.Options.Subject).
 	SocketSubject func(r *http.Request) string
+	// CSRFBinding is the value a request's CSRF token is bound to: one
+	// only its session has (csrf.Options.Binding).
+	CSRFBinding func(r *http.Request) string
+}
+
+// empty reports seams nobody set.
+func (s Seams) empty() bool {
+	return s.Identify == nil && s.Access == nil && s.CookieAuth == nil && s.Permitted == nil &&
+		s.SocketSubject == nil && s.CSRFBinding == nil
 }
 
 // Server is the console's handler.
 type Server struct {
 	deps     *kit.Deps
+	auth     *authn.Service
 	handler  http.Handler
 	sockets  *ws.Registry
 	pipeline http.Handler
@@ -80,10 +94,24 @@ func New(o Options) (*Server, error) {
 	if cfg == nil || o.I18n == nil || o.WebUI == nil || o.Jobs == nil {
 		return nil, fmt.Errorf("console: Config, I18n, WebUI and Jobs are required")
 	}
+	var auth *authn.Service
+	if o.Store != nil {
+		var err error
+		if auth, err = authn.New(authn.Options{Store: o.Store, Config: cfg, Secret: o.Secret, Now: o.Now}); err != nil {
+			return nil, err
+		}
+		if o.Seams.empty() {
+			o.Seams = Seams{
+				Identify: auth.Identify, Access: auth.Access, CookieAuth: auth.CookieAuth,
+				Permitted: auth.Permitted, SocketSubject: auth.SocketSubject, CSRFBinding: auth.CSRFBinding,
+			}
+		}
+	}
 	protector, err := csrf.New(csrf.Options{
 		Secret:     o.Secret,
 		Secure:     func(r *http.Request) bool { return cfg.TrustProxy.Scheme(r) == "https" },
 		CookieAuth: o.Seams.CookieAuth,
+		Binding:    o.Seams.CSRFBinding,
 	})
 	if err != nil {
 		return nil, err
@@ -100,6 +128,9 @@ func New(o Options) (*Server, error) {
 	var house *housekeeping.Service
 	if o.Store != nil {
 		house = housekeeping.New(o.Store)
+		if auth != nil {
+			auth.Housekeeping(house)
+		}
 		house.Register(o.Jobs)
 	}
 	if o.Metrics != nil {
@@ -122,8 +153,8 @@ func New(o Options) (*Server, error) {
 		Permitted:    o.Seams.Permitted,
 		Restart:      o.Restart,
 	}
-	registerRoutes(d)
-	s := &Server{deps: d, sockets: sockets}
+	registerRoutes(d, auth)
+	s := &Server{deps: d, auth: auth, sockets: sockets}
 	s.pipeline = s.buildPipeline(o, protector)
 	s.handler = s.measured(o.Metrics)
 	return s, nil
@@ -136,6 +167,9 @@ func userKey(r *http.Request) string {
 	}
 	return ""
 }
+
+// Auth is the sign-in service, nil without a store.
+func (s *Server) Auth() *authn.Service { return s.auth }
 
 // Deps is the bundle the route groups got, for tests and the start.
 func (s *Server) Deps() *kit.Deps { return s.deps }

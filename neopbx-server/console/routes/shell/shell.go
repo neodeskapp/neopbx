@@ -1,0 +1,534 @@
+// Package shell holds what the console's shell asks before and around
+// every page (web-ui/API-NEEDS.md): the boot script, the bootstrap with
+// the server-built navigation, the strings, the language and
+// accessibility settings, notifications, search, avatars and the live
+// events socket.
+package shell
+
+import (
+	_ "embed"
+	"encoding/json"
+	"io/fs"
+	"net/http"
+	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/static"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+)
+
+// bootHead is web-ui/boot/console-boot.js; a test keeps the two the same.
+//
+//go:embed console-boot.js
+var bootHead string
+
+// PublicPaths are the console pages that work without a session.
+var PublicPaths = []string{"/login", "/setup", "/error", "/set-password"}
+
+// AppName is the product's name until branding sets another.
+const AppName = "NeoPBX"
+
+type handlers struct {
+	d        *kit.Deps
+	a        *authn.Service
+	palettes map[string]json.RawMessage
+}
+
+// Register adds the group's routes and the console's events socket.
+func Register(d *kit.Deps, a *authn.Service) {
+	h := &handlers{d: d, a: a, palettes: loadPalettes(d)}
+	d.Router.Get("/console-boot.js", h.boot)
+	d.Router.Get("/api/console/bootstrap", h.bootstrap, d.RequireAuth)
+	d.Router.Get("/api/console/strings/{lang}", h.strings)
+	d.Router.Put("/api/console/language", h.language)
+	d.Router.Put("/api/accessibility", h.accessibility, d.RequireAuth, a.SessionOnly)
+	d.Router.Get("/api/notifications", h.notifications, d.RequireAuth)
+	d.Router.Post("/api/notifications/read-all", h.readAll, d.RequireAuth)
+	d.Router.Post("/api/notifications/{id}/read", h.read, d.RequireAuth)
+	d.Router.Get("/api/search", h.search, d.RequireAuth)
+	d.Router.Get("/api/users/avatars", h.avatars, d.RequireAuth)
+	d.Router.Get("/api/users/{id}/avatar", h.avatar, d.RequireAuth)
+	if d.Sockets != nil {
+		d.Sockets.Handle("/ws/console-events", consoleEvents)
+	}
+}
+
+// loadPalettes reads the console's two palettes from the static files;
+// nil palettes mean the defaults of tokens.css.
+func loadPalettes(d *kit.Deps) map[string]json.RawMessage {
+	dir := ""
+	if d.Config != nil {
+		dir = d.Config.StaticDir
+	}
+	tree, err := static.Files(dir)
+	if err != nil {
+		return nil
+	}
+	raw, err := fs.ReadFile(static.Sub(tree, "config"), "theme-palettes.json")
+	if err != nil {
+		return nil
+	}
+	var p map[string]json.RawMessage
+	if json.Unmarshal(raw, &p) != nil {
+		return nil
+	}
+	return p
+}
+
+type palettes struct {
+	Light json.RawMessage `json:"light"`
+	Dark  json.RawMessage `json:"dark"`
+}
+
+func (h *handlers) palettePair() palettes {
+	p := palettes{Light: json.RawMessage("null"), Dark: json.RawMessage("null")}
+	if v, ok := h.palettes["light"]; ok {
+		p.Light = v
+	}
+	if v, ok := h.palettes["dark"]; ok {
+		p.Dark = v
+	}
+	return p
+}
+
+// rtl reports a language written right to left.
+func rtl(code string) bool {
+	for _, l := range i18n.Languages {
+		if l.Code == code {
+			return l.RTL
+		}
+	}
+	return false
+}
+
+func dir(code string) string {
+	if rtl(code) {
+		return "rtl"
+	}
+	return "ltr"
+}
+
+// stringsURL is the address of a language's strings with its revision.
+func (h *handlers) stringsURL(code string) string {
+	if _, rev, ok := h.d.I18n.Strings(code); ok {
+		return "/api/console/strings/" + code + "?v=" + rev
+	}
+	return "/api/console/strings/" + code
+}
+
+type bootObject struct {
+	Lang             string   `json:"lang"`
+	Dir              string   `json:"dir"`
+	ThemeMode        string   `json:"theme_mode"`
+	Palettes         palettes `json:"palettes"`
+	BrandingRevision string   `json:"branding_revision"`
+	AppName          string   `json:"app_name"`
+	SignedIn         bool     `json:"signed_in"`
+	StringsURL       string   `json:"strings_url"`
+	PublicPaths      []string `json:"public_paths"`
+}
+
+// boot answers the boot script: the head, the boot object, ");". Every
+// "<" of the JSON is written <, as encoding/json does.
+func (h *handlers) boot(w http.ResponseWriter, r *http.Request) {
+	lang := kit.Lang(r)
+	obj := bootObject{
+		Lang: lang, Dir: dir(lang), ThemeMode: "system", Palettes: h.palettePair(), BrandingRevision: "1",
+		AppName: AppName, SignedIn: authn.CookieSession(r), StringsURL: h.stringsURL(lang), PublicPaths: PublicPaths,
+	}
+	body, err := json.Marshal(obj)
+	if err != nil {
+		routeutil.Internal(w, r, "boot object", err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write([]byte(strings.TrimRight(bootHead, "\n\r\t ") + "(" + string(body) + ");\n"))
+}
+
+type language struct {
+	Code   string `json:"code"`
+	Name   string `json:"name"`
+	Native string `json:"native"`
+	Flag   string `json:"flag"`
+	RTL    bool   `json:"rtl"`
+}
+
+type langInfo struct {
+	Code       string     `json:"code"`
+	Dir        string     `json:"dir"`
+	StringsURL string     `json:"strings_url"`
+	Available  []language `json:"available"`
+}
+
+type branding struct {
+	AppName        string `json:"app_name"`
+	AppDescription string `json:"app_description"`
+	ThemeMode      string `json:"theme_mode"`
+	LogoURL        string `json:"logo_url"`
+	LogoDarkURL    string `json:"logo_dark_url"`
+	FooterText     string `json:"footer_text"`
+	Revision       string `json:"revision"`
+}
+
+type sessionPolicy struct {
+	IdleTimeoutMS int64 `json:"idle_timeout_ms"`
+	WarnBeforeMS  int64 `json:"warn_before_ms"`
+	MaxAgeMS      int64 `json:"max_age_ms"`
+}
+
+type bootUser struct {
+	ID                string          `json:"id"`
+	Username          string          `json:"username"`
+	DisplayName       string          `json:"display_name"`
+	Role              string          `json:"role"`
+	RoleLabel         string          `json:"role_label"`
+	PreferredLanguage *string         `json:"preferred_language"`
+	AvatarVersion     *string         `json:"avatar_version"`
+	Accessibility     json.RawMessage `json:"accessibility"`
+	TimeZone          string          `json:"time_zone"`
+	Formats           string          `json:"formats"`
+	Clock             string          `json:"clock"`
+}
+
+type impersonationBanner struct {
+	AdminUsername    string     `json:"admin_username"`
+	AdminDisplayName string     `json:"admin_display_name"`
+	Reason           string     `json:"reason"`
+	StartedAt        httpx.Time `json:"started_at"`
+	ExpiresAt        httpx.Time `json:"expires_at"`
+	CanExtend        bool       `json:"can_extend"`
+	ServerNow        httpx.Time `json:"server_now"`
+}
+
+type bootstrap struct {
+	User           bootUser             `json:"user"`
+	Permissions    []string             `json:"permissions"`
+	Access         *access.PanelPolicy  `json:"access"`
+	IsOwner        bool                 `json:"is_owner"`
+	Nav            []access.NavSection  `json:"nav"`
+	Lang           langInfo             `json:"lang"`
+	Branding       branding             `json:"branding"`
+	Palettes       palettes             `json:"palettes"`
+	SessionPolicy  sessionPolicy        `json:"session_policy"`
+	CSRFToken      string               `json:"csrf_token"`
+	AppVersion     string               `json:"app_version"`
+	ServerTimeZone string               `json:"server_time_zone"`
+	FormatsLocales []string             `json:"formats_locales"`
+	Impersonation  *impersonationBanner `json:"impersonation"`
+}
+
+// FormatsLocales are the formats an account may pick for dates and
+// numbers.
+var FormatsLocales = []string{
+	"ar-SA", "cs-CZ", "da-DK", "de-AT", "de-CH", "de-DE", "en-AU", "en-GB", "en-US", "es-ES", "es-MX", "fi-FI",
+	"fr-CH", "fr-FR", "hi-IN", "hu-HU", "id-ID", "it-IT", "ja-JP", "ko-KR", "nb-NO", "nl-NL", "pl-PL", "pt-BR",
+	"pt-PT", "ro-RO", "sv-SE", "th-TH", "tr-TR", "uk-UA", "vi-VN", "zh-CN", "zh-TW",
+}
+
+// mainRole is the role the console shows for an account: its system role,
+// else its highest department role.
+func mainRole(ctx *http.Request, g *access.Grants, a authn.Account) string {
+	if a.SystemRole != "" {
+		return a.SystemRole
+	}
+	best, rank := "", -1
+	for d, role := range g.Memberships() {
+		if r := g.RankIn(d); r > rank || (r == rank && role < best) {
+			best, rank = role, r
+		}
+	}
+	return best
+}
+
+func (h *handlers) bootstrap(w http.ResponseWriter, r *http.Request) {
+	p := authn.From(r)
+	ctx := r.Context()
+	set, err := h.a.Settings(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
+	a := p.Account
+	role := mainRole(r, p.Grants, a)
+	user := bootUser{
+		ID: routeutil.IDText(a.ID), Username: a.Username, DisplayName: a.DisplayName(), Role: role,
+		RoleLabel: routeutil.RoleLabel(ctx, r, h.d.Store, role), Accessibility: json.RawMessage("null"),
+		TimeZone: a.TimeZone, Formats: a.Formats, Clock: a.Clock,
+	}
+	if a.Language != "" {
+		l := a.Language
+		user.PreferredLanguage = &l
+	}
+	if a.Accessibility != "" && json.Valid([]byte(a.Accessibility)) {
+		user.Accessibility = json.RawMessage(a.Accessibility)
+	}
+	lang := kit.Lang(r)
+	available := []language{}
+	for _, l := range h.d.I18n.Loaded() {
+		available = append(available, language{Code: l.Code, Name: l.Name, Native: l.NativeName, Flag: l.Code, RTL: l.RTL})
+	}
+	idle, maxAge, _ := signin.Policy(set, p.Session)
+	out := bootstrap{
+		User: user, Permissions: p.Grants.Permissions(), IsOwner: p.Grants.Owner,
+		Nav:           access.Nav(p.Grants, func(key string) string { return kit.T(r, key, nil) }),
+		Lang:          langInfo{Code: lang, Dir: dir(lang), StringsURL: h.stringsURL(lang), Available: available},
+		Branding:      branding{AppName: AppName, ThemeMode: "system", Revision: "1"},
+		Palettes:      h.palettePair(),
+		SessionPolicy: sessionPolicy{IdleTimeoutMS: idle, WarnBeforeMS: 60_000, MaxAgeMS: maxAge},
+		CSRFToken:     kit.CSRFToken(r), AppVersion: h.d.Version, ServerTimeZone: "UTC", FormatsLocales: FormatsLocales,
+	}
+	if out.Permissions == nil {
+		out.Permissions = []string{}
+	}
+	if h.d.Config != nil && h.d.Config.TimeZone != nil {
+		out.ServerTimeZone = h.d.Config.TimeZone.String()
+	}
+	if !p.Grants.Owner {
+		policy := access.Panel(p.Grants)
+		out.Access = &policy
+	}
+	if p.Impersonator != nil && p.Session != nil {
+		out.Impersonation = &impersonationBanner{
+			AdminUsername: p.Impersonator.Username, AdminDisplayName: p.Impersonator.DisplayName(),
+			Reason: p.Session.ImpersonateReason, StartedAt: httpx.TimeOf(p.Session.ImpersonateStart),
+			ExpiresAt: httpx.TimeOf(p.Session.ImpersonateEnd), CanExtend: !p.Session.ImpersonateExtend,
+			ServerNow: httpx.TimeOf(h.a.Now()),
+		}
+	}
+	kit.OK(w, r, out)
+}
+
+// strings answers a language's texts merged over English, without the
+// envelope; an unknown language answers English.
+func (h *handlers) strings(w http.ResponseWriter, r *http.Request) {
+	body, revision, ok := h.d.I18n.Strings(r.PathValue("lang"))
+	if !ok {
+		body, revision, ok = h.d.I18n.Strings(i18n.Fallback)
+	}
+	if !ok {
+		body, revision = []byte("{}"), "none"
+	}
+	w.Header().Set("ETag", `"`+revision+`"`)
+	if r.URL.Query().Get("v") == revision {
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	} else {
+		w.Header().Set("Cache-Control", "no-cache")
+	}
+	httpx.WriteJSONBytes(w, r, http.StatusOK, body)
+}
+
+// language saves the console language: in the cookie always, on the
+// account when someone is signed in.
+func (h *handlers) language(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Code string `json:"code"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if !i18n.Known(in.Code) || !h.d.I18n.Has(in.Code) {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.language_invalid", "language_invalid")
+		return
+	}
+	ctx := r.Context()
+	if p := authn.From(r); p != nil && p.Impersonator == nil && p.Token == nil {
+		err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+			if _, err := tx.Exec(ctx, `UPDATE accounts SET language = ?, updated_at = ? WHERE id = ?`, in.Code, store.TimeValue(h.a.Now()), p.Account.ID); err != nil {
+				return err
+			}
+			return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.language_changed", TargetType: "account",
+				TargetID: routeutil.IDText(p.Account.ID), Details: map[string]any{"language": in.Code}})
+		})
+		if err != nil {
+			routeutil.Internal(w, r, "language", err)
+			return
+		}
+	}
+	http.SetCookie(w, &http.Cookie{Name: i18n.CookieName, Value: in.Code, Path: "/", MaxAge: 365 * 86400,
+		SameSite: http.SameSiteLaxMode, Secure: kit.Secure(r)})
+	kit.OK(w, r, nil)
+}
+
+// Accessibility are the six settings of the console's accessibility menu.
+type Accessibility struct {
+	ReduceMotion         string `json:"reduce_motion"`
+	MoreContrast         string `json:"more_contrast"`
+	UnderlineLinks       bool   `json:"underline_links"`
+	ReadableFont         bool   `json:"readable_font"`
+	NoSingleKeyShortcuts bool   `json:"no_single_key_shortcuts"`
+	PauseLiveUpdates     bool   `json:"pause_live_updates"`
+}
+
+func choice(s string) bool { return s == "system" || s == "on" || s == "off" }
+
+func (h *handlers) accessibility(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		ReduceMotion         *string `json:"reduce_motion"`
+		MoreContrast         *string `json:"more_contrast"`
+		UnderlineLinks       *bool   `json:"underline_links"`
+		ReadableFont         *bool   `json:"readable_font"`
+		NoSingleKeyShortcuts *bool   `json:"no_single_key_shortcuts"`
+		PauseLiveUpdates     *bool   `json:"pause_live_updates"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if in.ReduceMotion == nil || in.MoreContrast == nil || in.UnderlineLinks == nil || in.ReadableFont == nil ||
+		in.NoSingleKeyShortcuts == nil || in.PauseLiveUpdates == nil || !choice(*in.ReduceMotion) || !choice(*in.MoreContrast) {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.accessibility_invalid", "invalid_body")
+		return
+	}
+	v := Accessibility{*in.ReduceMotion, *in.MoreContrast, *in.UnderlineLinks, *in.ReadableFont, *in.NoSingleKeyShortcuts, *in.PauseLiveUpdates}
+	b, _ := json.Marshal(v)
+	p := authn.From(r)
+	ctx := r.Context()
+	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE accounts SET accessibility = ?, updated_at = ? WHERE id = ?`, string(b), store.TimeValue(h.a.Now()), p.Account.ID); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.accessibility_changed", TargetType: "account",
+			TargetID: routeutil.IDText(p.Account.ID)})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "accessibility", err)
+		return
+	}
+	kit.OK(w, r, nil)
+}
+
+// Notification is a notification as the bell lists it. None exist yet;
+// the features that raise them (voicemail, missed calls) add the table.
+type Notification struct {
+	ID        string     `json:"id"`
+	Kind      string     `json:"kind"`
+	Icon      string     `json:"icon"`
+	Title     string     `json:"title"`
+	Detail    string     `json:"detail"`
+	Link      string     `json:"link"`
+	Read      bool       `json:"read"`
+	CreatedAt httpx.Time `json:"created_at"`
+}
+
+type notificationPage struct {
+	Items  []Notification `json:"items"`
+	Total  int            `json:"total"`
+	Limit  int            `json:"limit"`
+	Offset int            `json:"offset"`
+	Unread int            `json:"unread"`
+}
+
+func (h *handlers) notifications(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 10, 100)
+	if !ok {
+		return
+	}
+	kit.OK(w, r, notificationPage{Items: []Notification{}, Limit: limit, Offset: offset})
+}
+
+func (h *handlers) readAll(w http.ResponseWriter, r *http.Request) { kit.OK(w, r, nil) }
+
+func (h *handlers) read(w http.ResponseWriter, r *http.Request) {
+	routeutil.Fail(w, r, http.StatusNotFound, "api_errors.notification_not_found", "notification_not_found")
+}
+
+// SearchItem is one search result.
+type SearchItem struct {
+	Title string `json:"title"`
+	Sub   string `json:"sub"`
+	Href  string `json:"href"`
+	Icon  string `json:"icon"`
+}
+
+// search finds the people the person may see: accounts in departments
+// account.view reaches, by username, name or email.
+func (h *handlers) search(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 8, 50)
+	if !ok {
+		return
+	}
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	page := kit.Page[SearchItem]{Items: []SearchItem{}, Limit: limit, Offset: offset}
+	g := authn.Grants(r)
+	scope := g.Scope("account.view")
+	if len([]rune(q)) < 2 || scope.None() {
+		kit.OK(w, r, page)
+		return
+	}
+	cond, args := scope.SQL("m.department_id")
+	where := `(a.id IN (SELECT m.account_id FROM memberships m WHERE ` + cond + `)`
+	if scope.All {
+		where = `(1=1`
+	}
+	like := "%" + store.EscapeLike(strings.ToLower(q)) + "%"
+	where += `) AND (a.username LIKE ? ESCAPE '\' OR lower(a.first_name || ' ' || a.last_name) LIKE ? ESCAPE '\' OR lower(a.email) LIKE ? ESCAPE '\')`
+	args = append(args, like, like, like)
+	ctx := r.Context()
+	if err := h.d.Store.QueryRow(ctx, `SELECT COUNT(*) FROM accounts a WHERE `+where, args...).Scan(&page.Total); err != nil {
+		routeutil.Internal(w, r, "search", err)
+		return
+	}
+	rows, err := h.d.Store.Query(ctx, `SELECT a.id, a.username, a.first_name, a.last_name FROM accounts a WHERE `+where+
+		` ORDER BY a.username LIMIT ? OFFSET ?`, append(args, limit, offset)...)
+	if err != nil {
+		routeutil.Internal(w, r, "search", err)
+		return
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var user, first, last string
+		if err := rows.Scan(&id, &user, &first, &last); err != nil {
+			routeutil.Internal(w, r, "search", err)
+			return
+		}
+		page.Items = append(page.Items, SearchItem{Title: access.DisplayName(first, last, user), Sub: user,
+			Href: "/users/" + routeutil.IDText(id), Icon: "person"})
+	}
+	kit.OK(w, r, page)
+}
+
+// avatars lists the accounts with a profile picture: none yet, pictures
+// come with the profile page.
+func (h *handlers) avatars(w http.ResponseWriter, r *http.Request) {
+	type avatar struct {
+		ID            string `json:"id"`
+		Username      string `json:"username"`
+		AvatarVersion string `json:"avatar_version"`
+	}
+	kit.OK(w, r, kit.Page[avatar]{Items: []avatar{}, Limit: 0, Offset: 0})
+}
+
+func (h *handlers) avatar(w http.ResponseWriter, r *http.Request) {
+	routeutil.Fail(w, r, http.StatusNotFound, "api_errors.avatar_not_found", "avatar_not_found")
+}
+
+// consoleEvents is the console's live events socket: one per tab for a
+// signed-in person. No feature sends events yet; the socket stays open and
+// is pinged.
+func consoleEvents(u *ws.Upgrade) {
+	if !u.CheckOrigin() {
+		return
+	}
+	if u.Subject() == "" {
+		u.Refuse(http.StatusUnauthorized)
+		return
+	}
+	conn, ok := u.Accept(ws.AcceptOptions{Kind: "console-events"})
+	if !ok {
+		return
+	}
+	defer conn.Wait()
+	if err := conn.Discard(); err != nil {
+		logging.Logf("ws", "console events: %v", err)
+	}
+}
