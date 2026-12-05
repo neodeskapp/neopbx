@@ -187,8 +187,10 @@ route `GET /api/extensions` that takes `limit`, `offset` and `search`:
    A write takes its fields as `"in": "body"` flags; a delete gets `"destructive": true`, and so
    does a write that ends something for good (disabling an account, ending sessions). Also mark:
 
-   - `"changes_access": true` for every write to accounts, departments and memberships, roles,
-     panel access, sessions and tokens;
+   - `"changes_access": true` for every write that changes who may sign in or what someone may
+     do: making, disabling, enabling and deleting accounts, system roles, password links,
+     departments and memberships, roles, panel access, sessions and tokens (a change of an
+     account's name, mail address or language does not);
    - `"secrets": true` when the answer holds a password, a key, a token or a one-time link;
    - `"secret": true` on a flag that takes a password, so people can use `--<name>-stdin`.
 

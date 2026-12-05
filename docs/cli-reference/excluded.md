@@ -98,6 +98,6 @@ Your own account's sign-in data: API tokens cannot change it (a stolen token mus
 
 - `DELETE /api/me/sessions/{id}`
 
-Your own account's sign-in data: API tokens cannot change it (a stolen token must not lock its owner out). Change it under Your account in the console. neopbx sessions list shows another account's sessions.
+Your own browsers' sign-ins: API tokens cannot read or end them. See them under Your account in the console. neopbx sessions list shows another account's sessions.
 
 - `GET /api/me/sessions`
