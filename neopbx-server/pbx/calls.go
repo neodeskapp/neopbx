@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
@@ -112,4 +113,47 @@ func ParseRegistrations(text string) map[string]string {
 		}
 	}
 	return out
+}
+
+// registrationPoll is how often the service asks Asterisk about the
+// trunks' registrations.
+const registrationPoll = 15 * time.Second
+
+// watchRegistrations keeps the trunks' registration states, which ARI
+// does not report, from the control socket.
+func (s *Service) watchRegistrations(ctx context.Context) {
+	if s.o.Control == nil {
+		return
+	}
+	t := s.clock.NewTicker(registrationPoll)
+	defer t.Stop()
+	for {
+		if s.Connected() {
+			qctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+			if text, err := s.o.Control.Command(qctx, "pjsip show registrations"); err == nil {
+				m := ParseRegistrations(text)
+				s.regs.Store(&m)
+			}
+			cancel()
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C():
+		}
+	}
+}
+
+// trunkDown reports a trunk whose registration Asterisk names as failed
+// or not registered. Trunks that do not register are never down here.
+func (s *Service) trunkDown(trunkID string) bool {
+	m := s.regs.Load()
+	if m == nil {
+		return false
+	}
+	switch (*m)[engine.TrunkEndpointPrefix+trunkID] {
+	case "Rejected", "Unregistered":
+		return true
+	}
+	return false
 }

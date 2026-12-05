@@ -219,6 +219,9 @@ type Service struct {
 	firstDirty time.Time
 	lastDirty  time.Time
 
+	// regs holds the outbound registrations' states, by endpoint name.
+	regs atomic.Pointer[map[string]string]
+
 	// Counters for the tests.
 	applies  atomic.Int64
 	connects atomic.Int64
@@ -299,6 +302,7 @@ func New(o Options) (*Service, error) {
 	eng, err := engine.New(engine.Config{
 		Asterisk:    s.tap,
 		Routing:     o.Routing,
+		TrunkDown:   s.trunkDown,
 		Directory:   dir,
 		Journal:     o.Journal,
 		Sink:        o.Sink,
@@ -328,6 +332,7 @@ func (s *Service) Start(ctx context.Context) {
 	run(func() { s.loop(ctx) })
 	run(func() { _ = s.o.Link.Run(ctx) })
 	run(func() { s.tap.run(ctx) })
+	run(func() { s.watchRegistrations(ctx) })
 	run(func() {
 		if err := s.eng.Run(ctx); err != nil {
 			logging.Logf("pbx", "ERROR: the call engine stopped: %v", err)

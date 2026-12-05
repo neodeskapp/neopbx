@@ -92,6 +92,10 @@ type Config struct {
 	// Destinations resolves typed destinations ({kind, id}) to
 	// applications. The default is NewDestinations(RingTimeout).
 	Destinations *Destinations
+	// TrunkDown reports a trunk whose registration is down, so outbound
+	// calls skip it (emergency calls try it all the same). Nil treats
+	// every trunk as up.
+	TrunkDown func(trunkID string) bool
 	// OutboundRingTimeout is how long an outside number may ring. The
 	// default is two minutes.
 	OutboundRingTimeout time.Duration

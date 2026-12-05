@@ -250,8 +250,11 @@ func TestOutboundFailsOverOn503ButNotOn486(t *testing.T) {
 }
 
 func TestOutboundSkipsATrunkThatIsNotRegistered(t *testing.T) {
-	h := newRoutingHarness(t)
-	h.carrierA.SetOnline(false)
+	h := &routingHarness{}
+	*h = *newRoutingHarness(t)
+	h.stopEngine()
+	h.cfg.TrunkDown = func(id string) bool { return id == "1" }
+	h.startEngine()
 	h.a1.Dial("04066969123")
 	h.advance(time.Second)
 	if len(h.carrierA.Dials()) != 0 || len(h.carrierB.Dials()) != 1 {

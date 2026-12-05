@@ -44,7 +44,7 @@ type TrunkChoice struct {
 	// Number is the dialled number as this trunk's provider wants it.
 	Number string
 	// CallerID is the caller's number as presented on this trunk, in
-	// the provider's format; "" for an anonymous call.
+	// the provider's format. An anonymous call carries it too, restricted.
 	CallerID string
 	// CallerIDE164 is the same number in E.164.
 	CallerIDE164 string
@@ -151,10 +151,10 @@ func Decide(ctx context.Context, dir Directory, r *Routing, u User, dev Device, 
 			default:
 				usable++
 				c.Number = r.Plan.Format(number, t.DialFormat)
-				if !d.Anonymous {
-					c.CallerIDE164 = presentedNumber(t, u)
-					c.CallerID = r.Plan.Format(c.CallerIDE164, t.CallerIDFormat)
-				}
+				// An anonymous call still carries the number for the
+				// network, marked as not to be shown (Privacy: id).
+				c.CallerIDE164 = presentedNumber(t, u)
+				c.CallerID = r.Plan.Format(c.CallerIDE164, t.CallerIDFormat)
 			}
 			d.Trunks = append(d.Trunks, c)
 		}

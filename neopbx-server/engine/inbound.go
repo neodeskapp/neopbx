@@ -89,6 +89,12 @@ func (e *Engine) routeTrunkCall(c *Call, ch asterisk.Channel) {
 	c.caller.Number = caller
 	if known {
 		c.shownNumber = plan.Display(caller)
+		// Devices take the caller's number from this channel: show them
+		// the form they can dial back.
+		shown := c.shownNumber
+		c.Do("set caller id", func(ctx context.Context, p asterisk.Port) error {
+			return p.SetVariable(ctx, ch.ID, "CALLERID(num)", shown)
+		})
 	} else {
 		c.shownNumber = "anonymous"
 	}

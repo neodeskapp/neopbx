@@ -2,7 +2,6 @@ package engine
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -180,15 +179,22 @@ func (c *Call) DialTrunk(choice TrunkChoice, anonymous bool) (*Leg, error) {
 		StartedAt: now,
 	}
 	c.addLeg(l)
+	// chan_pjsip writes From and P-Asserted-Identity from the outgoing
+	// channel's connected line. The dial names no caller channel, which
+	// would copy the caller's own number there, so the connected line
+	// keeps what is set here.
 	shown := asterisk.Party{Number: choice.CallerID}
-	vars := map[string]string{}
+	vars := map[string]string{"CONNECTEDLINE(num)": choice.CallerID, "CONNECTEDLINE(name)": ""}
+	pres := "allowed"
 	if anonymous {
-		vars["CALLERID(pres)"] = "prohib"
+		pres = "prohib"
 		if shown.Number == "" {
 			shown.Number = "anonymous"
 		}
-	} else {
-		vars["CALLERID(pres)"] = "allowed"
+	}
+	vars["CALLERID(pres)"], vars["CONNECTEDLINE(pres)"] = pres, pres
+	if choice.CallerID == "" {
+		delete(vars, "CONNECTEDLINE(num)")
 	}
 	ctx, cancel := c.e.command()
 	routing, _ := c.e.routing(ctx)
@@ -204,7 +210,6 @@ func (c *Call) DialTrunk(choice TrunkChoice, anonymous bool) (*Leg, error) {
 		_, err := p.Originate(ctx, asterisk.OriginateRequest{
 			ID:        l.Channel,
 			Endpoint:  "PJSIP/" + choice.Number + "@" + TrunkEndpointPrefix + choice.TrunkID,
-			Caller:    c.caller.Channel,
 			CallerID:  shown,
 			Timeout:   timeout + 5*time.Second,
 			AppArgs:   []string{"leg", c.ID},
@@ -247,13 +252,7 @@ func (e *Engine) trunkUnusable(c *Call, trunkID string, emergency bool) string {
 	if limit := t.Departments[c.rec.DepartmentID]; limit > 0 && e.trunkCalls(trunkID, c.rec.DepartmentID) >= limit {
 		return "department_call_limit"
 	}
-	var ep asterisk.Endpoint
-	err = c.Do("get endpoint", func(ctx context.Context, p asterisk.Port) error {
-		var err error
-		ep, err = p.Endpoint(ctx, "PJSIP", t.Resource())
-		return err
-	})
-	if errors.Is(err, asterisk.ErrNotFound) || (err == nil && ep.State == asterisk.EndpointOffline) {
+	if e.cfg.TrunkDown != nil && e.cfg.TrunkDown(trunkID) {
 		return "not_registered"
 	}
 	return ""

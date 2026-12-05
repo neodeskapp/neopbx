@@ -41,6 +41,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/calls/sandbox"
 	"github.com/neodeskapp/neopbx/neopbx-server/carriersim"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
 )
 
@@ -53,6 +54,12 @@ type User struct {
 	// RingTimeout is the user's own ring time; zero means Setup's.
 	RingTimeout time.Duration
 	Devices     []Device
+	// DepartmentID, OutboundCallerID, EmergencyCallerID and OutboundCalls
+	// go to the engine's user as they are (see engine.User).
+	DepartmentID      string
+	OutboundCallerID  string
+	EmergencyCallerID string
+	OutboundCalls     string
 }
 
 // Device is a device of a user: a PJSIP endpoint dev-<ID> and a phone of
@@ -90,6 +97,10 @@ type Setup struct {
 	// PhoneTimeout is how long the contexts from Context last; zero means
 	// 15 seconds.
 	PhoneTimeout time.Duration
+	// Routing gives the engine its trunks, DIDs and rules; it is called
+	// once the carrier simulator runs. Nil means internal calls only.
+	// SimRouting is the routing of the simulator's two trunks.
+	Routing func(p *PBX) *engine.Routing
 }
 
 // DefaultEmergencyCallerID is the server's emergency caller ID when the
@@ -131,7 +142,9 @@ type PBX struct {
 	mu     sync.Mutex
 	run    *engineRun
 	ariURL string
-	port   *tracingPort
+	// routing is what Setup.Routing gave.
+	routing *engine.Routing
+	port    *tracingPort
 }
 
 type engineRun struct {
@@ -236,6 +249,9 @@ func Start(t *testing.T, s Setup) *PBX {
 	p.ariURL = "http://" + p.proxy.Addr() + "/ari"
 
 	t.Cleanup(p.report)
+	if s.Routing != nil {
+		p.routing = s.Routing(p)
+	}
 	if !s.NoEngine {
 		p.StartEngine()
 	}
@@ -324,7 +340,9 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 	cfg.MusicOnHold = []astconf.MusicOnHoldClass{{Name: "default", Directory: "/var/lib/neopbx/moh/default", Sort: "alpha"}}
 	seen := map[string]bool{}
 	for _, u := range s.Users {
-		p.Directory.AddUser(engine.User{ID: u.ID, Extension: u.Extension, Name: u.Name, RingTimeout: u.RingTimeout})
+		p.Directory.AddUser(engine.User{ID: u.ID, Extension: u.Extension, Name: u.Name, RingTimeout: u.RingTimeout,
+			DepartmentID: u.DepartmentID, OutboundCallerID: u.OutboundCallerID, EmergencyCallerID: u.EmergencyCallerID,
+			OutboundCalls: u.OutboundCalls})
 		var hint astconf.Hint
 		hint.Extension = u.Extension
 		for _, d := range u.Devices {
@@ -333,7 +351,7 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 			}
 			seen[d.ID] = true
 			p.devices[d.ID] = d
-			p.Directory.AddDevice(engine.Device{ID: d.ID, UserID: u.ID, Name: u.Name})
+			p.Directory.AddDevice(engine.Device{ID: d.ID, UserID: u.ID, Name: u.Name, EmergencyCallerID: d.EmergencyCallerID})
 			cfg.Devices = append(cfg.Devices, astconf.Device{
 				ID: d.ID, Extension: u.Extension, DisplayName: u.Name,
 				Password: p.devicePassword(d.ID), Transport: astconf.TransportUDP,
@@ -428,7 +446,12 @@ func (p *PBX) StartEngine() {
 	}
 	port := newTracingPort(client, p.trace)
 	p.port = port
+	var routing engine.RoutingSource
+	if p.routing != nil {
+		routing = engine.StaticRouting{R: p.routing}
+	}
 	eng, err := engine.New(engine.Config{
+		Routing:     routing,
 		Asterisk:    port,
 		Directory:   p.Directory,
 		Journal:     p.Journal,
@@ -852,4 +875,43 @@ func (p *PBX) Devices() []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// SimRouting is the engine's routing for the carrier simulator: its
+// address-based trunk "addr" (the emergency trunk) and its registration
+// trunk "reg", both sending the caller's number in E.164 in From and
+// P-Asserted-Identity and receiving dialled numbers in the national form;
+// one outbound rule that tries addr, then reg; the simulator's numbers
+// AddressDID(1) and RegistrationDID(1) as DIDs of department "d1" for the
+// extensions dids names (by DID number). The emergency caller ID is the
+// setup's.
+func SimRouting(p *PBX, dids map[string]string) *engine.Routing {
+	plan, err := numbering.Get("DE")
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	trunk := func(id, main string) engine.Trunk {
+		return engine.Trunk{ID: id, Name: id, Enabled: true, Inbound: true, Outbound: true, MainNumber: main,
+			Numbers: []string{main}, Domain: p.Carrier.IP(), NetworkHeader: "pai", CallerIDFormat: numbering.FormatE164,
+			DialFormat: numbering.FormatNational, InboundFormat: numbering.FormatE164, InboundSource: "request_uri"}
+	}
+	r := &engine.Routing{
+		Plan: plan,
+		Trunks: map[string]engine.Trunk{
+			TrunkAddress:      trunk(TrunkAddress, carriersim.AddressDID(1)),
+			TrunkRegistration: trunk(TrunkRegistration, carriersim.RegistrationDID(1)),
+		},
+		DIDs:      map[string]engine.DID{},
+		Outbound:  []engine.OutboundRule{{ID: "r1", TrunkIDs: []string{TrunkAddress, TrunkRegistration}}},
+		Emergency: engine.EmergencyRoute{TrunkID: TrunkAddress, CallerID: p.Config.Emergency.CallerID},
+	}
+	for number, user := range dids {
+		trunkID := TrunkAddress
+		if strings.HasPrefix(number, carriersim.RegistrationDID(0)[:len(carriersim.RegistrationDID(0))-2]) {
+			trunkID = TrunkRegistration
+		}
+		r.DIDs[number] = engine.DID{Number: number, TrunkID: trunkID, DepartmentID: "d1",
+			Destination: engine.Ref{Kind: engine.DestinationExtension, ID: user}}
+	}
+	return r
 }
