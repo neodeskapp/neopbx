@@ -237,13 +237,14 @@ arch() {
 	esac
 }
 
-# workdir: a folder for downloads and unpacking, removed at the end
+# workdir: WORK becomes a folder for downloads and unpacking, removed at
+# the end. Call it as a command, never in $(...): the folder and its trap
+# must belong to this shell, not to a subshell that ends at once.
 workdir() {
 	if [ -z "$WORK" ]; then
 		WORK=$(mktemp -d "${TMPDIR:-/var/tmp}/neopbx.XXXXXX")
 		trap 'rm -rf "$WORK"' EXIT
 	fi
-	printf '%s\n' "$WORK"
 }
 
 # sha256 FILE: the file's SHA-256 in hex
@@ -492,14 +493,15 @@ pick() {
 	printf '%s\n' "${found[0]}"
 }
 
-# check_sum FILE: FILE matches the SHA-256 in FILE.sha256
+# check_sum FILE [SHOWN]: FILE matches the SHA-256 in FILE.sha256; errors
+# name it SHOWN (default FILE)
 check_sum() {
-	local file=$1 want got
-	[ -f "$file.sha256" ] || die "$(basename "$file").sha256 is missing next to $file." \
+	local file=$1 shown=${2:-$1} want got
+	[ -f "$file.sha256" ] || die "$(basename "$file").sha256 is missing next to $shown." \
 		"Write it with: sha256sum $(basename "$file") > $(basename "$file").sha256"
 	want=$(awk '{print $1; exit}' "$file.sha256")
 	got=$(sha256 "$file")
-	[ "$want" = "$got" ] || die "$file does not match its .sha256 file (it has $got)." \
+	[ "$want" = "$got" ] || die "$shown does not match its .sha256 file (it has $got)." \
 		"Copy it again; it may be cut short."
 }
 
@@ -537,15 +539,28 @@ get_build() {
 		[ -d "$FROM" ] || die "$FROM is not a folder."
 		NEW_SERVER=$(pick "$FROM" "neopbx-server-*-linux-$a" "server binary for $a")
 		NEW_TARBALL=$(pick "$FROM" "neopbx-asterisk-*-linux-$a.tar.gz" "Asterisk tarball for $a")
-		check_sum "$NEW_SERVER"
-		check_sum "$NEW_TARBALL"
+		# Copies in the work folder are checked and used: FROM may be
+		# read-only, its files stay as they are, and nothing there can
+		# change between the check and the install
+		workdir
+		dir=$WORK
+		local f
+		for f in "$NEW_SERVER" "$NEW_SERVER.sha256" "$NEW_TARBALL" "$NEW_TARBALL.sha256"; do
+			rm -f "$dir/$(basename "$f")"
+			[ ! -f "$f" ] || cp "$f" "$dir/" || die "Could not copy $f to $dir."
+		done
+		NEW_SERVER=$dir/$(basename "$NEW_SERVER")
+		NEW_TARBALL=$dir/$(basename "$NEW_TARBALL")
+		check_sum "$NEW_SERVER" "$FROM/$(basename "$NEW_SERVER")"
+		check_sum "$NEW_TARBALL" "$FROM/$(basename "$NEW_TARBALL")"
 		ok "Build from $FROM: $(basename "$NEW_SERVER"), $(basename "$NEW_TARBALL")"
 	elif [ "$DOWNLOAD" = true ]; then
 		if [ -z "$PIN_VERSION" ] || [ -z "$(pin_of SERVER)" ] || [ -z "$(pin_of ASTERISK)" ]; then
 			die "This copy of neopbx.sh pins no build to download yet." \
 				"Install from files with --from DIR, or take neopbx.sh from a newer checkout of main."
 		fi
-		dir=$(workdir)
+		workdir
+		dir=$WORK
 		NEW_SERVER=$dir/neopbx-server-$PIN_VERSION-linux-$a
 		NEW_TARBALL=$dir/neopbx-asterisk-$PIN_ASTERISK_REF-linux-$a.tar.gz
 		step "Downloading NeoPBX $PIN_VERSION (commit ${PIN_COMMIT:0:12}) and Asterisk $PIN_ASTERISK_REF for $a from $REGISTRY"

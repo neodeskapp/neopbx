@@ -41,6 +41,9 @@ yes_no() { if ("$@") >/dev/null 2>&1; then echo yes; else echo no; fi; }
 ROOT=$work/root
 mkdir -p "$ROOT"
 chown() { :; }
+# The manager's work folder; get_build makes its own when this is empty
+WORK=$work/work
+mkdir -p "$WORK"
 
 # --- The settings file ---
 
@@ -126,10 +129,16 @@ check "a folder without a server binary is refused" yes "$(grep -q 'has no serve
 fake_server "$from/neopbx-server-0.0.9-linux-amd64" 0.0.9
 fake_server "$from/neopbx-server-0.0.9-linux-arm64" 0.0.9
 fake_tarball "$from/neopbx-asterisk-24.0.0-aaaaaaaaaaaa-linux-amd64.tar.gz" 24.0.0-aaaaaaaaaaaa
+# A folder on read-only media: the files are not executable and cannot be
+# changed
+chmod 0644 "$from/neopbx-server-0.0.9-linux-amd64"
+chmod 0555 "$from"
 get_build >/dev/null 2>&1
-check "--from takes the files of this architecture" \
-	"$from/neopbx-server-0.0.9-linux-amd64 $from/neopbx-asterisk-24.0.0-aaaaaaaaaaaa-linux-amd64.tar.gz" \
+chmod 0755 "$from"
+check "--from takes copies of the files of this architecture" \
+	"$WORK/neopbx-server-0.0.9-linux-amd64 $WORK/neopbx-asterisk-24.0.0-aaaaaaaaaaaa-linux-amd64.tar.gz" \
 	"${NEW_SERVER:-} ${NEW_TARBALL:-}"
+check "--from leaves the files in the folder as they are" 644 "$(stat -c %a "$from/neopbx-server-0.0.9-linux-amd64")"
 check "the binary says its version" 0.0.9 "${NEW_SERVER_VERSION:-}"
 check "the tarball says its recipe" 24.0.0-aaaaaaaaaaaa "${NEW_ASTERISK_REF:-}"
 
@@ -195,6 +204,41 @@ out=$( (registry_get neodeskapp/neopbx "sha256:$(printf '%064d' 0)" "$work/got2"
 check "a blob with another digest is refused" yes "$(grep -q 'does not have the SHA-256 this script names' <<<"$out" && echo yes || echo no)"
 out=$( (registry_get neodeskapp/other "$blob_digest" "$work/got3") 2>&1)
 check "no token: refused" yes "$(grep -q 'does not give a download token' <<<"$out" && echo yes || echo no)"
+unset -f curl
+
+# --download from start to end, in the work folder it makes itself, with
+# a registry that answers from files
+mkdir -p "$reg/blobs"
+fake_server "$reg/server" 0.0.9
+fake_tarball "$reg/asterisk.tar.gz" 24.0.0-aaaaaaaaaaaa
+for f in server asterisk.tar.gz; do
+	cp "$reg/$f" "$reg/blobs/sha256:$(sha256 "$reg/$f")"
+done
+# shellcheck disable=SC2329 # get_build calls it
+curl() {
+	local out="" url=""
+	while [ $# -gt 0 ]; do
+		case "$1" in
+		-o) out=$2 && shift ;;
+		-H | --max-time | --retry) shift ;;
+		-*) ;;
+		*) url=$1 ;;
+		esac
+		shift
+	done
+	case "$url" in
+	*/token\?scope=*) echo '{"token":"t0k"}' ;;
+	*/blobs/*) cp "$reg/blobs/${url##*/}" "$out" ;;
+	*) return 22 ;;
+	esac
+}
+out=$( (
+	# FROM is empty and DOWNLOAD true from above
+	WORK="" PIN_VERSION=0.0.9 PIN_ASTERISK_REF=24.0.0-aaaaaaaaaaaa
+	PIN_SERVER_AMD64="sha256:$(sha256 "$reg/server")" PIN_ASTERISK_AMD64="sha256:$(sha256 "$reg/asterisk.tar.gz")"
+	get_build && echo "server $NEW_SERVER_VERSION, Asterisk $NEW_ASTERISK_REF"
+) 2>&1)
+check "--download gets, checks and reads both files" "server 0.0.9, Asterisk 24.0.0-aaaaaaaaaaaa" "$(tail -n 1 <<<"$out")"
 unset -f curl
 
 PIN_SERVER_AMD64=$blob_digest PIN_SERVER_ARM64=sha256:arm

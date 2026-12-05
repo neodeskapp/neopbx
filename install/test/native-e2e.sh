@@ -125,7 +125,9 @@ pass "$(wc -l <"$work/files-before") paths"
 
 step "install"
 build "$work/a" "$server_a" "$tarball_a"
-bash "$repo/install/install.sh" --native --from "$work/a" --yes 2>&1 | tee "$work/install.out"
+# Straight from FIRST, which native-container.sh mounts read-only, as an
+# air-gapped machine has the files on read-only media
+bash "$repo/install/install.sh" --native --from "$first" --yes 2>&1 | tee "$work/install.out"
 systemctl is-active --quiet "$SERVER" || fail "the server unit is not active"
 systemctl is-active --quiet "$ASTERISK" || fail "the Asterisk unit is not active"
 systemctl is-enabled --quiet "$SERVER" || fail "the server unit is not enabled"
