@@ -16,7 +16,13 @@ import { Department, DepartmentPage, Member, MemberPage, MemberSet } from '../..
 import { ImpersonationStatus } from '../../src/lib/api/impersonation.ts';
 import { Me, PasswordChanged, RecoveryCodes, StepUp, TotpStart } from '../../src/lib/api/me.ts';
 import { CatalogSection, PermissionCatalog, Role, RolePage } from '../../src/lib/api/roles.ts';
-import { AuthState, LinkInfo, LoginResult } from '../../src/lib/api/signin.ts';
+import {
+	AuthState,
+	Languages,
+	LinkInfo,
+	LoginResult,
+	TotpStart as SignInTotpStart
+} from '../../src/lib/api/signin.ts';
 import { Token, TokenCreated, TokenPage } from '../../src/lib/api/tokens.ts';
 import {
 	Ended,
@@ -151,7 +157,9 @@ const PAIRS: [string, unknown, string][] = [
 	['SessionPage', SessionPage, 'SessionPage'],
 	['User', User, 'User'],
 	['UserCreated', UserCreated, 'UserCreated'],
-	['UserPage', UserPage, 'UserPage']
+	['UserPage', UserPage, 'UserPage'],
+	['Languages', Languages, 'Languages'],
+	['SignInTotpStart', SignInTotpStart, 'TOTPStart']
 ];
 
 describe('the console schemas against openapi.json', () => {
