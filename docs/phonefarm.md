@@ -1,0 +1,188 @@
+# Phone farm
+
+The phone farm is a Go test harness of virtual SIP phones, in `neopbx-server/phonefarm`. Each
+phone registers, calls, answers, holds, transfers and sends DTMF like a desk phone, plays a sine
+tone of its own frequency during every call and checks what it hears by frequency. A test fails
+when audio flows the wrong way, is mixed with another phone's audio or does not flow at all.
+
+Every call feature of NeoPBX gets a phone farm test against a real Asterisk. The package also
+has self-tests that run without any PBX in the normal `go test`.
+
+## Writing a call test
+
+```go
+func TestInternalCall(t *testing.T) {
+	f := phonefarm.New(t, phonefarm.WithRegistrar("203.0.113.10:5060"))
+	ctx := f.Context() // ends after 10 seconds or with the test
+
+	alice := f.Phone("dev-alice", phonefarm.Password("pw-a"), phonefarm.DisplayName("Alice"))
+	bob := f.Phone("dev-bob", phonefarm.Password("pw-b"))
+	must(t, alice.Register(ctx))
+	must(t, bob.Register(ctx))
+
+	out, err := alice.Dial(ctx, "101")
+	must(t, err)
+	in, err := bob.WaitCall(ctx)
+	must(t, err)
+	must(t, in.Ring(ctx))
+	must(t, out.WaitRinging(ctx))
+	must(t, in.Answer(ctx))
+	must(t, out.WaitAnswered(ctx))
+
+	must(t, out.HearsOnly(ctx, bob.Tone()))   // bob's audio reaches alice
+	must(t, in.HearsOnly(ctx, alice.Tone()))  // and alice's reaches bob
+
+	must(t, out.Hold(ctx))
+	must(t, out.HearsSilence(ctx))
+	must(t, in.HearsOtherAudio(ctx))          // music on hold, not a phone
+	must(t, out.Resume(ctx))
+
+	must(t, out.SendDTMF(ctx, "123#"))
+	must(t, in.WaitDTMF(ctx, "123#"))
+
+	must(t, in.Hangup(ctx))
+	must(t, out.WaitEnded(ctx))
+}
+```
+
+Rules that keep these tests fast and stable:
+
+- Never sleep. Every `Wait...` and `Hears...` call waits for its condition and returns as soon
+  as it holds, or fails when the context ends. The error says what the phone heard instead, for
+  example `alice did not hear 1700 Hz: context deadline exceeded; heard silence (-96 dBFS)`.
+- Use `f.Context()` for one step or the whole test. Give a check that is meant to fail its own
+  short context.
+- The farm closes every phone when the test ends: answered calls get a BYE, outgoing calls that
+  still ring a CANCEL, incoming ones a 480, and no goroutine or socket stays behind (`TestNoLeaks` checks this). When the test
+  failed, the farm prints each phone's log: every SIP message it sent and received, media
+  events and errors, with RFC 3339 UTC timestamps.
+
+### Phones and calls
+
+| What | How |
+|---|---|
+| Start a phone | `f.Phone(user, options...)`, or `NewPhone(Config)` without a farm |
+| Options | `Password`, `AuthUser`, `DisplayName`, `Codecs`, `Tone`, `SendsDTMF`, `UsesTransport`, `Configure(func(*Config))` |
+| Farm defaults | `WithRegistrar`, `WithDomain`, `WithIP`, `WithTransport`, `WithTLSConfig`, `WithStableWindow`, `WithTimeout` |
+| Register | `Register(ctx)`, `Unregister(ctx)`; digest MD5 and SHA-256; a refusal is a `*StatusError` with the code |
+| Place a call | `Dial(ctx, target)`: a number or user goes to the registrar, `user@host` and `sip:` URIs go there directly |
+| Take a call | `WaitCall(ctx)`, then `Ring`, `Answer` or `Reject(ctx, phonefarm.Busy)` (486), `Decline` (603) or any code |
+| Follow a call | `WaitRinging`, `WaitAnswered` (a `*StatusError` with the final code when the call fails), `WaitFailed` (returns the code), `WaitEnded`, `State`, `Status`, `EndedByRemote` |
+| End a call | `Hangup(ctx)`: CANCEL while it rings, BYE once answered |
+| Caller ID and headers | `Remote()` (user, display name, URI), `Header(name)`, `Headers(name)` of the INVITE (incoming) or the newest response (outgoing) |
+| Hold | `Hold` (sendonly), `HoldInactive`, `Resume`; `RemoteHold()` and `WaitRemoteHold(ctx, held)` for the far side's hold |
+| Transfer | `Transfer(ctx, target)` (blind, REFER), `AttendedTransfer(ctx, consult)` (REFER with Replaces), `WaitTransferResult` (the final code from NOTIFY) |
+| Being transferred | a phone follows a REFER by itself, as a desk phone does; `WaitReferredCall` returns the new call, `Replaces()` names the call an incoming INVITE replaced |
+| DTMF | `SendDTMF` (RFC 4733 by default), `SendDTMFInband`, `WaitDTMF(ctx, keys)`, `DTMF()`; received keys come from RFC 4733 events, in-band tones and SIP INFO |
+| Subscriptions | `SubscribeMWI`, `SubscribeDialog`, `SubscribePresence`, `Subscribe(ctx, event, target, accept)`, then `Wait` and `Notifications`; `MessagesWaiting`, `DialogState` and `PresenceBasic` read the bodies; NOTIFY without a subscription lands in `Phone.Notifications` |
+| RTP | `Stats()`: packets sent, received and lost, the senders' addresses (`LastSource`) and the number of SSRCs |
+| Break audio on purpose | `Mute(true)` sends silence, `PauseRTP(true)` sends nothing, `SetTone` and `PlayTones` change what the phone plays |
+
+A phone with a registrar sends every request to the registrar, as an outbound proxy. Phones that
+call each other directly have no registrar.
+
+## Audio checks
+
+Every phone plays a continuous sine tone of its own frequency while it is in a call and not on
+hold, at about -12 dBFS. What it receives is decoded and cut into 20 ms blocks (160 samples), and
+the Goertzel algorithm measures how much of a block's energy lies at a given frequency.
+
+| Check | Passes when |
+|---|---|
+| `Hears(ctx, hz)` | the tone holds at least a quarter of the energy of every block in the stable window (200 ms by default). Other tones may be mixed in, as in a conference. |
+| `HearsOnly(ctx, hz)` | the tone holds at least 80 % and no other table tone more than 5 % of every block in the window. It fails at once when another table tone is present in the whole window: the audio is mixed or crossed. |
+| `HearsSilence(ctx)` | no block above -47 dBFS arrived for a whole window that starts when the check starts. Missing packets count as silence. |
+| `HearsOtherAudio(ctx)` | in a doubled window, at least half of the blocks are audible and the table tones together hold less than half of their energy: music on hold, a prompt, a ring-back tone. |
+
+Audio counts only if it arrived in the last window, so a tone heard a second ago does not pass a
+check now.
+
+### Tone table
+
+The farm gives its n-th phone `Tones[n % 8]`:
+
+| Phone | 1st | 2nd | 3rd | 4th | 5th | 6th | 7th | 8th |
+|---|---|---|---|---|---|---|---|---|
+| Hz | 1550 | 1700 | 1900 | 2000 | 2200 | 2500 | 2700 | 2800 |
+
+How they were chosen (`TestToneTable` checks all of it):
+
+- Each is a multiple of 50 Hz, so it fills whole cycles in a 20 ms block and the Goertzel filters
+  of two table tones do not see each other.
+- They lie between 1500 and 3000 Hz, well inside the G.711 band, and survive A-law and mu-law
+  with more than 95 % of their energy at the tone (`TestToneSurvivesG711`).
+- They keep at least 60 Hz from the DTMF frequencies (697 to 1633 Hz), the dial, ring and busy
+  tones of Germany and North America (350, 425, 440, 480, 620 Hz), the special information
+  tones (950, 1400, 1800 Hz), the 1004 Hz test tone, the fax tones (1100, 2100 Hz) and 2600 Hz.
+- Their second and third harmonics, folded at 4 kHz, keep 60 Hz from every other table tone and
+  from DTMF.
+
+### DTMF
+
+RFC 4733 events go out with payload type 101 (or what the far side's SDP names): one packet per
+20 ms for 100 ms with a growing duration, three end packets, then 60 ms of normal audio. In-band
+DTMF plays both frequencies for 100 ms at the same total level, then 60 ms of silence; the
+receiver counts a key after two blocks in a row and again only after a block without it.
+
+## Libraries
+
+SIP runs on [sipgo](https://github.com/emiago/sipgo) v1.7.4 (BSD-2-Clause): transports, the
+transaction layer, dialogs and digest authentication. The farm builds its phones on top: SDP
+offer and answer, hold, REFER and NOTIFY, Replaces, SUBSCRIBE, and its own RTP sender and
+receiver with G.711.
+
+The plan named [diago](https://github.com/emiago/diago) for media. A spike with v0.42.2 found:
+
+- It plays and records audio streams well, but the farm needs to break the audio path on purpose
+  (mute, stop RTP, swap the tone), see each packet's source address, count loss per sender and
+  hold with sendonly and inactive. diago's readers and writers hide most of that, and its hold
+  always offers sendonly.
+- It pulls in Pion WebRTC, DTLS, ICE and an Opus binding that the G.711 farm does not need yet.
+- It is at version 0.x with frequent API changes, and it is MPL-2.0 (compatible, but one more
+  licence to track).
+
+A small RTP layer of our own was less code than wrapping diago. diago stays the first candidate
+for SRTP with DTLS and for Opus when the web caller tests need them.
+
+## Running against Asterisk
+
+`asterisk_calls_test.go` registers two phones to an Asterisk and calls through it. It builds only
+with the tag `calls` and skips unless `NEOPBX_TEST_SIP_ADDR` is set:
+
+| Variable | Meaning |
+|---|---|
+| `NEOPBX_TEST_SIP_ADDR` | host:port of Asterisk's SIP UDP listener |
+| `NEOPBX_TEST_PHONE_IP` | address the phones bind to and announce; Asterisk must reach it (default 127.0.0.1) |
+| `NEOPBX_TEST_PHONE_A` | `user:password` of the calling endpoint |
+| `NEOPBX_TEST_PHONE_B` | `user:password` of the called endpoint |
+| `NEOPBX_TEST_DIAL_B` | what A dials to reach B (default B's user) |
+
+```sh
+cd neopbx-server
+NEOPBX_TEST_SIP_ADDR=127.0.0.1:5060 NEOPBX_TEST_PHONE_A=dev-a:pw-a NEOPBX_TEST_PHONE_B=dev-b:pw-b \
+  go test -tags calls -run TestAsterisk ./phonefarm/
+```
+
+With Asterisk in a container on Docker's default bridge, bind the phones to the bridge's gateway
+address (`NEOPBX_TEST_PHONE_IP=172.17.0.1`) so RTP from the container reaches them, or run the
+container with the host's network.
+
+CI vets the `calls` tag on every pull request and runs the self-tests five times in a row with the
+race detector (job "phone farm").
+
+## Not covered yet
+
+- SRTP (SDES and DTLS) and SIP over WebSocket (WS, WSS). The options `Media` and `Transport` name
+  them; a phone configured with them fails to start.
+- G.722 and Opus. The `Codec` names exist; a phone configured with them fails to start.
+- Refreshing a registration or subscription before it expires. Tests run shorter than the 300
+  and 600 seconds the phones ask for.
+- Digest challenges on requests inside a call (re-INVITE, REFER, BYE). Asterisk does not
+  challenge them by default.
+- Sending DTMF with SIP INFO (receiving works), PRACK and reliable provisional responses, session
+  timers, retrying a re-INVITE after 491, more than one media stream, video.
+- Sending audio before the answer (early media). A calling phone does receive and analyse early
+  media from the far side.
+- Following the far side's RTP source address when it differs from its SDP (symmetric RTP behind
+  NAT). The farm sends to the SDP address; `Stats().Sources` shows where media came from.
+- IPv6 is not tested.
