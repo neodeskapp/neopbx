@@ -1,0 +1,329 @@
+# Desk phone provisioning
+
+NeoPBX configures desk phones itself: it writes the files a phone fetches at its start, serves them
+to that phone and to nobody else, and makes the phone fetch them again or reboot through a SIP
+NOTIFY. This page is for people who work on the server: how it is built, how a phone gets its files,
+what protects them, what the store must provide, and how to add a vendor.
+
+| Folder | What it is |
+|---|---|
+| `neopbx-server/provisioning` | The engine: the profile, the catalog, the drivers, the phone-facing handler and its rules, resync, redirect services, SIP PnP |
+| `neopbx-server/provisioning/vendors/<vendor>` | One vendor's data (`vendor.json`), templates (`*.tmpl`) and certificate authority (`ca/`) |
+| `neopbx-server/provisioning/testdata/golden` | The reviewed golden files, per model |
+| `neopbx-server/console/routes/provisioning` | The phone-facing routes and the admin API |
+| `neopbx-server/pbx/notify.go` | NOTIFY through Asterisk's control socket |
+
+## How it fits together
+
+```
+phone ── HTTPS ──> GET /provisioning/<phone id>/<token>/<file>   (its own URL)
+                   GET /provisioning/mac/<file>                  (DHCP option 66, SIP PnP)
+                        │
+                        ▼
+               Handler: limits, token, user agent, MAC, device certificate,
+                        HTTPS, first-contact rules, fetch log, audit log
+                        │
+                        ▼
+   Store (phone, device) ─> Build ─> Profile ─> Driver + templates ─> the file
+```
+
+1. **Profile** (`profile.go`) is what a phone should do, without any vendor's names: its lines (SIP
+   user, password, display name, voicemail number, auto answer), the server (host, port, transport,
+   SRTP, lowest TLS version, registration time), codecs in order, time zone and time servers,
+   language, the country for the tones, the phone's admin password, the programmable keys, the
+   remote phone book, firmware, syslog, VLAN and LLDP, multicast paging, the phone's own URL and the
+   resync interval. `Profile.Validate` checks every field; every value that reaches a file passes
+   through it.
+2. **Build** (`Service.Profile` in `service.go`) makes a profile from a phone, its device and the
+   settings: the phone's own settings first, then the user's language, then the server's.
+3. **Catalog** (`catalog.go`) reads `vendors/*/vendor.json`: the vendor's documents, its maps from
+   generic values to its own (languages, tones, time zones, codecs), its redirect service, its
+   certificate authority, and its models with their capabilities: lines, keys on the phone,
+   expansion modules and their keys, codecs, TLS versions, SRTP, and the values a template needs
+   (the common file's name).
+4. A **driver** (`driver.go`, `yealink.go`, `snom.go`) knows the file names a model fetches, the
+   form of the URL to give a phone, the file names of the MAC path, the vendor's User-Agent header,
+   and makes the data its templates read. The templates are `text/template` files next to the
+   vendor's data. What the profile holds but the model or the driver cannot carry is left out of
+   the file and named in the preview's warnings.
+
+The engine renders the same profile the same way every time: no timestamps, keys and accounts in
+order. A phone's keys are written in full: a key the profile leaves out is a line key while there
+are lines, and empty after that, so a key removed in NeoPBX is removed on the phone too.
+
+## The vendors
+
+| | Yealink | Snom |
+|---|---|---|
+| Models | T57W, T54W, T53W, T48U, T46U, T43U, T42U, T33G, T31G, T31P | D385, D735, D717, D713, D150, D140, D865 |
+| Files | `y0000000000XX.cfg` (XX from the hardware, per model), then `<mac>.cfg` | `snom-<MAC>.xml` (the URL ends in `snom-{mac}.xml`) |
+| Format | `parameter = value` lines, `#!version:1.0.0.1` first | XML: `<settings>` with `<phone-settings>` and `<functionKeys>` |
+| MAC path names | `<mac>.cfg` (moves the phone), `y0000000000XX.cfg` (empty) | `snom<type>-<MAC>.htm` and `snom-<MAC>.xml` (move the phone), `snom<type>.htm` (empty) |
+| Moving a phone to its own URL | `static.auto_provision.server.url` and a one-time `reboot_force` | a `<setting-files>` list naming its own file, which sets `setting_server` |
+| User-Agent | `Yealink SIP-T54W 96.86.0.100`, MAC added with `user_agent_mac.enable` | `Mozilla/4.0 (compatible; snomD385-SIP 10.1... <MAC> ...)` |
+| Resync, reboot | NOTIFY `check-sync;reboot=false`, `check-sync;reboot=true` (with `sip.notify_reboot_enable = 0`) | the same events |
+| Device certificate | per phone, from Yealink's CA, but Yealink publishes no CA file: not checked | per phone with its MAC, from Snom's CA: checked (`vendors/snom/ca/SOURCE.md`) |
+| Redirect service | RPS through the Management Cloud Service API: built | SRAPS: API reference only inside the portal, not built |
+| SIP PnP | yes | yes |
+
+The sources, with versions, are in each `vendor.json` and in the comments of the templates, next to
+every parameter that is not obvious:
+
+- Yealink: Administrator's Guide for SIP-T2, T3, T4, T5, CP92X and CP935W IP Phones, version 86.60
+  (November 2022, the current guide of the V86 firmware line); Auto Provisioning Guide 1.3; API for
+  Yealink Management Cloud Service, guide version 38.10.0.2.
+- Snom: the Service Hub pages for Auto Provisioning, the configuration file tags, every setting
+  used, the function key index ranges and types, the codecs of firmware 10.1.226.13, the deskphone
+  comparison list, TLS Support and SIP Plug & Play.
+
+### What is not confirmed
+
+These follow the vendors' documents as far as they go; a real phone has to confirm them (the
+owner's acceptance run):
+
+- Yealink: the exact place of the MAC address in the provisioning User-Agent (the guide only says it
+  is added); the parser takes it from anywhere in the header. That `reboot_force` after the
+  bootstrap file makes the phone fetch from its new URL after the reboot. That a duplicated
+  parameter takes the last value (NeoPBX writes each parameter once, so only the user password is
+  left out). The phone's default trust list holds ISRG Root X1, so Let's Encrypt certificates work;
+  a self-signed server certificate needs the phone to trust it first, which NeoPBX does not do yet.
+- Yealink device certificates: the guide says each phone has a unique certificate from the Yealink
+  CA, but no document names or links the CA file, so `client_ca` is empty and Yealink phones are
+  never checked by certificate.
+- Snom: the expanded User-Agent (`$(firmware_version)` is assumed to start with the phone type).
+  That `{mac}` in `setting_server` needs no escaping (the setting's default value shows `\{mac\}`).
+  How the MAC appears in the device certificate (the page says "in the CN"); separators are ignored.
+  That SRTP "optional" works as `user_srtp on` with `user_savp off` against Asterisk. The function
+  key values `icom`, `orbit` and `dtmf` with an argument (the type list names the types, the
+  examples only show `speed` and `blf`). Remote phone book and multicast paging: no setting was
+  found in the documents, so the driver leaves them out with a warning. Syslog over TCP or TLS is
+  not documented.
+- Snom D335 and D862: the function key index pages disagree with each other or leave the model out,
+  so both are not in the catalog yet. SHA-1 device certificates (older D3xx and D7xx) cannot be
+  checked (Go refuses SHA-1 chains); Snom upgrades them to SHA-2 through SRAPS.
+- Yealink RPS: the signing is tested against the guide's printed examples; the answers of a real
+  account (the error codes for a MAC that another account holds) are not.
+- SIP PnP: the answer follows Snom's message flow. Whether Asterisk, which listens on port 5060
+  too, also answers the multicast SUBSCRIBE and confuses the phone, is not tested. PnP is off by
+  default.
+
+## How a phone finds its URL
+
+Every phone has its own URL: `<base URL>/provisioning/<phone id>/<token>/`, and for Snom
+`.../snom-{mac}.xml`. The token is 43 characters of base64url, 256 bits: an HMAC of the phone's id
+and its token generation under a key derived from the server's secret (`provisioning.Tokens`). The
+database holds no token, so a copy of the database alone opens no phone's files. A new generation
+(`POST /api/phones/{id}/provisioning/rotate`, and a move to another device) makes the old URL
+useless at once; so does a new server secret, for every phone.
+
+| Way | How | What the admin does |
+|---|---|---|
+| By hand | the phone's own URL in its web interface (Yealink: Settings, Auto Provision, Server URL; Snom: Advanced, Update, Setting URL) | copies the URL from `GET /api/phones/{id}/provisioning` |
+| QR code | the same URL as an SVG, `GET /api/phones/{id}/provisioning/qr` | scans it into the laptop that sets the phone up |
+| DHCP option 66 | the MAC path `<base URL>/provisioning/mac/`; the phone appends its file names | sets the option on the DHCP server; the answer of the settings route names the URL |
+| SIP PnP | the server answers the phone's SUBSCRIBE to 224.0.1.75 with the MAC path | turns `pnp` on in the provisioning settings |
+| Redirect service | NeoPBX hands the phone's own URL to the vendor's service; a factory-new phone asks it at its start | stores the account in the settings, `POST /api/phones/{id}/redirect` |
+| Manual configuration | no provisioning: the SIP server, port, transport, user and password | reads `manual` in `GET /api/phones/{id}/provisioning` |
+
+On the MAC path a phone is known only by its MAC address, which is printed on the box and easy to
+guess. It gets a small file that moves it to its own URL, and only under the first-contact rules
+below.
+
+## Threat model
+
+What is worth protecting: a phone's files hold its device's SIP password. Whoever has them can
+register as the user, place calls on the company's trunks (toll fraud), listen to the user's
+voicemail once that exists, and receive the user's calls. The common file also holds the phone's
+admin password.
+
+Who attacks, and what holds them off:
+
+| Attacker | What they try | What stops them |
+|---|---|---|
+| A scanner on the internet | guesses phone URLs or MAC addresses | 256-bit tokens; the same 404 for every refusal (unknown phone, wrong token, wrong MAC, wrong model, closed window, locked address); 30 refusals in 15 minutes lock the address out for 30 minutes; 600 requests a minute per address at most; no listing of any folder |
+| Someone who knows a MAC address | fetches `/provisioning/mac/<mac>.cfg` | the MAC path answers only while the phone's window is open, from an address the phone used while it was open, or to a valid device certificate; it hands out the phone's URL, never a password |
+| Someone who saw a phone's URL (a screenshot, a ticket) | fetches the phone's files from elsewhere | after the window, only the phone's known addresses get files (setting `first_contact = window`, the default); the URL can be rotated; with a vendor CA and `client_certificates = require`, only the phone itself |
+| A program that is not a phone | fetches with the URL | the User-Agent must be the vendor's and name the phone's model; a MAC address in it must be the phone's |
+| Someone on the network path | reads the files in transit | files with a password go out only over HTTPS (directly or through a trusted proxy); over plain HTTP only the empty placeholder files. Neither vendor documents an encryption of the file itself that NeoPBX could use without a key on the phone first |
+| Someone who reads the database or a backup | takes the URLs | the store has no token; SIP passwords and admin passwords are sealed by the store with the server's secret (the device model's job) |
+| An admin of another department | reads or moves another department's phone | every route checks `device.view` or `device.edit` in the department of the phone's device; a phone it does not reach is 404; phones without a device only for system roles |
+| Someone with console access | quietly reads URLs | reading a URL, a QR code or the admin password writes `phone.secrets_viewed` to the audit log |
+
+Every request of a phone goes into the fetch log: time, address, User-Agent, file, answer, the
+reason (`config`, `bootstrap`, `placeholder`, `address_locked`, `rate_limited`, `unknown_phone`,
+`wrong_token`, `unknown_file`, `user_agent_mismatch`, `mac_mismatch`, `certificate_invalid`,
+`certificate_required`, `needs_https`, `first_contact`, `not_ready`, `error`), whether it came over
+HTTPS and what the device certificate was. Requests that name a known phone also go into the audit
+log (`phone.config_fetched`, `phone.config_refused`), and a lockout as `provisioning.address_locked`;
+requests for unknown phones stay out of it, so a scanner cannot flood it.
+
+A name the phone probes on its way with the right token, such as Yealink's `<mac>.boot`, is a 404
+that does not count against the address.
+
+What is not covered: a phone's own web interface is protected by its admin password only; anyone on
+the phone's network who knows it can read the SIP password there. Asterisk's own guards against
+registration attacks are the security phase's work.
+
+### First-contact rules
+
+A phone's provisioning window opens when it is added, when its window is opened by hand, before a
+resync or reboot, and with a redirect. It stays open for `window_seconds` (one day by default).
+
+| Setting `first_contact` | Own URL | MAC path |
+|---|---|---|
+| `window` (default) | while the window is open; after that from the addresses the phone used while it was open | the same |
+| `open` | always | as `window` |
+
+A valid device certificate passes the rule in both cases. An IPv6 address counts as its /64. A phone
+keeps its last eight addresses.
+
+### Device certificates
+
+Snom builds a certificate with the phone's MAC address into every phone, issued by Snom's
+authority. When a phone sends it in the TLS handshake, NeoPBX checks that it chains to the authority
+in `vendors/snom/ca/` and names the phone's MAC address; a certificate that does not is refused.
+With `client_certificates = require`, a phone of a vendor with a known authority must send one.
+
+The phone-facing routes are on the server's own listener. A listener that also serves browsers must
+not ask for client certificates (a browser would offer the person's own), so the check needs a
+listener of its own: `provisioning.TLSConfig` makes its `tls.Config` (the client certificate is
+asked for and checked by the handler, TLS 1.2 or later). That listener comes with the server's
+certificate handling, which is not on main yet; until then the rule sees no certificates and the
+other rules hold. Behind a reverse proxy the proxy ends TLS and NeoPBX sees no certificate either.
+
+## Resync and reboot
+
+`POST /api/phones/{id}/resync` and `/reboot` open the phone's window and send a SIP NOTIFY to its
+device's endpoint through Asterisk: `pjsip send notify neopbx-check-sync endpoint dev-<id>` over the
+control socket (ARI has no call for it). `asterisk/astconf` writes the two types into
+`pjsip_notify.conf`:
+
+```
+[neopbx-check-sync]
+Event = check-sync\;reboot=false
+
+[neopbx-reboot]
+Event = check-sync\;reboot=true
+```
+
+A vendor with other events needs a section there and a line in `notifyTypes` (`notify.go`).
+
+## Redirect services
+
+`Redirector` has two calls: `Assign(mac, url)` and `Remove(mac)`. `YealinkRPS` calls the API of the
+Yealink Management Cloud Service (base `https://api-dm.yealink.com:8445`):
+
+| Call | Request |
+|---|---|
+| Assign | `POST /api/open/v1/manager/rpsDevice/batchAdd` with `{"macs": [mac], "uniqueServerUrl": url}` |
+| Remove | `POST /api/open/v1/manager/rpsDevice/batchDelete` with `{"macs": [mac]}` |
+| Check | `GET /api/open/v1/manager/rpsDevice/checkDevice?mac=...` |
+
+Every request carries `X-Ca-Key` (the AccessKey ID), `X-Ca-Timestamp` (milliseconds), `X-Ca-Nonce`,
+`Content-MD5` with a body, and `X-Ca-Signature`: base64 of HMAC-SHA256 under the AccessKey Secret
+over the method, the headers in alphabetical order, the path without its first slash and the sorted
+query (chapter 1.3 of the guide). The account is stored in the provisioning settings; the secret is
+sealed and never answered. `FakeRedirector` stands in for tests.
+
+Snom's SRAPS has a REST API with Hawk authentication, but its reference is inside the SRAPS portal
+behind a sign-in. The client waits for an account; until then `snom-sraps` answers
+`redirect_not_available`.
+
+## The API
+
+Permissions: `device.view` and `device.edit` (docs/accounts.md: "See phones and other devices",
+"Add, change, provision and restart devices"); the provisioning settings need `server.config` and,
+for a browser session, a step-up. No new permission names were needed.
+
+| Route | What it does |
+|---|---|
+| `GET /provisioning/{id}/{token}/{file}`, `GET /provisioning/mac/{file}` | What phones fetch; no sign-in |
+| `GET /api/provisioning/vendors`, `/models`, `/models/{id}` | The catalog with capabilities |
+| `GET`, `PATCH /api/provisioning/settings` | Base URL, SIP host, transport, SRTP, TLS, codecs, first contact, window, certificates, resync, PnP, the Yealink RPS account |
+| `GET /api/phones`, `POST /api/phones`, `GET`, `PATCH`, `DELETE /api/phones/{id}` | Phones: MAC, model, device, keys, own settings |
+| `GET /api/phones/{id}/provisioning`, `/provisioning/qr`, `POST .../rotate`, `POST .../window` | The URL, the QR code, a new URL, the window |
+| `GET /api/phones/{id}/config` | The files the phone gets next, passwords replaced, with warnings |
+| `POST /api/phones/{id}/resync`, `/reboot` | SIP NOTIFY through Asterisk |
+| `POST`, `DELETE /api/phones/{id}/redirect` | The vendor's redirect service |
+| `GET /api/phones/{id}/fetches`, `GET /api/provisioning/fetches` | The fetch log |
+| `GET /api/provisioning/discovered` | Phones that asked over SIP PnP (system roles) |
+
+Every change writes an audit entry: `phone.created`, `phone.updated`, `phone.deleted`,
+`phone.url_rotated`, `phone.window_opened`, `phone.resynced`, `phone.rebooted`,
+`phone.redirect_set`, `phone.redirect_removed`, `phone.secrets_viewed`,
+`provisioning.settings_changed`. The command line has them as `neopbx phones ...`.
+
+## What the store must provide
+
+The phone tables come with phase 1's device model. Until then the server uses
+`provisioning.MemoryStore`, which forgets every phone at a restart. A store implements
+`provisioning.Store`:
+
+| Call | Needs |
+|---|---|
+| `Phone(id)`, `PhoneByMAC(mac)`, `Phones(filter, limit, offset)` | a `phones` table and the device's department through a join |
+| `CreatePhone`, `UpdatePhone`, `DeletePhone` | unique MAC, at most one phone per device (`ErrMACTaken`, `ErrDeviceTaken`), the device must exist |
+| `Device(id)` | from the devices table: the endpoint name `dev-<id>` (P8), the SIP password in clear (the store unseals it), the user's name, number and language, enabled, the department |
+| `RecordFetch`, `Fetches(filter, limit, offset)` | a `phone_fetches` table, newest first, with housekeeping (keep 30 days) |
+
+The `phones` table, per `provisioning.Phone`:
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | integer key | the id in the URL |
+| `mac` | text, unique | 12 lowercase hex digits |
+| `model` | text | catalog id |
+| `device_id` | integer, nullable, unique, references `devices` on delete set null | |
+| `keys`, `settings` | text (JSON) | `[]Key`, `PhoneSettings` |
+| `token_generation` | integer | |
+| `window_until` | time, nullable | |
+| `known_addresses` | text (JSON) | at most eight |
+| `admin_password` | text | sealed with the server's secret |
+| `redirect` | text | `yealink-rps`, `snom-sraps` or empty |
+| `last_fetch_at`, `last_fetch_address`, `last_fetch_user_agent`, `last_fetch_firmware` | time, text | |
+| `created_at`, `updated_at` | time | |
+
+The department of a phone is its device's; a phone without a device belongs to none and only system
+roles reach it.
+
+## Adding a vendor
+
+A vendor is data, templates and a small driver:
+
+1. `vendors/<id>/vendor.json`: `id`, `name`, `sources` (title, version, URL of every document used),
+   `client_ca` (PEM files in `ca/` with a `SOURCE.md`, or empty), `check_sync` (the Event headers of
+   resync and reboot), `redirect`, `pnp`, `maps` (at least `language` and `tones`; time zones and
+   codecs as the vendor needs) and `models` with `id` (`<vendor>-<model>`), `name`, `family`,
+   `user_agent_model`, `lines`, `line_keys`, `expansion` (`name`, `modules`, `keys`, `first_index`
+   for vendors that number every key in one range), `codecs`, `tls_versions`, `srtp` and `vars`.
+   `LoadCatalog` refuses unknown fields and a model without its capabilities.
+2. Templates `vendors/<id>/*.tmpl` for the configuration files, the bootstrap file of the MAC path
+   and the placeholders. Every value goes through the vendor's escaping function (`v` for line
+   formats, `x` for XML). Name the document's chapter next to each parameter that is not obvious.
+3. `<id>.go`: a driver built on `newTemplateDriver` that registers itself in `driverMakers`, with
+   `Files` (names and order), `PhoneURL`, `BootstrapFile`, `ParseUserAgent` and the view function
+   that maps the profile with the vendor's maps and `placeKeys`.
+4. When its resync events differ from `check-sync;reboot=false` and `check-sync;reboot=true`, a
+   section in astconf's `pjsip_notify.conf` and a line in `notifyTypes`.
+5. Goldens for at least three models (`goldenModels` in `golden_test.go`), reviewed line by line
+   against the vendor's parameter reference; a model change test; the injection test with the new
+   driver; the fake phone of `e2e_calls_test.go` for the new vendor.
+
+## Tests
+
+```sh
+cd neopbx-server
+go test ./provisioning/                                   # engine, goldens, handler rules, RPS, PnP
+go test ./provisioning/ -run Golden -update               # after a deliberate change; review the diff
+go test ./console/ -run 'Phone'                           # the routes through the whole pipeline
+go test -tags calls ./provisioning/                       # fake phones against Asterisk (docs/call-tests.md)
+```
+
+The end-to-end tests run a provisioning server over TLS that asks for client certificates, in the
+sandbox next to NeoPBX's Asterisk. A fake Snom D385 with a certificate from a test CA standing in
+for Snom's takes the DHCP option 66 way (`snomD385.htm`, `snomD385-<MAC>.htm`, its own file),
+registers with the user and password from its file, calls another phone with audio both ways, gets
+the check-sync and reboot NOTIFYs through Asterisk, and fetches again. A fake Yealink T54W asks for
+its boot file (404), its common file and its MAC file in that order, registers and calls. A
+certificate of another MAC is refused over the same TLS. Real phones are the owner's acceptance
+step.

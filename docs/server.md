@@ -27,6 +27,7 @@ migration, a setting or an environment variable.
 | `console/jobs`, `console/housekeeping` | Background jobs and the deletion of old rows |
 | `pbx` | The link to Asterisk: writes its configuration, keeps the ARI connection, runs the call engine, restarts Asterisk on request ([pbx-link.md](pbx-link.md)) |
 | `asterisk`, `asterisk/ari`, `asterisk/astconf`, `asterisk/fake`, `engine` | The port to Asterisk, the configuration writer and the call engine ([engine.md](engine.md), [asterisk-config.md](asterisk-config.md)) |
+| `provisioning` | Desk phones: the profile, the vendors' data, drivers and templates, the rules for phones' requests, resync, redirect services, SIP PnP ([provisioning.md](provisioning.md)) |
 | `events` | The in-process event bus |
 | `metrics` | Prometheus metrics, nil-safe recorders |
 | `logging`, `reload`, `timesync`, `serverzone`, `humanize`, `money`, `exportfile`, `gate` | Generic helpers |
