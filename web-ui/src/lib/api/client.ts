@@ -293,8 +293,8 @@ export const TimeMs = v.pipe(
 	v.transform((s) => parseDate(s)?.getTime() ?? null)
 );
 
-/** TimeMs with 0 for an unset time */
-export const TimeMsOr0 = v.pipe(
-	TimeMs,
-	v.transform((n) => n ?? 0)
+/** A time the API always sends (RFC 3339 UTC), as milliseconds since 1970 */
+export const TimeMsSet = v.pipe(
+	v.string(),
+	v.transform((s) => parseDate(s)?.getTime() ?? 0)
 );

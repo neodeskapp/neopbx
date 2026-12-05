@@ -4,7 +4,8 @@
  */
 
 import * as v from 'valibot';
-import { Ok, api, wrapped, TimeMsOr0 } from './client.ts';
+import { Ok, api, wrapped, TimeMsSet } from './client.ts';
+import { AccessibilitySaved } from './accessibility.ts';
 
 /** A page of the navigation, as the server sends it: it decides which pages a person sees */
 export const NavPage = v.object({
@@ -83,7 +84,7 @@ export const Bootstrap = v.object({
 		/** Changes when the picture changes; null without a picture */
 		avatar_version: v.nullable(v.string()),
 		/** The account's accessibility settings, null when it never saved any */
-		accessibility: v.nullable(v.looseObject({})),
+		accessibility: v.nullable(AccessibilitySaved),
 		/** How the person reads dates and numbers: IANA zone ('' for the browser's), Formats, Clock */
 		time_zone: v.string(),
 		formats: v.string(),
@@ -126,10 +127,10 @@ export const Bootstrap = v.object({
 			/** The admin's first and last name, else the username */
 			admin_display_name: v.string(),
 			reason: v.string(),
-			started_at: TimeMsOr0,
-			expires_at: TimeMsOr0,
+			started_at: TimeMsSet,
+			expires_at: TimeMsSet,
 			can_extend: v.boolean(),
-			server_now: TimeMsOr0
+			server_now: TimeMsSet
 		})
 	)
 });
