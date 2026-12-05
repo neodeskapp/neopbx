@@ -112,19 +112,19 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| PHN-01 | Auto-provisioning | planned | 5 |  |  |
-| PHN-02 | Provisioning through vendor redirect services | planned | 5 |  |  |
-| PHN-03 | Plug and play discovery | planned | 5 |  |  |
-| PHN-04 | DHCP option 66 | planned | 5 |  |  |
-| PHN-05 | Manual configuration | planned | 5 |  |  |
+| PHN-01 | Auto-provisioning | planned | 5 | `go:TestGoldenFiles`<br>`go:TestAPhoneGetsItsFilesInTheVendorsOrder`<br>`go:TestASnomPhoneProvisionsRegistersAndResyncs` | Engine, API and goldens for Yealink and Snom (docs/provisioning.md); console page and user docs to come. |
+| PHN-02 | Provisioning through vendor redirect services | planned | 5 | `go:TestTheYealinkRPSClient`<br>`go:TestRedirectGivesTheServiceThePhonesOwnURL` | Yealink RPS client built; Snom SRAPS waits for its API reference and an account. |
+| PHN-03 | Plug and play discovery | planned | 5 | `go:TestPnPAnswersASubscribeWithTheURL` | SIP PnP answered by the server, list at GET /api/provisioning/discovered; not tried next to Asterisk on port 5060. |
+| PHN-04 | DHCP option 66 | planned | 5 | `go:TestTheMACPath` | The MAC path /provisioning/mac/ serves under the first-contact rules. |
+| PHN-05 | Manual configuration | planned | 5 |  | The manual member of GET /api/phones/{id}/provisioning. |
 | PHN-06 | Connection path | planned | 5 |  |  |
-| PHN-07 | Secure provisioning | planned | 5 |  |  |
+| PHN-07 | Secure provisioning | planned | 5 | `go:TestRefusalsLookAlike`<br>`go:TestDeviceCertificates`<br>`go:TestTheFirstContactRules` | Per-phone tokens, device certificates, first-contact rules, lockout; threat model in docs/provisioning.md. |
 | PHN-08 | Phones page | planned | 5 |  |  |
 | PHN-09 | Bulk phone actions | planned | 5 |  |  |
 | PHN-10 | Move phone | planned | 5 |  |  |
 | PHN-11 | Switch template | planned | 5 |  |  |
-| PHN-12 | View configuration | planned | 5 |  |  |
-| PHN-13 | Phone web console access | planned | 5 |  |  |
+| PHN-12 | View configuration | planned | 5 |  | GET /api/phones/{id}/config renders the files with passwords replaced. |
+| PHN-13 | Phone web console access | planned | 5 |  | A unique admin password per phone in GET /api/phones/{id}/provisioning. |
 | PHN-14 | Per-phone settings | planned | 5 |  |  |
 | PHN-15 | Firmware library | planned | 5 |  |  |
 | PHN-16 | Per-phone firmware exception | planned | 5 |  |  |
@@ -134,7 +134,7 @@ it names exist and pass.
 | PHN-20 | Directory refresh interval | planned | 5 |  |  |
 | PHN-21 | Queue ringtones | planned | 5 |  |  |
 | PHN-22 | DND key remap | planned | 5 |  |  |
-| PHN-23 | BLF keys | planned | 5 |  |  |
+| PHN-23 | BLF keys | planned | 5 | `go:TestAChangeOfModelChangesTheFiles` | Line, BLF, speed dial, DTMF, intercom, voicemail and park keys, expansion modules. |
 | PHN-24 | Default BLF transfer method | planned | 5 |  |  |
 | PHN-25 | Hot desking phones | planned | 5 |  |  |
 | PHN-26 | Hot desking admin | planned | 5 |  |  |
@@ -142,7 +142,7 @@ it names exist and pass.
 | PHN-28 | ATAs (FXS) | planned | 5 |  |  |
 | PHN-29 | Door phones, PA, conference phones | planned | 5 |  |  |
 | PHN-30 | Router phones | planned | 14 |  |  |
-| PHN-31 | Supported vendors | planned | 5 |  |  |
+| PHN-31 | Supported vendors | planned | 5 |  | Yealink and Snom built; Fanvil and Grandstream follow on the same engine. |
 | PHN-32 | Hotel phones | deferred by owner | none |  | The hotel and PMS module is left out for now. |
 | PHN-33 | Multicast paging config | planned | 5 |  |  |
 | PHN-34 | Headset integration | planned | 12 |  |  |
@@ -221,7 +221,7 @@ it names exist and pass.
 | CALL-19 | Conference DTMF relay | planned | 3 |  |  |
 | CALL-20 | On-demand recording | planned | 4 |  |  |
 | CALL-21 | Stereo recording | planned | 4 |  |  |
-| CALL-22 | Music on hold files and playlists | planned | 1 |  |  |
+| CALL-22 | Music on hold files and playlists | planned | 1 | `go:TestMusicOnHoldLinksTheMusicPack` | A default music pack (CC0) and a chime fallback are in place (docs/prompts.md); uploads and playlists are open. |
 | CALL-23 | Dial codes | planned | 3 |  |  |
 | CALL-24 | Call control by dial codes from the mobile | planned | 3 |  |  |
 | CALL-25 | Echo test | planned | 1 |  |  |
@@ -243,15 +243,15 @@ it names exist and pass.
 | QUE-04 | Polling strategies | done | 3 | `go:TestEveryStrategyOffersInItsOrder`<br>`go:TestRoundRobinGoesOnAfterTheLastAgentOffered`<br>`go:TestLoad200CallersAnd50Agents`<br>`go:TestQueueCallerHearsMusicUntilTheNextAgentAnswers`<br>`web:reads a queue and sends it back unchanged`<br>`e2e:a new queue is made with its agent, changed and deleted` |  |
 | QUE-05 | Skill-based routing | done | 3 | `go:TestSkillsRingTheBestLevelThatIsFree`<br>`go:TestSkillsEscalateToTheNextLevelWhenTheBestIsBusy`<br>`web:split lists and tell skill strategies apart`<br>`e2e:a new queue is made with its agent, changed and deleted` |  |
 | QUE-06 | Escalation modes | done | 3 | `go:TestEscalationPicksTheLevels`<br>`go:TestTimeDrivenEscalationAddsTheNextLevel` |  |
-| QUE-07 | Intro prompt | planned | 3 |  | Built against the tone double (queues.DefaultTones); done once the prompt resolver plays real prompts. |
-| QUE-08 | Queue MOH and language | planned | 3 |  | Music on hold class per queue is built; the prompt language waits for the prompt resolver. |
-| QUE-09 | Comfort prompts | planned | 3 |  | Built against the tone double; the drag-and-drop order in the console is a comma list for now. |
-| QUE-10 | Position announcement | planned | 3 |  | Built against the tone double; position announcements are heard in calls/queues_test.go. |
-| QUE-11 | Estimated wait time | planned | 3 |  | Built (queues.estimatedWait) against the tone double. |
+| QUE-07 | Intro prompt | planned | 3 |  | Plays through the prompt resolver (queues.PromptPlayer); the call tests hear it as a tone, a call test with the sound packs is open. |
+| QUE-08 | Queue MOH and language | planned | 3 |  | Music on hold class and prompt language per queue are built; a call test with the sound packs is open. |
+| QUE-09 | Comfort prompts | planned | 3 |  | Plays through the prompt resolver; the console takes the order as a comma list for now. |
+| QUE-10 | Position announcement | planned | 3 |  | Plays through the prompt resolver; heard as a tone in calls/queues_test.go. |
+| QUE-11 | Estimated wait time | planned | 3 |  | Built (queues.estimatedWait), said through the prompt resolver. |
 | QUE-12 | No-answer prompt | planned | 3 |  |  |
 | QUE-13 | Holiday prompt | planned | 3 |  |  |
 | QUE-14 | Queue callback | planned | 3 |  | Callback on request and after the maximum wait, prefix and failed count are built; the failed-callback mail is open. |
-| QUE-15 | Callback on request | planned | 3 |  | Built against the tone double; heard and booked in calls/queues_test.go. |
+| QUE-15 | Callback on request | planned | 3 |  | Plays through the prompt resolver; offered and booked in calls/queues_test.go. |
 | QUE-16 | Caller recording consent | planned | 4 |  |  |
 | QUE-17 | Wrap-up time | done | 3 | `go:TestWrapUpHoldsTheAgentBack`<br>`e2e:a new queue is made with its agent, changed and deleted` |  |
 | QUE-18 | Max callers in queue | done | 3 | `go:TestAFullQueueSendsCallersOn`<br>`go:TestQueueSettingsAreChecked` |  |
@@ -287,7 +287,7 @@ it names exist and pass.
 | IVR-05 | Hours destinations | planned | 3 |  |  |
 | IVR-06 | SMS forward from IVR number | planned | 8 |  |  |
 | IVR-07 | Call by name | planned | 4 |  |  |
-| IVR-08 | Prompt recording | planned | 3 |  |  |
+| IVR-08 | Prompt recording | planned | 3 | `go:TestPromptSetsAndRecordings` | Uploading WAV or MP3 per prompt works through the API (docs/prompts.md); recording by phone or in the browser is open. |
 | IVR-09 | IVR types | planned | 9 |  |  |
 | IVR-10 | Department menu | planned | 3 |  |  |
 | IVR-11 | Office hours | planned | 3 |  |  |
@@ -307,8 +307,8 @@ it names exist and pass.
 | IVR-25 | Library of ready-made scripts | planned | 9 |  |  |
 | IVR-26 | AI call scripts | planned | 10 |  |  |
 | IVR-27 | Route points | planned | 9 |  |  |
-| IVR-28 | Prompt sets | planned | 7 |  |  |
-| IVR-29 | Custom prompts library | planned | 3 |  |  |
+| IVR-28 | Prompt sets | planned | 7 | `go:TestPromptsFromInstalledPacks`<br>`go:TestMediaResolvesInOneLanguageWithCustomRecordingsFirst`<br>`go:TestPromptReachesThePhone` | Sound packs per language (English, German) and prompt sets with recordings are in the API and command line (docs/prompts.md); console page and per-department choice open. |
+| IVR-29 | Custom prompts library | planned | 3 | `go:TestPromptSetsAndRecordings` | Each prompt set keeps its uploaded recordings with the originals (docs/prompts.md); a library of free prompts outside the catalogue is open. |
 | IVR-30 | Exchange Unified Messaging voice menu | deferred by owner | none |  | Voicemail menus are built without a Microsoft Exchange link. |
 
 ## Voicemail (VM)
@@ -581,7 +581,7 @@ it names exist and pass.
 | SYS-17 | Email server | planned | 7 | `e2e:shows the seeded mail server and outbox, and a test mail arrives`<br>`go:TestMailQueueRetriesAndSurvivesARestart`<br>`go:TestMailSettingsKeepThePasswordAndSendATestMail` | SMTP settings, a queue with retries, the test mail and the security notices are built; the docs page is open. |
 | SYS-18 | Email templates | planned | 7 |  |  |
 | SYS-19 | Language and time zone | planned | 0 |  |  |
-| SYS-20 | Prompt sets | planned | 7 |  |  |
+| SYS-20 | Prompt sets | planned | 7 | `go:TestPromptsFromInstalledPacks` | Installed packs and prompt sets are in the API and command line (docs/prompts.md); switching the set per department and the console page are open. |
 | SYS-21 | Music on hold settings | planned | 1 |  |  |
 | SYS-22 | Parameters | planned | 7 |  |  |
 | SYS-23 | Network settings | planned | 1 |  |  |

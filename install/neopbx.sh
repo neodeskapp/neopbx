@@ -19,7 +19,7 @@ fi
 
 set -Eeuo pipefail
 
-VERSION="0.0.40"
+VERSION="0.0.42"
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 
@@ -28,10 +28,10 @@ SCRIPT_PATH="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
 # and the Asterisk tarball, each by the SHA-256 of its blob in the public
 # registry packages. .github/workflows/native-pins.yml writes these lines on
 # main after a build is published; repotool native-pins checks them.
-PIN_VERSION="0.0.40"
-PIN_COMMIT="0af09650e2bae1c62c9a71c66eaa9e221aece774"
-PIN_SERVER_AMD64="sha256:52edc4e7a6ea3f216d28335439ba0a9a4526548f4370fa15a50bb5b44751acc7"
-PIN_SERVER_ARM64="sha256:053f0a384a3c5e789fc52c25867ea1242546755c59e07811554dd74f4b872b9c"
+PIN_VERSION="0.0.42"
+PIN_COMMIT="3d5c537a8bdd4c50049e4d909bb0aee2cf54caab"
+PIN_SERVER_AMD64="sha256:c2b0ef11911219cbc8eeb5019ffab4388d76f39e5573f412905d7e8cc7859a0b"
+PIN_SERVER_ARM64="sha256:ad3c2506d16ed40affa87b108f784fa6733fe870c25fd895d4d22546930ddbac"
 PIN_ASTERISK_REF="24.0.0-c934711dd5b0"
 PIN_ASTERISK_AMD64="sha256:92efb021d4aa81f84fe14102a605f5545a319ae74a7d9ddde71b90a82a484108"
 PIN_ASTERISK_ARM64="sha256:54e279d9857ff50775f84d8eb1583283edb3a9ca5f2fd7350cca671a5916a555"
@@ -39,6 +39,8 @@ PIN_ASTERISK_ARM64="sha256:54e279d9857ff50775f84d8eb1583283edb3a9ca5f2fd7350cca6
 
 REGISTRY=ghcr.io
 SERVER_REPO=neodeskapp/neopbx
+# Where --download reads the sound pack lock of the pinned commit
+SOURCE_RAW=https://raw.githubusercontent.com/neodeskapp/neopbx
 ASTERISK_REPO=neodeskapp/neopbx-asterisk
 
 # Where everything lives. The folders the server and Asterisk share are the
@@ -47,6 +49,12 @@ ROOT=/                       # tests point this at a scratch folder
 OPT=/opt/neopbx
 ETC=/etc/neopbx
 DATA=/var/lib/neopbx
+# Prompts, uploaded recordings and music on hold: the server writes,
+# Asterisk reads. It lies outside DATA, which only the server may enter.
+MEDIA=/var/lib/neopbx-media
+# The sound pack archives the server installs into MEDIA at its start,
+# where the Docker image keeps them too
+SOUNDS=/usr/share/neopbx/sounds
 AST_ETC=/etc/asterisk
 AST_LIB=/var/lib/asterisk
 AST_SPOOL=/var/spool/asterisk
@@ -81,6 +89,8 @@ TAIL=200
 HEALTH_TIMEOUT=240
 WITH_DATABASE=false
 WORK=""
+NEW_SOUNDS=""
+SOUNDS_CHANGED=false
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then
 	RED=$'\033[0;31m' GREEN=$'\033[0;32m' YELLOW=$'\033[0;33m' BOLD=$'\033[1m' NC=$'\033[0m'
@@ -279,6 +289,11 @@ NEOPBX_PORT=3376
 # keeps it here; mount another disk at this folder to move it.
 NEOPBX_DATA_DIR=/var/lib/neopbx
 
+# Prompts, uploaded recordings and music on hold, which Asterisk reads, and
+# the sound packs the server installs there at its start.
+NEOPBX_MEDIA_DIR=/var/lib/neopbx-media
+NEOPBX_SOUND_PACKS_DIR=/usr/share/neopbx/sounds
+
 # SIP over UDP and TCP, SIP over TLS, and the UDP ports for audio and video.
 NEOPBX_SIP_PORT=5060
 NEOPBX_SIP_TLS_PORT=5061
@@ -385,7 +400,8 @@ server_env_missing() {
 check_paths() {
 	local key want got bad=()
 	for key in NEOPBX_DATA_DIR:$DATA NEOPBX_ASTERISK_CONFIG_DIR:$AST_ETC \
-		NEOPBX_ASTERISK_SPOOL_DIR:$AST_SPOOL NEOPBX_ASTERISK_CONTROL:$AST_RUN/asterisk.ctl; do
+		NEOPBX_ASTERISK_SPOOL_DIR:$AST_SPOOL NEOPBX_ASTERISK_CONTROL:$AST_RUN/asterisk.ctl \
+		NEOPBX_MEDIA_DIR:$MEDIA NEOPBX_SOUND_PACKS_DIR:$SOUNDS; do
 		want=${key#*:}
 		key=${key%%:*}
 		got=$(env_get "$key" "$want")
@@ -472,12 +488,14 @@ folder() {
 # make_folders gives every folder the owner and mode docs/install.md names
 make_folders() {
 	folder "$DATA" "$SERVER_USER:$SERVER_USER" 0700
+	folder "$MEDIA" "$SERVER_USER:$ASTERISK_USER" 2750
+	folder "$SOUNDS" root:root 0755
 	folder "$AST_ETC" "$SERVER_USER:$ASTERISK_USER" 2750
 	folder "$AST_LIB" "$ASTERISK_USER:$ASTERISK_USER" 0750
 	folder "$AST_SPOOL" "$ASTERISK_USER:$ASTERISK_USER" 0750
 	folder "$AST_LOG" "$ASTERISK_USER:$ASTERISK_USER" 0750
 	folder "$AST_CACHE" "$ASTERISK_USER:$ASTERISK_USER" 0750
-	ok "Folders: $DATA, $AST_ETC, $AST_LIB, $AST_SPOOL, $AST_LOG, $AST_CACHE"
+	ok "Folders: $DATA, $MEDIA, $SOUNDS, $AST_ETC, $AST_LIB, $AST_SPOOL, $AST_LOG, $AST_CACHE"
 }
 
 # ---- Where the build comes from ----
@@ -577,6 +595,116 @@ get_build() {
 		die "$NEW_SERVER is not a NeoPBX server binary for this machine: $NEW_SERVER_VERSION"
 	check_tarball "$NEW_TARBALL"
 	NEW_ASTERISK_REF=$(tarball_ref "$NEW_TARBALL")
+	get_sounds
+}
+
+# ---- The sound packs ----
+
+# lock_packs LOCK: the packs a lock file (neopbx-server/prompts/packs.json,
+# as soundpack pin writes it) names, one "name version digest size" line
+# each. It fails, naming the pack, when a value does not read.
+lock_packs() {
+	local lines name version digest size
+	lines=$(awk '
+		function value(line) {
+			sub(/^[^:]*:[[:space:]]*/, "", line)
+			sub(/,[[:space:]]*$/, "", line)
+			gsub(/"/, "", line)
+			return line
+		}
+		/"packs"[[:space:]]*:/ { inpacks = 1; next }
+		!inpacks { next }
+		/"name"[[:space:]]*:/ { name = value($0) }
+		/"version"[[:space:]]*:/ { version = value($0) }
+		/"digest"[[:space:]]*:/ { digest = value($0) }
+		/"size_bytes"[[:space:]]*:/ { size = value($0) }
+		/}/ {
+			if (name != "") print name, version, digest, size
+			name = version = digest = size = ""
+		}
+	' "$1") || return 1
+	while read -r name version digest size; do
+		[ -n "$name" ] || continue
+		if ! [[ $name =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ && $version =~ ^[0-9a-f]{12}$ &&
+			$digest =~ ^sha256:[0-9a-f]{64}$ && $size =~ ^[0-9]+$ ]]; then
+			printf '%s\n' "$name $version $digest $size"
+			return 1
+		fi
+		printf '%s %s %s %s\n' "$name" "$version" "$digest" "$size"
+	done <<<"$lines"
+}
+
+# get_sounds: the sound pack archives of the new build into NEW_SOUNDS, the
+# same packs the Docker image of that build carries. --download fetches the
+# lock of the pinned commit and every pack it names by its digest, as
+# docker/fetch-sounds.sh does for the image; --from takes the archives in
+# DIR/sounds. NEW_SOUNDS stays empty when there are none: the server then
+# keeps the packs it has and plays a chime for music on hold.
+get_sounds() {
+	NEW_SOUNDS=""
+	workdir
+	local dir=$WORK/sounds lock packs name version digest size f n=0
+	rm -rf "$dir"
+	mkdir -p "$dir"
+	if [ -n "$FROM" ]; then
+		[ -d "$FROM/sounds" ] || {
+			warn "$FROM/sounds holds no sound packs; the server keeps the ones it has."
+			return 0
+		}
+		for f in "$FROM"/sounds/*.tar.gz; do
+			[ -f "$f" ] || continue
+			cp "$f" "$dir/" || die "Could not copy $f to $dir."
+			n=$((n + 1))
+		done
+	else
+		lock=$WORK/packs.json
+		curl -fsS --retry 3 --max-time 60 -o "$lock" \
+			"$SOURCE_RAW/$PIN_COMMIT/neopbx-server/prompts/packs.json" ||
+			die "Could not read the sound pack lock of commit ${PIN_COMMIT:0:12}." \
+				"Check the machine's connection to raw.githubusercontent.com, or install from files with --from DIR."
+		grep -q "\"registry\": *\"$REGISTRY/$SERVER_REPO\"" "$lock" ||
+			die "The sound pack lock of commit ${PIN_COMMIT:0:12} names another registry than $REGISTRY/$SERVER_REPO."
+		packs=$(lock_packs "$lock") ||
+			die "The sound pack lock of commit ${PIN_COMMIT:0:12} names a pack that does not read: $(tail -n 1 <<<"$packs")"
+		while read -r name version digest size; do
+			[ -n "$name" ] || continue
+			f=$dir/$name-$version.tar.gz
+			registry_get "$SERVER_REPO" "$digest" "$f"
+			[ "$(wc -c <"$f" | tr -d ' ')" = "$size" ] ||
+				die "The sound pack $name $version does not have the size the lock names ($size bytes)."
+			n=$((n + 1))
+		done <<<"$packs"
+	fi
+	if [ "$n" = 0 ]; then
+		warn "The build names no sound packs; the server keeps the ones it has."
+		return 0
+	fi
+	NEW_SOUNDS=$dir
+	ok "Sound packs: $n"
+}
+
+# install_sounds: NEW_SOUNDS become the archives in SOUNDS. SOUNDS_CHANGED
+# is true when that changed anything; the server installs them into MEDIA
+# at its next start.
+install_sounds() {
+	SOUNDS_CHANGED=false
+	[ -n "$NEW_SOUNDS" ] || return 0
+	local to f
+	to=$(at "$SOUNDS")
+	for f in "$to"/*.tar.gz; do
+		[ -f "$f" ] || continue
+		if [ ! -f "$NEW_SOUNDS/$(basename "$f")" ]; then
+			rm -f "$f"
+			SOUNDS_CHANGED=true
+		fi
+	done
+	for f in "$NEW_SOUNDS"/*.tar.gz; do
+		if [ -f "$to/$(basename "$f")" ] && [ "$(sha256 "$f")" = "$(sha256 "$to/$(basename "$f")")" ]; then
+			continue
+		fi
+		install -m 0644 "$f" "$to/$(basename "$f")"
+		SOUNDS_CHANGED=true
+	done
 }
 
 # binary_version BIN: the version BIN says it is ("neopbx-server 1.2.3 ...")
@@ -739,7 +867,7 @@ SuccessExitStatus=3
 TimeoutStopSec=30
 LimitNOFILE=65536
 UMask=0027
-ReadWritePaths=$DATA $AST_ETC
+ReadWritePaths=$DATA $MEDIA $AST_ETC
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
@@ -1183,6 +1311,7 @@ cmd_install() {
 	make_folders
 	copy_self
 	step "Installing the server $NEW_SERVER_VERSION and Asterisk $NEW_ASTERISK_REF"
+	install_sounds
 	unpack_asterisk "$NEW_TARBALL"
 	swap_asterisk "$NEW_TARBALL"
 	install_server "$NEW_SERVER"
@@ -1312,6 +1441,12 @@ update_server() {
 	have=$(sha256 "$bin")
 	if [ "$have" = "$(sha256 "$NEW_SERVER")" ] && [ "$FORCE" != true ]; then
 		ok "The server binary is unchanged ($NEW_SERVER_VERSION)"
+		if active "$SERVER_UNIT" && [ "$SOUNDS_CHANGED" = true ]; then
+			# The server installs the sound packs at its start
+			step "Restarting the server for the new sound packs"
+			systemctl restart "$SERVER_UNIT"
+			wait_server || die "The server did not come up." "Its log: sudo bash $OPT/neopbx.sh logs server"
+		fi
 		active "$SERVER_UNIT" || {
 			systemctl enable --now "$SERVER_UNIT" >/dev/null 2>&1
 			wait_server || die "The server did not come up." "Its log: sudo bash $OPT/neopbx.sh logs server"
@@ -1423,6 +1558,7 @@ cmd_update() {
 	check_paths
 	make_users
 	make_folders
+	install_sounds
 	update_server
 	update_asterisk
 	write_system_files
@@ -1574,10 +1710,10 @@ cmd_uninstall() {
 	need_systemd
 	installed || [ -d "$(at "$DATA")" ] || die "NeoPBX is not installed natively on this machine."
 	if [ "$PURGE" = true ]; then
-		ask "Remove NeoPBX and DELETE its data ($DATA, $AST_ETC, $AST_LIB, $AST_SPOOL), its settings ($ETC) and its system users?" ||
+		ask "Remove NeoPBX and DELETE its data ($DATA, $MEDIA, $AST_ETC, $AST_LIB, $AST_SPOOL), its settings ($ETC) and its system users?" ||
 			die "Nothing removed."
 	else
-		ask "Remove NeoPBX? The data in $DATA, $AST_ETC, $AST_LIB and $AST_SPOOL and the settings in $ETC stay." ||
+		ask "Remove NeoPBX? The data in $DATA, $MEDIA, $AST_ETC, $AST_LIB and $AST_SPOOL and the settings in $ETC stay." ||
 			die "Nothing removed."
 	fi
 	local unit
@@ -1588,13 +1724,15 @@ cmd_uninstall() {
 	done
 	systemctl daemon-reload
 	# The script runs from $OPT; bash keeps the file it opened
-	rm -rf "$(at "$OPT")" "$(at "$CLI")" "$(at "$LOGROTATE")" "$(at "$AST_LOG")" "$(at "$AST_CACHE")"
+	rm -rf "$(at "$OPT")" "$(at "$CLI")" "$(at "$LOGROTATE")" "$(at "$AST_LOG")" "$(at "$AST_CACHE")" "$(at "$SOUNDS")"
+	# /usr/share/neopbx, which the install made for the sound packs
+	rmdir "$(at "${SOUNDS%/*}")" 2>/dev/null || true
 	if [ "$PURGE" = true ]; then
-		rm -rf "$(at "$DATA")" "$(at "$ETC")" "$(at "$AST_ETC")" "$(at "$AST_LIB")" "$(at "$AST_SPOOL")"
+		rm -rf "$(at "$DATA")" "$(at "$MEDIA")" "$(at "$ETC")" "$(at "$AST_ETC")" "$(at "$AST_LIB")" "$(at "$AST_SPOOL")"
 		remove_users
 		ok "NeoPBX and its data are removed."
 	else
-		ok "NeoPBX is removed. Kept: $DATA, $AST_ETC, $AST_LIB, $AST_SPOOL, $ETC and the users $SERVER_USER and $ASTERISK_USER; an install uses them again."
+		ok "NeoPBX is removed. Kept: $DATA, $MEDIA, $AST_ETC, $AST_LIB, $AST_SPOOL, $ETC and the users $SERVER_USER and $ASTERISK_USER; an install uses them again."
 	fi
 }
 

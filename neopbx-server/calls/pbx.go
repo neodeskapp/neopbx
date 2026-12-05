@@ -111,6 +111,14 @@ type Setup struct {
 	// PhoneTimeout is how long the contexts from Context last; zero means
 	// 15 seconds.
 	PhoneTimeout time.Duration
+	// Resolve answers numbers before the directory does, for destinations
+	// a test brings along with its Route.
+	Resolve func(number string) (engine.Destination, bool)
+	// Route picks the application for a destination; nil is the
+	// engine's default.
+	Route engine.Route
+	// Uploads are more files for the Asterisk container, such as prompts.
+	Uploads []sandbox.Upload
 	// Routing gives the engine its trunks, DIDs and rules; it is called
 	// once the carrier simulator runs. Nil means internal calls only.
 	// SimRouting is the routing of the simulator's two trunks.
@@ -119,6 +127,19 @@ type Setup struct {
 	// start of the engine and gets the engine once it runs: a feature
 	// that runs inside the engine (queues) wires itself in here.
 	Engine func(cfg *engine.Config) func(*engine.Engine)
+}
+
+// resolver is the directory of a test with Setup.Resolve in front.
+type resolver struct {
+	*engine.MemoryDirectory
+	resolve func(number string) (engine.Destination, bool)
+}
+
+func (r resolver) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
+	if d, ok := r.resolve(number); ok {
+		return d, nil
+	}
+	return r.MemoryDirectory.ResolveNumber(ctx, number)
 }
 
 // DefaultEmergencyCallerID is the server's emergency caller ID when the
@@ -255,7 +276,7 @@ func Start(t *testing.T, s Setup) *PBX {
 	}
 	p.Asterisk = sandbox.StartAsterisk(t, sandbox.AsteriskSpec{
 		Role:     "pbx",
-		Uploads:  uploads,
+		Uploads:  append(uploads, s.Uploads...),
 		LogFiles: []string{"full.log"},
 		IP:       p.ip,
 	})
@@ -350,6 +371,10 @@ func (p *PBX) waitOnline(ctx context.Context, deviceID string) error {
 var MusicOnHoldTones = []float64{523, 659, 784}
 
 func (p *PBX) devicePassword(id string) string { return "test-only-device-" + id }
+
+// DevicePassword is the SIP password of a device's endpoint, for tests
+// that hand it to a phone another way, such as provisioning.
+func (p *PBX) DevicePassword(id string) string { return p.devicePassword(id) }
 
 // deviceConfig is a device's endpoint in astconf.
 func (p *PBX) deviceConfig(u Extension, d Device) astconf.Device {
@@ -516,6 +541,10 @@ func (p *PBX) StartEngine() {
 	}
 	port := newTracingPort(client, p.trace)
 	p.port = port
+	var directory engine.Directory = p.Directory
+	if p.setup.Resolve != nil {
+		directory = resolver{p.Directory, p.setup.Resolve}
+	}
 	var routing engine.RoutingSource
 	if p.routing != nil {
 		routing = engine.StaticRouting{R: p.routing}
@@ -523,7 +552,8 @@ func (p *PBX) StartEngine() {
 	ecfg := engine.Config{
 		Routing:     routing,
 		Asterisk:    port,
-		Directory:   p.Directory,
+		Directory:   directory,
+		Route:       p.setup.Route,
 		Journal:     p.Journal,
 		Sink:        p.live,
 		Logger:      logger,

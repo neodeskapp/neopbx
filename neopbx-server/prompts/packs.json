@@ -1,0 +1,32 @@
+{
+ "about": "The sound packs the server image and the installers fetch: each a published archive in the registry package, pinned by the SHA-256 of the file. The Sound packs workflow writes this file on main after it published a pack (soundpack pin); docs/prompts.md describes it.",
+ "registry": "ghcr.io/neodeskapp/neopbx",
+ "packs": [
+  {
+   "name": "de-thorsten",
+   "version": "afd38bdf2035",
+   "kind": "prompts",
+   "language": "de",
+   "tag": "sounds-de-thorsten-afd38bdf2035",
+   "digest": "sha256:5c3718de5ea2b8435f923204722a4f5b0e80df9729e2e0f3c15904a25211deda",
+   "size_bytes": 30852186
+  },
+  {
+   "name": "en-cori",
+   "version": "66a47c55cdf5",
+   "kind": "prompts",
+   "language": "en",
+   "tag": "sounds-en-cori-66a47c55cdf5",
+   "digest": "sha256:8de562c7da9116500d0a5ac802381e877fc0bf9945f4f062cfb7a913a89b0ce5",
+   "size_bytes": 26087366
+  },
+  {
+   "name": "music-default",
+   "version": "5840d0c0ecbd",
+   "kind": "music",
+   "tag": "sounds-music-default-5840d0c0ecbd",
+   "digest": "sha256:7acf2abdb3907b810fb5c5b96653812c8186daebe8eb243d5232a10b47a26995",
+   "size_bytes": 12635234
+  }
+ ]
+}

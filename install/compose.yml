@@ -22,7 +22,7 @@ name: neopbx
 
 services:
   server:
-    image: ${SERVER_IMAGE:-ghcr.io/neodeskapp/neopbx}:${SERVER_TAG:-0.0.40}
+    image: ${SERVER_IMAGE:-ghcr.io/neodeskapp/neopbx}:${SERVER_TAG:-0.0.42}
     container_name: neopbx-server
     network_mode: host
     restart: unless-stopped
@@ -79,6 +79,9 @@ services:
       - ${DATA_ROOT:-./data}/asterisk/spool:/var/spool/asterisk
       - ${DATA_ROOT:-./data}/asterisk/lib:/var/lib/asterisk
       - asterisk-run:/run/asterisk
+      # The server's media folder: prompts and music on hold, which
+      # Asterisk plays by the same path the server names
+      - ${DATA_ROOT:-./data}/neopbx/media:/var/lib/neopbx/media:ro
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     # Asterisk waits up to ten seconds for ARI's task processor on the way

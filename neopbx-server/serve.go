@@ -21,6 +21,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/media"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/static"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
@@ -28,6 +29,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/envfile"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
+	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/reload"
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
@@ -225,6 +227,19 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		})
 	}
 
+	// The prompt catalogue is in the binary; the media folder holds the
+	// sound packs, the recordings admins upload and music on hold
+	catalogue, err := prompts.Load()
+	if err != nil {
+		log.Printf("FATAL: %v", err)
+		return exitFailed
+	}
+	mediaFolder, err := media.Open(ctx, cfg, db, catalogue)
+	if err != nil {
+		log.Printf("FATAL: the media folder %s (NEOPBX_MEDIA_DIR): %v", cfg.MediaDir, err)
+		return exitFailed
+	}
+
 	certManager, err := newCerts(ctx, cfg, db, mc)
 	if err != nil {
 		log.Printf("FATAL: the certificate: %v", err)
@@ -253,7 +268,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	var restartOnce sync.Once
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
-		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Calling: calls, Queues: queueService, Certs: certManager,
+		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Calling: calls, Queues: queueService, Certs: certManager, Media: mediaFolder,
 		Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {

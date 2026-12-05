@@ -42,7 +42,10 @@ var staticFiles = map[string]struct {
 	"manager.conf":        {comment: "The manager interface (AMI) is off. NeoPBX uses ARI.", sections: []staticSection{{name: "general", options: [][2]string{{"enabled", "no"}, {"webenabled", "no"}}}}},
 	"pjproject.conf": {comment: "pjproject's errors (level 1) go to the log as warnings: any packet from the internet can make its SIP parser fail.", sections: []staticSection{{name: "log_mappings", options: [][2]string{
 		{"type", "log_mappings"}, {"asterisk_error", "0"}, {"asterisk_warning", "1,2"}}}}},
-	"pjsip_notify.conf":     {comment: "No NOTIFY types yet. Phone provisioning adds them."},
+	"pjsip_notify.conf": {comment: "NOTIFY types for desk phones (docs/provisioning.md).", sections: []staticSection{
+		{name: "neopbx-check-sync", options: [][2]string{{"Event", "check-sync;reboot=false"}}},
+		{name: "neopbx-reboot", options: [][2]string{{"Event", "check-sync;reboot=true"}}},
+	}},
 	"res_fax.conf":          {comment: "Fax keeps Asterisk's defaults.", sections: []staticSection{{name: "general"}}},
 	"res_stun_monitor.conf": {comment: "No STUN monitor. The STUN server for ICE is in rtp.conf.", sections: []staticSection{{name: "general"}}},
 	"stasis.conf":           {comment: "Stasis keeps Asterisk's defaults."},

@@ -79,6 +79,8 @@ var Settings = []Setting{
 	{Env: "NEOPBX_ASTERISK_ARI_URL", Default: "http://127.0.0.1:8088", About: "Asterisk's HTTP server for ARI; Asterisk is set to listen there."},
 	{Env: "NEOPBX_ASTERISK_SPOOL_DIR", Default: "/var/spool/asterisk", About: "Asterisk's spool folder (recordings, fax), shared with the server."},
 	{Env: "NEOPBX_ASTERISK_CONTROL", Default: "/run/asterisk/asterisk.ctl", About: "Asterisk's control socket, for reloads and restarts."},
+	{Env: "NEOPBX_MEDIA_DIR", Default: "DATA_DIR/media", About: "Folder of sound packs, custom prompts and music on hold, which Asterisk reads."},
+	{Env: "NEOPBX_SOUND_PACKS_DIR", Default: "/usr/share/neopbx/sounds", About: "Folder of sound pack archives the server installs at the start."},
 	{Env: "NEOPBX_SIP_PORT", Default: "5060", About: "Port of SIP over UDP and TCP.", Saved: "sip.port"},
 	{Env: "NEOPBX_SIP_TLS_PORT", Default: "5061", About: "Port of SIP over TLS.", Saved: "sip.tls_port"},
 	{Env: "NEOPBX_SIP_IPV6", Default: "off", About: "SIP and audio over IPv6 too: on, off, or auto (on when the machine has a public IPv6 address)."},
@@ -168,6 +170,11 @@ type Config struct {
 	AsteriskConfigDir string
 	AsteriskSpoolDir  string
 	AsteriskControl   string
+	// MediaDir is where the sound packs are installed and custom prompts
+	// and music on hold are kept; Asterisk reads it. SoundPacksDir holds
+	// the pack archives to install.
+	MediaDir      string
+	SoundPacksDir string
 	// AsteriskARIURL is Asterisk's HTTP server, http://<IP>:<port>
 	// without a path. ARIHost and ARIPort are its parts.
 	AsteriskARIURL string
@@ -483,6 +490,8 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		AsteriskConfigDir: r.absPath("NEOPBX_ASTERISK_CONFIG_DIR"),
 		AsteriskSpoolDir:  r.absPath("NEOPBX_ASTERISK_SPOOL_DIR"),
 		AsteriskControl:   r.absPath("NEOPBX_ASTERISK_CONTROL"),
+		MediaDir:          r.text("NEOPBX_MEDIA_DIR"),
+		SoundPacksDir:     r.absPath("NEOPBX_SOUND_PACKS_DIR"),
 		SIPPort:           int(r.number("NEOPBX_SIP_PORT", 1, 65535)),
 		SIPTLSPort:        int(r.number("NEOPBX_SIP_TLS_PORT", 1, 65535)),
 		SIPIPv6:           r.oneOf("NEOPBX_SIP_IPV6", "on", "off", "auto"),
@@ -520,6 +529,12 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		c.DataDir = defaultDataDir(os.Geteuid(), getenv, os.UserHomeDir)
 	}
 	c.DatabasePath = filepath.Join(c.DataDir, "neopbx.db")
+	if c.MediaDir == "" || c.MediaDir == "DATA_DIR/media" {
+		c.MediaDir = filepath.Join(c.DataDir, "media")
+	} else if !filepath.IsAbs(c.MediaDir) {
+		r.fail("NEOPBX_MEDIA_DIR", "%q is not an absolute path", c.MediaDir)
+		c.MediaDir = filepath.Join(c.DataDir, "media")
+	}
 	if c.LogFormat != "text" && c.LogFormat != "json" {
 		r.fail("NEOPBX_LOG_FORMAT", "%q is neither text nor json", c.LogFormat)
 		c.LogFormat = "text"

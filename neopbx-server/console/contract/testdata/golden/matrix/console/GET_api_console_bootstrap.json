@@ -633,6 +633,17 @@
           "text": "Call log"
          },
          {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
+         },
+         {
           "bottom": true,
           "core": true,
           "external": false,
@@ -1397,6 +1408,17 @@
           "keywords": "",
           "page": "call-log",
           "text": "Call log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
          },
          {
           "bottom": true,
@@ -2331,6 +2353,17 @@
           "keywords": "",
           "page": "call-log",
           "text": "Call log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
          },
          {
           "bottom": true,
@@ -3325,6 +3358,17 @@
           "keywords": "",
           "page": "call-log",
           "text": "Call log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
          },
          {
           "bottom": true,
@@ -4353,6 +4397,17 @@
           "text": "Call log"
          },
          {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
+         },
+         {
           "bottom": true,
           "core": true,
           "external": false,
@@ -5142,6 +5197,17 @@
           "keywords": "",
           "page": "call-log",
           "text": "Call log"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/my-queues",
+          "icon": "support_agent",
+          "keywords": "",
+          "page": "my-queues",
+          "text": "My queues"
          },
          {
           "bottom": true,

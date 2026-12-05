@@ -15,6 +15,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/mailsettings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/me"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/prompts"
+	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/queues"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/roles"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/settings"
@@ -25,13 +27,14 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/users"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/static"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
 )
 
 // registerRoutes switches the route groups on. A new group is one line
 // here; its routes go into openapi/openapi.json in the same change. The
 // account groups need the sign-in service, which exists when the server
 // has a store.
-func registerRoutes(d *kit.Deps, a *authn.Service) {
+func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service) {
 	system.Register(d)
 	languages.Register(d)
 	pbx.Register(d, a)
@@ -52,6 +55,8 @@ func registerRoutes(d *kit.Deps, a *authn.Service) {
 	me.Register(d, a)
 	identity.Register(d, a)
 	mailsettings.Register(d, a)
+	prompts.Register(d, d.Media)
+	provroutes.Register(d, a, phones)
 }
 
 // newBranding is the console's appearance over the store, with the

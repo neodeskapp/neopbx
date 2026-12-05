@@ -1,0 +1,446 @@
+package provisioning
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Store is what provisioning needs from the database. The phone tables
+// come with the device model of phase 1; until the store implements this,
+// the server uses MemoryStore, which forgets everything at a restart.
+// docs/provisioning.md lists the tables and columns a store needs.
+type Store interface {
+	// Phone returns a phone by id, ErrNotFound for none.
+	Phone(ctx context.Context, id string) (Phone, error)
+	// PhoneByMAC returns the phone with the MAC address, ErrNotFound for
+	// none.
+	PhoneByMAC(ctx context.Context, mac string) (Phone, error)
+	// Phones lists phones in the filter's order, and their total.
+	Phones(ctx context.Context, f PhoneFilter, limit, offset int) ([]Phone, int, error)
+	// CreatePhone stores a new phone and returns it with its id.
+	// ErrMACTaken when another phone has the MAC address; ErrDeviceTaken
+	// when another phone has the device.
+	CreatePhone(ctx context.Context, p Phone) (Phone, error)
+	// UpdatePhone replaces a phone, with the same errors as CreatePhone
+	// and ErrNotFound.
+	UpdatePhone(ctx context.Context, p Phone) error
+	// DeletePhone removes a phone, ErrNotFound for none.
+	DeletePhone(ctx context.Context, id string) error
+	// RecordPhoneFetch sets the phone's last fetch and, when remember is
+	// not "", adds it to the known addresses (the last eight are kept).
+	// It changes nothing else, so a fetch answered while an admin rotates
+	// the URL or moves the phone cannot put the old values back.
+	// ErrNotFound for none.
+	RecordPhoneFetch(ctx context.Context, id string, last LastFetch, remember string) error
+
+	// Device returns a device's SIP identity, ErrNotFound for none.
+	Device(ctx context.Context, id string) (Device, error)
+
+	// RecordFetch adds a line to the fetch log.
+	RecordFetch(ctx context.Context, f Fetch) error
+	// Fetches lists the fetch log, newest first, and its total.
+	Fetches(ctx context.Context, f FetchFilter, limit, offset int) ([]Fetch, int, error)
+}
+
+// Errors of a Store.
+var (
+	ErrNotFound    = errors.New("provisioning: not found")
+	ErrMACTaken    = errors.New("provisioning: another phone has this MAC address")
+	ErrDeviceTaken = errors.New("provisioning: another phone has this device")
+)
+
+// Phone is a desk phone NeoPBX provisions.
+type Phone struct {
+	ID string
+	// MAC is 12 lowercase hex digits.
+	MAC string
+	// Model is a catalog model id.
+	Model string
+	// DeviceID is the device whose SIP identity the phone uses, "" while
+	// the phone has none.
+	DeviceID string
+	// DepartmentID is the device's department, which the store fills in
+	// from the device; 0 for a phone without a device.
+	DepartmentID int64
+	// Keys are the phone's programmable keys.
+	Keys []Key
+	// Settings change the server's defaults for this phone.
+	Settings PhoneSettings
+	// TokenGeneration counts the phone's URLs; a new generation makes
+	// the old URL useless.
+	TokenGeneration int
+	// WindowUntil is the end of the provisioning window: until then the
+	// phone gets its files from any address.
+	WindowUntil time.Time
+	// KnownAddresses are the addresses the phone fetched from while its
+	// window was open (an IPv6 address as its /64).
+	KnownAddresses []string
+	// AdminPassword is the phone's own admin password, made by the
+	// server; the store keeps it sealed.
+	AdminPassword string
+	// Redirect is the redirect service that points the phone here, ""
+	// for none.
+	Redirect string
+	// LastFetch is the last file the phone got, nil before the first.
+	LastFetch *LastFetch
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+// LastFetch is what the phone said when it last got a file.
+type LastFetch struct {
+	At        time.Time
+	Address   string
+	UserAgent string
+	// Firmware is the version the user agent named.
+	Firmware string
+}
+
+// PhoneSettings are a phone's own settings; zero values keep the server's.
+type PhoneSettings struct {
+	Language        string        `json:"language"`
+	TimeZone        string        `json:"time_zone"`
+	Country         string        `json:"country"`
+	Codecs          []string      `json:"codecs"`
+	NTPServers      []string      `json:"ntp_servers"`
+	Phonebook       *PhonebookSet `json:"phonebook"`
+	Firmware        *FirmwareSet  `json:"firmware"`
+	Syslog          *SyslogSet    `json:"syslog"`
+	VLANID          int           `json:"vlan_id"`
+	VLANPriority    int           `json:"vlan_priority"`
+	LLDP            *bool         `json:"lldp"`
+	Paging          []PagingSet   `json:"paging"`
+	ResyncMinutes   *int          `json:"resync_minutes"`
+	AutoAnswer      bool          `json:"auto_answer"`
+	VoicemailNumber string        `json:"voicemail_number"`
+}
+
+// PhonebookSet is the API form of Phonebook.
+type PhonebookSet struct {
+	Name           string `json:"name"`
+	URL            string `json:"url"`
+	RefreshSeconds int    `json:"refresh_seconds"`
+}
+
+// FirmwareSet is the API form of Firmware.
+type FirmwareSet struct {
+	URL     string `json:"url"`
+	Version string `json:"version"`
+}
+
+// SyslogSet is the API form of Syslog.
+type SyslogSet struct {
+	Host      string `json:"host"`
+	Port      int    `json:"port"`
+	Transport string `json:"transport"`
+	Level     int    `json:"level"`
+}
+
+// PagingSet is the API form of PagingGroup.
+type PagingSet struct {
+	Address string `json:"address"`
+	Label   string `json:"label"`
+}
+
+// Device is the SIP identity of a device, as provisioning needs it.
+type Device struct {
+	ID           string
+	DepartmentID int64
+	// Username is the PJSIP endpoint and SIP user name, dev-<id>.
+	Username string
+	// Password is the device's SIP password, in clear.
+	Password string
+	// Name is the user's name, the caller name the phone sends.
+	Name string
+	// Extension is the user's number.
+	Extension string
+	// Language is the user's language, "" for the server's.
+	Language string
+	Enabled  bool
+}
+
+// PhoneFilter narrows a list of phones.
+type PhoneFilter struct {
+	// Departments limits the list to these departments; nil is every
+	// phone, an empty list none.
+	Departments []int64
+	// AllDepartments lets phones without a device through too.
+	AllDepartments bool
+	Vendor         string
+	Model          string
+	// Search matches the MAC address.
+	Search string
+}
+
+// FetchFilter narrows the fetch log.
+type FetchFilter struct {
+	PhoneID string
+	// Departments limits the log to the phones of these departments;
+	// AllDepartments takes every line, also the ones of no phone.
+	Departments    []int64
+	AllDepartments bool
+	Since          time.Time
+}
+
+// Fetch is one request of a phone.
+type Fetch struct {
+	ID string
+	At time.Time
+	// PhoneID is the phone the request named or matched, "" for none.
+	PhoneID      string
+	DepartmentID int64
+	MAC          string
+	Address      string
+	UserAgent    string
+	File         string
+	// Status is the HTTP status of the answer.
+	Status int
+	// Result is "served" or "refused".
+	Result string
+	// Reason says why, a FetchReason.
+	Reason string
+	// Secure says the request came over HTTPS.
+	Secure bool
+	// Certificate is "verified", "none" or "invalid".
+	Certificate string
+}
+
+// MemoryStore keeps everything in memory. Tests use it, and the server
+// until the database has the phone tables.
+type MemoryStore struct {
+	mu      sync.Mutex
+	next    int
+	phones  map[string]Phone
+	devices map[string]Device
+	fetches []Fetch
+	// MaxFetches is how many log lines it keeps; 0 means 10000.
+	MaxFetches int
+}
+
+// NewMemoryStore returns an empty store.
+func NewMemoryStore() *MemoryStore {
+	return &MemoryStore{phones: map[string]Phone{}, devices: map[string]Device{}}
+}
+
+var _ Store = (*MemoryStore)(nil)
+
+// AddDevice adds or replaces a device.
+func (s *MemoryStore) AddDevice(d Device) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.devices[d.ID] = d
+}
+
+func clonePhone(p Phone) Phone {
+	p.Keys = slices.Clone(p.Keys)
+	p.KnownAddresses = slices.Clone(p.KnownAddresses)
+	p.Settings.Codecs = slices.Clone(p.Settings.Codecs)
+	p.Settings.NTPServers = slices.Clone(p.Settings.NTPServers)
+	p.Settings.Paging = slices.Clone(p.Settings.Paging)
+	if p.LastFetch != nil {
+		lf := *p.LastFetch
+		p.LastFetch = &lf
+	}
+	return p
+}
+
+func (s *MemoryStore) Phone(_ context.Context, id string) (Phone, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.phones[id]
+	if !ok {
+		return Phone{}, ErrNotFound
+	}
+	return s.withDepartment(clonePhone(p)), nil
+}
+
+func (s *MemoryStore) PhoneByMAC(_ context.Context, mac string) (Phone, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, p := range s.phones {
+		if p.MAC == mac {
+			return s.withDepartment(clonePhone(p)), nil
+		}
+	}
+	return Phone{}, ErrNotFound
+}
+
+// withDepartment fills the department from the device, as a store does
+// with a join.
+func (s *MemoryStore) withDepartment(p Phone) Phone {
+	p.DepartmentID = 0
+	if d, ok := s.devices[p.DeviceID]; ok {
+		p.DepartmentID = d.DepartmentID
+	}
+	return p
+}
+
+func (s *MemoryStore) Phones(_ context.Context, f PhoneFilter, limit, offset int) ([]Phone, int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var all []Phone
+	for _, p := range s.phones {
+		p = s.withDepartment(p)
+		if p.DepartmentID == 0 && !f.AllDepartments {
+			continue
+		}
+		if f.Departments != nil && p.DepartmentID != 0 && !slices.Contains(f.Departments, p.DepartmentID) {
+			continue
+		}
+		if f.Vendor != "" && !strings.HasPrefix(p.Model, f.Vendor+"-") {
+			continue
+		}
+		if f.Model != "" && p.Model != f.Model {
+			continue
+		}
+		if f.Search != "" && !strings.Contains(p.MAC, f.Search) {
+			continue
+		}
+		all = append(all, clonePhone(p))
+	}
+	sort.Slice(all, func(i, j int) bool { return all[i].MAC < all[j].MAC })
+	return page(all, limit, offset), len(all), nil
+}
+
+func page[T any](all []T, limit, offset int) []T {
+	if offset >= len(all) {
+		return nil
+	}
+	end := min(offset+limit, len(all))
+	return all[offset:end]
+}
+
+func (s *MemoryStore) taken(p Phone) error {
+	for _, o := range s.phones {
+		if o.ID == p.ID {
+			continue
+		}
+		if o.MAC == p.MAC {
+			return ErrMACTaken
+		}
+		if p.DeviceID != "" && o.DeviceID == p.DeviceID {
+			return ErrDeviceTaken
+		}
+	}
+	return nil
+}
+
+func (s *MemoryStore) CreatePhone(_ context.Context, p Phone) (Phone, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if p.DeviceID != "" {
+		if _, ok := s.devices[p.DeviceID]; !ok {
+			return Phone{}, ErrNotFound
+		}
+	}
+	s.next++
+	p.ID = strconv.Itoa(s.next)
+	if err := s.taken(p); err != nil {
+		s.next--
+		return Phone{}, err
+	}
+	s.phones[p.ID] = clonePhone(p)
+	return s.withDepartment(clonePhone(p)), nil
+}
+
+func (s *MemoryStore) UpdatePhone(_ context.Context, p Phone) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.phones[p.ID]; !ok {
+		return ErrNotFound
+	}
+	if p.DeviceID != "" {
+		if _, ok := s.devices[p.DeviceID]; !ok {
+			return ErrNotFound
+		}
+	}
+	if err := s.taken(p); err != nil {
+		return err
+	}
+	s.phones[p.ID] = clonePhone(p)
+	return nil
+}
+
+func (s *MemoryStore) DeletePhone(_ context.Context, id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.phones[id]; !ok {
+		return ErrNotFound
+	}
+	delete(s.phones, id)
+	return nil
+}
+
+func (s *MemoryStore) RecordPhoneFetch(_ context.Context, id string, last LastFetch, remember string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.phones[id]
+	if !ok {
+		return ErrNotFound
+	}
+	if remember != "" && !slices.Contains(p.KnownAddresses, remember) {
+		p.KnownAddresses = append(slices.Clone(p.KnownAddresses), remember)
+		if len(p.KnownAddresses) > maxKnownAddresses {
+			p.KnownAddresses = p.KnownAddresses[len(p.KnownAddresses)-maxKnownAddresses:]
+		}
+	}
+	p.LastFetch = &last
+	s.phones[id] = p
+	return nil
+}
+
+// maxKnownAddresses is how many addresses a phone keeps: a phone that
+// moves often needs its window.
+const maxKnownAddresses = 8
+
+func (s *MemoryStore) Device(_ context.Context, id string) (Device, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	d, ok := s.devices[id]
+	if !ok {
+		return Device{}, ErrNotFound
+	}
+	return d, nil
+}
+
+func (s *MemoryStore) RecordFetch(_ context.Context, f Fetch) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.next++
+	f.ID = strconv.Itoa(s.next)
+	s.fetches = append(s.fetches, f)
+	max := s.MaxFetches
+	if max <= 0 {
+		max = 10000
+	}
+	if over := len(s.fetches) - max; over > 0 {
+		s.fetches = slices.Delete(s.fetches, 0, over)
+	}
+	return nil
+}
+
+func (s *MemoryStore) Fetches(_ context.Context, f FetchFilter, limit, offset int) ([]Fetch, int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var all []Fetch
+	for i := len(s.fetches) - 1; i >= 0; i-- {
+		x := s.fetches[i]
+		if f.PhoneID != "" && x.PhoneID != f.PhoneID {
+			continue
+		}
+		if !f.Since.IsZero() && x.At.Before(f.Since) {
+			continue
+		}
+		if !f.AllDepartments && (x.DepartmentID == 0 || !slices.Contains(f.Departments, x.DepartmentID)) {
+			continue
+		}
+		all = append(all, x)
+	}
+	return page(all, limit, offset), len(all), nil
+}
