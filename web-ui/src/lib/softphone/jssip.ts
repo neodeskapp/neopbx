@@ -1,0 +1,216 @@
+/**
+ * The SIP port on JsSIP (docs/web-caller.md says why JsSIP). Everything
+ * library-specific stays in this file: the softphone and its tests see
+ * only the interfaces of sip.ts.
+ */
+
+import { UA, WebSocketInterface } from 'jssip';
+import type { RTCSession } from 'jssip/lib/RTCSession';
+import type { CreateUA, SessionEnd, SessionEvents, SipConfig, SipSession, SipUA, UAEvents } from './sip.ts';
+import type { Party } from './types.ts';
+
+/** RTCConfiguration of every call: no STUN or TURN server; Asterisk is reachable and does full ICE. */
+const PC_CONFIG: RTCConfiguration = { iceServers: [], rtcpMuxPolicy: 'require', bundlePolicy: 'max-bundle' };
+
+/** A JsSIP request or response, as far as the adapter reads one. */
+interface Message {
+	status_code?: number;
+	getHeader?(name: string): string | undefined;
+}
+
+class Listeners<E> {
+	private fns: Partial<E> = {};
+	set<K extends keyof E>(event: K, fn: E[K]) {
+		this.fns[event] = fn;
+	}
+	get<K extends keyof E>(event: K): E[K] | undefined {
+		return this.fns[event];
+	}
+}
+
+/** "Busy" -> "busy", "Request Timeout" -> "request_timeout". */
+function causeWord(cause: unknown): string {
+	return String(cause ?? '')
+		.trim()
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '_');
+}
+
+/** A CANCEL with Reason cause=200 means another device of the user answered. */
+function answeredElsewhere(message: Message | undefined): boolean {
+	const reason = message?.getHeader?.('Reason') ?? '';
+	return /cause=200\b/i.test(reason);
+}
+
+class JsSIPSession implements SipSession {
+	readonly id: string;
+	readonly direction: 'incoming' | 'outgoing';
+	readonly remote: Party;
+	readonly rtc: RTCSession;
+	private on_ = new Listeners<SessionEvents>();
+	private trackSeen = false;
+
+	constructor(rtc: RTCSession) {
+		this.rtc = rtc;
+		this.id = rtc.id;
+		this.direction = rtc.direction === 'incoming' ? 'incoming' : 'outgoing';
+		const r = rtc.remote_identity;
+		this.remote = { number: r?.uri?.user ?? '', name: r?.display_name ?? '' };
+		rtc.on('progress', (e: { response?: { status_code?: number; body?: string } }) =>
+			this.on_.get('progress')?.(e.response?.status_code === 183 && !!e.response.body)
+		);
+		rtc.on('accepted', () => this.on_.get('accepted')?.());
+		rtc.on('confirmed', () => this.on_.get('confirmed')?.());
+		const end = (e: { originator: string; cause: string; message?: unknown }) => {
+			const message = e.message as Message | undefined;
+			const out: SessionEnd = {
+				by: e.originator === 'local' ? 'local' : e.originator === 'remote' ? 'remote' : 'system',
+				status: message?.status_code ?? 0,
+				cause: answeredElsewhere(message) ? 'answered_elsewhere' : causeWord(e.cause)
+			};
+			this.on_.get('ended')?.(out);
+		};
+		rtc.on('ended', end);
+		rtc.on('failed', end);
+		rtc.on('hold', (e: { originator: string }) => {
+			if (e.originator === 'remote') this.on_.get('remoteHold')?.(true);
+		});
+		rtc.on('unhold', (e: { originator: string }) => {
+			if (e.originator === 'remote') this.on_.get('remoteHold')?.(false);
+		});
+		// Asterisk may ask to change the call (a REFER that moved us,
+		// a re-INVITE): JsSIP answers re-INVITEs by itself.
+		const watch = (pc: RTCPeerConnection) => {
+			pc.addEventListener('track', (ev) => {
+				const stream = ev.streams[0] ?? new MediaStream([ev.track]);
+				this.trackSeen = true;
+				this.on_.get('track')?.(stream);
+			});
+		};
+		if (rtc.connection) watch(rtc.connection);
+		rtc.on('peerconnection', (e: { peerconnection: RTCPeerConnection }) => watch(e.peerconnection));
+	}
+
+	answer(stream: MediaStream) {
+		this.rtc.answer({ mediaStream: stream, pcConfig: PC_CONFIG });
+	}
+
+	hangup() {
+		if (!this.rtc.isEnded()) this.rtc.terminate();
+	}
+
+	hold() {
+		this.rtc.hold({ useUpdate: false });
+	}
+
+	unhold() {
+		this.rtc.unhold({ useUpdate: false });
+	}
+
+	sendDTMF(tones: string) {
+		this.rtc.sendDTMF(tones, { transportType: 'RFC2833' as never, duration: 100, interToneGap: 70 });
+	}
+
+	refer(target: string, replaces?: SipSession) {
+		const other = replaces instanceof JsSIPSession ? replaces.rtc : undefined;
+		this.rtc.refer(target, {
+			replaces: other,
+			eventHandlers: {
+				accepted: () => this.on_.get('transferResult')?.(true),
+				failed: () => this.on_.get('transferResult')?.(false),
+				requestFailed: () => this.on_.get('transferResult')?.(false)
+			}
+		});
+	}
+
+	renegotiate() {
+		const ok = this.rtc.renegotiate({ useUpdate: false, rtcOfferConstraints: { iceRestart: true } }, () =>
+			this.on_.get('renegotiated')?.(true)
+		);
+		if (!ok) this.on_.get('renegotiated')?.(false);
+	}
+
+	async replaceTrack(track: MediaStreamTrack) {
+		const pc = this.rtc.connection;
+		const sender = pc?.getSenders().find((s) => s.track?.kind === 'audio' || s.track === null);
+		if (sender) await sender.replaceTrack(track);
+	}
+
+	peerConnection(): RTCPeerConnection | null {
+		return this.rtc.connection ?? null;
+	}
+
+	on<K extends keyof SessionEvents>(event: K, fn: SessionEvents[K]) {
+		this.on_.set(event, fn);
+		// A track that arrived before the listener came is handed over now.
+		if (event === 'track' && this.trackSeen) {
+			const pc = this.rtc.connection;
+			const tracks = pc?.getReceivers().map((r) => r.track) ?? [];
+			if (tracks.length) (fn as SessionEvents['track'])(new MediaStream(tracks));
+		}
+	}
+}
+
+class JsSIPUA implements SipUA {
+	private ua: UA;
+	private socket: WebSocketInterface;
+	private on_ = new Listeners<UAEvents>();
+
+	constructor(config: SipConfig) {
+		this.socket = new WebSocketInterface(config.socketUrl);
+		this.ua = new UA({
+			sockets: [this.socket],
+			uri: config.uri,
+			authorization_user: config.username,
+			password: config.password,
+			display_name: config.displayName,
+			register: true,
+			register_expires: 300,
+			session_timers: false,
+			connection_recovery_min_interval: config.reconnectMinSeconds,
+			connection_recovery_max_interval: config.reconnectMaxSeconds,
+			user_agent: 'NeoPBX web caller'
+		});
+		this.ua.on('connected', () => this.on_.get('connected')?.());
+		this.ua.on('disconnected', (e: { code?: number }) => this.on_.get('disconnected')?.(e.code ?? 1006));
+		this.ua.on('registered', () => this.on_.get('registered')?.());
+		this.ua.on('unregistered', () => this.on_.get('unregistered')?.());
+		this.ua.on('registrationFailed', (e: { response?: Message }) =>
+			this.on_.get('registrationFailed')?.(e.response?.status_code ?? 0)
+		);
+		this.ua.on('newRTCSession', (e: { originator: string; session: RTCSession }) => {
+			if (e.originator === 'remote') this.on_.get('incoming')?.(new JsSIPSession(e.session));
+		});
+	}
+
+	start() {
+		this.ua.start();
+	}
+
+	stop() {
+		this.ua.stop();
+	}
+
+	register() {
+		this.ua.register();
+	}
+
+	setPassword(password: string) {
+		this.ua.set('password', password);
+	}
+
+	reconnect() {
+		this.socket.disconnect();
+	}
+
+	call(target: string, stream: MediaStream): SipSession {
+		const rtc = this.ua.call(target, { mediaStream: stream, pcConfig: PC_CONFIG });
+		return new JsSIPSession(rtc);
+	}
+
+	on<K extends keyof UAEvents>(event: K, fn: UAEvents[K]) {
+		this.on_.set(event, fn);
+	}
+}
+
+export const createJsSIPUA: CreateUA = (config) => new JsSIPUA(config);

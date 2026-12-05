@@ -1,0 +1,415 @@
+//go:build browsercalls
+
+// Package browsercalls runs the web caller in Chromium against NeoPBX's
+// real Asterisk, call engine and SIP socket, with phones of the phone farm
+// at the other end. docs/web-caller.md describes the setup; the specs are
+// in web-ui/e2e/calls.
+//
+// Everything runs on the sandbox's internal Docker network: the test
+// process (engine, console server, phones, the control API the specs
+// use), Asterisk, and a container from the Playwright image whose
+// Chromium runs the specs. Nothing of it has a route out, so ICE and RTP
+// can only meet inside the network: Chromium's host candidate and
+// Asterisk's.
+package browsercalls
+
+import (
+	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/binary"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"math"
+	"math/big"
+	"net"
+	"net/http"
+	"net/http/cookiejar"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calls"
+	"github.com/neodeskapp/neopbx/neopbx-server/calls/docker"
+	"github.com/neodeskapp/neopbx/neopbx-server/calls/sandbox"
+	"github.com/neodeskapp/neopbx/neopbx-server/console"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/sipws"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/static"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+)
+
+// Flags for a run by hand: -calls.grep runs only the specs whose title
+// matches, -calls.repeat runs each spec that many times.
+var (
+	grepFlag   = flag.String("calls.grep", "", "run only the browser call specs whose title matches")
+	repeatFlag = flag.Int("calls.repeat", 0, "run each browser call spec this many times")
+)
+
+// webUI is the web app's folder, which the test container sees read-only:
+// its build, the specs and node_modules with Playwright.
+const webUI = "../../../web-ui"
+
+func TestMain(m *testing.M) {
+	os.Exit(sandbox.MainWith(m, sandbox.Options{ReadOnly: []string{webUI}}))
+}
+
+// The people of the test's phone system. Ada calls from the browser.
+const (
+	browserUser     = "ada"
+	browserPassword = "test-only-browser-password"
+	browserDevice   = "web1"
+)
+
+// browserTone is what Chromium's fake microphone plays: a tone of the
+// phone farm's table no phone of the test uses (they take the first ones).
+const browserTone = 2700
+
+func setup() calls.Setup {
+	return calls.Setup{
+		Extensions: []calls.Extension{
+			{ID: "ada", Number: "201", Name: "Ada Lang", Devices: []calls.Device{{ID: browserDevice, WebRTC: true}}},
+			{ID: "ben", Number: "202", Name: "Ben Kohl", Devices: []calls.Device{{ID: "b1"}}},
+			{ID: "cleo", Number: "203", Name: "Cleo Brandt", Devices: []calls.Device{{ID: "c1"}}},
+		},
+		RingTimeout:  45 * time.Second,
+		PhoneTimeout: 20 * time.Second,
+	}
+}
+
+func TestWebCallerInChromium(t *testing.T) {
+	ui, err := filepath.Abs(webUI)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, need := range []string{"build/index.html", "node_modules/@playwright/test/package.json", "e2e/calls/playwright.config.ts"} {
+		if _, err := os.Stat(filepath.Join(ui, need)); err != nil {
+			t.Fatalf("web-ui/%s is missing: build the web app with NEOPBX_KIT=1 and install its packages first (docs/web-caller.md)", need)
+		}
+	}
+	pbx := calls.Start(t, setup())
+	sb := pbx.Sandbox
+	srv := startConsole(t, sb, pbx, ui)
+	ctl := startControl(t, sb, pbx, srv.proxy)
+	runPlaywright(t, sb, ui, map[string]string{
+		"CALLS_URL":      srv.url,
+		"CALLS_CONTROL":  ctl,
+		"CALLS_USER":     browserUser,
+		"CALLS_PASSWORD": browserPassword,
+		"CALLS_TONE_HZ":  fmt.Sprint(browserTone),
+		"CALLS_WAV":      "/tmp/calls/tone.wav",
+	})
+}
+
+type consoleServer struct {
+	url   string
+	proxy *sipws.Proxy
+}
+
+// startConsole runs the console in the test process on the sandbox
+// network, with the web app's build, a SQLite store, an owner account
+// for the browser, and the SIP socket wired to the test's Asterisk.
+func startConsole(t *testing.T, sb *sandbox.Sandbox, pbx *calls.PBX, ui string) consoleServer {
+	t.Helper()
+	ctx := context.Background()
+	dir := t.TempDir()
+	env := map[string]string{
+		"NEOPBX_DATA_DIR":         dir,
+		"NEOPBX_ASTERISK":         "off",
+		"NEOPBX_WEB_UI_DIR":       filepath.Join(ui, "build"),
+		"NEOPBX_METRICS":          "off",
+		"NEOPBX_TIME_SYNC":        "off",
+		"NEOPBX_RATE_LIMIT_API":   "100000",
+		"NEOPBX_RATE_LIMIT_READ":  "100000",
+		"NEOPBX_RATE_LIMIT_WRITE": "100000",
+		"NEOPBX_RATE_LIMIT_LOGIN": "100000",
+	}
+	cfg, err := config.Load(func(k string) string { return env[k] }, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := store.OpenSQLite(filepath.Join(dir, "neopbx.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	if _, err := db.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	files, err := static.Files("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bundle := i18n.New(static.Sub(files, "lang"))
+	if err := bundle.Load(); err != nil {
+		t.Fatal(err)
+	}
+	ui2, err := webui.New(webui.Options{Dir: cfg.WebUIDir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	devices := sipws.NewMemoryDevices(nil)
+	srv, err := console.New(console.Options{
+		Config: cfg, Store: db, Bus: events.NewBus(), I18n: bundle, WebUI: ui2, Jobs: jobs.New(),
+		Secret: "test-only-secret-of-the-browser-calls", Version: "0.0.0",
+		WebCaller: sipws.Options{
+			Devices:    devices,
+			Upstream:   "ws://" + net.JoinHostPort(pbx.Asterisk.IP, "8088") + "/ws",
+			CheckEvery: 500 * time.Millisecond,
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// HTTPS, as in production: the microphone needs a secure context, and
+	// the socket is then wss. The certificate is the test's own; Chromium
+	// is told to accept it.
+	cert, pool := selfSigned(t, sb.IP)
+	ln, err := net.Listen("tcp", net.JoinHostPort(sb.IP, "0"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	hs := &http.Server{Handler: srv, ReadHeaderTimeout: 10 * time.Second, TLSConfig: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}}
+	go func() { _ = hs.ServeTLS(ln, "", "") }()
+	t.Cleanup(func() {
+		srv.Sockets().Close(5 * time.Second)
+		_ = hs.Close()
+	})
+	base := "https://" + ln.Addr().String()
+	id := setupOwner(t, base, pool)
+	devices.Add(id, browserDevice, "201", "Ada Lang", pbx.DevicePassword(browserDevice))
+	return consoleServer{url: base, proxy: srv.WebCaller()}
+}
+
+// setupOwner runs the first-run setup with the browser's account and
+// returns its id.
+func setupOwner(t *testing.T, base string, pool *x509.CertPool) int64 {
+	t.Helper()
+	jar, _ := cookiejar.New(nil)
+	c := &http.Client{Jar: jar, Timeout: 10 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool}}}
+	var state struct {
+		Data struct {
+			CSRFToken string `json:"csrf_token"`
+		} `json:"data"`
+	}
+	getJSON(t, c, base+"/api/auth/state", &state)
+	body := fmt.Sprintf(`{"username":%q,"password":%q,"first_name":"Ada","last_name":"Lang","department_name":"Fernhill IT"}`, browserUser, browserPassword)
+	req, _ := http.NewRequest(http.MethodPost, base+"/api/setup", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-CSRF-Token", state.Data.CSRFToken)
+	resp, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("setup: %d", resp.StatusCode)
+	}
+	var me struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	getJSON(t, c, base+"/api/me", &me)
+	var id int64
+	if _, err := fmt.Sscan(me.Data.ID, &id); err != nil {
+		t.Fatalf("account id %q", me.Data.ID)
+	}
+	return id
+}
+
+func getJSON(t *testing.T, c *http.Client, u string, out any) {
+	t.Helper()
+	resp, err := c.Get(u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET %s: %d", u, resp.StatusCode)
+	}
+	if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// selfSigned makes a certificate for the console's address.
+func selfSigned(t *testing.T, ip string) (tls.Certificate, *x509.CertPool) {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		Subject:      pkix.Name{CommonName: "neopbx browser calls"},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(24 * time.Hour),
+		KeyUsage:     x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign,
+		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		IPAddresses:  []net.IP{net.ParseIP(ip)},
+		IsCA:         true, BasicConstraintsValid: true,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	leaf, err := x509.ParseCertificate(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pool := x509.NewCertPool()
+	pool.AddCert(leaf)
+	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key, Leaf: leaf}, pool
+}
+
+// playwrightImage is the Playwright image of the version web-ui pins.
+func playwrightImage(t *testing.T, ui string) string {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(ui, "node_modules/@playwright/test/package.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pkg struct {
+		Version string `json:"version"`
+	}
+	if err := json.Unmarshal(raw, &pkg); err != nil || pkg.Version == "" {
+		t.Fatalf("the version of @playwright/test: %v", err)
+	}
+	return "mcr.microsoft.com/playwright:v" + pkg.Version + "-noble"
+}
+
+// runPlaywright runs the specs of web-ui/e2e/calls in a container of the
+// Playwright image on the sandbox network and fails the test when they
+// fail. The tone file for Chromium's fake microphone is uploaded first.
+func runPlaywright(t *testing.T, sb *sandbox.Sandbox, ui string, env map[string]string) {
+	t.Helper()
+	limit := 20 * time.Minute
+	if *repeatFlag > 1 {
+		limit = time.Duration(*repeatFlag) * 5 * time.Minute
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
+	defer cancel()
+	image := playwrightImage(t, ui)
+	if ok, err := sb.Docker.ImageExists(ctx, image); err != nil {
+		t.Fatal(err)
+	} else if !ok {
+		t.Fatalf("no image %s: docker pull %s", image, image)
+	}
+	vars := []string{"HOME=/tmp", "CI=1", "PLAYWRIGHT_BROWSERS_PATH=/ms-playwright", "NODE_OPTIONS=--no-warnings"}
+	for k, v := range env {
+		vars = append(vars, k+"="+v)
+	}
+	args := []string{"node_modules/@playwright/test/cli.js", "test", "--config", "e2e/calls/playwright.config.ts"}
+	if *grepFlag != "" {
+		args = append(args, "--grep", *grepFlag)
+	}
+	if *repeatFlag > 1 {
+		args = append(args, "--repeat-each", fmt.Sprint(*repeatFlag))
+	}
+	name := sb.Name("chromium")
+	id, err := sb.Docker.CreateContainer(ctx, docker.ContainerSpec{
+		Name:       name,
+		Image:      image,
+		Entrypoint: []string{"node"},
+		Cmd:        args,
+		Env:        vars,
+		User:       fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid()),
+		WorkingDir: ui,
+		Labels:     map[string]string{sandbox.LabelRun: sb.Run, "io.neopbx.sandbox.role": "chromium"},
+		Network:    sb.Network,
+		Binds:      []string{ui + ":" + ui + ":ro"},
+		// /tmp stays the container's own layer, so the tone file uploaded
+		// before the start is there; Chromium needs a larger /dev/shm.
+		Tmpfs: map[string]string{"/dev/shm": "rw,size=512m"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = sb.Docker.RemoveContainer(context.Background(), id) })
+	tarball, err := docker.Tar([]docker.File{{Path: "calls/tone.wav", Data: toneWAV(browserTone, 10*time.Second), Mode: 0o644, UID: os.Getuid(), GID: os.Getgid()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sb.Docker.Upload(ctx, id, "/tmp", tarball); err != nil {
+		t.Fatal(err)
+	}
+	if err := sb.Docker.StartContainer(ctx, id); err != nil {
+		t.Fatal(err)
+	}
+	out := &testWriter{t: t}
+	logs := make(chan error, 1)
+	go func() { logs <- sb.Docker.FollowLogs(ctx, id, out, out) }()
+	code, err := sb.Docker.WaitContainer(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-logs:
+	case <-time.After(10 * time.Second):
+	}
+	if routes, _, err := sb.Docker.Exec(ctx, id, "cat", "/proc/net/route"); err == nil {
+		if err := sandbox.CheckNoDefaultRoute(routes); err != nil {
+			t.Errorf("Chromium's container: %v", err)
+		}
+	}
+	if code != 0 {
+		t.Fatalf("the browser call specs failed (exit status %d)", code)
+	}
+}
+
+// testWriter passes the container's output to the test log line by line.
+type testWriter struct {
+	t    *testing.T
+	part string
+}
+
+func (w *testWriter) Write(b []byte) (int, error) {
+	w.part += string(b)
+	for {
+		i := strings.IndexByte(w.part, '\n')
+		if i < 0 {
+			break
+		}
+		w.t.Log(w.part[:i])
+		w.part = w.part[i+1:]
+	}
+	return len(b), nil
+}
+
+// toneWAV is a sine tone as 48 kHz 16-bit mono WAV, for Chromium's
+// --use-file-for-fake-audio-capture, which loops it.
+func toneWAV(hz float64, d time.Duration) []byte {
+	const rate = 48000
+	n := int(d.Seconds() * rate)
+	data := make([]byte, 44+2*n)
+	copy(data[0:], "RIFF")
+	binary.LittleEndian.PutUint32(data[4:], uint32(36+2*n))
+	copy(data[8:], "WAVEfmt ")
+	binary.LittleEndian.PutUint32(data[16:], 16)
+	binary.LittleEndian.PutUint16(data[20:], 1)
+	binary.LittleEndian.PutUint16(data[22:], 1)
+	binary.LittleEndian.PutUint32(data[24:], rate)
+	binary.LittleEndian.PutUint32(data[28:], rate*2)
+	binary.LittleEndian.PutUint16(data[32:], 2)
+	binary.LittleEndian.PutUint16(data[34:], 16)
+	copy(data[36:], "data")
+	binary.LittleEndian.PutUint32(data[40:], uint32(2*n))
+	amp := 0.25 * math.MaxInt16
+	for i := 0; i < n; i++ {
+		v := int16(amp * math.Sin(2*math.Pi*hz*float64(i)/rate))
+		binary.LittleEndian.PutUint16(data[44+2*i:], uint16(v))
+	}
+	return data
+}

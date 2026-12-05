@@ -462,7 +462,9 @@
     "trunk_not_found": "Trunk ini tidak ada.",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "Nama pengguna terdiri dari 1 sampai 64 huruf kecil, angka, titik, tanda hubung, garis bawah, dan @.",
-    "username_taken": "Akun lain sudah memakai nama pengguna ini."
+    "username_taken": "Akun lain sudah memakai nama pengguna ini.",
+    "webcaller_device_disabled": "Telepon web Anda dimatikan. Minta administrator untuk menyalakannya.",
+    "webcaller_no_extension": "Akun Anda tidak memiliki ekstensi, jadi Anda belum bisa menelepon dari peramban. Minta administrator untuk memberikannya."
   },
   "audit": {
     "address": "Alamat",
@@ -497,6 +499,7 @@
     "area_setup": "Penyiapan",
     "area_token": "Token API",
     "area_trunk": "Trunk",
+    "area_webcaller": "Telepon web",
     "as_by": "Dilakukan oleh {admin} yang masuk sebagai akun ini",
     "col_action": "Tindakan",
     "col_target": "Sasaran",
@@ -2021,6 +2024,62 @@
     "skip_to_content": "Langsung ke konten utama",
     "start_failed": "Konsol tidak dapat dimulai."
   },
+  "softphone": {
+    "call": {
+      "active": "Dalam panggilan",
+      "connecting": "Menghubungkan",
+      "dialing": "Memanggil",
+      "ended": "Selesai",
+      "held": "Ditahan",
+      "recovering": "Menghubungkan ulang",
+      "remote_held": "Ditahan oleh pihak lain",
+      "ringing_in": "Panggilan masuk",
+      "ringing_out": "Berdering"
+    },
+    "end": {
+      "answered_elsewhere": "Dijawab di perangkat lain.",
+      "busy": "Saluran sedang sibuk.",
+      "declined": "Panggilan ditolak.",
+      "failed": "Panggilan gagal.",
+      "local": "Anda mengakhiri panggilan.",
+      "microphone": "Panggilan memerlukan mikrofon.",
+      "network": "Koneksi terputus.",
+      "no_answer": "Tidak ada yang menjawab.",
+      "not_found": "Nomor ini tidak ada.",
+      "remote": "Pihak lain menutup telepon.",
+      "transferred": "Panggilan dialihkan.",
+      "unavailable": "Tidak ada yang bisa dihubungi."
+    },
+    "error": {
+      "device_disabled": "Telepon web Anda dimatikan. Minta administrator untuk menyalakannya.",
+      "microphone_denied": "Peramban memblokir mikrofon. Izinkan di pengaturan situs.",
+      "microphone_unavailable": "Mikrofon tidak ditemukan, atau sedang dipakai program lain.",
+      "network": "Server tidak dapat dihubungi.",
+      "no_extension": "Akun Anda belum memiliki ekstensi. Minta satu kepada administrator.",
+      "registration_refused": "Sistem telepon menolak proses masuk.",
+      "replaced": "Telepon web dibuka di peramban atau tab lain.",
+      "server": "Server mengirim jawaban yang tidak terduga.",
+      "signed_out": "Anda telah keluar. Masuk lagi untuk menerima panggilan.",
+      "unsupported_browser": "Peramban ini tidak bisa melakukan panggilan."
+    },
+    "microphone": {
+      "asking": "Menunggu jawaban Anda",
+      "denied": "Diblokir",
+      "granted": "Diizinkan",
+      "unavailable": "Tidak tersedia",
+      "unknown": "Belum diminta"
+    },
+    "registration": {
+      "connecting": "Menghubungkan",
+      "failed": "Dihentikan",
+      "fetching_credentials": "Mengambil data masuk",
+      "off": "Tidak terhubung",
+      "other_tab": "Dipakai di tab lain",
+      "reconnecting": "Koneksi terputus, mencoba lagi",
+      "registered": "Siap untuk panggilan",
+      "registering": "Masuk ke sistem telepon"
+    }
+  },
   "stepup": {
     "code": "Kode dari aplikasi kamu",
     "code_hint": "Atau salah satu kode pemulihan kamu.",
@@ -2265,5 +2324,44 @@
     "breadcrumb": "Remah roti",
     "open_menu": "Buka menu",
     "resize_sidebar": "Ubah lebar bilah samping"
+  },
+  "web_caller_dev": {
+    "action_failed": "Itu tidak berhasil. Coba lagi.",
+    "allow_microphone": "Izinkan mikrofon",
+    "answer": "Jawab",
+    "audio_title": "Audio",
+    "call": "Panggil",
+    "call_title": "Lakukan panggilan",
+    "calls_title": "Panggilan",
+    "connect": "Hubungkan",
+    "connect_calls": "Sambungkan dengan {number}",
+    "connection_title": "Koneksi",
+    "decline": "Tolak",
+    "default_device": "Bawaan peramban",
+    "description": "Untuk pengembang: menampilkan status telepon web dan memungkinkan Anda menelepon dengannya. Build produksi tidak menyertakan halaman ini.",
+    "device_unnamed": "Perangkat {n}",
+    "disconnect": "Putuskan",
+    "extension": "Ekstensi {extension}, {name}",
+    "hang_up": "Tutup",
+    "hold": "Tahan",
+    "keys": "Tombol",
+    "keys_invalid": "Gunakan angka, * dan #.",
+    "microphone": "Mikrofon",
+    "mute": "Bisukan mikrofon",
+    "no_calls": "Tidak ada panggilan.",
+    "number": "Nomor",
+    "number_hint": "Ekstensi atau nomor luar.",
+    "number_invalid": "Gunakan angka, * dan #, dengan + di depan untuk nomor internasional.",
+    "quality": "Waktu pulang-pergi {rtt}, jitter {jitter}, hilang {loss}, kodek {codec}",
+    "quality_unknown": "Belum ada data kualitas.",
+    "resume": "Lanjutkan",
+    "ringer": "Dering di",
+    "send_keys": "Kirim tombol",
+    "speaker": "Speaker",
+    "take_over": "Gunakan di tab ini",
+    "title": "Halaman uji telepon web",
+    "transfer": "Alihkan",
+    "transfer_to": "Alihkan ke",
+    "unknown_caller": "Penelepon tidak dikenal"
   }
 }

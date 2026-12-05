@@ -1,0 +1,48 @@
+import { defineConfig } from '@playwright/test';
+
+/**
+ * The browser call specs: the web caller in Chromium against a real
+ * Asterisk. They run inside the sandbox of the Go harness
+ * (neopbx-server/calls/browsercalls), which starts everything and sets:
+ *
+ *   CALLS_URL       the console in the sandbox, https://<address>:<port> with
+ *                   the harness's own certificate
+ *   CALLS_CONTROL   the harness's control API (phones, sockets, the engine)
+ *   CALLS_USER, CALLS_PASSWORD   the account whose web device the browser uses
+ *   CALLS_TONE_HZ   the tone Chromium's fake microphone plays
+ *   CALLS_WAV       the WAV file with that tone
+ *
+ * docs/web-caller.md says how to run them.
+ */
+const url = process.env.CALLS_URL ?? 'https://localhost:3376';
+const wav = process.env.CALLS_WAV ?? '/tmp/calls/tone.wav';
+
+export default defineConfig({
+	testDir: '.',
+	outputDir: '/tmp/calls-results',
+	timeout: 120_000,
+	expect: { timeout: 20_000 },
+	workers: 1,
+	fullyParallel: false,
+	retries: 0,
+	reporter: [['list']],
+	use: {
+		baseURL: url,
+		viewport: { width: 1280, height: 900 },
+		permissions: ['microphone'],
+		ignoreHTTPSErrors: true,
+		launchOptions: {
+			args: [
+				// The microphone is a file with one tone; nobody is asked
+				'--use-fake-ui-for-media-stream',
+				'--use-fake-device-for-media-stream',
+				`--use-file-for-fake-audio-capture=${wav}`,
+				'--autoplay-policy=no-user-gesture-required',
+				// Asterisk must see Chromium's address in its ICE candidates,
+				// not an mDNS name it cannot resolve
+				'--disable-features=WebRtcHideLocalIpsWithMdns'
+			]
+		}
+	},
+	projects: [{ name: 'chromium', use: { browserName: 'chromium' } }]
+});

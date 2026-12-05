@@ -67,11 +67,22 @@ const binPath = "/neopbx-sandbox/test"
 // Outside the sandbox it makes the network, runs the test binary in a
 // container on it with the same arguments, and removes everything again.
 // Inside it runs the tests.
-func Main(m *testing.M) int {
+func Main(m *testing.M) int { return MainWith(m, Options{}) }
+
+// Options change what the test container gets.
+type Options struct {
+	// ReadOnly are more folders the test container sees under the same
+	// path, read-only, given relative to the package folder or absolute:
+	// the web app's build for the browser call tests.
+	ReadOnly []string
+}
+
+// MainWith is Main with options.
+func MainWith(m *testing.M, o Options) int {
 	if os.Getenv(envInside) != "" {
 		return m.Run()
 	}
-	code, err := runInside()
+	code, err := runInside(o)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "sandbox:", err)
 		return 1
@@ -98,7 +109,7 @@ func newRunID() string {
 
 // runInside makes the network, runs the test binary in a container on it
 // and returns its exit status.
-func runInside() (int, error) {
+func runInside(o Options) (int, error) {
 	socket, err := docker.SocketPath()
 	if err != nil {
 		return 0, err
@@ -162,6 +173,17 @@ func runInside() (int, error) {
 		exe + ":" + binPath + ":ro",
 		cwd + ":" + cwd + ":ro",
 		socket + ":" + docker.DefaultSocket,
+	}
+	for _, dir := range o.ReadOnly {
+		abs := dir
+		if !filepath.IsAbs(abs) {
+			abs = filepath.Join(cwd, dir)
+		}
+		abs = filepath.Clean(abs)
+		if _, err := os.Stat(abs); err != nil {
+			return 0, fmt.Errorf("a folder for the test container: %w", err)
+		}
+		binds = append(binds, abs+":"+abs+":ro")
 	}
 	// Folders the test binary writes to (profiles, coverage) must exist
 	// inside with the same path.

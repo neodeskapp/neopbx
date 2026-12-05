@@ -462,7 +462,9 @@
     "trunk_not_found": "이 트렁크가 없습니다.",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "사용자 이름은 영문 소문자, 숫자, 마침표, 하이픈, 밑줄, @로 된 1~64자입니다.",
-    "username_taken": "다른 계정이 이 사용자 이름을 쓰고 있습니다."
+    "username_taken": "다른 계정이 이 사용자 이름을 쓰고 있습니다.",
+    "webcaller_device_disabled": "웹 전화가 꺼져 있습니다. 관리자에게 켜 달라고 요청하세요.",
+    "webcaller_no_extension": "계정에 내선 번호가 없어 아직 브라우저에서 전화할 수 없습니다. 관리자에게 내선 번호를 요청하세요."
   },
   "audit": {
     "address": "주소",
@@ -497,6 +499,7 @@
     "area_setup": "초기 설정",
     "area_token": "API 토큰",
     "area_trunk": "트렁크",
+    "area_webcaller": "웹 전화",
     "as_by": "{admin}이(가) 이 계정으로 로그인하여 수행",
     "col_action": "작업",
     "col_target": "대상",
@@ -2021,6 +2024,62 @@
     "skip_to_content": "본문으로 건너뛰기",
     "start_failed": "콘솔을 시작할 수 없습니다."
   },
+  "softphone": {
+    "call": {
+      "active": "통화 중",
+      "connecting": "연결 중",
+      "dialing": "거는 중",
+      "ended": "종료됨",
+      "held": "보류 중",
+      "recovering": "다시 연결하는 중",
+      "remote_held": "상대방이 보류함",
+      "ringing_in": "수신 전화",
+      "ringing_out": "신호 가는 중"
+    },
+    "end": {
+      "answered_elsewhere": "다른 기기에서 받았습니다.",
+      "busy": "통화 중이었습니다.",
+      "declined": "통화가 거절되었습니다.",
+      "failed": "통화에 실패했습니다.",
+      "local": "통화를 종료했습니다.",
+      "microphone": "통화하려면 마이크가 필요합니다.",
+      "network": "연결이 끊어졌습니다.",
+      "no_answer": "아무도 받지 않았습니다.",
+      "not_found": "없는 번호입니다.",
+      "remote": "상대방이 전화를 끊었습니다.",
+      "transferred": "통화가 돌려졌습니다.",
+      "unavailable": "아무에게도 연결되지 않았습니다."
+    },
+    "error": {
+      "device_disabled": "웹 전화가 꺼져 있습니다. 관리자에게 켜 달라고 요청하세요.",
+      "microphone_denied": "브라우저가 마이크를 차단하고 있습니다. 사이트 설정에서 허용하세요.",
+      "microphone_unavailable": "마이크를 찾을 수 없거나 다른 프로그램이 사용 중입니다.",
+      "network": "서버에 연결할 수 없습니다.",
+      "no_extension": "계정에 아직 내선 번호가 없습니다. 관리자에게 요청하세요.",
+      "registration_refused": "전화 시스템이 로그인을 거부했습니다.",
+      "replaced": "웹 전화가 다른 브라우저나 탭에서 열렸습니다.",
+      "server": "서버가 예상하지 못한 응답을 보냈습니다.",
+      "signed_out": "로그아웃되었습니다. 전화를 받으려면 다시 로그인하세요.",
+      "unsupported_browser": "이 브라우저로는 전화를 걸 수 없습니다."
+    },
+    "microphone": {
+      "asking": "응답을 기다리는 중",
+      "denied": "차단됨",
+      "granted": "허용됨",
+      "unavailable": "사용할 수 없음",
+      "unknown": "아직 묻지 않음"
+    },
+    "registration": {
+      "connecting": "연결 중",
+      "failed": "중지됨",
+      "fetching_credentials": "로그인 정보를 가져오는 중",
+      "off": "연결되지 않음",
+      "other_tab": "다른 탭에서 사용 중",
+      "reconnecting": "연결이 끊겨 다시 시도하는 중",
+      "registered": "전화를 받을 수 있음",
+      "registering": "전화 시스템에 로그인하는 중"
+    }
+  },
   "stepup": {
     "code": "앱의 코드",
     "code_hint": "또는 복구 코드 중 하나.",
@@ -2265,5 +2324,44 @@
     "breadcrumb": "탐색 경로",
     "open_menu": "메뉴 열기",
     "resize_sidebar": "사이드바 너비 조절"
+  },
+  "web_caller_dev": {
+    "action_failed": "실패했습니다. 다시 시도하세요.",
+    "allow_microphone": "마이크 허용",
+    "answer": "받기",
+    "audio_title": "오디오",
+    "call": "전화 걸기",
+    "call_title": "전화 걸기",
+    "calls_title": "통화",
+    "connect": "연결",
+    "connect_calls": "{number}와 연결",
+    "connection_title": "연결",
+    "decline": "거절",
+    "default_device": "브라우저 기본값",
+    "description": "개발자용: 웹 전화의 상태를 보여 주고 웹 전화로 통화할 수 있게 합니다. 프로덕션 빌드에는 이 페이지가 없습니다.",
+    "device_unnamed": "장치 {n}",
+    "disconnect": "연결 끊기",
+    "extension": "내선 {extension}, {name}",
+    "hang_up": "끊기",
+    "hold": "보류",
+    "keys": "키",
+    "keys_invalid": "숫자, *, #를 사용하세요.",
+    "microphone": "마이크",
+    "mute": "마이크 음소거",
+    "no_calls": "통화가 없습니다.",
+    "number": "번호",
+    "number_hint": "내선 번호 또는 외부 번호.",
+    "number_invalid": "숫자, *, #를 사용하고 국제 번호는 앞에 +를 붙이세요.",
+    "quality": "왕복 시간 {rtt}, 지터 {jitter}, 손실 {loss}, 코덱 {codec}",
+    "quality_unknown": "아직 품질 수치가 없습니다.",
+    "resume": "다시 시작",
+    "ringer": "벨 울릴 장치",
+    "send_keys": "키 보내기",
+    "speaker": "스피커",
+    "take_over": "이 탭에서 사용",
+    "title": "웹 전화 테스트 페이지",
+    "transfer": "돌려주기",
+    "transfer_to": "돌려줄 번호",
+    "unknown_caller": "알 수 없는 발신자"
   }
 }
