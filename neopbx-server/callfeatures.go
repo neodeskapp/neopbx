@@ -1,0 +1,98 @@
+package main
+
+import (
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/conferences"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/hotdesk"
+	"github.com/neodeskapp/neopbx/neopbx-server/parking"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
+)
+
+// callFeatures are parking, conference rooms and hot desking: their stores
+// (the same ones the routes use), the engine's side and Asterisk's parts.
+type callFeatures struct {
+	parking *parking.Store
+	rooms   *conferences.Store
+	desks   *hotdesk.Store
+	speak   engine.Speaker
+	bus     *events.Bus
+}
+
+// newCallFeatures makes the features of a calling store. The PINs of rooms
+// and desks are hashed with a key made from the server secret; the
+// prompts come from the library in the server's default language, then
+// English.
+func newCallFeatures(cfg *config.Config, calls *calling.Store, secret string, bus *events.Bus, lib *prompts.Library, registry *jobs.Registry) (*callFeatures, error) {
+	f := &callFeatures{parking: parking.For(calls), rooms: conferences.For(calls), desks: hotdesk.For(calls), bus: bus}
+	if err := f.rooms.UseSecret(secret); err != nil {
+		return nil, err
+	}
+	if err := f.desks.UseSecret(secret); err != nil {
+		return nil, err
+	}
+	f.desks.UseBus(bus)
+	f.speak = speaker(lib, cfg.DefaultLanguage)
+	// Shared phones log out at their logout time.
+	registry.Add("hot desk logout", f.desks.RunAutoLogout)
+	return f, nil
+}
+
+// speaker turns the engine's prompts into media from the library.
+func speaker(lib *prompts.Library, lang string) engine.Speaker {
+	if lib == nil {
+		return nil
+	}
+	return func(c *engine.Call, items ...engine.Say) ([]string, error) {
+		list := make([]prompts.Item, 0, len(items))
+		for _, it := range items {
+			vars := map[string]prompts.Value{}
+			for k, n := range it.Numbers {
+				vars[k] = prompts.Number(n)
+			}
+			for k, d := range it.Digits {
+				vars[k] = prompts.Digits(d)
+			}
+			for k, m := range it.Media {
+				vars[k] = prompts.Media(m)
+			}
+			list = append(list, prompts.Say(it.Key, vars))
+		}
+		p := prompts.Player{Library: lib, Languages: prompts.Languages("", "", "", lang), Now: time.Now}
+		return p.Media(list...)
+	}
+}
+
+// directory wraps the engine's directory: shared phones follow who is
+// logged in, and the numbers and codes of slots and rooms resolve.
+func (f *callFeatures) directory(inner engine.Directory) engine.Directory {
+	return f.rooms.Directory(f.parking.Directory(f.desks.Directory(inner)))
+}
+
+// addParts adds the parts of the features to Asterisk's configuration,
+// after core calling's and presence's.
+func (f *callFeatures) addParts(source *pbx.SettingsSource) {
+	source.Add(f.parking.Part())
+	source.Add(f.desks.Part())
+}
+
+// tune gives the engine parking, the rooms and the hot desking code.
+func (f *callFeatures) tune(c *engine.Config) {
+	c.Directory = f.directory(c.Directory)
+	if c.Destinations == nil {
+		ring := c.RingTimeout
+		if ring <= 0 {
+			ring = 30 * time.Second // the engine's default
+		}
+		c.Destinations = engine.NewDestinations(ring)
+	}
+	f.desks.Register(c.Destinations, f.speak)
+	c.Parking = f.parking.Engine(f.bus, f.speak)
+	c.Conferences = f.rooms.Engine(f.bus, f.speak)
+}

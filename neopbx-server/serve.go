@@ -270,7 +270,14 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 			log.Printf("WARN: presence: %v", err)
 		}
 	})
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, pres, registry)
+	// Parking, conference rooms and hot desking share the calling store
+	// with their routes.
+	feats, err := newCallFeatures(cfg, calls, secret, bus, mediaFolder.Library(), registry)
+	if err != nil {
+		log.Printf("FATAL: parking, conferences and hot desking: %v", err)
+		return exitFailed
+	}
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, pres, registry, feats)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed

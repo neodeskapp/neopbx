@@ -84,6 +84,10 @@ type Options struct {
 	// does, ConnectionRestored and EndpointStateChange included. It must
 	// not block.
 	Observe func(asterisk.Event)
+	// Tune, when set, changes the engine's configuration before the engine
+	// is made: later parts add their destination kinds, parking and
+	// conference rooms there.
+	Tune func(*engine.Config)
 }
 
 // RestartWhen says when Asterisk restarts.
@@ -335,7 +339,7 @@ func New(o Options) (*Service, error) {
 	if o.Directory != nil {
 		dir = o.Directory
 	}
-	eng, err := engine.New(engine.Config{
+	ecfg := engine.Config{
 		Features:    o.Features,
 		Asterisk:    s.tap,
 		Routing:     o.Routing,
@@ -346,7 +350,11 @@ func New(o Options) (*Service, error) {
 		Clock:       o.Clock,
 		RingTimeout: o.RingTimeout,
 		Pickup:      o.Pickup,
-	})
+	}
+	if o.Tune != nil {
+		o.Tune(&ecfg)
+	}
+	eng, err := engine.New(ecfg)
 	if err != nil {
 		return nil, err
 	}

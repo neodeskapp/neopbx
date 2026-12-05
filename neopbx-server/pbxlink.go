@@ -24,7 +24,7 @@ import (
 // file that cannot be read or made stops the start; everything else is
 // reported in GET /api/pbx/status while the console serves.
 func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events.Bus, mc *metrics.Collector,
-	tlsSource pbx.TLSSource, calls *calling.Store, pres *presence.Service, registry *jobs.Registry) (*pbx.Service, error) {
+	tlsSource pbx.TLSSource, calls *calling.Store, pres *presence.Service, registry *jobs.Registry, feats *callFeatures) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -56,6 +56,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// Devices suggest the music on hold class of the call handling
 	// settings.
 	source.Add(calls.MusicPart())
+	// Parking slots get their BLF hints, shared phones follow who is
+	// logged in at them.
+	feats.addParts(source)
 	journal := calling.NewJournal(db)
 	registry.Add("call journal", journal.Run)
 	// The directory reads the store again after each change in the
@@ -75,6 +78,8 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Sink:      pres,
 		Observe:   pres.Observe,
 		Pickup:    engine.Pickup{Code: presence.PickupCode, Allowed: pres.MayPickUp},
+		// Parking, conference rooms and hot desking.
+		Tune: feats.tune,
 	})
 	if err != nil {
 		return nil, err
