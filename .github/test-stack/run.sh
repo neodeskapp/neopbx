@@ -1,0 +1,19 @@
+#!/bin/bash
+# Runs every test that needs a real Asterisk: the call tests, the carrier
+# simulator, the phone farm through Asterisk (tag "calls"), the ARI
+# integration tests and the config writer's test (tag "asterisk").
+# docs/call-tests.md describes them.
+#
+# Usage: run.sh [go test flags...]     for example: run.sh -count=20 -failfast
+#
+# The image is NEOPBX_ASTERISK_IMAGE, by default neopbx-asterisk:dev
+# (docker/asterisk/get.sh makes it).
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+cd "$here/../../neopbx-server"
+export NEOPBX_ASTERISK_IMAGE=${NEOPBX_ASTERISK_IMAGE:-neopbx-asterisk:dev}
+go=${GO:-go}
+
+"$go" test -race -count=1 -tags calls "$@" ./calls/... ./carriersim/... ./phonefarm/...
+"$go" test -race -count=1 -tags asterisk "$@" ./asterisk/...
