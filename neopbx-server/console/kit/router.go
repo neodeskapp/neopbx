@@ -30,16 +30,13 @@ type Route struct {
 // count. A path that has routes for other methods only is answered 405
 // with Allow.
 type Router struct {
-	mux *http.ServeMux
-	// paths answers whether any route has a path, whatever the method.
-	paths   *http.ServeMux
-	methods map[string][]string
-	routes  []Route
+	mux    *http.ServeMux
+	routes []Route
 }
 
 // NewRouter returns an empty route table.
 func NewRouter() *Router {
-	return &Router{mux: http.NewServeMux(), paths: http.NewServeMux(), methods: map[string][]string{}}
+	return &Router{mux: http.NewServeMux()}
 }
 
 // Get adds a GET route (it answers HEAD too). The middleware runs in the
@@ -91,10 +88,6 @@ func (rt *Router) Handle(method, pattern string, h http.Handler, mw ...Middlewar
 		metrics.SetRoute(r.Context(), pattern)
 		h.ServeHTTP(w, r)
 	}))
-	if _, ok := rt.methods[pattern]; !ok {
-		rt.paths.Handle(pattern, http.NotFoundHandler())
-	}
-	rt.methods[pattern] = append(rt.methods[pattern], method)
 	rt.routes = append(rt.routes, Route{Method: method, Path: pattern, Permissions: needs})
 }
 
@@ -125,6 +118,9 @@ func (rt *Router) Find(r *http.Request) (Route, bool) {
 	return Route{}, false
 }
 
+// routeMethods are the methods a route may have.
+var routeMethods = []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete}
+
 // Serve answers r from the table and reports whether it did: with the
 // route that fits, or 405 when only other methods have the path. A path
 // the table does not have is left to the caller.
@@ -133,16 +129,25 @@ func (rt *Router) Serve(w http.ResponseWriter, r *http.Request) bool {
 		rt.mux.ServeHTTP(w, r)
 		return true
 	}
-	_, path := rt.paths.Handler(r)
-	methods, ok := rt.methods[path]
-	if path == "" || !ok {
-		return false
-	}
-	allow := append([]string(nil), methods...)
-	for _, m := range methods {
-		if m == http.MethodGet {
-			allow = append(allow, http.MethodHead)
+	// The methods whose routes would take the path, each with the pattern
+	// that would answer it
+	var allow []string
+	path := ""
+	probe := *r
+	for _, m := range routeMethods {
+		probe.Method = m
+		if _, pattern := rt.mux.Handler(&probe); pattern != "" {
+			allow = append(allow, m)
+			if m == http.MethodGet {
+				allow = append(allow, http.MethodHead)
+			}
+			if path == "" {
+				_, path, _ = strings.Cut(pattern, " ")
+			}
 		}
+	}
+	if len(allow) == 0 {
+		return false
 	}
 	sort.Strings(allow)
 	w.Header().Set("Allow", strings.Join(allow, ", "))

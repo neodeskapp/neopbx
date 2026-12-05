@@ -54,11 +54,30 @@ func TestRouterMatchesServeMuxPatterns(t *testing.T) {
 	if rec.Code != http.StatusMethodNotAllowed || rec.Header().Get("Allow") != "DELETE, GET, HEAD" || envelope(t, rec)["code"] != "method_not_allowed" {
 		t.Errorf("PUT: %d Allow %q %s", rec.Code, rec.Header().Get("Allow"), rec.Body)
 	}
+	// DELETE takes /api/extensions/new through {id}, so Allow names it
+	rec = serve(rt, "PUT", "/api/extensions/new", nil)
+	if rec.Code != http.StatusMethodNotAllowed || rec.Header().Get("Allow") != "DELETE, GET, HEAD" {
+		t.Errorf("PUT on the more specific path: %d Allow %q", rec.Code, rec.Header().Get("Allow"))
+	}
 	if rec := serve(rt, "GET", "/api/Extensions/101", nil); rec.Code != 0 {
 		t.Errorf("letter case matched: %d", rec.Code)
 	}
 	if rec := serve(rt, "GET", "/api/nothing", nil); rec.Code != 0 {
 		t.Errorf("an unknown path was answered: %d", rec.Code)
+	}
+}
+
+// Patterns that only overlap across methods are fine: ServeMux takes
+// them, and so does the table.
+func TestPatternsThatOverlapAcrossMethods(t *testing.T) {
+	rt := NewRouter()
+	rt.Get("/api/a/{x}", func(w http.ResponseWriter, r *http.Request) { OK(w, r, "get") })
+	rt.Post("/api/{y}/b", func(w http.ResponseWriter, r *http.Request) { OK(w, r, "post") })
+	if got := envelope(t, serve(rt, "POST", "/api/a/b", nil))["data"]; got != "post" {
+		t.Errorf("POST: %v", got)
+	}
+	if rec := serve(rt, "PUT", "/api/a/b", nil); rec.Header().Get("Allow") != "GET, HEAD, POST" {
+		t.Errorf("PUT: %d Allow %q", rec.Code, rec.Header().Get("Allow"))
 	}
 }
 
