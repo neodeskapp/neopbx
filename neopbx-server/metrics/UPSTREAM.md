@@ -10,3 +10,4 @@ Copied from neodeskapp/neodesk, `neodesk-server/metrics`, at commit 48f6d3f3d.
 - Access lost Guard and RemoteIP, which served the relay node's own listener. The console applies Access in front of its route.
 - Settings name the NEOPBX_METRICS_* variables.
 - The test of the legacy hand-written names is gone; a test of Access was added.
+- New for NeoPBX: the Asterisk group (asterisk.go), neopbx_asterisk_* for the server's link to Asterisk.

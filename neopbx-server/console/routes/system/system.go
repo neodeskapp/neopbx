@@ -39,10 +39,14 @@ type health struct {
 	Status         string `json:"status"`
 	Version        string `json:"version"`
 	StoreReachable bool   `json:"store_reachable"`
+	// Asterisk is "connected", "disconnected" or "off". The server serves
+	// without Asterisk, so it does not change the status.
+	Asterisk string `json:"asterisk"`
 }
 
 // health answers GET /api/health: 200 when the database answers, 503 when
-// it does not.
+// it does not. It names the state of the link to Asterisk and nothing more
+// about it.
 func (h *handlers) health(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), healthTimeout)
 	defer cancel()
@@ -55,7 +59,14 @@ func (h *handlers) health(w http.ResponseWriter, r *http.Request) {
 		kit.FailCode(w, r, http.StatusServiceUnavailable, msg, "store_unreachable")
 		return
 	}
-	kit.OK(w, r, health{Status: "ok", Version: h.d.Version, StoreReachable: true})
+	asterisk := "off"
+	if h.d.PBX != nil {
+		asterisk = "disconnected"
+		if h.d.PBX.Connected() {
+			asterisk = "connected"
+		}
+	}
+	kit.OK(w, r, health{Status: "ok", Version: h.d.Version, StoreReachable: true, Asterisk: asterisk})
 }
 
 // openAPI answers GET /api/openapi.json: the description with the running

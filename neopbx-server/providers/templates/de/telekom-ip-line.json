@@ -1,0 +1,124 @@
+{
+  "format": 1,
+  "id": "telekom-ip-line",
+  "country": "DE",
+  "provider": "Deutsche Telekom",
+  "product": "IP-based fixed line",
+  "sources": [
+    {
+      "url": "https://www.telekom.de/hilfe/downloads/1tr114",
+      "read_date": "2026-12-05"
+    },
+    {
+      "url": "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client",
+      "read_date": "2026-12-05"
+    }
+  ],
+  "variants": [
+    {
+      "id": "digest",
+      "mode": "register",
+      "registrar": {
+        "host": "tel.t-online.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number"
+        },
+        "auth_username": {
+          "input": "auth_login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        },
+        "realm": "tel.t-online.de"
+      },
+      "limits": {
+        "max_registrations": 5,
+        "multiple_registrations": true
+      },
+      "nat": {
+        "notes": [
+          "Telekom lists stun.t-online.de for this setup."
+        ]
+      },
+      "quirks": [
+        "This variant uses the published email authentication option. The SIP ID is the line number in E.164 format.",
+        "The line-based anonymous authentication option can work without a password on an eligible access line."
+      ],
+      "media": {
+        "codecs": [
+          "alaw",
+          "g722"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "fields": [
+        {
+          "id": "auth_login",
+          "label_key": "providers.fields.telekom_email",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.telephony_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client"
+        ],
+        "/limits": [
+          "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client"
+        ],
+        "/media": [
+          "https://www.telekom.de/hilfe/downloads/1tr114"
+        ],
+        "/mode": [
+          "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client"
+        ],
+        "/nat": [
+          "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client"
+        ],
+        "/quirks": [
+          "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client"
+        ],
+        "/registrar": [
+          "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client"
+        ],
+        "/transports": [
+          "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/opus",
+        "/recommended_transport",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

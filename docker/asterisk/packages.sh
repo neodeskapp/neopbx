@@ -30,20 +30,26 @@ apt-get install -y -qq --no-install-recommends \
 	curl \
 	file \
 	gnupg \
+	libdeflate-dev \
 	libedit-dev \
 	libjansson-dev \
+	libjpeg-dev \
+	liblzma-dev \
 	libogg-dev \
 	libopus-dev \
 	libspandsp-dev \
 	libsqlite3-dev \
 	libssl-dev \
 	libvorbis-dev \
+	libwebp-dev \
 	libxml2-dev \
+	libzstd-dev \
 	patch \
 	patchelf \
 	pkg-config \
 	uuid-dev \
 	xz-utils \
+	zlib1g-dev \
 	>/dev/null
 rm -rf /var/lib/apt/lists/*
 echo "$SNAPSHOT" > /etc/neopbx-apt-snapshot

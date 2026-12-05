@@ -1,0 +1,158 @@
+{
+  "format": 1,
+  "id": "placetel-sip-trunking",
+  "country": "DE",
+  "provider": "Placetel",
+  "product": "SIP-Trunking",
+  "sources": [
+    {
+      "url": "https://www.placetel.de/hilfe/sip-trunking/anbindung-mit-asterisk-pjsip",
+      "read_date": "2026-12-05"
+    },
+    {
+      "url": "https://www.placetel.de/hilfe/sip-trunking/anbindung-mit-sip",
+      "read_date": "2026-12-05"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "fpbx.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "auth_username": {
+          "input": "login"
+        },
+        "contact_user": {
+          "input": "login"
+        },
+        "from_user": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        },
+        "realm": "fpbx.de"
+      },
+      "caller_id": [
+        {
+          "header": "ppi",
+          "formats": [
+            "national",
+            "international_00"
+          ],
+          "purpose": "display"
+        },
+        {
+          "header": "pai",
+          "formats": [
+            "national"
+          ],
+          "purpose": "network"
+        }
+      ],
+      "dial_formats": [
+        "national"
+      ],
+      "registration": {
+        "expiry_seconds": 300
+      },
+      "nat": {
+        "rewrite_contact": true
+      },
+      "quirks": [
+        "The guide’s inbound Request-URI user is the registered VoIP endpoint login. It does not show the header carrying the dialled number.",
+        "Placetel uses PPI for the displayed number and PAI for the network identity and emergency callback number."
+      ],
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw"
+        ],
+        "codec_order": "listed",
+        "dtmf": "rfc4733"
+      },
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.placetel.de/hilfe/sip-trunking/anbindung-mit-asterisk-pjsip"
+        ],
+        "/caller_id": [
+          "https://www.placetel.de/hilfe/sip-trunking/anbindung-mit-asterisk-pjsip"
+        ],
+        "/dial_formats": [
+          "https://www.placetel.de/hilfe/sip-trunking/anbindung-mit-asterisk-pjsip"
+        ],
+        "/media/codec_order": [
+          "https://www.placetel.de/hilfe/sip-trunking/anbindung-mit-asterisk-pjsip"
+        ],
+        "/media/codecs": [
+          "https://www.placetel.de/hilfe/sip-trunking/anbindung-mit-asterisk-pjsip"
+        ],
+        "/media/dtmf": [
+          "https://www.placetel.de/hilfe/sip-trunking/anbindung-mit-sip"
+        ],
+        "/mode": [
+          "https://www.placetel.de/hilfe/sip-trunking/anbindung-mit-asterisk-pjsip"
+        ],
+        "/nat": [
+          "https://www.placetel.de/hilfe/sip-trunking/anbindung-mit-asterisk-pjsip"
+        ],
+        "/quirks": [
+          "https://www.placetel.de/hilfe/sip-trunking/anbindung-mit-asterisk-pjsip"
+        ],
+        "/registrar": [
+          "https://www.placetel.de/hilfe/sip-trunking/anbindung-mit-asterisk-pjsip"
+        ],
+        "/registration": [
+          "https://www.placetel.de/hilfe/sip-trunking/anbindung-mit-asterisk-pjsip"
+        ],
+        "/transports": [
+          "https://www.placetel.de/hilfe/sip-trunking/anbindung-mit-asterisk-pjsip"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/limits",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/outbound_proxy",
+        "/recommended_transport",
+        "/registrar/dns",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}
