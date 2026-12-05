@@ -280,6 +280,37 @@ func TestRunConnectsSubscribesAndDeliversEvents(t *testing.T) {
 	}
 }
 
+// Asterisk 24 sends each event of a channel in the application twice, once
+// for the channel and once for its PJSIP endpoint (the call tests saw it).
+// The engine gets it once.
+func TestEventsThatArriveTwiceAreDeliveredOnce(t *testing.T) {
+	s := newARIServer(t)
+	c := s.client(t)
+	run(t, c)
+	conn := accept(t, s)
+	next(t, c) // ConnectionRestored
+	dial, state := sample(t, "Dial"), sample(t, "ChannelStateChange")
+	for _, msg := range [][]byte{dial, dial, state, dial, state, sample(t, "StasisEnd")} {
+		if err := conn.Write(t.Context(), websocket.MessageText, msg); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, want := range []string{"Dial", "ChannelStateChange", "StasisEnd"} {
+		if ev := next(t, c); ev.Kind() != want {
+			t.Fatalf("got %s, want %s", ev.Kind(), want)
+		}
+	}
+	// The same event on a new connection is a new event.
+	conn.Close(websocket.StatusGoingAway, "restart")
+	next(t, c) // ConnectionLost
+	conn2 := accept(t, s)
+	next(t, c) // ConnectionRestored
+	conn2.Write(t.Context(), websocket.MessageText, dial)
+	if ev := next(t, c); ev.Kind() != "Dial" {
+		t.Fatalf("got %s after the reconnect, want Dial", ev.Kind())
+	}
+}
+
 func TestRunReconnectsAndResubscribesAfterTheConnectionDrops(t *testing.T) {
 	s := newARIServer(t)
 	c := s.client(t)

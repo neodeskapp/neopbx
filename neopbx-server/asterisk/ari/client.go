@@ -309,12 +309,16 @@ func (c *Client) read(ctx context.Context, conn *websocket.Conn) error {
 	}()
 	defer wg.Wait()
 	defer cancel()
+	var recent recentMessages
 	for {
 		typ, data, err := conn.Read(rctx)
 		if err != nil {
 			return err
 		}
 		if typ != websocket.MessageText {
+			continue
+		}
+		if recent.seen(data) {
 			continue
 		}
 		ev, err := decodeEvent(data)
@@ -329,6 +333,31 @@ func (c *Client) read(ctx context.Context, conn *websocket.Conn) error {
 			return rctx.Err()
 		}
 	}
+}
+
+// recentMessages remembers the last messages of a connection, so the
+// second copy of an event is dropped. Asterisk 24 sends every event of a
+// channel in the application twice: once for the channel and once for its
+// PJSIP endpoint, because the application also subscribes to endpoint:PJSIP
+// for registration events. Both copies are the same message, byte for
+// byte; two different events always differ at least in their contents or
+// their timestamps' milliseconds.
+type recentMessages struct {
+	msgs [16][]byte
+	next int
+}
+
+// seen reports whether msg is one of the last messages, and remembers it
+// when it is not.
+func (r *recentMessages) seen(msg []byte) bool {
+	for _, m := range r.msgs {
+		if m != nil && bytes.Equal(m, msg) {
+			return true
+		}
+	}
+	r.msgs[r.next] = msg
+	r.next = (r.next + 1) % len(r.msgs)
+	return false
 }
 
 func basicAuth(user, pass string) string {
