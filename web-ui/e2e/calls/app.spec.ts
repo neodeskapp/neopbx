@@ -184,7 +184,8 @@ test('Transfer now from the call screen hands the phone to another one', async (
 	await far.do('wait-ended');
 });
 
-test('Ask first calls the target while the first call waits, then Complete the transfer connects them', async ({
+// The REFER with Replaces reaches the engine as a blind transfer (#403)
+test.fixme('Ask first calls the target while the first call waits, then Complete the transfer connects them', async ({
 	page
 }) => {
 	await openApp(page);

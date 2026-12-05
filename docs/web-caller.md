@@ -310,7 +310,7 @@ sandbox network (internal: no route out)
 `e2e/calls/app.spec.ts` runs the app (`/phone`) the same way, through its buttons: a call from the
 dial pad with Mute, Hold and End call; an incoming call answered with Enter on the focused Answer
 button and keys from the keypad; Decline; a second call during the first, answered and switched;
-Transfer now; Ask first and Complete the transfer. Builds with the component kit expose the app's
+Transfer now; Ask first and Complete the transfer (fixme until #403). Builds with the component kit expose the app's
 softphone as `window.neopbxWebCaller`, so the specs use the same audio checks.
 
 Run them (Linux, Docker, the Asterisk image, about 3.6 GB for the Playwright image):
