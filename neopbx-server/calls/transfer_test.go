@@ -52,6 +52,8 @@ func TestBlindTransferByAPhone(t *testing.T) {
 	ctx := pbx.Context()
 	out, in := answered(t, pbx)
 	a1, c1 := pbx.Phone("a1"), pbx.Phone("c1")
+	// Once bob answers, alice's phone shows bob, not her own number.
+	must(t, out.WaitIdentity(ctx, "202"))
 
 	must(t, in.Transfer(ctx, "203"))
 	if code, err := in.WaitTransferResult(ctx); err != nil || code != 200 {

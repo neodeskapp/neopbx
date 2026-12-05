@@ -296,6 +296,7 @@ func (e *Engine) join(x, y *Leg, phone, merge bool) error {
 	if c1.trunk == "" && c2.trunk != "" && r2.Trunk != "" {
 		c1.trunk, c1.trunkDept = c2.trunk, c2.trunkDept
 	}
+	c1.presentAs(r2)
 	if err := c1.addToBridge(r2); err != nil {
 		c1.Logger().Error("could not move a party into the call", "leg", r2.Channel, "err", err)
 	}

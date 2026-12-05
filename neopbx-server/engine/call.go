@@ -731,6 +731,7 @@ func (c *Call) Connect(leg *Leg) {
 		return
 	}
 	c.stopBridgeMOH()
+	c.presentAs(leg)
 	if err := c.addToBridge(leg); err != nil {
 		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
 		return

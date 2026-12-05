@@ -101,6 +101,12 @@ P-Asserted-Identity: device endpoints are written with `send_pai = yes` (asteris
 transfer target sees the waiting party as the caller. Outside parties through a trunk are not told
 anything: the provider gets no update.
 
+Asterisk updates the connected line by itself whenever a bridge of two changes, from the other
+channel's caller ID. A channel the engine dialled carries the identity it showed to that phone,
+which is the other side's, so the engine sets each answering party's caller ID to its own
+(`CALLERID(all)`) before it joins the bridge. Without that the caller's phone would show its own
+number once the call is answered, in every call and not only after transfers.
+
 ## How a phone's REFER reaches the engine
 
 Asterisk 24 carries out a phone's transfer itself unless the channel's transfer handling says

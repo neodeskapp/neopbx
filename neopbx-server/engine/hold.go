@@ -197,6 +197,30 @@ func (c *Call) showTo(l *Leg, who asterisk.Party) {
 	})
 }
 
+// presentAs makes a leg's channel carry its own party as caller ID.
+// Asterisk tells each phone of a bridge of two who the other is from the
+// other channel's caller ID (it updates the connected line when the bridge
+// changes), and a channel the engine dialled carries the identity it
+// presented to that phone, the other side's. Without this the caller's
+// phone would show its own number once the call is answered.
+func (c *Call) presentAs(l *Leg) {
+	if l == nil || l.Gone {
+		return
+	}
+	who := c.shownParty(l)
+	if who.Number == "" {
+		return
+	}
+	value := "<" + who.Number + ">"
+	if who.Name != "" {
+		value = `"` + who.Name + `" ` + value
+	}
+	id := l.Channel
+	c.Do("set caller id", func(ctx context.Context, p asterisk.Port) error {
+		return p.SetVariable(ctx, id, "CALLERID(all)", value)
+	})
+}
+
 // showEachOther updates the connected line of both parties of a call of
 // two.
 func (c *Call) showEachOther() {
