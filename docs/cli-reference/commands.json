@@ -6782,7 +6782,7 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx forwarding set 5 --mobile-number \"0171 3920001\" --mobile-confirm true"
+            "neopbx forwarding set 5 --mobile-number \"030 23125090\" --mobile-confirm true"
           ]
         }
       ]

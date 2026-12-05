@@ -178,13 +178,13 @@ func TestForwardingSettingsRoundTrip(t *testing.T) {
 		p.Forward.NoAnswer.External = &forwarding.Target{Kind: forwarding.KindExternal, ID: "040 66969123"}
 		p.Forward.Busy.External = &forwarding.Target{Kind: forwarding.KindMyMobile, ID: "999"}
 		p.Forward.Unregistered.Internal = &forwarding.Target{Kind: forwarding.KindBusy, ID: "x"}
-		mobile, yes := "0171 3920001", true
+		mobile, yes := "030 23125090", true
 		f.tx(func(tx *store.Tx) error {
 			return f.s.UpdateForwarding(f.ctx, tx, f.alice, forwarding.ForwardingChange{MobileNumber: &mobile, MobileConfirm: &yes, Profiles: []forwarding.Profile{p}})
 		})
 		fw, _ = forwarding.GetForwarding(f.ctx, db, f.alice)
 		got := fw.Profiles[0]
-		if fw.MobileNumber != "+491713920001" || !fw.MobileConfirm || got.NoAnswerSeconds != 15 || !got.RingMobile ||
+		if fw.MobileNumber != "+493023125090" || !fw.MobileConfirm || got.NoAnswerSeconds != 15 || !got.RingMobile ||
 			got.Forward.NoAnswer.Internal.ID != itoa(f.bob) || got.Forward.NoAnswer.External.ID != "+494066969123" ||
 			got.Forward.Busy.External.ID != itoa(f.alice) || got.Forward.Unregistered.Internal.Kind != "busy" ||
 			got.Forward.Unregistered.Internal.ID != "" || got.Forward.Busy.Internal != nil {
@@ -193,7 +193,7 @@ func TestForwardingSettingsRoundTrip(t *testing.T) {
 		// The engine's state has the same.
 		f.s.Changed()
 		st, _ := f.s.State(f.ctx, itoa(f.alice))
-		if st.MobileNumber != "+491713920001" || !st.MobileConfirm || st.Profile(forwarding.Available).Forward.NoAnswer.External.ID != "+494066969123" ||
+		if st.MobileNumber != "+493023125090" || !st.MobileConfirm || st.Profile(forwarding.Available).Forward.NoAnswer.External.ID != "+494066969123" ||
 			st.Location == nil || st.Location.String() != "Europe/Berlin" {
 			t.Fatalf("state %+v", st)
 		}

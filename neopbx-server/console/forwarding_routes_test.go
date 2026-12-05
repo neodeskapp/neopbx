@@ -41,8 +41,8 @@ func TestStatusAndForwardingRoutesFollowOwnershipAndDepartments(t *testing.T) {
 		if set["status"] != "custom_1" || set["until"] == nil || set["revert_to"] != "available" {
 			t.Fatalf("set %v", set)
 		}
-		fw := u.do("PATCH", "/api/extensions/"+mine+"/forwarding", map[string]any{"mobile_number": "0171 3920001"}).want(t, 200, "own forwarding").data()
-		if fw["mobile_number"] != "+491713920001" || len(fw["profiles"].([]any)) != 5 {
+		fw := u.do("PATCH", "/api/extensions/"+mine+"/forwarding", map[string]any{"mobile_number": "030 23125090"}).want(t, 200, "own forwarding").data()
+		if fw["mobile_number"] != "+493023125090" || len(fw["profiles"].([]any)) != 5 {
 			t.Fatalf("forwarding %v", fw)
 		}
 		u.do("POST", "/api/extensions/"+mine+"/forwarding/exceptions", map[string]any{"caller_pattern": "anonymous",

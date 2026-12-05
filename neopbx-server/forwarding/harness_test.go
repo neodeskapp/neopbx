@@ -19,13 +19,13 @@ import (
 
 // The numbers come from the Bundesnetzagentur's ranges for made-up
 // numbers (decision P24): Berlin +49 30 23125 xxx, Hamburg +49 40 66969
-// xxx, mobile +49 171 39200 xx.
+// xxx.
 
 var start = time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC) // a Monday
 
 const (
-	mobileAlice = "+491713920001"
-	mobileBob   = "+491713920002"
+	mobileAlice = "+493023125090"
+	mobileBob   = "+493023125091"
 	outsideNum  = "+494066969123"
 )
 

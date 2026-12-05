@@ -197,5 +197,5 @@ neopbx forwarding set <id> [flags]
 Needs a signed-in account; changes something, so the token needs read and write access. Calls `PATCH /api/extensions/{id}/forwarding`.
 
 ```sh
-neopbx forwarding set 5 --mobile-number "0171 3920001" --mobile-confirm true
+neopbx forwarding set 5 --mobile-number "030 23125090" --mobile-confirm true
 ```
