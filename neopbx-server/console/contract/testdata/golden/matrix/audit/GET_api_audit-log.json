@@ -499,6 +499,21 @@
         "via": "local"
        },
        {
+        "action": "devseed.statuses_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "<id>",
+        "target_type": "extension",
+        "via": "local"
+       },
+       {
         "action": "devseed.calls_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -703,7 +718,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 33
+      "total": 34
      },
      "success": true
     }
@@ -1249,6 +1264,21 @@
         "via": "local"
        },
        {
+        "action": "devseed.statuses_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "<id>",
+        "target_type": "extension",
+        "via": "local"
+       },
+       {
         "action": "devseed.calls_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -1453,7 +1483,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 41
+      "total": 42
      },
      "success": true
     }

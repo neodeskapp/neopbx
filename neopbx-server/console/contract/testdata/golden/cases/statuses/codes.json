@@ -79,14 +79,14 @@
         "code": "*32",
         "enabled": true,
         "feature": "status.dnd",
-        "id": "<id>",
+        "id": "{exc}",
         "updated_at": "<time>"
        },
        {
         "code": "*33",
         "enabled": true,
         "feature": "status.custom_1",
-        "id": "<id>",
+        "id": "{entry}",
         "updated_at": "<time>"
        },
        {
@@ -149,7 +149,7 @@
         "code": "*31",
         "enabled": true,
         "feature": "status.away",
-        "id": "{entry}",
+        "id": "<id>",
         "updated_at": "<time>"
        },
        {
@@ -163,14 +163,14 @@
         "code": "*33",
         "enabled": true,
         "feature": "status.custom_1",
-        "id": "<id>",
+        "id": "{exc}",
         "updated_at": "<time>"
        },
        {
         "code": "*34",
         "enabled": true,
         "feature": "status.custom_2",
-        "id": "<id>",
+        "id": "{entry}",
         "updated_at": "<time>"
        },
        {
@@ -233,7 +233,7 @@
         "code": "*32",
         "enabled": true,
         "feature": "status.dnd",
-        "id": "{entry}",
+        "id": "<id>",
         "updated_at": "<time>"
        },
        {
@@ -247,14 +247,14 @@
         "code": "*34",
         "enabled": true,
         "feature": "status.custom_2",
-        "id": "<id>",
+        "id": "{exc}",
         "updated_at": "<time>"
        },
        {
         "code": "*35",
         "enabled": true,
         "feature": "status.dnd_toggle",
-        "id": "<id>",
+        "id": "{entry}",
         "updated_at": "<time>"
        }
       ],
@@ -317,7 +317,7 @@
         "code": "*33",
         "enabled": true,
         "feature": "status.custom_1",
-        "id": "{entry}",
+        "id": "<id>",
         "updated_at": "<time>"
        },
        {
@@ -331,7 +331,7 @@
         "code": "*35",
         "enabled": true,
         "feature": "status.dnd_toggle",
-        "id": "<id>",
+        "id": "{exc}",
         "updated_at": "<time>"
        }
       ],
@@ -401,7 +401,7 @@
         "code": "*34",
         "enabled": true,
         "feature": "status.custom_2",
-        "id": "{entry}",
+        "id": "<id>",
         "updated_at": "<time>"
        },
        {
@@ -485,7 +485,7 @@
         "code": "*35",
         "enabled": true,
         "feature": "status.dnd_toggle",
-        "id": "{entry}",
+        "id": "<id>",
         "updated_at": "<time>"
        }
       ],

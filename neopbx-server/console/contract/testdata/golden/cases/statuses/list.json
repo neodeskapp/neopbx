@@ -71,7 +71,7 @@
         "name": "Clara Fernhill",
         "names": {
          "custom_1": "",
-         "custom_2": ""
+         "custom_2": "At a customer"
         },
         "number": "200",
         "on_call": false,
@@ -96,7 +96,7 @@
         "until": null
        },
        {
-        "changed_at": null,
+        "changed_at": "<time>",
         "department_id": "{ext200}",
         "extension_id": "<id>",
         "message": "",
@@ -108,14 +108,14 @@
         "number": "202",
         "on_call": false,
         "revert_to": "",
-        "status": "available",
+        "status": "away",
         "until": null
        },
        {
-        "changed_at": null,
+        "changed_at": "<time>",
         "department_id": "{ext200}",
         "extension_id": "<id>",
-        "message": "",
+        "message": "At a customer in Potsdam",
         "name": "Lukas Meyer",
         "names": {
          "custom_1": "",
@@ -124,14 +124,14 @@
         "number": "203",
         "on_call": false,
         "revert_to": "",
-        "status": "available",
+        "status": "custom_2",
         "until": null
        },
        {
-        "changed_at": null,
+        "changed_at": "<time>",
         "department_id": "<id>",
         "extension_id": "<id>",
-        "message": "",
+        "message": "In the quarterly review",
         "name": "Mira Novak",
         "names": {
          "custom_1": "",
@@ -140,7 +140,7 @@
         "number": "300",
         "on_call": false,
         "revert_to": "",
-        "status": "available",
+        "status": "dnd",
         "until": null
        }
       ],
@@ -188,7 +188,7 @@
         "name": "Clara Fernhill",
         "names": {
          "custom_1": "",
-         "custom_2": ""
+         "custom_2": "At a customer"
         },
         "number": "200",
         "on_call": false,
@@ -213,7 +213,7 @@
         "until": null
        },
        {
-        "changed_at": null,
+        "changed_at": "<time>",
         "department_id": "{ext200}",
         "extension_id": "{own}",
         "message": "",
@@ -225,14 +225,14 @@
         "number": "202",
         "on_call": false,
         "revert_to": "",
-        "status": "available",
+        "status": "away",
         "until": null
        },
        {
-        "changed_at": null,
+        "changed_at": "<time>",
         "department_id": "{ext200}",
         "extension_id": "<id>",
-        "message": "",
+        "message": "At a customer in Potsdam",
         "name": "Lukas Meyer",
         "names": {
          "custom_1": "",
@@ -241,14 +241,14 @@
         "number": "203",
         "on_call": false,
         "revert_to": "",
-        "status": "available",
+        "status": "custom_2",
         "until": null
        },
        {
-        "changed_at": null,
+        "changed_at": "<time>",
         "department_id": "<id>",
         "extension_id": "<id>",
-        "message": "",
+        "message": "In the quarterly review",
         "name": "Mira Novak",
         "names": {
          "custom_1": "",
@@ -257,7 +257,7 @@
         "number": "300",
         "on_call": false,
         "revert_to": "",
-        "status": "available",
+        "status": "dnd",
         "until": null
        }
       ],
@@ -305,7 +305,7 @@
         "name": "Clara Fernhill",
         "names": {
          "custom_1": "",
-         "custom_2": ""
+         "custom_2": "At a customer"
         },
         "number": "200",
         "on_call": false,
@@ -346,10 +346,10 @@
         "until": null
        },
        {
-        "changed_at": null,
+        "changed_at": "<time>",
         "department_id": "{ext200}",
         "extension_id": "<id>",
-        "message": "",
+        "message": "At a customer in Potsdam",
         "name": "Lukas Meyer",
         "names": {
          "custom_1": "",
@@ -358,14 +358,14 @@
         "number": "203",
         "on_call": false,
         "revert_to": "",
-        "status": "available",
+        "status": "custom_2",
         "until": null
        },
        {
-        "changed_at": null,
+        "changed_at": "<time>",
         "department_id": "<id>",
         "extension_id": "<id>",
-        "message": "",
+        "message": "In the quarterly review",
         "name": "Mira Novak",
         "names": {
          "custom_1": "",
@@ -374,7 +374,7 @@
         "number": "300",
         "on_call": false,
         "revert_to": "",
-        "status": "available",
+        "status": "dnd",
         "until": null
        }
       ],
@@ -422,7 +422,7 @@
         "name": "Clara Fernhill",
         "names": {
          "custom_1": "",
-         "custom_2": ""
+         "custom_2": "At a customer"
         },
         "number": "200",
         "on_call": false,
@@ -463,10 +463,10 @@
         "until": null
        },
        {
-        "changed_at": null,
+        "changed_at": "<time>",
         "department_id": "{ext200}",
         "extension_id": "<id>",
-        "message": "",
+        "message": "At a customer in Potsdam",
         "name": "Lukas Meyer",
         "names": {
          "custom_1": "",
@@ -475,14 +475,14 @@
         "number": "203",
         "on_call": false,
         "revert_to": "",
-        "status": "available",
+        "status": "custom_2",
         "until": null
        },
        {
-        "changed_at": null,
+        "changed_at": "<time>",
         "department_id": "<id>",
         "extension_id": "{own}",
-        "message": "",
+        "message": "In the quarterly review",
         "name": "Mira Novak",
         "names": {
          "custom_1": "",
@@ -491,7 +491,7 @@
         "number": "300",
         "on_call": false,
         "revert_to": "",
-        "status": "available",
+        "status": "dnd",
         "until": null
        }
       ],
@@ -539,7 +539,7 @@
         "name": "Clara Fernhill",
         "names": {
          "custom_1": "",
-         "custom_2": ""
+         "custom_2": "At a customer"
         },
         "number": "200",
         "on_call": false,
@@ -580,10 +580,10 @@
         "until": null
        },
        {
-        "changed_at": null,
+        "changed_at": "<time>",
         "department_id": "{ext200}",
         "extension_id": "<id>",
-        "message": "",
+        "message": "At a customer in Potsdam",
         "name": "Lukas Meyer",
         "names": {
          "custom_1": "",
@@ -592,7 +592,7 @@
         "number": "203",
         "on_call": false,
         "revert_to": "",
-        "status": "available",
+        "status": "custom_2",
         "until": null
        },
        {
@@ -656,7 +656,7 @@
         "name": "Clara Fernhill",
         "names": {
          "custom_1": "",
-         "custom_2": ""
+         "custom_2": "At a customer"
         },
         "number": "200",
         "on_call": false,
@@ -697,10 +697,10 @@
         "until": null
        },
        {
-        "changed_at": null,
+        "changed_at": "<time>",
         "department_id": "{ext200}",
         "extension_id": "<id>",
-        "message": "",
+        "message": "At a customer in Potsdam",
         "name": "Lukas Meyer",
         "names": {
          "custom_1": "",
@@ -709,7 +709,7 @@
         "number": "203",
         "on_call": false,
         "revert_to": "",
-        "status": "available",
+        "status": "custom_2",
         "until": null
        },
        {

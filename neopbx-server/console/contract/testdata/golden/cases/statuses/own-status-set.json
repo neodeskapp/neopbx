@@ -76,7 +76,7 @@
       },
       "number": "301",
       "on_call": false,
-      "revert_to": "available",
+      "revert_to": "custom_1",
       "status": "custom_2",
       "until": "<time>"
      },
@@ -120,7 +120,7 @@
       },
       "number": "202",
       "on_call": false,
-      "revert_to": "available",
+      "revert_to": "away",
       "status": "custom_2",
       "until": "<time>"
      },
@@ -208,7 +208,7 @@
       },
       "number": "300",
       "on_call": false,
-      "revert_to": "available",
+      "revert_to": "dnd",
       "status": "custom_2",
       "until": "<time>"
      },
@@ -292,7 +292,7 @@
       "name": "Clara Fernhill",
       "names": {
        "custom_1": "",
-       "custom_2": ""
+       "custom_2": "At a customer"
       },
       "number": "200",
       "on_call": false,

@@ -36,7 +36,7 @@
     "json": {
      "data": {
       "custom_1_name": "",
-      "custom_2_name": "",
+      "custom_2_name": "At a customer",
       "extension_id": "{ext200}",
       "mobile_confirm": true,
       "mobile_number": "+4930112",
@@ -45,24 +45,42 @@
         "accept_multiple_calls": true,
         "forward": {
          "busy": {
-          "external": null,
-          "internal": null
+          "external": {
+           "id": "<id>",
+           "kind": "extension"
+          },
+          "internal": {
+           "id": "",
+           "kind": "busy"
+          }
          },
          "no_answer": {
-          "external": null,
-          "internal": null
+          "external": {
+           "id": "{ext200}",
+           "kind": "my_mobile"
+          },
+          "internal": {
+           "id": "<id>",
+           "kind": "extension"
+          }
          },
          "unregistered": {
-          "external": null,
-          "internal": null
+          "external": {
+           "id": "{ext200}",
+           "kind": "my_mobile"
+          },
+          "internal": {
+           "id": "{ext200}",
+           "kind": "my_mobile"
+          }
          }
         },
         "ignore_ring_group_calls": false,
-        "no_answer_seconds": 0,
+        "no_answer_seconds": 20,
         "push": true,
         "queues": "keep",
         "ring_devices": true,
-        "ring_mobile": false,
+        "ring_mobile": true,
         "status": "available"
        },
        {
@@ -97,8 +115,14 @@
           "internal": null
          },
          "no_answer": {
-          "external": null,
-          "internal": null
+          "external": {
+           "id": "<id>",
+           "kind": "extension"
+          },
+          "internal": {
+           "id": "",
+           "kind": "busy"
+          }
          },
          "unregistered": {
           "external": null,
@@ -121,8 +145,14 @@
           "internal": null
          },
          "no_answer": {
-          "external": null,
-          "internal": null
+          "external": {
+           "id": "<id>",
+           "kind": "extension"
+          },
+          "internal": {
+           "id": "<id>",
+           "kind": "extension"
+          }
          },
          "unregistered": {
           "external": null,
@@ -133,7 +163,7 @@
         "no_answer_seconds": 0,
         "push": true,
         "queues": "keep",
-        "ring_devices": true,
+        "ring_devices": false,
         "ring_mobile": false,
         "status": "custom_1"
        },
