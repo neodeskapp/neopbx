@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
@@ -40,6 +41,13 @@ type Announcer interface {
 	Play(c *engine.Call, leg *engine.Leg, language string, prompts ...Prompt) (asterisk.PlaybackID, error)
 }
 
+// Bounded is an Announcer whose playbacks do not end by themselves:
+// Asterisk plays a tone until it is stopped. The queue stops each of its
+// playbacks after Length, so PlaybackFinished comes as for a sound file.
+type Bounded interface {
+	Length(prompts ...Prompt) time.Duration
+}
+
 // Tones is an Announcer that plays a tone for each prompt instead of
 // speech: every prompt id has its own frequency, so a call test can check
 // by ear which prompt a caller heard. Unknown ids get 1000 Hz.
@@ -61,8 +69,8 @@ var DefaultTones = Tones{
 	PromptAgentLoggedOut:   1050,
 }
 
-// Media returns the media URIs Tones plays for prompts: one tone of half
-// a second per prompt ("tone:!1200/500").
+// Media returns the media URIs Tones plays for prompts: one tone of a
+// second per prompt ("tone:!1200/1000").
 func (t Tones) Media(prompts ...Prompt) []string {
 	out := make([]string, 0, len(prompts))
 	for _, p := range prompts {
@@ -70,9 +78,14 @@ func (t Tones) Media(prompts ...Prompt) []string {
 		if !ok {
 			hz = 1000
 		}
-		out = append(out, fmt.Sprintf("tone:!%d/500", hz))
+		out = append(out, fmt.Sprintf("tone:!%d/1000", hz))
 	}
 	return out
+}
+
+// Length is how long the tones of the prompts play.
+func (t Tones) Length(prompts ...Prompt) time.Duration {
+	return time.Duration(len(prompts)) * time.Second
 }
 
 // Play plays the tones of the prompts.

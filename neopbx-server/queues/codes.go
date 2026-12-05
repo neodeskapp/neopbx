@@ -84,6 +84,9 @@ func (a *codeApp) Enter(c *engine.Call) {
 		return
 	}
 	a.playback = id
+	if b, ok := a.m.opts.Announcer.(Bounded); ok {
+		c.After(timerPrompt, b.Length(Prompt{ID: prompt}))
+	}
 }
 
 func (a *codeApp) Event(c *engine.Call, _ *engine.Leg, ev asterisk.Event) {
@@ -92,5 +95,9 @@ func (a *codeApp) Event(c *engine.Call, _ *engine.Leg, ev asterisk.Event) {
 	}
 }
 
-func (a *codeApp) Timer(*engine.Call, string) {}
-func (a *codeApp) Leave(*engine.Call)         {}
+func (a *codeApp) Timer(c *engine.Call, name string) {
+	if name == timerPrompt {
+		stopPrompt(c, a.playback)
+	}
+}
+func (a *codeApp) Leave(*engine.Call) {}

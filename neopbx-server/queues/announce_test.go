@@ -45,7 +45,7 @@ func (r *heard) take() []string {
 
 func TestTonesPlayOneToneEachWithoutCommas(t *testing.T) {
 	media := DefaultTones.Media(Prompt{ID: PromptPosition}, Prompt{ID: "unknown"})
-	if want := []string{"tone:!1200/500", "tone:!1000/500"}; !slices.Equal(media, want) {
+	if want := []string{"tone:!1200/1000", "tone:!1000/1000"}; !slices.Equal(media, want) {
 		t.Fatalf("media %v, want %v", media, want)
 	}
 	for _, m := range media {

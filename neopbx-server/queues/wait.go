@@ -17,6 +17,7 @@ const (
 	timerPosition = "position"
 	timerComfort  = "comfort"
 	timerCallback = "callback_offer"
+	timerPrompt   = "prompt"
 )
 
 // waitApp is a caller in a queue: the call's application from the moment
@@ -163,7 +164,18 @@ func (a *waitApp) play(c *engine.Call, prompts ...Prompt) bool {
 		return false
 	}
 	a.playback = id
+	if b, ok := a.m.opts.Announcer.(Bounded); ok {
+		c.After(timerPrompt, b.Length(prompts...))
+	}
 	return true
+}
+
+// stopPrompt stops the prompt that plays; PlaybackFinished follows.
+func stopPrompt(c *engine.Call, id asterisk.PlaybackID) {
+	if id == "" {
+		return
+	}
+	_ = c.Do("stop playback", func(ctx context.Context, p asterisk.Port) error { return p.StopPlayback(ctx, id) })
 }
 
 // segment opens the journal segment that fits: an offer while agents ring
@@ -319,6 +331,8 @@ func (a *waitApp) Timer(c *engine.Call, name string) {
 		return
 	}
 	switch name {
+	case timerPrompt:
+		stopPrompt(c, a.playback)
 	case timerMaxWait:
 		if q.cfg.CallbackOnTimeout && cl.number != "" {
 			q.stats.TimedOut++

@@ -101,6 +101,10 @@ type Setup struct {
 	// once the carrier simulator runs. Nil means internal calls only.
 	// SimRouting is the routing of the simulator's two trunks.
 	Routing func(p *PBX) *engine.Routing
+	// Engine, when set, may change the engine's configuration before each
+	// start of the engine and gets the engine once it runs: a feature
+	// that runs inside the engine (queues) wires itself in here.
+	Engine func(cfg *engine.Config) func(*engine.Engine)
 }
 
 // DefaultEmergencyCallerID is the server's emergency caller ID when the
@@ -450,7 +454,7 @@ func (p *PBX) StartEngine() {
 	if p.routing != nil {
 		routing = engine.StaticRouting{R: p.routing}
 	}
-	eng, err := engine.New(engine.Config{
+	ecfg := engine.Config{
 		Routing:     routing,
 		Asterisk:    port,
 		Directory:   p.Directory,
@@ -459,7 +463,12 @@ func (p *PBX) StartEngine() {
 		Logger:      logger,
 		RingTimeout: p.setup.RingTimeout,
 		NewID:       func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
-	})
+	}
+	var started func(*engine.Engine)
+	if p.setup.Engine != nil {
+		started = p.setup.Engine(&ecfg)
+	}
+	eng, err := engine.New(ecfg)
 	if err != nil {
 		p.mu.Unlock()
 		p.t.Fatal(err)
@@ -478,6 +487,9 @@ func (p *PBX) StartEngine() {
 	}()
 	go func() { wg.Wait(); close(r.done) }()
 	p.run = r
+	if started != nil {
+		started(eng)
+	}
 	p.t.Cleanup(func() {
 		if twice := port.Twice(); len(twice) > 0 {
 			p.t.Errorf("calls: the engine got these events twice:\n%s", strings.Join(twice, "\n"))
