@@ -119,3 +119,34 @@ func Modules() []string {
 	}
 	return m
 }
+
+// TLSSource hands over the certificate of Asterisk's TLS transport
+// (*certs.Manager is one).
+type TLSSource interface {
+	// AsteriskTLS names the file with the private key and the chain,
+	// relative to Asterisk's configuration folder, and the certificate's
+	// id (its SHA-256). ok is false while there is none to use.
+	AsteriskTLS() (file, id string, ok bool)
+}
+
+// TLSPart turns on Asterisk's TLS transport with the certificate of its
+// source. A new certificate under the same file changes the id in
+// pjsip.conf, so res_pjsip.so reloads and reads the file again; turning
+// the transport on or off changes pjsip_transports.conf and needs a
+// restart.
+type TLSPart struct{ Source TLSSource }
+
+// Fill sets the TLS listener and its files.
+func (p TLSPart) Fill(_ context.Context, m *Model) error {
+	file, id, ok := p.Source.AsteriskTLS()
+	if !ok {
+		return nil
+	}
+	s := &m.Asterisk.System
+	path := filepath.Join(s.Directories.Config, file)
+	s.TLS.Enabled = true
+	s.TLSCertFile = path
+	s.TLSKeyFile = path
+	s.TLSCertID = id
+	return nil
+}

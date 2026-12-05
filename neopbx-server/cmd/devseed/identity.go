@@ -38,6 +38,9 @@ const (
 const (
 	envIdPURL  = "FAKEIDP_URL"
 	envLDAPAdr = "FAKEIDP_LDAP"
+	// envBrowser is the address browsers reach the fake provider at, when
+	// a proxy is in front of it (a dev instance on a tailnet)
+	envBrowser = "FAKEIDP_BROWSER_URL"
 )
 
 // IdPClientID is the client ID of the test stack at the fake provider.
@@ -77,6 +80,9 @@ func fakeIdP(secrets, idpAddr, ldapAddr string) error {
 	}
 	p := fakeoidc.StartOn(idpAddr, IdPClientID, clientSecret, idpPeople...)
 	defer p.Close()
+	if u := os.Getenv(envBrowser); u != "" {
+		p.SetBrowserURL(u)
+	}
 	host, portText, err := net.SplitHostPort(ldapAddr)
 	if err != nil {
 		return err

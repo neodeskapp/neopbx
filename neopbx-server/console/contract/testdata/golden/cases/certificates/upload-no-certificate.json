@@ -1,8 +1,12 @@
 {
- "id": "HEAD /api/departments/{id}/members",
+ "id": "certificates/upload-no-certificate",
  "request": {
-  "method": "HEAD",
-  "path": "/api/departments/999999999/members"
+  "method": "POST",
+  "path": "/api/certificates/upload",
+  "body": {
+   "certificate_pem": "not a certificate",
+   "private_key_pem": "not a key"
+  }
  },
  "answers": [
   {
@@ -27,12 +31,17 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "user"
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -52,18 +61,19 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "receptionist",
-    "group_admin",
-    "manager",
-    "system_admin",
-    "owner"
+    "system_admin"
    ],
-   "status": 404,
+   "status": 403,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -81,7 +91,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "step_up_required",
+     "error": "Confirm your password first.",
+     "success": false
+    }
    }
   }
  ]

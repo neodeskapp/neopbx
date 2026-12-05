@@ -554,6 +554,17 @@ func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
 		changed = append(changed, "console_allow_from")
 	}
 	ctx := r.Context()
+	if in.PublicURL != nil {
+		ok, err := routeutil.ConsoleAddressAgrees(ctx, h.d, map[string]string{authn.KeyPublicURL: values[authn.KeyPublicURL]})
+		if err != nil {
+			routeutil.Internal(w, r, "settings", err)
+			return
+		}
+		if !ok {
+			routeutil.ConsoleAddressRefusal(w, r)
+			return
+		}
+	}
 	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		if in.MultiCompany != nil {
 			if err := access.SetMultiCompany(ctx, tx, *in.MultiCompany); err != nil {

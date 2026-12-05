@@ -25,7 +25,7 @@
     "kind": "bytes",
     "type": "application/javascript",
     "length": 4763,
-    "sha256": "39e6759c757d7fbdeb799011974b35c7dd18b5124751645490a326311fee50a4",
+    "sha256": "a915683288ea304bf934b084363b92ae6685c06e020c75c7998de16639a7ffbf",
     "head": "// The head of /console-boot.js. The server answers GET /console-boot.js\n// with this file followed by the boot object as JSON and \");\" (with every\n// \"<\" in the JSON written as <), so the script runs as\n// (function (boot) { ... })({...});\n// It runs synchronously in <head> before the first paint: "
    }
   },
@@ -54,7 +54,7 @@
     "kind": "bytes",
     "type": "application/javascript",
     "length": 4762,
-    "sha256": "f8cd3a164ea3f2d1fabc800807e548966e41988a2b79bfb77f356389ee70d301",
+    "sha256": "4eb8a9cc3f04ab5de8d355e4b4f6cd9d339b3cff3ed8e97de238391e31c13971",
     "head": "// The head of /console-boot.js. The server answers GET /console-boot.js\n// with this file followed by the boot object as JSON and \");\" (with every\n// \"<\" in the JSON written as <), so the script runs as\n// (function (boot) { ... })({...});\n// It runs synchronously in <head> before the first paint: "
    }
   }

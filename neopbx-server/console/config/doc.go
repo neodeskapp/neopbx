@@ -54,6 +54,8 @@
 //	NEOPBX_METRICS_EVENTS        on                  neopbx_events_*: the event bus.
 //	NEOPBX_METRICS_JOBS          on                  neopbx_job_*: background jobs.
 //	NEOPBX_METRICS_ASTERISK      on                  neopbx_asterisk_*: the link to Asterisk.
+//	NEOPBX_METRICS_TLS           on                  neopbx_tls_* and neopbx_acme_*: the certificate in use and the
+//	                                                 ACME orders.
 //	NEOPBX_RATE_LIMIT_API        300                 Requests to /api per minute and address without a sign-in.
 //	NEOPBX_RATE_LIMIT_READ       600                 Reads per minute and signed-in person.
 //	NEOPBX_RATE_LIMIT_WRITE      120                 Writes per minute and signed-in person.
@@ -86,6 +88,35 @@
 //	                                                 nat.external_address.
 //	NEOPBX_LOCAL_NETWORKS        (none)              Networks in CIDR form, comma separated, whose phones reach the
 //	                                                 server without NAT. Saved: nat.local_networks.
+//	NEOPBX_SIP_TLS               on                  SIP over TLS on NEOPBX_SIP_TLS_PORT with the server's certificate,
+//	                                                 which the server writes into Asterisk's folder. Saved: sip.tls.
+//	NEOPBX_PUBLIC_HOST           (none)              The host name phones and browsers reach the server by, such as
+//	                                                 pbx.example.com. The certificate must name it; ACME asks for it.
+//	                                                 Without it, the host of NEOPBX_PUBLIC_URL when that is a name.
+//	                                                 Saved: server.public_host.
+//	NEOPBX_HTTPS                 off                 On serves the console, the API and the web caller over HTTPS on
+//	                                                 NEOPBX_HTTPS_PORT too, with the server's certificate, and opens
+//	                                                 NEOPBX_HTTP_PORT. NEOPBX_PORT stays plain HTTP for a reverse
+//	                                                 proxy. The Docker install turns it on.
+//	NEOPBX_HTTPS_PORT            443                 Port of the HTTPS listener (TLS 1.2 and 1.3).
+//	NEOPBX_HTTP_PORT             80                  Port that answers ACME's HTTP-01 challenges and sends every other
+//	                                                 request to HTTPS, with NEOPBX_HTTPS on; 0 for none.
+//	NEOPBX_CERT_SOURCE           self_signed         Where the certificate comes from: acme, uploaded, files or
+//	                                                 self_signed. Saved: certs.source.
+//	NEOPBX_CERT_FILE             (none)              The certificate (PEM, leaf first, with its chain) of the source
+//	                                                 files, read again when it changes. Saved: certs.cert_file.
+//	NEOPBX_CERT_KEY_FILE         (none)              Its private key (PEM). Saved: certs.key_file.
+//	NEOPBX_CERT_WARN_DAYS        21                  Days before its end that the certificate in use raises a warning;
+//	                                                 0 never. Saved: certs.warn_days.
+//	NEOPBX_ACME_DIRECTORY        letsencrypt         The ACME directory: letsencrypt, letsencrypt-staging or the
+//	                                                 https:// address of any RFC 8555 directory. Saved: acme.directory.
+//	NEOPBX_ACME_EMAIL            (none)              Mail address of the ACME account, for the directory's notices.
+//	                                                 Saved: acme.email.
+//	NEOPBX_ACME_CHALLENGE        auto                The challenge to answer: auto (http-01 when NEOPBX_HTTP_PORT is
+//	                                                 open, else tls-alpn-01), http-01 or tls-alpn-01. Saved:
+//	                                                 acme.challenge.
+//	NEOPBX_ACME_CA_FILE          (none)              Authorities (PEM) to trust for the ACME directory besides the
+//	                                                 system's, for a directory with a private authority.
 //	NEOPBX_SESSION_IDLE_SECONDS  1800                Saved session.idle_seconds. A session without activity ends after
 //	                                                 this many seconds (not a remember-me session); 0 never.
 //	NEOPBX_SESSION_MAX_SECONDS   43200               Saved session.max_age_seconds. A session ends this long after
@@ -103,7 +134,9 @@
 //	NEOPBX_PUBLIC_URL            (each request's)    Saved server.public_url. The console's address as people reach it,
 //	                                                 such as https://pbx.example.com, without a path. Links in mails
 //	                                                 use it, and passkeys are bound to its host. Without it both use
-//	                                                 the address of the request, read with NEOPBX_TRUST_PROXY.
+//	                                                 the address of the request, read with NEOPBX_TRUST_PROXY. With
+//	                                                 NEOPBX_HTTPS on it defaults to https:// on NEOPBX_PUBLIC_HOST,
+//	                                                 and an https:// address must name that host.
 //	NEOPBX_MAIL_SINK_DIR         (none)              For tests only: every mail is written as a JSON file into this
 //	                                                 folder instead of going to the mail server.
 //

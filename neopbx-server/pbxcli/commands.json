@@ -13,6 +13,10 @@
       "summary": "The audit log: who changed what, when and from where."
     },
     {
+      "name": "certificates",
+      "summary": "The server's certificate for HTTPS and SIP over TLS: its source, uploads and Let's Encrypt."
+    },
+    {
       "name": "departments",
       "summary": "Departments and their members, with each member's role."
     },
@@ -166,6 +170,179 @@
         "neopbx audit list --limit 20",
         "neopbx audit list --action token. --from 2026-12-01T00:00:00Z",
         "neopbx audit list --all --json --output audit.json"
+      ]
+    },
+    {
+      "name": "certificates status",
+      "summary": "Show the certificate in use, where it comes from and when it ends.",
+      "description": "Also shows each source's certificate or why it cannot be used, the ACME state (the last order, the next try, the renewal date), the HTTPS listener and SIP over TLS. No answer holds a private key.",
+      "route": "GET /api/certificates",
+      "permission": "server.config",
+      "examples": [
+        "neopbx certificates status",
+        "neopbx certificates status --value active"
+      ]
+    },
+    {
+      "name": "certificates settings",
+      "summary": "Change the public host name, the ACME account and directory, the certificate files or SIP over TLS.",
+      "description": "Only the flags given change. An empty value removes the saved one, so the server's environment applies again. A new public host makes a new self-signed certificate and, with Let's Encrypt as the source, a new order.",
+      "route": "PATCH /api/certificates/settings",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "public-host",
+          "in": "body",
+          "type": "string",
+          "help": "the host name phones and browsers use, such as pbx.example.com",
+          "field": "public_host"
+        },
+        {
+          "name": "acme-email",
+          "in": "body",
+          "type": "string",
+          "help": "mail address of the ACME account",
+          "field": "acme_email"
+        },
+        {
+          "name": "acme-directory",
+          "in": "body",
+          "type": "string",
+          "help": "letsencrypt, letsencrypt-staging or an https:// address",
+          "field": "acme_directory"
+        },
+        {
+          "name": "acme-challenge",
+          "in": "body",
+          "type": "string",
+          "help": "which challenge to answer",
+          "field": "acme_challenge",
+          "enum": [
+            "auto",
+            "http-01",
+            "tls-alpn-01"
+          ]
+        },
+        {
+          "name": "cert-file",
+          "in": "body",
+          "type": "string",
+          "help": "certificate file of the source files (absolute path)",
+          "field": "cert_file"
+        },
+        {
+          "name": "key-file",
+          "in": "body",
+          "type": "string",
+          "help": "key file of the source files (absolute path)",
+          "field": "key_file"
+        },
+        {
+          "name": "warn-days",
+          "in": "body",
+          "type": "int",
+          "help": "days before the end that the certificate raises a warning, 0 never",
+          "field": "warn_days"
+        },
+        {
+          "name": "sip-tls",
+          "in": "body",
+          "type": "bool",
+          "help": "SIP over TLS with the certificate",
+          "field": "sip_tls"
+        }
+      ],
+      "examples": [
+        "neopbx certificates settings --public-host pbx.example.com --acme-email admin@example.com"
+      ]
+    },
+    {
+      "name": "certificates use",
+      "summary": "Choose where the certificate comes from: acme, uploaded, files or self_signed.",
+      "description": "A source without a usable certificate is refused. acme starts an order when there is no certificate from it yet; the certificate in use stays until the order is done.",
+      "route": "POST /api/certificates/source",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "source",
+          "in": "body",
+          "type": "string",
+          "help": "the source",
+          "required": true,
+          "enum": [
+            "acme",
+            "uploaded",
+            "files",
+            "self_signed"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx certificates use --source acme"
+      ]
+    },
+    {
+      "name": "certificates upload",
+      "summary": "Upload a certificate with its chain and its private key, and use it.",
+      "description": "The server checks that the key belongs to the certificate, puts the chain in order, and refuses a certificate that is not valid now or does not name the public host. On the server itself, neopbx local cert import reads the files directly.",
+      "route": "POST /api/certificates/upload",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "certificate",
+          "in": "body",
+          "type": "string",
+          "help": "the certificate and its chain in PEM",
+          "field": "certificate_pem",
+          "required": true
+        },
+        {
+          "name": "private-key",
+          "in": "body",
+          "type": "string",
+          "help": "the private key in PEM; prefer --private-key-stdin",
+          "field": "private_key_pem",
+          "secret": true
+        },
+        {
+          "name": "use",
+          "in": "body",
+          "type": "bool",
+          "help": "switch to it (default true)"
+        }
+      ],
+      "examples": [
+        "neopbx certificates upload --certificate \"$(cat fullchain.pem)\" --private-key-stdin < privkey.pem"
+      ]
+    },
+    {
+      "name": "certificates self-signed",
+      "summary": "Make a new self-signed certificate for the public host.",
+      "description": "It is used when the source is self_signed, and while no other source has a usable certificate.",
+      "route": "POST /api/certificates/self-signed",
+      "permission": "server.config",
+      "examples": [
+        "neopbx certificates self-signed"
+      ]
+    },
+    {
+      "name": "certificates order",
+      "summary": "Order a certificate from Let's Encrypt or the ACME directory now.",
+      "description": "The order runs in the background; certificates status shows when it is done. Without --force it starts only when the certificate is missing, names another host or is due for renewal. The server renews by itself a third of the certificate's time before the end.",
+      "route": "POST /api/certificates/acme/order",
+      "permission": "server.config",
+      "exec": true,
+      "flags": [
+        {
+          "name": "force",
+          "in": "body",
+          "type": "bool",
+          "help": "order also when the certificate is not due"
+        }
+      ],
+      "examples": [
+        "neopbx certificates order",
+        "neopbx certificates order --force"
       ]
     },
     {

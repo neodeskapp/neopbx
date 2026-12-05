@@ -266,3 +266,62 @@ func TestAsteriskSettings(t *testing.T) {
 		}
 	}
 }
+
+// The console address (NEOPBX_PUBLIC_URL) and the certificate's host name
+// (NEOPBX_PUBLIC_HOST) are one address: each fills in the other, and both
+// set must agree while the server serves HTTPS itself.
+func TestConsoleAddressAndPublicHostAreOneAddress(t *testing.T) {
+	load := func(env, saved map[string]string) (*Config, error) {
+		return Load(func(k string) string { return env[k] }, saved)
+	}
+	for _, c := range []struct {
+		name       string
+		env, saved map[string]string
+		url, host  string
+		derived    bool
+		refused    bool
+	}{
+		{name: "the host with HTTPS gives the address", env: map[string]string{"NEOPBX_HTTPS": "on", "NEOPBX_PUBLIC_HOST": "pbx.example.com"},
+			url: "https://pbx.example.com", host: "pbx.example.com", derived: true},
+		{name: "on another HTTPS port", env: map[string]string{"NEOPBX_HTTPS": "on", "NEOPBX_HTTPS_PORT": "8443", "NEOPBX_PUBLIC_HOST": "pbx.example.com"},
+			url: "https://pbx.example.com:8443", host: "pbx.example.com", derived: true},
+		{name: "without HTTPS the host gives no address", env: map[string]string{"NEOPBX_PUBLIC_HOST": "pbx.example.com"},
+			host: "pbx.example.com"},
+		{name: "the address gives the host", env: map[string]string{"NEOPBX_PUBLIC_URL": "https://pbx.example.com"},
+			url: "https://pbx.example.com", host: "pbx.example.com"},
+		{name: "an IP address gives no host name", env: map[string]string{"NEOPBX_PUBLIC_URL": "http://192.0.2.10:3376"},
+			url: "http://192.0.2.10:3376"},
+		{name: "two hosts with HTTPS on", env: map[string]string{"NEOPBX_HTTPS": "on", "NEOPBX_PUBLIC_URL": "https://a.example.com", "NEOPBX_PUBLIC_HOST": "b.example.com"},
+			refused: true},
+		{name: "a saved host against the address", env: map[string]string{"NEOPBX_HTTPS": "on", "NEOPBX_PUBLIC_URL": "https://a.example.com"},
+			saved: map[string]string{"server.public_host": "b.example.com"}, refused: true},
+		{name: "behind a proxy they may differ", env: map[string]string{"NEOPBX_PUBLIC_URL": "https://a.example.com", "NEOPBX_PUBLIC_HOST": "sip.example.com"},
+			url: "https://a.example.com", host: "sip.example.com"},
+		{name: "the same host twice", env: map[string]string{"NEOPBX_HTTPS": "on", "NEOPBX_PUBLIC_URL": "https://pbx.example.com", "NEOPBX_PUBLIC_HOST": "PBX.example.com"},
+			url: "https://pbx.example.com", host: "pbx.example.com"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			cfg, err := load(c.env, c.saved)
+			if c.refused {
+				if !errors.Is(err, ErrConsoleAddress) {
+					t.Fatalf("not refused: %v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cfg.PublicURL != c.url || cfg.PublicHost != c.host || cfg.PublicURLDerived != c.derived {
+				t.Errorf("url %q host %q derived %v", cfg.PublicURL, cfg.PublicHost, cfg.PublicURLDerived)
+			}
+		})
+	}
+	cfg, err := load(map[string]string{"NEOPBX_HTTPS": "on", "NEOPBX_PUBLIC_URL": "https://a.example.com"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.CheckConsoleAddress(map[string]string{"server.public_host": "b.example.com"}) != ErrConsoleAddress ||
+		cfg.CheckConsoleAddress(map[string]string{"server.public_host": "a.example.com"}) != nil {
+		t.Error("CheckConsoleAddress")
+	}
+}
