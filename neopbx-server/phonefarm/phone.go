@@ -296,6 +296,9 @@ func (p *Phone) start() error {
 	p.srv.OnOptions(p.guard(func(req *sip.Request, tx sip.ServerTransaction) {
 		_ = tx.Respond(sip.NewResponseFromRequest(req, sip.StatusOK, "OK", nil))
 	}))
+	p.srv.OnNoRoute(p.guard(func(req *sip.Request, tx sip.ServerTransaction) {
+		respond(tx, req, sip.StatusMethodNotAllowed, "Method Not Allowed")
+	}))
 
 	p.wg.Add(1)
 	go func() {
@@ -366,11 +369,20 @@ func (p *Phone) Close() error {
 
 // guard runs a SIP request handler unless the phone is stopping, and lets
 // shutdown wait for the handlers that run.
+//
+// sipgo reads each request on the phone's socket and hands it to a
+// goroutine of its own, which looks up a socket for the reply and only then
+// calls the handler. When the phone stops, shutdown empties sipgo's socket
+// pool, so a request that was read just before can find no socket and make
+// sipgo open a new one. shutdown cannot wait for that goroutine, but the
+// goroutine ends up here: closing sipgo's sockets again after the new one
+// exists leaves nothing behind.
 func (p *Phone) guard(h sipgo.RequestHandler) sipgo.RequestHandler {
 	return func(req *sip.Request, tx sip.ServerTransaction) {
 		p.mu.Lock()
 		if p.stopping {
 			p.mu.Unlock()
+			_ = p.ua.Close()
 			return
 		}
 		p.handlers.Add(1)
