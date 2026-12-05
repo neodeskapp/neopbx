@@ -99,6 +99,40 @@ check "new image, calls up: wait" wait "$(asterisk_plan new old true 2 false)"
 check "new image, calls up, --force: recreate it" recreate "$(asterisk_plan new old true 2 true)"
 check "same image, --force: hand it to compose" recreate "$(asterisk_plan same same true 0 true)"
 
+# --- The calls Asterisk has up ---
+
+calls() { (docker() { printf '%b' "$answer"; return "$code"; } && active_calls) 2>&1 || echo failed; }
+answer='0 active calls\n0 calls processed\n' code=0
+check "no call up" 0 "$(calls)"
+answer='1 active call\n7 calls processed\n' code=0
+check "one call up" 1 "$(calls)"
+answer='12 active calls\n40 calls processed\n' code=0
+check "twelve calls up" 12 "$(calls)"
+answer='' code=1
+check "Asterisk does not answer: unknown, not none" failed "$(calls)"
+answer='Unable to connect to remote asterisk\n' code=0
+check "an answer without a count: unknown, not none" failed "$(calls)"
+
+# --- An install that stops half way says how to start again ---
+
+# half STEP: cmd_install that fails at the port check (ports) or later (images)
+half() {
+	local at=$1
+	(
+		need_root() { :; }
+		need_docker() { :; }
+		installed() { return 1; }
+		write_env() { :; }
+		check_ports() { [ "$at" != ports ] || die "ports busy"; }
+		copy_files() { :; }
+		make_folders() { :; }
+		get_images() { die "no images"; }
+		cmd_install
+	) 2>&1
+}
+check "a failed install says how to start again" yes "$(grep -q 'uninstall --yes' <<<"$(half images)" && echo yes || echo no)"
+check "a refused port check leaves nothing to clean up" no "$(grep -q 'uninstall --yes' <<<"$(half ports)" && echo yes || echo no)"
+
 # --- Arguments ---
 
 args() { (parse_args "$@" && echo "$COMMAND|$TARGET|$IMAGES_FROM|$PULL|$FORCE|$PURGE|$ASSUME_YES") 2>&1; }
@@ -107,6 +141,9 @@ check "update --images-from --force --yes" "update||/tmp/i|false|true|false|true
 check "two commands are refused" "ERROR: Name one command, not \"install\" and \"update\"." "$(COMMAND="" args install update)"
 check "a target goes with stop, start and logs only" "ERROR: \"server\" goes with logs, stop and start only." "$(COMMAND="" TARGET="" args update server)"
 check "--images-from and --pull together are refused" "ERROR: Use --images-from or --pull, not both." "$(COMMAND="" IMAGES_FROM="" PULL=false args install --pull --images-from /x)"
+check "an owner name the server refuses is refused" "ERROR: --owner takes 1 to 64 lower-case letters, digits, dots, dashes, underscores and @, starting with a letter or digit." \
+	"$(COMMAND="" OWNER=owner args install --owner 'x","role":"y')"
+check "a relative install folder becomes absolute" "$PWD/rel/opt" "$( (COMMAND="" && parse_args status --dir rel/opt/ && echo "$DIR") 2>&1)"
 check "an unknown option is refused" "ERROR: Unknown argument: --nope" "$(COMMAND="" args install --nope | head -n 1)"
 
 # --- The installer ---

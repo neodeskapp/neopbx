@@ -90,6 +90,10 @@ The installer:
    the server is connected to Asterisk.
 6. Makes the owner account (see below) and says where the console is.
 
+When a step after the port check fails, the installer says so and how to start again:
+`neopbx-docker.sh uninstall --yes`, which keeps `.env` and the data, then the install once more.
+`update`, `start` and `status` warn while the server still has no owner account.
+
 Options: `--dir DIR` (another install folder), `--owner NAME` (the owner's user name, default
 `owner`), `--no-setup` (leave the owner account to the console), `--timeout SECONDS` (the health
 wait, default 240), `--yes`, `--any-os`. `install.sh --help` lists them.
@@ -248,8 +252,9 @@ checks the folders, loads or pulls the images, and:
 1. Recreates the server when its image or configuration changed, and waits until it is healthy.
    Calls that are up go on; new calls take the failsafe for those seconds.
 2. Recreates Asterisk only when its image changed and no call is up. Asterisk counts the calls
-   itself (`core show calls`), so the script needs no sign-in. With calls up it keeps the old
-   Asterisk and says so; `update --force` recreates it anyway and ends those calls.
+   itself (`core show calls`), so the script needs no sign-in. With calls up, or when Asterisk
+   does not answer the question, it keeps the old Asterisk and says so; `update --force`
+   recreates it anyway and ends those calls.
 
 ## Backup
 
@@ -276,7 +281,9 @@ sudo bash /opt/neopbx/neopbx-docker.sh uninstall --purge   # also deletes data, 
 ```
 
 Without `--purge` the containers go, and `.env` and `data/` stay; an install into the same folder
-uses them again, with the same owner account. `--purge` deletes `/opt/neopbx` and both images.
+uses them again, with the same owner account. `--purge` deletes `/opt/neopbx` and both images;
+with `DATA_ROOT` elsewhere it deletes the `neopbx` and `asterisk` folders in it and leaves the
+rest of that folder.
 
 ## Images and tags
 

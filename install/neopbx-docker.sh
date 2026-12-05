@@ -138,6 +138,10 @@ parse_args() {
 	case "$HEALTH_TIMEOUT" in '' | *[!0-9]*) die "--timeout takes seconds." ;; esac
 	DIR=${DIR%/}
 	[ -n "$DIR" ] || die "--dir cannot be /."
+	case "$DIR" in /*) ;; *) DIR=$PWD/$DIR ;; esac
+	# The server's rule for user names; the name also goes into JSON as it is
+	[[ "$OWNER" =~ ^[a-z0-9][a-z0-9._@-]{0,63}$ ]] ||
+		die "--owner takes 1 to 64 lower-case letters, digits, dots, dashes, underscores and @, starting with a letter or digit."
 }
 
 need_root() {
@@ -168,6 +172,12 @@ need_docker() {
 	docker compose version >/dev/null 2>&1 || die "The Docker Compose plugin is missing." \
 		"install.sh installs Docker with it from Docker's repository."
 	local v
+	# The health checks' start_interval needs Engine 25
+	v=$(docker version --format '{{.Server.Version}}' 2>/dev/null || echo 0)
+	if ! version_at_least "$v" 25.0.0; then
+		die "Docker Engine $v is too old; NeoPBX needs 25 or newer." \
+			"Install it from Docker's repository: install.sh does that, or https://docs.docker.com/engine/install/"
+	fi
 	v=$(docker compose version --short 2>/dev/null || echo 0)
 	v=${v#v}
 	if ! version_at_least "$v" 2.24.0; then
@@ -406,15 +416,14 @@ wait_healthy() {
 	done
 }
 
-# active_calls: the calls Asterisk has up, 0 when it does not run
+# active_calls: the calls Asterisk has up. It fails when Asterisk runs but
+# does not say: callers must then assume calls are up, never none.
 active_calls() {
 	local out n
-	out=$(docker exec "$ASTERISK_CONTAINER" asterisk -rx 'core show calls' 2>/dev/null) || {
-		echo 0
-		return
-	}
-	n=$(printf '%s\n' "$out" | sed -n 's/^\([0-9][0-9]*\) active call.*/\1/p' | head -n 1)
-	echo "${n:-0}"
+	out=$(docker exec "$ASTERISK_CONTAINER" asterisk -rx 'core show calls' 2>/dev/null) || return 1
+	n=$(sed -n 's/^\([0-9][0-9]*\) active call.*/\1/p' <<<"$out" | head -n 1)
+	[ -n "$n" ] || return 1
+	echo "$n"
 }
 
 running() {
@@ -541,6 +550,13 @@ make_owner() {
 	ok "Made the owner account $OWNER; its password is in $file"
 }
 
+# warn_setup_open: the server still has no account, so whoever reaches its
+# port first can make the owner
+warn_setup_open() {
+	grep -q '"setup_needed":true' <<<"$(api /api/auth/state 2>/dev/null)" || return 0
+	warn "The server has no owner account yet, and whoever reaches port $(server_port) first can make it. Make it now on the console's first-run page: $(console_url)"
+}
+
 # ---- Commands ----
 
 cmd_install() {
@@ -552,6 +568,9 @@ cmd_install() {
 	mkdir -p "$DIR"
 	write_env
 	check_ports
+	# From here on a failed install leaves files and maybe containers; a
+	# second install refuses them, and update would not make the owner
+	trap 'install_failed $?' EXIT
 	copy_files
 	make_folders
 	get_images
@@ -562,6 +581,7 @@ cmd_install() {
 	if [ "$SETUP" = true ]; then
 		make_owner
 	fi
+	trap - EXIT
 	say ""
 	say "${BOLD}NeoPBX is running.${NC}"
 	say "  Console:  $(console_url)"
@@ -577,6 +597,15 @@ cmd_install() {
 	say ""
 	say "The console speaks plain HTTP. Put a reverse proxy with HTTPS in front of it before"
 	say "people sign in from other machines; the web caller needs HTTPS (docs/install.md)."
+}
+
+# install_failed STATUS: after an install that stopped half way, how to
+# start it again (the data and .env stay)
+install_failed() {
+	[ "$1" = 0 ] && return
+	printf '  %s\n' "The install did not finish. Fix the cause above, then start it again:" \
+		"sudo bash $DIR/neopbx-docker.sh uninstall --yes --dir $DIR" \
+		"and run the install again; the data and .env stay." >&2
 }
 
 # wait_link waits a little for the server's link to Asterisk and says how it is
@@ -627,25 +656,32 @@ cmd_update() {
 	compose up -d --no-deps server
 	wait_healthy "$SERVER_CONTAINER"
 
-	local want have is_running=false calls=0
+	local want have is_running=false calls=0 shown
 	want=$(docker image inspect -f '{{.Id}}' "$(image_of asterisk)")
 	have=$(docker inspect -f '{{.Image}}' "$ASTERISK_CONTAINER" 2>/dev/null || true)
 	if running "$ASTERISK_CONTAINER"; then
 		is_running=true
-		calls=$(active_calls)
+		# Unknown counts as calls up: an update never ends calls it could not see
+		calls=$(active_calls) || calls=unknown
 	fi
+	shown=$calls
+	[ "$calls" = unknown ] && calls=1
 	case "$(asterisk_plan "$want" "$have" "$is_running" "$calls" "$FORCE")" in
 	start)
 		step "Starting Asterisk"
 		compose up -d --no-deps asterisk
 		;;
 	recreate)
-		[ "$calls" -gt 0 ] && warn "Ending $calls call(s): Asterisk is recreated (--force)."
+		[ "$calls" -gt 0 ] && [ "$want" != "$have" ] && warn "Ending $shown call(s): Asterisk is recreated (--force)."
 		step "Updating Asterisk"
 		compose up -d --no-deps asterisk
 		;;
 	wait)
-		warn "Asterisk has a new image, but $calls call(s) are up, so it keeps running the old one."
+		if [ "$shown" = unknown ]; then
+			warn "Asterisk has a new image, but it does not say how many calls are up, so it keeps running the old one."
+		else
+			warn "Asterisk has a new image, but $calls call(s) are up, so it keeps running the old one."
+		fi
 		say "  Update it once the calls are over, or end them now: neopbx-docker.sh update --force"
 		;;
 	keep)
@@ -654,6 +690,7 @@ cmd_update() {
 	esac
 	wait_healthy "$ASTERISK_CONTAINER"
 	wait_link
+	warn_setup_open
 	ok "Updated. Console: $(console_url)"
 }
 
@@ -668,9 +705,10 @@ cmd_status() {
 	say "Asterisk: $(health_of "$ASTERISK_CONTAINER")  $(image_of asterisk)"
 	say "Health:   $(api /api/health 2>/dev/null || echo 'no answer')"
 	if running "$ASTERISK_CONTAINER"; then
-		say "Calls:    $(active_calls) up"
+		say "Calls:    $(active_calls || echo unknown) up"
 	fi
 	say "Console:  $(console_url)"
+	warn_setup_open
 	if [ -f "$(data_root)/neopbx/$FIRST_PASSWORD_FILE" ]; then
 		warn "$(data_root)/neopbx/$FIRST_PASSWORD_FILE still holds the first owner password. Change it in the console, then delete the file."
 	fi
@@ -691,8 +729,8 @@ cmd_stop() {
 	[ -f "$DIR/compose.yml" ] || die "NeoPBX is not installed in $DIR."
 	if [ "$TARGET" != server ] && running "$ASTERISK_CONTAINER"; then
 		local calls
-		calls=$(active_calls)
-		if [ "$calls" -gt 0 ] && [ "$FORCE" != true ]; then
+		calls=$(active_calls) || calls=unknown
+		if [ "$calls" != 0 ] && [ "$FORCE" != true ]; then
 			ask "$calls call(s) are up and end when Asterisk stops. Stop it?" || die "Nothing stopped."
 		fi
 	fi
@@ -727,6 +765,7 @@ cmd_start() {
 		;;
 	esac
 	wait_link
+	warn_setup_open
 }
 
 cmd_uninstall() {
@@ -750,8 +789,10 @@ cmd_uninstall() {
 	fi
 	rm -f "$DIR/compose.yml" "$DIR/compose.yml.prev" "$DIR/neopbx-docker.sh"
 	if [ "$PURGE" = true ]; then
-		rm -rf "$root" "$DIR/.env"
-		rmdir "$DIR" 2>/dev/null || true
+		# Only the folders the install made: DATA_ROOT may name a folder that
+		# holds other things too
+		rm -rf "$root/neopbx" "$root/asterisk" "$DIR/.env"
+		rmdir "$root" "$DIR" 2>/dev/null || true
 		local image
 		for image in "$server" "$asterisk"; do
 			[ -n "$image" ] && docker image rm "$image" >/dev/null 2>&1 || true
