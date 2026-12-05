@@ -100,7 +100,8 @@ What Asterisk 24.0.0 does, checked with the integration tests and the samples in
 - A phone that puts the call on hold sends `ChannelHold` and stops its audio. The mixing bridge
   passes the hold on: Asterisk plays music on hold (the holding endpoint's `moh_suggest` class) to
   the other channel, without a re-INVITE to its phone, until `ChannelUnhold`. The fake's `Hold` and
-  `Resume` do the same.
+  `Resume` do the same. The holding phone usually gets no audio, but a hold right after the bridge
+  formed was once seen to keep getting the other side's audio.
 - After the event socket closes, Asterisk keeps the application registered but inactive while it
   has subscriptions (`endpoint:PJSIP`), so `ari show apps` still lists it. `Stasis()` fails all the
   same. `ari show websocket sessions` shows whether a client is connected.

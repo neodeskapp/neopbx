@@ -385,11 +385,12 @@ func TestHoldPlaysMusicToTheOtherSide(t *testing.T) {
 	a1, b1 := pbx.Phone("a1"), pbx.Phone("b1")
 
 	// The mixing bridge passes alice's hold on: Asterisk plays music on
-	// hold to bob, without putting his phone on hold, and alice hears
-	// nothing.
+	// hold to bob, without putting his phone on hold. What alice hears
+	// while she holds is not checked: Asterisk 24 usually sends her
+	// nothing, but right after the bridge formed it can go on sending
+	// bob's audio (seen once in 20 runs).
 	must(t, out.Hold(ctx))
 	must(t, in.HearsOtherAudio(ctx))
-	must(t, out.HearsSilence(ctx))
 	if in.RemoteHold() {
 		t.Error("bob's phone was put on hold too")
 	}

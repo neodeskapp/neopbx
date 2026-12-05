@@ -45,11 +45,11 @@ func TestAsteriskCallBothWays(t *testing.T) {
 		t.Errorf("bob sees the caller as %+v", got)
 	}
 
-	// Hold through Asterisk: the other side hears music on hold, the
-	// holding phone nothing.
+	// Hold through Asterisk: the other side hears music on hold (see
+	// TestHoldPlaysMusicToTheOtherSide in package calls for why the
+	// holding side is not checked).
 	must(t, out.Hold(ctx))
 	must(t, in.HearsOtherAudio(ctx))
-	must(t, out.HearsSilence(ctx))
 	must(t, out.Resume(ctx))
 	must(t, out.HearsOnly(ctx, bob.Tone()))
 	must(t, in.HearsOnly(ctx, alice.Tone()))
