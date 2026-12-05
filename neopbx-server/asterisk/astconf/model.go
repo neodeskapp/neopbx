@@ -62,6 +62,11 @@ func DeviceEndpoint(id string) string { return "dev-" + id }
 // identify name of a trunk.
 func TrunkEndpoint(id string) string { return "trk-" + id }
 
+// WebRTCFromDomain is the domain in the From header of the requests
+// Asterisk sends a web caller. It only has to be a valid host name; the
+// browser does not look at it.
+const WebRTCFromDomain = "neopbx.invalid"
+
 // TransportName returns the name of the PJSIP transport for a protocol.
 func TransportName(t Transport) string { return "transport-" + string(t) }
 

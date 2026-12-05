@@ -352,6 +352,11 @@ func renderDevices(cfg Config) *confWriter {
 		w.setBool("allow_overlap", false)
 		if d.WebRTC {
 			w.setBool("webrtc", true)
+			// Without it Asterisk puts its host name into the From of the
+			// requests it sends the browser (a qualify OPTIONS, a call). A
+			// host name that starts with a digit, as a container's does, is
+			// no valid SIP host, and JsSIP drops the request unanswered.
+			w.set("from_domain", WebRTCFromDomain)
 		} else {
 			w.setBool("rtp_symmetric", true)
 			w.setBool("force_rport", true)
