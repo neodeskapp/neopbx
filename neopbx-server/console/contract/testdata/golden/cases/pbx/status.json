@@ -93,6 +93,7 @@
       "active_calls": 0,
       "asterisk": null,
       "config": null,
+      "emergency": null,
       "enabled": false,
       "link": null,
       "registered_devices": 0,

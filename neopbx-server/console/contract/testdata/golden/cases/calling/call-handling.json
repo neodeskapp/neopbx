@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/provisioning/fetches",
+ "id": "calling/call-handling",
  "request": {
-  "method": "HEAD",
-  "path": "/api/provisioning/fetches"
+  "method": "GET",
+  "path": "/api/calling/call-handling"
  },
  "answers": [
   {
@@ -27,13 +27,20 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -53,13 +60,17 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "group_admin",
-    "manager"
+    "system_admin"
    ],
    "status": 200,
    "headers": {
@@ -79,18 +90,24 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "music_on_hold_class": "default",
+      "transfer_ring_back": true,
+      "transfer_ring_seconds": 25
+     },
+     "success": true
+    }
    }
   },
   {
    "roles": [
-    "system_admin",
     "owner"
    ],
    "status": 200,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -102,12 +119,19 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "music_on_hold_class": "default",
+      "transfer_ring_back": true,
+      "transfer_ring_seconds": 20
+     },
+     "success": true
+    }
    }
   }
  ]

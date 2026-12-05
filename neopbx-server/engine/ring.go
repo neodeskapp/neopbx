@@ -64,11 +64,16 @@ func (r *RingExtension) Enter(c *Call) {
 		c.GiveUp(OutcomeUnavailable, asterisk.CauseSubscriberAbsent)
 		return
 	}
-	caller := c.Caller().Channel
-	r.tones = c.Caller().State == LegUp
-	c.Do("ring caller", func(ctx context.Context, p asterisk.Port) error {
-		return p.Ring(ctx, caller)
-	})
+	if !c.bridgeMOH {
+		// A party that waits for a transfer target hears music instead.
+		caller := c.Caller().Channel
+		// A caller an IVR menu answered hears the ringing tone inside
+		// the call; it must stop when the application leaves.
+		r.tones = c.Caller().State == LegUp
+		c.Do("ring caller", func(ctx context.Context, p asterisk.Port) error {
+			return p.Ring(ctx, caller)
+		})
+	}
 	c.SetRinging(r.Extension.ID)
 	c.After("ring", r.Timeout)
 }

@@ -53,8 +53,14 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// Core calling writes its devices, trunks and failsafe into the
 	// configuration and gives the engine its directory and journal.
 	source.Add(calls.Part())
+	// Devices suggest the music on hold class of the call handling
+	// settings.
+	source.Add(calls.MusicPart())
 	journal := calling.NewJournal(db)
 	registry.Add("call journal", journal.Run)
+	// The directory reads the store again after each change in the
+	// background, so the engine never waits for the database.
+	registry.Add("call directory", calls.Directory().Run)
 	// IVR menus are a destination kind of their own. Their prompts play
 	// from the sound packs and prompt sets; without a library a menu plays
 	// its uploaded greeting and takes keys.
@@ -77,6 +83,7 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Resolvers: resolvers,
 		Directory: calls.Directory(),
 		Routing:   calls.Directory(),
+		Features:  calls.Features(),
 		Journal:   journal,
 		ConfigDir: cfg.AsteriskConfigDir,
 		Source:    source,
@@ -89,6 +96,11 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		return nil, err
 	}
 	calls.OnChange(svc.Changed)
+	// New web caller credentials work once Asterisk has them.
+	calls.SetApply(func(ctx context.Context) error {
+		_, err := svc.Apply(ctx)
+		return err
+	})
 	svc.Start(ctx)
 	log.Printf("Asterisk: configuration in %s, ARI at %s, control socket %s", cfg.AsteriskConfigDir, cfg.AsteriskARIURL, cfg.AsteriskControl)
 	return svc, nil

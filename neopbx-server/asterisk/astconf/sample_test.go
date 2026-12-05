@@ -25,24 +25,24 @@ func sampleConfig() Config {
 
 	cfg.Devices = []Device{
 		{
-			ID:                "w9c8",
-			Extension:         "100",
-			DisplayName:       "Anna Example (web)",
-			Password:          "test-only-device-password-3",
-			Transport:         TransportWS,
-			Codecs:            []string{"opus", "alaw", "ulaw"},
-			WebRTC:            true,
-			EmergencyCallerID: "+49305550101",
+			ID:             "w9c8",
+			Extension:      "100",
+			DisplayName:    "Anna Example (web)",
+			Password:       "test-only-device-password-3",
+			Transport:      TransportWS,
+			Codecs:         []string{"opus", "alaw", "ulaw"},
+			WebRTC:         true,
+			EmergencyRoute: []EmergencyHop{{TrunkID: "t1", CallerID: "+49305550101"}},
 		},
 		{
-			ID:                "d1a2",
-			Extension:         "100",
-			DisplayName:       "Anna Example",
-			Password:          "test-only;device#password-1",
-			Transport:         TransportUDP,
-			Codecs:            []string{"g722", "alaw", "ulaw"},
-			EmergencyCallerID: "+49305550101",
-			Mailbox:           "100@neopbx",
+			ID:             "d1a2",
+			Extension:      "100",
+			DisplayName:    "Anna Example",
+			Password:       "test-only;device#password-1",
+			Transport:      TransportUDP,
+			Codecs:         []string{"g722", "alaw", "ulaw"},
+			EmergencyRoute: []EmergencyHop{{TrunkID: "t1", CallerID: "+49305550101"}},
+			Mailbox:        "100@neopbx",
 		},
 		{
 			ID:          "d2b3",
@@ -54,9 +54,9 @@ func sampleConfig() Config {
 			SRTP:        true,
 			MaxContacts: 2,
 			MusicOnHold: "jazz",
-			// Its department sends emergency calls through its own trunk.
-			EmergencyTrunkID:  "t4",
-			EmergencyCallerID: "+493023125001",
+			// Its department sends emergency calls through its own trunk
+			// first, then through the server's.
+			EmergencyRoute: []EmergencyHop{{TrunkID: "t4", CallerID: "+493023125001"}, {TrunkID: "t1", CallerID: "+493023125001"}},
 		},
 	}
 	cfg.Trunks = []Trunk{
@@ -120,8 +120,7 @@ func sampleConfig() Config {
 	}
 	cfg.Emergency = Emergency{
 		Countries: []string{"DE"},
-		TrunkID:   "t1",
-		CallerID:  "+49305550100",
+		Route:     []EmergencyHop{{TrunkID: "t1", CallerID: "+49305550100", Chosen: true}, {TrunkID: "t2"}},
 		Aliases:   map[string]string{"0110": "110", "0112": "112"},
 	}
 	cfg.InboundFallback = InboundFallback{

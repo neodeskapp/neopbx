@@ -37,6 +37,12 @@ type Store struct {
 	dirOnce sync.Once
 	dir     *Directory
 
+	featOnce sync.Once
+	feat     *Features
+
+	// apply brings a change into Asterisk and waits for it (SetApply).
+	apply func(ctx context.Context) error
+
 	// schedules are the office hours DIDs and rules follow; their cache
 	// empties with every Changed.
 	schedules *schedules.Store

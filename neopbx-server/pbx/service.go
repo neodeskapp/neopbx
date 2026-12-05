@@ -52,6 +52,9 @@ type Options struct {
 	Journal engine.Journal
 	// Sink gets the engine's live events. Nil drops them.
 	Sink engine.Sink
+	// Features are the settings for hold and transfer; nil means
+	// engine.DefaultFeatures.
+	Features engine.FeatureSource
 	// Directory is the engine's directory; nil uses the users and devices
 	// of the model, as they were at the last apply.
 	Directory engine.Directory
@@ -147,6 +150,31 @@ type Status struct {
 	RegisteredDevices int
 	// ActiveCalls counts the calls the engine handles now.
 	ActiveCalls int
+	// Emergency is the failsafe's emergency route of the last apply that
+	// wrote the files; nil before the first.
+	Emergency *EmergencyStatus
+}
+
+// EmergencyStatus is the first trunk of the server's emergency route, the
+// one the failsafe tries first for a device without a route of its own.
+type EmergencyStatus struct {
+	// TrunkID is "" when no trunk is usable: the route is empty.
+	TrunkID string
+	// CarriesCallerID is false when that trunk cannot send the
+	// emergency caller ID (from_user without send_pai): emergency calls
+	// go out with the trunk's own number (decision P42).
+	CarriesCallerID bool
+}
+
+// emergencyStatus reads the first trunk of a configuration's server
+// emergency route.
+func emergencyStatus(cfg astconf.Config) *EmergencyStatus {
+	st := &EmergencyStatus{}
+	if len(cfg.Emergency.Route) > 0 {
+		st.TrunkID = cfg.Emergency.Route[0].TrunkID
+		st.CarriesCallerID = astconf.FirstHopWithoutCallerID(cfg.Emergency.Route, cfg.Trunks) == ""
+	}
+	return st
 }
 
 // AsteriskInfo is Asterisk's version and start.
@@ -244,6 +272,7 @@ type state struct {
 	revision  string
 	appliedAt time.Time
 	applied   astconf.Files
+	emergency *EmergencyStatus
 	lastError *ApplyError
 	pending   map[string]bool
 	pendingAt time.Time
@@ -315,6 +344,7 @@ func New(o Options) (*Service, error) {
 	}
 	eng, err := engine.New(engine.Config{
 		Destinations: dests,
+		Features:     o.Features,
 		Asterisk:     s.tap,
 		Routing:      o.Routing,
 		TrunkDown:    s.trunkDown,
@@ -516,6 +546,10 @@ func (s *Service) Status(ctx context.Context) Status {
 			ScheduledAt: s.st.scheduledAt,
 		},
 	}
+	if e := s.st.emergency; e != nil {
+		c := *e
+		st.Emergency = &c
+	}
 	if s.st.info != nil {
 		st.Asterisk = &AsteriskInfo{Version: s.st.info.Version, StartedAt: s.st.info.StartedAt, ReloadedAt: s.st.info.ReloadedAt}
 	}
@@ -667,6 +701,7 @@ func (s *Service) apply(ctx context.Context, why string) (ApplyResult, error) {
 	s.dir.set(model.Extensions, model.Devices)
 	s.mu.Lock()
 	s.st.applied, s.st.revision = files, rev
+	s.st.emergency = emergencyStatus(model.Asterisk)
 	if len(res.Changes) > 0 || s.st.appliedAt.IsZero() {
 		s.st.appliedAt = now
 	}

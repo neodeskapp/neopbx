@@ -107,11 +107,11 @@
         "id": "<id>",
         "inbound": true,
         "inputs": {
-         "auth_login": "sales@fernhill.example",
+         "auth_login": "",
          "domain": "",
          "host": "",
-         "login": "+493023125100",
-         "proxy": "proxy.example.net"
+         "login": "",
+         "proxy": ""
         },
         "main_number": "+493023125100",
         "name": "Telekom sales line",
@@ -198,7 +198,7 @@
          "auth_login": "",
          "domain": "",
          "host": "",
-         "login": "3023125",
+         "login": "",
          "proxy": ""
         },
         "main_number": "+493023125000",

@@ -356,6 +356,10 @@ func checkOutbound(ctx context.Context, q store.Querier, r OutboundRule) error {
 		return ErrRuleInvalid
 	}
 	seen := map[string]bool{}
+	multi, err := access.MultiCompany(ctx, q)
+	if err != nil {
+		return err
+	}
 	for _, id := range r.TrunkIDs {
 		n, ok := parseID(id)
 		if !ok || seen[id] {
@@ -366,7 +370,7 @@ func checkOutbound(ctx context.Context, q store.Querier, r OutboundRule) error {
 		if err != nil {
 			return err
 		}
-		if r.DepartmentID != nil && !slices.ContainsFunc(t.Departments, func(d TrunkDepartment) bool { return d.DepartmentID == *r.DepartmentID }) {
+		if r.DepartmentID != nil && !TrunkOpenTo(t, *r.DepartmentID, multi) {
 			// A department's rule may only use trunks the department may use.
 			return ErrTrunkNotAssigned
 		}

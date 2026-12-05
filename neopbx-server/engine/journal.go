@@ -42,6 +42,10 @@ const (
 	// OutcomeTrunksFailed: every trunk the call could take failed or was
 	// full.
 	OutcomeTrunksFailed Outcome = "trunks_failed"
+	// OutcomeFailsafe: the engine had no directory or routing data and
+	// handed the call to Asterisk's failsafe, which passes emergency
+	// numbers and refuses the rest.
+	OutcomeFailsafe Outcome = "failsafe"
 )
 
 // Direction says where a call comes from and goes to.
@@ -82,6 +86,9 @@ const (
 	// LegTransferUnsupported: the leg's phone transferred the call, which
 	// the engine does not do yet; the call ended there.
 	LegTransferUnsupported LegResult = "transfer_unsupported"
+	// LegFailsafe: the engine could not route the call and handed the
+	// channel to Asterisk's failsafe dialplan.
+	LegFailsafe LegResult = "failsafe"
 )
 
 // Party is one side of a call in the journal.

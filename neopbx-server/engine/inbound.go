@@ -108,6 +108,14 @@ func (e *Engine) routeTrunkCall(c *Call, ch asterisk.Channel) {
 	c.rec.DID = called
 	c.rec.To = Party{Number: called}
 	did, hasDID := routing.DIDs[called]
+	if hasDID && did.TrunkID != t.ID {
+		// A trunk brings calls only for its own numbers. Another trunk's
+		// DID would reach another department (in multi-company mode,
+		// another company) and count against the wrong trunk's limits,
+		// so it is a number this trunk does not know.
+		e.log.Warn("call for a number of another trunk", "call", c.ID, "trunk", t.ID, "number", called, "did_trunk", did.TrunkID)
+		did, hasDID = DID{}, false
+	}
 	c.rec.DepartmentID = did.DepartmentID
 	c.publish(LiveCallStarted)
 

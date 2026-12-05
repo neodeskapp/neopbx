@@ -94,7 +94,9 @@ func DefaultTransport(kind string) string {
 }
 
 // CreateDevice adds a device to an extension with a new random SIP
-// password and returns the password, which the caller shows once.
+// password and returns the password, which the caller shows once. The
+// password has no end, also for a web or app device: only credentials
+// the web caller issues (IssueWebCredential) expire (decision P42).
 func (s *Store) CreateDevice(ctx context.Context, tx *store.Tx, d Device) (int64, string, error) {
 	if d.Transport == "" {
 		d.Transport = DefaultTransport(d.Kind)
@@ -130,14 +132,17 @@ func (s *Store) UpdateDevice(ctx context.Context, tx *store.Tx, d Device) error 
 }
 
 // RegeneratePassword gives a device a new random SIP password and returns
-// it. The old one stops working at the next apply.
+// it. The old one stops working at the next apply. A password an admin
+// sets has no end, so an expiry the web caller's credentials had goes
+// with them (decision P42).
 func (s *Store) RegeneratePassword(ctx context.Context, tx *store.Tx, id int64) (string, error) {
 	password := newPassword()
 	sealed, err := s.sealer.Seal(password)
 	if err != nil {
 		return "", err
 	}
-	res, err := tx.Exec(ctx, `UPDATE devices SET sip_password = ?, updated_at = ? WHERE id = ?`, sealed, store.TimeValue(s.now()), id)
+	res, err := tx.Exec(ctx, `UPDATE devices SET sip_password = ?, credential_expires_at = NULL, updated_at = ? WHERE id = ?`,
+		sealed, store.TimeValue(s.now()), id)
 	if err != nil {
 		return "", err
 	}
