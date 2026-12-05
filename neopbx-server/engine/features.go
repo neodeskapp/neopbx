@@ -36,7 +36,7 @@ type FeatureCall struct {
 	// Arg is what was dialled after the code, for a feature that takes an
 	// argument (such as an extension number after a pickup code).
 	Arg    string
-	From   User
+	From   Extension
 	Device Device
 }
 
@@ -119,7 +119,7 @@ func (f *Features) Lookup(ctx context.Context, dialled string) (FeatureCall, Fea
 // featureCall runs a dialled feature code. It reports false when the
 // number is no feature code: an emergency number or a number with the
 // anonymous prefix never is.
-func (e *Engine) featureCall(c *Call, dev Device, from User, number string) bool {
+func (e *Engine) featureCall(c *Call, dev Device, from Extension, number string) bool {
 	if e.cfg.Features == nil {
 		return false
 	}

@@ -1,0 +1,250 @@
+package provisioning
+
+import (
+	"regexp"
+	"strings"
+	"text/template"
+)
+
+// The Yealink driver writes the two files a Yealink phone of the T3x, T4x
+// and T5x families fetches when its provisioning server holds no boot
+// file: the common file y0000000000XX.cfg (XX from the model's hardware,
+// vars.common_file) first, then <mac>.cfg. The parameters and their values
+// follow the Administrator's Guide V86.60 (vendor.json, sources); the
+// templates name the guide's section next to every parameter that is not
+// obvious.
+
+func init() { driverMakers["yealink"] = newYealinkDriver }
+
+type yealinkDriver struct{ *templateDriver }
+
+func newYealinkDriver(v *Vendor) (Driver, error) {
+	td, err := newTemplateDriver(v, template.FuncMap{"v": noLineBreak}, yealinkView)
+	if err != nil {
+		return nil, err
+	}
+	return &yealinkDriver{td}, nil
+}
+
+func (d *yealinkDriver) Files(m *Model, mac string) []FileSpec {
+	return []FileSpec{
+		// The common file holds the phone's admin password, so it is
+		// secret too.
+		{Name: m.Vars["common_file"], Kind: FileConfig, Template: "common.cfg.tmpl", Secret: true, ContentType: "text/plain; charset=utf-8"},
+		{Name: mac + ".cfg", Kind: FileConfig, Template: "mac.cfg.tmpl", Secret: true, ContentType: "text/plain; charset=utf-8"},
+	}
+}
+
+// PhoneURL is the folder: the phone appends the file names itself (Auto
+// Provisioning Guide V1.3, "Editing Common CFG File" and "Editing
+// MAC-Oriented CFG File").
+func (d *yealinkDriver) PhoneURL(folder string) string { return folder }
+
+var (
+	yealinkMACFile    = regexp.MustCompile(`^([0-9a-f]{12})\.cfg$`)
+	yealinkCommonFile = regexp.MustCompile(`^y0{9}[0-9]{3}\.cfg$`)
+	// "Yealink SIP-T46G 28.82.0.20" is the form the Administrator's Guide
+	// V86.60 shows in its SIP examples. With
+	// static.auto_provision.user_agent_mac.enable the phone adds its MAC
+	// address to the header of its provisioning requests; the guide does
+	// not show where, so the MAC is taken from any place in the header.
+	yealinkUA    = regexp.MustCompile(`(?i)^Yealink\s+(?:SIP[-_ ]?)?([A-Z]+[0-9]+[A-Z]*)(?:\s+([0-9]+(?:\.[0-9]+)+))?`)
+	uaMACColons  = regexp.MustCompile(`(?i)\b([0-9a-f]{2}(?::[0-9a-f]{2}){5})\b`)
+	uaMACPlain   = regexp.MustCompile(`(?i)\b([0-9a-f]{12})\b`)
+	yealinkCodec = []string{"opus", "g722", "pcmu", "pcma", "g729", "g726_16", "g726_24", "g726_32", "g726_40", "g723_53", "g723_63", "ilbc_15_2kpbs", "ilbc_13_33kpbs"}
+)
+
+// BootstrapFile: on the MAC path a phone asks for its common file, then
+// for <mac>.cfg. The common file is a placeholder; <mac>.cfg moves the
+// phone to its own URL. The guide asks for the MAC in lower case.
+func (d *yealinkDriver) BootstrapFile(name string) (FileSpec, string, bool) {
+	if m := yealinkMACFile.FindStringSubmatch(name); m != nil {
+		return FileSpec{Name: name, Kind: FileBootstrap, Template: "bootstrap.cfg.tmpl", Secret: true, ContentType: "text/plain; charset=utf-8"}, m[1], true
+	}
+	if yealinkCommonFile.MatchString(name) {
+		return FileSpec{Name: name, Kind: FilePlaceholder, Template: "placeholder.cfg.tmpl", ContentType: "text/plain; charset=utf-8"}, "", true
+	}
+	return FileSpec{}, "", false
+}
+
+func (d *yealinkDriver) ParseUserAgent(ua string) (UserAgent, bool) {
+	m := yealinkUA.FindStringSubmatch(ua)
+	if m == nil {
+		return UserAgent{}, false
+	}
+	out := UserAgent{Model: strings.ToUpper(m[1]), Firmware: m[2]}
+	out.MAC = macInUserAgent(ua)
+	return out, true
+}
+
+// macInUserAgent finds a MAC address in a header, with colons or without.
+func macInUserAgent(ua string) string {
+	if m := uaMACColons.FindStringSubmatch(ua); m != nil {
+		mac, _ := NormalizeMAC(m[1])
+		return mac
+	}
+	if m := uaMACPlain.FindStringSubmatch(ua); m != nil {
+		mac, _ := NormalizeMAC(m[1])
+		return mac
+	}
+	return ""
+}
+
+type yealinkAccount struct {
+	N int
+	Line
+	Port, Transport, SRTP, Expires int
+	Codecs                         []yealinkCodecSetting
+}
+
+type yealinkCodecSetting struct {
+	Name     string
+	Enable   int
+	Priority int
+}
+
+type yealinkKey struct {
+	keySlot
+	Type int
+}
+
+type yealinkPaging struct {
+	N int
+	PagingGroup
+}
+
+type yealinkData struct {
+	*Profile
+	ModelName, MACColons                       string
+	Accounts                                   []yealinkAccount
+	UnusedAccounts                             []int
+	TimeZoneOffset, TimeZoneName               string
+	LanguageName, Tones                        string
+	SSLMethod                                  int
+	LineKeys, ModuleKeys                       []yealinkKey
+	SyslogTransport                            int
+	SyslogLevel                                int
+	Paging                                     []yealinkPaging
+	PhonebookRefresh                           int
+	NTP1, NTP2                                 string
+	FirmwareURL, PhoneURL, CommonFile, MACFile string
+}
+
+// yealinkKeyTypes are linekey.X.type's values (Administrator's Guide
+// V86.60, "Line Keys"): 15 Line, 16 BLF, 13 SpeedDial, 11 DTMF,
+// 14 Intercom, 12 Voice Mail, 10 Call Park, 0 N/A.
+var yealinkKeyTypes = map[KeyKind]int{
+	KeyLine: 15, KeyBLF: 16, KeySpeedDial: 13, KeyDTMF: 11, KeyIntercom: 14, KeyVoicemail: 12, KeyPark: 10, KeyNone: 0,
+}
+
+func yealinkView(v *Vendor, spec FileSpec, in RenderInput, warn func(string, ...any)) (any, error) {
+	if spec.Kind == FilePlaceholder {
+		// The same for every phone: no model, no MAC
+		return struct{}{}, nil
+	}
+	m := in.Model
+	d := yealinkData{ModelName: m.Name, MACColons: FormatMAC(in.MAC), PhoneURL: in.PhoneURL,
+		CommonFile: m.Vars["common_file"], MACFile: in.MAC + ".cfg"}
+	if spec.Kind != FileConfig {
+		return d, nil
+	}
+	p := in.Profile
+	d.Profile = p
+	if len(p.Lines) > m.Lines {
+		return nil, invalid("lines", "the %s holds %d lines", m.Name, m.Lines)
+	}
+	codecs := codecsFor(p, m, warn)
+	if len(codecs) == 0 {
+		return nil, invalid("codecs", "the %s has none of the codecs", m.Name)
+	}
+	srtp := map[string]int{SRTPOff: 0, SRTPOptional: 1, SRTPRequired: 2}[p.Server.SRTP]
+	if !m.SRTP && srtp != 0 {
+		warn("the %s does not encrypt audio", m.Name)
+		srtp = 0
+	}
+	transport := map[string]int{TransportUDP: 0, TransportTCP: 1, TransportTLS: 2}[p.Server.Transport]
+	for i, l := range p.Lines {
+		a := yealinkAccount{N: i + 1, Line: l, Port: p.Server.Port, Transport: transport, SRTP: srtp, Expires: p.Server.RegisterSeconds}
+		if a.Label == "" {
+			a.Label = l.Extension
+		}
+		prio := map[string]int{}
+		for j, c := range codecs {
+			prio[c] = j + 1
+		}
+		for _, c := range yealinkCodec {
+			s := yealinkCodecSetting{Name: c}
+			if n, ok := prio[c]; ok {
+				s.Enable, s.Priority = 1, n
+			}
+			a.Codecs = append(a.Codecs, s)
+		}
+		d.Accounts = append(d.Accounts, a)
+	}
+	for n := len(p.Lines) + 1; n <= m.Lines; n++ {
+		d.UnusedAccounts = append(d.UnusedAccounts, n)
+	}
+	if p.TimeZone != "" {
+		d.TimeZoneOffset = lookup(v, "time_zone_offset", p.TimeZone, "time zone", warn)
+		if d.TimeZoneOffset != "" {
+			d.TimeZoneName, _ = v.Map("time_zone_name", p.TimeZone)
+		}
+	}
+	d.LanguageName = lookup(v, "language", p.Language, "language", warn)
+	d.Tones = lookup(v, "tones", p.Country, "country", warn)
+	// static.security.default_ssl_method: 3 negotiates and starts at TLS
+	// 1.2, 6 is TLS 1.3 only
+	d.SSLMethod = 3
+	if p.Server.TLSMinVersion == "1.3" {
+		if contains(m.TLSVersions, "1.3") {
+			d.SSLMethod = 6
+		} else {
+			warn("the %s speaks no TLS 1.3", m.Name)
+		}
+	}
+	if len(p.NTPServers) > 0 {
+		d.NTP1 = p.NTPServers[0]
+	}
+	if len(p.NTPServers) > 1 {
+		d.NTP2 = p.NTPServers[1]
+	}
+	if len(p.NTPServers) > 2 {
+		warn("Yealink phones take two time servers; the others are left out")
+	}
+	slots, err := placeKeys(p, m)
+	if err != nil {
+		return nil, err
+	}
+	for _, s := range slots {
+		k := yealinkKey{keySlot: s, Type: yealinkKeyTypes[s.Kind]}
+		if s.Kind == KeyVoicemail && p.Lines[s.Line-1].VoicemailNumber == "" {
+			warn("key %d dials voicemail, but line %d has no voicemail number", s.Index, s.Line)
+		}
+		if s.Module == 0 {
+			d.LineKeys = append(d.LineKeys, k)
+		} else {
+			d.ModuleKeys = append(d.ModuleKeys, k)
+		}
+	}
+	if sl := p.Syslog; sl != nil {
+		d.SyslogTransport = map[string]int{TransportUDP: 0, TransportTCP: 1, TransportTLS: 2}[sl.Transport]
+		// static.syslog.level lists 0 (emergency) to 6 (informational)
+		d.SyslogLevel = min(sl.Level, 6)
+	}
+	if len(p.Paging) > 31 {
+		return nil, invalid("paging", "Yealink phones listen to 31 groups at most")
+	}
+	for i, g := range p.Paging {
+		d.Paging = append(d.Paging, yealinkPaging{N: i + 1, PagingGroup: g})
+	}
+	if pb := p.Phonebook; pb != nil {
+		d.PhonebookRefresh = pb.RefreshSeconds
+		if d.PhonebookRefresh == 0 {
+			d.PhonebookRefresh = 21600
+		}
+	}
+	if p.Firmware != nil {
+		d.FirmwareURL = p.Firmware.URL
+	}
+	return d, nil
+}

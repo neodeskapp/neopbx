@@ -1,0 +1,190 @@
+{
+ "id": "GET /api/provisioning/vendors",
+ "request": {
+  "method": "GET",
+  "path": "/api/provisioning/vendors"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission device.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "client_certificate": true,
+        "id": "<id>",
+        "models": 7,
+        "name": "Snom",
+        "pnp": true,
+        "redirect": "snom-sraps",
+        "sources": [
+         {
+          "title": "Snom Service Hub: Auto Provisioning",
+          "url": "https://service.snom.com/display/wiki/Auto+Provisioning",
+          "version": "page of 2024-11-20"
+         },
+         {
+          "title": "Snom Service Hub: Desk Phone Configuration Files and the tag pages",
+          "url": "https://service.snom.com/spaces/wiki/pages/234339806/Desk+Phone+Configuration+Files",
+          "version": "firmware 10.1"
+         },
+         {
+          "title": "Snom Service Hub: setting pages (setting_server, user_*, codec_priority_list and the rest)",
+          "url": "https://service.snom.com/display/wiki/setting_server",
+          "version": "firmware 10.1"
+         },
+         {
+          "title": "Snom Service Hub: Function Key Index Ranges and Function Key Types",
+          "url": "https://service.snom.com/spaces/wiki/pages/234339798/Function+Key+Index+Ranges",
+          "version": "firmware 10.1"
+         },
+         {
+          "title": "Snom Service Hub: Supported Codecs on Snom Desk Phones",
+          "url": "https://service.snom.com/spaces/wiki/pages/392464129/Codecs+-+10.1.226.13",
+          "version": "10.1.226.13"
+         },
+         {
+          "title": "Snom Service Hub: Deskphone Comparison List",
+          "url": "https://service.snom.com/spaces/wiki/pages/234329288/Deskphone+Comparison+List",
+          "version": "page as of 2026-12-05"
+         },
+         {
+          "title": "Snom Service Hub: TLS Support (device certificates and the Snom CA)",
+          "url": "https://service.snom.com/display/wiki/TLS+Support",
+          "version": "page of 2024-11-20"
+         },
+         {
+          "title": "Snom Service Hub: Overview SIP Plug & Play",
+          "url": "https://service.snom.com/spaces/wiki/pages/234339774/Overview+SIP+Plug+Play",
+          "version": "firmware 10.1"
+         },
+         {
+          "title": "Snom Service Hub: How to trigger the phone to reset or synchronize its settings via provisioning",
+          "url": "https://service.snom.com/display/wiki/How+to+trigger+the+phone+to+reset+or+synchronize+its+settings+via+provisioning+-+mass+deployment",
+          "version": "firmware 10.1"
+         }
+        ]
+       },
+       {
+        "client_certificate": false,
+        "id": "<id>",
+        "models": 10,
+        "name": "Yealink",
+        "pnp": true,
+        "redirect": "yealink-rps",
+        "sources": [
+         {
+          "title": "Administrator's Guide for SIP-T2 & T3 & T4 & T5 & CP92X & CP935W IP Phones",
+          "url": "https://support.yealink.com/docs/sip-t26p/administrators-guide-for-sip-t2-t3-t4-t5-cp92x-cp935w-ip-phones-v86-60-pdf/5668c336f8264079b3311d6facbb5754",
+          "version": "86.60, November 2022"
+         },
+         {
+          "title": "Yealink SIP IP Phones Auto Provisioning Guide",
+          "url": "https://support-cdn.yealink.com/attachment/upload/attachment/2021-5-26/3/4f5307bc-1b1d-4cb9-aadf-b6981b76d9f7/Yealink+SIP+IP+Phones+Auto+Provisioning+Guide+V1.3.pdf",
+          "version": "1.3"
+         },
+         {
+          "title": "API for Yealink Management Cloud Service",
+          "url": "https://support-cdn.yealink.com/attachment/document/20230424/e25e1e2a-1d55-48ee-ad4e-99ab1bef51ea.pdf",
+          "version": "38.10.0.2"
+         }
+        ]
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 2
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

@@ -79,7 +79,7 @@ func (c *Call) ExtensionOnCall(userID string) bool {
 			continue
 		}
 		for _, l := range other.legs {
-			if l.Gone || l.Device.UserID != userID {
+			if l.Gone || l.Device.ExtensionID != userID {
 				continue
 			}
 			if l == other.caller && !other.precall || l.State == LegUp {
@@ -90,10 +90,14 @@ func (c *Call) ExtensionOnCall(userID string) bool {
 	return false
 }
 
-// DeviceOnline asks Asterisk whether a device is registered. An endpoint
-// Asterisk does not know counts as offline; any other error as online, so
-// the dial decides.
-func (c *Call) DeviceOnline(dev Device) bool { return online(c, dev) }
+// EndpointState asks Asterisk about a device's endpoint: known is false
+// when Asterisk does not know it (such a device is not dialled), on is
+// false when Asterisk reports it offline. See endpointState.
+func (c *Call) EndpointState(dev Device) (known, on bool) { return endpointState(c, dev) }
+
+// DropLeg removes the newest leg when its dial failed at once, so a
+// device that never rang stays out of the record.
+func (c *Call) DropLeg(l *Leg) { c.dropLeg(l) }
 
 // Routing returns the routing data; nil without a RoutingSource.
 func (c *Call) Routing() (*Routing, error) {
@@ -153,4 +157,4 @@ func Failover(cause asterisk.Cause, status asterisk.DialStatus) bool { return fa
 
 // Screen says whether u may call an outside number (E.164): "" when it
 // may, else DecideBarred, DecideBlocked or DecideRefused.
-func (r *Routing) Screen(e164 string, u User) DecisionKind { return r.screen(e164, u) }
+func (r *Routing) Screen(e164 string, u Extension) DecisionKind { return r.screen(e164, u) }

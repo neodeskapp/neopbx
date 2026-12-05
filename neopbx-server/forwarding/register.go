@@ -29,7 +29,7 @@ type options struct {
 }
 
 // ringTime is how long an extension's devices ring in a status.
-func (o *options) ringTime(p Profile, u engine.User) time.Duration {
+func (o *options) ringTime(p Profile, u engine.Extension) time.Duration {
 	switch {
 	case p.NoAnswerSeconds > 0:
 		return time.Duration(p.NoAnswerSeconds) * time.Second
@@ -40,7 +40,7 @@ func (o *options) ringTime(p Profile, u engine.User) time.Duration {
 }
 
 // keyForwardedBy is the call value that names the extension whose rule
-// forwarded the call last (an engine.User): its barring, department and
+// forwarded the call last (an engine.Extension): its barring, department and
 // outbound rules apply to a forward to an outside number.
 const keyForwardedBy = "forwarding.by"
 
@@ -64,10 +64,10 @@ func lookupContext() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), 5*time.Second)
 }
 
-func (o *options) state(c *engine.Call, id string) (engine.User, State, error) {
+func (o *options) state(c *engine.Call, id string) (engine.Extension, State, error) {
 	ctx, cancel := lookupContext()
 	defer cancel()
-	u, err := c.Directory().User(ctx, id)
+	u, err := c.Directory().Extension(ctx, id)
 	if err != nil {
 		return u, State{}, err
 	}
@@ -111,9 +111,9 @@ func (o *options) external(c *engine.Call, ref engine.Ref) (engine.Application, 
 	if !numbering.ValidE164(ref.ID) {
 		return nil, errors.New("forwarding: an external number must be E.164")
 	}
-	by, ok := c.Value(keyForwardedBy).(engine.User)
+	by, ok := c.Value(keyForwardedBy).(engine.Extension)
 	if !ok {
-		by = engine.User{DepartmentID: c.Record().DepartmentID, OutboundCalls: engine.OutboundAll}
+		by = engine.Extension{DepartmentID: c.Record().DepartmentID, OutboundCalls: engine.OutboundAll}
 	}
 	d, why := decideOutside(c, by, ref.ID)
 	if why != "" {
@@ -129,7 +129,7 @@ func (o *options) external(c *engine.Call, ref engine.Ref) (engine.Application, 
 // too, so a forward never opens what barring or a block closes. A forward
 // never makes an emergency call. It returns the reason when the number
 // may not be called: a decision kind, "emergency" or "no_routing".
-func decideOutside(c *engine.Call, by engine.User, e164 string) (engine.Decision, string) {
+func decideOutside(c *engine.Call, by engine.Extension, e164 string) (engine.Decision, string) {
 	routing, err := c.Routing()
 	if err != nil || routing == nil || routing.Plan == nil {
 		return engine.Decision{}, "no_routing"
@@ -149,8 +149,8 @@ func decideOutside(c *engine.Call, by engine.User, e164 string) (engine.Decision
 		return d, string(d.Kind)
 	}
 	rec := c.Record()
-	if c.Caller().Trunk == "" && rec.From.UserID != "" && rec.From.UserID != by.ID {
-		if from, err := c.Directory().User(ctx, rec.From.UserID); err == nil {
+	if c.Caller().Trunk == "" && rec.From.ExtensionID != "" && rec.From.ExtensionID != by.ID {
+		if from, err := c.Directory().Extension(ctx, rec.From.ExtensionID); err == nil {
 			if k := routing.Screen(d.Number, from); k != "" {
 				return d, string(k)
 			}

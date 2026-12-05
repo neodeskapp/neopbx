@@ -22,6 +22,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/media"
+	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
@@ -29,6 +31,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
+	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
 )
 
 // Options are what the start hands the console.
@@ -53,6 +57,10 @@ type Options struct {
 	Certs *certs.Manager
 	// Secret signs the CSRF tokens (config.LoadSecret).
 	Secret string
+	// PhoneStore holds the provisioned desk phones and their devices; nil
+	// makes an empty provisioning.MemoryStore (the phone tables come
+	// with the device model).
+	PhoneStore provisioning.Store
 
 	Version, Commit, BuildDate string
 
@@ -61,6 +69,10 @@ type Options struct {
 
 	// Now is the clock of sign-in and sessions; nil is time.Now.
 	Now func() time.Time
+
+	// Media is the media folder with the prompts (media.Open). nil with a
+	// store gives one over cfg.MediaDir without sound packs.
+	Media *media.Service
 
 	// MailTransport sends the mails; nil is SMTP, or the sink when
 	// NEOPBX_MAIL_SINK_DIR is set. Tests set their own.
@@ -205,6 +217,16 @@ func New(o Options) (*Server, error) {
 	if o.Metrics != nil {
 		o.Jobs.SetMetrics(o.Metrics.Jobs())
 	}
+	mediaFolder := o.Media
+	if mediaFolder == nil && o.Store != nil {
+		// A server built without the start's media folder (tests) gets one
+		// without packs over the configured folder
+		cat, err := prompts.Load()
+		if err != nil {
+			return nil, err
+		}
+		mediaFolder = media.New(cfg.MediaDir, o.Store, prompts.NewLibrary(cat))
+	}
 	d := &kit.Deps{
 		Router:       kit.NewRouter(),
 		Config:       cfg,
@@ -221,13 +243,24 @@ func New(o Options) (*Server, error) {
 		Calling:      o.Calling,
 		Forwarding:   o.Forwarding,
 		Certs:        o.Certs,
+		Media:        mediaFolder,
 		Version:      o.Version,
 		Commit:       o.Commit,
 		BuildDate:    o.BuildDate,
 		Permitted:    o.Seams.Permitted,
 		Restart:      o.Restart,
 	}
-	registerRoutes(d, auth)
+	var phones *provisioning.Service
+	if auth != nil {
+		store := o.PhoneStore
+		if store == nil {
+			store = provisioning.NewMemoryStore()
+		}
+		if phones, err = provroutes.NewService(d, store, o.Secret, auth.Sealer()); err != nil {
+			return nil, err
+		}
+	}
+	registerRoutes(d, auth, phones)
 	s := &Server{deps: d, auth: auth, sockets: sockets}
 	s.pipeline = s.buildPipeline(o, protector)
 	s.handler = s.measured(o.Metrics)

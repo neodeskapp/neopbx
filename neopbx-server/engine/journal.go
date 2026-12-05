@@ -89,10 +89,10 @@ const (
 
 // Party is one side of a call in the journal.
 type Party struct {
-	UserID    string `json:"user_id,omitempty"`
-	Extension string `json:"extension,omitempty"`
-	Name      string `json:"name,omitempty"`
-	DeviceID  string `json:"device_id,omitempty"`
+	ExtensionID string `json:"extension_id,omitempty"`
+	Extension   string `json:"extension,omitempty"`
+	Name        string `json:"name,omitempty"`
+	DeviceID    string `json:"device_id,omitempty"`
 	// Number is the number as shown (caller) or dialled (callee).
 	Number string `json:"number,omitempty"`
 	// TrunkID is the trunk an outside party is reached through.
@@ -134,30 +134,30 @@ type CallRecord struct {
 
 // LegRecord is one channel of a call.
 type LegRecord struct {
-	Channel    asterisk.ChannelID
-	Role       LegRole
-	UserID     string
-	DeviceID   string
-	TrunkID    string
-	Number     string
-	StartedAt  time.Time
-	RingingAt  time.Time
-	AnsweredAt time.Time
-	EndedAt    time.Time
-	Result     LegResult
-	Cause      asterisk.Cause
+	Channel     asterisk.ChannelID
+	Role        LegRole
+	ExtensionID string
+	DeviceID    string
+	TrunkID     string
+	Number      string
+	StartedAt   time.Time
+	RingingAt   time.Time
+	AnsweredAt  time.Time
+	EndedAt     time.Time
+	Result      LegResult
+	Cause       asterisk.Cause
 }
 
-// Segment is one stretch of a call: ringing a user, talking to a device,
+// Segment is one stretch of a call: ringing an extension, talking to a device,
 // and later waiting in a queue or listening to a menu.
 type Segment struct {
-	Kind      string // ring, talk, dial (an outside number)
-	UserID    string
-	DeviceID  string
-	TrunkID   string
-	StartedAt time.Time
-	EndedAt   time.Time
-	Result    string
+	Kind        string // ring, talk, dial (an outside number)
+	ExtensionID string
+	DeviceID    string
+	TrunkID     string
+	StartedAt   time.Time
+	EndedAt     time.Time
+	Result      string
 }
 
 // Ended reports whether the call is over.
@@ -231,28 +231,28 @@ type callJSON struct {
 }
 
 type legJSON struct {
-	Channel    string  `json:"channel_id"`
-	Role       string  `json:"role"`
-	UserID     string  `json:"user_id,omitempty"`
-	DeviceID   string  `json:"device_id,omitempty"`
-	TrunkID    string  `json:"trunk_id,omitempty"`
-	Number     string  `json:"number,omitempty"`
-	StartedAt  string  `json:"started_at"`
-	RingingAt  *string `json:"ringing_at"`
-	AnsweredAt *string `json:"answered_at"`
-	EndedAt    *string `json:"ended_at"`
-	Result     string  `json:"result,omitempty"`
-	Cause      int     `json:"cause"`
+	Channel     string  `json:"channel_id"`
+	Role        string  `json:"role"`
+	ExtensionID string  `json:"extension_id,omitempty"`
+	DeviceID    string  `json:"device_id,omitempty"`
+	TrunkID     string  `json:"trunk_id,omitempty"`
+	Number      string  `json:"number,omitempty"`
+	StartedAt   string  `json:"started_at"`
+	RingingAt   *string `json:"ringing_at"`
+	AnsweredAt  *string `json:"answered_at"`
+	EndedAt     *string `json:"ended_at"`
+	Result      string  `json:"result,omitempty"`
+	Cause       int     `json:"cause"`
 }
 
 type segmentJSON struct {
-	Kind      string  `json:"kind"`
-	UserID    string  `json:"user_id,omitempty"`
-	DeviceID  string  `json:"device_id,omitempty"`
-	TrunkID   string  `json:"trunk_id,omitempty"`
-	StartedAt string  `json:"started_at"`
-	EndedAt   *string `json:"ended_at"`
-	Result    string  `json:"result,omitempty"`
+	Kind        string  `json:"kind"`
+	ExtensionID string  `json:"extension_id,omitempty"`
+	DeviceID    string  `json:"device_id,omitempty"`
+	TrunkID     string  `json:"trunk_id,omitempty"`
+	StartedAt   string  `json:"started_at"`
+	EndedAt     *string `json:"ended_at"`
+	Result      string  `json:"result,omitempty"`
 }
 
 func optTime(t time.Time) *string {
@@ -300,7 +300,7 @@ func (r CallRecord) MarshalJSON() ([]byte, error) {
 	}
 	for _, l := range r.Legs {
 		j.Legs = append(j.Legs, legJSON{
-			Channel: string(l.Channel), Role: string(l.Role), UserID: l.UserID, DeviceID: l.DeviceID,
+			Channel: string(l.Channel), Role: string(l.Role), ExtensionID: l.ExtensionID, DeviceID: l.DeviceID,
 			TrunkID: l.TrunkID, Number: l.Number,
 			StartedAt: FormatTime(l.StartedAt), RingingAt: optTime(l.RingingAt),
 			AnsweredAt: optTime(l.AnsweredAt), EndedAt: optTime(l.EndedAt),
@@ -309,7 +309,7 @@ func (r CallRecord) MarshalJSON() ([]byte, error) {
 	}
 	for _, s := range r.Segments {
 		j.Segments = append(j.Segments, segmentJSON{
-			Kind: s.Kind, UserID: s.UserID, DeviceID: s.DeviceID, TrunkID: s.TrunkID,
+			Kind: s.Kind, ExtensionID: s.ExtensionID, DeviceID: s.DeviceID, TrunkID: s.TrunkID,
 			StartedAt: FormatTime(s.StartedAt), EndedAt: optTime(s.EndedAt), Result: s.Result,
 		})
 	}

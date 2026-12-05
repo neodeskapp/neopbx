@@ -20,7 +20,7 @@ import (
 // rung by its status (package forwarding) and the status dial codes.
 func forwardingSetup(t *testing.T, src *forwarding.MemorySource) calls.Setup {
 	s := outsideSetup(nil)
-	s.Users = append(s.Users, calls.User{ID: "carol", Extension: "203", Name: "Carol Example", DepartmentID: "d1",
+	s.Extensions = append(s.Extensions, calls.Extension{ID: "carol", Number: "203", Name: "Carol Example", DepartmentID: "d1",
 		Devices: []calls.Device{{ID: "c1"}}})
 	s.Destinations = func(p *calls.PBX) *engine.Destinations {
 		d := engine.NewDestinations(0)
@@ -57,7 +57,7 @@ func rang(r engine.CallRecord, device string) bool {
 func segmentsOf(r engine.CallRecord) string {
 	var out []string
 	for _, s := range r.Segments {
-		out = append(out, s.Kind+":"+s.UserID+":"+s.Result)
+		out = append(out, s.Kind+":"+s.ExtensionID+":"+s.Result)
 	}
 	return strings.Join(out, " ")
 }
@@ -86,7 +86,7 @@ func TestNoAnswerForwardsToAnotherExtensionWithAudio(t *testing.T) {
 	must(t, out.Hangup(ctx))
 	rec, err := pbx.WaitEnded(ctx, "c1")
 	must(t, err)
-	if rec.AnsweredBy == nil || rec.AnsweredBy.UserID != "carol" || rec.Outcome != engine.OutcomeAnswered ||
+	if rec.AnsweredBy == nil || rec.AnsweredBy.ExtensionID != "carol" || rec.Outcome != engine.OutcomeAnswered ||
 		!strings.HasPrefix(segmentsOf(rec), "ring:bob:no_answer forward:bob:no_answer ring:carol:answered talk:carol") {
 		t.Errorf("record %+v, segments %s", rec, segmentsOf(rec))
 	}

@@ -45,7 +45,7 @@ type harness struct {
 	done    chan struct{}
 	ids     int
 
-	alice, bob, carol, dave engine.User
+	alice, bob, carol, dave engine.Extension
 	a1, b1, c1, d1          *fake.Phone
 	carrier                 *fake.Phone
 
@@ -134,15 +134,15 @@ func (w testWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func (h *harness) user(id, ext, name string) engine.User {
-	u := engine.User{ID: id, Extension: ext, Name: name, DepartmentID: "d1", OutboundCalls: engine.OutboundAll}
-	h.dir.AddUser(u)
+func (h *harness) user(id, ext, name string) engine.Extension {
+	u := engine.Extension{ID: id, Number: ext, Name: name, DepartmentID: "d1", OutboundCalls: engine.OutboundAll}
+	h.dir.AddExtension(u)
 	return u
 }
 
-func (h *harness) device(u engine.User, id string, b fake.Behaviour) *fake.Phone {
-	h.dir.AddDevice(engine.Device{ID: id, UserID: u.ID, Name: id})
-	return h.ast.AddPhone(engine.EndpointPrefix+id, asterisk.Party{Name: u.Name, Number: u.Extension}, b)
+func (h *harness) device(u engine.Extension, id string, b fake.Behaviour) *fake.Phone {
+	h.dir.AddDevice(engine.Device{ID: id, ExtensionID: u.ID, Name: id})
+	return h.ast.AddPhone(engine.EndpointPrefix+id, asterisk.Party{Name: u.Name, Number: u.Number}, b)
 }
 
 // state saves a state for an extension, starting from the default.
@@ -206,7 +206,7 @@ func (h *harness) call(id string) engine.CallRecord {
 func segments(r engine.CallRecord) string {
 	var out []string
 	for _, s := range r.Segments {
-		out = append(out, s.Kind+":"+s.UserID+":"+s.Result)
+		out = append(out, s.Kind+":"+s.ExtensionID+":"+s.Result)
 	}
 	return strings.Join(out, " ")
 }

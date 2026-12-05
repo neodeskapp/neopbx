@@ -1,6 +1,7 @@
 package phonefarm
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/binary"
@@ -10,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/pion/srtp/v3"
 )
 
 // RTPStats are the basics of a call's media stream that a test may assert on.
@@ -103,11 +106,22 @@ type mediaSession struct {
 	digits    []rune
 	inbandSet int
 
+	// SDES-SRTP. localKey is this side's master key and salt, cryptoTag
+	// the tag of the a=crypto line in use, remoteKey the far side's key.
+	// enc protects what this side sends, dec checks and opens what it
+	// receives; nil until the keys are agreed.
+	sdes      bool
+	localKey  []byte
+	cryptoTag int
+	remoteKey []byte
+	enc, dec  *srtp.Context
+	authFails int
+
 	stop chan struct{}
 	wg   sync.WaitGroup
 }
 
-func newMediaSession(ip net.IP, tone float64, window int, logf func(string, ...any)) (*mediaSession, error) {
+func newMediaSession(ip net.IP, tone float64, window int, sec MediaSecurity, logf func(string, ...any)) (*mediaSession, error) {
 	conn, err := net.ListenUDP("udp", &net.UDPAddr{IP: ip})
 	if err != nil {
 		return nil, fmt.Errorf("phonefarm: open RTP socket: %w", err)
@@ -130,6 +144,11 @@ func newMediaSession(ip net.IP, tone float64, window int, logf func(string, ...a
 		ts:        binary.BigEndian.Uint32(b[6:10]),
 		ssrcs:     map[uint32]*ssrcState{},
 		stop:      make(chan struct{}),
+		cryptoTag: 1,
+	}
+	if sec == SDESSRTP {
+		m.sdes = true
+		m.localKey = newSDESKey()
 	}
 	m.wg.Add(2)
 	go m.receiveLoop()
@@ -168,7 +187,57 @@ func (m *mediaSession) localSDP(codecs []audioCodec, dir Direction, id, version 
 		s.formats = append(s.formats, sdpFormat{pt: c.payloadType(), name: string(c.codec()), clock: c.clockRate()})
 	}
 	s.formats = append(s.formats, sdpFormat{pt: telephoneEventPT, name: "telephone-event", clock: 8000})
+	m.secure(s)
 	return s
+}
+
+// secure adds this side's SDES key to an SDP it sends.
+func (m *mediaSession) secure(s *sdpAudio) {
+	if !m.sdes {
+		return
+	}
+	m.mu.Lock()
+	tag := m.cryptoTag
+	m.mu.Unlock()
+	s.profile = "RTP/SAVP"
+	s.crypto = []sdpCrypto{{tag: tag, suite: sdesSuite, key: m.localKey}}
+}
+
+// useCryptoTag answers an offer's a=crypto line with its tag.
+func (m *mediaSession) useCryptoTag(tag int) {
+	m.mu.Lock()
+	m.cryptoTag = tag
+	m.mu.Unlock()
+}
+
+// applyKeysLocked sets up SRTP from the far side's SDP.
+func (m *mediaSession) applyKeysLocked(remote *sdpAudio) error {
+	if !m.sdes {
+		if remote.srtp() {
+			return errors.New("phonefarm: the far side uses SRTP and this phone does not")
+		}
+		return nil
+	}
+	c, ok := pickCrypto(remote)
+	if !ok || !remote.srtp() {
+		return fmt.Errorf("phonefarm: the far side sent no usable %s key", sdesSuite)
+	}
+	if m.enc == nil {
+		enc, err := srtpContext(m.localKey)
+		if err != nil {
+			return err
+		}
+		m.enc = enc
+	}
+	if !bytes.Equal(c.key, m.remoteKey) {
+		dec, err := srtpContext(c.key)
+		if err != nil {
+			return err
+		}
+		m.dec, m.remoteKey = dec, c.key
+		m.logf("media: SRTP with %s, crypto tag %d", sdesSuite, c.tag)
+	}
+	return nil
 }
 
 // apply sets what the far side's SDP says: where to send, which codec and
@@ -193,6 +262,9 @@ func (m *mediaSession) apply(remote *sdpAudio, local *sdpAudio, send bool) error
 	}
 	if chosen == nil {
 		return fmt.Errorf("phonefarm: no common codec with the far side")
+	}
+	if err := m.applyKeysLocked(remote); err != nil {
+		return err
 	}
 	rf, _ := remote.find(string(chosen.codec()))
 	m.send = chosen
@@ -260,6 +332,19 @@ func (m *mediaSession) sendLoop() {
 		m.mu.Lock()
 		pkts := m.nextPacketsLocked(pcm, buf)
 		remote := m.remote
+		if m.enc != nil {
+			for i, p := range pkts {
+				sp, err := m.enc.EncryptRTP(nil, p, nil)
+				if err != nil {
+					m.logf("media: SRTP protect failed: %v", err)
+					pkts = nil
+					break
+				}
+				pkts[i] = sp
+			}
+		} else if m.sdes {
+			pkts = nil // no keys yet: nothing goes out in the clear
+		}
 		m.mu.Unlock()
 		for _, p := range pkts {
 			if _, err := m.conn.WriteToUDP(p, remote); err != nil {
@@ -425,6 +510,26 @@ func (m *mediaSession) receiveLoop() {
 		if n < 12 || pkt[0]>>6 != 2 {
 			continue
 		}
+		if m.sdes {
+			m.mu.Lock()
+			dec := m.dec
+			var err error
+			if dec == nil {
+				err = errors.New("no key yet")
+			} else {
+				pkt, err = dec.DecryptRTP(nil, pkt, nil)
+			}
+			if err != nil {
+				// Not ours, or not authentic: dropped, as a phone does.
+				m.authFails++
+				if m.authFails == 1 {
+					m.logf("media: dropped an SRTP packet: %v", err)
+				}
+				m.mu.Unlock()
+				continue
+			}
+			m.mu.Unlock()
+		}
 		pt := pkt[1] & 0x7F
 		seq := binary.BigEndian.Uint16(pkt[2:])
 		ts := binary.BigEndian.Uint32(pkt[4:])
@@ -475,6 +580,9 @@ func staticCodec(pt uint8) (audioCodec, bool) {
 		return c, true
 	case 8:
 		c, _ := newAudioCodec(PCMA)
+		return c, true
+	case 9:
+		c, _ := newAudioCodec(G722)
 		return c, true
 	}
 	return nil, false

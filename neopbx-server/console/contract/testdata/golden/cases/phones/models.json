@@ -1,0 +1,201 @@
+{
+ "id": "phones/models",
+ "request": {
+  "method": "GET",
+  "path": "/api/provisioning/models?limit=3&vendor=yealink"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission device.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 0,
+         "keys": 60,
+         "modules": 3,
+         "name": "EXP50"
+        },
+        "family": "T5",
+        "files": [
+         "y000000000097.cfg",
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 209,
+        "line_keys": 29,
+        "lines": 16,
+        "name": "T57W",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "yealink"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 0,
+         "keys": 60,
+         "modules": 3,
+         "name": "EXP50"
+        },
+        "family": "T5",
+        "files": [
+         "y000000000096.cfg",
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 207,
+        "line_keys": 27,
+        "lines": 16,
+        "name": "T54W",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "yealink"
+       },
+       {
+        "codecs": [
+         "opus",
+         "g722",
+         "pcma",
+         "pcmu",
+         "g729"
+        ],
+        "expansion": {
+         "first_index": 0,
+         "keys": 60,
+         "modules": 3,
+         "name": "EXP50"
+        },
+        "family": "T5",
+        "files": [
+         "y000000000095.cfg",
+         "{mac}.cfg"
+        ],
+        "id": "<id>",
+        "key_capacity": 201,
+        "line_keys": 21,
+        "lines": 12,
+        "name": "T53W",
+        "srtp": true,
+        "tls_versions": [
+         "1.2",
+         "1.3"
+        ],
+        "vendor": "yealink"
+       }
+      ],
+      "limit": 3,
+      "offset": 0,
+      "total": 10
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

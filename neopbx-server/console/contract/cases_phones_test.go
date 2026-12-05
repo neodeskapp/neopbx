@@ -1,0 +1,107 @@
+//go:build contract
+
+package contract_test
+
+import (
+	"net/url"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/contract"
+)
+
+// Desk phones. The seeded server has no devices yet (they come with the
+// device model), so the phones here have none: only a system role may
+// keep such a phone, the other roles show their refusals. Without a
+// device a phone cannot be provisioned, and without Asterisk nothing can
+// be sent to it, so those routes answer their conflicts. The provisioning
+// settings change with an API token, as in the settings group, and are
+// put back at the end of the turn.
+func init() {
+	admins := contract.Roles("signed-out", "manager", "system_admin")
+	admin := contract.Roles("system_admin")
+	bearer := map[string]string{"Authorization": "Bearer {secret:phones_token}"}
+	// The phone's URL holds its token and the server makes its admin
+	// password: both differ from run to run
+	secrets := []string{"data.url", "data.admin_password"}
+	contract.Group("phones",
+		contract.Case{Name: "vendors", Path: "/api/provisioning/vendors"},
+		contract.Case{Name: "models", Path: "/api/provisioning/models", Query: url.Values{"vendor": {"yealink"}, "limit": {"3"}}},
+		contract.Case{Name: "model", Path: "/api/provisioning/models/yealink-t54w"},
+		contract.Case{Name: "model-unknown", Path: "/api/provisioning/models/yealink-t99x", Roles: admin},
+		contract.Case{Name: "settings", Path: "/api/provisioning/settings", Roles: admins},
+		contract.Case{
+			Name: "settings-without-step-up", Method: "PATCH", Path: "/api/provisioning/settings",
+			Body: map[string]any{"base_url": "https://pbx.example.com"}, Roles: admins,
+		},
+		contract.Case{
+			Name: "create", Method: "POST", Path: "/api/phones",
+			Body:    map[string]any{"mac": "00:15:65:aa:bb:01", "model": "yealink-t54w"},
+			Capture: map[string]string{"phone": "data.id"},
+		},
+		contract.Case{
+			Name: "create-bad-mac", Method: "POST", Path: "/api/phones",
+			Body: map[string]any{"mac": "00:15:65", "model": "yealink-t54w"}, Roles: admin,
+		},
+		contract.Case{
+			Name: "create-same-mac", Method: "POST", Path: "/api/phones",
+			Body: map[string]any{"mac": "001565AABB01", "model": "snom-d385"}, Roles: admin,
+		},
+		contract.Case{Name: "list", Path: "/api/phones", Query: url.Values{"vendor": {"yealink"}}},
+		contract.Case{Name: "read", Path: "/api/phones/{phone}"},
+		contract.Case{
+			Name: "update", Method: "PATCH", Path: "/api/phones/{phone}",
+			Body: map[string]any{"keys": []map[string]any{{"index": 3, "kind": "blf", "value": "202", "label": "Ben"}},
+				"settings": map[string]any{"language": "de", "vlan_id": 20, "vlan_priority": 5}},
+		},
+		contract.Case{
+			Name: "update-key-out-of-range", Method: "PATCH", Path: "/api/phones/{phone}",
+			Body: map[string]any{"model": "yealink-t31g", "keys": []map[string]any{{"index": 30, "kind": "blf", "value": "202"}}}, Roles: admin,
+		},
+		// Before the server's address for phones is set
+		contract.Case{Name: "provisioning-no-address", Path: "/api/phones/{phone}/provisioning", Roles: admin},
+		contract.Case{Name: "qr-no-address", Path: "/api/phones/{phone}/provisioning/qr", Roles: admin},
+		contract.Case{
+			Name: "token", Method: "POST", Path: "/api/tokens",
+			Body:          map[string]any{"name": "Phones script", "permissions": []string{"server.config", "device.edit"}},
+			Roles:         admin,
+			Capture:       map[string]string{"phones_token_id": "data.item.id"},
+			CaptureSecret: map[string]string{"phones_token": "data.token"},
+		},
+		contract.Case{
+			Name: "settings-save", Method: "PATCH", Path: "/api/provisioning/settings",
+			Body: map[string]any{"base_url": "https://pbx.example.com", "first_contact": "window"}, Roles: admin, Headers: bearer, NoCookies: true,
+		},
+		contract.Case{
+			Name: "settings-srtp-over-udp", Method: "PATCH", Path: "/api/provisioning/settings",
+			Body: map[string]any{"transport": "udp", "srtp": "required"}, Roles: admin, Headers: bearer, NoCookies: true,
+		},
+		contract.Case{
+			Name: "settings-rps-without-secret", Method: "PATCH", Path: "/api/provisioning/settings",
+			Body: map[string]any{"yealink_rps": map[string]any{"access_key_id": "contract-id"}}, Roles: admin, Headers: bearer, NoCookies: true,
+		},
+		contract.Case{Name: "provisioning", Path: "/api/phones/{phone}/provisioning", Roles: admin, Volatile: secrets},
+		contract.Case{Name: "rotate", Method: "POST", Path: "/api/phones/{phone}/provisioning/rotate", Roles: admin, Volatile: secrets},
+		contract.Case{Name: "window", Method: "POST", Path: "/api/phones/{phone}/provisioning/window", Roles: admin},
+		contract.Case{Name: "config-without-device", Path: "/api/phones/{phone}/config", Roles: admin},
+		contract.Case{Name: "resync-without-asterisk", Method: "POST", Path: "/api/phones/{phone}/resync", Roles: admin},
+		contract.Case{Name: "reboot-without-asterisk", Method: "POST", Path: "/api/phones/{phone}/reboot", Roles: admin},
+		contract.Case{Name: "redirect-without-account", Method: "POST", Path: "/api/phones/{phone}/redirect", Roles: admin},
+		contract.Case{Name: "unredirect", Method: "DELETE", Path: "/api/phones/{phone}/redirect", Roles: admin},
+		// What a phone fetches: a placeholder on the MAC path, a refusal
+		// with a wrong token
+		contract.Case{Name: "mac-path-placeholder", Path: "/provisioning/mac/y000000000096.cfg", Roles: contract.Roles("signed-out")},
+		contract.Case{
+			Name: "own-url-wrong-token", Path: "/provisioning/{phone}/not-the-token/001565aabb01.cfg", Roles: contract.Roles("system_admin"),
+			NoSession: true, Headers: map[string]string{"User-Agent": "Yealink SIP-T54W 96.86.0.100 00:15:65:aa:bb:01"},
+		},
+		contract.Case{Name: "fetches", Path: "/api/phones/{phone}/fetches"},
+		contract.Case{Name: "discovered", Path: "/api/provisioning/discovered"},
+		contract.Case{Name: "fetch-log", Path: "/api/provisioning/fetches", Query: url.Values{"limit": {"5"}}, Roles: admin},
+		contract.Case{Name: "delete", Method: "DELETE", Path: "/api/phones/{phone}"},
+		contract.Case{Name: "delete-left", Method: "DELETE", Path: "/api/phones/{phone}", As: "owner"},
+		contract.Case{
+			Name: "settings-back", Method: "PATCH", Path: "/api/provisioning/settings",
+			Body: map[string]any{"base_url": ""}, Roles: admin, Headers: bearer, NoCookies: true,
+		},
+		contract.Case{Name: "token-revoke", Method: "DELETE", Path: "/api/tokens/{phones_token_id}", Roles: admin},
+	)
+}

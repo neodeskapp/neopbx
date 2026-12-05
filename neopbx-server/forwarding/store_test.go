@@ -297,3 +297,33 @@ func TestFeatureCodesAreDataAndStayUnique(t *testing.T) {
 		}
 	})
 }
+
+// A rule or an exception that forwards to an extension goes when the
+// extension is deleted, so no forward points at nothing.
+func TestDeletingAnExtensionRemovesTheForwardsToIt(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		p := forwarding.DefaultProfile(forwarding.Available)
+		p.Forward.NoAnswer.Internal = &forwarding.Target{Kind: "extension", ID: itoa(f.bob)}
+		p.Forward.Busy.Internal = &forwarding.Target{Kind: forwarding.KindBusy}
+		f.tx(func(tx *store.Tx) error {
+			if err := f.s.UpdateForwarding(f.ctx, tx, f.alice, forwarding.ForwardingChange{Profiles: []forwarding.Profile{p}}); err != nil {
+				return err
+			}
+			_, err := f.s.CreateException(f.ctx, tx, forwarding.Exception{ExtensionID: f.alice, Destination: forwarding.Target{Kind: "extension", ID: itoa(f.bob)}})
+			return err
+		})
+		cs, err := calling.New(db, "test-only-server-secret-of-some-length")
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.tx(func(tx *store.Tx) error { _, err := cs.DeleteExtension(f.ctx, tx, f.bob); return err })
+		fw, _ := forwarding.GetForwarding(f.ctx, db, f.alice)
+		if fw.Profiles[0].Forward.NoAnswer.Internal != nil || fw.Profiles[0].Forward.Busy.Internal == nil {
+			t.Fatalf("rules after the delete %+v", fw.Profiles[0].Forward)
+		}
+		if list, _ := forwarding.ListExceptions(f.ctx, db, f.alice); len(list) != 0 {
+			t.Fatalf("exceptions after the delete %+v", list)
+		}
+	})
+}

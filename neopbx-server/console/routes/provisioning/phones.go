@@ -1,0 +1,635 @@
+package provisioning
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	prov "github.com/neodeskapp/neopbx/neopbx-server/provisioning"
+)
+
+// phoneView is a phone as the API answers it.
+type phoneView struct {
+	ID           string             `json:"id"`
+	MAC          string             `json:"mac"`
+	Model        string             `json:"model"`
+	Vendor       string             `json:"vendor"`
+	DeviceID     *string            `json:"device_id"`
+	DepartmentID *string            `json:"department_id"`
+	Keys         []prov.Key         `json:"keys"`
+	Settings     prov.PhoneSettings `json:"settings"`
+	Redirect     string             `json:"redirect"`
+	WindowUntil  *httpx.Time        `json:"window_until"`
+	LastFetch    *lastFetchView     `json:"last_fetch"`
+	CreatedAt    httpx.Time         `json:"created_at"`
+	UpdatedAt    httpx.Time         `json:"updated_at"`
+}
+
+type lastFetchView struct {
+	At        httpx.Time `json:"at"`
+	Address   string     `json:"address"`
+	UserAgent string     `json:"user_agent"`
+	Firmware  string     `json:"firmware"`
+}
+
+func (h *handlers) viewOf(ph prov.Phone) phoneView {
+	v := phoneView{ID: ph.ID, MAC: prov.FormatMAC(ph.MAC), Model: ph.Model, Keys: ph.Keys, Settings: ph.Settings,
+		Redirect: ph.Redirect, WindowUntil: routeutil.TimeOrNil(ph.WindowUntil),
+		CreatedAt: httpx.TimeOf(ph.CreatedAt), UpdatedAt: httpx.TimeOf(ph.UpdatedAt)}
+	if m := h.svc.Catalog.Model(ph.Model); m != nil {
+		v.Vendor = m.VendorID
+	}
+	if ph.DeviceID != "" {
+		id := ph.DeviceID
+		v.DeviceID = &id
+	}
+	if ph.DepartmentID != 0 {
+		id := routeutil.IDText(ph.DepartmentID)
+		v.DepartmentID = &id
+	}
+	if v.Keys == nil {
+		v.Keys = []prov.Key{}
+	}
+	s := &v.Settings
+	if s.Codecs == nil {
+		s.Codecs = []string{}
+	}
+	if s.NTPServers == nil {
+		s.NTPServers = []string{}
+	}
+	if s.Paging == nil {
+		s.Paging = []prov.PagingSet{}
+	}
+	if lf := ph.LastFetch; lf != nil {
+		v.LastFetch = &lastFetchView{At: httpx.TimeOf(lf.At), Address: lf.Address, UserAgent: lf.UserAgent, Firmware: lf.Firmware}
+	}
+	return v
+}
+
+// reaches reports whether the request's permission reaches the phone: a
+// phone without a device only from a system role.
+func reaches(r *http.Request, permission string, ph prov.Phone) bool {
+	scope := authn.Grants(r).Scope(permission)
+	if scope.All {
+		return true
+	}
+	return ph.DepartmentID != 0 && scope.Contains(ph.DepartmentID)
+}
+
+// phone reads the phone of the path and checks that the permission
+// reaches it; a phone it does not reach is not found.
+func (h *handlers) phone(w http.ResponseWriter, r *http.Request, permission string) (prov.Phone, bool) {
+	ph, err := h.svc.Store.Phone(r.Context(), r.PathValue("id"))
+	if err != nil && !errors.Is(err, prov.ErrNotFound) {
+		routeutil.Internal(w, r, "phone", err)
+		return prov.Phone{}, false
+	}
+	if err != nil || !reaches(r, permission, ph) {
+		fail(w, r, http.StatusNotFound, "api_errors.phone_not_found", "phone_not_found", nil)
+		return prov.Phone{}, false
+	}
+	return ph, true
+}
+
+func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	q := r.URL.Query()
+	f := prov.PhoneFilter{Vendor: q.Get("vendor"), Model: q.Get("model"), Search: macSearch(q.Get("search"))}
+	scope := authn.Grants(r).Scope("device.view")
+	if scope.All {
+		f.AllDepartments = true
+	} else {
+		f.Departments = append([]int64{}, scope.IDs...)
+	}
+	items, total, err := h.svc.Store.Phones(r.Context(), f, limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "phones", err)
+		return
+	}
+	out := make([]phoneView, 0, len(items))
+	for _, ph := range items {
+		out = append(out, h.viewOf(ph))
+	}
+	kit.OK(w, r, kit.Page[phoneView]{Items: out, Total: total, Limit: limit, Offset: offset})
+}
+
+// macSearch reads a search for a MAC address in any of its forms.
+func macSearch(s string) string {
+	return strings.ToLower(strings.NewReplacer(":", "", "-", "", ".", "", " ", "").Replace(s))
+}
+
+func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
+	ph, ok := h.phone(w, r, "device.view")
+	if !ok {
+		return
+	}
+	kit.OK(w, r, h.viewOf(ph))
+}
+
+// phoneInput is the body of create and update.
+type phoneInput struct {
+	MAC      *string             `json:"mac"`
+	Model    *string             `json:"model"`
+	DeviceID *string             `json:"device_id"`
+	Keys     *[]prov.Key         `json:"keys"`
+	Settings *prov.PhoneSettings `json:"settings"`
+}
+
+// apply puts the input on the phone and checks the device: it must exist
+// and the permission must reach its department.
+func (h *handlers) apply(w http.ResponseWriter, r *http.Request, in phoneInput, ph *prov.Phone) bool {
+	if in.MAC != nil {
+		mac, ok := prov.NormalizeMAC(*in.MAC)
+		if !ok {
+			fail(w, r, http.StatusBadRequest, "api_errors.phone_mac_invalid", "mac_invalid", nil)
+			return false
+		}
+		ph.MAC = mac
+	}
+	if in.Model != nil {
+		if h.svc.Catalog.Model(*in.Model) == nil {
+			fail(w, r, http.StatusBadRequest, "api_errors.phone_model_unknown", "model_unknown", nil)
+			return false
+		}
+		ph.Model = *in.Model
+	}
+	if in.Keys != nil {
+		ph.Keys = *in.Keys
+	}
+	if in.Settings != nil {
+		ph.Settings = *in.Settings
+	}
+	if in.DeviceID != nil {
+		ph.DeviceID = *in.DeviceID
+		ph.DepartmentID = 0
+		if ph.DeviceID != "" {
+			dev, err := h.svc.Store.Device(r.Context(), ph.DeviceID)
+			if err != nil && !errors.Is(err, prov.ErrNotFound) {
+				routeutil.Internal(w, r, "device", err)
+				return false
+			}
+			if err != nil || !authn.Grants(r).HasIn("device.edit", dev.DepartmentID) {
+				fail(w, r, http.StatusBadRequest, "api_errors.phone_device_not_found", "device_not_found", nil)
+				return false
+			}
+			ph.DepartmentID = dev.DepartmentID
+		}
+	}
+	// A phone without a device belongs to no department: only a system
+	// role may keep one
+	if ph.DeviceID == "" && !authn.Grants(r).Scope("device.edit").All {
+		fail(w, r, http.StatusBadRequest, "api_errors.phone_device_not_found", "device_not_found", nil)
+		return false
+	}
+	if err := h.svc.CheckPhone(*ph); err != nil {
+		engineError(w, r, "check phone", err)
+		return false
+	}
+	return true
+}
+
+func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
+	var in phoneInput
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if in.MAC == nil || in.Model == nil {
+		fail(w, r, http.StatusBadRequest, "api_errors.phone_mac_invalid", "mac_invalid", nil)
+		return
+	}
+	ctx := r.Context()
+	set, err := h.svc.Settings(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "provisioning settings", err)
+		return
+	}
+	ph := prov.Phone{}
+	if !h.apply(w, r, in, &ph) {
+		return
+	}
+	if ph.AdminPassword, err = prov.NewAdminPassword(); err != nil {
+		routeutil.Internal(w, r, "admin password", err)
+		return
+	}
+	now := h.now().UTC()
+	ph.CreatedAt, ph.UpdatedAt = now, now
+	h.svc.OpenWindow(set, &ph)
+	created, err := h.svc.Store.CreatePhone(ctx, ph)
+	if err != nil {
+		engineError(w, r, "create phone", err)
+		return
+	}
+	h.audit(r, "phone.created", created, map[string]any{"mac": prov.FormatMAC(created.MAC), "model": created.Model, "device_id": created.DeviceID})
+	kit.Created(w, r, h.viewOf(created))
+}
+
+func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
+	ph, ok := h.phone(w, r, "device.edit")
+	if !ok {
+		return
+	}
+	var in phoneInput
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	before := ph
+	if !h.apply(w, r, in, &ph) {
+		return
+	}
+	ph.UpdatedAt = h.now().UTC()
+	// A phone that moves to another device gets a new URL: the old one
+	// carried the old device's password
+	if ph.DeviceID != before.DeviceID && before.DeviceID != "" {
+		ph.TokenGeneration++
+	}
+	if err := h.svc.Store.UpdatePhone(r.Context(), ph); err != nil {
+		engineError(w, r, "update phone", err)
+		return
+	}
+	updated, err := h.svc.Store.Phone(r.Context(), ph.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "phone", err)
+		return
+	}
+	h.audit(r, "phone.updated", updated, map[string]any{"mac": prov.FormatMAC(updated.MAC), "model": updated.Model,
+		"device_id": updated.DeviceID, "model_before": before.Model, "device_id_before": before.DeviceID})
+	kit.OK(w, r, h.viewOf(updated))
+}
+
+func (h *handlers) remove(w http.ResponseWriter, r *http.Request) {
+	ph, ok := h.phone(w, r, "device.edit")
+	if !ok {
+		return
+	}
+	if err := h.svc.Store.DeletePhone(r.Context(), ph.ID); err != nil {
+		engineError(w, r, "delete phone", err)
+		return
+	}
+	h.audit(r, "phone.deleted", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC), "model": ph.Model})
+	kit.OK(w, r, nil)
+}
+
+// audit writes a change of a phone. Every caller passes its action as a
+// literal string.
+func (h *handlers) audit(r *http.Request, action string, ph prov.Phone, details map[string]any) {
+	if h.d.Store == nil {
+		return
+	}
+	if err := auditlog.Write(r.Context(), h.d.Store, authn.Actor(r), auditlog.Entry{Action: action, TargetType: "phone",
+		TargetID: ph.ID, DepartmentID: ph.DepartmentID, Details: details}); err != nil {
+		logging.Logf("provisioning", "ERROR: %v", err)
+	}
+}
+
+// provisioningView is how a phone finds its files.
+type provisioningView struct {
+	// URL is what the phone is given: by hand, as a QR code, through a
+	// redirect service.
+	URL string `json:"url"`
+	// MACURL is the URL for DHCP option 66 and SIP PnP.
+	MACURL         string      `json:"mac_url"`
+	WindowUntil    *httpx.Time `json:"window_until"`
+	KnownAddresses []string    `json:"known_addresses"`
+	// AdminUser and AdminPassword open the phone's own web interface.
+	AdminUser     string `json:"admin_user"`
+	AdminPassword string `json:"admin_password"`
+	// Manual is what a phone needs that is set up by hand.
+	Manual manualView `json:"manual"`
+}
+
+type manualView struct {
+	SIPServer string `json:"sip_server"`
+	SIPPort   int    `json:"sip_port"`
+	Transport string `json:"transport"`
+	User      string `json:"user"`
+	Password  string `json:"password"`
+}
+
+func (h *handlers) provisioningOf(w http.ResponseWriter, r *http.Request, ph prov.Phone) (provisioningView, bool) {
+	ctx := r.Context()
+	set, err := h.svc.Settings(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "provisioning settings", err)
+		return provisioningView{}, false
+	}
+	url, err := h.svc.PhoneURL(set, ph)
+	if err != nil {
+		engineError(w, r, "phone url", err)
+		return provisioningView{}, false
+	}
+	mac, _ := h.svc.MACURL(set)
+	v := provisioningView{URL: url, MACURL: mac, WindowUntil: routeutil.TimeOrNil(ph.WindowUntil),
+		KnownAddresses: append([]string{}, ph.KnownAddresses...), AdminUser: "admin", AdminPassword: ph.AdminPassword}
+	if p, err := h.svc.Profile(ctx, set, ph); err == nil {
+		v.Manual = manualView{SIPServer: p.Server.Host, SIPPort: p.Server.Port, Transport: p.Server.Transport,
+			User: p.Lines[0].User, Password: p.Lines[0].Password}
+	}
+	return v, true
+}
+
+func (h *handlers) provisioning(w http.ResponseWriter, r *http.Request) {
+	ph, ok := h.phone(w, r, "device.edit")
+	if !ok {
+		return
+	}
+	v, ok := h.provisioningOf(w, r, ph)
+	if !ok {
+		return
+	}
+	h.audit(r, "phone.secrets_viewed", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC)})
+	kit.OK(w, r, v)
+}
+
+func (h *handlers) qr(w http.ResponseWriter, r *http.Request) {
+	ph, ok := h.phone(w, r, "device.edit")
+	if !ok {
+		return
+	}
+	set, err := h.svc.Settings(r.Context())
+	if err != nil {
+		routeutil.Internal(w, r, "provisioning settings", err)
+		return
+	}
+	url, err := h.svc.PhoneURL(set, ph)
+	if err != nil {
+		engineError(w, r, "phone url", err)
+		return
+	}
+	svg, err := QRCode(url)
+	if err != nil {
+		routeutil.Internal(w, r, "qr", err)
+		return
+	}
+	h.audit(r, "phone.secrets_viewed", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC), "as": "qr"})
+	w.Header().Set("Content-Type", "image/svg+xml")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Length", strconv.Itoa(len(svg)))
+	w.WriteHeader(http.StatusOK)
+	if r.Method != http.MethodHead {
+		_, _ = w.Write(svg)
+	}
+}
+
+func (h *handlers) rotate(w http.ResponseWriter, r *http.Request) {
+	ph, ok := h.phone(w, r, "device.edit")
+	if !ok {
+		return
+	}
+	ph.TokenGeneration++
+	ph.UpdatedAt = h.now().UTC()
+	if err := h.svc.Store.UpdatePhone(r.Context(), ph); err != nil {
+		engineError(w, r, "rotate", err)
+		return
+	}
+	v, ok := h.provisioningOf(w, r, ph)
+	if !ok {
+		return
+	}
+	h.audit(r, "phone.url_rotated", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC)})
+	kit.OK(w, r, v)
+}
+
+func (h *handlers) window(w http.ResponseWriter, r *http.Request) {
+	ph, ok := h.phone(w, r, "device.edit")
+	if !ok {
+		return
+	}
+	set, err := h.svc.Settings(r.Context())
+	if err != nil {
+		routeutil.Internal(w, r, "provisioning settings", err)
+		return
+	}
+	h.svc.OpenWindow(set, &ph)
+	ph.UpdatedAt = h.now().UTC()
+	if err := h.svc.Store.UpdatePhone(r.Context(), ph); err != nil {
+		engineError(w, r, "window", err)
+		return
+	}
+	h.audit(r, "phone.window_opened", ph, map[string]any{"until": ph.WindowUntil.UTC().Format(time.RFC3339)})
+	kit.OK(w, r, h.viewOf(ph))
+}
+
+// configAnswer is the preview of a phone's files.
+type configAnswer struct {
+	Files []prov.RenderedFile `json:"files"`
+}
+
+func (h *handlers) config(w http.ResponseWriter, r *http.Request) {
+	ph, ok := h.phone(w, r, "device.edit")
+	if !ok {
+		return
+	}
+	set, err := h.svc.Settings(r.Context())
+	if err != nil {
+		routeutil.Internal(w, r, "provisioning settings", err)
+		return
+	}
+	files, err := h.svc.Preview(r.Context(), set, ph)
+	if err != nil {
+		engineError(w, r, "preview", err)
+		return
+	}
+	kit.OK(w, r, configAnswer{Files: files})
+}
+
+func (h *handlers) resync(w http.ResponseWriter, r *http.Request) { h.notify(w, r, false) }
+func (h *handlers) reboot(w http.ResponseWriter, r *http.Request) { h.notify(w, r, true) }
+
+func (h *handlers) notify(w http.ResponseWriter, r *http.Request, reboot bool) {
+	ph, ok := h.phone(w, r, "device.edit")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	set, err := h.svc.Settings(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "provisioning settings", err)
+		return
+	}
+	// The window opens first, so a phone that moved to another address
+	// gets its files when it asks
+	h.svc.OpenWindow(set, &ph)
+	if err := h.svc.Store.UpdatePhone(ctx, ph); err != nil {
+		engineError(w, r, "window", err)
+		return
+	}
+	if err := h.svc.Resync(ctx, ph, reboot); err != nil {
+		engineError(w, r, "notify", err)
+		return
+	}
+	if reboot {
+		h.audit(r, "phone.rebooted", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC)})
+	} else {
+		h.audit(r, "phone.resynced", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC)})
+	}
+	kit.OK(w, r, h.viewOf(ph))
+}
+
+func (h *handlers) redirect(w http.ResponseWriter, r *http.Request) {
+	ph, ok := h.phone(w, r, "device.edit")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	set, err := h.svc.Settings(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "provisioning settings", err)
+		return
+	}
+	service, err := h.svc.Redirect(ctx, set, ph)
+	if err != nil {
+		engineError(w, r, "redirect", err)
+		return
+	}
+	ph.Redirect = service
+	h.svc.OpenWindow(set, &ph)
+	ph.UpdatedAt = h.now().UTC()
+	if err := h.svc.Store.UpdatePhone(ctx, ph); err != nil {
+		engineError(w, r, "redirect", err)
+		return
+	}
+	h.audit(r, "phone.redirect_set", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC), "service": service})
+	kit.OK(w, r, h.viewOf(ph))
+}
+
+func (h *handlers) unredirect(w http.ResponseWriter, r *http.Request) {
+	ph, ok := h.phone(w, r, "device.edit")
+	if !ok {
+		return
+	}
+	if err := h.svc.Unredirect(r.Context(), ph); err != nil {
+		engineError(w, r, "redirect", err)
+		return
+	}
+	service := ph.Redirect
+	ph.Redirect = ""
+	ph.UpdatedAt = h.now().UTC()
+	if err := h.svc.Store.UpdatePhone(r.Context(), ph); err != nil {
+		engineError(w, r, "redirect", err)
+		return
+	}
+	h.audit(r, "phone.redirect_removed", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC), "service": service})
+	kit.OK(w, r, h.viewOf(ph))
+}
+
+// fetchView is a line of the fetch log.
+type fetchView struct {
+	ID           string     `json:"id"`
+	At           httpx.Time `json:"at"`
+	PhoneID      *string    `json:"phone_id"`
+	DepartmentID *string    `json:"department_id"`
+	MAC          string     `json:"mac"`
+	Address      string     `json:"address"`
+	UserAgent    string     `json:"user_agent"`
+	File         string     `json:"file"`
+	Status       int        `json:"status"`
+	Result       string     `json:"result"`
+	Reason       string     `json:"reason"`
+	Secure       bool       `json:"secure"`
+	Certificate  string     `json:"certificate"`
+}
+
+func fetchViewOf(f prov.Fetch) fetchView {
+	v := fetchView{ID: f.ID, At: httpx.TimeOf(f.At), Address: f.Address, UserAgent: f.UserAgent,
+		File: f.File, Status: f.Status, Result: f.Result, Reason: f.Reason, Secure: f.Secure, Certificate: f.Certificate}
+	if f.MAC != "" {
+		v.MAC = prov.FormatMAC(f.MAC)
+	}
+	if f.PhoneID != "" {
+		id := f.PhoneID
+		v.PhoneID = &id
+	}
+	if f.DepartmentID != 0 {
+		id := routeutil.IDText(f.DepartmentID)
+		v.DepartmentID = &id
+	}
+	return v
+}
+
+func (h *handlers) fetchPage(w http.ResponseWriter, r *http.Request, f prov.FetchFilter) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	scope := authn.Grants(r).Scope("device.view")
+	f.AllDepartments, f.Departments = scope.All, scope.IDs
+	items, total, err := h.svc.Store.Fetches(r.Context(), f, limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "fetches", err)
+		return
+	}
+	out := make([]fetchView, 0, len(items))
+	for _, x := range items {
+		out = append(out, fetchViewOf(x))
+	}
+	kit.OK(w, r, kit.Page[fetchView]{Items: out, Total: total, Limit: limit, Offset: offset})
+}
+
+func (h *handlers) fetches(w http.ResponseWriter, r *http.Request) {
+	ph, ok := h.phone(w, r, "device.view")
+	if !ok {
+		return
+	}
+	h.fetchPage(w, r, prov.FetchFilter{PhoneID: ph.ID})
+}
+
+// allFetches is the whole fetch log: lines of unknown phones only for a
+// system role, the rest by department.
+func (h *handlers) allFetches(w http.ResponseWriter, r *http.Request) {
+	f := prov.FetchFilter{}
+	if v := r.URL.Query().Get("since"); v != "" {
+		at, err := time.Parse(time.RFC3339Nano, v)
+		if err != nil {
+			fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid", nil)
+			return
+		}
+		f.Since = at
+	}
+	h.fetchPage(w, r, f)
+}
+
+// discoveredView is a phone that asked over SIP PnP.
+type discoveredView struct {
+	MAC      string     `json:"mac"`
+	Vendor   string     `json:"vendor"`
+	Model    string     `json:"model"`
+	Firmware string     `json:"firmware"`
+	Address  string     `json:"address"`
+	At       httpx.Time `json:"at"`
+	// PhoneID is the phone with this MAC address, null for none yet.
+	PhoneID *string `json:"phone_id"`
+}
+
+// discovered lists the phones that asked over SIP PnP. They belong to no
+// department until an admin adds them, so only a system role sees them.
+func (h *handlers) discovered(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	if !authn.Grants(r).Scope("device.view").All {
+		routeutil.Forbidden(w, r)
+		return
+	}
+	var all []discoveredView
+	for _, p := range h.svc.PnP.Seen() {
+		v := discoveredView{MAC: prov.FormatMAC(p.MAC), Vendor: p.Vendor, Model: p.Model, Firmware: p.Firmware, Address: p.Address, At: httpx.TimeOf(p.At)}
+		if ph, err := h.svc.Store.PhoneByMAC(r.Context(), p.MAC); err == nil {
+			id := ph.ID
+			v.PhoneID = &id
+		}
+		all = append(all, v)
+	}
+	kit.OK(w, r, kit.Page[discoveredView]{Items: pageOf(all, limit, offset), Total: len(all), Limit: limit, Offset: offset})
+}

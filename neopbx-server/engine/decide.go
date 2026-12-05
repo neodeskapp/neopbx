@@ -75,7 +75,7 @@ type Decision struct {
 // does the same. What only shows when the call is placed (a trunk's
 // registration, its call limit, a provider that fails) is up to the
 // engine.
-func Decide(ctx context.Context, dir Directory, r *Routing, u User, dev Device, dialled string, anonymous bool) (Decision, error) {
+func Decide(ctx context.Context, dir Directory, r *Routing, u Extension, dev Device, dialled string, anonymous bool) (Decision, error) {
 	d := Decision{Dialled: dialled, Anonymous: anonymous}
 	if r != nil && r.Plan != nil {
 		if rest, ok := r.Plan.StripAnonymous(dialled); ok {
@@ -167,7 +167,7 @@ func Decide(ctx context.Context, dir Directory, r *Routing, u User, dev Device, 
 
 // screen says whether u may call an outside number (E.164): "" when it
 // may, else barred, blocked or refused.
-func (r *Routing) screen(e164 string, u User) DecisionKind {
+func (r *Routing) screen(e164 string, u Extension) DecisionKind {
 	switch {
 	case u.OutboundCalls == OutboundInternal, u.OutboundCalls == OutboundNational && !r.Plan.Domestic(e164):
 		return DecideBarred
@@ -182,7 +182,7 @@ func (r *Routing) screen(e164 string, u User) DecisionKind {
 // presentedNumber is the number an outside call of u presents on t: the
 // extension's own outbound caller ID when it is one of the trunk's numbers,
 // else the trunk's main number.
-func presentedNumber(t Trunk, u User) string {
+func presentedNumber(t Trunk, u Extension) string {
 	if u.OutboundCallerID != "" {
 		if u.OutboundCallerID == t.MainNumber {
 			return u.OutboundCallerID
@@ -200,7 +200,7 @@ func presentedNumber(t Trunk, u User) string {
 // emergency trunk, then the server's, then every other trunk that is on,
 // with the emergency caller ID of the device, else the extension, else the
 // department, else the server. It is never anonymous.
-func emergencyDecision(r *Routing, u User, dev Device, d Decision, number string) Decision {
+func emergencyDecision(r *Routing, u Extension, dev Device, d Decision, number string) Decision {
 	d.Kind, d.Number, d.Anonymous = DecideEmergency, number, false
 	route := r.emergencyRoute(u.DepartmentID)
 	callerID := dev.EmergencyCallerID

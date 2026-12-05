@@ -39,7 +39,7 @@ func TestNoAnswerForwardsAfterTheStatusTime(t *testing.T) {
 	if got := segments(rec); got != "ring:alice:no_answer forward:alice:no_answer ring:bob:answered talk:bob:answered" {
 		t.Errorf("segments %s", got)
 	}
-	if rec.AnsweredBy == nil || rec.AnsweredBy.UserID != "bob" || rec.Outcome != engine.OutcomeAnswered {
+	if rec.AnsweredBy == nil || rec.AnsweredBy.ExtensionID != "bob" || rec.Outcome != engine.OutcomeAnswered {
 		t.Errorf("record %+v", rec)
 	}
 	h.assertClean()
@@ -309,14 +309,14 @@ func TestForwardToAnOutsideNumberKeepsTheRules(t *testing.T) {
 		h.settle()
 	}
 	// Alice herself may only call internal numbers.
-	h.dir.AddUser(engine.User{ID: "alice", Extension: "201", Name: "Alice", DepartmentID: "d1", OutboundCalls: engine.OutboundInternal})
+	h.dir.AddExtension(engine.Extension{ID: "alice", Number: "201", Name: "Alice", DepartmentID: "d1", OutboundCalls: engine.OutboundInternal})
 	setRule(outsideNum)
 	h.c1.Dial("201")
 	h.settle()
 	// Carol may call Alice, but no outside number: Alice's forward does
 	// not take her out.
-	h.dir.AddUser(engine.User{ID: "alice", Extension: "201", Name: "Alice", DepartmentID: "d1", OutboundCalls: engine.OutboundAll})
-	h.dir.AddUser(engine.User{ID: "carol", Extension: "203", Name: "Carol", DepartmentID: "d1", OutboundCalls: engine.OutboundInternal})
+	h.dir.AddExtension(engine.Extension{ID: "alice", Number: "201", Name: "Alice", DepartmentID: "d1", OutboundCalls: engine.OutboundAll})
+	h.dir.AddExtension(engine.Extension{ID: "carol", Number: "203", Name: "Carol", DepartmentID: "d1", OutboundCalls: engine.OutboundInternal})
 	h.c1.Dial("201")
 	h.settle()
 	if d := h.carrier.Dials(); len(d) != 0 {

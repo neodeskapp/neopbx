@@ -35,8 +35,11 @@ The sandbox makes the first rule structural instead of a matter of care:
 - The test binary itself runs in a container on that network, so the phones and the engine have no
   route out either.
 - `sandbox.Main` refuses to run when Docker made the network without the internal flag, and every
-  Asterisk container is checked after its start: one with a default route in `/proc/net/route`
-  fails the test.
+  Asterisk container is checked after its start: one with a default route in `/proc/net/route`, or
+  an IPv6 default route in `/proc/net/ipv6_route` other than the kernel's unreachable one, fails
+  the test. The test process checks its own routes the same way.
+- The Docker client the tests get (`Sandbox.Docker`) makes containers only on the run's own network
+  and refuses any other network, or none, before it asks Docker.
 - The harness refuses a trunk that points anywhere but the carrier simulator's address
   (`calls.CheckTrunkHosts`), before Asterisk sees the configuration.
 
@@ -56,6 +59,7 @@ cd neopbx-server
 go test -tags calls ./calls/                                   # the call tests
 go test -tags calls -run TestFirstDeviceToAnswerWins -v ./calls/
 go test -tags calls ./carriersim/ ./phonefarm/                 # the simulator, the farm through Asterisk
+go test -tags calls ./provisioning/                            # desk phones provisioned and registered
 go test -tags asterisk ./asterisk/...                          # ARI integration, the config writer
 go test -tags asterisk -run TestRealAsterisk ./pbx/             # the server's link to Asterisk
 go test -tags asterisk ./certs/certtest/                       # ACME against Pebble, SIP over TLS
@@ -100,9 +104,9 @@ its console output and the log files the spec names. Asterisk runs with `TZ=UTC`
 ```go
 func TestFirstDeviceToAnswerWins(t *testing.T) {
 	t.Parallel()
-	pbx := calls.Start(t, calls.Setup{Users: []calls.User{
-		{ID: "alice", Extension: "201", Name: "Alice", Devices: []calls.Device{{ID: "a1"}}},
-		{ID: "bob", Extension: "202", Name: "Bob", Devices: []calls.Device{{ID: "b1"}, {ID: "b2"}}},
+	pbx := calls.Start(t, calls.Setup{Extensions: []calls.Extension{
+		{ID: "alice", Number: "201", Name: "Alice", Devices: []calls.Device{{ID: "a1"}}},
+		{ID: "bob", Number: "202", Name: "Bob", Devices: []calls.Device{{ID: "b1"}, {ID: "b2"}}},
 	}})
 	ctx := pbx.Context()
 	out, _ := pbx.Phone("a1").Dial(ctx, "202")
@@ -135,6 +139,9 @@ func TestFirstDeviceToAnswerWins(t *testing.T) {
 5. Runs the call engine in the test process with an in-memory directory and journal. ARI goes
    through a small proxy in the test process so a test can cut the connection.
 6. Starts a phone of the farm for every device and registers it, unless the device is `Offline`.
+   A device with `SRTP` is a desk phone on SIP over TLS with SDES-SRTP: Asterisk then gets a TLS
+   listener on 5061 with a throwaway certificate that names Asterisk's and the test process's
+   addresses and is its own authority.
 
 What a test can do with the `*calls.PBX`:
 
@@ -230,7 +237,7 @@ result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Record
 
 | File | Tests |
 |---|---|
-| `calls/calls_test.go` | a call both ways, caller and callee hang up, two devices where the first answer wins, the caller gives up while it rings, the ring timeout, busy on every device, one busy and one ringing, a callee that is not registered, an unknown number, two calls at once, DTMF both ways, hold with music on hold |
+| `calls/calls_test.go` | a call both ways, caller and callee hang up, two devices where the first answer wins, the caller gives up while it rings, the ring timeout, busy on every device, one busy and one ringing, a callee that is not registered, an unknown number, two calls at once, DTMF both ways, hold with music on hold, desk phones on TLS with SDES-SRTP calling each other and a plain RTP phone, a G.722 phone calling a G.711 phone |
 | `calls/connection_test.go` | the engine loses ARI during a call and gets it back (the call goes on, new calls take the failsafe), a call that ended meanwhile is cleaned up, a new engine clears calls it does not know, registrations reach the engine once the first device exists |
 | `calls/routing_test.go` | with `Setup.Routing` (`calls.SimRouting`): a DID call with audio both ways, an outbound call with the caller ID in the trunk's format, an anonymous call, failover on 503 and none on 486, a blocked number, an emergency call from a barred device, the trunk call limit ([calling.md](calling.md)) |
 | `calls/forwarding_test.go` | with `Setup.Destinations` and `Setup.Features` (package `forwarding`): a no-answer forward to another extension with audio, do not disturb sending an outside caller back out to the simulator, my mobile ringing with the desk phone and accepting with 1, the status dial code ([forwarding.md](forwarding.md)) |
@@ -240,4 +247,5 @@ result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Record
 | `phonefarm/asterisk_calls_test.go` | the phone farm through Asterisk: registration, audio, hold, DTMF |
 | `asterisk/ari/integration_test.go` | the ARI client against Asterisk (tag `asterisk`) |
 | `asterisk/astconf/asterisk_test.go` | the generated configuration in a real Asterisk (tag `asterisk`) |
+| `provisioning/e2e_calls_test.go` | fake Snom and Yealink phones fetch their files over TLS with a device certificate, register with the credentials in them, call with audio both ways, and get check-sync NOTIFYs through Asterisk ([provisioning.md](provisioning.md)) |
 | `pbx/asterisk_test.go` | the server's link: first start on an empty folder, reload of a settings change, restart for a transport change, the failsafe after the server stops (tag `asterisk`) |

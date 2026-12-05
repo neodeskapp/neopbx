@@ -79,7 +79,9 @@ in both copies of `core-en_US.xml` when the generator used the filesystem's dire
 1. `packages.sh` installs the build packages from the archive snapshot.
 2. `fetch.sh` downloads and checks the sources.
 3. `build.sh` builds libsrtp against OpenSSL and rebuilds Ubuntu's patched libtiff with JBIG
-   disabled. It configures Asterisk with bundled pjproject, turns every module off in menuselect and then turns on exactly the ones in `modules.txt`. It turns
+   disabled, both with the flags Ubuntu hardens its own packages with (`dpkg-buildflags` with
+   `hardening=+all`, without LTO), so they get full RELRO with BIND_NOW. When `make` fails it
+   prints the lines with errors and the end of `make.log`. It configures Asterisk with bundled pjproject, turns every module off in menuselect and then turns on exactly the ones in `modules.txt`. It turns
    `BUILD_NATIVE` off so the code runs on every CPU of the architecture. It stops when menuselect
    cannot build a listed module (a missing dependency) and when the installed modules differ from
    the list in either direction.
@@ -128,8 +130,10 @@ in both copies of `core-en_US.xml` when the generator used the filesystem's dire
 
 It is built on Ubuntu 22.04, which has the oldest glibc (2.35) of the supported systems, and needs
 nothing from the system but glibc. `docker/asterisk/test/distro-check.sh <tarball>` unpacks it in
-plain Debian 12, Debian 13, Ubuntu 22.04 and Ubuntu 24.04 containers, starts Asterisk and runs
-`test/check.sh` in each.
+plain Debian 12, Debian 13, Ubuntu 22.04 and Ubuntu 24.04 containers, starts Asterisk with
+`TZ=Europe/Berlin` and runs `test/check.sh` in each, which checks among other things that Asterisk
+runs with `TZ=UTC`. Before that it checks with `readelf` that libtiff and libsrtp are linked with
+BIND_NOW and RELRO.
 
 The RPATHs are relative, so the tree can move. The compiled-in paths below are only defaults;
 NeoPBX sets each of them in `asterisk.conf` under `[directories]`:
@@ -151,7 +155,8 @@ its data folder; ARI plays a file by absolute path, so `astdatadir` can stay at 
 The tarball carries its own OpenSSL (Ubuntu 22.04's 3.0.2 with Ubuntu's fixes up to the snapshot
 date) and the other libraries listed in `libraries.txt`. `sbin/asterisk` is a launcher: it
 resolves its own path, sets `OPENSSL_CONF` and `OPENSSL_MODULES` inside the unpacked tree, so the
-settings follow the tarball if it moves, and starts `sbin/asterisk.bin`. The image's entrypoint
+settings follow the tarball if it moves, sets `TZ=UTC` (NeoPBX's `logger.conf` writes times with a
+trailing `Z`), and starts `sbin/asterisk.bin`. The image's entrypoint
 and health check use it, `rasterisk` links to it, and the native install's service unit must
 start Asterisk through it too; `asterisk.bin` started directly reads the host's `openssl.cnf`.
 The config enables the built-in default provider and sets TLS 1.2 as the lowest TLS version

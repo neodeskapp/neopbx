@@ -25,7 +25,7 @@ const (
 // gives up when nobody takes the call there.
 type ringer struct {
 	o    *options
-	ext  engine.User
+	ext  engine.Extension
 	self engine.Ref
 	st   State
 	prof Profile
@@ -113,16 +113,21 @@ func (r *ringer) ring(c *engine.Call) {
 		if err != nil {
 			c.Logger().Error("could not list the extension's devices", "extension", r.ext.ID, "err", err)
 		}
-		online := 0
 		for _, dev := range devs {
-			if !c.DeviceOnline(dev) {
+			known, on := c.EndpointState(dev)
+			if !known {
 				continue
 			}
-			online++
-			leg, _ := c.Dial(dev, r.timeout)
+			leg, err := c.Dial(dev, r.timeout)
+			if err != nil && !on {
+				// Not registered: Asterisk has no contact to dial, and
+				// the device never rang.
+				c.DropLeg(leg)
+				continue
+			}
 			r.legs = append(r.legs, leg)
 		}
-		r.unregistered = online == 0
+		r.unregistered = len(r.legs) == 0
 	}
 	if r.mobile != nil {
 		r.dialMobile(c)

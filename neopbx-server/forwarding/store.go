@@ -42,6 +42,16 @@ var (
 	ErrNoExtension        = &calling.Problem{Status: http.StatusNotFound, Code: "no_extension"}
 )
 
+func init() {
+	// A rule or exception that forwards to a destination goes with it: it
+	// forwards nowhere then (the status rule) or no longer exists (the
+	// exception).
+	calling.RegisterDestinationColumns(calling.DestinationColumns{Table: "status_forwards", KindColumn: "target_kind",
+		IDColumn: "target_id", OnRelease: calling.ReleaseDelete})
+	calling.RegisterDestinationColumns(calling.DestinationColumns{Table: "forward_exceptions", KindColumn: "target_kind",
+		IDColumn: "target_id", OnRelease: calling.ReleaseDelete})
+}
+
 // Refusals lists every refusal above, so a test can check each has its
 // text.
 var Refusals = []*calling.Problem{
@@ -805,7 +815,7 @@ func checkTarget(ctx context.Context, q store.Querier, x calling.Extension, t *T
 		t.ID = n
 		return nil
 	}
-	if !slices.Contains(calling.Kinds, t.Kind) {
+	if !slices.Contains(calling.DestinationKinds(), t.Kind) {
 		return ErrTargetInvalid
 	}
 	dest := calling.Destination{Kind: t.Kind, ID: t.ID}
@@ -828,7 +838,7 @@ func checkTarget(ctx context.Context, q store.Querier, x calling.Extension, t *T
 
 // TargetKinds lists the kinds a forwarding target may have.
 func TargetKinds() []string {
-	out := append([]string{}, calling.Kinds...)
+	out := calling.DestinationKinds()
 	out = append(out, KindExternal, KindMyMobile, KindBusy)
 	sort.Strings(out)
 	return slices.Compact(out)

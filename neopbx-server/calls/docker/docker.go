@@ -29,6 +29,16 @@ const DefaultSocket = "/var/run/docker.sock"
 type Client struct {
 	socket string
 	http   *http.Client
+	// only, when set, is the one network containers may join.
+	only string
+}
+
+// OnlyNetwork returns a client for the same daemon that refuses to make a
+// container on any network but the one named, or with no network (which
+// would be Docker's default bridge, with a way out). The call test sandbox
+// hands its tests only such a client.
+func (c *Client) OnlyNetwork(name string) *Client {
+	return &Client{socket: c.socket, http: c.http, only: name}
 }
 
 // SocketPath returns the daemon's Unix socket: DOCKER_HOST when it names
@@ -242,6 +252,9 @@ type ContainerSpec struct {
 
 // CreateContainer makes a container without starting it and returns its id.
 func (c *Client) CreateContainer(ctx context.Context, s ContainerSpec) (string, error) {
+	if c.only != "" && s.Network != c.only {
+		return "", fmt.Errorf("docker: container %s on network %q refused: this client makes containers only on %s", s.Name, s.Network, c.only)
+	}
 	host := map[string]any{
 		"NetworkMode": s.Network,
 		"Binds":       s.Binds,

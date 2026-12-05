@@ -165,11 +165,11 @@ func (h *handlers) onCall(ctx context.Context) map[string]bool {
 		return out
 	}
 	for _, c := range calls {
-		if c.From.UserID != "" {
-			out[c.From.UserID] = true
+		if c.From.ExtensionID != "" {
+			out[c.From.ExtensionID] = true
 		}
-		if c.AnsweredBy != nil && c.AnsweredBy.UserID != "" {
-			out[c.AnsweredBy.UserID] = true
+		if c.AnsweredBy != nil && c.AnsweredBy.ExtensionID != "" {
+			out[c.AnsweredBy.ExtensionID] = true
 		}
 	}
 	return out

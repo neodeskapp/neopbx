@@ -41,7 +41,9 @@ test.describe('my status', () => {
 	test('forwards unanswered calls to my mobile, saved and still there after a reload', async ({ page }) => {
 		await page.goto(`${UI}/status`);
 		const rules = page.locator('.forwarding-form');
-		const noAnswer = rules.getByRole('combobox', { name: 'Where calls go for When nobody answers: all callers' });
+		const noAnswer = rules.getByRole('combobox', {
+			name: 'Where calls go for When nobody answers: all callers'
+		});
 		await expect(rules.getByRole('tab', { name: 'Available' })).toHaveAttribute('aria-selected', 'true');
 		await rules.getByRole('textbox', { name: 'Mobile number' }).fill('030 23125092');
 		await rules.getByRole('checkbox', { name: 'Same for all callers' }).first().check();
@@ -72,7 +74,9 @@ test.describe('my status', () => {
 		const sheet = page.getByRole('dialog', { name: 'Add exception' });
 		await sheet.getByRole('textbox', { name: 'Name' }).fill('Hidden numbers');
 		await sheet.getByRole('textbox', { name: 'Callers' }).fill('anonymous');
-		await sheet.getByRole('combobox', { name: 'Where calls go for Send the calls to' }).selectOption('my_mobile');
+		await sheet
+			.getByRole('combobox', { name: 'Where calls go for Send the calls to' })
+			.selectOption('my_mobile');
 		await expectNoAxeViolations(page);
 		await sheet.getByRole('button', { name: 'Add exception' }).click();
 		await expect(sheet).toBeHidden();
@@ -83,7 +87,10 @@ test.describe('my status', () => {
 
 		await row.getByRole('button', { name: /Actions for/ }).click();
 		await page.getByRole('menuitem', { name: 'Delete…' }).click();
-		await page.getByRole('dialog', { name: 'Delete exception' }).getByRole('button', { name: 'Delete' }).click();
+		await page
+			.getByRole('dialog', { name: 'Delete exception' })
+			.getByRole('button', { name: 'Delete' })
+			.click();
 		await expect(page.getByText('Exception deleted.')).toBeVisible();
 		await expect(row).toHaveCount(0);
 
