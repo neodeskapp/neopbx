@@ -1,0 +1,417 @@
+package forwarding
+
+import (
+	"context"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+)
+
+// The tones the engine plays, until it stops them: AckTone confirms a
+// status dial code, AnnounceTone tells the person on their mobile to press
+// 1 to take the call. Spoken prompts replace them once the prompt sets
+// exist.
+const (
+	AckTone      = 1400.0
+	AnnounceTone = 2400.0
+)
+
+// ringer is the application that rings an extension by its status: its
+// devices, its mobile, or both, and applies the status rules when nobody
+// answers, the extension is busy or no device is registered. With
+// mobileOnly it is the destination my_mobile: it rings the mobile and
+// gives up when nobody takes the call there.
+type ringer struct {
+	o    *options
+	ext  engine.User
+	self engine.Ref
+	st   State
+	prof Profile
+
+	mobileOnly bool
+	devices    bool
+	mobile     *engine.Decision
+	timeout    time.Duration
+	caller     Caller
+	// unregistered is set when the devices should ring but none is
+	// online.
+	unregistered bool
+
+	legs       []*engine.Leg
+	mobiles    []*engine.Leg
+	mobileLeg  *engine.Leg
+	nextTrunk  int
+	confirming bool
+	announce   asterisk.PlaybackID
+	winner     *engine.Leg
+	leave      engine.LegResult
+}
+
+// Name returns "ring_extension", or "ring_mobile" for my_mobile.
+func (r *ringer) Name() string {
+	if r.mobileOnly {
+		return "ring_mobile"
+	}
+	return "ring_extension"
+}
+
+// callerClass says whether a call came from the outside world.
+func callerClass(c *engine.Call) Caller {
+	if c.Caller().Trunk != "" {
+		return External
+	}
+	return Internal
+}
+
+// Enter applies the exceptions, the busy check and the status, then rings.
+func (r *ringer) Enter(c *engine.Call) {
+	r.caller = callerClass(c)
+	r.leave = engine.LegCancelled
+	now := c.Now()
+	if r.mobileOnly {
+		r.ring(c)
+		return
+	}
+	rec := c.Record()
+	number := rec.From.Number
+	if r.caller == Internal && rec.From.Extension != "" {
+		number = rec.From.Extension
+	}
+	local := r.st.local(now)
+	for _, x := range r.st.Exceptions {
+		if x.matches(number, rec.DID, local) {
+			r.forward(c, x.Destination, "exception", "", engine.OutcomeNoRoute)
+			return
+		}
+	}
+	status := r.st.Current(now)
+	r.prof = r.st.Profile(status)
+	if !r.prof.AcceptMultipleCalls && c.ExtensionOnCall(r.ext.ID) {
+		r.apply(c, Busy, "")
+		return
+	}
+	r.devices = r.prof.RingDevices && status != DND
+	if r.prof.RingMobile && status != DND && r.st.MobileNumber != "" {
+		if d, why := decideOutside(c, r.ext, r.st.MobileNumber); why == "" {
+			r.mobile = &d
+		} else {
+			c.Logger().Info("the mobile does not ring", "extension", r.ext.ID, "reason", why)
+		}
+	}
+	r.timeout = r.o.ringTime(r.prof, r.ext)
+	r.ring(c)
+}
+
+// ring dials the devices that are online and the mobile.
+func (r *ringer) ring(c *engine.Call) {
+	if r.devices {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		devs, err := c.Directory().Devices(ctx, r.ext.ID)
+		cancel()
+		if err != nil {
+			c.Logger().Error("could not list the extension's devices", "extension", r.ext.ID, "err", err)
+		}
+		online := 0
+		for _, dev := range devs {
+			if !c.DeviceOnline(dev) {
+				continue
+			}
+			online++
+			leg, _ := c.Dial(dev, r.timeout)
+			r.legs = append(r.legs, leg)
+		}
+		r.unregistered = online == 0
+	}
+	if r.mobile != nil {
+		r.dialMobile(c)
+	}
+	if r.alive() == 0 {
+		switch {
+		case r.mobileOnly:
+			c.GiveUp(engine.OutcomeUnavailable, asterisk.CauseSubscriberAbsent)
+		case r.devices:
+			r.apply(c, Unregistered, "")
+		default:
+			// The status rings nothing: the call takes the no-answer
+			// rule at once.
+			r.apply(c, NoAnswer, "")
+		}
+		return
+	}
+	c.RingCaller()
+	c.StartRinging(r.ext.ID)
+	c.After("ring", r.timeout)
+}
+
+// dialMobile tries the next usable trunk of the mobile's decision.
+func (r *ringer) dialMobile(c *engine.Call) {
+	for r.nextTrunk < len(r.mobile.Trunks) {
+		choice := r.mobile.Trunks[r.nextTrunk]
+		r.nextTrunk++
+		if choice.Skipped != "" {
+			continue
+		}
+		if why := c.TrunkUnusable(choice.TrunkID); why != "" {
+			c.Logger().Info("trunk skipped for the mobile", "trunk", choice.TrunkID, "reason", why)
+			continue
+		}
+		leg, err := c.DialTrunk(choice, false)
+		if err != nil {
+			c.ReleaseTrunk()
+			continue
+		}
+		r.mobileLeg = leg
+		r.mobiles = append(r.mobiles, leg)
+		return
+	}
+	r.mobileLeg = nil
+}
+
+func (r *ringer) alive() int {
+	n := 0
+	for _, l := range r.legs {
+		if !l.Gone {
+			n++
+		}
+	}
+	if r.mobileLeg != nil && !r.mobileLeg.Gone {
+		n++
+	}
+	return n
+}
+
+func (r *ringer) owns(l *engine.Leg) bool {
+	for _, m := range r.legs {
+		if m == l {
+			return true
+		}
+	}
+	return false
+}
+
+// Event follows the caller, the devices and the mobile.
+func (r *ringer) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
+	if leg == c.Caller() {
+		if leg.Gone {
+			c.End(engine.OutcomeCancelled, engine.EndedByCaller, asterisk.CauseNormal)
+		}
+		return
+	}
+	if leg != nil && leg == r.mobileLeg {
+		r.mobileEvent(c, leg, ev)
+		return
+	}
+	if !r.owns(leg) {
+		return
+	}
+	if leg.State == engine.LegUp && !leg.Gone && r.winner == nil {
+		r.winner = leg
+		c.Connect(leg)
+		return
+	}
+	if !leg.Gone && leg.DialStatus.Final() && leg.DialStatus != asterisk.DialAnswer {
+		c.Hangup(leg, asterisk.CauseNormal, "")
+	}
+	if leg.Gone {
+		r.check(c)
+		return
+	}
+	if _, ok := ev.(asterisk.ChannelStateChange); ok && leg.State == engine.LegRinging {
+		c.SetRinging(r.ext.ID)
+	}
+}
+
+// mobileEvent follows the mobile's leg: it is connected when it answers,
+// or once the person pressed 1 when the mobile must confirm.
+func (r *ringer) mobileEvent(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
+	if leg.Gone {
+		r.mobileLeg = nil
+		c.ReleaseTrunk()
+		if leg.State != engine.LegUp && engine.Failover(leg.Cause, leg.DialStatus) {
+			r.dialMobile(c)
+			if r.mobileLeg != nil {
+				return
+			}
+		}
+		r.check(c)
+		return
+	}
+	if leg.State == engine.LegUp && r.winner == nil {
+		if !r.st.MobileConfirm {
+			r.winner = leg
+			c.Connect(leg)
+			return
+		}
+		if !r.confirming {
+			r.confirming = true
+			r.announce, _ = c.Play(leg, "tone:2400")
+			c.After("confirm", r.o.confirmTime)
+			return
+		}
+		if d, ok := ev.(asterisk.ChannelDTMF); ok {
+			c.Cancel("confirm")
+			if d.Digit == "1" {
+				r.stopAnnounce(c)
+				r.winner = leg
+				c.Connect(leg)
+				return
+			}
+			c.Hangup(leg, asterisk.CauseNormal, engine.LegRejected)
+		}
+		return
+	}
+	if leg.DialStatus.Final() && leg.DialStatus != asterisk.DialAnswer {
+		c.Hangup(leg, asterisk.CauseNormal, "")
+	}
+}
+
+func (r *ringer) stopAnnounce(c *engine.Call) {
+	if r.announce == "" {
+		return
+	}
+	id := r.announce
+	r.announce = ""
+	c.Do("stop playback", func(ctx context.Context, p asterisk.Port) error { return p.StopPlayback(ctx, id) })
+}
+
+// check applies the rules once nothing rings any more.
+func (r *ringer) check(c *engine.Call) {
+	if r.alive() > 0 || r.winner != nil || c.Ended() {
+		return
+	}
+	busy, noAnswer := false, false
+	for _, l := range append(append([]*engine.Leg(nil), r.legs...), r.mobiles...) {
+		switch l.Result {
+		case engine.LegBusy, engine.LegRejected:
+			busy = true
+		case engine.LegNoAnswer:
+			noAnswer = true
+		}
+	}
+	switch {
+	case busy:
+		r.apply(c, Busy, "busy")
+	case noAnswer:
+		r.apply(c, NoAnswer, "no_answer")
+	default:
+		r.apply(c, Unregistered, "unavailable")
+	}
+}
+
+// Timer ends the ringing, the mobile's confirmation and the mobile's own
+// ring time.
+func (r *ringer) Timer(c *engine.Call, name string) {
+	switch name {
+	case "ring":
+		r.leave = engine.LegNoAnswer
+		r.apply(c, NoAnswer, "no_answer")
+	case "confirm":
+		if r.mobileLeg != nil {
+			c.Hangup(r.mobileLeg, asterisk.CauseNormal, engine.LegNoAnswer)
+		}
+	case "outbound":
+		if r.mobileLeg != nil && r.mobileLeg.State != engine.LegUp {
+			c.Hangup(r.mobileLeg, asterisk.CauseNormal, engine.LegNoAnswer)
+		}
+	}
+}
+
+// Leave stops what still rings.
+func (r *ringer) Leave(c *engine.Call) {
+	r.stopAnnounce(c)
+	legs := append([]*engine.Leg(nil), r.legs...)
+	if r.mobileLeg != nil {
+		legs = append(legs, r.mobileLeg)
+	}
+	for _, l := range legs {
+		if l == r.winner || l.Gone {
+			continue
+		}
+		if r.winner != nil {
+			c.Hangup(l, asterisk.CauseAnsweredElsewhere, engine.LegAnsweredElsewhere)
+		} else {
+			c.Hangup(l, asterisk.CauseNormal, r.leave)
+		}
+	}
+}
+
+// outcomeOf is how a call ends when a condition forwards it nowhere.
+func outcomeOf(cond Condition) (engine.Outcome, asterisk.Cause) {
+	switch cond {
+	case Busy:
+		return engine.OutcomeBusy, asterisk.CauseBusy
+	case Unregistered:
+		return engine.OutcomeUnavailable, asterisk.CauseSubscriberAbsent
+	}
+	return engine.OutcomeNoAnswer, asterisk.CauseNoAnswer
+}
+
+// apply takes the status rule of a condition for the caller's class.
+// closing is the result of the segment that ends (the ringing); "" when
+// nothing rang.
+func (r *ringer) apply(c *engine.Call, cond Condition, closing string) {
+	outcome, cause := outcomeOf(cond)
+	if r.mobileOnly {
+		c.GiveUp(outcome, cause)
+		return
+	}
+	t := r.prof.Forward.For(cond).For(r.caller)
+	if t == nil {
+		c.GiveUp(outcome, cause)
+		return
+	}
+	if t.Kind == KindBusy {
+		c.AddSegment(engine.SegmentForward, r.ext.ID, closing, string(cond))
+		c.End(engine.OutcomeBusy, engine.EndedBySystem, asterisk.CauseBusy)
+		return
+	}
+	r.forward(c, *t, string(cond), closing, outcome)
+}
+
+// forward sends the call to a target, unless the call was there before or
+// was forwarded too often; then it ends with outcome.
+func (r *ringer) forward(c *engine.Call, t Target, reason, closing string, outcome engine.Outcome) {
+	ref := engine.Ref{Kind: engine.DestinationKind(t.Kind), ID: t.ID}
+	if t.Kind == KindMyMobile {
+		ref.ID = r.ext.ID
+	}
+	_, cause := outcomeOf(Condition(reason))
+	if t.Kind == KindBusy {
+		c.AddSegment(engine.SegmentForward, r.ext.ID, closing, reason)
+		c.End(engine.OutcomeBusy, engine.EndedBySystem, asterisk.CauseBusy)
+		return
+	}
+	if why := c.Forward(r.self, ref); why != "" {
+		c.AddSegment(engine.SegmentForward, r.ext.ID, closing, why)
+		c.Logger().Info("forward refused", "extension", r.ext.ID, "to", ref, "reason", why)
+		c.GiveUp(outcome, cause)
+		return
+	}
+	prev := c.Value(keyForwardedBy)
+	c.SetValue(keyForwardedBy, r.ext)
+	app, err := c.Destinations().Application(c, ref)
+	if err != nil || app == nil {
+		c.SetValue(keyForwardedBy, prev)
+		c.Logger().Warn("forward target does not resolve", "extension", r.ext.ID, "to", ref, "err", err)
+		c.AddSegment(engine.SegmentForward, r.ext.ID, closing, "failed")
+		c.GiveUp(outcome, cause)
+		return
+	}
+	c.AddSegment(engine.SegmentForward, r.ext.ID, closing, reason)
+	c.Enter(app)
+}
+
+// matches reports whether an exception takes a call from a caller (an
+// E.164 number, an extension number or "" for anonymous) to a DID at a
+// time in the extension's zone.
+func (x Exception) matches(caller, did string, local time.Time) bool {
+	if x.CallerPattern != "" && !numbering.Match(x.CallerPattern, caller) {
+		return false
+	}
+	if x.DID != "" && x.DID != did {
+		return false
+	}
+	return x.Hours.Contains(local)
+}

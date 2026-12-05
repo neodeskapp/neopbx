@@ -1,0 +1,496 @@
+package forwarding_test
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
+)
+
+func TestNoAnswerForwardsAfterTheStatusTime(t *testing.T) {
+	h := newHarness(t)
+	h.state("alice", func(st *forwarding.State) {
+		profile(st, forwarding.Available, func(p *forwarding.Profile) {
+			p.NoAnswerSeconds = 10
+			p.Forward.NoAnswer.Internal = to("extension", "bob")
+		})
+	})
+	h.c1.Dial("201")
+	h.advance(9 * time.Second)
+	if !h.a1.Ringing() || h.b1.Ringing() {
+		t.Fatalf("after 9 s: a1 %v b1 %v", h.a1.Ringing(), h.b1.Ringing())
+	}
+	h.advance(time.Second)
+	if h.a1.Ringing() || !h.b1.Ringing() {
+		t.Fatalf("after 10 s: a1 %v b1 %v", h.a1.Ringing(), h.b1.Ringing())
+	}
+	h.b1.Answer()
+	h.settle()
+	if !h.c1.TalksTo(h.b1) {
+		t.Fatal("Carol does not talk to Bob")
+	}
+	h.c1.HangUp()
+	h.settle()
+	rec := h.call("c1")
+	if got := segments(rec); got != "ring:alice:no_answer forward:alice:no_answer ring:bob:answered talk:bob:answered" {
+		t.Errorf("segments %s", got)
+	}
+	if rec.AnsweredBy == nil || rec.AnsweredBy.UserID != "bob" || rec.Outcome != engine.OutcomeAnswered {
+		t.Errorf("record %+v", rec)
+	}
+	h.assertClean()
+}
+
+// Without a rule the call ends as not answered, as before statuses.
+func TestNoRuleEndsTheCall(t *testing.T) {
+	h := newHarness(t)
+	h.c1.Dial("201")
+	h.advance(30 * time.Second)
+	if h.a1.Ringing() || h.c1.Calls() != 0 {
+		t.Fatal("the call goes on")
+	}
+	if rec := h.call("c1"); rec.Outcome != engine.OutcomeNoAnswer {
+		t.Fatalf("outcome %s", rec.Outcome)
+	}
+	h.assertClean()
+}
+
+func TestInternalAndExternalCallersTakeTheirOwnRule(t *testing.T) {
+	h := newHarness(t)
+	h.state("alice", func(st *forwarding.State) {
+		profile(st, forwarding.Available, func(p *forwarding.Profile) {
+			p.NoAnswerSeconds = 5
+			p.Forward.NoAnswer.Internal = to("extension", "bob")
+			p.Forward.NoAnswer.External = to(forwarding.KindExternal, outsideNum)
+		})
+	})
+	h.carrier.SetNumber(outsideNum, fake.Behaviour{AnswerAfter: time.Second})
+	// An external caller on Alice's DID goes to the outside number.
+	h.carrier.CallIn("03023125001", asterisk.Party{Number: "04066969777"}, nil)
+	h.advance(5 * time.Second)
+	if h.b1.Ringing() {
+		t.Fatal("an external caller took the internal rule")
+	}
+	h.advance(time.Second)
+	if d := h.carrier.Dials(); len(d) != 1 || d[0].Number != outsideNum {
+		t.Fatalf("dials %+v", d)
+	}
+	h.carrier.HangUp()
+	h.settle()
+	// Carol, an internal caller, goes to Bob.
+	h.c1.Dial("201")
+	h.advance(5 * time.Second)
+	if !h.b1.Ringing() || len(h.carrier.Dials()) != 1 {
+		t.Fatalf("b1 %v, dials %v", h.b1.Ringing(), h.carrier.Dials())
+	}
+	h.c1.HangUp()
+	h.assertClean()
+}
+
+func TestBusyRuleWhenTheExtensionTakesNoSecondCall(t *testing.T) {
+	h := newHarness(t)
+	h.state("alice", func(st *forwarding.State) {
+		profile(st, forwarding.Available, func(p *forwarding.Profile) {
+			p.AcceptMultipleCalls = false
+			p.Forward.Busy.Internal = to("extension", "dave")
+		})
+	})
+	h.b1.Dial("201")
+	h.settle()
+	h.a1.Answer()
+	h.settle()
+	if !h.a1.TalksTo(h.b1) {
+		t.Fatal("Alice and Bob do not talk")
+	}
+	h.c1.Dial("201")
+	h.settle()
+	if !h.d1.Ringing() {
+		t.Fatal("the busy rule did not send Carol to Dave")
+	}
+	if rec := h.call("c2"); segments(rec) != "forward:alice:busy ring:dave:" {
+		t.Errorf("segments %s", segments(rec))
+	}
+	h.c1.HangUp()
+	h.b1.HangUp()
+	h.assertClean()
+}
+
+// With "accept multiple calls" the devices ring while Alice talks.
+func TestAcceptMultipleCallsRingsWhileOnACall(t *testing.T) {
+	h := newHarness(t)
+	h.state("alice", func(st *forwarding.State) {
+		profile(st, forwarding.Available, func(p *forwarding.Profile) {
+			p.AcceptMultipleCalls = true
+			p.Forward.Busy.Internal = to("extension", "dave")
+		})
+	})
+	h.b1.Dial("201")
+	h.settle()
+	h.a1.Answer()
+	h.settle()
+	h.c1.Dial("201")
+	h.settle()
+	if h.d1.Ringing() || h.a1.Calls() != 2 {
+		t.Fatalf("call waiting: dave rings %v, a1 has %d calls", h.d1.Ringing(), h.a1.Calls())
+	}
+	h.c1.HangUp()
+	h.b1.HangUp()
+	h.assertClean()
+}
+
+func TestUnregisteredRuleWhenNoDeviceIsOnline(t *testing.T) {
+	h := newHarness(t)
+	h.a1.SetOnline(false)
+	h.state("alice", func(st *forwarding.State) {
+		st.MobileNumber = mobileAlice
+		profile(st, forwarding.Available, func(p *forwarding.Profile) {
+			p.Forward.Unregistered.Internal = to(forwarding.KindMyMobile, "alice")
+		})
+	})
+	h.carrier.SetNumber(mobileAlice, fake.Behaviour{AnswerAfter: 2 * time.Second})
+	h.c1.Dial("201")
+	h.advance(3 * time.Second)
+	if d := h.carrier.Dials(); len(d) != 1 || d[0].Number != mobileAlice {
+		t.Fatalf("dials %+v", d)
+	}
+	if !h.c1.TalksTo(h.carrier) {
+		t.Fatal("Carol does not talk to Alice's mobile")
+	}
+	h.c1.HangUp()
+	h.settle()
+	if got := segments(h.call("c1")); !strings.HasPrefix(got, "forward:alice:unregistered ring:alice:answered talk:") {
+		t.Errorf("segments %s", got)
+	}
+	h.assertClean()
+}
+
+// Do not disturb rings nothing: the no-answer rule takes the call at once,
+// and a rule may answer busy.
+func TestDoNotDisturbRingsNothing(t *testing.T) {
+	h := newHarness(t)
+	h.state("alice", func(st *forwarding.State) {
+		st.Status = forwarding.DND
+		profile(st, forwarding.DND, func(p *forwarding.Profile) {
+			p.RingDevices = true // ignored: do not disturb never rings
+			p.Forward.NoAnswer.Internal = to(forwarding.KindBusy, "")
+		})
+	})
+	h.c1.Dial("201")
+	h.settle()
+	if h.a1.Ringing() || h.c1.Calls() != 0 {
+		t.Fatalf("a1 rings %v, caller has %d calls", h.a1.Ringing(), h.c1.Calls())
+	}
+	rec := h.call("c1")
+	if rec.Outcome != engine.OutcomeBusy || rec.Cause != asterisk.CauseBusy || segments(rec) != "forward:alice:no_answer" {
+		t.Fatalf("record %s %d %s", rec.Outcome, rec.Cause, segments(rec))
+	}
+	h.assertClean()
+}
+
+func TestTemporaryStatusRevertsAtItsEnd(t *testing.T) {
+	h := newHarness(t)
+	h.state("alice", func(st *forwarding.State) {
+		st.Status, st.Until, st.RevertTo = forwarding.DND, start.Add(time.Hour), forwarding.Available
+	})
+	h.c1.Dial("201")
+	h.settle()
+	if h.a1.Ringing() {
+		t.Fatal("a1 rings during do not disturb")
+	}
+	h.clk.Set(start.Add(time.Hour))
+	h.c1.Dial("201")
+	h.settle()
+	if !h.a1.Ringing() {
+		t.Fatal("a1 does not ring after the temporary status ended")
+	}
+	h.c1.HangUp()
+	h.assertClean()
+}
+
+func TestMobileRingsTogetherWithTheDevices(t *testing.T) {
+	h := newHarness(t)
+	h.state("alice", func(st *forwarding.State) {
+		st.MobileNumber = mobileAlice
+		profile(st, forwarding.Available, func(p *forwarding.Profile) { p.RingMobile = true })
+	})
+	h.carrier.SetNumber(mobileAlice, fake.Behaviour{AnswerAfter: 3 * time.Second})
+	h.c1.Dial("201")
+	h.advance(time.Second)
+	if !h.a1.Ringing() || len(h.carrier.Dials()) != 1 {
+		t.Fatalf("a1 %v, dials %v", h.a1.Ringing(), h.carrier.Dials())
+	}
+	// The caller ID on the mobile is the trunk's number the extension
+	// may present.
+	if d := h.carrier.Dials()[0]; d.Number != mobileAlice || d.CallerID.Number != "+493023125000" {
+		t.Errorf("dial %+v", d)
+	}
+	h.advance(3 * time.Second)
+	if h.a1.Ringing() || !h.c1.TalksTo(h.carrier) {
+		t.Fatal("the mobile answered, but the desk phone still rings or the call is not connected")
+	}
+	h.c1.HangUp()
+	h.settle()
+	if rec := h.call("c1"); rec.AnsweredBy == nil || rec.AnsweredBy.TrunkID != "1" {
+		t.Fatalf("answered by %+v", rec.AnsweredBy)
+	}
+	h.assertClean()
+}
+
+func TestMobileConfirmsWithOne(t *testing.T) {
+	h := newHarness(t)
+	h.state("alice", func(st *forwarding.State) {
+		st.MobileNumber, st.MobileConfirm = mobileAlice, true
+		profile(st, forwarding.Available, func(p *forwarding.Profile) {
+			p.RingMobile = true
+			p.Forward.NoAnswer.Internal = to("extension", "bob")
+		})
+	})
+	// The mobile answers after 2 s and presses 2: the call is refused
+	// there and the desk phone goes on ringing.
+	h.carrier.SetNumber(mobileAlice, fake.Behaviour{AnswerAfter: 2 * time.Second, DTMF: "2", DTMFAfter: time.Second})
+	h.c1.Dial("201")
+	h.advance(2 * time.Second)
+	if !h.ast.Did("play c1-p") || h.c1.TalksTo(h.carrier) {
+		t.Fatalf("no announcement, or connected before the person accepted: %v", h.ast.Actions())
+	}
+	h.advance(2 * time.Second)
+	if !h.a1.Ringing() || h.carrier.Calls() != 0 {
+		t.Fatalf("after 2: a1 %v, mobile calls %d", h.a1.Ringing(), h.carrier.Calls())
+	}
+	h.advance(30 * time.Second)
+	if !h.b1.Ringing() {
+		t.Fatal("the no-answer rule did not follow")
+	}
+	h.c1.HangUp()
+	h.settle()
+
+	// Pressing 1 takes the call.
+	h.carrier.SetNumber(mobileAlice, fake.Behaviour{AnswerAfter: 2 * time.Second, DTMF: "1", DTMFAfter: time.Second})
+	h.c1.Dial("201")
+	h.advance(4 * time.Second)
+	if h.a1.Ringing() || !h.c1.TalksTo(h.carrier) {
+		t.Fatal("pressing 1 did not connect the mobile")
+	}
+	h.c1.HangUp()
+	h.assertClean()
+}
+
+// A forward is never a way around barring, block lists or refused ranges,
+// of the forwarding extension or of an internal caller.
+func TestForwardToAnOutsideNumberKeepsTheRules(t *testing.T) {
+	h := newHarness(t, func(r *engine.Routing) {
+		r.Blocked = []engine.Block{{Pattern: "+4940669690*", Direction: "outbound"}}
+		r.Refused = []string{"+49900"}
+	})
+	setRule := func(target string) {
+		h.state("alice", func(st *forwarding.State) {
+			profile(st, forwarding.Available, func(p *forwarding.Profile) {
+				p.RingDevices = false
+				p.Forward.NoAnswer.Internal = to(forwarding.KindExternal, target)
+			})
+		})
+	}
+	cases := []struct {
+		name, target string
+		caller       *fake.Phone
+		outcome      engine.Outcome
+	}{
+		{"blocked", "+494066969012", h.c1, engine.OutcomeBlocked},
+		{"refused range", "+499001234567", h.c1, engine.OutcomeBlocked},
+		{"emergency number", "+49112", h.c1, engine.OutcomeBarred},
+	}
+	for _, tc := range cases {
+		setRule(tc.target)
+		tc.caller.Dial("201")
+		h.settle()
+	}
+	// Alice herself may only call internal numbers.
+	h.dir.AddUser(engine.User{ID: "alice", Extension: "201", Name: "Alice", DepartmentID: "d1", OutboundCalls: engine.OutboundInternal})
+	setRule(outsideNum)
+	h.c1.Dial("201")
+	h.settle()
+	// Carol may call Alice, but no outside number: Alice's forward does
+	// not take her out.
+	h.dir.AddUser(engine.User{ID: "alice", Extension: "201", Name: "Alice", DepartmentID: "d1", OutboundCalls: engine.OutboundAll})
+	h.dir.AddUser(engine.User{ID: "carol", Extension: "203", Name: "Carol", DepartmentID: "d1", OutboundCalls: engine.OutboundInternal})
+	h.c1.Dial("201")
+	h.settle()
+	if d := h.carrier.Dials(); len(d) != 0 {
+		t.Fatalf("a forward went out: %+v", d)
+	}
+	want := []engine.Outcome{engine.OutcomeBlocked, engine.OutcomeBlocked, engine.OutcomeBarred, engine.OutcomeBarred, engine.OutcomeBarred}
+	for i, w := range want {
+		id := "c" + string(rune('1'+i))
+		if got := h.call(id).Outcome; got != w {
+			t.Errorf("call %s: outcome %s, want %s", id, got, w)
+		}
+	}
+	// Bob, with no barring, calls Alice: the forward goes out.
+	h.b1.Dial("201")
+	h.settle()
+	if d := h.carrier.Dials(); len(d) != 1 || d[0].Number != outsideNum {
+		t.Fatalf("the allowed forward did not go out: %+v", d)
+	}
+	h.b1.HangUp()
+	h.assertClean()
+}
+
+// A department may forward only over trunks it may use.
+func TestForwardUsesOnlyTheDepartmentsTrunks(t *testing.T) {
+	h := newHarness(t, func(r *engine.Routing) {
+		r.MultiCompany = true
+		tr := r.Trunks["1"]
+		tr.Departments = map[string]int{"d2": 0}
+		r.Trunks["1"] = tr
+	})
+	h.state("alice", func(st *forwarding.State) {
+		profile(st, forwarding.Available, func(p *forwarding.Profile) {
+			p.RingDevices = false
+			p.Forward.NoAnswer.Internal = to(forwarding.KindExternal, outsideNum)
+		})
+	})
+	h.c1.Dial("201")
+	h.settle()
+	if len(h.carrier.Dials()) != 0 || h.call("c1").Outcome != engine.OutcomeNoRoute {
+		t.Fatalf("dials %v, outcome %s", h.carrier.Dials(), h.call("c1").Outcome)
+	}
+	h.assertClean()
+}
+
+func TestForwardLoopsEnd(t *testing.T) {
+	h := newHarness(t)
+	h.a1.SetOnline(false)
+	h.b1.SetOnline(false)
+	for _, pair := range [][2]string{{"alice", "bob"}, {"bob", "alice"}} {
+		h.state(pair[0], func(st *forwarding.State) {
+			profile(st, forwarding.Available, func(p *forwarding.Profile) {
+				p.Forward.Unregistered.Internal = to("extension", pair[1])
+			})
+		})
+	}
+	h.c1.Dial("201")
+	h.settle()
+	rec := h.call("c1")
+	if rec.Outcome != engine.OutcomeUnavailable || segments(rec) != "forward:alice:unregistered forward:bob:loop" {
+		t.Fatalf("outcome %s, segments %s", rec.Outcome, segments(rec))
+	}
+	h.assertClean()
+}
+
+// A chain of forwards ends after engine.MaxForwards.
+func TestForwardChainsEndAfterTheLimit(t *testing.T) {
+	h := newHarness(t)
+	ids := []string{"alice", "bob", "carol", "dave"}
+	for i := 0; i < 4; i++ {
+		ids = append(ids, "x"+string(rune('a'+i)))
+		h.user(ids[len(ids)-1], "21"+string(rune('0'+i)), "X")
+	}
+	for i, id := range ids {
+		next := ""
+		if i+1 < len(ids) {
+			next = ids[i+1]
+		}
+		h.state(id, func(st *forwarding.State) {
+			profile(st, forwarding.Available, func(p *forwarding.Profile) {
+				p.RingDevices = false
+				if next != "" {
+					p.Forward.NoAnswer.Internal = to("extension", next)
+				}
+			})
+		})
+	}
+	h.d1.Dial("201")
+	h.settle()
+	rec := h.call("c1")
+	forwards := strings.Count(segments(rec), "forward:")
+	if rec.Outcome != engine.OutcomeNoAnswer || forwards != engine.MaxForwards+1 || !strings.HasSuffix(segments(rec), ":limit") {
+		t.Fatalf("outcome %s, segments %s", rec.Outcome, segments(rec))
+	}
+	h.assertClean()
+}
+
+func TestExceptionsByCallerAndHours(t *testing.T) {
+	h := newHarness(t)
+	h.state("alice", func(st *forwarding.State) {
+		st.Location = time.UTC
+		st.Exceptions = []forwarding.Exception{
+			{ID: 1, CallerPattern: "+4940*", Hours: forwarding.Hours{Days: []int{1, 2, 3, 4, 5}, From: "09:00", To: "17:00"},
+				Destination: forwarding.Target{Kind: "extension", ID: "bob"}},
+			{ID: 2, CallerPattern: "203", Destination: forwarding.Target{Kind: "extension", ID: "dave"}},
+		}
+	})
+	// Monday 10:00, a Hamburg number: Bob.
+	h.carrier.CallIn("03023125001", asterisk.Party{Number: "04066969777"}, nil)
+	h.settle()
+	if h.a1.Ringing() || !h.b1.Ringing() {
+		t.Fatalf("a1 %v b1 %v", h.a1.Ringing(), h.b1.Ringing())
+	}
+	h.carrier.HangUp()
+	h.settle()
+	// Carol's extension: Dave.
+	h.c1.Dial("201")
+	h.settle()
+	if h.a1.Ringing() || !h.d1.Ringing() {
+		t.Fatalf("a1 %v d1 %v", h.a1.Ringing(), h.d1.Ringing())
+	}
+	h.c1.HangUp()
+	h.settle()
+	// Monday 18:00, the Hamburg number again: Alice, no exception.
+	h.clk.Set(start.Add(8 * time.Hour))
+	h.carrier.CallIn("03023125001", asterisk.Party{Number: "04066969777"}, nil)
+	h.settle()
+	if !h.a1.Ringing() || h.b1.Ringing() {
+		t.Fatalf("after hours: a1 %v b1 %v", h.a1.Ringing(), h.b1.Ringing())
+	}
+	h.carrier.HangUp()
+	h.assertClean()
+}
+
+func TestStatusDialCodes(t *testing.T) {
+	h := newHarness(t)
+	h.a1.Dial("*32")
+	h.settle()
+	if !h.ast.Did("answer ") || !h.ast.Did("play c1-p") {
+		t.Fatalf("no confirmation: %v", h.ast.Actions())
+	}
+	h.advance(2 * time.Second)
+	if h.a1.Calls() != 0 {
+		t.Fatal("the dial code call goes on")
+	}
+	if rec := h.call("c1"); rec.Outcome != engine.OutcomeFeature {
+		t.Fatalf("outcome %s", rec.Outcome)
+	}
+	st, _ := h.src.State(t.Context(), "alice")
+	if st.Status != forwarding.DND {
+		t.Fatalf("status %s", st.Status)
+	}
+	// The toggle switches do not disturb off again, then on.
+	h.a1.Dial("*35")
+	h.advance(2 * time.Second)
+	h.a1.Dial("*35")
+	h.advance(2 * time.Second)
+	if strings.Join(h.set, ",") != "alice dnd *32,alice available *35,alice dnd *35" {
+		t.Fatalf("set %v", h.set)
+	}
+	h.assertClean()
+}
+
+func TestPlayedToneIsTheAckTone(t *testing.T) {
+	h := newHarness(t)
+	h.a1.Dial("*30")
+	h.advance(2 * time.Second)
+	found := false
+	for _, a := range h.ast.Actions() {
+		if strings.HasPrefix(a, "play ") && strings.HasSuffix(a, "tone:1400") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("actions %v", h.ast.Actions())
+	}
+	h.assertClean()
+}
