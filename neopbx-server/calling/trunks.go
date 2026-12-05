@@ -145,6 +145,27 @@ func TrunkVisible(t Trunk, scope access.Scope) bool {
 	return false
 }
 
+// TrunkUsableBy reports whether a department may use a trunk: the trunk
+// is assigned to it, or, in single-company mode, to no department at all.
+// This is the rule the engine routes calls by (engine.Routing).
+func TrunkUsableBy(ctx context.Context, q store.Querier, trunkID, departmentID int64) error {
+	t, err := GetTrunk(ctx, q, trunkID)
+	if err != nil {
+		return err
+	}
+	if len(t.Departments) == 0 {
+		multi, err := access.MultiCompany(ctx, q)
+		if err != nil || !multi {
+			return err
+		}
+		return ErrTrunkNotAssigned
+	}
+	if !slices.ContainsFunc(t.Departments, func(d TrunkDepartment) bool { return d.DepartmentID == departmentID }) {
+		return ErrTrunkNotAssigned
+	}
+	return nil
+}
+
 // TrunkConfig turns a trunk into Asterisk's trunk, with its password and
 // DIDs, and the provider profile the engine follows.
 func TrunkConfig(t Trunk, password string, dids []string) (astconf.Trunk, providers.Profile, error) {

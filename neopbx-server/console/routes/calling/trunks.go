@@ -389,6 +389,21 @@ func (h *handlers) setTrunkDepartments(w http.ResponseWriter, r *http.Request) {
 	h.answerTrunk(w, r, t.ID, http.StatusOK)
 }
 
+// trunkUsable checks, for an account whose permission does not reach every
+// department, that the department may use the trunk: a department admin
+// cannot put numbers or emergency calls on another department's trunk. A
+// system role may, so it can set a trunk up before assigning it.
+func (h *handlers) trunkUsable(w http.ResponseWriter, r *http.Request, permission string, trunkID, department int64) bool {
+	if authn.Grants(r).Scope(permission).All {
+		return true
+	}
+	if err := calling.TrunkUsableBy(r.Context(), h.d.Store, trunkID, department); err != nil {
+		problem(w, r, err)
+		return false
+	}
+	return true
+}
+
 // DIDs.
 
 func (h *handlers) listDIDs(w http.ResponseWriter, r *http.Request) {
@@ -470,6 +485,9 @@ func (h *handlers) createDID(w http.ResponseWriter, r *http.Request) {
 		routeutil.Forbidden(w, r)
 		return
 	}
+	if !h.trunkUsable(w, r, "number.edit", d.TrunkID, d.DepartmentID) {
+		return
+	}
 	var id int64
 	if !h.write(w, r, "create", func(tx *store.Tx) error {
 		var err error
@@ -524,6 +542,9 @@ func (h *handlers) updateDID(w http.ResponseWriter, r *http.Request) {
 	}
 	if d.DepartmentID != from && !authn.Grants(r).HasIn("number.edit", d.DepartmentID) {
 		routeutil.Forbidden(w, r)
+		return
+	}
+	if !h.trunkUsable(w, r, "number.edit", d.TrunkID, d.DepartmentID) {
 		return
 	}
 	if !h.write(w, r, "update", func(tx *store.Tx) error {

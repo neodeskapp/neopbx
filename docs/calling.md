@@ -249,7 +249,9 @@ the calls of the departments it reaches. `GET /api/calls/live` answers from the 
 | Calls | `/api/calls`, `/api/calls/live`, `/api/calls/{id}`, `/api/calls/{id}/hangup` | own calls, call.view, call.control |
 
 Records of the whole server (trunks, the server's outbound rules and blocked numbers, the refused
-ranges, the server's emergency route) change only with the permission from a system role. A
+ranges, the server's emergency route) change only with the permission from a system role. An
+account whose permission reaches only some departments may put a DID, an outbound rule or a
+department's emergency calls only on a trunk that department may use (`trunk_not_assigned`). A
 record of a department the permission does not reach answers 404. Every change writes an audit
 entry (`extension.created`, `device.password_revealed`, `trunk.updated`, `outbound_rule.deleted`,
 `emergency.updated`, `call.started`, ...). openapi.json describes every route; the command line

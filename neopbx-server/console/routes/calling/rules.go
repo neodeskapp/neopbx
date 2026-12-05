@@ -733,6 +733,16 @@ func (h *handlers) setDepartmentEmergency(w http.ResponseWriter, r *http.Request
 	if !kit.Bind(w, r, &in) {
 		return
 	}
+	if in.TrunkID != "" {
+		trunk, ok := routeutil.ParseID(in.TrunkID)
+		if !ok {
+			problem(w, r, calling.ErrTrunkNotFound)
+			return
+		}
+		if !h.trunkUsable(w, r, "trunk.edit", trunk, dept) {
+			return
+		}
+	}
 	if !h.write(w, r, "emergency", func(tx *store.Tx) error {
 		if err := h.s.SetDepartmentEmergency(r.Context(), tx, calling.DepartmentEmergency{DepartmentID: dept, TrunkID: in.TrunkID, CallerID: in.CallerID}); err != nil {
 			return err

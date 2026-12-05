@@ -8937,7 +8937,7 @@
           "trunks"
         ],
         "summary": "Add a DID",
-        "description": "",
+        "description": "An account whose permission does not reach every department may only put the DID on a trunk its department may use (trunk_not_assigned).",
         "x-permission": "number.edit",
         "security": [
           {
@@ -9110,7 +9110,7 @@
           "trunks"
         ],
         "summary": "Change a DID",
-        "description": "",
+        "description": "An account whose permission does not reach every department may only put the DID on a trunk its department may use (trunk_not_assigned).",
         "x-permission": "number.edit",
         "security": [
           {
@@ -10833,7 +10833,7 @@
           "call_rules"
         ],
         "summary": "Set a department's own emergency trunk and caller ID",
-        "description": "Both empty: the department takes the server's.",
+        "description": "Both empty: the department takes the server's. An account whose permission does not reach every department may only name a trunk the department may use (trunk_not_assigned).",
         "x-permission": "route.edit",
         "security": [
           {

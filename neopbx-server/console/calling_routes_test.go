@@ -113,6 +113,26 @@ func TestCallingRoutesKeepDepartmentsApart(t *testing.T) {
 		gina.do("GET", "/api/trunks/"+trunk, nil).want(t, 200, "assigned trunk")
 		gina.do("POST", "/api/outbound-rules", map[string]any{"name": "Sales out", "department_id": sales, "trunk_ids": []string{trunk}}).
 			want(t, 201, "department rule")
+
+		// A trunk assigned to the head office only: Sales may put neither
+		// numbers nor its emergency calls on it.
+		office := owner.do("POST", "/api/trunks", map[string]any{"name": "Head office line", "template_id": "generic", "transport": "udp",
+			"settings": map[string]any{"mode": "address", "host": "192.0.2.12"}}).want(t, 201, "second trunk").data()["id"].(string)
+		owner.do("PUT", "/api/trunks/"+office+"/departments", map[string]any{"departments": []any{map[string]any{"department_id": main}}}).
+			want(t, 200, "assign to the head office")
+		if a := gina.do("POST", "/api/dids", map[string]any{"number": "+493023125300", "trunk_id": office, "department_id": sales}); a.code() != "trunk_not_assigned" {
+			t.Errorf("a DID on another department's trunk: %d %s", a.status, a.raw)
+		}
+		did := gina.do("POST", "/api/dids", map[string]any{"number": "+493023125301", "trunk_id": trunk, "department_id": sales}).
+			want(t, 201, "a DID on the department's trunk").data()["id"].(string)
+		if a := gina.do("PATCH", "/api/dids/"+did, map[string]any{"trunk_id": office}); a.code() != "trunk_not_assigned" {
+			t.Errorf("a DID moved to another department's trunk: %d %s", a.status, a.raw)
+		}
+		if a := gina.do("PUT", "/api/emergency/departments/"+sales, map[string]any{"trunk_id": office, "caller_id": "+493023125301"}); a.code() != "trunk_not_assigned" {
+			t.Errorf("emergency calls on another department's trunk: %d %s", a.status, a.raw)
+		}
+		gina.do("PUT", "/api/emergency/departments/"+sales, map[string]any{"trunk_id": trunk, "caller_id": "+493023125301"}).
+			want(t, 200, "emergency calls on the department's trunk")
 	})
 }
 
