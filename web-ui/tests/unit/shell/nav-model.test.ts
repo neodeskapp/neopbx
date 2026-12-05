@@ -43,6 +43,31 @@ describe('pageKey: the navigation page an address belongs to', () => {
 		expect(pageKey(owner, '/docs')).toBe('');
 		expect(pageKey(owner, '/anything')).toBe('');
 	});
+
+	test('the longest address wins, whatever the order and the query values', () => {
+		const page = (id: string, href: string) => ({
+			page: id,
+			href,
+			text: id,
+			group: '',
+			core: true,
+			keywords: '',
+			external: false,
+			icon: '',
+			bottom: false
+		});
+		const nav: NavSection[] = [
+			{
+				id: 'calls',
+				icon: '',
+				text: 'Calls',
+				pages: [page('log', '/calls?view=all'), page('live', '/calls/live'), page('calls', '/calls')]
+			}
+		];
+		expect(pageKey(nav, '/calls/live/3', '?view=all')).toBe('live');
+		expect(pageKey(nav, '/calls/livex', '?view=all')).toBe('log');
+		expect(pageKey(nav, '/calls/7')).toBe('calls');
+	});
 });
 
 describe('buildNavModel', () => {
