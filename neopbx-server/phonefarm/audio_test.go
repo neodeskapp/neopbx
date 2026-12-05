@@ -308,8 +308,16 @@ func TestSDPRoundTrip(t *testing.T) {
 	if got.formats[0].name != "PCMU" || got.direction != Inactive || got.addr.String() != "203.0.113.9" {
 		t.Fatalf("parsed %+v", got)
 	}
-	srtp := strings.Replace(asterisk, "RTP/AVP", "RTP/SAVP", 1)
-	if got, _ := parseSDP([]byte(srtp)); got.unsupported == "" {
-		t.Fatal("SRTP offer is not flagged")
+	srtp := strings.Replace(asterisk, "RTP/AVP", "RTP/SAVP", 1) + "a=crypto:2 AES_CM_128_HMAC_SHA1_80 inline:" + strings.Repeat("A", 40) + "\r\n"
+	got, _ = parseSDP([]byte(srtp))
+	if !got.srtp() || got.unsupported != "" {
+		t.Fatalf("SDES offer read as %+v", got)
+	}
+	if c, ok := pickCrypto(got); !ok || c.tag != 2 || len(c.key) != sdesKeyLen {
+		t.Fatalf("crypto %+v", got.crypto)
+	}
+	dtls := strings.Replace(asterisk, "RTP/AVP", "UDP/TLS/RTP/SAVPF", 1)
+	if got, _ := parseSDP([]byte(dtls)); got.unsupported == "" {
+		t.Fatal("DTLS offer is not flagged")
 	}
 }

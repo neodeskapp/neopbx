@@ -199,7 +199,7 @@ func (p *Phone) dial(ctx context.Context, target string, headers ...sip.Header) 
 	if err != nil {
 		return nil, err
 	}
-	media, err := newMediaSession(p.ip, p.cfg.Tone, p.window(), p.logf)
+	media, err := newMediaSession(p.ip, p.cfg.Tone, p.window(), p.cfg.Media, p.logf)
 	if err != nil {
 		return nil, err
 	}
@@ -290,8 +290,8 @@ func (c *Call) waitAnswer(ctx context.Context, offer *sdpAudio) {
 	}
 	res := c.cs.InviteResponse
 	remote, perr := parseSDP(res.Body())
-	if perr == nil && remote.unsupported != "" {
-		perr = fmt.Errorf("phonefarm: answer uses %s", remote.unsupported)
+	if perr == nil && c.p.mediaProblem(remote) != "" {
+		perr = fmt.Errorf("phonefarm: answer uses %s", c.p.mediaProblem(remote))
 	}
 	if perr == nil {
 		perr = c.media.apply(remote, offer, c.canSend(remote))
@@ -349,10 +349,10 @@ func (p *Phone) handleInvite(req *sip.Request, tx sip.ServerTransaction) {
 		return
 	}
 	offer, err := parseSDP(req.Body())
-	if err != nil || offer.unsupported != "" {
+	if err != nil || p.mediaProblem(offer) != "" {
 		reason := "Not Acceptable Here"
 		if err == nil {
-			reason = "phonefarm does not support " + offer.unsupported
+			reason = "phonefarm does not take " + p.mediaProblem(offer)
 		}
 		respond(tx, req, 488, reason)
 		return
@@ -433,6 +433,23 @@ func (p *Phone) handleInvite(req *sip.Request, tx sip.ServerTransaction) {
 }
 
 // supportsAny tells whether the phone has a codec of the offer.
+// mediaProblem says why the phone cannot take an SDP, or "".
+func (p *Phone) mediaProblem(s *sdpAudio) string {
+	switch {
+	case s.unsupported != "":
+		return s.unsupported
+	case p.cfg.Media == SDESSRTP && !s.srtp():
+		return "plain RTP (the phone asks for SRTP)"
+	case p.cfg.Media != SDESSRTP && s.srtp():
+		return "SRTP (RTP/SAVP)"
+	case p.cfg.Media == SDESSRTP:
+		if _, ok := pickCrypto(s); !ok {
+			return "SRTP without a " + sdesSuite + " key"
+		}
+	}
+	return ""
+}
+
 func (p *Phone) supportsAny(offer *sdpAudio) bool {
 	for _, ac := range p.codecs {
 		if _, ok := offer.find(string(ac.codec())); ok {
@@ -507,7 +524,7 @@ func (c *Call) Answer(ctx context.Context) error {
 	}
 	c.responding = true
 	c.mu.Unlock()
-	media, err := newMediaSession(c.p.ip, c.p.cfg.Tone, c.p.window(), c.p.logf)
+	media, err := newMediaSession(c.p.ip, c.p.cfg.Tone, c.p.window(), c.p.cfg.Media, c.p.logf)
 	if err != nil {
 		return err
 	}
@@ -590,7 +607,15 @@ func (c *Call) answerSDP(media *mediaSession, offer *sdpAudio) (*sdpAudio, error
 			dir = Inactive
 		}
 	}
+	if media.sdes {
+		cr, ok := pickCrypto(offer)
+		if !ok {
+			return nil, fmt.Errorf("phonefarm: the offer has no usable %s key", sdesSuite)
+		}
+		media.useCryptoTag(cr.tag)
+	}
 	s := &sdpAudio{sessionID: c.sdpID, version: c.sdpVersion, addr: media.laddr.IP, port: media.laddr.Port, direction: dir, ptime: 20}
+	media.secure(s)
 	s.formats = append(s.formats, sdpFormat{pt: pt, name: string(chosen.codec()), clock: chosen.clockRate()})
 	if ev, ok := offer.find("telephone-event"); ok {
 		s.formats = append(s.formats, sdpFormat{pt: ev.pt, name: "telephone-event", clock: 8000})
@@ -980,7 +1005,7 @@ func (p *Phone) handleReInvite(req *sip.Request, tx sip.ServerTransaction) {
 		c.mu.Unlock()
 	} else {
 		offer, err := parseSDP(req.Body())
-		if err != nil || offer.unsupported != "" {
+		if err != nil || p.mediaProblem(offer) != "" {
 			respond(tx, req, 488, "Not Acceptable Here")
 			return
 		}

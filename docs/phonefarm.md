@@ -66,6 +66,7 @@ Rules that keep these tests fast and stable:
 | Start a phone | `f.Phone(user, options...)`, or `NewPhone(Config)` without a farm |
 | Options | `Password`, `AuthUser`, `DisplayName`, `Codecs`, `Tone`, `SendsDTMF`, `UsesTransport`, `Configure(func(*Config))` |
 | Transports | UDP (default), TCP, TLS, and SIP over WebSocket (RFC 7118) as WS and WSS; `Config.WebSocketPath` names the registrar's WebSocket path, `/ws` for Asterisk |
+| SRTP | `Config.Media = SDESSRTP`: the phone offers and takes only RTP/SAVP with an `AES_CM_128_HMAC_SHA1_80` key in `a=crypto` (RFC 4568), refuses plain RTP with 488, and drops packets that fail the SRTP check. Keys come from [pion/srtp](https://github.com/pion/srtp) (MIT) |
 | Farm defaults | `WithRegistrar`, `WithDomain`, `WithIP`, `WithTransport`, `WithTLSConfig`, `WithStableWindow`, `WithTimeout` |
 | Register | `Register(ctx)`, `Unregister(ctx)`; digest MD5 and SHA-256; a refusal is a `*StatusError` with the code |
 | Place a call | `Dial(ctx, target)`: a number or user goes to the registrar, `user@host` and `sip:` URIs go there directly |
@@ -133,7 +134,7 @@ receiver counts a key after two blocks in a row and again only after a block wit
 SIP runs on [sipgo](https://github.com/emiago/sipgo) v1.7.4 (BSD-2-Clause): transports, the
 transaction layer, dialogs and digest authentication. The farm builds its phones on top: SDP
 offer and answer, hold, REFER and NOTIFY, Replaces, SUBSCRIBE, and its own RTP sender and
-receiver with G.711.
+receiver with G.711. SRTP packets are protected and checked with pion/srtp v3 (MIT).
 
 The plan named [diago](https://github.com/emiago/diago) for media. A spike with v0.42.2 found:
 
@@ -169,8 +170,8 @@ the self-tests five times in a row with the race detector.
 
 ## Not covered yet
 
-- SRTP with SDES and DTLS ([#5](https://github.com/neodeskapp/neopbx/issues/5)). The option `Media` names them; a phone configured with
-  them fails to start.
+- SRTP with DTLS ([#5](https://github.com/neodeskapp/neopbx/issues/5)), with ICE, as WebRTC needs it. The option `Media` names it; a
+  phone configured with it fails to start.
 - G.722 and Opus ([#7](https://github.com/neodeskapp/neopbx/issues/7)). The `Codec` names exist; a phone configured with them fails to start.
 - Refreshing a registration or subscription before it expires ([#8](https://github.com/neodeskapp/neopbx/issues/8)). Tests run shorter than the
   300 and 600 seconds the phones ask for.

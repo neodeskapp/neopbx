@@ -137,6 +137,9 @@ func TestFirstDeviceToAnswerWins(t *testing.T) {
 5. Runs the call engine in the test process with an in-memory directory and journal. ARI goes
    through a small proxy in the test process so a test can cut the connection.
 6. Starts a phone of the farm for every device and registers it, unless the device is `Offline`.
+   A device with `SRTP` is a desk phone on SIP over TLS with SDES-SRTP: Asterisk then gets a TLS
+   listener on 5061 with a throwaway certificate that names Asterisk's and the test process's
+   addresses and is its own authority.
 
 What a test can do with the `*calls.PBX`:
 
@@ -232,7 +235,7 @@ result. The dialplan writes them as `SIMREC` lines to `carrier.log`, and `Record
 
 | File | Tests |
 |---|---|
-| `calls/calls_test.go` | a call both ways, caller and callee hang up, two devices where the first answer wins, the caller gives up while it rings, the ring timeout, busy on every device, one busy and one ringing, a callee that is not registered, an unknown number, two calls at once, DTMF both ways, hold with music on hold |
+| `calls/calls_test.go` | a call both ways, caller and callee hang up, two devices where the first answer wins, the caller gives up while it rings, the ring timeout, busy on every device, one busy and one ringing, a callee that is not registered, an unknown number, two calls at once, DTMF both ways, hold with music on hold, desk phones on TLS with SDES-SRTP calling each other and a plain RTP phone |
 | `calls/connection_test.go` | the engine loses ARI during a call and gets it back (the call goes on, new calls take the failsafe), a call that ended meanwhile is cleaned up, a new engine clears calls it does not know, registrations reach the engine once the first device exists |
 | `calls/failsafe_test.go` | with the engine stopped: an emergency call reaches the emergency trunk with the device's or the server's caller ID and audio both ways, other numbers are refused, inbound calls through either trunk ring the fallback with audio |
 | `calls/sandbox_test.go` | the guard |

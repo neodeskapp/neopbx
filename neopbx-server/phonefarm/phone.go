@@ -32,8 +32,8 @@ const (
 // MediaSecurity chooses how a phone protects its audio.
 type MediaSecurity string
 
-// Media security modes. Only plain RTP works now; the others are named so
-// options can list them.
+// Media security modes. Plain RTP and SDES-SRTP (RTP/SAVP with a=crypto,
+// RFC 4568) work; DTLS is named so options can list it.
 const (
 	PlainRTP MediaSecurity = ""
 	SDESSRTP MediaSecurity = "sdes"
@@ -73,7 +73,9 @@ type Config struct {
 	// Codecs lists the codecs the phone offers, best first. Empty means
 	// PCMU, then PCMA.
 	Codecs []Codec
-	// Media chooses plain RTP or SRTP. Only plain RTP works now.
+	// Media chooses plain RTP or SRTP. A phone with SDESSRTP offers and
+	// takes only RTP/SAVP with an AES_CM_128_HMAC_SHA1_80 key, and refuses
+	// plain RTP with 488, as a desk phone set to SRTP does.
 	Media MediaSecurity
 	// Tone is the frequency in Hz the phone plays in every call. Zero means
 	// the first table tone.
@@ -178,7 +180,7 @@ func NewPhone(cfg Config) (*Phone, error) {
 	if cfg.StableWindow == 0 {
 		cfg.StableWindow = 200 * time.Millisecond
 	}
-	if cfg.Media != PlainRTP {
+	if cfg.Media != PlainRTP && cfg.Media != SDESSRTP {
 		return nil, fmt.Errorf("phonefarm: media security %q is not built yet", cfg.Media)
 	}
 	ip := net.ParseIP(cfg.IP)
