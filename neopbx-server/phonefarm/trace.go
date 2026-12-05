@@ -54,15 +54,17 @@ func unregisterTrace(p *Phone) {
 
 type farmTracer struct{}
 
-func (farmTracer) SIPTraceRead(transport, laddr, raddr string, msg []byte) {
+// The trace names the phone's own transport: sipgo reports TLS as TCP.
+
+func (farmTracer) SIPTraceRead(_, laddr, raddr string, msg []byte) {
 	if p := tracePhone(laddr, nil); p != nil {
-		p.logf("sip: received over %s from %s\n%s", transport, raddr, indent(msg))
+		p.logf("sip: received over %s from %s\n%s", strings.ToUpper(p.network), raddr, indent(msg))
 	}
 }
 
-func (farmTracer) SIPTraceWrite(transport, laddr, raddr string, msg []byte) {
+func (farmTracer) SIPTraceWrite(_, laddr, raddr string, msg []byte) {
 	if p := tracePhone(laddr, msg); p != nil {
-		p.logf("sip: sent over %s to %s\n%s", transport, raddr, indent(msg))
+		p.logf("sip: sent over %s to %s\n%s", strings.ToUpper(p.network), raddr, indent(msg))
 	}
 }
 
