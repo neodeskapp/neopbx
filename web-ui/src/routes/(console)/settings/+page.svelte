@@ -16,6 +16,8 @@
     Mail            the mail server, the sender, the security notices, a
                     test mail and the outbox
     Backups         backups, their schedule and targets (backup.view)
+    Recordings      stereo, retention, storage, encryption, archive and
+                    the dial codes of call recording
 
   Each tab needs its permission (TAB_NEED); the page shows the tabs the
   person may open.
@@ -53,6 +55,7 @@
 	import DirectoryTab from '#lib/settings/tabs/DirectoryTab.svelte';
 	import CertificatesTab from '#lib/settings/tabs/CertificatesTab.svelte';
 	import BackupsTab from '#lib/settings/tabs/BackupsTab.svelte';
+	import RecordingsTab from '#lib/settings/tabs/RecordingsTab.svelte';
 
 	const PARTS: Record<TabId, Component> = {
 		general: GeneralTab,
@@ -63,7 +66,8 @@
 		sso: SsoTab,
 		directory: DirectoryTab,
 		mail: MailTab,
-		backups: BackupsTab
+		backups: BackupsTab,
+		recordings: RecordingsTab
 	};
 
 	const tab = $derived(allowedTab(parseTab(page.url.searchParams.get('tab')), can));

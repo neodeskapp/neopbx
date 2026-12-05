@@ -22,7 +22,8 @@ export const TABS = [
 	'sso',
 	'directory',
 	'mail',
-	'backups'
+	'backups',
+	'recordings'
 ] as const;
 export type TabId = (typeof TABS)[number];
 
@@ -36,7 +37,8 @@ export const TAB_NEED: Readonly<Record<TabId, string>> = {
 	sso: 'integration.view',
 	directory: 'integration.view',
 	mail: 'server.config',
-	backups: 'backup.view'
+	backups: 'backup.view',
+	recordings: 'server.config'
 };
 
 /** The permissions that open the Settings page at all */
@@ -52,7 +54,8 @@ export const TAB_TITLE: Readonly<Record<TabId, string>> = {
 	sso: 'settings.tab_sso',
 	directory: 'settings.tab_directory',
 	mail: 'settings.tab_mail',
-	backups: 'settings.tab_backups'
+	backups: 'settings.tab_backups',
+	recordings: 'settings.tab_recordings'
 };
 
 const TAB_DESC: Readonly<Record<TabId, string>> = {
@@ -64,7 +67,8 @@ const TAB_DESC: Readonly<Record<TabId, string>> = {
 	sso: 'settings.page.sso_desc',
 	directory: 'settings.page.directory_desc',
 	mail: 'settings.page.mail_desc',
-	backups: 'settings.page.backups_desc'
+	backups: 'settings.page.backups_desc',
+	recordings: 'settings.page.recordings_desc'
 };
 
 /**
