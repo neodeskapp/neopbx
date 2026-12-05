@@ -472,7 +472,9 @@
     "trunk_not_found": "Ten trunk nie istnieje.",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "Nazwa użytkownika ma od 1 do 64 małych liter, cyfr, kropek, myślników, podkreśleń i @.",
-    "username_taken": "Inne konto ma już tę nazwę użytkownika."
+    "username_taken": "Inne konto ma już tę nazwę użytkownika.",
+    "webcaller_device_disabled": "Twój telefon w przeglądarce jest wyłączony. Poproś administratora o jego włączenie.",
+    "webcaller_no_extension": "Twoje konto nie ma numeru wewnętrznego, więc nie możesz jeszcze dzwonić z przeglądarki. Poproś administratora o jego przydzielenie."
   },
   "audit": {
     "address": "Adres",
@@ -510,6 +512,7 @@
     "area_setup": "Instalacja",
     "area_token": "Tokeny API",
     "area_trunk": "Trunki",
+    "area_webcaller": "Telefon w przeglądarce",
     "as_by": "Wykonane przez {admin} zalogowanego jako to konto",
     "col_action": "Akcja",
     "col_target": "Cel",
@@ -2157,6 +2160,62 @@
     "skip_to_content": "Przejdź do głównej treści",
     "start_failed": "Nie udało się uruchomić konsoli."
   },
+  "softphone": {
+    "call": {
+      "active": "Rozmowa",
+      "connecting": "Łączenie",
+      "dialing": "Dzwonienie",
+      "ended": "Zakończone",
+      "held": "Zawieszone",
+      "recovering": "Ponowne łączenie",
+      "remote_held": "Zawieszone przez drugą stronę",
+      "ringing_in": "Połączenie przychodzące",
+      "ringing_out": "Dzwoni"
+    },
+    "end": {
+      "answered_elsewhere": "Odebrano na innym urządzeniu.",
+      "busy": "Linia była zajęta.",
+      "declined": "Połączenie zostało odrzucone.",
+      "failed": "Połączenie nie powiodło się.",
+      "local": "Zakończyłeś połączenie.",
+      "microphone": "Połączenie wymaga mikrofonu.",
+      "network": "Połączenie zostało utracone.",
+      "no_answer": "Nikt nie odebrał.",
+      "not_found": "Ten numer nie istnieje.",
+      "remote": "Druga strona się rozłączyła.",
+      "transferred": "Połączenie zostało przekazane.",
+      "unavailable": "Nie udało się nikogo osiągnąć."
+    },
+    "error": {
+      "device_disabled": "Twój telefon w przeglądarce jest wyłączony. Poproś administratora o jego włączenie.",
+      "microphone_denied": "Przeglądarka blokuje mikrofon. Zezwól na niego w ustawieniach witryny.",
+      "microphone_unavailable": "Nie znaleziono mikrofonu albo używa go inny program.",
+      "network": "Nie można połączyć się z serwerem.",
+      "no_extension": "Twoje konto nie ma jeszcze numeru wewnętrznego. Poproś administratora o jego przydzielenie.",
+      "registration_refused": "Centrala odrzuciła logowanie.",
+      "replaced": "Telefon w przeglądarce otwarto w innej przeglądarce lub karcie.",
+      "server": "Serwer wysłał nieoczekiwaną odpowiedź.",
+      "signed_out": "Zostałeś wylogowany. Zaloguj się ponownie, aby odbierać połączenia.",
+      "unsupported_browser": "Ta przeglądarka nie może wykonywać połączeń."
+    },
+    "microphone": {
+      "asking": "Czeka na twoją odpowiedź",
+      "denied": "Zablokowany",
+      "granted": "Dozwolony",
+      "unavailable": "Niedostępny",
+      "unknown": "Jeszcze nie zapytano"
+    },
+    "registration": {
+      "connecting": "Łączenie",
+      "failed": "Zatrzymano",
+      "fetching_credentials": "Pobieranie danych logowania",
+      "off": "Nie połączono",
+      "other_tab": "Używany w innej karcie",
+      "reconnecting": "Utracono połączenie, ponawianie",
+      "registered": "Gotowy do rozmów",
+      "registering": "Logowanie do centrali"
+    }
+  },
   "stepup": {
     "code": "Kod z twojej aplikacji",
     "code_hint": "Albo jeden z twoich kodów odzyskiwania.",
@@ -2403,5 +2462,44 @@
     "breadcrumb": "Ścieżka nawigacji",
     "open_menu": "Otwórz menu",
     "resize_sidebar": "Zmień szerokość paska bocznego"
+  },
+  "web_caller_dev": {
+    "action_failed": "Nie udało się. Spróbuj ponownie.",
+    "allow_microphone": "Zezwól na mikrofon",
+    "answer": "Odbierz",
+    "audio_title": "Dźwięk",
+    "call": "Zadzwoń",
+    "call_title": "Zadzwoń",
+    "calls_title": "Połączenia",
+    "connect": "Połącz",
+    "connect_calls": "Połącz z {number}",
+    "connection_title": "Połączenie",
+    "decline": "Odrzuć",
+    "default_device": "Domyślne przeglądarki",
+    "description": "Dla programistów: pokazuje stan telefonu w przeglądarce i pozwala nim dzwonić. Wersje produkcyjne nie zawierają tej strony.",
+    "device_unnamed": "Urządzenie {n}",
+    "disconnect": "Rozłącz",
+    "extension": "Numer wewnętrzny {extension}, {name}",
+    "hang_up": "Rozłącz rozmowę",
+    "hold": "Zawieś",
+    "keys": "Klawisze",
+    "keys_invalid": "Użyj cyfr, * i #.",
+    "microphone": "Mikrofon",
+    "mute": "Wycisz mikrofon",
+    "no_calls": "Brak połączeń.",
+    "number": "Numer",
+    "number_hint": "Numer wewnętrzny lub zewnętrzny.",
+    "number_invalid": "Użyj cyfr, * i #, z + na początku dla numeru międzynarodowego.",
+    "quality": "Czas w obie strony {rtt}, jitter {jitter}, utracono {loss}, kodek {codec}",
+    "quality_unknown": "Brak jeszcze danych o jakości.",
+    "resume": "Wznów",
+    "ringer": "Dzwoń na",
+    "send_keys": "Wyślij klawisze",
+    "speaker": "Głośnik",
+    "take_over": "Używaj w tej karcie",
+    "title": "Strona testowa telefonu w przeglądarce",
+    "transfer": "Przekaż",
+    "transfer_to": "Przekaż do",
+    "unknown_caller": "Nieznany rozmówca"
   }
 }

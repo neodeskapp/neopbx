@@ -1,0 +1,325 @@
+/**
+ * Fakes of the softphone's ports: the SIP library, the browser's media and
+ * the tab lock. Each records what the softphone asked for and lets the
+ * test play the other side's events.
+ */
+
+import type { AudioOutput, Media, ToneKind } from '#lib/softphone/media.ts';
+import type { OwnerState, TabOwner } from '#lib/softphone/owner.ts';
+import type { SessionEvents, SipConfig, SipSession, SipUA, UAEvents } from '#lib/softphone/sip.ts';
+import type { Credentials, SoftphoneDeps } from '#lib/softphone/softphone.ts';
+import type { MicrophoneState, Party } from '#lib/softphone/types.ts';
+
+type Listeners<E> = { [K in keyof E]?: E[K] };
+
+let nextSession = 0;
+
+export class FakeTrack {
+	kind = 'audio';
+	enabled = true;
+	readyState: 'live' | 'ended' = 'live';
+	readonly label: string;
+	constructor(label = 'mic') {
+		this.label = label;
+	}
+	stop() {
+		this.readyState = 'ended';
+	}
+}
+
+export class FakeStream {
+	readonly tracks: FakeTrack[];
+	constructor(label = 'mic') {
+		this.tracks = [new FakeTrack(label)];
+	}
+	getAudioTracks() {
+		return this.tracks;
+	}
+	getTracks() {
+		return this.tracks;
+	}
+}
+
+export class FakeSession implements SipSession {
+	readonly id: string;
+	readonly direction: 'incoming' | 'outgoing';
+	readonly remote: Party;
+	readonly did: string[] = [];
+	answeredWith: unknown = null;
+	referred: { target: string; replaces?: SipSession } | null = null;
+	dtmf: string[] = [];
+	tracks: unknown[] = [];
+	pc: { getStats(): Promise<Map<string, Record<string, unknown>>> } | null = null;
+	private on_: Listeners<SessionEvents> = {};
+
+	constructor(direction: 'incoming' | 'outgoing', remote: Party) {
+		this.id = `s${++nextSession}`;
+		this.direction = direction;
+		this.remote = remote;
+	}
+
+	answer(stream: MediaStream) {
+		this.did.push('answer');
+		this.answeredWith = stream;
+	}
+	hangup() {
+		this.did.push('hangup');
+	}
+	hold() {
+		this.did.push('hold');
+	}
+	unhold() {
+		this.did.push('unhold');
+	}
+	sendDTMF(tones: string) {
+		this.dtmf.push(tones);
+	}
+	refer(target: string, replaces?: SipSession) {
+		this.referred = { target, replaces };
+	}
+	renegotiate() {
+		this.did.push('renegotiate');
+	}
+	async replaceTrack(track: MediaStreamTrack) {
+		this.tracks.push(track);
+	}
+	peerConnection() {
+		return this.pc as unknown as RTCPeerConnection | null;
+	}
+	on<K extends keyof SessionEvents>(event: K, fn: SessionEvents[K]) {
+		this.on_[event] = fn;
+	}
+	/** Plays an event of the far side or the library. */
+	emit<K extends keyof SessionEvents>(event: K, ...args: Parameters<SessionEvents[K]>) {
+		(this.on_[event] as ((...a: unknown[]) => void) | undefined)?.(...args);
+	}
+}
+
+export class FakeUA implements SipUA {
+	readonly config: SipConfig;
+	started = false;
+	stopped = false;
+	registers = 0;
+	reconnects = 0;
+	passwords: string[] = [];
+	sessions: FakeSession[] = [];
+	private on_: Listeners<UAEvents> = {};
+
+	constructor(config: SipConfig) {
+		this.config = config;
+	}
+	start() {
+		this.started = true;
+	}
+	stop() {
+		this.stopped = true;
+	}
+	register() {
+		this.registers++;
+	}
+	setPassword(password: string) {
+		this.passwords.push(password);
+	}
+	reconnect() {
+		this.reconnects++;
+	}
+	call(target: string, _stream: MediaStream): SipSession {
+		const s = new FakeSession('outgoing', { number: target, name: '' });
+		this.sessions.push(s);
+		return s;
+	}
+	on<K extends keyof UAEvents>(event: K, fn: UAEvents[K]) {
+		this.on_[event] = fn;
+	}
+	emit<K extends keyof UAEvents>(event: K, ...args: Parameters<UAEvents[K]>) {
+		(this.on_[event] as ((...a: unknown[]) => void) | undefined)?.(...args);
+	}
+	/** Connected and registered at once. */
+	up() {
+		this.emit('connected');
+		this.emit('registered');
+	}
+	/** A call comes in. */
+	ring(number = '202', name = 'Ben Kohl'): FakeSession {
+		const s = new FakeSession('incoming', { number, name });
+		this.sessions.push(s);
+		this.emit('incoming', s);
+		return s;
+	}
+}
+
+export class FakeOutput implements AudioOutput {
+	played: unknown[] = [];
+	sinks: string[] = [];
+	stopped = false;
+	play(stream: MediaStream) {
+		this.played.push(stream);
+	}
+	async setSink(id: string) {
+		this.sinks.push(id);
+	}
+	stop() {
+		this.stopped = true;
+	}
+}
+
+export class FakeMedia implements Media {
+	permissionState: MicrophoneState = 'unknown';
+	/** What the next microphone() does: a stream, or an error name. */
+	next: 'ok' | 'NotAllowedError' | 'NotFoundError' = 'ok';
+	opened: { deviceId: string; stream: FakeStream }[] = [];
+	outputs: FakeOutput[] = [];
+	tones: { kind: ToneKind; deviceId: string; stopped: boolean }[] = [];
+	deviceListeners: (() => void)[] = [];
+	speakerChoice = true;
+
+	async permission() {
+		return this.permissionState;
+	}
+	async microphone(deviceId: string) {
+		if (this.next !== 'ok') throw Object.assign(new Error(this.next), { name: this.next });
+		const stream = new FakeStream(deviceId || 'default');
+		this.opened.push({ deviceId, stream });
+		return stream as unknown as MediaStream;
+	}
+	async devices() {
+		return {
+			microphones: [{ id: 'mic-2', label: 'Headset' }],
+			speakers: [{ id: 'spk-2', label: 'Headset' }]
+		};
+	}
+	onDeviceChange(fn: () => void) {
+		this.deviceListeners.push(fn);
+		return () => (this.deviceListeners = this.deviceListeners.filter((f) => f !== fn));
+	}
+	canChooseSpeaker() {
+		return this.speakerChoice;
+	}
+	output() {
+		const o = new FakeOutput();
+		this.outputs.push(o);
+		return o;
+	}
+	tone(kind: ToneKind, deviceId: string) {
+		const t = { kind, deviceId, stopped: false };
+		this.tones.push(t);
+		return { stop: () => (t.stopped = true) };
+	}
+	playing(kind: ToneKind) {
+		return this.tones.filter((t) => t.kind === kind && !t.stopped).length;
+	}
+}
+
+export class FakeOwner implements TabOwner {
+	state: OwnerState = 'none';
+	onTakeOverRequest: (() => boolean) | null = null;
+	takeOvers = 0;
+	/** When set, claim waits: another tab owns it. */
+	held = false;
+	private listeners = new Set<(s: OwnerState) => void>();
+	private waiting: (() => void) | null = null;
+
+	claim() {
+		if (this.state === 'owner') return Promise.resolve();
+		if (!this.held) {
+			this.set('owner');
+			return Promise.resolve();
+		}
+		this.set('elsewhere');
+		return new Promise<void>((resolve) => {
+			this.waiting = () => {
+				this.set('owner');
+				resolve();
+			};
+		});
+	}
+	release() {
+		this.set('none');
+	}
+	takeOver() {
+		this.takeOvers++;
+	}
+	onChange(fn: (s: OwnerState) => void) {
+		this.listeners.add(fn);
+		return () => this.listeners.delete(fn);
+	}
+	/** The other tab let go. */
+	grant() {
+		this.held = false;
+		this.waiting?.();
+		this.waiting = null;
+	}
+	/** Another tab took over. */
+	lose() {
+		this.set('elsewhere');
+	}
+	private set(s: OwnerState) {
+		if (s === this.state) return;
+		this.state = s;
+		for (const fn of this.listeners) fn(s);
+	}
+}
+
+export const CREDS: Credentials = {
+	device_id: 'web1',
+	username: 'dev-web1',
+	password: 'pw-1',
+	extension: '201',
+	display_name: 'Ada Lang',
+	domain: 'pbx.example.com',
+	socket_path: '/ws/sip',
+	expires_at: '2026-12-05T21:00:00.000Z'
+};
+
+export interface Rig {
+	deps: SoftphoneDeps;
+	media: FakeMedia;
+	owner: FakeOwner;
+	uas: FakeUA[];
+	ua(): FakeUA;
+	/** What credentials() answers next: credentials, or a failure. */
+	credentials: (Credentials | { status: number; code: string | null })[];
+	network: (() => void)[];
+	credentialCalls: number;
+}
+
+export function rig(): Rig {
+	const r: Rig = {
+		media: new FakeMedia(),
+		owner: new FakeOwner(),
+		uas: [],
+		ua() {
+			const u = r.uas[r.uas.length - 1];
+			if (!u) throw new Error('no UA');
+			return u;
+		},
+		credentials: [],
+		network: [],
+		credentialCalls: 0,
+		deps: undefined as unknown as SoftphoneDeps
+	};
+	r.deps = {
+		credentials: async () => {
+			r.credentialCalls++;
+			const next = r.credentials.length > 1 ? r.credentials.shift()! : (r.credentials[0] ?? CREDS);
+			if ('status' in next) throw next;
+			return next;
+		},
+		createUA: (config) => {
+			const u = new FakeUA(config);
+			r.uas.push(u);
+			return u;
+		},
+		media: r.media,
+		owner: r.owner,
+		socketBase: 'wss://pbx.example.com',
+		onNetworkChange: (fn) => {
+			r.network.push(fn);
+			return () => (r.network = r.network.filter((f) => f !== fn));
+		},
+		supported: () => true,
+		now: () => Date.parse('2026-12-05T09:00:00.000Z'),
+		recoverMs: 30_000
+	};
+	return r;
+}

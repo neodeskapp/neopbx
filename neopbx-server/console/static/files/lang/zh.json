@@ -472,7 +472,9 @@
     "trunk_not_found": "该中继不存在。",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "用户名由 1 到 64 个小写字母、数字、点、连字符、下划线和 @ 组成。",
-    "username_taken": "其他账户已使用此用户名。"
+    "username_taken": "其他账户已使用此用户名。",
+    "webcaller_device_disabled": "你的网页电话已关闭。请让管理员将其开启。",
+    "webcaller_no_extension": "你的账户没有分机号，因此暂时无法从浏览器拨打电话。请让管理员为你分配一个。"
   },
   "audit": {
     "address": "地址",
@@ -510,6 +512,7 @@
     "area_setup": "初始设置",
     "area_token": "API 令牌",
     "area_trunk": "中继",
+    "area_webcaller": "网页电话",
     "as_by": "由 {admin} 以此账户身份登录后执行",
     "col_action": "操作",
     "col_target": "对象",
@@ -2153,6 +2156,62 @@
     "skip_to_content": "跳到主要内容",
     "start_failed": "控制台无法启动。"
   },
+  "softphone": {
+    "call": {
+      "active": "通话中",
+      "connecting": "正在连接",
+      "dialing": "正在呼叫",
+      "ended": "已结束",
+      "held": "保持中",
+      "recovering": "正在重新连接",
+      "remote_held": "对方已保持通话",
+      "ringing_in": "来电",
+      "ringing_out": "正在振铃"
+    },
+    "end": {
+      "answered_elsewhere": "已在其他设备上接听。",
+      "busy": "线路忙。",
+      "declined": "通话被拒绝。",
+      "failed": "通话失败。",
+      "local": "你结束了通话。",
+      "microphone": "通话需要麦克风。",
+      "network": "连接已中断。",
+      "no_answer": "无人接听。",
+      "not_found": "此号码不存在。",
+      "remote": "对方已挂断。",
+      "transferred": "通话已转接。",
+      "unavailable": "无法联系到任何人。"
+    },
+    "error": {
+      "device_disabled": "你的网页电话已关闭。请让管理员将其开启。",
+      "microphone_denied": "浏览器阻止了麦克风。请在网站设置中允许它。",
+      "microphone_unavailable": "未找到麦克风，或其他程序正在使用它。",
+      "network": "无法连接到服务器。",
+      "no_extension": "你的账户还没有分机号。请向管理员申请一个。",
+      "registration_refused": "电话系统拒绝了登录。",
+      "replaced": "网页电话已在另一个浏览器或标签页中打开。",
+      "server": "服务器发送了意外的回答。",
+      "signed_out": "你已退出登录。请重新登录以接听来电。",
+      "unsupported_browser": "此浏览器无法拨打电话。"
+    },
+    "microphone": {
+      "asking": "等待你的回答",
+      "denied": "已阻止",
+      "granted": "已允许",
+      "unavailable": "不可用",
+      "unknown": "尚未询问"
+    },
+    "registration": {
+      "connecting": "正在连接",
+      "failed": "已停止",
+      "fetching_credentials": "正在获取登录信息",
+      "off": "未连接",
+      "other_tab": "正在另一个标签页中使用",
+      "reconnecting": "连接已断开，正在重试",
+      "registered": "可以接打电话",
+      "registering": "正在登录电话系统"
+    }
+  },
   "stepup": {
     "code": "应用中的验证码",
     "code_hint": "或你的某个恢复码。",
@@ -2397,5 +2456,44 @@
     "breadcrumb": "面包屑导航",
     "open_menu": "打开菜单",
     "resize_sidebar": "调整侧边栏宽度"
+  },
+  "web_caller_dev": {
+    "action_failed": "没有成功，请重试。",
+    "allow_microphone": "允许麦克风",
+    "answer": "接听",
+    "audio_title": "音频",
+    "call": "呼叫",
+    "call_title": "拨打电话",
+    "calls_title": "通话",
+    "connect": "连接",
+    "connect_calls": "与 {number} 接通",
+    "connection_title": "连接",
+    "decline": "拒接",
+    "default_device": "浏览器默认",
+    "description": "供开发者使用：显示网页电话的状态，并可用它拨打电话。正式版本不包含此页面。",
+    "device_unnamed": "设备 {n}",
+    "disconnect": "断开",
+    "extension": "分机 {extension}，{name}",
+    "hang_up": "挂断",
+    "hold": "保持",
+    "keys": "按键",
+    "keys_invalid": "请使用数字、* 和 #。",
+    "microphone": "麦克风",
+    "mute": "麦克风静音",
+    "no_calls": "没有通话。",
+    "number": "号码",
+    "number_hint": "分机号或外部号码。",
+    "number_invalid": "请使用数字、* 和 #，国际号码以 + 开头。",
+    "quality": "往返时间 {rtt}，抖动 {jitter}，丢失 {loss}，编解码器 {codec}",
+    "quality_unknown": "暂无质量数据。",
+    "resume": "恢复",
+    "ringer": "振铃设备",
+    "send_keys": "发送按键",
+    "speaker": "扬声器",
+    "take_over": "在此标签页中使用",
+    "title": "网页电话测试页",
+    "transfer": "转接",
+    "transfer_to": "转接到",
+    "unknown_caller": "未知来电者"
   }
 }

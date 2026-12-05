@@ -74,6 +74,10 @@ type Device struct {
 	// EmergencyCallerID is the number the failsafe sends with this
 	// device's emergency calls; empty means Setup.EmergencyCallerID.
 	EmergencyCallerID string
+	// WebRTC makes the device a web caller: the ws transport with
+	// webrtc on and Opus first. No phone of the farm registers there; a
+	// browser does (the browser call tests in calls/browsercalls).
+	WebRTC bool
 	// Codecs are the codecs the phone offers, best first, and its
 	// endpoint allows; empty means PCMU and PCMA.
 	Codecs []phonefarm.Codec
@@ -314,6 +318,9 @@ func Start(t *testing.T, s Setup) *PBX {
 		phonefarm.WithTimeout(s.PhoneTimeout))
 	for _, u := range s.Extensions {
 		for _, d := range u.Devices {
+			if d.WebRTC {
+				continue
+			}
 			ph := p.phone(u, d)
 			p.phones[d.ID] = ph
 			if d.Offline {
@@ -372,8 +379,38 @@ var MusicOnHoldTones = []float64{523, 659, 784}
 
 func (p *PBX) devicePassword(id string) string { return "test-only-device-" + id }
 
+// WaitOnline waits until Asterisk reports the device's endpoint online:
+// it has a registration.
+func (p *PBX) WaitOnline(ctx context.Context, deviceID string) error {
+	return p.waitOnline(ctx, deviceID)
+}
+
+// EndpointState is the state Asterisk reports for a device's endpoint:
+// "online" while it has a registration, "offline" without.
+func (p *PBX) EndpointState(ctx context.Context, deviceID string) (string, error) {
+	u := "http://" + p.Asterisk.IP + ":8088/ari/endpoints/PJSIP/" + astconf.DeviceEndpoint(deviceID)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return "", err
+	}
+	req.SetBasicAuth(astconf.ARIUser, p.Config.System.ARIPassword)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	var ep struct {
+		State string `json:"state"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&ep); err != nil {
+		return "", err
+	}
+	return ep.State, nil
+}
+
 // DevicePassword is the SIP password of a device's endpoint, for tests
-// that hand it to a phone another way, such as provisioning.
+// that hand it to a phone another way, such as provisioning or a web
+// caller that registers by itself.
 func (p *PBX) DevicePassword(id string) string { return p.devicePassword(id) }
 
 // deviceConfig is a device's endpoint in astconf.
@@ -391,6 +428,12 @@ func (p *PBX) deviceConfig(u Extension, d Device) astconf.Device {
 		for _, c := range d.Codecs {
 			dev.Codecs = append(dev.Codecs, astCodec[c])
 		}
+	}
+	if d.WebRTC {
+		// What a browser offers: Opus, which Asterisk transcodes to the
+		// phones' G.711 with its Opus module.
+		dev.Transport, dev.WebRTC = astconf.TransportWS, true
+		dev.Codecs = []string{"opus", "ulaw", "alaw"}
 	}
 	return dev
 }
@@ -881,6 +924,10 @@ func (p *PBX) AssertIdle(ctx context.Context) {
 		}
 	}
 }
+
+// Leftovers says what the engine or Asterisk still holds: calls, legs,
+// channels and bridges; "" when nothing.
+func (p *PBX) Leftovers(ctx context.Context) string { return p.leftovers(ctx) }
 
 func (p *PBX) leftovers(ctx context.Context) string {
 	var parts []string

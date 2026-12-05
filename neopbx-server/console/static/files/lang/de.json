@@ -472,7 +472,9 @@
     "trunk_not_found": "Diesen Trunk gibt es nicht.",
     "upload_too_large": "Die Datei ist zu groß.",
     "username_invalid": "Ein Benutzername hat 1 bis 64 Kleinbuchstaben, Ziffern, Punkte, Bindestriche, Unterstriche und @.",
-    "username_taken": "Ein anderes Konto hat diesen Benutzernamen."
+    "username_taken": "Ein anderes Konto hat diesen Benutzernamen.",
+    "webcaller_device_disabled": "Dein Web-Telefon ist ausgeschaltet. Bitte einen Administrator, es einzuschalten.",
+    "webcaller_no_extension": "Dein Konto hat keine Nebenstelle, deshalb kannst du noch nicht im Browser telefonieren. Bitte einen Administrator, dir eine zu geben."
   },
   "audit": {
     "address": "Adresse",
@@ -510,6 +512,7 @@
     "area_setup": "Einrichtung",
     "area_token": "API-Tokens",
     "area_trunk": "Trunks",
+    "area_webcaller": "Web-Telefon",
     "as_by": "Von {admin}, angemeldet als dieses Konto",
     "col_action": "Aktion",
     "col_target": "Ziel",
@@ -2153,6 +2156,62 @@
     "skip_to_content": "Zum Hauptinhalt springen",
     "start_failed": "Die Konsole konnte nicht starten."
   },
+  "softphone": {
+    "call": {
+      "active": "Im Gespräch",
+      "connecting": "Verbindung wird aufgebaut",
+      "dialing": "Wählt",
+      "ended": "Beendet",
+      "held": "Gehalten",
+      "recovering": "Verbindung wird wiederhergestellt",
+      "remote_held": "Von der Gegenseite gehalten",
+      "ringing_in": "Eingehender Anruf",
+      "ringing_out": "Klingelt"
+    },
+    "end": {
+      "answered_elsewhere": "Auf einem anderen Gerät angenommen.",
+      "busy": "Die Leitung war besetzt.",
+      "declined": "Der Anruf wurde abgelehnt.",
+      "failed": "Der Anruf ist fehlgeschlagen.",
+      "local": "Du hast den Anruf beendet.",
+      "microphone": "Für den Anruf wird ein Mikrofon gebraucht.",
+      "network": "Die Verbindung ist abgebrochen.",
+      "no_answer": "Niemand hat abgenommen.",
+      "not_found": "Diese Nummer gibt es nicht.",
+      "remote": "Die Gegenseite hat aufgelegt.",
+      "transferred": "Der Anruf wurde weitergeleitet.",
+      "unavailable": "Niemand war erreichbar."
+    },
+    "error": {
+      "device_disabled": "Dein Web-Telefon ist ausgeschaltet. Bitte einen Administrator, es einzuschalten.",
+      "microphone_denied": "Der Browser blockiert das Mikrofon. Erlaube es in den Website-Einstellungen.",
+      "microphone_unavailable": "Es wurde kein Mikrofon gefunden, oder ein anderes Programm benutzt es.",
+      "network": "Der Server ist nicht erreichbar.",
+      "no_extension": "Dein Konto hat noch keine Nebenstelle. Bitte einen Administrator um eine.",
+      "registration_refused": "Die Telefonanlage hat die Anmeldung abgelehnt.",
+      "replaced": "Das Web-Telefon wurde in einem anderen Browser oder Tab geöffnet.",
+      "server": "Der Server hat etwas geantwortet, das das Web-Telefon nicht erwartet hat.",
+      "signed_out": "Du wurdest abgemeldet. Melde dich wieder an, um Anrufe anzunehmen.",
+      "unsupported_browser": "Mit diesem Browser kannst du nicht telefonieren."
+    },
+    "microphone": {
+      "asking": "Wartet auf deine Antwort",
+      "denied": "Blockiert",
+      "granted": "Erlaubt",
+      "unavailable": "Nicht verfügbar",
+      "unknown": "Noch nicht gefragt"
+    },
+    "registration": {
+      "connecting": "Verbindung wird aufgebaut",
+      "failed": "Gestoppt",
+      "fetching_credentials": "Anmeldedaten werden geholt",
+      "off": "Nicht verbunden",
+      "other_tab": "In einem anderen Tab aktiv",
+      "reconnecting": "Verbindung verloren, neuer Versuch läuft",
+      "registered": "Bereit für Anrufe",
+      "registering": "Anmeldung an der Telefonanlage"
+    }
+  },
   "stepup": {
     "code": "Code aus deiner App",
     "code_hint": "Oder einer deiner Wiederherstellungscodes.",
@@ -2397,5 +2456,44 @@
     "breadcrumb": "Brotkrumen",
     "open_menu": "Menü öffnen",
     "resize_sidebar": "Seitenleiste skalieren"
+  },
+  "web_caller_dev": {
+    "action_failed": "Das hat nicht geklappt. Versuch es noch einmal.",
+    "allow_microphone": "Mikrofon erlauben",
+    "answer": "Annehmen",
+    "audio_title": "Audio",
+    "call": "Anrufen",
+    "call_title": "Anruf starten",
+    "calls_title": "Anrufe",
+    "connect": "Verbinden",
+    "connect_calls": "Mit {number} verbinden",
+    "connection_title": "Verbindung",
+    "decline": "Ablehnen",
+    "default_device": "Standard des Browsers",
+    "description": "Für Entwickler: zeigt den Zustand des Web-Telefons und lässt dich damit telefonieren. In Produktions-Builds fehlt diese Seite.",
+    "device_unnamed": "Gerät {n}",
+    "disconnect": "Trennen",
+    "extension": "Nebenstelle {extension}, {name}",
+    "hang_up": "Auflegen",
+    "hold": "Halten",
+    "keys": "Tasten",
+    "keys_invalid": "Verwende Ziffern, * und #.",
+    "microphone": "Mikrofon",
+    "mute": "Mikrofon stummschalten",
+    "no_calls": "Keine Anrufe.",
+    "number": "Nummer",
+    "number_hint": "Eine Nebenstelle oder eine externe Nummer.",
+    "number_invalid": "Verwende Ziffern, * und #, mit einem + am Anfang für eine internationale Nummer.",
+    "quality": "Umlaufzeit {rtt}, Jitter {jitter}, {loss} verloren, Codec {codec}",
+    "quality_unknown": "Noch keine Werte zur Qualität.",
+    "resume": "Fortsetzen",
+    "ringer": "Klingeln auf",
+    "send_keys": "Tasten senden",
+    "speaker": "Lautsprecher",
+    "take_over": "In diesem Tab verwenden",
+    "title": "Testseite des Web-Telefons",
+    "transfer": "Weiterleiten",
+    "transfer_to": "Weiterleiten an",
+    "unknown_caller": "Unbekannter Anrufer"
   }
 }

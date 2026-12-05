@@ -472,7 +472,9 @@
     "trunk_not_found": "Ce trunk n'existe pas.",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "Un nom d'utilisateur comporte de 1 à 64 lettres minuscules, chiffres, points, tirets, traits de soulignement et @.",
-    "username_taken": "Un autre compte a ce nom d'utilisateur."
+    "username_taken": "Un autre compte a ce nom d'utilisateur.",
+    "webcaller_device_disabled": "Votre téléphone web est désactivé. Demandez à un administrateur de l'activer.",
+    "webcaller_no_extension": "Votre compte n'a pas de poste, vous ne pouvez donc pas encore appeler depuis le navigateur. Demandez-en un à un administrateur."
   },
   "audit": {
     "address": "Adresse",
@@ -510,6 +512,7 @@
     "area_setup": "Installation",
     "area_token": "Jetons API",
     "area_trunk": "Trunks",
+    "area_webcaller": "Téléphone web",
     "as_by": "Fait par {admin} connecté en tant que ce compte",
     "col_action": "Action",
     "col_target": "Cible",
@@ -2153,6 +2156,62 @@
     "skip_to_content": "Aller au contenu principal",
     "start_failed": "La console n’a pas pu démarrer."
   },
+  "softphone": {
+    "call": {
+      "active": "En communication",
+      "connecting": "Connexion",
+      "dialing": "Appel en cours",
+      "ended": "Terminé",
+      "held": "En attente",
+      "recovering": "Reconnexion",
+      "remote_held": "Mis en attente par l'autre partie",
+      "ringing_in": "Appel entrant",
+      "ringing_out": "Sonnerie"
+    },
+    "end": {
+      "answered_elsewhere": "Répondu sur un autre appareil.",
+      "busy": "La ligne était occupée.",
+      "declined": "L'appel a été refusé.",
+      "failed": "L'appel a échoué.",
+      "local": "Vous avez mis fin à l'appel.",
+      "microphone": "L'appel nécessite un microphone.",
+      "network": "La connexion a été perdue.",
+      "no_answer": "Personne n'a répondu.",
+      "not_found": "Ce numéro n'existe pas.",
+      "remote": "L'autre partie a raccroché.",
+      "transferred": "L'appel a été transféré.",
+      "unavailable": "Personne n'a pu être joint."
+    },
+    "error": {
+      "device_disabled": "Votre téléphone web est désactivé. Demandez à un administrateur de l'activer.",
+      "microphone_denied": "Le navigateur bloque le microphone. Autorisez-le dans les paramètres du site.",
+      "microphone_unavailable": "Aucun microphone trouvé, ou un autre programme l'utilise.",
+      "network": "Le serveur est injoignable.",
+      "no_extension": "Votre compte n'a pas encore de poste. Demandez-en un à un administrateur.",
+      "registration_refused": "Le système téléphonique a refusé la connexion.",
+      "replaced": "Le téléphone web a été ouvert dans un autre navigateur ou onglet.",
+      "server": "Le serveur a envoyé une réponse inattendue.",
+      "signed_out": "Vous avez été déconnecté. Reconnectez-vous pour recevoir des appels.",
+      "unsupported_browser": "Ce navigateur ne peut pas passer d'appels."
+    },
+    "microphone": {
+      "asking": "En attente de votre réponse",
+      "denied": "Bloqué",
+      "granted": "Autorisé",
+      "unavailable": "Indisponible",
+      "unknown": "Pas encore demandé"
+    },
+    "registration": {
+      "connecting": "Connexion",
+      "failed": "Arrêté",
+      "fetching_credentials": "Récupération des identifiants",
+      "off": "Non connecté",
+      "other_tab": "Utilisé dans un autre onglet",
+      "reconnecting": "Connexion perdue, nouvelle tentative",
+      "registered": "Prêt pour les appels",
+      "registering": "Connexion au système téléphonique"
+    }
+  },
   "stepup": {
     "code": "Code de votre application",
     "code_hint": "Ou l'un de vos codes de récupération.",
@@ -2397,5 +2456,44 @@
     "breadcrumb": "Fil d'Ariane",
     "open_menu": "Ouvrir le menu",
     "resize_sidebar": "Redimensionner la barre latérale"
+  },
+  "web_caller_dev": {
+    "action_failed": "Cela n'a pas fonctionné. Réessayez.",
+    "allow_microphone": "Autoriser le microphone",
+    "answer": "Répondre",
+    "audio_title": "Audio",
+    "call": "Appeler",
+    "call_title": "Passer un appel",
+    "calls_title": "Appels",
+    "connect": "Se connecter",
+    "connect_calls": "Mettre en relation avec {number}",
+    "connection_title": "Connexion",
+    "decline": "Refuser",
+    "default_device": "Par défaut du navigateur",
+    "description": "Pour les développeurs : affiche l'état du téléphone web et permet de passer des appels. Les versions de production n'incluent pas cette page.",
+    "device_unnamed": "Appareil {n}",
+    "disconnect": "Se déconnecter",
+    "extension": "Poste {extension}, {name}",
+    "hang_up": "Raccrocher",
+    "hold": "Mettre en attente",
+    "keys": "Touches",
+    "keys_invalid": "Utilisez des chiffres, * et #.",
+    "microphone": "Microphone",
+    "mute": "Couper le microphone",
+    "no_calls": "Aucun appel.",
+    "number": "Numéro",
+    "number_hint": "Un poste ou un numéro externe.",
+    "number_invalid": "Utilisez des chiffres, * et #, avec un + au début pour un numéro international.",
+    "quality": "Aller-retour {rtt}, gigue {jitter}, {loss} perdus, codec {codec}",
+    "quality_unknown": "Pas encore de mesures de qualité.",
+    "resume": "Reprendre",
+    "ringer": "Sonner sur",
+    "send_keys": "Envoyer les touches",
+    "speaker": "Haut-parleur",
+    "take_over": "L'utiliser dans cet onglet",
+    "title": "Page de test du téléphone web",
+    "transfer": "Transférer",
+    "transfer_to": "Transférer à",
+    "unknown_caller": "Appelant inconnu"
   }
 }

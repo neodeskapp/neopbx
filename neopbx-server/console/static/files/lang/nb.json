@@ -472,7 +472,9 @@
     "trunk_not_found": "Denne trunken finnes ikke.",
     "upload_too_large": "The upload is too large.",
     "username_invalid": "Et brukernavn har 1 til 64 små bokstaver, sifre, punktum, bindestreker, understreker og @.",
-    "username_taken": "En annen konto har dette brukernavnet."
+    "username_taken": "En annen konto har dette brukernavnet.",
+    "webcaller_device_disabled": "Nettelefonen din er slått av. Be en administrator om å slå den på.",
+    "webcaller_no_extension": "Kontoen din har ikke noe internnummer, så du kan ikke ringe fra nettleseren ennå. Be en administrator om å gi deg et."
   },
   "audit": {
     "address": "Adresse",
@@ -510,6 +512,7 @@
     "area_setup": "Installasjon",
     "area_token": "API-tokener",
     "area_trunk": "Trunker",
+    "area_webcaller": "Nettelefon",
     "as_by": "Gjort av {admin} innlogget som denne kontoen",
     "col_action": "Handling",
     "col_target": "Mål",
@@ -2153,6 +2156,62 @@
     "skip_to_content": "Gå til hovedinnholdet",
     "start_failed": "Konsollen kunne ikke starte."
   },
+  "softphone": {
+    "call": {
+      "active": "I samtale",
+      "connecting": "Kobler til",
+      "dialing": "Ringer opp",
+      "ended": "Avsluttet",
+      "held": "Satt på vent",
+      "recovering": "Kobler til igjen",
+      "remote_held": "Satt på vent av den andre parten",
+      "ringing_in": "Innkommende samtale",
+      "ringing_out": "Ringer"
+    },
+    "end": {
+      "answered_elsewhere": "Besvart på en annen enhet.",
+      "busy": "Linjen var opptatt.",
+      "declined": "Samtalen ble avvist.",
+      "failed": "Samtalen mislyktes.",
+      "local": "Du avsluttet samtalen.",
+      "microphone": "Samtalen trenger en mikrofon.",
+      "network": "Forbindelsen ble brutt.",
+      "no_answer": "Ingen svarte.",
+      "not_found": "Dette nummeret finnes ikke.",
+      "remote": "Den andre parten la på.",
+      "transferred": "Samtalen ble satt over.",
+      "unavailable": "Ingen kunne nås."
+    },
+    "error": {
+      "device_disabled": "Nettelefonen din er slått av. Be en administrator om å slå den på.",
+      "microphone_denied": "Nettleseren blokkerer mikrofonen. Tillat den i nettstedsinnstillingene.",
+      "microphone_unavailable": "Fant ingen mikrofon, eller et annet program bruker den.",
+      "network": "Serveren kan ikke nås.",
+      "no_extension": "Kontoen din har ikke noe internnummer ennå. Be en administrator om et.",
+      "registration_refused": "Telefonsentralen avviste påloggingen.",
+      "replaced": "Nettelefonen ble åpnet i en annen nettleser eller fane.",
+      "server": "Serveren sendte et uventet svar.",
+      "signed_out": "Du ble logget ut. Logg på igjen for å ta imot samtaler.",
+      "unsupported_browser": "Denne nettleseren kan ikke ringe."
+    },
+    "microphone": {
+      "asking": "Venter på svaret ditt",
+      "denied": "Blokkert",
+      "granted": "Tillatt",
+      "unavailable": "Ikke tilgjengelig",
+      "unknown": "Ikke spurt ennå"
+    },
+    "registration": {
+      "connecting": "Kobler til",
+      "failed": "Stoppet",
+      "fetching_credentials": "Henter påloggingen",
+      "off": "Ikke tilkoblet",
+      "other_tab": "I bruk i en annen fane",
+      "reconnecting": "Forbindelsen ble brutt, prøver igjen",
+      "registered": "Klar for samtaler",
+      "registering": "Logger på telefonsentralen"
+    }
+  },
   "stepup": {
     "code": "Kode fra appen din",
     "code_hint": "Eller en av gjenopprettingskodene dine.",
@@ -2397,5 +2456,44 @@
     "breadcrumb": "Brødsmulesti",
     "open_menu": "Åpne meny",
     "resize_sidebar": "Endre sidepanelbredde"
+  },
+  "web_caller_dev": {
+    "action_failed": "Det virket ikke. Prøv igjen.",
+    "allow_microphone": "Tillat mikrofonen",
+    "answer": "Svar",
+    "audio_title": "Lyd",
+    "call": "Ring",
+    "call_title": "Ring en samtale",
+    "calls_title": "Samtaler",
+    "connect": "Koble til",
+    "connect_calls": "Koble sammen med {number}",
+    "connection_title": "Tilkobling",
+    "decline": "Avvis",
+    "default_device": "Nettleserens standard",
+    "description": "For utviklere: viser nettelefonens tilstand og lar deg ringe med den. Produksjonsbygg har ikke denne siden.",
+    "device_unnamed": "Enhet {n}",
+    "disconnect": "Koble fra",
+    "extension": "Internnummer {extension}, {name}",
+    "hang_up": "Legg på",
+    "hold": "Sett på vent",
+    "keys": "Taster",
+    "keys_invalid": "Bruk sifre, * og #.",
+    "microphone": "Mikrofon",
+    "mute": "Slå av mikrofonen",
+    "no_calls": "Ingen samtaler.",
+    "number": "Nummer",
+    "number_hint": "Et internnummer eller et eksternt nummer.",
+    "number_invalid": "Bruk sifre, * og #, med et + først for et internasjonalt nummer.",
+    "quality": "Tur-retur {rtt}, jitter {jitter}, {loss} tapt, kodek {codec}",
+    "quality_unknown": "Ingen kvalitetstall ennå.",
+    "resume": "Fortsett",
+    "ringer": "Ring på",
+    "send_keys": "Send taster",
+    "speaker": "Høyttaler",
+    "take_over": "Bruk den i denne fanen",
+    "title": "Testside for nettelefonen",
+    "transfer": "Sett over",
+    "transfer_to": "Sett over til",
+    "unknown_caller": "Ukjent innringer"
   }
 }

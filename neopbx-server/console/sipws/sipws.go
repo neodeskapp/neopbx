@@ -1,0 +1,503 @@
+// Package sipws carries the web caller's SIP to Asterisk. The browser
+// opens a secure WebSocket on the console's own origin, /ws/sip, with the
+// subprotocol "sip" (RFC 7118); the server checks the session and the
+// device and passes each message on to Asterisk's plain WebSocket
+// transport on the loopback address, and Asterisk's messages back. Audio
+// does not pass through here: it runs between the browser and Asterisk
+// with ICE and DTLS-SRTP.
+//
+// The route POST /api/webcaller/credentials hands a signed-in person the
+// SIP user and password of their own web device, which expire
+// (CredentialTTL). Devices is where they come from; the phase 1 store
+// provides it, MemoryDevices stands in until then.
+//
+// What the socket enforces:
+//
+//   - The upgrade comes from an allowed origin (the registry's check) with
+//     the session cookie of an active account, not while signed in as
+//     someone else, from an address the console's allow list takes.
+//   - ?device= names a web device of that account, switched on, whose
+//     credentials have not run out.
+//   - One socket per device: a newer one closes the older (4000).
+//   - Each message from the browser is at most MaxMessageBytes, at most
+//     MessagesPerSecond on average (Burst at once), a SIP request of a
+//     method a web caller uses or a response, and a request outside a
+//     dialog names the device's own user in From and in its credentials.
+//     A message that breaks a rule closes the socket (1008 or 1009).
+//   - Every CheckEvery the session and the device are checked again; a
+//     sign-out, a disabled account or a disabled device close the socket
+//     (4401, 4403). An open socket keeps the session from going idle.
+//
+// docs/web-caller.md describes the whole path.
+package sipws
+
+import (
+	"context"
+	"errors"
+	"net"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/coder/websocket"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
+)
+
+// Path is the socket's address on the console's origin.
+const Path = "/ws/sip"
+
+// Subprotocol is the WebSocket subprotocol of SIP (RFC 7118).
+const Subprotocol = "sip"
+
+// The limits of a socket.
+const (
+	// MaxMessageBytes is the largest message the browser may send. An
+	// INVITE from a browser with its SDP and ICE candidates is a few
+	// kilobytes.
+	MaxMessageBytes = 64 << 10
+	// MaxUpstreamBytes is the largest message Asterisk may send.
+	MaxUpstreamBytes = 1 << 20
+	// MessagesPerSecond is how many messages the browser may send per
+	// second on average, and Burst how many at once.
+	MessagesPerSecond = 20
+	Burst             = 60
+	// DefaultCheckEvery is how often an open socket's session and device
+	// are checked again.
+	DefaultCheckEvery = 5 * time.Second
+	// dialTimeout is how long the connection to Asterisk may take.
+	dialTimeout = 5 * time.Second
+)
+
+// The close codes the browser gets besides the standard ones. The web
+// caller stops reconnecting on each of them.
+const (
+	// CloseReplaced: a newer socket of the same device took over.
+	CloseReplaced = ws.CloseReplaced
+	// CloseSignedOut: the session ended or the account was disabled.
+	CloseSignedOut = 4401
+	// CloseDeviceGone: the device was disabled or removed.
+	CloseDeviceGone = 4403
+	// ClosePolicy: a message broke a rule (1008).
+	ClosePolicy = 1008
+	// CloseAsterisk: Asterisk closed its side or went away (1013, try
+	// again later). The web caller reconnects.
+	CloseAsterisk = 1013
+)
+
+// Sessions is the part of the sign-in service the socket uses.
+type Sessions interface {
+	SessionOfSocket(r *http.Request) (authn.SocketSession, string, bool)
+	SocketSessionActive(ctx context.Context, ss authn.SocketSession) bool
+}
+
+// Options configure the web caller's routes and socket.
+type Options struct {
+	// Devices holds the web devices; nil is an empty MemoryDevices.
+	Devices Devices
+	// Upstream is Asterisk's WebSocket transport, "ws://127.0.0.1:8088/ws".
+	// Empty means the address of NEOPBX_ASTERISK_ARI_URL with path /ws.
+	Upstream string
+	// CheckEvery overrides DefaultCheckEvery, for tests.
+	CheckEvery time.Duration
+	// Sessions overrides the sign-in service, for tests.
+	Sessions Sessions
+	// Now is the clock of the rate limit; nil is time.Now.
+	Now func() time.Time
+}
+
+// Proxy is the web caller's socket and route.
+type Proxy struct {
+	d        *kit.Deps
+	devices  Devices
+	sessions Sessions
+	upstream string
+	every    time.Duration
+	now      func() time.Time
+	metrics  *metrics.SIPSocketMetrics
+
+	mu    sync.Mutex
+	open  map[string]*link
+	nextN int64
+}
+
+// link is one browser socket and its connection to Asterisk.
+type link struct {
+	n       int64
+	browser *ws.Conn
+	ast     *websocket.Conn
+	// reason is why the link ended, for the metrics; the first one set wins.
+	once   sync.Once
+	reason string
+}
+
+func (l *link) setReason(reason string) {
+	l.once.Do(func() { l.reason = reason })
+}
+
+// Register adds the credentials route and the socket. a is the sign-in
+// service (nil on a server without a store: nothing is registered).
+func Register(d *kit.Deps, a *authn.Service, o Options) *Proxy {
+	p := &Proxy{d: d, devices: o.Devices, sessions: o.Sessions, upstream: o.Upstream, every: o.CheckEvery, now: o.Now, open: map[string]*link{}}
+	if p.devices == nil {
+		p.devices = NewMemoryDevices(nil)
+	}
+	if p.sessions == nil && a != nil {
+		p.sessions = a
+	}
+	if p.every <= 0 {
+		p.every = DefaultCheckEvery
+	}
+	if p.now == nil {
+		p.now = time.Now
+	}
+	if p.upstream == "" && d.Config != nil && d.Config.Asterisk && d.Config.ARIHost != "" {
+		p.upstream = "ws://" + net.JoinHostPort(d.Config.ARIHost, strconv.Itoa(d.Config.ARIPort)) + "/ws"
+	}
+	if d.Metrics != nil {
+		p.metrics = d.Metrics.SIPSockets()
+	}
+	if a == nil && o.Sessions == nil {
+		return p
+	}
+	if a != nil {
+		d.Router.Post("/api/webcaller/credentials", p.credentials, d.RequireAuth, a.SessionOnly)
+	}
+	if d.Sockets != nil {
+		d.Sockets.Handle(Path, p.socket)
+	}
+	return p
+}
+
+// Open is the number of open sockets.
+func (p *Proxy) Open() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return len(p.open)
+}
+
+// DropAll ends every socket at once without a closing handshake, as a
+// network that went away does. For the browser call tests.
+func (p *Proxy) DropAll() {
+	p.mu.Lock()
+	links := make([]*link, 0, len(p.open))
+	for _, l := range p.open {
+		links = append(links, l)
+	}
+	p.mu.Unlock()
+	for _, l := range links {
+		l.setReason("server")
+		l.browser.CloseNow()
+	}
+}
+
+type credentialsAnswer struct {
+	DeviceID    string     `json:"device_id"`
+	Username    string     `json:"username"`
+	Password    string     `json:"password"`
+	Extension   string     `json:"extension"`
+	DisplayName string     `json:"display_name"`
+	Domain      string     `json:"domain"`
+	SocketPath  string     `json:"socket_path"`
+	ExpiresAt   httpx.Time `json:"expires_at"`
+}
+
+// credentials hands out the SIP credentials of the person's own web
+// device. A new password is a change of state and writes an audit entry;
+// handing out the current one again does not.
+func (p *Proxy) credentials(w http.ResponseWriter, r *http.Request) {
+	pr := authn.From(r)
+	c, err := p.devices.Issue(r.Context(), pr.Account.ID)
+	switch {
+	case errors.Is(err, ErrNoExtension):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.webcaller_no_extension", "no_extension")
+		return
+	case errors.Is(err, ErrDisabled):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.webcaller_device_disabled", "device_disabled")
+		return
+	case err != nil:
+		routeutil.Internal(w, r, "web caller credentials", err)
+		return
+	}
+	if c.Issued && p.d.Store != nil {
+		if err := auditlog.Write(r.Context(), p.d.Store, authn.Actor(r), auditlog.Entry{
+			Action: "webcaller.credentials_issued", TargetType: "device", TargetID: c.DeviceID,
+			Details: map[string]any{"expires_at": httpx.TimeOf(c.ExpiresAt)},
+		}); err != nil {
+			routeutil.Internal(w, r, "web caller credentials", err)
+			return
+		}
+	}
+	host := kit.Host(r)
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	host = strings.Trim(host, "[]")
+	if host == "" {
+		host = "localhost"
+	}
+	kit.OK(w, r, credentialsAnswer{
+		DeviceID: c.DeviceID, Username: c.Username, Password: c.Password, Extension: c.Extension,
+		DisplayName: c.DisplayName, Domain: host, SocketPath: Path, ExpiresAt: httpx.TimeOf(c.ExpiresAt),
+	})
+}
+
+// offersSIP reports whether the upgrade asks for the subprotocol sip.
+func offersSIP(r *http.Request) bool {
+	for _, v := range r.Header.Values("Sec-WebSocket-Protocol") {
+		for _, part := range strings.Split(v, ",") {
+			if strings.EqualFold(strings.TrimSpace(part), Subprotocol) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (p *Proxy) socket(u *ws.Upgrade) {
+	if !u.CheckOrigin() {
+		return
+	}
+	r := u.R
+	if p.sessions == nil {
+		p.refuse(u, http.StatusUnauthorized, "signed_out")
+		return
+	}
+	ss, reason, ok := p.sessions.SessionOfSocket(r)
+	if !ok {
+		switch reason {
+		case authn.SocketSignedOut:
+			p.refuse(u, http.StatusUnauthorized, "signed_out")
+		case authn.SocketUnavailable:
+			p.refuse(u, http.StatusServiceUnavailable, "unavailable")
+		default:
+			p.refuse(u, http.StatusForbidden, "signed_out")
+		}
+		return
+	}
+	if !offersSIP(r) {
+		p.refuse(u, http.StatusBadRequest, "device")
+		return
+	}
+	deviceID := r.URL.Query().Get("device")
+	dev, err := p.devices.Device(r.Context(), ss.AccountID, deviceID)
+	switch {
+	case errors.Is(err, ErrNotYours):
+		p.refuse(u, http.StatusNotFound, "device")
+		return
+	case errors.Is(err, ErrDisabled):
+		p.refuse(u, http.StatusForbidden, "device")
+		return
+	case errors.Is(err, ErrExpired):
+		p.refuse(u, http.StatusUnauthorized, "device")
+		return
+	case err != nil:
+		logging.Logf("sipws", "ERROR: check device %q: %v", deviceID, err)
+		p.refuse(u, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
+	if p.upstream == "" {
+		p.refuse(u, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
+	dctx, cancel := context.WithTimeout(r.Context(), dialTimeout)
+	ast, resp, err := websocket.Dial(dctx, p.upstream, &websocket.DialOptions{Subprotocols: []string{Subprotocol}})
+	cancel()
+	if resp != nil && resp.Body != nil {
+		_ = resp.Body.Close()
+	}
+	if err != nil {
+		logging.Logf("sipws", "WARN: device %s: Asterisk's WebSocket transport does not answer: %v", dev.ID, err)
+		p.refuse(u, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
+	if ast.Subprotocol() != Subprotocol {
+		_ = ast.CloseNow()
+		logging.Logf("sipws", "WARN: Asterisk's WebSocket transport did not take the subprotocol sip")
+		p.refuse(u, http.StatusServiceUnavailable, "unavailable")
+		return
+	}
+	ast.SetReadLimit(MaxUpstreamBytes)
+	conn, ok := u.Accept(ws.AcceptOptions{Kind: "sip", MaxPayload: MaxMessageBytes, Subprotocols: []string{Subprotocol}})
+	if !ok {
+		_ = ast.CloseNow()
+		return
+	}
+	defer conn.Wait()
+	l := p.add(dev.ID, conn, ast)
+	p.metrics.Opened()
+	logging.Logf("sipws", "device %s: socket open", dev.ID)
+	p.run(l, ss, dev)
+	p.remove(dev.ID, l)
+	p.metrics.Closed(l.reason)
+	logging.Logf("sipws", "device %s: socket closed (%s)", dev.ID, l.reason)
+}
+
+func (p *Proxy) refuse(u *ws.Upgrade, status int, reason string) {
+	p.metrics.Refused(reason)
+	u.Refuse(status)
+}
+
+// add makes l the device's socket and closes the one it replaces.
+func (p *Proxy) add(deviceID string, browser *ws.Conn, ast *websocket.Conn) *link {
+	p.mu.Lock()
+	p.nextN++
+	l := &link{n: p.nextN, browser: browser, ast: ast}
+	old := p.open[deviceID]
+	p.open[deviceID] = l
+	p.mu.Unlock()
+	if old != nil {
+		old.setReason("replaced")
+		old.browser.Close(CloseReplaced, "replaced by a newer connection")
+	}
+	return l
+}
+
+func (p *Proxy) remove(deviceID string, l *link) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.open[deviceID] == l {
+		delete(p.open, deviceID)
+	}
+}
+
+// run carries messages both ways until either side ends, a rule is
+// broken, or a check fails.
+func (p *Proxy) run(l *link, ss authn.SocketSession, dev Device) {
+	ctx, cancel := context.WithCancel(l.browser.Context())
+	defer cancel()
+	// The reads from Asterisk have their own context: a read whose context
+	// ends breaks the connection, and its close should be a clean one.
+	actx, acancel := context.WithCancel(context.Background())
+	defer acancel()
+	var ending atomic.Bool
+	var wg sync.WaitGroup
+	wg.Add(2)
+	// Asterisk to the browser
+	go func() {
+		defer wg.Done()
+		defer cancel()
+		for {
+			typ, data, err := l.ast.Read(actx)
+			if err != nil {
+				if !ending.Load() {
+					l.setReason("asterisk")
+					l.browser.Close(CloseAsterisk, "the phone system closed the connection")
+				}
+				return
+			}
+			p.metrics.Message("to_browser", len(data))
+			if !l.browser.SendWait(typ == websocket.MessageBinary, data) {
+				return
+			}
+		}
+	}()
+	// The checks
+	go func() {
+		defer wg.Done()
+		t := time.NewTicker(p.every)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				if !p.sessions.SocketSessionActive(ctx, ss) {
+					if ctx.Err() != nil {
+						return
+					}
+					l.setReason("signed_out")
+					l.browser.Close(CloseSignedOut, "signed out")
+					return
+				}
+				if _, err := p.devices.Device(ctx, ss.AccountID, dev.ID); errors.Is(err, ErrNotYours) || errors.Is(err, ErrDisabled) {
+					l.setReason("device")
+					l.browser.Close(CloseDeviceGone, "the device was disabled")
+					return
+				}
+			}
+		}
+	}()
+	// The browser to Asterisk, here
+	bucket := newBucket(p.now(), MessagesPerSecond, Burst)
+	for {
+		binary, data, err := l.browser.Read()
+		if err != nil {
+			switch {
+			case errors.Is(err, ws.ErrTooBig):
+				l.setReason("too_big")
+			case errors.Is(err, ws.ErrInvalidText):
+				l.setReason("refused_message")
+			default:
+				l.setReason("browser")
+			}
+			break
+		}
+		if !bucket.take(p.now()) {
+			l.setReason("rate")
+			l.browser.Close(ClosePolicy, "too many messages")
+			break
+		}
+		if err := checkFromBrowser(data, dev.Username); err != nil {
+			l.setReason("refused_message")
+			logging.Logf("sipws", "WARN: device %s sent %v; closing its socket", dev.ID, err)
+			l.browser.Close(ClosePolicy, "message refused")
+			break
+		}
+		p.metrics.Message("to_asterisk", len(data))
+		typ := websocket.MessageText
+		if binary {
+			typ = websocket.MessageBinary
+		}
+		wctx, wcancel := context.WithTimeout(ctx, 10*time.Second)
+		err = l.ast.Write(wctx, typ, data)
+		wcancel()
+		if err != nil {
+			l.setReason("asterisk")
+			l.browser.Close(CloseAsterisk, "the phone system closed the connection")
+			break
+		}
+	}
+	ending.Store(true)
+	cancel()
+	// Close waits for Asterisk's answer (at most five seconds); the reader
+	// above takes it.
+	_ = l.ast.Close(websocket.StatusNormalClosure, "")
+	acancel()
+	wg.Wait()
+	_ = l.ast.CloseNow()
+}
+
+// bucket is a token bucket: rate tokens per second, at most burst.
+type bucket struct {
+	tokens float64
+	rate   float64
+	burst  float64
+	last   time.Time
+}
+
+func newBucket(now time.Time, rate, burst float64) *bucket {
+	return &bucket{tokens: burst, rate: rate, burst: burst, last: now}
+}
+
+func (b *bucket) take(now time.Time) bool {
+	if d := now.Sub(b.last).Seconds(); d > 0 {
+		b.tokens = min(b.burst, b.tokens+d*b.rate)
+		b.last = now
+	}
+	if b.tokens < 1 {
+		return false
+	}
+	b.tokens--
+	return true
+}

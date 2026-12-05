@@ -1,0 +1,68 @@
+/**
+ * The language key and status tone of every softphone state, so every page
+ * that shows the softphone says the same. Keys are written out so the
+ * language check finds them.
+ */
+
+import type { CallState, EndReason, ErrorCode, MicrophoneState, RegistrationState } from './types.ts';
+
+type Tone = 'good' | 'waiting' | 'neutral' | 'warning' | 'danger';
+
+export const REGISTRATION_LABEL: Record<RegistrationState, { key: string; tone: Tone }> = {
+	off: { key: 'softphone.registration.off', tone: 'neutral' },
+	other_tab: { key: 'softphone.registration.other_tab', tone: 'neutral' },
+	fetching_credentials: { key: 'softphone.registration.fetching_credentials', tone: 'waiting' },
+	connecting: { key: 'softphone.registration.connecting', tone: 'waiting' },
+	registering: { key: 'softphone.registration.registering', tone: 'waiting' },
+	registered: { key: 'softphone.registration.registered', tone: 'good' },
+	reconnecting: { key: 'softphone.registration.reconnecting', tone: 'warning' },
+	failed: { key: 'softphone.registration.failed', tone: 'danger' }
+};
+
+export const CALL_LABEL: Record<CallState, { key: string; tone: Tone }> = {
+	dialing: { key: 'softphone.call.dialing', tone: 'waiting' },
+	ringing_out: { key: 'softphone.call.ringing_out', tone: 'waiting' },
+	ringing_in: { key: 'softphone.call.ringing_in', tone: 'warning' },
+	connecting: { key: 'softphone.call.connecting', tone: 'waiting' },
+	active: { key: 'softphone.call.active', tone: 'good' },
+	held: { key: 'softphone.call.held', tone: 'neutral' },
+	remote_held: { key: 'softphone.call.remote_held', tone: 'neutral' },
+	recovering: { key: 'softphone.call.recovering', tone: 'warning' },
+	ended: { key: 'softphone.call.ended', tone: 'neutral' }
+};
+
+export const MICROPHONE_LABEL: Record<MicrophoneState, { key: string; tone: Tone }> = {
+	unknown: { key: 'softphone.microphone.unknown', tone: 'neutral' },
+	asking: { key: 'softphone.microphone.asking', tone: 'waiting' },
+	granted: { key: 'softphone.microphone.granted', tone: 'good' },
+	denied: { key: 'softphone.microphone.denied', tone: 'danger' },
+	unavailable: { key: 'softphone.microphone.unavailable', tone: 'danger' }
+};
+
+export const ERROR_KEY: Record<ErrorCode, string> = {
+	no_extension: 'softphone.error.no_extension',
+	device_disabled: 'softphone.error.device_disabled',
+	signed_out: 'softphone.error.signed_out',
+	replaced: 'softphone.error.replaced',
+	registration_refused: 'softphone.error.registration_refused',
+	unsupported_browser: 'softphone.error.unsupported_browser',
+	microphone_denied: 'softphone.error.microphone_denied',
+	microphone_unavailable: 'softphone.error.microphone_unavailable',
+	network: 'softphone.error.network',
+	server: 'softphone.error.server'
+};
+
+export const END_KEY: Record<EndReason, string> = {
+	local: 'softphone.end.local',
+	remote: 'softphone.end.remote',
+	busy: 'softphone.end.busy',
+	declined: 'softphone.end.declined',
+	not_found: 'softphone.end.not_found',
+	unavailable: 'softphone.end.unavailable',
+	no_answer: 'softphone.end.no_answer',
+	answered_elsewhere: 'softphone.end.answered_elsewhere',
+	transferred: 'softphone.end.transferred',
+	network: 'softphone.end.network',
+	microphone: 'softphone.end.microphone',
+	failed: 'softphone.end.failed'
+};
