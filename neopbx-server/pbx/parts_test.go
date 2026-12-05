@@ -1,0 +1,234 @@
+package pbx
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"io/fs"
+	"net"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+)
+
+// The server ships the module list of the Asterisk build from the same
+// commit.
+func TestModulesAreTheBuildsList(t *testing.T) {
+	build, err := os.ReadFile(filepath.Join("..", "..", "docker", "asterisk", "modules.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(build) != string(modulesTxt) {
+		t.Error("pbx/modules.txt differs from docker/asterisk/modules.txt: copy it over")
+	}
+	if m := Modules(); len(m) < 100 || m[0] != "res_pjproject" {
+		t.Errorf("modules %v", m)
+	}
+}
+
+// The settings decide the system part of Asterisk's configuration.
+func TestSettingsSourceFollowsTheSettings(t *testing.T) {
+	env := map[string]string{
+		"NEOPBX_DATA_DIR":            "/srv/neopbx",
+		"NEOPBX_ASTERISK_CONFIG_DIR": "/srv/asterisk/etc",
+		"NEOPBX_ASTERISK_SPOOL_DIR":  "/srv/asterisk/spool",
+		"NEOPBX_ASTERISK_CONTROL":    "/srv/asterisk/run/pbx.ctl",
+		"NEOPBX_ASTERISK_ARI_URL":    "http://127.0.0.2:8090",
+		"NEOPBX_SIP_PORT":            "5070",
+		"NEOPBX_RTP_PORT_START":      "20000",
+		"NEOPBX_RTP_PORT_END":        "20999",
+	}
+	saved := map[string]string{"nat.external_address": "pbx.example.com", "nat.local_networks": "192.168.10.0/24, 10.1.2.3/8", "sip.tls_port": "5071"}
+	src := NewSettingsSource(func(context.Context) (*config.Config, error) {
+		return config.Load(func(k string) string { return env[k] }, saved)
+	}, testPassword)
+	m, err := src.Model(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := m.Asterisk.System
+	if s.Directories.Config != "/srv/asterisk/etc" || s.Directories.Spool != "/srv/asterisk/spool" ||
+		s.Directories.Run != "/srv/asterisk/run" || s.ControlSocket != "pbx.ctl" {
+		t.Errorf("folders %+v, socket %q", s.Directories, s.ControlSocket)
+	}
+	if s.UDP.Port != 5070 || s.TCP.Port != 5070 || s.TLS.Port != 5071 || s.TLS.Enabled || s.RTPPortStart != 20000 || s.RTPPortEnd != 20999 {
+		t.Errorf("ports %+v %+v %+v %d-%d", s.UDP, s.TCP, s.TLS, s.RTPPortStart, s.RTPPortEnd)
+	}
+	if s.ExternalAddress != "pbx.example.com" || !reflect.DeepEqual(s.LocalNetworks, []string{"192.168.10.0/24", "10.0.0.0/8"}) {
+		t.Errorf("NAT %q %v", s.ExternalAddress, s.LocalNetworks)
+	}
+	if s.HTTP.Address != "127.0.0.2" || s.HTTP.Port != 8090 || s.ARIPassword != testPassword {
+		t.Errorf("ARI %+v", s.HTTP)
+	}
+	if !reflect.DeepEqual(m.Asterisk.Modules, Modules()) || len(m.Asterisk.Devices) != 0 || len(m.Users) != 0 {
+		t.Errorf("modules or data: %+v", m)
+	}
+	if _, err := astconf.Render(m.Asterisk); err != nil {
+		t.Errorf("the default model does not render: %v", err)
+	}
+
+	// A part fills in its data; a failing part fails the model.
+	src.Add(part{})
+	if m, err := src.Model(context.Background()); err != nil || len(m.Users) != 2 || len(m.Asterisk.Devices) != 2 {
+		t.Errorf("with a part: %v %+v", err, m.Users)
+	}
+	src.Add(failingPart{})
+	if _, err := src.Model(context.Background()); err == nil || !strings.Contains(err.Error(), "store down") {
+		t.Errorf("a failing part: %v", err)
+	}
+}
+
+type failingPart struct{}
+
+func (failingPart) Fill(context.Context, *Model) error { return errors.New("store down") }
+
+// The ARI password is made once, kept with mode 0600, and read back.
+func TestARIPasswordIsMadeOnce(t *testing.T) {
+	dir := t.TempDir()
+	p1, err := LoadARIPassword(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fi, err := os.Stat(filepath.Join(dir, ARIPasswordFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fi.Mode().Perm() != 0o600 || len(p1) != 64 {
+		t.Errorf("mode %v, length %d", fi.Mode().Perm(), len(p1))
+	}
+	p2, err := LoadARIPassword(dir)
+	if err != nil || p2 != p1 {
+		t.Errorf("second read: %v, same %v", err, p2 == p1)
+	}
+	other, _ := LoadARIPassword(t.TempDir())
+	if other == p1 {
+		t.Error("two data folders got the same password")
+	}
+	if err := os.WriteFile(filepath.Join(dir, ARIPasswordFile), []byte("short\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadARIPassword(dir); err == nil || strings.Contains(err.Error(), "short") {
+		t.Errorf("a short password: %v", err)
+	}
+}
+
+// consoleServer speaks Asterisk's side of the control socket and records
+// what the client sent.
+func consoleServer(t *testing.T, answer string) (path string, got chan string) {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "ctl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	path = filepath.Join(dir, "asterisk.ctl")
+	ln, err := net.Listen("unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ln.Close() })
+	got = make(chan string, 4)
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			_, _ = conn.Write([]byte("pbx-host/1/24.0.0\n"))
+			cmd, _ := bufio.NewReader(conn).ReadString(0)
+			got <- cmd
+			_, _ = conn.Write([]byte(answer))
+			conn.Close()
+		}
+	}()
+	return path, got
+}
+
+func TestControlRunsOneCommand(t *testing.T) {
+	path, got := consoleServer(t, "Waiting for inactivity to perform restart\n")
+	out, err := Control{Path: path}.Command(context.Background(), "core restart when convenient")
+	if err != nil || out != "Waiting for inactivity to perform restart\n" {
+		t.Fatalf("%q %v", out, err)
+	}
+	if cmd := <-got; cmd != "cli quit after core restart when convenient\x00" {
+		t.Errorf("sent %q", cmd)
+	}
+	if _, err := (Control{Path: path}).Command(context.Background(), "core show version\nquit"); err == nil {
+		t.Error("two commands in one were sent")
+	}
+}
+
+func TestControlWithoutAsterisk(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "asterisk.ctl")
+	if _, err := (Control{Path: missing}).Command(context.Background(), "core show version"); !errors.Is(err, ErrNotRunning) || !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("missing socket: %v", err)
+	}
+	// A socket file nobody listens on any more, as a stopped Asterisk
+	// leaves it.
+	stale := filepath.Join(t.TempDir(), "stale.ctl")
+	l, err := net.Listen("unix", stale)
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.(*net.UnixListener).SetUnlinkOnClose(false)
+	l.Close()
+	if _, err := (Control{Path: stale}).Command(context.Background(), "core show version"); !errors.Is(err, ErrNotRunning) {
+		t.Errorf("stale socket: %v", err)
+	}
+}
+
+func TestControlTimesOut(t *testing.T) {
+	dir, err := os.MkdirTemp("", "ctl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, "asterisk.ctl")
+	ln, err := net.Listen("unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	go func() {
+		conn, err := ln.Accept()
+		if err == nil {
+			defer conn.Close()
+			time.Sleep(2 * time.Second) // never greets
+		}
+	}()
+	start := time.Now()
+	_, err = Control{Path: path, Timeout: 100 * time.Millisecond}.Command(context.Background(), "core show version")
+	if err == nil || time.Since(start) > time.Second {
+		t.Errorf("%v after %v", err, time.Since(start))
+	}
+}
+
+// The journal keeps the newest records only.
+func TestRecentJournalKeepsTheNewest(t *testing.T) {
+	j := newRecentJournal(2)
+	ctx := context.Background()
+	for _, id := range []string{"c1", "c2", "c2", "c3"} {
+		_ = j.Save(ctx, engine.CallRecord{ID: id})
+	}
+	if j.len() != 2 || j.calls["c1"].ID != "" || j.calls["c3"].ID != "c3" {
+		t.Errorf("%v", j.order)
+	}
+}
+
+func TestRevisionFollowsTheFiles(t *testing.T) {
+	a := revision(astconf.Files{"a.conf": []byte("x"), "b.conf": []byte("y")})
+	if a != revision(astconf.Files{"b.conf": []byte("y"), "a.conf": []byte("x")}) || len(a) != 16 {
+		t.Error("the same files give another revision")
+	}
+	if a == revision(astconf.Files{"a.conf": []byte("x"), "b.conf": []byte("z")}) ||
+		a == revision(astconf.Files{"a.conf": []byte("xb.conf"), "": []byte("y")}) {
+		t.Error("other files give the same revision")
+	}
+}
