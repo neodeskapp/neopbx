@@ -87,7 +87,7 @@ describe('CredentialsDialog', () => {
 		credential_expires_at: null,
 		created_at: '2026-12-05T09:00:00.000Z',
 		updated_at: '2026-12-05T09:00:00.000Z',
-		sip_password: '0123456789abcdef0123456789abcdef01234567',
+		sip_password: 'made-up-for-the-test',
 		sip_server: 'pbx.fernhill.example',
 		sip_port: 5060,
 		...over

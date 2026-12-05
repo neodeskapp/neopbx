@@ -422,3 +422,14 @@ describe('accounts an extension may link to', () => {
 		expect(map.size).toBe(1);
 	});
 });
+
+describe('the recorded answer', () => {
+	test('of an account’s extension reads through the console schema', async () => {
+		const v = await import('valibot');
+		const { ExtensionPage } = await import('../../../src/lib/api/extensions.ts');
+		const { wrapped } = await import('../../../src/lib/api/client.ts');
+		const recorded = (await import('../../fixtures/extensions/extension-of-account.json')).default;
+		const page = v.parse(wrapped(ExtensionPage), recorded);
+		expect(page.items[0]).toMatchObject({ number: '202', account_name: 'Lea Brandt', devices: 3 });
+	});
+});

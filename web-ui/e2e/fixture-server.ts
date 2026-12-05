@@ -121,7 +121,9 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
 		'/api/notifications': 'notifications.json',
 		'/api/auth/verify': 'verify.json',
 		'/api/search': 'search.json',
-		'/api/users/avatars': 'avatars.json'
+		'/api/users/avatars': 'avatars.json',
+		// An account's page asks for the person's extension
+		'/api/extensions': 'extensions/extension-of-account.json'
 	};
 	const file = answers[p];
 	if (file) return json(res, 200, fixture(file));
