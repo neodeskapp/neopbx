@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/phones",
+ "id": "GET /api/ring-groups/{id}",
  "request": {
-  "method": "HEAD",
-  "path": "/api/phones"
+  "method": "GET",
+  "path": "/api/ring-groups/999999999"
  },
  "answers": [
   {
@@ -27,7 +27,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -53,7 +58,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission ringgroup.view.",
+     "success": false
+    }
    }
   },
   {
@@ -63,7 +73,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -81,7 +91,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "ring_group_not_found",
+     "error": "This ring group does not exist.",
+     "success": false
+    }
    }
   }
  ]

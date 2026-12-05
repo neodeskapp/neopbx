@@ -51,6 +51,7 @@ migration, a setting or an environment variable.
 | `cmd/devseed` | Fills a marked test database with the sample company Fernhill IT ([test-stack.md](test-stack.md)) |
 | `calling`, `console/routes/calling` | Core calling: extensions, devices, the number space, trunks, DIDs, call rules, the emergency route, the call journal, the engine's directory and the `pbx.Part` ([calling.md](calling.md)) |
 | `forwarding`, `console/routes/forwarding` | Statuses, forwarding rules, exceptions, the status schedule, the dial code table, and the application that rings an extension by its status ([forwarding.md](forwarding.md)) |
+| `ringgroups`, `console/routes/ringgroups` | Ring groups, paging groups and intercom: their tables, the engine's applications, the auto-answer headers per vendor ([ring-groups.md](ring-groups.md)) |
 | `numbering` | Number plans per country as data: E.164 conversions, emergency numbers, refused ranges ([calling.md](calling.md)) |
 | `presence`, `console/routes/presence` | BLF and presence: what each extension is doing, who may see whom, hints and subscribe scopes, pickup rules, device keys, message lamps ([presence.md](presence.md)) |
 

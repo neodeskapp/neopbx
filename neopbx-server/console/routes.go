@@ -20,6 +20,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/prompts"
 	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ringgroups"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/roles"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/settings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/shell"
@@ -53,6 +54,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service)
 	calling.Register(d, a)
 	forwarding.Register(d)
 	presence.Register(d, a)
+	ringgroups.Register(d, a)
 	roles.Register(d, a)
 	tokens.Register(d, a)
 	me.Register(d, a)

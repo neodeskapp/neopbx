@@ -150,6 +150,10 @@ type Setup struct {
 	// once the carrier simulator runs. Nil means internal calls only.
 	// SimRouting is the routing of the simulator's two trunks.
 	Routing func(p *PBX) *engine.Routing
+	// Extend adds destination kinds to the engine's registry and may wrap
+	// its directory, each time an engine starts: ring groups, paging and
+	// intercom register their resolvers this way. Nil keeps the defaults.
+	Extend func(p *PBX, dests *engine.Destinations, dir engine.Directory) engine.Directory
 	// Destinations makes the engine's registry of destination kinds, and
 	// DialCodes its dial codes; both are called once, after Routing. Nil
 	// means the engine's defaults.
@@ -686,6 +690,13 @@ func (p *PBX) StartEngine() {
 	if p.setup.Features != nil {
 		features = engine.StaticFeatures{F: *p.setup.Features}
 	}
+	dests := p.dests
+	if dests == nil {
+		dests = engine.NewDestinations(p.setup.RingTimeout)
+	}
+	if p.setup.Extend != nil {
+		directory = p.setup.Extend(p, dests, directory)
+	}
 	eng, err := engine.New(engine.Config{
 		Features:     features,
 		Routing:      routing,
@@ -697,7 +708,7 @@ func (p *PBX) StartEngine() {
 		Logger:       logger,
 		RingTimeout:  p.setup.RingTimeout,
 		Pickup:       p.setup.Pickup,
-		Destinations: p.dests,
+		Destinations: dests,
 		DialCodes:    p.dialCodes,
 		NewID:        func() string { return fmt.Sprintf("c%d", p.ids.Add(1)) },
 	})

@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"os"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/ari"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
@@ -17,6 +18,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
+	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
 )
 
 // startPBX starts the link to Asterisk (package pbx) in the background:
@@ -64,15 +66,20 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	registry.Add("call directory", calls.Directory().Run)
 	// An extension rings by its status and forwarding rules, forwards may
 	// reach outside numbers and "my mobile", and devices change their
-	// status with dial codes. The pickup code is a dial code too.
-	dests := engine.NewDestinations(0)
+	// status with dial codes. The pickup code is a dial code too. Ring
+	// groups, paging groups and intercom are destination kinds of their
+	// own; the intercom code reaches the engine through the directory. An
+	// extension without a ring time of its own rings 30 seconds.
+	dests := engine.NewDestinations(30 * time.Second)
 	forwarding.Register(dests, forwarding.Options{Source: statuses})
+	groups := &ringgroups.Runtime{Source: ringgroups.For(calls), Bus: bus}
+	groups.Register(dests)
 	dialCodes := engine.NewDialCodes(statuses)
 	forwarding.RegisterFeatures(dialCodes, statuses, statuses.SetStatusByCode)
 	svc, err := pbx.New(pbx.Options{
 		Destinations: dests,
 		DialCodes:    dialCodes,
-		Directory:    calls.Directory(),
+		Directory:    groups.Directory(calls.Directory()),
 		Routing:      calls.Directory(),
 		Features:     calls.Features(),
 		Journal:      journal,

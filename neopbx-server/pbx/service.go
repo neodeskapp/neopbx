@@ -78,7 +78,9 @@ type Options struct {
 	// means the engine's default.
 	RingTimeout time.Duration
 	// Destinations is the engine's registry of destination kinds; nil
-	// means the engine's default (an extension rings its devices).
+	// gives the engine its default (an extension rings its devices).
+	// Later features (statuses, ring groups, queues) register their
+	// resolvers in it.
 	Destinations *engine.Destinations
 	// DialCodes runs dial codes; nil means none.
 	DialCodes *engine.DialCodes

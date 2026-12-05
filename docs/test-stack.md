@@ -98,6 +98,11 @@ other than available (Mira Novak is on do not disturb, Ben Schulz at lunch until
 the seed), and extension 200 has forwarding rules, a mobile number from +49 30 23125, two
 exceptions and a status schedule (forwarding.md).
 
+Ring groups (ring-groups.md): 600 "Support line" rings 300 to 302 at once and sends unanswered
+calls to 202; 601 "Front desk" hunts 202, 203 and 200 in that order and then goes to the support
+line; the paging group 650 "Workshop speakers" reaches 200, 201 and 203, and only 202 may page it.
+The DID +49 30 23125 005 rings the support line.
+
 The secrets folder holds:
 
 | File                           | What                                                                                       |

@@ -358,7 +358,9 @@ control API is phase 9.
   with `calling.RegisterDestinationColumns` and the release that fits.
 - **An internal number**: reserve it with `calling.Reserve(ctx, tx, number, kind, ownerID,
   departmentID, now)` in the transaction that makes the owner, `calling.Move` when it changes,
-  `calling.Release` when the owner goes. Teach `Directory.ResolveNumber` the kind.
+  `calling.Release` when the owner goes. The directory resolves the numbers of every kind to
+  `{kind, owner id}`, and `calling.RegisterNumberNames` lets the number space show their names.
+  Ring groups and paging groups do this ([ring-groups.md](ring-groups.md)).
 - **An application** (engine.md, "Adding an application"): a type that implements
   `engine.Application`, entered through its resolver.
 - **A journal segment**: open one with the kind's name while the application runs (`ring`, `talk`

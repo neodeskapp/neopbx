@@ -8508,6 +8508,597 @@
       ]
     },
     {
+      "name": "ring-groups",
+      "summary": "Ring groups: a number that rings its members by a strategy.",
+      "commands": [
+        {
+          "name": "ring-groups create",
+          "action": "create",
+          "summary": "Add a ring group.",
+          "usage": "neopbx ring-groups create --number NUMBER --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/ring-groups",
+          "args": [],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the internal number, 2 to 8 digits",
+              "required": true
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the name callers see",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default one when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "strategy",
+              "in": "body",
+              "type": "string",
+              "help": "how the members ring",
+              "enum": [
+                "ring_all",
+                "hunt",
+                "prioritised_hunt"
+              ]
+            },
+            {
+              "name": "ring-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "5 to 600: the whole ring time for ring_all, per member for the hunts",
+              "field": "ring_seconds"
+            },
+            {
+              "name": "no-answer",
+              "in": "body",
+              "type": "json",
+              "help": "where unanswered calls go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null",
+              "field": "no_answer_destination"
+            },
+            {
+              "name": "members",
+              "in": "body",
+              "type": "list",
+              "help": "the members' extension ids in the order they ring, comma-separated",
+              "field": "member_ids"
+            }
+          ],
+          "permission": "ringgroup.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx ring-groups create --number 600 --name Support --members 7,8,9",
+            "neopbx ring-groups create --number 601 --name Sales --strategy prioritised_hunt --ring-seconds 15 --members 12,11 --no-answer '{\"kind\":\"extension\",\"id\":\"5\"}'"
+          ]
+        },
+        {
+          "name": "ring-groups delete",
+          "action": "delete",
+          "summary": "Delete a ring group.",
+          "usage": "neopbx ring-groups delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/ring-groups/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the ring group's id, from neopbx ring-groups list"
+            }
+          ],
+          "flags": [],
+          "permission": "ringgroup.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx ring-groups delete 3 --yes"
+          ]
+        },
+        {
+          "name": "ring-groups list",
+          "action": "list",
+          "summary": "List the ring groups.",
+          "usage": "neopbx ring-groups list [flags]",
+          "method": "GET",
+          "path": "/api/ring-groups",
+          "args": [],
+          "flags": [
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only ring groups whose number or name holds this",
+              "field": "q"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department's",
+              "field": "department_id"
+            }
+          ],
+          "permission": "ringgroup.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx ring-groups list",
+            "neopbx ring-groups list --search support --value number"
+          ]
+        },
+        {
+          "name": "ring-groups show",
+          "action": "show",
+          "summary": "Show one ring group with its members.",
+          "usage": "neopbx ring-groups show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/ring-groups/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the ring group's id, from neopbx ring-groups list"
+            }
+          ],
+          "flags": [],
+          "permission": "ringgroup.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx ring-groups show 3"
+          ]
+        },
+        {
+          "name": "ring-groups update",
+          "action": "update",
+          "summary": "Change a ring group. Give only what changes.",
+          "description": "--members replaces the members and their order.",
+          "usage": "neopbx ring-groups update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/ring-groups/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the ring group's id, from neopbx ring-groups list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the internal number, 2 to 8 digits"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the name callers see"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default one when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "strategy",
+              "in": "body",
+              "type": "string",
+              "help": "how the members ring",
+              "enum": [
+                "ring_all",
+                "hunt",
+                "prioritised_hunt"
+              ]
+            },
+            {
+              "name": "ring-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "5 to 600: the whole ring time for ring_all, per member for the hunts",
+              "field": "ring_seconds"
+            },
+            {
+              "name": "no-answer",
+              "in": "body",
+              "type": "json",
+              "help": "where unanswered calls go, as JSON: {\"kind\":\"extension\",\"id\":\"5\"}, or null",
+              "field": "no_answer_destination"
+            },
+            {
+              "name": "members",
+              "in": "body",
+              "type": "list",
+              "help": "the members' extension ids in the order they ring, comma-separated",
+              "field": "member_ids"
+            }
+          ],
+          "permission": "ringgroup.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx ring-groups update 3 --members 9,7,8",
+            "neopbx ring-groups update 3 --no-answer null"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "paging-groups",
+      "summary": "Paging groups: a number that speaks through its members' phones, one way.",
+      "commands": [
+        {
+          "name": "paging-groups create",
+          "action": "create",
+          "summary": "Add a paging group.",
+          "usage": "neopbx paging-groups create --number NUMBER --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/paging-groups",
+          "args": [],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the internal number, 2 to 8 digits",
+              "required": true
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the name callers see",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default one when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "senders",
+              "in": "body",
+              "type": "string",
+              "help": "who may page it",
+              "enum": [
+                "everyone",
+                "department",
+                "listed"
+              ]
+            },
+            {
+              "name": "sender-ids",
+              "in": "body",
+              "type": "list",
+              "help": "with --senders listed: the extension ids that may page, comma-separated",
+              "field": "sender_ids"
+            },
+            {
+              "name": "include-busy",
+              "in": "body",
+              "type": "bool",
+              "help": "page devices that are in a call too (never one in an emergency call)",
+              "field": "include_busy"
+            },
+            {
+              "name": "max-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "end a page after this long; 0 for no limit",
+              "field": "max_seconds"
+            },
+            {
+              "name": "members",
+              "in": "body",
+              "type": "list",
+              "help": "the members' extension ids, comma-separated",
+              "field": "member_ids"
+            }
+          ],
+          "permission": "ringgroup.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx paging-groups create --number 650 --name Warehouse --members 7,8",
+            "neopbx paging-groups create --number 651 --name Reception --senders listed --sender-ids 4 --members 7"
+          ]
+        },
+        {
+          "name": "paging-groups delete",
+          "action": "delete",
+          "summary": "Delete a paging group.",
+          "usage": "neopbx paging-groups delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/paging-groups/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the paging group's id, from neopbx paging-groups list"
+            }
+          ],
+          "flags": [],
+          "permission": "ringgroup.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx paging-groups delete 2 --yes"
+          ]
+        },
+        {
+          "name": "paging-groups list",
+          "action": "list",
+          "summary": "List the paging groups.",
+          "usage": "neopbx paging-groups list [flags]",
+          "method": "GET",
+          "path": "/api/paging-groups",
+          "args": [],
+          "flags": [
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only paging groups whose number or name holds this",
+              "field": "q"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department's",
+              "field": "department_id"
+            }
+          ],
+          "permission": "ringgroup.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx paging-groups list"
+          ]
+        },
+        {
+          "name": "paging-groups show",
+          "action": "show",
+          "summary": "Show one paging group.",
+          "usage": "neopbx paging-groups show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/paging-groups/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the paging group's id, from neopbx paging-groups list"
+            }
+          ],
+          "flags": [],
+          "permission": "ringgroup.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx paging-groups show 2"
+          ]
+        },
+        {
+          "name": "paging-groups update",
+          "action": "update",
+          "summary": "Change a paging group. Give only what changes.",
+          "usage": "neopbx paging-groups update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/paging-groups/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the paging group's id, from neopbx paging-groups list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "number",
+              "in": "body",
+              "type": "string",
+              "help": "the internal number, 2 to 8 digits"
+            },
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the name callers see"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default one when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "senders",
+              "in": "body",
+              "type": "string",
+              "help": "who may page it",
+              "enum": [
+                "everyone",
+                "department",
+                "listed"
+              ]
+            },
+            {
+              "name": "sender-ids",
+              "in": "body",
+              "type": "list",
+              "help": "with --senders listed: the extension ids that may page, comma-separated",
+              "field": "sender_ids"
+            },
+            {
+              "name": "include-busy",
+              "in": "body",
+              "type": "bool",
+              "help": "page devices that are in a call too (never one in an emergency call)",
+              "field": "include_busy"
+            },
+            {
+              "name": "max-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "end a page after this long; 0 for no limit",
+              "field": "max_seconds"
+            },
+            {
+              "name": "members",
+              "in": "body",
+              "type": "list",
+              "help": "the members' extension ids, comma-separated",
+              "field": "member_ids"
+            }
+          ],
+          "permission": "ringgroup.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx paging-groups update 2 --include-busy true"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "intercom",
+      "summary": "Intercom: the code that calls an extension and lets it answer by itself.",
+      "commands": [
+        {
+          "name": "intercom set",
+          "action": "set",
+          "summary": "Change the intercom settings.",
+          "usage": "neopbx intercom set [flags]",
+          "method": "PATCH",
+          "path": "/api/intercom/settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "code",
+              "in": "body",
+              "type": "string",
+              "help": "* or # and one to three digits, dialled before an extension's number"
+            },
+            {
+              "name": "scope",
+              "in": "body",
+              "type": "string",
+              "help": "who may call whom over intercom",
+              "enum": [
+                "off",
+                "department",
+                "everyone"
+              ]
+            }
+          ],
+          "permission": "ringgroup.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx intercom set --code '*9' --scope department"
+          ]
+        },
+        {
+          "name": "intercom show",
+          "action": "show",
+          "summary": "Show the intercom code and who may call whom.",
+          "usage": "neopbx intercom show [flags]",
+          "method": "GET",
+          "path": "/api/intercom/settings",
+          "args": [],
+          "flags": [],
+          "permission": "ringgroup.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx intercom show"
+          ]
+        }
+      ]
+    },
+    {
       "name": "statuses",
       "summary": "Statuses of extensions: available, away, do not disturb and two of your own, with a message and an end.",
       "commands": [
@@ -9483,8 +10074,8 @@
     }
   ],
   "counts": {
-    "commands": 217,
+    "commands": 229,
     "excluded": 52,
-    "groups": 31
+    "groups": 34
   }
 }
