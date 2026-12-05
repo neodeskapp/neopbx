@@ -8,7 +8,13 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { ApiError } from '#lib/api/client.ts';
-	import { getQueueLive, setQueueAgent, type QueueListItem, type QueueLive } from '#lib/api/queues.ts';
+	import {
+		getQueueLive,
+		setQueueAgent,
+		type QueueAgent,
+		type QueueListItem,
+		type QueueLive
+	} from '#lib/api/queues.ts';
 	import { formatDuration, formatNumber } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { AGENT_STATE_KEY, AGENT_STATE_TONE, waitedSeconds } from '#lib/queues/queues.ts';
@@ -36,6 +42,8 @@
 	let loadError = $state<string | null>(null);
 	let off = $state(false);
 	let now = $state(Date.now());
+	/** The stored agents, for logging in and out while the engine does not run */
+	let stored = $state.raw<QueueAgent[]>(untrack(() => queue.agents));
 
 	async function load() {
 		try {
@@ -59,7 +67,8 @@
 
 	async function setLogin(extensionId: string, name: string, on: boolean) {
 		try {
-			await setQueueAgent(queue.id, extensionId, on);
+			const saved = await setQueueAgent(queue.id, extensionId, on);
+			stored = stored.map((a) => (a.extension_id === saved.extension_id ? saved : a));
 			toast.success(t(on ? 'queues.agent_logged_in_done' : 'queues.agent_logged_out_done', { name }));
 			void load();
 		} catch (err) {
@@ -74,6 +83,21 @@
 		{ id: 'position', label: t('queues.position'), cell: positionCell, class: 'col-nowrap' },
 		{ id: 'caller', label: t('queues.caller'), cell: callerCell, primary: true },
 		{ id: 'waited', label: t('queues.waited'), cell: waitedCell, class: 'col-nowrap' }
+	]);
+	const storedColumns = $derived<Column<QueueAgent>[]>([
+		{ id: 'agent', label: t('queues.agent'), cell: storedAgentCell, primary: true },
+		{ id: 'state', label: t('queues.state'), cell: storedStateCell },
+		...(canAgents
+			? [
+					{
+						id: 'actions',
+						label: t('queues.actions'),
+						labelHidden: true,
+						cell: storedLoginCell,
+						align: 'actions' as const
+					}
+				]
+			: [])
 	]);
 	const agentColumns = $derived<Column<Agent>[]>([
 		{ id: 'agent', label: t('queues.agent'), cell: agentCell, primary: true },
@@ -120,9 +144,37 @@
 	{/if}
 {/snippet}
 
+{#snippet storedAgentCell(a: QueueAgent)}{a.name}<span class="cell-sub"
+		>{t('queues.number_line', { number: a.number })}</span
+	>{/snippet}
+{#snippet storedStateCell(a: QueueAgent)}<Status
+		tone="neutral"
+		label={t(a.logged_in ? 'queues.logged_in' : 'queues.state_logged_out')}
+	/>{/snippet}
+{#snippet storedLoginCell(a: QueueAgent)}
+	{#if a.logged_in}
+		<Button size="sm" onclick={() => void setLogin(a.extension_id, a.name, false)}
+			>{t('queues.log_out')}</Button
+		>
+	{:else}
+		<Button size="sm" onclick={() => void setLogin(a.extension_id, a.name, true)}>{t('queues.log_in')}</Button
+		>
+	{/if}
+{/snippet}
+
 <Sheet class="queue-live-sheet" wide title={t('queues.live_title', { name: queue.name })} {onclose}>
 	{#if off}
 		<Notice tone="info" message={t('queues.live_off')} />
+		<section class="live-section" aria-labelledby="stored-agents">
+			<h3 id="stored-agents">{t('queues.agents_title')}</h3>
+			<Table
+				rows={stored}
+				columns={storedColumns}
+				key={(a) => a.extension_id}
+				label={t('queues.agents_title')}
+				emptyText={t('queues.no_agents_yet')}
+			/>
+		</section>
 	{:else if loadError}
 		<Notice tone="danger" role="alert" message={loadError} />
 		<Button onclick={() => void load()}>{t('errors.try_again')}</Button>
