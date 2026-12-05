@@ -163,7 +163,7 @@
 					describedby={f.describedby}
 					invalid={f.invalid}
 					type="time"
-					width="short"
+					width="medium"
 					disabled={!canRun}
 					bind:value={values.time}
 				/>{/snippet}

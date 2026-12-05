@@ -147,7 +147,7 @@
 			>
 		{/if}
 	{/snippet}
-	<div class="targets-table">
+	<div class="targets-table group-body">
 		<Table
 			{rows}
 			{columns}
@@ -175,6 +175,9 @@
 {/if}
 
 <style>
+	.group-body {
+		padding-inline: var(--row-pad-x);
+	}
 	.targets-table :global(.cell-sub) {
 		display: block;
 		color: var(--text-muted);

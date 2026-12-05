@@ -277,49 +277,49 @@
 				>
 			{/if}
 		{/snippet}
-		{#if status}
-			<p class="note">
-				{#if status.free_bytes !== null}
-					{t('backups.folder_free', { folder: status.folder, free: formatBytes(status.free_bytes) })}
-				{:else}
-					{t('backups.folder', { folder: status.folder })}
-				{/if}
-			</p>
-		{/if}
-		{#if !loading && !loadError && total > 0}
-			<div class="list-count" aria-live="polite">
-				<CountLine
-					text={t(pluralKey('backups.count_one', 'backups.count_other', total))}
-					values={{ count: total }}
+		<div class="group-body">
+			{#if status}
+				<p class="note">
+					{#if status.free_bytes !== null}
+						{t('backups.folder_free', { folder: status.folder, free: formatBytes(status.free_bytes) })}
+					{:else}
+						{t('backups.folder', { folder: status.folder })}
+					{/if}
+				</p>
+			{/if}
+			{#if !loading && !loadError && total > 0}
+				<div class="list-count" aria-live="polite">
+					<CountLine
+						text={t(pluralKey('backups.count_one', 'backups.count_other', total))}
+						values={{ count: total }}
+					/>
+				</div>
+			{/if}
+			<div class="backups-table">
+				<Table
+					{rows}
+					{columns}
+					key={(b) => b.id}
+					label={t('backups.list_title')}
+					loading={loading && !rows.length}
+					loadingText={t('backups.loading')}
+					error={loadError}
+					onretry={() => void load()}
+					emptyText={t('backups.empty')}
 				/>
 			</div>
-		{/if}
-		<div class="backups-table">
-			<Table
-				{rows}
-				{columns}
-				key={(b) => b.id}
-				label={t('backups.list_title')}
-				loading={loading && !rows.length}
-				loadingText={t('backups.loading')}
-				error={loadError}
-				onretry={() => void load()}
-				emptyText={t('backups.empty')}
-			/>
+			{#if contents.length}
+				<dl class="contents">
+					<dt>{t('backups.contents_title')}</dt>
+					{#each contents as g (g.group)}
+						<dd>
+							{t(g.key ?? '')}{#if g.size_bytes !== null}: {formatBytes(g.size_bytes)}{/if}
+							{#if g.group === 'keys'}<span class="key-note">({t('backups.keys_need_passphrase')})</span>{/if}
+						</dd>
+					{/each}
+				</dl>
+			{/if}
 		</div>
-		{#if contents.length}
-			<dl class="contents">
-				<dt>{t('backups.contents_title')}</dt>
-				{#each contents as g (g.group)}
-					<dd>
-						{t(g.key ?? '')}{#if g.size_bytes !== null}: {formatBytes(
-								g.size_bytes
-							)}{/if}{#if g.key && g.group === 'keys'}
-							({t('backups.keys_need_passphrase')}){/if}
-					</dd>
-				{/each}
-			</dl>
-		{/if}
 	</SettingsGroup>
 
 	<ScheduleGroup minPassphrase={status?.passphrase_min_length ?? 12} />
@@ -352,6 +352,9 @@
 <StepUpHost />
 
 <style>
+	.group-body {
+		padding-inline: var(--row-pad-x);
+	}
 	.note {
 		margin: 0 0 var(--space-3);
 		max-width: var(--measure);
@@ -385,6 +388,9 @@
 	}
 	.contents dd {
 		margin: 0;
+	}
+	.key-note {
+		margin-inline-start: var(--space-1);
 	}
 	.file-label {
 		display: block;
