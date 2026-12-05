@@ -832,7 +832,7 @@ type sampleItem struct {
 	vars map[string]prompts.Value
 }
 
-func samplesFor(now time.Time) []sample {
+func samplesFor() []sample {
 	at := time.Date(2026, 11, 28, 14, 35, 0, 0, time.UTC)
 	one := func(name, key string, vars map[string]prompts.Value) sample {
 		return sample{name: name, parts: []sampleItem{{key, vars}}}
@@ -900,7 +900,7 @@ func cmdSamples(args []string) error {
 		}
 		var index strings.Builder
 		fmt.Fprintf(&index, "# %s %s (%s)\n\n", m.Name, m.Version, m.Voice.Name)
-		for _, s := range samplesFor(now) {
+		for _, s := range samplesFor() {
 			var pcm []float64
 			var said []string
 			for i, item := range s.parts {

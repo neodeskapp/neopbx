@@ -1,0 +1,215 @@
+# Builds the sound packs (docs/prompts.md): every prompt of the catalogue
+# spoken in English and German by local Piper voices, and the default music
+# on hold. Each pack is checked against the catalogue: a prompt without a
+# sound in every language fails the run.
+#
+# - A pull request that touches the catalogue, the audio code or the tool
+#   builds and checks every pack and keeps them, with ten listening samples
+#   per language, as workflow artifacts.
+# - On main, a pack whose version is not in the registry yet is built and
+#   pushed as an OCI artifact into the server's package,
+#   ghcr.io/neodeskapp/neopbx:sounds-<name>-<version>; a version that is
+#   there is never pushed again. Then neopbx-server/prompts/packs.json gets
+#   the new packs' file digests, committed to main, so the next image build
+#   and the installers fetch them.
+#
+# By hand, on any branch: gh workflow run soundpacks.yml --ref <branch>
+# Only main writes to the registry and to main.
+name: Sound packs
+
+on:
+  pull_request:
+    paths:
+      - 'neopbx-server/prompts/**'
+      - 'neopbx-server/audio/**'
+      - 'neopbx-server/cmd/soundpack/**'
+      - 'docker/fetch-sounds.sh'
+      - '.github/workflows/soundpacks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'neopbx-server/prompts/**'
+      - 'neopbx-server/audio/**'
+      - 'neopbx-server/cmd/soundpack/**'
+      - '.github/workflows/soundpacks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: soundpacks-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  IMAGE: ghcr.io/neodeskapp/neopbx
+
+jobs:
+  build:
+    name: build and check the sound packs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      packages: write
+    env:
+      ORAS_VERSION: 1.3.6
+      ORAS_SHA256: 66fb0ad7206f3f6fa77ed5b552049d364ccf4b50b1684554f731f76302b52ca0
+      MAIN: ${{ github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: ShellCheck the fetch script
+        run: |
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
+            koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
+            docker/fetch-sounds.sh
+
+      - name: Install oras
+        run: |
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/oras.tar.gz" \
+            "https://github.com/oras-project/oras/releases/download/v$ORAS_VERSION/oras_${ORAS_VERSION}_linux_amd64.tar.gz"
+          echo "$ORAS_SHA256  $RUNNER_TEMP/oras.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/oras.tar.gz" -C "$RUNNER_TEMP/bin" oras
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Build the tool
+        working-directory: neopbx-server
+        run: go build -o "$RUNNER_TEMP/bin/soundpack" ./cmd/soundpack
+
+      - if: env.MAIN == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # On main only the packs whose version the registry lacks are built;
+      # a pull request builds them all, to check them
+      - name: Which packs to build
+        id: todo
+        working-directory: neopbx-server
+        run: |
+          soundpack names | tee "$RUNNER_TEMP/names.tsv"
+          : > "$RUNNER_TEMP/todo.tsv"
+          while IFS="$(printf '\t')" read -r kind lang name version; do
+            if [ "$MAIN" = true ] && oras manifest fetch "$IMAGE:sounds-$name-$version" > /dev/null 2>&1; then
+              echo "$name $version is in the registry"
+              continue
+            fi
+            printf '%s\t%s\t%s\t%s\n' "$kind" "$lang" "$name" "$version" >> "$RUNNER_TEMP/todo.tsv"
+          done < "$RUNNER_TEMP/names.tsv"
+          if [ -s "$RUNNER_TEMP/todo.tsv" ]; then echo "any=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Install Piper
+        if: steps.todo.outputs.any == 'true'
+        run: |
+          python3 --version
+          python3 -m venv "$RUNNER_TEMP/piper"
+          "$RUNNER_TEMP/piper/bin/pip" install --quiet --require-hashes --only-binary=:all: \
+            -r neopbx-server/cmd/soundpack/piper/requirements.txt
+
+      - name: Fetch the voices and the music
+        if: steps.todo.outputs.any == 'true'
+        working-directory: neopbx-server
+        run: soundpack fetch -dir "$RUNNER_TEMP/sources"
+
+      - name: Speak, level and pack
+        if: steps.todo.outputs.any == 'true'
+        working-directory: neopbx-server
+        run: |
+          mkdir -p "$RUNNER_TEMP/packs"
+          while IFS="$(printf '\t')" read -r kind lang name version; do
+            if [ "$kind" = prompts ]; then
+              soundpack render -lang "$lang" -dir "$RUNNER_TEMP/sources" -out "$RUNNER_TEMP/raw-$lang" \
+                -python "$RUNNER_TEMP/piper/bin/python" -jobs "$(nproc)"
+              soundpack build -lang "$lang" -raw "$RUNNER_TEMP/raw-$lang" -out "$RUNNER_TEMP/packs"
+            fi
+          done < "$RUNNER_TEMP/todo.tsv"
+          if grep -q '^music' "$RUNNER_TEMP/todo.tsv"; then
+            soundpack music -dir "$RUNNER_TEMP/sources" -out "$RUNNER_TEMP/packs"
+          fi
+          ls -l "$RUNNER_TEMP/packs"
+
+      - name: Every sound of the catalogue is in its pack
+        if: steps.todo.outputs.any == 'true'
+        working-directory: neopbx-server
+        run: soundpack check "$RUNNER_TEMP"/packs/*.tar.gz
+
+      - name: Listening samples
+        if: steps.todo.outputs.any == 'true'
+        working-directory: neopbx-server
+        run: soundpack samples -out "$RUNNER_TEMP/samples" "$RUNNER_TEMP"/packs/*.tar.gz
+
+      - if: steps.todo.outputs.any == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: sound-pack-samples
+          path: ${{ runner.temp }}/samples
+          if-no-files-found: error
+
+      - if: steps.todo.outputs.any == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: sound-packs
+          path: ${{ runner.temp }}/packs/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      # oras stores each archive as one blob, so the registry's digest of it
+      # is the file's SHA-256, which packs.json pins
+      - name: Publish the new packs
+        if: env.MAIN == 'true' && steps.todo.outputs.any == 'true'
+        run: |
+          for f in "$RUNNER_TEMP"/packs/*.tar.gz; do
+            base=$(basename "$f" .tar.gz)
+            tag="sounds-$base"
+            digest="sha256:$(sha256sum < "$f" | cut -d' ' -f1)"
+            (cd "$(dirname "$f")" && oras push "$IMAGE:$tag" \
+              --artifact-type application/vnd.neopbx.soundpack.v1 \
+              --annotation "org.opencontainers.image.source=https://github.com/neodeskapp/neopbx" \
+              --annotation "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --annotation "org.opencontainers.image.description=NeoPBX sound pack $base" \
+              "$(basename "$f"):application/gzip")
+            got=$(oras manifest fetch "$IMAGE:$tag" | jq -r '[.layers[] | .digest] | join(" ")')
+            if [ "$got" != "$digest" ]; then
+              echo "$IMAGE:$tag holds $got, the file is $digest"
+              exit 1
+            fi
+            echo "Published $IMAGE:$tag ($digest)" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Pin the new packs on main
+        if: env.MAIN == 'true' && steps.todo.outputs.any == 'true'
+        run: |
+          soundpack pin -lock neopbx-server/prompts/packs.json "$RUNNER_TEMP"/packs/*.tar.gz
+          if git diff --quiet -- neopbx-server/prompts/packs.json; then
+            echo "packs.json names these packs already"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add neopbx-server/prompts/packs.json
+          git commit -m "chore: pin the sound packs of $(git rev-parse --short HEAD)"
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:refs/heads/main; then
+              exit 0
+            fi
+            echo "Push failed (attempt $attempt of 5), rebasing and trying again"
+            if ! git pull --rebase origin refs/heads/main; then
+              git rebase --abort || true
+              echo "The pin does not rebase onto main without conflicts"
+              exit 1
+            fi
+          done
+          echo "The pin could not be pushed"
+          exit 1

@@ -175,6 +175,7 @@ Everything lives in `/opt/neopbx`:
   compose.yml, neopbx-docker.sh, .env
   data/                    root 0700
     neopbx/                the server's data: database, secret, ARI password
+    neopbx/media/          sound packs, uploaded prompts, music on hold
     asterisk/etc/          Asterisk's configuration, written by the server
     asterisk/spool/        recordings and faxes
     asterisk/lib/          Asterisk's own database
@@ -191,13 +192,16 @@ the group.
 | Folder | Mounted at | Owner:group | Mode | Who writes | Who reads |
 |---|---|---|---|---|---|
 | `data/neopbx` | `/var/lib/neopbx` (server) | 5061:5061 | 0700 | server | server |
+| `data/neopbx/media` | `/var/lib/neopbx/media` (server; Asterisk read-only) | 5061:5060 | 2750 | server | Asterisk, through the group |
 | `data/asterisk/etc` | `/etc/asterisk` (server; Asterisk read-only) | 5061:5060 | 2750 | server | Asterisk, through the group |
 | `data/asterisk/spool` | `/var/spool/asterisk` (both) | 5060:5060 | 0750 | Asterisk | the server, through the group |
 | `data/asterisk/lib` | `/var/lib/asterisk` (both) | 5060:5060 | 0750 | Asterisk | the server, through the group |
 | `asterisk-run` volume | `/run/asterisk` (both) | 5060:5060 | 0750 | Asterisk (socket 0660) | the server, through the group |
 
-The setgid bit on `etc` makes every file and folder the server writes there belong to group 5060,
-whatever the server's own group is.
+The setgid bit on `etc` and `media` makes every file and folder the server writes there belong to
+group 5060, whatever the server's own group is. Asterisk plays prompts and music on hold from
+`media` by the same path the server names, so both containers mount it at `/var/lib/neopbx/media`
+([prompts.md](prompts.md)).
 
 Who makes them: the manager script makes the folders with these owners before the first start.
 The server container's entrypoint starts as root, checks the same owners and modes at every

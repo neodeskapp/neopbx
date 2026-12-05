@@ -15,6 +15,9 @@
 #   /var/lib/asterisk      asterisk:asterisk    0750  Asterisk's own data
 #   /run/asterisk          asterisk:asterisk    0750  the control socket (0660), which the
 #                                                     server reaches through the group
+#   /var/lib/neopbx/media  neopbx:asterisk      2750  sound packs, uploaded prompts, music
+#                                                     on hold: the server writes, Asterisk
+#                                                     reads through its group
 #
 # Each folder is fixed only at its top, which is cheap. When the top had the
 # wrong owner (a new bind mount, a restored backup), everything below gets
@@ -48,6 +51,9 @@ if [ "$(id -u)" = 0 ]; then
 		fix "${NEOPBX_ASTERISK_CONFIG_DIR:-/etc/asterisk}" "$(id -u neopbx):$ASTERISK_ID" 2750
 		fix "${NEOPBX_ASTERISK_SPOOL_DIR:-/var/spool/asterisk}" "$ASTERISK_ID:$ASTERISK_ID" 0750
 		fix /var/lib/asterisk "$ASTERISK_ID:$ASTERISK_ID" 0750
+		media=${NEOPBX_MEDIA_DIR:-$data/media}
+		mkdir -p "$media"
+		fix "$media" "$(id -u neopbx):$ASTERISK_ID" 2750
 		control=${NEOPBX_ASTERISK_CONTROL:-/run/asterisk/asterisk.ctl}
 		fix "${control%/*}" "$ASTERISK_ID:$ASTERISK_ID" 0750
 	fi

@@ -50,6 +50,17 @@ RUN built="${BUILD_DATE:-$(date -u +%Y-%m-%dT%H:%M:%S.000Z)}" \
 		-ldflags "-s -w -X main.Commit=${COMMIT} -X main.BuildDate=${built}" \
 		-o /out/neopbx-server .
 
+# ---- The sound packs ----
+# The prompts and the music on hold, fetched from the registry by the
+# SHA-256 that neopbx-server/prompts/packs.json pins (docs/prompts.md).
+# The server installs them into its media folder at the start. This stage
+# reads only the lock, so its layer stays cached until the lock changes.
+FROM --platform=$BUILDPLATFORM ${RUN_BASE} AS sounds
+RUN apk add --no-cache curl jq
+COPY neopbx-server/prompts/packs.json /tmp/packs.json
+COPY --chmod=0755 docker/fetch-sounds.sh /usr/local/bin/fetch-sounds
+RUN mkdir -p /out/sounds && fetch-sounds /tmp/packs.json /out/sounds
+
 # ---- The runtime ----
 FROM ${RUN_BASE} AS image
 # The server's own user, and Asterisk's group, which it must be a member of:
@@ -71,6 +82,7 @@ RUN apk add --no-cache ca-certificates tzdata su-exec \
 	&& chmod 0750 /var/spool/asterisk /var/lib/asterisk /run/asterisk
 
 COPY --from=server /out/neopbx-server /usr/local/bin/neopbx-server
+COPY --from=sounds /out/sounds/ /usr/share/neopbx/sounds/
 # The same binary started as "neopbx" is the command line
 RUN ln -s neopbx-server /usr/local/bin/neopbx
 COPY --chmod=0755 docker/entrypoint.sh /usr/local/bin/neopbx-entrypoint
