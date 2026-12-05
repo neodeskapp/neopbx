@@ -12,17 +12,21 @@
 	import { forgetLinkToken, takeLinkToken } from '#lib/public/link-token.ts';
 
 	let token = $state(takeLinkToken());
+	/** Counts the links opened in this tab: the same link again is checked again too */
+	let opened = $state(0);
 
 	onMount(() => {
 		const onHashChange = () => {
 			const next = takeLinkToken();
-			if (next) token = next;
+			if (!next) return;
+			token = next;
+			opened++;
 		};
 		window.addEventListener('hashchange', onHashChange);
 		return () => window.removeEventListener('hashchange', onHashChange);
 	});
 </script>
 
-{#key token}
+{#key `${opened}:${token}`}
 	<SetPasswordView {token} onspent={forgetLinkToken} />
 {/key}

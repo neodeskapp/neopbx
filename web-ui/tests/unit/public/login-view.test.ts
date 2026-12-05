@@ -198,10 +198,10 @@ describe('the second factor', () => {
 		await userEvent.keyboard('{Enter}');
 		await userEvent.click(await screen.findByRole('button', { name: 'auth.use_recovery' }));
 		expect(field('auth.recovery_code')).toHaveFocus();
-		await userEvent.type(field('auth.recovery_code'), 'ABCD-EFGH{Enter}');
+		await userEvent.type(field('auth.recovery_code'), 'ABCDE-FGH23{Enter}');
 		await waitFor(() => expect(go).toHaveBeenCalledWith('/'));
 		expect(server.posted('POST /api/auth/login/second-factor')).toEqual([
-			{ challenge: 'ch-1', code: 'ABCD-EFGH' }
+			{ challenge: 'ch-1', code: 'ABCDE-FGH23' }
 		]);
 	});
 

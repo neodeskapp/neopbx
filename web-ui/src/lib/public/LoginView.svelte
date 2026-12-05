@@ -53,7 +53,7 @@
 
 	const uid = $props.id();
 	/** How a recovery code looks; a format, not text to translate */
-	const RECOVERY_FORMAT = 'XXXX-XXXX';
+	const RECOVERY_FORMAT = 'XXXXX-XXXXX';
 
 	let phase = $state<'loading' | 'failed' | 'ready'>('loading');
 	let step = $state<'password' | 'second' | 'enrol' | 'codes'>('password');
@@ -342,7 +342,7 @@
 								autocomplete="off"
 								autocapitalize="characters"
 								spellcheck="false"
-								maxlength={9}
+								maxlength={24}
 								bind:value={recovery}
 								bind:element={recoveryInput}
 							/>
