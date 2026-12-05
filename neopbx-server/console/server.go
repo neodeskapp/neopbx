@@ -190,6 +190,7 @@ func New(o Options) (*Server, error) {
 			o.Jobs.Add("mail", mailer.Run)
 		}
 		house.Add(calling.JournalRule(o.Store))
+		o.Jobs.Add("device credentials", o.Calling.RunCredentialExpiry)
 		house.Register(o.Jobs)
 	}
 	if o.Metrics != nil {

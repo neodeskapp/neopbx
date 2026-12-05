@@ -68,6 +68,11 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		return nil, err
 	}
 	calls.OnChange(svc.Changed)
+	// New web caller credentials work once Asterisk has them.
+	calls.SetApply(func(ctx context.Context) error {
+		_, err := svc.Apply(ctx)
+		return err
+	})
 	svc.Start(ctx)
 	log.Printf("Asterisk: configuration in %s, ARI at %s, control socket %s", cfg.AsteriskConfigDir, cfg.AsteriskARIURL, cfg.AsteriskControl)
 	return svc, nil

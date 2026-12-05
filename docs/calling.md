@@ -58,8 +58,19 @@ department's range, else 100 to 999), `GET /api/numbers/{number}` says who owns 
   /api/devices/{id}/password` made a new one, and on `POST /api/devices/{id}/password/reveal`.
   A browser session needs a step-up for the reveal; an API token does not (the pattern of
   decision P26). Lists, logs and audit details never hold it.
-- `devices.credential_expires_at` is the seam for the short-lived credentials of web and app
-  devices (phase 2). Nothing sets it yet.
+- Web and app devices work with short-lived credentials: their password stops working at
+  `devices.credential_expires_at`, 12 hours (`calling.CredentialTTL`) after it was made, also when
+  an admin makes the device or a new password. `Store.IssueWebCredential` gives an account's web
+  device its credentials and makes the device ("Web caller", transport `ws`) when the extension has
+  none; it hands out the current password again while more than 6 hours are left
+  (`calling.ReuseAbove`), else makes a new one and returns once Asterisk has it
+  (`Store.SetApply`, the link's `Apply`). `Store.WebDevice` is the web caller socket's check: a web
+  device of the account's own extension, on, with credentials that have not run out. The job
+  "device credentials" gives every web and app device whose credentials ran out a new random
+  password nobody receives, empties its `credential_expires_at` and writes the audit entry
+  `device.credentials_expired`. These are the store's side of the web caller's `sipws.Devices`;
+  the errors `ErrNoExtension`, `ErrNotYourWebDevice`, `ErrWebDeviceDisabled` and
+  `ErrCredentialExpired` map one to one onto its errors.
 - In the engine an extension is `engine.Extension` (its id, `Number`, name, department, caller
   IDs, barring, ring time); a device is `engine.Device` with its `ExtensionID`. The journal's
   parties, legs and segments name the extension with `ExtensionID` (`extension_id` in the store
@@ -347,8 +358,9 @@ Console pages for all of the above; statuses and forwarding rules (they hook in 
 and new applications); hold and transfer features; BLF and presence (the hints exist, the engine
 does not publish presence yet); music on hold management; codec and SRTP settings pages; bridges
 between servers; the Plusnet real-network test (the dry run is what it uses instead of dialling);
-provisioning; short-lived credentials for web and app devices; office hours for inbound rules;
-RFC 6140 bulk registration (Telekom's `bulk-registration` variant, which Asterisk cannot send).
+provisioning; the web caller's routes on the short-lived credentials (#257); office hours for
+inbound rules; a second registrar and an alternative proxy for a trunk (#213); RFC 6140 bulk
+registration (Telekom's `bulk-registration` variant, which Asterisk cannot send).
 
 ## Tests
 

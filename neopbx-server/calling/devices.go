@@ -94,7 +94,8 @@ func DefaultTransport(kind string) string {
 }
 
 // CreateDevice adds a device to an extension with a new random SIP
-// password and returns the password, which the caller shows once.
+// password and returns the password, which the caller shows once. The
+// password of a web or app device expires after CredentialTTL.
 func (s *Store) CreateDevice(ctx context.Context, tx *store.Tx, d Device) (int64, string, error) {
 	if d.Transport == "" {
 		d.Transport = DefaultTransport(d.Kind)
@@ -111,9 +112,13 @@ func (s *Store) CreateDevice(ctx context.Context, tx *store.Tx, d Device) (int64
 		return 0, "", err
 	}
 	now := s.now()
+	var expires any
+	if shortLived(d.Kind) {
+		expires = store.TimeValue(now.Add(CredentialTTL))
+	}
 	id, err := tx.Insert(ctx, `INSERT INTO devices (extension_id, name, kind, transport, sip_password, emergency_caller_id,
-		enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		d.ExtensionID, d.Name, d.Kind, d.Transport, sealed, d.EmergencyCallerID, boolInt(d.Enabled),
+		enabled, credential_expires_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		d.ExtensionID, d.Name, d.Kind, d.Transport, sealed, d.EmergencyCallerID, boolInt(d.Enabled), expires,
 		store.TimeValue(now), store.TimeValue(now))
 	return id, password, err
 }
@@ -130,19 +135,27 @@ func (s *Store) UpdateDevice(ctx context.Context, tx *store.Tx, d Device) error 
 }
 
 // RegeneratePassword gives a device a new random SIP password and returns
-// it. The old one stops working at the next apply.
+// it. The old one stops working at the next apply. The password of a web
+// or app device expires after CredentialTTL.
 func (s *Store) RegeneratePassword(ctx context.Context, tx *store.Tx, id int64) (string, error) {
+	d, err := GetDevice(ctx, tx, id)
+	if err != nil {
+		return "", err
+	}
 	password := newPassword()
 	sealed, err := s.sealer.Seal(password)
 	if err != nil {
 		return "", err
 	}
-	res, err := tx.Exec(ctx, `UPDATE devices SET sip_password = ?, updated_at = ? WHERE id = ?`, sealed, store.TimeValue(s.now()), id)
+	now := s.now()
+	var expires any
+	if shortLived(d.Kind) {
+		expires = store.TimeValue(now.Add(CredentialTTL))
+	}
+	_, err = tx.Exec(ctx, `UPDATE devices SET sip_password = ?, credential_expires_at = ?, updated_at = ? WHERE id = ?`,
+		sealed, expires, store.TimeValue(now), id)
 	if err != nil {
 		return "", err
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return "", ErrDeviceNotFound
 	}
 	return password, nil
 }
