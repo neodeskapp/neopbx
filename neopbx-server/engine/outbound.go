@@ -16,7 +16,8 @@ import (
 // person. The first trunk whose call is answered wins and the call enters
 // Talk.
 //
-// An emergency call skips the call limits and the registration check:
+// An emergency call skips the call limits and the registration check,
+// and tries the next trunk after any failure, busy and refused included:
 // it tries every trunk the decision lists, and it is never anonymous.
 type OutboundDial struct {
 	d         Decision
@@ -129,7 +130,9 @@ func (o *OutboundDial) Event(c *Call, leg *Leg, ev asterisk.Event) {
 	// The trunk's leg is gone without an answer.
 	o.leg = nil
 	c.trunk, c.trunkDept = "", ""
-	if failover(leg.Cause, leg.DialStatus) {
+	// An emergency call tries every trunk it has, whatever the last one
+	// answered.
+	if o.emergency || failover(leg.Cause, leg.DialStatus) {
 		c.e.noteTrunkFailure(leg.Trunk, fmt.Sprintf("cause_%d", leg.Cause))
 		o.tryNext(c)
 		return

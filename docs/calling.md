@@ -167,7 +167,7 @@ A number of the emergency list, dialled from any device in any state:
 
 - skips outbound rules, block lists, refused ranges, call limits, registration checks and barring;
 - takes the department's emergency trunk if it has one, else the server's, then every other trunk
-  that is on;
+  that is on, and moves on to the next one after any failure, busy and refused included;
 - carries the emergency caller ID of the device, else of the extension, else of the department,
   else of the server, always shown;
 - is never queued behind anything, and is journalled with `emergency: true` and the direction

@@ -408,6 +408,26 @@ func TestEmergencyCallerIDOfTheDeviceComesFirst(t *testing.T) {
 	h.assertClean()
 }
 
+// An emergency call tries the next trunk whatever the first one answers:
+// a busy or refused emergency call is not where it ends.
+func TestEmergencyCallTriesTheNextTrunkOnAnyFailure(t *testing.T) {
+	for _, b := range []fake.Behaviour{{Busy: true}, {FailCause: asterisk.CauseRejected}, {FailCause: asterisk.CauseUnallocated}} {
+		h := newRoutingHarness(t)
+		h.carrierA.SetNumber("112", b)
+		h.a1.Dial("112")
+		h.advance(2 * time.Second)
+		if len(h.carrierA.Dials()) != 1 || len(h.carrierB.Dials()) != 1 || !h.a1.TalksTo(h.carrierB) {
+			t.Fatalf("%+v: A %v, B %v", b, h.carrierA.Dials(), h.carrierB.Dials())
+		}
+		h.a1.HangUp()
+		h.settle()
+		if rec := h.call("c1"); !rec.Emergency || rec.TrunkID != "2" || rec.Outcome != OutcomeAnswered {
+			t.Fatalf("%+v: record %+v", b, rec)
+		}
+		h.assertClean()
+	}
+}
+
 func TestTrunkCallLimit(t *testing.T) {
 	h := newRoutingHarness(t, func(r *Routing) {
 		t := r.Trunks["1"]
