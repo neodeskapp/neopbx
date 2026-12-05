@@ -55,14 +55,14 @@ func (a *waitApp) Enter(c *engine.Call) {
 	now := c.Now()
 	q.stats.Calls++
 	rec := c.Record()
-	number := rec.From.Extension
+	number, internal := rec.From.Extension, true
 	if number == "" {
-		number = rec.From.Number
+		number, internal = rec.From.Number, false
 	}
 	m.seq++
 	cl := &caller{
 		seq: m.seq, q: q, call: c, app: a, arrived: now,
-		number: number, name: rec.From.Name,
+		number: number, internal: internal, name: rec.From.Name,
 		ringers: map[string]*engine.Ringer{}, tried: map[string]bool{},
 		start: m.opts.Rand.IntN(max(1, len(q.members))),
 	}

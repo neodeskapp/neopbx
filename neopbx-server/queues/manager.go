@@ -134,6 +134,9 @@ type caller struct {
 	arrived  time.Time
 	priority int
 	number   string
+	// internal is set when number is an extension's number, which a
+	// callback dials as it is.
+	internal bool
 	name     string
 	ringers  map[string]*engine.Ringer
 	tried    map[string]bool

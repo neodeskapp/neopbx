@@ -35,3 +35,37 @@ func TestOverflowIntoAnotherQueueLeavesNoHoldingBridge(t *testing.T) {
 	h.settle()
 	h.assertClean()
 }
+
+// The callback prefix is for outside numbers; an internal caller is called
+// back on their extension's number as it is.
+func TestAnInternalCallerIsCalledBackWithoutThePrefix(t *testing.T) {
+	h := newHarness(t)
+	ag := h.agents(1, fake.Behaviour{})
+	k := h.callers(1)
+	h.load(h.queue("q1", "801", RingAll, 1, func(q *Queue) {
+		q.Callback, q.CallbackAfter, q.CallbackKey, q.CallbackPrefix = CallbackOffer, 10*time.Second, "2", "0"
+	}))
+	ag[0].SetOnline(false)
+	k[0].Dial("801")
+	h.advance(12 * time.Second)
+	k[0].SendDTMF("2")
+	h.advance(5 * time.Second)
+	if k[0].Calls() != 0 {
+		t.Fatal("the caller still has the call after booking")
+	}
+	ag[0].SetOnline(true)
+	h.advance(3 * time.Second)
+	if !ag[0].Ringing() {
+		t.Fatal("the agent does not ring for the callback")
+	}
+	ag[0].Answer()
+	h.settle()
+	if !k[0].Ringing() {
+		t.Fatal("the internal caller is not called back on their extension")
+	}
+	k[0].Answer()
+	h.settle()
+	k[0].HangUp()
+	h.settle()
+	h.assertClean()
+}

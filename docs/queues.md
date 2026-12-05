@@ -83,8 +83,8 @@ who arrived at the same moment are served in the order they arrived.
 With `callback: "offer"` the caller hears after `callback_after_seconds` that `callback_key` books a
 callback. The caller hangs up and keeps their place. When it is their turn and an agent is free,
 the engine rings the agent first (as `POST /api/calls` does) and, once the agent answers, dials the
-caller's number with every rule of a call the agent dialled; `callback_prefix` goes before a
-number that is not in E.164. With `callback_on_timeout` a caller who reaches `max_wait_seconds`
+caller's number with every rule of a call the agent dialled; `callback_prefix` goes before an
+outside number that is not in E.164, never before an extension's number. With `callback_on_timeout` a caller who reaches `max_wait_seconds`
 books a callback instead of going to the timeout destination. A callback the agent does not take
 goes to the next agent; a callback the caller does not answer counts as failed. Callers without a
 number are not offered a callback.

@@ -14,7 +14,7 @@ func (m *Manager) placeCallback(cl *caller, mb *member) bool {
 	cb := cl.callback
 	cl.tried[mb.ext] = true
 	number := cb.number
-	if !strings.HasPrefix(number, "+") {
+	if !cl.internal && !strings.HasPrefix(number, "+") {
 		number = cl.q.cfg.CallbackPrefix + number
 	}
 	q := cl.q
