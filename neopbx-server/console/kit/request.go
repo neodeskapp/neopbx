@@ -212,6 +212,21 @@ type Page[T any] struct {
 	Offset int `json:"offset"`
 }
 
+// MarshalJSON writes Page with "items":[] for a page without items, never
+// null.
+func (p Page[T]) MarshalJSON() ([]byte, error) {
+	items := p.Items
+	if items == nil {
+		items = []T{}
+	}
+	return httpx.Marshal(struct {
+		Items  []T `json:"items"`
+		Total  int `json:"total"`
+		Limit  int `json:"limit"`
+		Offset int `json:"offset"`
+	}{items, p.Total, p.Limit, p.Offset})
+}
+
 // PageParams reads ?limit= and ?offset=: limit from 1 to max, def when it
 // is missing; offset from 0. A value that is no number in range answers
 // 400 with the code invalid_page and ok false.

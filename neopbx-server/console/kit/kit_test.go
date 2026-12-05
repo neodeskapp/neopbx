@@ -229,6 +229,15 @@ func TestPageParams(t *testing.T) {
 	if string(page) != `{"items":["a"],"total":3,"limit":1,"offset":0}` {
 		t.Errorf("Page JSON %s", page)
 	}
+	empty, _ := json.Marshal(Page[string]{Limit: 50})
+	if string(empty) != `{"items":[],"total":0,"limit":50,"offset":0}` {
+		t.Errorf("empty Page JSON %s, want items []", empty)
+	}
+	rec := httptest.NewRecorder()
+	OK(rec, httptest.NewRequest("GET", "/api/x", nil), Page[int]{Limit: 50})
+	if !strings.Contains(rec.Body.String(), `"items":[]`) {
+		t.Errorf("empty Page answer %s, want items []", rec.Body)
+	}
 }
 
 func TestBeginDropsAForwardedHostNoProxySent(t *testing.T) {
