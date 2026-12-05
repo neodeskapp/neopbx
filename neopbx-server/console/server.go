@@ -267,6 +267,10 @@ func New(o Options) (*Server, error) {
 	}
 	registerRoutes(d, auth, phones)
 	s := &Server{deps: d, auth: auth, sockets: sockets}
+	if o.WebCaller.Devices == nil && o.Calling != nil {
+		// The web caller's devices are core calling's (#214).
+		o.WebCaller.Devices = webDevices{s: o.Calling}
+	}
 	if auth != nil || o.WebCaller.Sessions != nil {
 		s.webCaller = sipws.Register(d, auth, o.WebCaller)
 	}
