@@ -119,6 +119,9 @@ The names the call engine relies on (decision P8):
   loopback address. Other devices can use SDES-SRTP, but only over TLS, because the keys travel in
   the SDP.
 - A device holds one registration by default; a newer one replaces it.
+- Devices get `send_pai = yes`: after a transfer the engine sets the connected line of the phone's
+  channel, and Asterisk sends it to the phone (re-INVITE or UPDATE with P-Asserted-Identity) only
+  with it (transfers.md).
 - The TLS transport speaks TLS 1.2 and 1.3 (`method = sslv23`), as server for phones and as client
   towards providers. `sslv23` takes every version OpenSSL allows, and the OpenSSL configuration of
   the Asterisk build sets TLS 1.2 as the lowest (see asterisk-build.md). Without a method pjproject

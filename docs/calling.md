@@ -247,6 +247,8 @@ the calls of the departments it reaches. `GET /api/calls/live` answers from the 
 | Emergency | `/api/emergency`, `/api/emergency/departments/{id}`, `/api/emergency/dry-run` | route.view, route.edit, trunk.edit |
 | Settings | `/api/calling/settings` | server.config |
 | Calls | `/api/calls`, `/api/calls/live`, `/api/calls/{id}`, `/api/calls/{id}/hangup` | own calls, call.view, call.control |
+| Call control | `/api/calls/{id}/hold`, `/resume`, `/transfer`, `/merge` ([transfers.md](transfers.md)) | own calls, call.control |
+| Call handling | `/api/calling/call-handling` | server.config |
 
 Records of the whole server (trunks, the server's outbound rules and blocked numbers, the refused
 ranges, the server's emergency route) change only with the permission from a system role. An
@@ -261,7 +263,8 @@ has the groups `extensions`, `devices`, `numbers`, `trunks`, `dids`, `call-rules
 `POST /api/calls` is the seed of call control: it rings the extension's device (or all of them)
 and, once one answers, dials the number from there with every rule of a dialled call. A person may
 do it for their own extension; another's needs `call.control`. `POST /api/calls/{id}/hangup` ends
-a call. The full call control API is phase 9.
+a call. Hold, resume, transfer and merge are in [transfers.md](transfers.md); the rest of the call
+control API is phase 9.
 
 ## How a later feature plugs in
 
@@ -283,7 +286,7 @@ a call. The full call control API is phase 9.
 ## Left for the parts after this one
 
 Console pages for all of the above; statuses and forwarding rules (they hook in as `engine.Next`
-and new applications); hold and transfer features; BLF and presence (the hints exist, the engine
+and new applications); BLF and presence (the hints exist, the engine
 does not publish presence yet); music on hold management; codec and SRTP settings pages; bridges
 between servers; the Plusnet real-network test (the dry run is what it uses instead of dialling);
 provisioning; short-lived credentials for web and app devices; office hours for inbound rules;
