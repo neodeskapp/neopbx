@@ -184,6 +184,19 @@ When the server is down, no application is connected to ARI. `Stasis` then fails
   devices together and an outside number through a trunk, for the set time. Without a fallback the
   call is refused with cause 34.
 
+Every call that takes the failsafe makes Asterisk 24 log two warnings, and they are expected while
+the server is down:
+
+```
+WARNING ari/ari_websockets.c: PJSIP/trk-reg-00000000: Failed to find outbound websocket per-call config for app 'neopbx'
+WARNING app_stasis.c: PJSIP/trk-reg-00000000: Stasis app 'neopbx' doesn't exist
+```
+
+When no client is connected, `Stasis()` looks for an outbound per-call WebSocket for the application
+in `ari.conf` (`ast_ari_create_per_call_websocket` in `res/ari/ari_websockets.c`) and logs both
+lines when there is none. No setting turns that lookup or its warnings off, and the dialplan has no
+function that tells whether the application is connected before it calls `Stasis()`.
+
 What Validate refuses so the failsafe keeps working:
 
 - More than 100 fallback devices, or more than 100 devices in one hint. The fallback and each hint
