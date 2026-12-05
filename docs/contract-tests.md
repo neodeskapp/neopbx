@@ -59,7 +59,6 @@ cd neopbx-server
 go build -o /tmp/neopbx-bin/neopbx-server . && go build -o /tmp/neopbx-bin/devseed ./cmd/devseed
 ../.github/test-stack/contract.sh all /tmp/neopbx-bin
 STACK_DB=postgres ../.github/test-stack/contract.sh cases /tmp/neopbx-bin
-../.github/test-stack/contract.sh cases /tmp/neopbx-bin -run '^TestCases$/^users$'
 ```
 
 The suite needs no web app in the binary. The CI job "contract" runs both layers on SQLite and on
@@ -69,11 +68,14 @@ PostgreSQL. To run the tests against a server you started yourself:
 cd neopbx-server/console/contract
 CONTRACT_URL=$(../../../.github/test-stack/up.sh url main) \
 CONTRACT_SECRETS_DIR=$(../../../.github/test-stack/up.sh secrets main) \
-go test -tags contract -count=1 -run '^TestCases$/^users$/^owner$'
+go test -tags contract -count=1 -run '^TestCases$'
 ```
 
 Run `go test` in this folder without a package argument, else it hides the summary of a passing
 run. A second run on the same server sees what the first one wrote and differs; use a fresh one.
+Run a whole layer: the groups of the cases run in the order of their names and see what the
+groups before them changed (sign-ins, the language, step-ups), so one group alone differs from its
+goldens.
 
 | Variable | Meaning |
 |---|---|
@@ -85,7 +87,7 @@ run. A second run on the same server sees what the first one wrote and differs; 
 | `CONTRACT_TIMEOUT` | The limit for one request. Default `30s`. |
 
 Subtests are named `TestMatrix/<role>/<group>.<METHOD>_<path>` and
-`TestCases/<group>/<role>/<case>`, so `-run` picks a role, a group or one request.
+`TestCases/<group>/<role>/<case>`, so a failure names the request it is about.
 
 ## A case for a new route
 
