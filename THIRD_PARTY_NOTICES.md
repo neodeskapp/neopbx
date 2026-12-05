@@ -28,7 +28,7 @@ The phone farm (`neopbx-server/phonefarm`) is a test harness and is not part of 
 |---|---|---|
 | github.com/emiago/sipgo | BSD-2-Clause | SIP for the virtual phones |
 | github.com/icholy/digest | MIT | Digest authentication |
-| github.com/gobwas/ws, github.com/gobwas/httphead, github.com/gobwas/pool | MIT | Parts of sipgo |
+| github.com/gobwas/ws, github.com/gobwas/httphead | MIT | Parts of sipgo |
 
 ## Data
 
