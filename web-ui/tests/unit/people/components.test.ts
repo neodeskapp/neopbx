@@ -1,0 +1,239 @@
+/**
+ * The shared parts of the people pages: panel access, the sessions list,
+ * the step-up dialog with withStepUp, and the one-time password link.
+ * They run with the real English strings and the recorded server answers.
+ */
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import en from '../../../../neopbx-server/console/static/files/lang/en.json';
+import { setCsrfToken } from '../../../src/lib/api/client.ts';
+import { removeSecondFactor, type Session } from '../../../src/lib/api/users.ts';
+import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import PanelAccessEditor from '../../../src/lib/people/PanelAccessEditor.svelte';
+import PasswordLinkView from '../../../src/lib/people/PasswordLinkView.svelte';
+import SessionsList from '../../../src/lib/people/SessionsList.svelte';
+import StepUpHost from '../../../src/lib/people/StepUpHost.svelte';
+import { StepUpCancelled, stepUpRequest, withStepUp } from '../../../src/lib/people/step-up.svelte.ts';
+import me from '../../fixtures/accounts/me.json';
+import stepUp from '../../fixtures/accounts/step-up.json';
+import user from '../../fixtures/accounts/user.json';
+
+type Strings = Parameters<typeof setStrings>[2];
+
+beforeEach(() => {
+	setStrings('en', 'ltr', en as unknown as Strings);
+	setCsrfToken('t0k');
+});
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+	stepUpRequest.finish(false);
+});
+
+const json = (body: unknown, status = 200) =>
+	new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+describe('PanelAccessEditor', () => {
+	test('shows each section with its row, and saves only the sections that have a level', async () => {
+		const save = vi.fn(async (sections: Record<string, string>) => ({ sections }));
+		render(PanelAccessEditor, {
+			id: 't',
+			load: async () => ({ sections: { users: 'read' as const } }),
+			save: save as never
+		});
+		const users = await screen.findByRole('combobox', { name: 'Level for Users' });
+		expect(users).toHaveValue('read');
+		expect(screen.getByRole('combobox', { name: 'Level for Audit log' })).toHaveValue('');
+
+		await fireEvent.change(screen.getByRole('combobox', { name: 'Level for Recordings' }), {
+			target: { value: 'none' }
+		});
+		await fireEvent.click(screen.getByRole('button', { name: 'Save panel access' }));
+		await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+		expect(save.mock.calls[0]?.[0]).toEqual({ users: 'read', recordings: 'none' });
+		expect(await screen.findByText('Panel access saved.')).toBeInTheDocument();
+	});
+
+	test('without save the levels are words and the count says how many are capped', async () => {
+		render(PanelAccessEditor, {
+			id: 't',
+			load: async () => ({ sections: { users: 'write' as const, audit: 'none' as const } })
+		});
+		expect(await screen.findByText('2 sections are capped.')).toBeInTheDocument();
+		expect(screen.queryByRole('combobox')).toBeNull();
+		expect(screen.getByText('Read and change')).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Save panel access' })).toBeNull();
+	});
+
+	test('a failed load says so and offers Try again', async () => {
+		let fail = true;
+		render(PanelAccessEditor, {
+			id: 't',
+			load: async () => {
+				if (fail) throw new Error('No connection');
+				return { sections: {} };
+			}
+		});
+		expect(await screen.findByText('No connection')).toBeInTheDocument();
+		fail = false;
+		await fireEvent.click(screen.getByRole('button', { name: /Try again|Retry/ }));
+		expect(await screen.findByText('No section is capped.')).toBeInTheDocument();
+	});
+});
+
+const SESSIONS: Session[] = [
+	{
+		id: '11',
+		created_at: '2026-12-05T08:00:00.000Z',
+		last_seen_at: '2026-12-05T09:00:00.000Z',
+		expires_at: null,
+		remember: false,
+		ip: '192.0.2.10',
+		user_agent: 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0',
+		current: true,
+		impersonating_id: null
+	},
+	{
+		id: '12',
+		created_at: '2026-12-04T08:00:00.000Z',
+		last_seen_at: '2026-12-04T09:00:00.000Z',
+		expires_at: null,
+		remember: true,
+		ip: '',
+		user_agent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36',
+		current: false,
+		impersonating_id: null
+	}
+];
+
+describe('SessionsList', () => {
+	test('names each session, marks this browser, and ends another one', async () => {
+		let list = [...SESSIONS];
+		const end = vi.fn(async (id: string) => {
+			list = list.filter((s) => s.id !== id);
+		});
+		render(SessionsList, { label: 'Sessions', load: async () => list, end });
+		const rows = await screen.findAllByRole('listitem');
+		expect(rows).toHaveLength(2);
+		expect(within(rows[0]!).getByText('Firefox on Linux')).toBeInTheDocument();
+		expect(within(rows[0]!).getByText('This browser')).toBeInTheDocument();
+		expect(within(rows[0]!).queryByRole('button', { name: 'End' })).toBeNull();
+
+		await fireEvent.click(within(rows[1]!).getByRole('button', { name: 'End' }));
+		expect(end).toHaveBeenCalledWith('12');
+		expect(await screen.findByText('Chrome on Windows signed out.')).toBeInTheDocument();
+		await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1));
+	});
+
+	test('a refused end says why near the list', async () => {
+		render(SessionsList, {
+			label: 'Sessions',
+			load: async () => SESSIONS,
+			end: async () => {
+				throw new Error('You cannot end this session.');
+			}
+		});
+		const rows = await screen.findAllByRole('listitem');
+		await fireEvent.click(within(rows[1]!).getByRole('button', { name: 'End' }));
+		expect(await screen.findByText('You cannot end this session.')).toBeInTheDocument();
+	});
+});
+
+describe('withStepUp and the step-up dialog', () => {
+	test('a request refused with step_up_required asks for the password, proves it and runs again', async () => {
+		let stepped = false;
+		const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+			if (url === '/api/me') return json({ ...me, data: { ...me.data, second_factor: '' } });
+			if (url === '/api/auth/step-up') {
+				stepped = JSON.parse(String(init?.body)).password === 'right';
+				return stepped
+					? json(stepUp)
+					: json({ success: false, error: 'The password is wrong.', code: 'step_up_failed' }, 403);
+			}
+			if (url === '/api/users/2/second-factor')
+				return stepped
+					? json(user)
+					: json({ success: false, error: 'Confirm your password first.', code: 'step_up_required' }, 403);
+			return json({ success: false, error: 'not found' }, 404);
+		});
+		vi.stubGlobal('fetch', fetchMock);
+		render(StepUpHost);
+
+		const done = withStepUp(() => removeSecondFactor('2'));
+		const dialog = await screen.findByRole('dialog', { name: 'Confirm it is you' });
+		// The account has no second factor: no code is asked for
+		await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/me', expect.anything()));
+		expect(within(dialog).queryByLabelText(/Code from your app/)).toBeNull();
+
+		await fireEvent.input(within(dialog).getByLabelText(/Your password/), { target: { value: 'wrong' } });
+		await fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+		expect(await within(dialog).findByText('The password is wrong.')).toBeInTheDocument();
+
+		await fireEvent.input(within(dialog).getByLabelText(/Your password/), { target: { value: 'right' } });
+		await fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+		const answer = await done;
+		expect(answer.username).toBe('jonas');
+		const calls = fetchMock.mock.calls.filter(([u]) => u === '/api/users/2/second-factor');
+		expect(calls).toHaveLength(2);
+		expect(calls[1]?.[1]?.method).toBe('DELETE');
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+	});
+
+	test('an account with a second factor is asked for the code too', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string) =>
+				url === '/api/me' ? json({ ...me, data: { ...me.data, second_factor: 'totp' } }) : json({}, 404)
+			)
+		);
+		render(StepUpHost);
+		void stepUpRequest.ask();
+		const dialog = await screen.findByRole('dialog', { name: 'Confirm it is you' });
+		expect(await within(dialog).findByLabelText(/Code from your app/)).toBeInTheDocument();
+	});
+
+	test('Cancel ends the action with StepUpCancelled and nothing is sent again', async () => {
+		const run = vi.fn(async () => {
+			throw Object.assign(new Error('x'), { name: 'ApiError' });
+		});
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string) =>
+				url === '/api/me'
+					? json(me)
+					: json({ success: false, error: 'Confirm first.', code: 'step_up_required' }, 403)
+			)
+		);
+		render(StepUpHost);
+		const done = withStepUp(() => removeSecondFactor('2'));
+		const dialog = await screen.findByRole('dialog', { name: 'Confirm it is you' });
+		await fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+		await expect(done).rejects.toBeInstanceOf(StepUpCancelled);
+		expect(run).not.toHaveBeenCalled();
+	});
+
+	test('any other refusal is passed on without asking', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => json({ success: false, error: 'Not allowed.', code: 'permission_denied' }, 403))
+		);
+		await expect(withStepUp(() => removeSecondFactor('2'))).rejects.toThrow('Not allowed.');
+		expect(stepUpRequest.open).toBe(false);
+	});
+});
+
+describe('PasswordLinkView', () => {
+	test('shows the link once with its end and a copy button', () => {
+		render(PasswordLinkView, {
+			link: {
+				url: 'http://localhost:3376/set-password#example-link-token',
+				expires_at: '2026-12-08T10:00:00.000Z'
+			},
+			name: 'Noah Wolf'
+		});
+		expect(screen.getByText('Copy the link now. It is not shown again.')).toBeInTheDocument();
+		expect(screen.getByText(/Noah Wolf sets a password with this link/)).toBeInTheDocument();
+		expect(screen.getByText('http://localhost:3376/set-password#example-link-token')).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /Copy/ })).toBeInTheDocument();
+	});
+});

@@ -1,0 +1,206 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "21",
+				"at": "2026-12-05T02:51:45.995Z",
+				"actor_id": "1",
+				"actor_name": "erika",
+				"impersonator_id": null,
+				"impersonator_name": "",
+				"via": "session",
+				"ip": "127.0.0.1",
+				"action": "auth.signed_in",
+				"target_type": "session",
+				"target_id": "3",
+				"department_id": null,
+				"details": {
+					"remember": false,
+					"second_factor": false
+				}
+			},
+			{
+				"id": "20",
+				"at": "2026-12-05T02:47:55.427Z",
+				"actor_id": "1",
+				"actor_name": "erika",
+				"impersonator_id": null,
+				"impersonator_name": "",
+				"via": "session",
+				"ip": "127.0.0.1",
+				"action": "profile.language_changed",
+				"target_type": "account",
+				"target_id": "1",
+				"department_id": null,
+				"details": {
+					"language": "en"
+				}
+			},
+			{
+				"id": "19",
+				"at": "2026-12-05T02:47:55.396Z",
+				"actor_id": "1",
+				"actor_name": "erika",
+				"impersonator_id": null,
+				"impersonator_name": "",
+				"via": "session",
+				"ip": "127.0.0.1",
+				"action": "auth.signed_in",
+				"target_type": "session",
+				"target_id": "2",
+				"department_id": null,
+				"details": {
+					"remember": false,
+					"second_factor": false
+				}
+			},
+			{
+				"id": "18",
+				"at": "2026-12-05T02:47:30.649Z",
+				"actor_id": "1",
+				"actor_name": "erika",
+				"impersonator_id": null,
+				"impersonator_name": "",
+				"via": "session",
+				"ip": "127.0.0.1",
+				"action": "token.created",
+				"target_type": "token",
+				"target_id": "vehzbsk8sg3s",
+				"department_id": null,
+				"details": {
+					"full": false,
+					"name": "Wallboard",
+					"permissions": ["account.view", "audit.view"],
+					"read_only": true
+				}
+			},
+			{
+				"id": "17",
+				"at": "2026-12-05T02:47:30.636Z",
+				"actor_id": "1",
+				"actor_name": "erika",
+				"impersonator_id": null,
+				"impersonator_name": "",
+				"via": "session",
+				"ip": "127.0.0.1",
+				"action": "token.created",
+				"target_type": "token",
+				"target_id": "xykdqsfsfqft",
+				"department_id": null,
+				"details": {
+					"full": true,
+					"name": "Backup script",
+					"permissions": [],
+					"read_only": true
+				}
+			},
+			{
+				"id": "16",
+				"at": "2026-12-05T02:47:30.598Z",
+				"actor_id": "1",
+				"actor_name": "erika",
+				"impersonator_id": null,
+				"impersonator_name": "",
+				"via": "session",
+				"ip": "127.0.0.1",
+				"action": "role.created",
+				"target_type": "role",
+				"target_id": "night_shift",
+				"department_id": null,
+				"details": {
+					"base_role": "receptionist",
+					"permissions": [
+						"account.view",
+						"call.control",
+						"call.view",
+						"chat.view",
+						"department.view",
+						"fax.send",
+						"fax.view",
+						"meeting.view",
+						"officehours.override",
+						"officehours.view",
+						"phonebook.edit",
+						"phonebook.view",
+						"presence.view",
+						"queue.view",
+						"status.edit"
+					]
+				}
+			},
+			{
+				"id": "15",
+				"at": "2026-12-05T02:47:30.564Z",
+				"actor_id": "1",
+				"actor_name": "erika",
+				"impersonator_id": null,
+				"impersonator_name": "",
+				"via": "session",
+				"ip": "127.0.0.1",
+				"action": "account.disabled",
+				"target_type": "account",
+				"target_id": "7",
+				"department_id": null,
+				"details": {}
+			},
+			{
+				"id": "14",
+				"at": "2026-12-05T02:47:30.556Z",
+				"actor_id": "1",
+				"actor_name": "erika",
+				"impersonator_id": null,
+				"impersonator_name": "",
+				"via": "session",
+				"ip": "127.0.0.1",
+				"action": "department.member_set",
+				"target_type": "account",
+				"target_id": "2",
+				"department_id": "3",
+				"details": {
+					"from": "",
+					"to": "user"
+				}
+			},
+			{
+				"id": "13",
+				"at": "2026-12-05T02:47:30.538Z",
+				"actor_id": "1",
+				"actor_name": "erika",
+				"impersonator_id": null,
+				"impersonator_name": "",
+				"via": "session",
+				"ip": "127.0.0.1",
+				"action": "account.created",
+				"target_type": "account",
+				"target_id": "9",
+				"department_id": "4",
+				"details": {
+					"role": "manager",
+					"username": "emma"
+				}
+			},
+			{
+				"id": "12",
+				"at": "2026-12-05T02:47:29.535Z",
+				"actor_id": "1",
+				"actor_name": "erika",
+				"impersonator_id": null,
+				"impersonator_name": "",
+				"via": "session",
+				"ip": "127.0.0.1",
+				"action": "account.created",
+				"target_type": "account",
+				"target_id": "8",
+				"department_id": "1",
+				"details": {
+					"role": "user",
+					"username": "noah"
+				}
+			}
+		],
+		"total": 21,
+		"limit": 10,
+		"offset": 0
+	}
+}

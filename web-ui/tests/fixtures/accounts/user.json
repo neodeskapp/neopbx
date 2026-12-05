@@ -1,0 +1,40 @@
+{
+	"success": true,
+	"data": {
+		"id": "2",
+		"username": "jonas",
+		"display_name": "Jonas Becker",
+		"email": "jonas@fernhill-it.example",
+		"first_name": "Jonas",
+		"last_name": "Becker",
+		"language": "",
+		"time_zone": "",
+		"formats": "",
+		"clock": "",
+		"status": "active",
+		"identity_source": "local",
+		"system_role": "",
+		"system_role_label": "",
+		"second_factor": "",
+		"has_password": true,
+		"memberships": [
+			{
+				"department_id": "3",
+				"department_name": "Support",
+				"role": "user",
+				"role_label": "User"
+			},
+			{
+				"department_id": "2",
+				"department_name": "Vertrieb",
+				"role": "manager",
+				"role_label": "Manager"
+			}
+		],
+		"last_sign_in_at": null,
+		"password_changed_at": "2026-12-05T02:47:26.251Z",
+		"disabled_at": null,
+		"created_at": "2026-12-05T02:47:26.251Z",
+		"updated_at": "2026-12-05T02:47:26.251Z"
+	}
+}
