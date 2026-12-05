@@ -149,12 +149,21 @@ func TestAnEnvFileThatCannotBeReadStopsEveryCommand(t *testing.T) {
 	for path, why := range cases {
 		t.Setenv("NEOPBX_ENV_FILE", path)
 		for _, args := range [][]string{nil, {"config", "check"}, {"migrate"}, {"version"}} {
+			// A start that goes on would serve until stopped, so the call
+			// gets a time limit instead of hanging the package
 			var out, errOut bytes.Buffer
-			if code := run(args, &out, &errOut); code != exitFailed {
-				t.Errorf("%s, %v: exit code %d, want %d", path, args, code, exitFailed)
-			}
-			if !strings.Contains(errOut.String(), path) || !strings.Contains(errOut.String(), why) {
-				t.Errorf("%s, %v: stderr %q does not name the file and why", path, args, errOut.String())
+			done := make(chan int, 1)
+			go func() { done <- run(args, &out, &errOut) }()
+			select {
+			case code := <-done:
+				if code != exitFailed {
+					t.Errorf("%s, %v: exit code %d, want %d", path, args, code, exitFailed)
+				}
+				if !strings.Contains(errOut.String(), path) || !strings.Contains(errOut.String(), why) {
+					t.Errorf("%s, %v: stderr %q does not name the file and why", path, args, errOut.String())
+				}
+			case <-time.After(10 * time.Second):
+				t.Fatalf("%s, %v: still running after 10 s", path, args)
 			}
 		}
 	}

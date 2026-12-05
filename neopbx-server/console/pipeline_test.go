@@ -69,7 +69,7 @@ func TestBodiesAreReadOnlyForARouteAndAfterTheLimits(t *testing.T) {
 	if code, read := post("/api/test/echo", bearer); code != 400 || read == 0 {
 		t.Errorf("a write the route takes: %d, %d bytes read", code, read)
 	}
-	if code, read := post("/api/nothing", bearer); code != 429 || read != 0 {
+	if code, read := post("/api/test/echo", bearer); code != 429 || read != 0 {
 		t.Errorf("a client over its limit: %d, %d bytes read", code, read)
 	}
 }
