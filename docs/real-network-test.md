@@ -40,9 +40,11 @@ The exit status is 0 when every check passed, 1 when one failed, 2 for settings 
   enquiry). Emergency routing is checked with the dry run only.
 - It calls only the trunk's own numbers and the numbers the owner allowed, and at most the daily
   cap of calls a day.
-- It never sees the trunk's login. The login goes into the trunk through the command line's
-  standard input (below). The run reads the trunk through the API to put it back as it was, keeps
-  its login in memory only, and the result never holds it.
+- It never takes the trunk's login as input. The login goes into the trunk through the command
+  line's standard input (below). The run reads the trunk through the API to hide its login and to
+  put it back as it was, keeps the login in memory only, and the result never holds it.
+- A run stopped by a signal (`systemctl stop`, Ctrl-C) still removes what it
+  made and gives the DID and the trunk their settings back.
 - Its output and its result file hold no login, no host of the provider, no token, and no number
   beyond its last three digits (`...010`). A last filter masks every run of five digits or more.
 

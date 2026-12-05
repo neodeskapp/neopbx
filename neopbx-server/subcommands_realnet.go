@@ -91,7 +91,7 @@ func runRealnet(args []string, stdout, stderr io.Writer) int {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
-	// A stopped run (systemctl stop, a closed ssh session) still removes
+	// A run stopped by a signal (systemctl stop, Ctrl-C) still removes
 	// what it made and gives the DID and the trunk their settings back
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()

@@ -27,8 +27,10 @@
 //   - It calls only the trunk's own numbers and the numbers the owner
 //     listed, and at most the daily cap of calls, counted in a file next
 //     to the settings before each call.
-//   - It never sees the trunk's login: the login is set up by another
-//     command that reads it from standard input. Numbers appear in its
-//     output with their last three digits only, and the trunk's login,
-//     hosts and the token never.
+//   - It never takes the trunk's login as input: the login is set up by
+//     another command that reads it from standard input. A run reads the
+//     trunk through the API only to hide its login and hosts and to put
+//     its settings back. Numbers appear in its output with their last
+//     three digits only, and the trunk's login, hosts and the token
+//     never.
 package realnet

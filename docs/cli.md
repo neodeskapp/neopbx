@@ -67,7 +67,9 @@ it in the process list and the shell keeps it in its history:
 - `--<name>-fd N` reads the first line of the open file descriptor N (3 or higher), so standard
   input stays free for another secret: `neopbx trunks create ... --password-fd 3 3<password.txt`.
 
-Both read the value once and never print it. The plain `--<name> VALUE` still works and prints a
+Several `-stdin` flags read one line each, in the order they are given on the command line:
+`--settings-stdin --password-stdin` takes the settings from the first line and the password from
+the second. Both forms read the value once and never print it. The plain `--<name> VALUE` still works and prints a
 warning. Secrets in the environment are no better: the environment of a running process can be
 read by root and the process's own user for as long as it runs.
 

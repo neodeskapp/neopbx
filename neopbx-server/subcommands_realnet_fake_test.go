@@ -140,7 +140,7 @@ func TestRealnetDialsNothingWhenTheCallWouldTakeAnotherTrunk(t *testing.T) {
 	checkCleanedUp(t, f.changed())
 }
 
-// A run stopped by a signal (systemctl stop, a closed ssh session) still
+// A run stopped by a signal (systemctl stop, Ctrl-C) still
 // removes what it made, instead of leaving the DID on a test extension.
 func TestRealnetStoppedBySIGTERMCleansUp(t *testing.T) {
 	f := &fakeInstance{dryRun: func(w http.ResponseWriter, r *http.Request) {
