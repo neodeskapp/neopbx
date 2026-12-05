@@ -73,9 +73,10 @@ who arrived at the same moment are served in the order they arrived.
   answered no call to learn from.
 - Every `comfort_interval_seconds` the next of `comfort_prompts` plays, in order or at random
   (`comfort_random`).
-- Prompts are played through `queues.Announcer`. Until the prompt part's resolver is wired in, the
-  server plays `queues.DefaultTones`: one tone per prompt, so the call tests can hear which one
-  played. `language` names the prompts' language for that resolver.
+- Prompts are played through `queues.Announcer`. The server uses `queues.PromptPlayer`, which
+  resolves them in the prompt catalogue (package `prompts`, the sound packs and the prompt sets'
+  recordings) in the queue's `language`, then the server's, then English. The call tests use
+  `queues.DefaultTones` instead: one tone per prompt, so a test hears which one played.
 
 ### Callbacks
 

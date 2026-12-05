@@ -30,6 +30,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/reload"
 	"github.com/neodeskapp/neopbx/neopbx-server/serverzone"
@@ -253,7 +254,8 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	if err := calls.SeedRefusedRanges(ctx); err != nil {
 		log.Printf("WARN: the refused number ranges: %v", err)
 	}
-	queueService := queuestore.NewService(db, bus, serverzone.Location(), nil)
+	queueService := queuestore.NewService(db, bus, serverzone.Location(),
+		queues.PromptPlayer{Library: mediaFolder.Library(), Language: cfg.DefaultLanguage})
 	registry.Add("queues", queueService.Run)
 	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, registry, queueService)
 	if err != nil {
