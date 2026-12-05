@@ -872,6 +872,79 @@
           ]
         },
         {
+          "name": "departments presence",
+          "action": "presence",
+          "summary": "Show who may pick up a department's calls and who else sees its presence.",
+          "usage": "neopbx departments presence \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/departments/{id}/presence",
+          "args": [
+            {
+              "name": "id",
+              "help": "the department's id, from neopbx departments list"
+            }
+          ],
+          "flags": [],
+          "permission": "department.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx departments presence 2"
+          ]
+        },
+        {
+          "name": "departments set-presence",
+          "action": "set-presence",
+          "summary": "Change a department's presence rules. Give only what changes.",
+          "usage": "neopbx departments set-presence \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/departments/{id}/presence",
+          "args": [
+            {
+              "name": "id",
+              "help": "the department's id, from neopbx departments list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "pickup",
+              "in": "body",
+              "type": "string",
+              "help": "who may pick up its calls",
+              "enum": [
+                "department",
+                "permission"
+              ]
+            },
+            {
+              "name": "shared-with",
+              "in": "body",
+              "type": "list",
+              "help": "ids of the departments that also see its presence",
+              "field": "shared_with"
+            }
+          ],
+          "permission": "department.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": [
+            "neopbx departments set-presence 2 --pickup permission",
+            "neopbx departments set-presence 2 --shared-with 3,4"
+          ]
+        },
+        {
           "name": "departments show",
           "action": "show",
           "summary": "Show one department.",
@@ -4139,6 +4212,67 @@
           ]
         },
         {
+          "name": "devices key-targets",
+          "action": "key-targets",
+          "summary": "List the extensions a device's keys may show.",
+          "usage": "neopbx devices key-targets \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/devices/{id}/keys/targets",
+          "args": [
+            {
+              "name": "id",
+              "help": "the device's id, from neopbx devices list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "part of the number or the name"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx devices key-targets 9 --search ben"
+          ]
+        },
+        {
+          "name": "devices keys",
+          "action": "keys",
+          "summary": "Show a device's programmable keys in order.",
+          "usage": "neopbx devices keys \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/devices/{id}/keys",
+          "args": [
+            {
+              "name": "id",
+              "help": "the device's id, from neopbx devices list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx devices keys 9"
+          ]
+        },
+        {
           "name": "devices list",
           "action": "list",
           "summary": "List devices, without their passwords.",
@@ -4220,6 +4354,42 @@
           "asks_first": false,
           "examples": [
             "neopbx devices password 9 --value sip_password"
+          ]
+        },
+        {
+          "name": "devices set-keys",
+          "action": "set-keys",
+          "summary": "Replace a device's programmable keys.",
+          "description": "The list replaces every key and its order sets the positions. BLF and intercom keys may only show extensions the device's person may see.",
+          "usage": "neopbx devices set-keys \u003cid\u003e --keys JSON [flags]",
+          "method": "PUT",
+          "path": "/api/devices/{id}/keys",
+          "args": [
+            {
+              "name": "id",
+              "help": "the device's id, from neopbx devices list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "keys",
+              "in": "body",
+              "type": "json",
+              "help": "the keys as a JSON list: [{\"kind\":\"blf\",\"extension_id\":\"5\",\"label\":\"Ben\"},{\"kind\":\"speed_dial\",\"value\":\"+493023125000\"}]",
+              "required": true
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx devices set-keys 9 --keys '[{\"kind\":\"line\"},{\"kind\":\"blf\",\"extension_id\":\"5\"}]'"
           ]
         },
         {
@@ -6161,6 +6331,76 @@
           ]
         }
       ]
+    },
+    {
+      "name": "presence",
+      "summary": "BLF and presence: what extensions are doing right now.",
+      "commands": [
+        {
+          "name": "presence list",
+          "action": "list",
+          "summary": "List what the extensions you may see are doing.",
+          "usage": "neopbx presence list [flags]",
+          "method": "GET",
+          "path": "/api/presence",
+          "args": [],
+          "flags": [
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department's",
+              "field": "department_id"
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "part of the number or the name"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx presence list",
+            "neopbx presence list --search 20 --value number --value line"
+          ]
+        },
+        {
+          "name": "presence show",
+          "action": "show",
+          "summary": "Show what one extension is doing.",
+          "usage": "neopbx presence show \u003cextension_id\u003e [flags]",
+          "method": "GET",
+          "path": "/api/presence/{extension_id}",
+          "args": [
+            {
+              "name": "extension_id",
+              "help": "the extension's id, from neopbx extensions list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx presence show 5"
+          ]
+        }
+      ]
     }
   ],
   "excluded": [
@@ -6358,8 +6598,8 @@
     }
   ],
   "counts": {
-    "commands": 137,
+    "commands": 144,
     "excluded": 48,
-    "groups": 23
+    "groups": 24
   }
 }

@@ -81,9 +81,11 @@ type Entry struct {
 	Line string `json:"line"`
 	// Ringing is set while a call rings at the extension, also during
 	// another call.
-	Ringing       bool       `json:"ringing"`
-	DevicesOnline int        `json:"devices_online"`
-	ChangedAt     httpx.Time `json:"changed_at"`
+	Ringing       bool `json:"ringing"`
+	DevicesOnline int  `json:"devices_online"`
+	// ChangedAt is when the line or the status last changed, or when the
+	// server started for an extension that has not changed since.
+	ChangedAt httpx.Time `json:"changed_at"`
 }
 
 // Link is what the service needs of the link to Asterisk; *pbx.Service
@@ -105,7 +107,7 @@ type Options struct {
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
 	// Refresh is how often the service reads the store again to notice
-	// changes of roles and memberships. Zero means 30 seconds.
+	// changes of roles and memberships. Zero means 15 seconds.
 	Refresh time.Duration
 }
 
@@ -117,6 +119,7 @@ type Service struct {
 	mu      sync.Mutex
 	link    Link
 	world   *World
+	worldAt time.Time
 	calls   map[string]engine.CallSnapshot
 	last    map[int64]Entry
 	pushed  map[string]string // extension number -> what Asterisk got
@@ -125,6 +128,9 @@ type Service struct {
 	started bool
 
 	kick chan struct{}
+	// since is when the service started; an entry that has not changed
+	// since then says so in ChangedAt.
+	since time.Time
 }
 
 // New returns a service.
@@ -133,10 +139,10 @@ func New(o Options) *Service {
 		o.Now = time.Now
 	}
 	if o.Refresh <= 0 {
-		o.Refresh = 30 * time.Second
+		o.Refresh = 15 * time.Second
 	}
 	return &Service{o: o, calls: map[string]engine.CallSnapshot{}, last: map[int64]Entry{},
-		pushed: map[string]string{}, kick: make(chan struct{}, 1)}
+		pushed: map[string]string{}, kick: make(chan struct{}, 1), since: o.Now().UTC()}
 }
 
 // Attach gives the service the link to Asterisk.
@@ -213,22 +219,31 @@ func (s *Service) MayPickUp(_ context.Context, picker, target engine.User) bool 
 	return err1 == nil && err2 == nil && w.MayPickUp(p, t)
 }
 
-// World returns the current reading of the store.
+// worldMaxAge is how long World answers from its last reading. Changes
+// of extensions and devices empty it at once (Invalidate); changes of
+// departments, roles and memberships show after this time.
+const worldMaxAge = 5 * time.Second
+
+// World returns a recent reading of the store.
 func (s *Service) World(ctx context.Context) (*World, error) {
 	s.mu.Lock()
-	w := s.world
+	w, at := s.world, s.worldAt
 	s.mu.Unlock()
-	if w != nil {
+	if w != nil && s.o.Now().Sub(at) < worldMaxAge {
 		return w, nil
 	}
+	return s.FreshWorld(ctx)
+}
+
+// FreshWorld reads the store now, for a change that must be checked
+// against the current state.
+func (s *Service) FreshWorld(ctx context.Context) (*World, error) {
 	w, err := Load(ctx, s.o.DB)
 	if err != nil {
 		return nil, err
 	}
 	s.mu.Lock()
-	if s.world == nil {
-		s.world = w
-	}
+	s.world, s.worldAt = w, s.o.Now()
 	s.mu.Unlock()
 	return w, nil
 }
@@ -294,7 +309,7 @@ func (s *Service) refresh(ctx context.Context) {
 	}
 	sig := signature(w)
 	s.mu.Lock()
-	s.world = w
+	s.world, s.worldAt = w, s.o.Now()
 	changed := s.sig != "" && s.sig != sig
 	s.sig = sig
 	l := s.link
@@ -452,7 +467,13 @@ func (s *Service) Entries(ctx context.Context) ([]Entry, error) {
 	if l != nil {
 		online = l.OnlineDevices()
 	}
-	return entries(w, statuses, calls, online, changedAt), nil
+	out := entries(w, statuses, calls, online, changedAt)
+	for i := range out {
+		if out[i].ChangedAt.IsZero() {
+			out[i].ChangedAt = httpx.Time{Time: s.since}
+		}
+	}
+	return out, nil
 }
 
 // entries is Entries on what was read.
