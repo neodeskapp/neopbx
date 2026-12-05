@@ -38,6 +38,7 @@ migration, a setting or an environment variable.
 | `console/lifecycle`, `console/passwordlinks`, `console/allowfrom` | Disable and delete, password links, the network allow list |
 | `auth/oidc`, `auth/ldap`, `console/identity`, `console/ssrfguard` | Sign-in through OpenID Connect providers and an LDAP directory, and where the server may connect to ([identity.md](identity.md)) |
 | `openapi` | The hand-written OpenAPI 3.1 file and its reader |
+| `console/contract` | The contract suite: one request per route and role, cases per area, goldens, and the check of every answer against openapi.json ([contract-tests.md](contract-tests.md)) |
 | `pbxcli`, `cmd/clidocs` | The command line `neopbx`, its command table and its reference ([cli.md](cli.md)) |
 | `calls`, `calls/sandbox`, `calls/docker`, `carriersim` | Test tools: calls through a real Asterisk, the carrier simulator ([call-tests.md](call-tests.md)) |
 | `cmd/repotool` | Repository checks: `bump-version`, `check-js`, `i18n-check` |
@@ -107,10 +108,13 @@ scopes by department.
 
 Every JSON answer has the envelope `{"success":true,"data":...}` or
 `{"success":false,"error":"...","code":"..."}`. `error` is a sentence for people in the request
-language (`kit.T`), `code` a stable word for programs. Times are `httpx.Time`, RFC 3339 UTC with
+language (`kit.T`), `code` a stable word for programs. Three answers are JSON without the envelope:
+`GET /api/openapi.json` and the texts of a language (`GET /api/i18n/strings/{code}`,
+`GET /api/console/strings/{lang}`). Times are `httpx.Time`, RFC 3339 UTC with
 milliseconds and `Z`. Names with a unit end in it (`_ms`, `_seconds`, `_bytes`, `_percent`).
-Lists answer `kit.Page` (`items`, `total`, `limit`, `offset`) and read `?limit=` and `?offset=`
-with `kit.PageParams`.
+Lists answer `kit.Page` (`items`, `total`, and the `limit` and `offset` applied) and read
+`?limit=` and `?offset=` with `kit.PageParams`; openapi.json describes a list page as `Page`
+with its own `items`.
 
 ## How to add a route
 
@@ -118,10 +122,13 @@ with `kit.PageParams`.
    `Register` with its guards first: `d.Router.Get("/api/extensions/{id}", h.get,
    d.RequirePermission("extension.view"))`. A new area also gets a line in `console/routes.go`.
 2. Describe it in `neopbx-server/openapi/openapi.json` with its `operationId`, its
-   `x-permission` and every answer. `TestOpenAPIDescribesEveryRouteAndNothingElse` fails until
+   `x-permission` and every answer, with the shared responses `SignInRequired`, `Forbidden` and
+   `RateLimited` where they apply. `TestOpenAPIDescribesEveryRouteAndNothingElse` fails until
    the file and the routes agree.
 3. Put every text a person reads into the language files and use `kit.T`.
-4. Test it through the whole pipeline like `console/server_test.go` does.
+4. Test it through the whole pipeline like `console/server_test.go` does, and give it a case in
+   the contract suite, which holds its real answers against openapi.json
+   ([contract-tests.md](contract-tests.md)).
 5. Give it a command of the command line, or an exclusion with the reason, in
    `pbxcli/commands.json`, and run `go run ./cmd/clidocs -out ../docs/cli-reference`
    ([cli.md](cli.md) says how).

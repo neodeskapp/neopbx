@@ -59,7 +59,8 @@ if [ "$uid" = 0 ]; then
 fi
 echo "smoke: runs as uid $uid"
 
-docker exec "$name" /neopbx/check.sh
+logs=$(docker logs "$name" 2>&1)
+printf '%s\n' "$logs" | docker exec -i "$name" /neopbx/check.sh /dev/stdin
 "$here/check-tls.sh" "$name" "$conf"
 
 port=$(docker port "$name" 8088/tcp | head -n1 | sed 's/.*://')
@@ -73,7 +74,6 @@ if [ "$code" != 200 ]; then
 fi
 echo "smoke: ARI answers on the published port"
 
-logs=$(docker logs "$name" 2>&1)
 if ! grep -q 'Asterisk Ready' <<<"$logs"; then
 	echo "FAIL: Asterisk's log does not reach the container output"
 	tail -n 30 <<<"$logs"

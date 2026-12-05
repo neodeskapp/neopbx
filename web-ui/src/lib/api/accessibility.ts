@@ -1,6 +1,19 @@
 /** /api/accessibility: the signed-in account's own accessibility settings */
 
+import * as v from 'valibot';
 import { Ok, api } from './client.ts';
+
+const Choice = v.picklist(['system', 'on', 'off']);
+
+/** The saved settings as the API sends them (Accessibility in openapi.json) */
+export const AccessibilitySaved = v.object({
+	reduce_motion: Choice,
+	more_contrast: Choice,
+	underline_links: v.boolean(),
+	readable_font: v.boolean(),
+	no_single_key_shortcuts: v.boolean(),
+	pause_live_updates: v.boolean()
+});
 
 /** Each setting's name in the API, which writes members in snake_case (API-NEEDS.md) */
 const WIRE = {

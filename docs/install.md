@@ -256,6 +256,44 @@ checks the folders, loads or pulls the images, and:
    does not answer the question, it keeps the old Asterisk and says so; `update --force`
    recreates it anyway and ends those calls.
 
+### From a checkout to another machine
+
+`install/remote-update.sh` does the whole update of a machine you reach over ssh in one command,
+so a test instance can follow main. It runs on the machine with the checkout and Docker:
+
+1. Builds the server's image from the checkout and gets Asterisk's image with
+   `docker/asterisk/get.sh` (local copy, registry, or a build).
+2. Saves them with `docker save` and copies them with `scp`, together with the checkout's
+   `compose.yml`, `neopbx-docker.sh` and `install.sh`. Asterisk's image goes only when the host
+   does not have the same build already.
+3. Runs `neopbx-docker.sh update --images-from` from the copied files on the host (or
+   `install.sh --images-from --yes` with `--install`), which first copies the new `compose.yml`
+   and manager script into the install folder.
+4. Asks `GET /api/health` on the host's loopback address until the server answers with the
+   checkout's version and `"asterisk":"connected"`, then removes the copied files.
+
+```sh
+git pull
+install/remote-update.sh --dry-run pbx1     # print every command, run none
+install/remote-update.sh pbx1               # update the install on pbx1
+install/remote-update.sh --install pbx1     # the first install
+```
+
+The host is anything ssh takes: a name from `~/.ssh/config` or `user@host`. ssh runs with
+`BatchMode`, so the key must work without a password, and the user there must be root or may use
+sudo without a password. The host needs the same architecture as the machine that builds. Write
+the host's `.env` before the first install to start with your own settings (external address,
+local networks, a trusted proxy); the update never overwrites it.
+
+Options: `--checkout DIR` (default: the checkout the script is in), `--dir DIR` (the install
+folder on the host, default `/opt/neopbx`), `--remote-dir DIR` (where the files go on the host,
+default `/var/tmp/neopbx-update`), `--port PORT` (the server's port for the health check, default
+3376), `--force` (hand `--force` to the update), `--timeout SECONDS` (default 240),
+`--keep-images` (leave the tarballs on the host), `--dry-run`. `--help` lists them. After a
+failure the copied files stay on the host for a second try. The scripts in the upload folder run
+as root, so the script makes that folder for the ssh user alone (mode 0700) and refuses one that is
+a link or belongs to another user.
+
 ## Backup
 
 There are no backup commands yet (#123). By hand:
@@ -311,6 +349,7 @@ stage. `.node-version` and the Dockerfile's `ARG NODE_VERSION` must agree; CI ch
 | What | Where it runs | What it proves |
 |---|---|---|
 | `install/test/unit.sh` | CI (install-checks), anywhere | The settings file (written once, missing keys added once, values kept), versions, the supported systems, the update's plan for Asterisk (start, keep, recreate, wait for calls), the arguments, the refusal to install a release |
+| `install/test/remote-update.sh` | CI (install-checks), anywhere | `remote-update.sh`: the arguments (hosts, folders and numbers it refuses), the quoting of commands for the remote shell, the upload folder (made for the ssh user alone, links refused), the host check (sudo, architecture), when Asterisk's image is copied, the health check, and a dry run that prints the whole update and calls no ssh, scp or Docker |
 | ShellCheck | CI (install-checks) | Every script |
 | `install/test/e2e.sh IMAGES` | CI (install), or a container with its own network | Install, owners and modes, first start without restarts, the owner's password in no log, sign-in, `GET /api/pbx/status` connected and matching the disk, the failsafe loaded, an update of the server that leaves Asterisk running, an update of Asterisk, the server stopped alone with Asterisk running on with the failsafe, start, uninstall keeping data, a second install over it, purge, and no `ERROR` in either log outside `install/test/log-allow.txt` |
 
